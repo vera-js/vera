@@ -40,8 +40,8 @@ let wired: MotionKernelSeams | null = null;
 type Waiting = { readonly value: string; readonly kind: MotionDriver['kind']; stop?: () => void };
 
 /** The seam each driver kind is contributed as, and the module a page wires for it (named when an element waits). */
-const SEAM = { play: 'motion-driver', scroll: 'motion-driver-scroll' } as const;
-const MODULE = { play: 'intersection', scroll: 'scroll' } as const;
+const SEAM = { play: 'motion-driver', scroll: 'motion-driver-scroll', pointer: 'motion-driver-pointer' } as const;
+const MODULE = { play: 'intersection', scroll: 'scroll', pointer: 'pointer-css' } as const;
 
 /**
  * Elements that arrived before any driver, started when one is contributed. Module-level for the same reason as
@@ -91,14 +91,19 @@ const collides = (texts: Map<string, string>, name: string, text: string, elemen
  * Compile, deliver, name, mark, and hand the element to the driver. Answers its teardown, or nothing when the
  * element cannot animate (the kernel then holds it, and runs this again only when the attribute is edited).
  */
-const run = (element: Element, parsed: Record<string, string>, words: MotionVocabulary, driver: MotionDriver) => {
+/**
+ * `seams` is handed to the driver at each use (accepts, compiles, start, stop), never held by it: a driver looks up a seam
+ * it needs (the tilt module's sources, kinetics) when an element needs it, so the order a page wires modules in never
+ * matters.
+ */
+const run = (element: Element, parsed: Record<string, string>, words: MotionVocabulary, driver: MotionDriver, seams: MotionKernelSeams) => {
   /** The driver vets the keys it owns first (the scroll driver refuses the settings whose tier has not landed). */
-  if (driver.accepts && !driver.accepts(parsed, (code, args) => report(element, code, args))) return;
+  if (driver.accepts && !driver.accepts(parsed, (code, args) => report(element, code, args), seams)) return;
   const compiled: MotionCompiled | null = compile(parsed, settings, words, words.stagger?.(element) ?? null,
     (code, args) => report(element, code, args));
   if (!compiled) return;
   /** The driver's own fields, before the name (`MotionDriver.compiles`). */
-  const own = driver.compiles?.(parsed, (code, args) => report(element, code, args));
+  const own = driver.compiles?.(parsed, (code, args) => report(element, code, args), seams);
   if (own) Object.assign(compiled, own);
   const delivery = deliveryFor(element.getRootNode() as Document | ShadowRoot);
   if (!delivery) return;
@@ -117,10 +122,10 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
       writeRule(parent, selector, declarations, settings.allowUrls === true), settings.allowUrls === true);
   } else if (__DEV__ && collides(delivery.texts!, name, textOf(driver, compiled), element)) return;
   element.setAttribute('data-vm-motion', name);
-  driver.start(element, compiled, lineOf(parsed) ?? 100);
+  driver.start(element, compiled, lineOf(parsed) ?? 100, seams);
   return {
     destroy() {
-      driver.stop(element);
+      driver.stop(element, seams);
       element.removeAttribute('data-vm-motion');
     },
   };
@@ -146,7 +151,7 @@ const directive = (seams: MotionKernelSeams) => ({
     /** One call, kept a call: pasted into init as an IIFE it built a function object per element (Chromium n1000 +4.9%, 2026-12-06). */
     const kind = /*@__NOINLINE__*/ kindOf(parsed);
     const driver = seams.seam(SEAM[kind]) as MotionDriver | undefined;
-    if (driver) return driver.attach ? attach(element, value, driver) : run(element, parsed, words, driver);
+    if (driver) return driver.attach ? attach(element, value, driver) : run(element, parsed, words, driver, seams);
     /** A call, kept a call: pasted, it was an arrow built per element in init (the host's no-arrow row). */
     if (/*@__NOINLINE__*/ isSetting(parsed)) return;
     /** The kernel holds THIS teardown for the element's life, so a late start puts its own teardown in the slot. */
@@ -189,7 +194,7 @@ const started = (driver: MotionDriver): void => {
     waiting.delete(element);
     const words = vocabulary(wired);
     const parsed = read(slot.value, words, (code, args) => report(element, code, args));
-    if (parsed) slot.stop = (driver.attach ? attach(element, slot.value, driver) : run(element, parsed, words, driver))?.destroy;
+    if (parsed) slot.stop = (driver.attach ? attach(element, slot.value, driver) : run(element, parsed, words, driver, wired))?.destroy;
   }
 };
 

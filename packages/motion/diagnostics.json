@@ -206,7 +206,7 @@
         "module"
       ],
       "message": "\"{key}\" is run only by the full {module} driver, which is not driving this element.",
-      "fix": "To use it, give the element play: 'scroll' and wire @verajs/motion/{module} (not ./scroll-css); otherwise remove \"{key}\"."
+      "fix": "To use it, give the element play: 'scroll' and wire @verajs/motion/{module} in place of the CSS driver; otherwise remove \"{key}\"."
     },
     {
       "code": "motion-keyframes-not-object",
@@ -734,6 +734,12 @@
       "code": "motion-stagger-no-descendants",
       "params": [],
       "message": "stagger needs animated descendants — it goes on the parent."
+    },
+    {
+      "code": "motion-tilt-permission",
+      "params": [],
+      "message": "a tilt source (tilt-x, tilt-y) gets no readings here until the page asks for them: this browser sends device orientation only after DeviceOrientationEvent.requestPermission() is called in a tap, and motion never asks. Until then the element rests at its center.",
+      "fix": "Ask in a tap the visitor makes for it, e.g. button.addEventListener('click', () => DeviceOrientationEvent.requestPermission())."
     },
     {
       "code": "motion-too-many-bands",

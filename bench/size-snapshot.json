@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-20",
+  "taken": "2026-12-21",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -147,20 +147,28 @@
       "gzip": 4185
     },
     "motion-ssr": {
-      "raw": 42745,
-      "gzip": 14245
+      "raw": 42773,
+      "gzip": 14254
     },
     "motion-host": {
-      "raw": 7555,
-      "gzip": 3483
+      "raw": 7630,
+      "gzip": 3507
     },
     "motion-intersection": {
       "raw": 2019,
       "gzip": 971
     },
     "motion-scroll": {
-      "raw": 73216,
-      "gzip": 24270
+      "raw": 73338,
+      "gzip": 24304
+    },
+    "motion-pointer-css": {
+      "raw": 3682,
+      "gzip": 1860
+    },
+    "motion-tilt": {
+      "raw": 1489,
+      "gzip": 819
     },
     "motion-scroll-css": {
       "raw": 4388,
@@ -175,16 +183,16 @@
       "gzip": 777
     },
     "motion-sequence": {
-      "raw": 12688,
-      "gzip": 4694
+      "raw": 12716,
+      "gzip": 4701
     },
     "motion-split": {
-      "raw": 11702,
-      "gzip": 4269
+      "raw": 11730,
+      "gzip": 4277
     },
     "motion-host-ssr": {
-      "raw": 14360,
-      "gzip": 5259
+      "raw": 14539,
+      "gzip": 5312
     },
     "motion-presets": {
       "raw": 1353,
@@ -195,8 +203,8 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 15300,
-      "gzip": 6265
+      "raw": 15376,
+      "gzip": 6299
     },
     "motion-stagger": {
       "raw": 944,

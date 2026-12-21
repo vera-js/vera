@@ -19,19 +19,22 @@ for the lean host's elements).
 
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
-| `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 245 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
-| `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 483 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
+| `./ssr` | <!--size:motion-ssr.gzip.bytes-->14 254 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
+| `@verajs/motion` / `./host` | <!--size:motion-host.gzip.bytes-->3 507 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./intersection` | <!--size:motion-intersection.gzip.bytes-->971 B<!--/size:motion-intersection.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
-| `./scroll` | <!--size:motion-scroll.gzip.bytes-->24 270 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
+| `./scroll` | <!--size:motion-scroll.gzip.bytes-->24 304 B<!--/size:motion-scroll.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
+| `./scroll-css` | <!--size:motion-scroll-css.gzip.bytes-->2 065 B<!--/size:motion-scroll-css.gzip.bytes--> | the small scrub driver: `play: 'scroll'` written as CSS on `view()` timelines, no script per frame (see `./scroll-css` below) |
+| `./pointer-css` | <!--size:motion-pointer-css.gzip.bytes-->1 860 B<!--/size:motion-pointer-css.gzip.bytes--> | the small pointer scrub driver: `play: 'scroll'` with a `pointer` source (the pointer's position) seeks the element's keyframes, written as CSS and settled by `inertia` |
+| `./tilt` | <!--size:motion-tilt.gzip.bytes-->819 B<!--/size:motion-tilt.gzip.bytes--> | the device's tilt as a pointer source (`tilt-x`, `tilt-y`) for `./pointer-css`, wired beside it in either order |
 | `./paint` | <!--size:motion-paint.gzip.bytes-->452 B<!--/size:motion-paint.gzip.bytes--> | the paint vocabulary on scroll elements (colors, gradients and other paint-valued keys, blended by the browser), handed to the scroll driver's runtime |
 | `./path` | <!--size:motion-path.gzip.bytes-->777 B<!--/size:motion-path.gzip.bytes--> | motion along a path on scroll elements (`offset-path` from a selector), handed to the scroll driver's runtime |
-| `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 694 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
-| `./split` | <!--size:motion-split.gzip.bytes-->4 269 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
-| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 259 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves the play elements, `scrollElements(wire)` hands the scroll ones to `renderMotion` |
+| `./sequence` | <!--size:motion-sequence.gzip.bytes-->4 701 B<!--/size:motion-sequence.gzip.bytes--> | an image sequence drawn by scroll on a canvas (`function: 'sequence'`, `sequence({ allowedOrigins })`), handed to the scroll driver's runtime |
+| `./split` | <!--size:motion-split.gzip.bytes-->4 277 B<!--/size:motion-split.gzip.bytes--> | `data-vd-split="chars" \| "words" \| "lines"`: each piece is given the element's motion value (the container's stays as the template), with a hidden copy of the sentence for assistive tech and the original text back at teardown |
+| `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->5 312 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves the play elements, `scrollElements(wire)` hands the scroll ones to `renderMotion` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
-| `./starter` | <!--size:motion-starter.gzip.bytes-->6 265 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./intersection` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter` | <!--size:motion-starter.gzip.bytes-->6 299 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel, `./host`, `./intersection` and `./presets`; the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
@@ -118,6 +121,28 @@ wireDirectives([motion({ play: 0.6 }), intersection]);
   inertia rates, `progress`, `stagger`, `when`, `run-once`) are refused by name (`motion-key-other-driver`), so the
   element is held rather than half-animated. Chromium, Firefox and WebKit all run view timelines; an engine without them
   shows the element's end, unmoving.
+- **`./pointer-css` is the small pointer driver** (`wireDirectives([motion, pointerCss])`, in place of `scroll` on a
+  page whose scrubs all follow a pointer). A `play: 'scroll'` element with a `pointer` source has its keyframes seeked
+  by the pointer: `x` and `y` across the window (or the `anchor`'s box, `'self'` or a selector), `distance` from its
+  center, or a chain (`'x, tilt-x'`) whose first available source wins. `x`, `y` and `distance` need a fine hovering
+  pointer (a mouse or a pen).
+  Each property is one paused animation seeked by a registered `--vm-p`, written from one listener per scope, and
+  `inertia` (seconds, default 0.1, as `./scroll` reads it) settles each value toward its target in script, its frames
+  stopping on arrival; `inertia: 0` follows at once. With no source available the element rests (`x`, `y` and the
+  tilts centered, `distance` at the edge), as it does under reduced motion, with no listener. The keys only the full
+  driver runs (`pin`, `progress`, a `scroll` range, `when`, `run-once`, a stagger) are refused by name
+  (`motion-key-other-driver`); `inertia-ease` and the per-property rates are named and ignored.
+- **`./tilt` adds the device's tilt** to `./pointer-css` (`wireDirectives([motion, pointerCss, tilt])`, in any order):
+  `tilt-x` and `tilt-y` need a device that reports orientation and no fine hovering pointer, and read ±45° around the
+  pose the device was in at its first reading, in the screen's frame (a phone held landscape swaps the axes), taken
+  again when the page is shown or the screen turns; they rest centered. Without `./tilt` a chain skips its tilts for
+  its next source, and a chain of tilts alone is held (development names it, `motion-setting-pointer`). `./scroll`
+  does not take the tilts. Safari sends orientation only after the page asks in a tap; the module never asks, so a
+  page that wants tilt there asks itself (development names it, `motion-tilt-permission`):
+
+  ```js
+  button.addEventListener('click', () => DeviceOrientationEvent.requestPermission?.());
+  ```
 - **A value that can load a URL is refused** (`url()`, `image-set()`, `image()`, `cross-fade()`, `element()`, `src()`,
   and any backslash escape), checked on what you wrote and again on what the stylesheet serialized. Pass
   `allowUrls: true` only for markup that is yours: an attribute that fetches can report that a page was viewed.

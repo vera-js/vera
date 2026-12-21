@@ -188,9 +188,10 @@ const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'wi
  * retired motion pack's, ported unchanged; `bands` waits for the driver itself. Development only (a Set the
  * minifier may drop, read only under `__DEV__`, so production carries none of it). **When `@verajs/motion/scroll`
  * lands, its driver's `keys` must equal this table**, and a test holds the two equal both ways; until then a test pins
- * these eight names.
+ * these nine names. `pointer` is here because a scrub element carries it to its driver (the CSS pointer driver, or
+ * classic's): without it, every pointer element would be told its own source key does not exist.
  */
-const SCROLL_KEYS: ReadonlySet<string> = /*@__PURE__*/ new Set(['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress']);
+const SCROLL_KEYS: ReadonlySet<string> = /*@__PURE__*/ new Set(['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress', 'pointer']);
 
 /**
  * **Read one `data-vd-motion` value into its top-level keys**, a preset name resolved to its text first; null when it
@@ -281,7 +282,7 @@ export const isSetting = (parsed: Record<string, string>): boolean =>
  */
 export const kindOf = (parsed: Record<string, string>): MotionDriver['kind'] =>
   parsed['play'] !== undefined && (unquote(parsed['play']) === 'scroll' || parsed['anchor'] !== undefined || (parsed['scroll'] !== undefined && lineOf(parsed) === null))
-    ? 'scroll'
+    ? parsed['pointer'] === undefined ? 'scroll' : 'pointer'
     : 'play';
 
 /**

@@ -1036,6 +1036,12 @@ export type MotionCompiled = {
   /** A scrub's `scroll` range as written (`'top 80%, bottom 20%'`), for its driver to read. Absent on the default range
    *  and on every played motion. */
   readonly range?: string;
+  /** A pointer scrub's source chain (`'x'`, `'x,y'`), for its driver to read. Absent on every other motion. */
+  readonly pointer?: string;
+  /** A pointer scrub's anchor as written (`'self'` or a selector). Absent without one. */
+  readonly anchor?: string;
+  /** A pointer scrub's `inertia` in seconds, when written (its driver's default otherwise). */
+  readonly inertia?: number;
 };
 
 /** A stylesheet the host writes one root's rules into, and what it has already written there. */
@@ -1067,7 +1073,8 @@ export type MotionWrite = (parent: CSSStyleSheet | CSSGroupingRule, selector: st
 /**
  * A DRIVER: what makes a compiled motion move. The host compiles, delivers and marks; the driver writes the rules
  * that are its own (a transition's timing, a trigger's selector) and starts and stops each element. Contributed as
- * the kernel seam `'motion-driver'` (a play driver) or `'motion-driver-scroll'` (a scroll driver).
+ * the kernel seam `'motion-driver'` (a play driver), `'motion-driver-scroll'` (a scroll driver) or `'motion-driver-pointer'`
+ * (a scrub driven by the pointer: `play: 'scroll'` with a `pointer` source).
  */
 export type MotionDriver = {
   /**
@@ -1075,7 +1082,7 @@ export type MotionDriver = {
    * scrubbed by scroll). The host picks the driver by the value's `play` and asks the seam for that kind,
    * `'motion-driver'` or `'motion-driver-scroll'`; a late driver starts only the elements that waited for its kind.
    */
-  readonly kind: 'play' | 'scroll';
+  readonly kind: 'play' | 'scroll' | 'pointer';
   /** The shape of the rules this driver writes, as a short token bumped whenever that shape changes: it is part of
    *  every rule's name, so two versions of a driver on one page never share a name for different rules. */
   readonly shape: string;
@@ -1094,7 +1101,7 @@ export type MotionDriver = {
    * Vet the keys this driver owns on one read value, before the host compiles it: false refuses the element (the host
    * then holds it, unmarked), after `problem` has said why in development.
    */
-  readonly accepts?: (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void) => boolean;
+  readonly accepts?: (parsed: Record<string, string>, problem: (code: string, args: readonly string[]) => void, seams: MotionKernelSeams) => boolean;
   /**
    * **The driver's own part of the compiled motion**, read from the same value after the host compiles it: its fields are
    * merged into the object BEFORE it is named, so two values differing only in what this reads get their own rules. The
@@ -1102,7 +1109,7 @@ export type MotionDriver = {
    * bundle, so a page without that driver pays for none of it.
    */
   readonly compiles?: (parsed: Record<string, string>,
-    problem: (code: string, args: readonly string[]) => void) => Pick<MotionCompiled, 'rest' | 'range'> | null;
+    problem: (code: string, args: readonly string[]) => void, seams: MotionKernelSeams) => Pick<MotionCompiled, 'rest' | 'range' | 'pointer' | 'anchor' | 'inertia'> | null;
   /**
    * **Own the element whole**: parse, deliver and drive it with the driver's own code, from the raw attribute value.
    * Answers its teardown, or nothing when the element cannot animate. A driver that has this is handed the element
@@ -1120,9 +1127,25 @@ export type MotionDriver = {
    * plays once its top crosses this percentage of the viewport; 100: it enters). It rides beside `compiled`, not in it:
    * the line writes no rule, so elements that differ only by line share one name and one rule set.
    */
-  readonly start: (element: Element, compiled: MotionCompiled, line: number) => void;
+  readonly start: (element: Element, compiled: MotionCompiled, line: number, seams: MotionKernelSeams) => void;
   /** Stop driving an element; its rules stay, shared by others. */
-  readonly stop: (element: Element) => void;
+  readonly stop: (element: Element, seams: MotionKernelSeams) => void;
+};
+
+/**
+ * **Pointer sources from another module** (`@verajs/motion/tilt`: `tilt-x`, `tilt-y`), contributed as the kernel seam
+ * `'motion-pointer-source'`. The CSS pointer driver looks it up at use, only for a chain naming a token it does not read
+ * itself, and hands the element over whole: the source module listens, settles by `tau` and writes `--vm-p`.
+ */
+export type MotionPointerSource = {
+  readonly tokens: readonly string[];
+  /** Whether this page has the source (`fine`: whether a precise hovering pointer exists, which wins over it). */
+  readonly available: (view: Window, fine: boolean) => boolean;
+  readonly start: (element: HTMLElement, token: string, tau: number) => void;
+  /** Stops an element it drives; a no-op for one it does not. */
+  readonly stop: (element: HTMLElement) => void;
+  /** Said once in development when an element names a token (the Safari permission line). */
+  readonly named?: (problem: (code: string, args: readonly string[]) => void) => void;
 };
 
 /**

@@ -79,14 +79,14 @@ test('a scroll driver wired late is handed only the scroll waiters', async () =>
 });
 
 /**
- * **A scroll key on a play element is refused BY NAME** (driver-owned keys): the eight names the scroll driver carries
+ * **A scroll key on a play element is refused BY NAME** (driver-owned keys): the nine names the scroll drivers carry
  * are a string table in the host, so `pin` on an element the play driver runs says it belongs to scroll, never "no such
  * key" and never read as something else. Development only; production ignores unknown keys, as before.
  */
-const SCROLL_KEYS = ['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress'];
+const SCROLL_KEYS = ['scroll', 'anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress', 'pointer'];
 const codes = (seen) => seen.map((w) => w.match(/\((motion-[a-z-]+)\)/)?.[1]).filter(Boolean);
 
-test('the scroll table is exactly the eight names, in the source (a silent edit reads red)', async () => {
+test('the scroll table is exactly the nine names, in the source (a silent edit reads red)', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../packages/motion/src/host/compile.ts', import.meta.url), 'utf8');
   const literal = source.match(/const SCROLL_KEYS[^=]*=[^[]*\[([^\]]*)\]/);

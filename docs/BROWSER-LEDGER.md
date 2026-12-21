@@ -887,6 +887,24 @@ from another machine, or after that is undone, has a variable changed.
   attributes before its document loads has no 150 px moment. Consequence: the parity rows size their iframes by
   attribute, and the lean scroll driver's range is to move off viewport units onto `view()` insets, which are
   percentages of the scrollport. (2026-12-21.)
+- **A transition on the registered variable that seeks a paused animation does not reach the paint, and Firefox can keep a
+  stale seek after it.** Chromium 159, Firefox 159 and WebKit 27 (Playwright 1.65.1, headless, macOS): an element with
+  one paused 1 s animation seeked by `animation-delay: calc(var(--vm-p) * -1s)`, `--vm-p` registered as a `<number>`
+  (`inherits: false`) and `transition: --vm-p 0.3s ease-out` on the element itself. Each inline `--vm-p` write is
+  read 80 ms later:
+  - Chromium computes `--vm-p` mid-flight (0.40 on the way to 0.2), but already computes `animation-delay` at the
+    target (-0.2 s) and paints the target.
+  - Firefox computes the delay mid-flight (-0.26 s) but paints the target.
+  - So in neither engine does the transition smooth what is seen. This is the seek mechanism `motion-registry.test.js`
+    measured for the play clock, on a second path.
+  - Under web-test-runner (visible, focused, the element in view), Firefox's `CSSAnimation` went further: it kept the
+    delay of the first transition's start (`getTiming().delay` -200 ms) after the computed `animation-delay` reached
+    -0.9 s. The element froze at its first position, in both builds; the same page under a plain Playwright page did
+    not freeze.
+  Consequence: `@verajs/motion/pointer-css` writes no transition. Its smoothing is script: `inertia` settles each
+  value toward the pointer, one write per frame while a value is still settling, and `inertia: 0` follows frame by
+  frame. `tests/browser/motion-pointer-css.test.js` pins the next-frame paint at `inertia: 0` and the settle on each
+  engine. (2026-12-20.)
 
 - **Where the target itself runs past the viewport's edge, Chromium and WebKit keep a `position-area` layer on the
   target's edge, past the viewport; Firefox brings it inside.** Chromium 159, Firefox 159 and WebKit 27.2 (Playwright
@@ -2143,6 +2161,14 @@ from another machine, or after that is undone, has a variable changed.
   meant on Chromium (the run printed its numbers only), and Firefox and WebKit failed the same 2 px check. Consequence: the handle and the `+` start absolute at offsets of 0 and read where offsets
   count from as their own box less the offsets they were given, which holds for any containing block and includes their
   margins; a browser row pins the 2 px gap on both sides with an unpositioned element. (2026-12-10.)
+- **Desktop Chromium and WebKit have no `DeviceOrientationEvent`; Firefox has it.**
+  Chromium 159, Firefox 159 and WebKit 27 (Playwright 1.65.1, macOS): `'DeviceOrientationEvent' in
+  window` is false in Chromium and WebKit and true in Firefox; `screen.orientation.angle` is a number (0) in all three,
+  and all three answer `(hover: hover) and (pointer: fine)` true. Consequence: motion's tilt sources (`tilt-x`,
+  `tilt-y`) are available only where the event type exists and no fine hovering pointer does, so a desktop with a mouse
+  takes the chain's pointer sources; the screen's rotation is read from `screen.orientation.angle` alone, with no
+  `window.orientation` fallback. A browser row lends the event type where an engine lacks it and dispatches readings
+  itself, so the tilt paint is pinned on all three engines. (2026-12-20.)
 
 ## Competitors, as their own benchmark entries write them
 

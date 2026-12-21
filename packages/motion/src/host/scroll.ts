@@ -405,6 +405,9 @@ const driver: MotionDriver = {
   stop() {},
 };
 
+/** The same driver for pointer scrubs (the host's `'pointer'` kind): the classic runtime reads the pointer source itself. */
+const pointerDriver: MotionDriver = { ...driver, kind: 'pointer' };
+
 /* ── the connector ────────────────────────────────────────────────────────── */
 
 /**
@@ -453,9 +456,13 @@ const connect = (options: ScrollOptions) => (seams: MotionKernelSeams): void => 
   if (__DEV__ && (seams.seam('motion') as { forced?: () => boolean } | undefined)?.forced?.()) forceClassic();
   seams.directive(group);
   seams.contribute('motion-driver-scroll', driver);
+  /** Classic runs pointer scrubs too, as before the CSS pointer driver: the host asks this seam for them. */
+  seams.contribute('motion-driver-pointer', pointerDriver);
   /** The page's breakpoints, for a server pass in another bundle (`renderMotion`), which cannot read this module's. */
   seams.contribute('motion-scroll-breakpoints', () => breakpoints);
-  (seams.seam('motion') as { started?: (d: MotionDriver) => void } | undefined)?.started?.(driver);
+  const motion = seams.seam('motion') as { started?: (d: MotionDriver) => void } | undefined;
+  motion?.started?.(driver);
+  motion?.started?.(pointerDriver);
 };
 
 /**

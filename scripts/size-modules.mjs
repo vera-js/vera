@@ -61,6 +61,8 @@ export const MODULES = [
   { pkg: 'motion-host', dir: 'motion', dist: 'packages/motion/dist/vera-motion-host.min.js', what: 'the lean host — data-vd-motion compiled into content-named rules, on the kernel' },
   { pkg: 'motion-intersection', dir: 'motion', dist: 'packages/motion/dist/vera-motion-intersection.min.js', what: 'the play-once driver — the trigger and the transition rules' },
   { pkg: 'motion-scroll', dir: 'motion', dist: 'packages/motion/dist/vera-motion-scroll.min.js', what: 'the scrub driver — native view() where it can, one scroll variable where it cannot' },
+  { pkg: 'motion-pointer-css', dir: 'motion', dist: 'packages/motion/dist/vera-motion-pointer-css.min.js', what: 'the pointer scrub as CSS — a paused animation per property seeked by a registered --vm-p' },
+  { pkg: 'motion-tilt', dir: 'motion', dist: 'packages/motion/dist/vera-motion-tilt.min.js', what: 'the device tilt as pointer sources' },
   { pkg: 'motion-scroll-css', dir: 'motion', dist: 'packages/motion/dist/vera-motion-scroll-css.min.js', what: 'the native-only scrub driver — view() through @keyframes, the finished state where an engine has none' },
   { pkg: 'motion-paint', dir: 'motion', dist: 'packages/motion/dist/vera-motion-paint.min.js', what: 'the paint vocabulary for scroll elements — rows handed to the scroll driver' },
   { pkg: 'motion-path', dir: 'motion', dist: 'packages/motion/dist/vera-motion-path.min.js', what: 'motion along a path for scroll elements — rows handed to the scroll driver' },

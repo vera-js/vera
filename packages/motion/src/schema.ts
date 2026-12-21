@@ -342,7 +342,8 @@ export const SETTINGS = [
     parse: (raw) => (/^--[\w-]+$/.test(raw.trim()) ? raw.trim() : null) },
   /**
    * **A fourth way to drive the same timeline `scroll` drives** (SPEC-POINTER): the pointer's
-   * position becomes the progress. `'x' | 'y' | 'distance'`, or a SOURCE CHAIN —
+   * position becomes the progress. `'x' | 'y' | 'distance' | 'tilt-x' | 'tilt-y'` (the device's tilt: `tilt.ts`), or a
+   * SOURCE CHAIN —
    * `pointer: 'x, scroll'`, the font-family idiom, first-available-wins — whose entries may end
    * in `scroll` as the fallback for coarse-pointer devices. Deliberately RUNTIME vocabulary:
    * it never joins the marker hash, so a scroll element and a pointer element with identical
@@ -354,7 +355,7 @@ export const SETTINGS = [
       const tokens = raw.trim().split(/[\s,]+/).filter(Boolean);
       if (!tokens.length) return null;
       for (const token of tokens) {
-        if (token !== 'x' && token !== 'y' && token !== 'distance' && token !== 'scroll' && token !== 'rest') return null;
+        if (token !== 'x' && token !== 'y' && token !== 'distance' && token !== 'tilt-x' && token !== 'tilt-y' && token !== 'scroll' && token !== 'rest') return null;
       }
       return tokens.join(', ');
     } },

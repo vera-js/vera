@@ -251,6 +251,8 @@ export const ENTRY = {
   'motion/intersection': ['motion', 'vera-motion-intersection'],
   'motion/scroll': ['motion', 'vera-motion-scroll'],
   'motion/scroll-css': ['motion', 'vera-motion-scroll-css'],
+  'motion/pointer-css': ['motion', 'vera-motion-pointer-css'],
+  'motion/tilt': ['motion', 'vera-motion-tilt'],
   'motion/paint': ['motion', 'vera-motion-paint'],
   'motion/path': ['motion', 'vera-motion-path'],
   'motion/sequence': ['motion', 'vera-motion-sequence'],

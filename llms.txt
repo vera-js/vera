@@ -1681,6 +1681,17 @@ wireDirectives([motion({ play: 0.6 }), intersection, scroll]);
   rests it at `hold`, or where `./scroll` rests it with no script (centered when that point is the same at every size).
   The keys only the full driver runs (`anchor`, `pin`, `inertia`, `progress`, a stagger, `when`, `run-once`) are refused
   by name (`motion-key-other-driver`). An engine without view timelines shows the end, unmoving.
+- **`./pointer-css`** is the small pointer driver: wire `pointerCss` instead of `scroll` when every scrub on the page
+  follows a pointer (`play: 'scroll'`, `pointer: 'x' | 'y' | 'distance'` or a chain like `'x, tilt-x'`, first
+  available wins; `anchor` names the box). The mouse sources need a fine hovering pointer.
+  `inertia` (default 0.1 s) settles toward the target in script; `inertia: 0` follows at once. No source, or reduced
+  motion: it rests (centered; `distance` at the edge). `pin`, `progress`, a `scroll` range, `when`, `run-once` and a
+  stagger are refused (`motion-key-other-driver`).
+- **`./tilt`** adds `tilt-x` and `tilt-y` to `./pointer-css` (`wireDirectives([motion, pointerCss, tilt])`, any order):
+  they need orientation readings and no fine hovering pointer, and read ±45° around the first reading's pose in the
+  screen's frame. Without it a chain skips its tilts, and tilts alone are held (`motion-setting-pointer`, development).
+  `./scroll` takes no tilt. Safari needs the page to call `DeviceOrientationEvent.requestPermission()` in a tap; the
+  module never asks (`motion-tilt-permission`, development).
 - **Opt-in modules:** `./presets` (`data-vd-motion="fade-up"`, or `{ preset: 'fade-up', … }` with your keys laid over
   it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), and for scroll elements `./paint`
   (colors), `./path` (`offset-path`), `./sequence` (an image sequence on a canvas) and `./split` (`data-vd-split`).

@@ -144,9 +144,14 @@ export const PROSE: Record<string, Prose> = {
    *  (it refuses the full driver's keys): true for both, as the element HAS `play: 'scroll'` in the second. */
   'motion-key-other-driver': (key, module) => [
     `"${key}" is run only by the full ${module} driver, which is not driving this element.`,
-    `To use it, give the element play: 'scroll' and wire @verajs/motion/${module} (not ./scroll-css); otherwise remove "${key}".`,
+    `To use it, give the element play: 'scroll' and wire @verajs/motion/${module} in place of the CSS driver; otherwise remove "${key}".`,
   ],
   'motion-unusable-value': (where) => [`${where}: not a value this key can use.`],
+  /** Said where the engine gates device orientation behind a permission (Safari): the drivers never ask for it. */
+  'motion-tilt-permission': () => [
+    'a tilt source (tilt-x, tilt-y) gets no readings here until the page asks for them: this browser sends device orientation only after DeviceOrientationEvent.requestPermission() is called in a tap, and motion never asks. Until then the element rests at its center.',
+    "Ask in a tap the visitor makes for it, e.g. button.addEventListener('click', () => DeviceOrientationEvent.requestPermission()).",
+  ],
   'motion-quote-the-value': (where, key) => [
     `${where}: quote the value — keyframe strings are text.`,
     `Like ${key}: '0% 0, 100% 1'.`,

@@ -45,12 +45,14 @@ export const scrollElements = (wire: readonly unknown[] = []): ((element: Elemen
   const seams = seamsFor(wire, []);
   const words = vocabulary(seams);
   /** Classic's unless a compiled scroll driver is wired: with none wired, as before the lean driver, classic decides. */
-  const lean = seams.seam('motion-driver-scroll') as MotionDriver | undefined;
-  const owned = lean === undefined || lean.attach !== undefined;
+  const classic = (seam: string) => {
+    const lean = seams.seam(seam) as MotionDriver | undefined;
+    return lean === undefined || lean.attach !== undefined;
+  };
+  const owned = { play: false, scroll: classic('motion-driver-scroll'), pointer: classic('motion-driver-pointer') };
   return (element) => {
-    if (!owned) return false;
     const parsed = read(element.getAttribute('data-vd-motion') ?? '', words, () => {});
-    return parsed !== null && kindOf(parsed) === 'scroll';
+    return parsed !== null && owned[kindOf(parsed)];
   };
 };
 
@@ -92,7 +94,7 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
    */
   const words = vocabulary(seams);
   /** The client's two seams (`host.ts` SEAM), one per kind. */
-  const drivers = { play: seams.seam('motion-driver'), scroll: seams.seam('motion-driver-scroll') } as Record<'play' | 'scroll', MotionDriver | undefined>;
+  const drivers = { play: seams.seam('motion-driver'), scroll: seams.seam('motion-driver-scroll'), pointer: seams.seam('motion-driver-pointer') } as Record<MotionDriver['kind'], MotionDriver | undefined>;
   const sheets = new Map<Document | ShadowRoot, { delivery: MotionDelivery; sheet: ReturnType<typeof textSheet> }>();
   let rendered = 0;
   let skipped = 0;
@@ -124,14 +126,16 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
       const driver = drivers[kind];
       /** A scroll element its driver owns whole, or with no scroll driver wired, is classic's `renderMotion`'s (above):
        *  not counted here, served there. */
-      if (kind === 'scroll' && (!driver || driver.attach)) continue;
+      if (kind !== 'play' && (!driver || driver.attach)) continue;
+      /** A pointer scrub reads a pointer: the CSS pointer driver's elements start on the client, unserved. */
+      if (kind === 'pointer') continue;
       if (!driver) {
         /** A parent's setting waits for nothing, so it is skipped without a report. */
         if (/*@__NOINLINE__*/ isSetting(parsed) === false) problem('motion-no-driver', ['intersection']);
         skipped++;
         continue;
       }
-      if (driver.accepts && !driver.accepts(parsed, problem)) {
+      if (driver.accepts && !driver.accepts(parsed, problem, seams)) {
         skipped++;
         continue;
       }
@@ -141,7 +145,7 @@ export const renderHostMotion = (doc: Document, options: { readonly wire?: reado
         continue;
       }
       /** The driver's own fields, before the name, as on the client (`host.ts` run). */
-      const own = driver.compiles?.(parsed, problem);
+      const own = driver.compiles?.(parsed, problem, seams);
       if (own) Object.assign(compiled, own);
       /** The client's name, character for character (`host.ts` run): the shape, the URL setting, the compiled object. */
       const name = `vm${contentHash(driver.shape + (allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;

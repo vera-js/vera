@@ -56,6 +56,16 @@
       "development": "./dist/development/vera-motion-scroll-css.js",
       "default": "./dist/vera-motion-scroll-css.min.js"
     },
+    "./pointer-css": {
+      "types": "./dist/development/vera-motion-pointer-css.d.ts",
+      "development": "./dist/development/vera-motion-pointer-css.js",
+      "default": "./dist/vera-motion-pointer-css.min.js"
+    },
+    "./tilt": {
+      "types": "./dist/development/vera-motion-tilt.d.ts",
+      "development": "./dist/development/vera-motion-tilt.js",
+      "default": "./dist/vera-motion-tilt.min.js"
+    },
     "./paint": {
       "types": "./dist/development/vera-motion-paint.d.ts",
       "development": "./dist/development/vera-motion-paint.js",
