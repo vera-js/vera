@@ -48,8 +48,8 @@ frames as the rows around it are measured. `range` is the last `virtualrange`'s 
 **In React** set your state in the handler inside `flushSync`, so a fast scroll is rendered before it is painted. Without it the rows
 come a frame later, which `overscan` mostly covers.
 
-**For a screen reader** each row is given `aria-setsize` and `aria-posinset`, so it is "12 of 10,000". Where no row holds anything that takes focus, the
-element does (`tabindex="0"`), so the keyboard can scroll it: name it with `aria-label`.
+**For a screen reader** each row is given `aria-setsize` and `aria-posinset`, so it is "12 of 10,000". Where no row holds anything Tab stops on, the
+element takes focus itself (`tabindex="0"`), so the keyboard can scroll it: name it with `aria-label`.
 End goes to the last row at once, with no smooth scrolling: the engine's would stop at the end as it was before the rows it passes were measured.
 The engines' scroll anchoring is off in the list, so its rows are no anchor for the page around it either.
 

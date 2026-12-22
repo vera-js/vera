@@ -9,7 +9,7 @@
  * anchoring is off: they differ in when it acts, and one path is the same on all three.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, TABBABLE } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { createVirtualRange } from '@verajs/hooks/virtual-range';
 import { PROSE } from './diagnostics.js';
@@ -42,7 +42,6 @@ const HIGHEST = 17_000_000;
 const LATE = 500;
 /** How many frames a scroll to a row may take to be put right. */
 const TURNS = 10;
-const FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]';
 const NONE: VirtualListRange = { start: 0, end: 0, keep: -1 };
 
 const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
@@ -189,7 +188,7 @@ const serve = (host: VirtualListHost, orientation: string | null, columns: strin
     win.clearTimeout(still);
     if (debt !== 0) still = win.setTimeout(payUp, STILL);
     /** One query of the list, not one a row. */
-    reach(list.querySelector(FOCUSABLE) !== null);
+    reach(list.querySelector(TABBABLE) !== null);
   };
   /** A scroller a keyboard cannot get into cannot be scrolled by one. It is not taken back from under focus. */
   const reach = (reachable: boolean): void => {

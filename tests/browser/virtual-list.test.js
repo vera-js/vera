@@ -43,7 +43,7 @@ const draw = ({ start, end, keep }) => {
     if (row === undefined) {
       row = document.createElement('li');
       row.dataset.name = name;
-      row.innerHTML = host.hasAttribute('data-plain') ? name : `<button type="button">${name}</button>`;
+      row.innerHTML = host.hasAttribute('data-plain') ? name : `<button type="button"${host.hasAttribute('data-off') ? ' disabled' : ''}>${name}</button>`;
       const axis = host.getAttribute('orientation') === 'horizontal' ? 'inline' : 'block';
       row.style.cssText = `${axis}-size:${heightOf(name)}px;box-sizing:border-box;border-${axis}-end:1px solid`;
     }
@@ -428,6 +428,12 @@ it('plain rows: the element takes the keyboard, and its keys scroll it', async (
   holder.remove();
   await mount();
   expect([host.hasAttribute('tabindex'), host.hasAttribute('role')], `${ON}: CONTROL, rows with a button`).to.deep.equal([false, false]);
+});
+
+it('rows whose only controls are disabled: the element takes the keyboard, since Tab stops on none of them', async () => {
+  await mount({ more: 'data-off' });
+  expect(list.querySelector('button').matches(':disabled'), `${ON}: CONTROL, the rows hold disabled buttons`).to.equal(true);
+  expect(host.getAttribute('tabindex'), ON).to.equal('0');
 });
 
 it('End in a field of a row, and in a scroller of a row, is theirs (CONTROL: on a button the list takes it)', async () => {
