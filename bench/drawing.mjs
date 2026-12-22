@@ -107,6 +107,7 @@ export const readDrawing = async ({ each, plant = null }) => {
 /**
  * One value, for lengths that differ by no more than a layout unit: Chromium lays out in 1/64 px and prints two decimals, and
  * a long select's gap stood at 2556.39px on one page and 2556.4px on the next, of the same bytes.
+ * What it lets through: a real change of a length by less than 0.026 px, a border's or a shadow's included, where nothing else moves with it.
  */
 const UNIT = 1 / 64 + 0.01;
 const LENGTH = /-?[\d.]+(?=px)/g;

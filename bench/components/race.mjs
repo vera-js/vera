@@ -890,8 +890,6 @@ const node = ({ node, nodeState }) => nodeState.isBranch
    */
   toolbar: {
     n: 100,
-    /** A cut that keys the look's display rules on the hidden attribute rewrites their selectors, not what they match. */
-    candLookSelectors: 'counts',
     role: 'toolbar',
     /** Per control: the five buttons, so the count follows the race's N. */
     items: { role: 'button', each: TOOL_NAMES.length },
@@ -1178,12 +1176,6 @@ window.ready = true;`,
      */
     atStop: 'label > input[type="date"], input[data-scope="date-picker"][data-part="input"], .react-aria-DateInput',
     name: null,
-    /**
-     * A candidate that writes the placement at the first opening, not at setup, leaves the input's anchor name and the
-     * popup's pointer unset when the element is created, and with the pointer the popup's computed position-anchor, which the sheet takes
-     * from it; nothing else may differ. position-anchor was added after a run named it as the one other difference.
-     */
-    candLookAllows: ['anchor-name', '--_vera-date-picker-anchor', 'position-anchor'],
     empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: '<x-vera-empty><label>Departure <input type="date" name="departure"></label></x-vera-empty>' },
     vera: {
       'vera date-picker': {
