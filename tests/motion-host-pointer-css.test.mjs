@@ -206,24 +206,41 @@ test('a running pointer element says nothing in development: its own keys are it
 const at = (p, id) => Number(p.el(id).style.getPropertyValue('--vm-p'));
 const until = async (fn, ms = 1500) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise((r) => setTimeout(r, 10)); return fn(); };
 
+/**
+ * Frames on the row's own clock: `requestAnimationFrame` queues, and `step()` moves the clock one 16 ms frame and runs
+ * what was queued with that time, as an engine passes it. The settle steps by the time between frames, so a reading in
+ * real time held a loaded runner's delay too (0.385 s against a 0.372 s bound on one Windows run).
+ */
+const ownClock = (p) => {
+  const clock = { now: 1000, queue: [] };
+  globalThis.requestAnimationFrame = (fn) => { p.frames.count++; clock.queue.push(fn); return clock.queue.length; };
+  clock.step = () => {
+    clock.now += 16;
+    const due = clock.queue.splice(0);
+    for (const fn of due) fn(clock.now);
+    return due.length;
+  };
+  return clock;
+};
+
 test('inertia settles each value toward the pointer and stops its frames on arrival; inertia 0 paints at once', async () => {
   const SLOW = `{ play: 'scroll', pointer: 'x', inertia: 0.3, keyframes: { opacity: '0, 1' } }`;
   const p = await page(`<div id="s" data-vd-motion="${SLOW}"></div><div id="a" data-vd-motion="${X}"></div>`);
   p.kernel.wireDirectives([p.motionHost, p.pointer]);
   await tick();
-  const t0 = performance.now();
+  const clock = ownClock(p);
+  const t0 = clock.now;
   p.win.dispatchEvent(Object.assign(new p.win.Event('pointermove'), { clientX: p.win.innerWidth, clientY: 0 }));
-  await tick();
+  assert.equal(clock.step(), 1, 'CONTROL: the move asked for one frame, and the row\'s clock ran it');
   assert.equal(at(p, 'a'), 1, 'inertia 0: at the target on the first frame');
   const first = at(p, 's');
   assert.ok(first > 0.5 && first < 0.75, `inertia 0.3: one frame moves part of the way (${first})`);
-  assert.ok(await until(() => at(p, 's') === 1), `and it arrives (${at(p, 's')})`);
-  const took = (performance.now() - t0) / 1000;
+  for (let f = 0; f < 100 && at(p, 's') !== 1; f++) clock.step();
+  assert.equal(at(p, 's'), 1, 'and it arrives');
+  const took = (clock.now - t0) / 1000;
   /** A half range arrives at 1.04 × inertia (τ = inertia / 6, snapped within 0.1%), plus up to two 16 ms frames. */
-  assert.ok(took > 0.3 * 0.8 && took < 0.3 * 1.04 + 0.06, `at about inertia (${took.toFixed(3)} s)`);
-  const frames = p.frames.count;
-  await new Promise((r) => setTimeout(r, 120));
-  assert.equal(p.frames.count, frames, 'no frame once it arrived: a still pointer costs nothing');
+  assert.ok(took > 0.3 * 0.8 && took < 0.3 * 1.04 + 0.032, `at about inertia (${took.toFixed(3)} s)`);
+  assert.equal(clock.queue.length, 0, 'no frame once it arrived: a still pointer costs nothing');
 });
 
 test('the default inertia is classic\'s 0.1 s; the three per-property or eased inertia keys are named in development and the element still runs', async () => {
