@@ -59,3 +59,6 @@ export type Wired = {
   /** The key that closed a rename: its repeats, while it is still held, are not the item's. */
   pressed: string;
 };
+
+/** `treeload`: the empty lazy branch the user opened, to put its items in. */
+export type TreeLoadDetail = { item: Element };

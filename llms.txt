@@ -1105,9 +1105,10 @@ a TSX app imports `@verajs/core` and configures the plugin in `vite.config.js` �
 `@verajs/jsx`, so TypeScript never loads them. A built-in element's `on…` handlers are typed from
 the DOM library — `onInput={(e) => e.currentTarget.value}` infers `InputEvent` on `HTMLInputElement`
 under `strict`, `onKeyDown` and `onKeydown` both work, and `false`/`null`/`undefined` mean no
-handler; an unknown event name gets a plain `Event`. A Vera component's tag is typed once its package
-is imported (each merges into `HTMLElementTagNameMap`), and a component's own event under a native name
-types through its `declare readonly '~events'?` (`<vera-select onChange={(e) => e.detail.value} />`); a `~` key
+handler; an unknown event name gets a plain `Event`. A Vera component's tag and events are typed once its package
+is imported (they merge into `HTMLElementTagNameMap` and `GlobalEventHandlersEventMap`, so
+`document.addEventListener('tabchange', (e) => e.detail.value)` compiles too), and its own event under a native name, or
+one an app may use itself (select's `create`), types through its `declare readonly '~events'?` (`<vera-select onChange={(e) => e.detail.value} />`); a `~` key
 is reserved for type-only members and is `undefined` at runtime. Every other prop is permissive (every element
 accepts it), so `key` and bare props type-check and a misspelled attribute is not caught — nor a misspelled
 handler name, though development names one a keystroke or two from a real event (`onClik` → "did you

@@ -38,7 +38,11 @@ export type MarkdownFormatDetail = { name: string; value: string | undefined; ch
 export type MarkdownFilesDetail = { files: File[]; at: number };
 
 /** The element as a page has it. */
-export type MarkdownEditor = HTMLElement & { plugins?: MarkdownPlugin[] } & Controls;
+export type MarkdownEditor = HTMLElement & Controls & {
+  plugins?: MarkdownPlugin[];
+  /** Type-only, for a TSX handler. On the element and not global: both editors send `beforeformat`, each with its own detail, and an app may use `beforefiles` itself. */
+  readonly '~events'?: { beforeformat: CustomEvent<MarkdownFormatDetail>; beforefiles: CustomEvent<MarkdownFilesDetail> };
+};
 
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraMarkdown$';

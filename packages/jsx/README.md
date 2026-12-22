@@ -394,19 +394,29 @@ its element, as it does in other TSX setups:
 Both `onKeyDown` and `onKeydown` are typed — the compiler lowercases whatever follows `on`, so
 every casing binds the same event. A handler may be anything the renderer accepts: a function
 (called with the element as `this`), a `{ handleEvent }` object, or `false`/`null`/`undefined`
-for none, so `onClick={open && close}` type-checks. An `on…` name the DOM library does not know —
-a custom event — gets a plain `Event`, which is what `addEventListener` gives it too; annotate it
-(`(e: CustomEvent<Item>) => …`) when you need more. A number or a string where a handler belongs
+for none, so `onClick={open && close}` type-checks. A Vera component's own events are typed once its
+package is imported, here and in `addEventListener` (below). Any other `on…` name the DOM library does
+not know gets a plain `Event`; annotate it (`(e: CustomEvent<Item>) => …`) when you need more. A number or a string where a handler belongs
 is an error.
 
 A Vera component's tag is typed the same way once its package is imported: each one merges its tag
 into the DOM library's `HTMLElementTagNameMap`, so `e.currentTarget` is the component's own element
-(`<vera-select onInput={(e) => e.currentTarget.value} />`). A component that sends a native event
-name with its own shape declares it as a type-only class member, `declare readonly '~events'?: { … }`,
-and its handler types that event while every other name keeps the native one:
+(`<vera-select onInput={(e) => e.currentTarget.value} />`). Its events are merged the same way into
+`GlobalEventHandlersEventMap`, which an element, the document and the window all read:
+
+```tsx
+<vera-tabs onTabchange={(e) => e.detail.value} />                    // e: CustomEvent<TabChangeDetail>
+document.addEventListener('tabchange', (e) => e.detail.reason);     // the same event, where it bubbles to
+```
+
+That claims the name for the whole app. A component that sends a native event name with its own shape, or
+a name an app may use itself, declares it on its element instead, as a type-only member
+(`declare readonly '~events'?: { … }` in a class). Its handler types that event, every other name keeps
+the native one, and `addEventListener` is not affected:
 
 ```tsx
 <vera-select onChange={(e) => e.detail.value} />   // e: CustomEvent<{ value; selectedOptions }>
+<vera-select onCreate={(e) => e.detail.label} />   // no global `create`: typed on this element only
 <vera-input onChange={(e) => e.type} />           // declares none: the native Event
 ```
 

@@ -134,3 +134,13 @@ export const adopt = (root: Document | ShadowRoot): void => {
 };
 
 if (typeof document !== 'undefined') adopt(document);
+
+declare global {
+  /** Types these events for `addEventListener` on an element, the document or the window, and for a TSX handler. */
+  // eslint-disable-next-line no-restricted-syntax -- GlobalEventHandlersEventMap is the DOM library's interface; only an interface merges into it
+  interface GlobalEventHandlersEventMap {
+    copying: CustomEvent<CopyingDetail>;
+    copydone: CustomEvent<CopyDoneDetail>;
+    copyfail: CustomEvent<CopyFailDetail>;
+  }
+}

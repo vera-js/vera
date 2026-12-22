@@ -109,8 +109,16 @@ interface ElementProps<El> extends ElementEventHandlers<El> {
   [prop: string]: unknown;
 }
 
+/**
+ * The names `'~events'` declares that no global map has: `<vera-select>`'s `create`, a name an app may use itself. Beside
+ * `ElementProps` and not in it, since an interface cannot extend a type whose keys depend on `El`.
+ */
+type OwnEventHandlers<El> = El extends { readonly '~events'?: infer Own }
+  ? { [K in Exclude<keyof Own, keyof HTMLElementEventMap> & string as `on${Capitalize<K>}`]?: EventHandler<Own[K], El> }
+  : unknown;
+
 /** The built-in tags. Where SVG shares a name with HTML (`a`, `script`, `style`, `title`), HTML's element wins. */
-type HtmlElements = { [T in keyof HTMLElementTagNameMap]: ElementProps<HTMLElementTagNameMap[T]> };
+type HtmlElements = { [T in keyof HTMLElementTagNameMap]: ElementProps<HTMLElementTagNameMap[T]> & OwnEventHandlers<HTMLElementTagNameMap[T]> };
 type SvgElements = {
   [T in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: ElementProps<SVGElementTagNameMap[T]>;
 };

@@ -5,6 +5,7 @@
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
+import type { CommandDetail } from './element.js';
 
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
@@ -20,6 +21,7 @@ declare global {
    */
   // eslint-disable-next-line no-restricted-syntax -- HTMLElementTagNameMap is the DOM library's interface; only an interface merges into it
   interface HTMLElementTagNameMap {
-    'vera-command-palette': Parameters<typeof setup>[0] & { show(): void };
+    /** `'~events'` is type-only, for a TSX `onBeforecommand`: a name an app, or the platform beside its own `command`, may use, so it is not claimed globally. */
+    'vera-command-palette': Parameters<typeof setup>[0] & { show(): void; readonly '~events'?: { beforecommand: CustomEvent<CommandDetail> } };
   }
 }

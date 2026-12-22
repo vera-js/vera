@@ -15,6 +15,9 @@
 import '@vera-components/select';
 import '@vera-components/input';
 import '@vera-components/kbd';
+import '@vera-components/tabs';
+import '@vera-components/markdown-editor';
+import '@vera-components/rich-text-editor';
 
 /** A dash-named tag: bare props are properties, and anything is accepted. */
 const element = <order-row item={{ id: 1 }} count={2} active />;
@@ -89,12 +92,20 @@ const tagged = (
     <vera-select onChange={(e) => e.detail.value} onInput={(e) => e.currentTarget.value} />
     <vera-select onChange={(e) => e.detail.selectedOptions.map((option) => option.value)} />
     <vera-input onChange={(e) => e.type} />
+    <vera-tabs onTabchange={(e) => [e.detail.previous, e.currentTarget.findable]} />
+    <vera-select onCreate={(e) => e.detail.option.label} onFilter={(e) => e.detail.query.length} />
+    <vera-markdown-editor onBeforeformat={(e) => e.detail.change} />
+    <vera-rich-text-editor onBeforeformat={(e) => e.detail.name} />
   </div>
 );
 const created = document.createElement('vera-select').value;
 const queried = document.querySelector('vera-kbd')?.keys;
 // @ts-expect-error — select's change detail has no `nope`
 const wrongDetail = <vera-select onChange={(e) => e.detail.nope} />;
+// @ts-expect-error — `beforeformat` is each editor's own: rich text's detail has no `change`, markdown's has
+const otherEditor = <vera-rich-text-editor onBeforeformat={(e) => e.detail.change} />;
+// @ts-expect-error — a name `'~events'` adds is checked like a native one: a number is no handler
+const noHandler = <vera-select onFilter={3} />;
 // @ts-expect-error — vera-input declares no change of its own: the native `Event` has no `detail`
 const nativeChange = <vera-input onChange={(e) => e.detail} />;
 /** The `~` member is type-only, so it is honestly optional: read without `?.` it is possibly undefined, as at runtime. */
@@ -104,5 +115,5 @@ const notAtRuntime = document.createElement('vera-select')['~events'].change;
 export {
   element, keyedElement, keyedComponent, stringKey, objectKey, withChildren, declared,
   handlers, notAHandler, wrongEvent, wrongElement,
-  tagged, created, queried, wrongDetail, nativeChange, notAtRuntime,
+  tagged, created, queried, wrongDetail, otherEditor, noHandler, nativeChange, notAtRuntime,
 };

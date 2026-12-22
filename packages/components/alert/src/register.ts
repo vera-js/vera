@@ -26,4 +26,10 @@ declare global {
   interface HTMLElementTagNameMap {
     'vera-alert': Parameters<typeof setup>[0];
   }
+  /** Types these events for `addEventListener` on an element, the document or the window, and for a TSX handler. */
+  // eslint-disable-next-line no-restricted-syntax -- GlobalEventHandlersEventMap is the DOM library's interface; only an interface merges into it
+  interface GlobalEventHandlersEventMap {
+    beforealertclose: CustomEvent<null>;
+    alertclose: CustomEvent<null>;
+  }
 }

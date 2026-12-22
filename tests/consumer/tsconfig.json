@@ -13,6 +13,7 @@
   },
   "include": [
     "consumer.ts",
+    "events.ts",
     "ssrcheck.ts",
     "template-result.ts"
   ]

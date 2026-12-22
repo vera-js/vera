@@ -420,14 +420,22 @@ const sameShown = (a: Shown[], b: Shown[] | undefined): boolean =>
   a.length === b.length &&
   a.every((row, i) => row.every((field, k) => (k < 5 ? field === b[i][k] : sameIcon(field, b[i][k]))));
 
+/** `create`: the label typed, and the option that joins the list unless the event is canceled. */
+export type SelectCreateDetail = { label: string; option: SelectOption };
+/** `filter`: the search line's text, after its debounce. */
+export type SelectFilterDetail = { query: string };
+
 export class VeraSelect extends HTMLElement {
   /**
-   * Type-only: the events this element dispatches under a native name with its own shape, so a TSX `onChange` types
-   * `e.detail`. `declare` emits nothing, so it costs no shipped byte, and it is optional because it is `undefined` at
-   * runtime; every other name keeps the native event.
+   * Type-only: the events this element dispatches under a native name with its own shape, or under a name an app may well
+   * use itself (`create`, `filter`), so a TSX `onChange` types `e.detail` and no global name is claimed. `declare` emits
+   * nothing, so it costs no shipped byte, and it is optional because it is `undefined` at runtime; every other name keeps
+   * the native event.
    */
   declare readonly '~events'?: {
     change: CustomEvent<{ value: string | string[]; selectedOptions: SelectOption[] }>;
+    create: CustomEvent<SelectCreateDetail>;
+    filter: CustomEvent<SelectFilterDetail>;
   };
   static styles = SELECT_SHEET;
   static formAssociated = true;
@@ -872,7 +880,7 @@ export class VeraSelect extends HTMLElement {
           );
         },
         onCreate: (label) => {
-          const detail = { label, option: { label, value: label } as SelectOption };
+          const detail: SelectCreateDetail = { label, option: { label, value: label } };
           /** Cancelable: a host may claim creation (async ids, dedup). Uncanceled, the option joins. */
           if (!this.dispatchEvent(new view.CustomEvent('create', { detail, bubbles: true, composed: true, cancelable: true })))
             return;
@@ -890,7 +898,7 @@ export class VeraSelect extends HTMLElement {
             console.warn(diagnostic('select', `<${this.localName}>`, 'select-bad-debounce', __DEV__ && PROSE['select-bad-debounce'](asked, String(fallback))));
           const wait = whole ? Number(asked) : fallback;
           entry.timer = view.setTimeout(() => {
-            this.dispatchEvent(new view.CustomEvent('filter', { detail: { query }, bubbles: true, composed: true }));
+            this.dispatchEvent(new view.CustomEvent('filter', { detail: { query } satisfies SelectFilterDetail, bubbles: true, composed: true }));
           }, wait);
         },
       }));

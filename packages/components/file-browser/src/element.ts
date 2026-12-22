@@ -41,6 +41,12 @@ export type FileSource = {
   can?(action: FileAction, items: FileItem[]): boolean;
 };
 export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: string | null; layout: string | null; sort: string | null; refresh(): Promise<void> };
+/** `filebrowsererror`: the act that failed (`list` for a folder that would not open) and what it failed with. */
+export type FileBrowserErrorDetail = { action: string; error: unknown };
+/** `filebrowseropen`: the file a press or Enter opened. */
+export type FileBrowserOpenDetail = { item: FileItem };
+/** `filebrowserpath`: the folder now shown. */
+export type FileBrowserPathDetail = { path: string };
 /** `before` is always null: a place between two items is a later version's. `files` is an upload's, and empty in every other act. */
 export type FileBrowserActionDetail = { action: Exclude<FileAction, 'open'>; paths: string[]; to: string | null; before: null; files: File[] };
 
@@ -154,7 +160,7 @@ const serve = (host: FileBrowserHost): Served => {
       if (folder === '' || within(folder, here)) void show(here);
       if (folder !== here) void fill(folder);
     },
-    (error) => host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action: 'upload', error }, bubbles: true })),
+    (error) => host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action: 'upload', error } satisfies FileBrowserErrorDetail, bubbles: true })),
     picker,
   );
   const asked = make('span');
@@ -174,7 +180,7 @@ const serve = (host: FileBrowserHost): Served => {
   };
   const fail = (action: string, error: unknown): void => {
     say(String((error as Error | null)?.message ?? error));
-    host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action, error }, bubbles: true }));
+    host.dispatchEvent(new win.CustomEvent('filebrowsererror', { detail: { action, error } satisfies FileBrowserErrorDetail, bubbles: true }));
   };
   const has = (name: keyof FileSource): boolean => typeof host.source?.[name] === 'function';
   /** Made once for a language, and not at each key of Find for each row. */
@@ -381,7 +387,7 @@ const serve = (host: FileBrowserHost): Served => {
       mark(folder);
       if (folder !== told) {
         told = folder;
-        host.dispatchEvent(new win.CustomEvent('filebrowserpath', { detail: { path: folder }, bubbles: true }));
+        host.dispatchEvent(new win.CustomEvent('filebrowserpath', { detail: { path: folder } satisfies FileBrowserPathDetail, bubbles: true }));
       }
       /** The row that was opened is gone, and the focus with it. A task's step later: the list makes its new rows focusable in its own. */
       if (other && inside) {
@@ -561,7 +567,7 @@ const serve = (host: FileBrowserHost): Served => {
     else if (name === 'up') void move(paths, parentOf(open));
     else if (name === 'remove') void remove(paths);
     else if (first.endsWith('/')) void show(first);
-    else host.dispatchEvent(new win.CustomEvent('filebrowseropen', { detail: { item: itemsAt(paths)[0] }, bubbles: true }));
+    else host.dispatchEvent(new win.CustomEvent('filebrowseropen', { detail: { item: itemsAt(paths)[0] } satisfies FileBrowserOpenDetail, bubbles: true }));
   };
 
   /**

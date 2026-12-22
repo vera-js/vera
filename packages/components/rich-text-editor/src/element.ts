@@ -81,6 +81,8 @@ const controlsOf = (host: RichTextHost): Controls | undefined => {
 
 /** The element as a page has it. */
 export type RichTextEditor = HTMLElement & Controls & {
+  /** Type-only, for a TSX `onBeforeformat`: both editors send this name, each with its own detail, so it is on the element and not global. */
+  readonly '~events'?: { beforeformat: CustomEvent<RichTextFormatDetail> };
   plugins?: RichTextPlugin[];
   /** On an empty block where the caret is. */
   prompt?: string;

@@ -25,7 +25,7 @@ import { expanded, focusNear, groupOf, isHidden, labelOf, put } from './tree/ite
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
-import type { Wired } from './types.js';
+import type { TreeLoadDetail, Wired } from './types.js';
 
 export interface TreeHost extends HTMLElement {
   selection: string | null;
@@ -248,7 +248,7 @@ export const setup = (host: TreeHost) => {
       host.dispatchEvent(new win.CustomEvent('treetoggle', { detail: { item, expanded: open, reason } satisfies TreeToggleDetail, bubbles: true }));
       /** A lazy branch: its empty group asks the author for its items, and the item is busy until they arrive. */
       if (open && group.hasAttribute('data-vera-lazy') && group.querySelector('li') === null) {
-        if (host.dispatchEvent(new win.CustomEvent('treeload', { detail: { item }, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
+        if (host.dispatchEvent(new win.CustomEvent('treeload', { detail: { item } satisfies TreeLoadDetail, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
       }
     };
 

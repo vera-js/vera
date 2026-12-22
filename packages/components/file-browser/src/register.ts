@@ -8,7 +8,7 @@ import '@vera-components/listbox';
 import '@vera-components/menu';
 import '@vera-components/tree';
 import { options, setup } from './element.js';
-import type { FileBrowserHost } from './element.js';
+import type { FileBrowserHost, FileBrowserActionDetail, FileBrowserErrorDetail, FileBrowserOpenDetail, FileBrowserPathDetail } from './element.js';
 
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
@@ -27,5 +27,13 @@ declare global {
   // eslint-disable-next-line no-restricted-syntax -- HTMLElementTagNameMap is the DOM library's interface; only an interface merges into it
   interface HTMLElementTagNameMap {
     'vera-file-browser': FileBrowserHost;
+  }
+  /** Types these events for `addEventListener` on an element, the document or the window, and for a TSX handler. */
+  // eslint-disable-next-line no-restricted-syntax -- GlobalEventHandlersEventMap is the DOM library's interface; only an interface merges into it
+  interface GlobalEventHandlersEventMap {
+    beforefilebrowseraction: CustomEvent<FileBrowserActionDetail>;
+    filebrowsererror: CustomEvent<FileBrowserErrorDetail>;
+    filebrowseropen: CustomEvent<FileBrowserOpenDetail>;
+    filebrowserpath: CustomEvent<FileBrowserPathDetail>;
   }
 }
