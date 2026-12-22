@@ -361,13 +361,15 @@ const serve = (host: HTMLElement): (() => void) => {
     if (label !== undefined && at('a[href]') === undefined && [...served.keys()].some((each) => each !== path[0] && label.contains(each))) event.preventDefault();
   };
 
-  /** A reset reaches the form before its values are back: read a task later. */
+  /** A reset reaches the form before its values are back: read a task later. One the page cancels resets nothing: asked now, and again after the listeners behind this one. */
   const onReset = (event: Event) => {
-    if (entry === null || event.target !== entry.form) return;
+    if (entry === null || event.target !== entry.form || event.defaultPrevented) return;
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
-      refuse('');
-      refresh('reset');
+      if (!event.defaultPrevented) {
+        refuse('');
+        refresh('reset');
+      }
       resetting = 0;
     }, 0);
   };

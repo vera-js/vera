@@ -239,6 +239,24 @@ test('a reset and then a disconnect leave the plain list: no button comes back (
   form.remove();
 });
 
+test('a reset the page cancels keeps the refusal, on the form or as late as the window (CONTROL: one that goes through clears it)', async () => {
+  const el = await mount();
+  const form = el.closest('form');
+  const refused = () => entry(el).validationMessage !== '';
+  enter(el, 'css');
+  assert.equal(refused(), true, 'CONTROL: a tag already there is refused');
+  for (const at of [form, dom.window]) {
+    at.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await settle();
+    assert.equal(refused(), true, at === form ? 'canceled on the form' : 'canceled on the window');
+  }
+  form.reset();
+  await settle();
+  assert.equal(refused(), false, 'CONTROL');
+  done(el);
+});
+
 test('reset brings back a served tag and takes out an added one, told once', async () => {
   const el = await mount();
   buttons(el)[0].click();

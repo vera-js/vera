@@ -343,6 +343,21 @@ test("the look's two lengths come back when the page rewrites the host's style (
   form.remove();
 });
 
+test('a reset the page cancels leaves the submit on its way (CONTROL: one that goes through takes it)', async () => {
+  const { form, input } = await mount('autosubmit');
+  form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  edit(input, '123456');
+  form.reset();
+  await settle();
+  assert.deepEqual([input.value, form.submits], ['123456', 1]);
+  edit(input, '1');
+  edit(input, '123456');
+  form.reset();
+  await settle();
+  assert.deepEqual([input.value, form.submits], ['', 1], 'CONTROL');
+  form.remove();
+});
+
 test('a reset is read a task later, and a served full code is not told (CONTROL: the edit after it is)', async () => {
   const { form, el, input } = await mount('autosubmit', `${CODE} value="12"`);
   const log = codes(el);

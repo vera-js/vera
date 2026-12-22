@@ -152,9 +152,9 @@ const serve = (host: HTMLElement): (() => void) => {
   const onCompositionEnd = (event: Event) => {
     if (ours(event)) settle(true);
   };
-  /** A reset reaches the form before its values are back: read a task later. */
+  /** A reset reaches the form before its values are back: read a task later. One the page has canceled resets nothing, and a submit on its way still goes. */
   const onReset = (event: Event) => {
-    if (entry === null || event.target !== entry.form) return;
+    if (entry === null || event.target !== entry.form || event.defaultPrevented) return;
     win.clearTimeout(submitting);
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
