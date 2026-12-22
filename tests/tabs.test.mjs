@@ -89,9 +89,9 @@ test('a panel takes focus itself unless Tab stops on something inside it: disabl
     drop(el);
     return stop;
   };
-  for (const inside of ['<button type="button" disabled>x</button>', '<input type="hidden" name="n">', '<fieldset disabled><input></fieldset>', '<span tabindex="-1">x</span>', '<a href="#x" tabindex="-1">x</a>', '<p contenteditable="false">x</p>'])
+  for (const inside of ['<button type="button" disabled>x</button>', '<input type="hidden" name="n">', '<input type="HIDDEN">', '<fieldset disabled><input></fieldset>', '<button type="button" tabindex="-1">x</button>', '<button type="button" tabindex="0" disabled>x</button>', '<span tabindex="-1">x</span>', '<a href="#x" tabindex="-1">x</a>', '<p contenteditable="FALSE">x</p>'])
     assert.equal(await held(inside), '0', `the panel itself is the stop: ${inside}`);
-  for (const inside of ['<button type="button">x</button>', '<input>', '<a href="#x">x</a>', '<span tabindex="0">x</span>', '<details><summary>x</summary></details>', '<p contenteditable>x</p>'])
+  for (const inside of ['<button type="button">x</button>', '<input>', '<a href="#x">x</a>', '<span tabindex="0">x</span>', '<details><summary>x</summary></details>', '<p contenteditable>x</p>', '<iframe></iframe>'])
     assert.equal(await held(inside), null, `CONTROL, Tab stops inside: ${inside}`);
 });
 

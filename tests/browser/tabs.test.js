@@ -54,6 +54,18 @@ it('real keys: Tab reaches the selected tab, the arrows and End select, and Tab 
   expect(document.activeElement === el.querySelector('[data-value="c"]'), `${ON}: Tab moves into the panel, which takes focus`).to.equal(true);
 });
 
+it('real keys: Tab stops on a panel whose only controls are disabled, by themselves or by a fieldset (CONTROL: on an enabled one it stops there)', async () => {
+  for (const [inside, on] of [['<button disabled>x</button>', 'section'], ['<fieldset disabled><input></fieldset>', 'section'], ['<button>x</button>', 'section button']]) {
+    const el = await mount();
+    el.innerHTML = `<div slot="tabs"><button type="button" value="a">A</button></div><section data-value="a">${inside}</section>`;
+    await until(() => selected(el) === 'a' && el.querySelector('section').getAttribute('role') === 'tabpanel', 'the new tabs are served', 2000);
+    await frame();
+    tabs(el)[0].focus();
+    await sendKeys({ press: 'Tab' });
+    expect(document.activeElement === el.querySelector(on), `${ON}: ${inside}: focus is on ${document.activeElement.outerHTML.slice(0, 80)}`).to.equal(true);
+  }
+});
+
 it('real keys: with value="b" served, Tab reaches B, and the next arrow goes on from it', async () => {
   const el = await mount('value="b"');
   const before = document.createElement('button');
