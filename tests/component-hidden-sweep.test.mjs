@@ -23,6 +23,7 @@ const OWN = [
   ['carousel', '[data-vera-part="page"]', 'element.ts writes a dot a page'],
   ['error-summary', 'ul>li>a', 'index.ts writes a link an error'],
   ['error-summary', 'ol>li>a', 'index.ts writes a link an error'],
+  ['kbd', '[data-vera-part="key"][data-vera-kbd]:not([data-vera-look="none"],[data-vera-look="none"] *)', 'element.ts writes a key a name'],
   ['lightbox', '[data-vera-lightbox-slides]', 'element.ts writes the viewer; its sheet ends by hiding any [hidden] inside it'],
   ['lightbox', '[data-vera-lightbox-slides]>li', 'element.ts writes a slide a link'],
   ['lightbox', '[data-vera-lightbox-slides]>li>img', 'element.ts writes the picture'],
@@ -33,6 +34,12 @@ const OWN = [
   ['toast', ':popover-open', 'shown and hidden as a popover by the element'],
   ...['trigger', 'value', 'pill', 'pill-icon', 'pill-remove', 'clear', 'menu', 'option', 'option-icon', 'option-label', 'group-label'].map((part) => ['select', `[part='${part}']`, 'in the shadow root, drawn by select/element.ts']),
 ];
+
+/** Files that write `display:` and hold no sheet, with what it is. */
+const NO_SHEET = {
+  'select/src/fonts.ts': 'the inline style of a font preview, a node it makes',
+  'tabs/src/diagnostics.ts': 'the words of a warning',
+};
 
 /** The index of the bracket that closes the one at `open`. */
 const closeOf = (text, open) => {
@@ -134,20 +141,29 @@ const read = (css) => {
   return { open, covered };
 };
 
-/** Every sheet a component's source exports, as `{ component, css }`. */
-const sheets = await (async () => {
+/** Whether a value is a sheet that gives something a display. */
+const isSheet = (value) => typeof value === 'string' && value.includes('{') && /display\s*:/.test(value);
+
+const bundle = (options) =>
+  buildSync({ absWorkingDir: root, bundle: true, write: false, outdir: 'out', outbase: 'packages', format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' }, logLevel: 'silent', ...options }).outputFiles;
+/** The sheets a bundled module exports. */
+const exportedBy = async ({ text }) => [...new Set(Object.values(await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`)))].filter(isSheet);
+const writesDisplay = (source) => /display\s*:/.test(source.replace(/\/\*[\s\S]*?\*\//g, ''));
+
+/** Every sheet a component's source exports, as `{ component, css }`, and every file that writes `display:` and exports none. */
+const sheets = [];
+const unread = [];
+{
   const files = globSync('packages/components/*/src/**/*.ts', { cwd: root })
     .map((file) => file.replaceAll('\\', '/'))
-    .filter((file) => !file.endsWith('.d.ts') && /display\s*:/.test(readFileSync(`${root}/${file}`, 'utf8')))
+    .filter((file) => !file.endsWith('.d.ts') && writesDisplay(readFileSync(`${root}/${file}`, 'utf8')))
     .sort();
-  const { outputFiles } = buildSync({ absWorkingDir: root, entryPoints: files, bundle: true, write: false, outdir: 'out', outbase: 'packages', format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' }, logLevel: 'silent' });
-  const out = [];
-  for (const [i, { text }] of outputFiles.entries()) {
-    const exported = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
-    for (const css of new Set(Object.values(exported))) if (typeof css === 'string' && css.includes('{') && /display\s*:/.test(css)) out.push({ component: files[i].split('/')[2], css });
+  for (const [i, output] of bundle({ entryPoints: files }).entries()) {
+    const found = await exportedBy(output);
+    if (found.length === 0) unread.push(files[i].slice('packages/components/'.length));
+    for (const css of found) sheets.push({ component: files[i].split('/')[2], css });
   }
-  return out;
-})();
+}
 
 const owned = (component, selector) => OWN.findIndex(([of, end]) => of === component && selector.endsWith(end));
 
@@ -171,6 +187,20 @@ test('every display a sheet gives lets hidden hide it, or is on a node only the 
   assert.deepEqual([sheets.length, covered], [SHEETS, COVERED]);
 });
 
+test('every file that writes a display gives this test a sheet, or is listed with what it writes', () => {
+  /** An unexported sheet would be read by nobody: kbd's was. Export it from its module; a bundle does not grow by that. */
+  assert.deepEqual(unread, Object.keys(NO_SHEET).sort());
+});
+
+test('kbd\'s sheet, not exported, is seen to be missing', async () => {
+  const file = `${root}/packages/components/kbd/src/element.ts`;
+  const source = readFileSync(file, 'utf8');
+  const contents = source.replace('export const LOOK', 'const LOOK');
+  assert.notEqual(contents, source);
+  const read = async (text) => (await exportedBy(bundle({ stdin: { contents: text, resolveDir: file.slice(0, file.lastIndexOf('/')), loader: 'ts' } })[0])).length;
+  assert.deepEqual([writesDisplay(contents), await read(contents), await read(source)], [true, 0, 1]);
+});
+
 test('a rule that forgets hidden is named, and each way of minding it is not', () => {
   const open = (css) => read(css).open;
   assert.deepEqual(open(':where([data-x]:not([data-vera-look="none"])){display:flex}'), ['[data-x]:not([data-vera-look="none"])']);
@@ -191,5 +221,5 @@ test('the shipped tabs sheet with its key taken out is named', () => {
 });
 
 /** Sheets read, and selectors in them that show something and let `hidden` hide it. */
-const SHEETS = 68;
-const COVERED = 224;
+const SHEETS = 69;
+const COVERED = 223;

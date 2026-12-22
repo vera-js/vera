@@ -80,7 +80,8 @@ const own = (name: string): string =>
  * trades that paint for a taller line, which is worse in running text. The combo is `nowrap`, so a shortcut moves to the
  * next line whole and no keycap is sliced across two (a browser row).
  */
-const LOOK =
+/** Exported so the test that reads every sheet can read it; the built file is the same. */
+export const LOOK =
   `${own('combo')}{font-family:inherit;font-size:1em;white-space:nowrap}` +
   `${own('key')}{display:inline;padding:.05em .4em;` +
   'font-family:inherit;font-size:.85em;color:inherit;' +
