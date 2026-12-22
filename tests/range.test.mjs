@@ -311,6 +311,7 @@ test('elements in the value part are replaced, never left showing an old value, 
   $('input').value = '41';
   $('input').dispatchEvent(new win.Event('input', { bubbles: true }));
   assert.equal(part.innerHTML, number(undefined, 41), 'a wrapped text does not keep the old value');
+  assert.deepEqual(codes(), [], 'said once a host, not at each step a translator wraps again');
   await fresh(`<vera-range>${slider()}<span data-vera-part="value">7</span></vera-range>`);
   assert.equal(text(), number(undefined, 40), 'CONTROL: written');
   assert.deepEqual(codes(), [], 'CONTROL');

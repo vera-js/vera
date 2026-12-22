@@ -49,6 +49,8 @@ type Served = {
   key: string | undefined;
   format: Intl.NumberFormat | undefined;
   timer: number | undefined;
+  /** Development: `range-value-markup` was said for this host. Never set in production. */
+  saidMarkup?: boolean;
 };
 
 /** An attribute written onto an author's node for as long as it is served, then put back to what it was, where it is still ours. */
@@ -148,9 +150,11 @@ const show = (host: Element, served: Served): void => {
   }
   const text = served.format.format(number);
   if (value !== null) {
-    /** Development: said here, before the write that removes them, and not a task later in `warn`. */
-    if (__DEV__ && holdsMarkup(value) && value.textContent !== text)
+    /** Development: said here, before the write that removes them, and once a host: a page translator wraps the text again after each write. */
+    if (__DEV__ && !served.saidMarkup && holdsMarkup(value) && value.textContent !== text) {
+      served.saidMarkup = true;
       console.warn(diagnostic('range', `<${host.localName}>`, 'range-value-markup', __DEV__ && PROSE['range-value-markup']()));
+    }
     writeText(value, text);
   }
   if (speaks) control.setAttribute('aria-valuetext', text);
