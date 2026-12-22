@@ -3,7 +3,7 @@
  * reorders the bundle and can change which short name the minifier gives each binding, so `cmp` fails on a correct move;
  * this reads past exactly those two things and nothing else.
  *
- *   node scripts/bundle-diff.mjs <before.js> <after.js>
+ *   node scripts/bundle-diff.mjs <before.js> <after.js> [--same-program]
  *
  * How: each bundle's top level is cut into units (one per declarator, function, class, statement, and comma operand),
  * and each unit is canonicalized by renaming the bundle's OWN names in order of first appearance (globals, property
@@ -12,6 +12,15 @@
  * whole bundle, so a reference swapped between two bindings is still a change. Units that are structurally identical
  * (several `const x = Symbol()`) are paired the way the rest of the bundle's map agrees with. Exit 0 when the bundles
  * differ only in order and names.
+ *
+ * `--same-program` is the stricter question, whether both files RUN the same: property names and exports must be equal,
+ * not only map one-to-one; every unit that runs something when the module loads must stand in the same order, with all
+ * it can reach already defined in both files; the modules it imports or re-exports from must stand in the same order, which
+ * is the order they run in; and units no name tells apart are refused, never paired by position.
+ *
+ * It does not see a function or class that reads its own name (`.name`, `toString()`), which renaming a local changes. None
+ * shipped does: every `.name` and `toString` in the 231 production bundles (searched 2026-12-22) reads data, a node, an
+ * error or something the page passed in.
  */
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -46,6 +55,16 @@ const bound = (file) => {
   return { sf: program.getSourceFile(name), checker: program.getTypeChecker() };
 };
 
+/** Defining it runs nothing here: a function, a constant, or no value. An export list names bindings; the modules an import or a re-export loads are compared by their own order. */
+const inert = (node) => {
+  if (ts.isFunctionDeclaration(node) || ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return true;
+  if (!ts.isVariableDeclaration(node) || !ts.isIdentifier(node.name)) return false;
+  const value = node.initializer;
+  if (value === undefined || ts.isArrowFunction(value) || ts.isFunctionExpression(value)) return true;
+  const plain = (v) => ts.isLiteralExpression(v) || [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(v.kind);
+  return plain(value) || ((ts.isPrefixUnaryExpression(value) || ts.isVoidExpression(value)) && plain(value.operand ?? value.expression));
+};
+
 /**
  * A unit's canonical key, the names it must share one-to-one with the other bundle, and its text. Two namespaces, each
  * renamed in order of first appearance: bindings, by the SYMBOL they resolve to, and property names (`#`), by text,
@@ -53,7 +72,7 @@ const bound = (file) => {
  * name must then map one-to-one across the whole bundle (a property renamed in one place only is a change); a local
  * binding is renamed freely inside its unit.
  */
-const canonical = (sf, checker, node, prefix, topSymbols) => {
+const canonical = (sf, checker, node, prefix, topSymbols, defines = []) => {
   const local = new Map();
   const names = [];
   const binding = (id, symbol) => {
@@ -81,6 +100,12 @@ const canonical = (sf, checker, node, prefix, topSymbols) => {
       parts.push(property(n.name.text), ':', value ? binding(n.name, value) : n.name.text);
       return;
     }
+    if (ts.isExportSpecifier(n) && n.propertyName === undefined) {
+      /** `export{x}` is `export{x as x}`: what it exports keeps its name when the binding is renamed. */
+      const value = checker.getExportSpecifierLocalTargetSymbol(n);
+      parts.push(value ? binding(n.name, value) : n.name.text, 'as', property(n.name.text));
+      return;
+    }
     if (ts.isIdentifier(n)) {
       if (isName(n)) parts.push(property(n.text));
       else {
@@ -96,7 +121,7 @@ const canonical = (sf, checker, node, prefix, topSymbols) => {
     for (const c of n.getChildren(sf)) walk(c);
   };
   walk(node);
-  return { key: parts.join(' '), names, text: node.getText(sf) };
+  return { key: parts.join(' '), names, text: node.getText(sf), inert: inert(node), hoisted: ts.isFunctionDeclaration(node) || ts.isImportDeclaration(node) || ts.isExportDeclaration(node), defines };
 };
 
 const units = (file) => {
@@ -120,7 +145,10 @@ const units = (file) => {
     }
   }
   const out = [];
-  const add = (node, prefix = '') => out.push(canonical(sf, checker, node, prefix, topSymbols));
+  const add = (node, prefix = '') => {
+    const bindings = (name) => (name === undefined ? [] : ts.isIdentifier(name) ? ['b:' + name.text] : name.elements.flatMap((e) => bindings(e.name)));
+    out.push(canonical(sf, checker, node, prefix, topSymbols, bindings(node.name)));
+  };
   for (const st of sf.statements) {
     if (ts.isVariableStatement(st)) {
       const kind = st.declarationList.flags & ts.NodeFlags.Const ? 'const' : st.declarationList.flags & ts.NodeFlags.Let ? 'let' : 'var';
@@ -132,13 +160,16 @@ const units = (file) => {
       for (const e of operands) add(e, 'expr ');
     } else add(st);
   }
-  return out;
+  /** Every module it loads, in the order they are first named: that is the order they run in. */
+  const modules = sf.statements.flatMap((st) => ((ts.isImportDeclaration(st) || ts.isExportDeclaration(st)) && st.moduleSpecifier ? [st.moduleSpecifier.text] : []));
+  return { list: out, modules: [...new Set(modules)] };
 };
 
-const [a, b] = process.argv.slice(2);
-if (!a || !b) throw new Error('usage: node scripts/bundle-diff.mjs <before.js> <after.js>');
-const ua = units(a);
-const ub = units(b);
+const [a, b, mode] = process.argv.slice(2);
+if (!a || !b || (mode !== undefined && mode !== '--same-program')) throw new Error('usage: node scripts/bundle-diff.mjs <before.js> <after.js> [--same-program]');
+const strict = mode !== undefined;
+const { list: ua, modules: ma } = units(a);
+const { list: ub, modules: mb } = units(b);
 const group = (list) => {
   const m = new Map();
   for (const u of list) (m.get(u.key) ?? m.set(u.key, []).get(u.key)).push(u);
@@ -154,9 +185,11 @@ let matched = 0;
 const fits = (x, y) => x.names.every((n, i) => (forward.get(n) ?? y.names[i]) === y.names[i] && (backward.get(y.names[i]) ?? n) === n);
 const pair = (x, y) => {
   matched++;
+  x.pair = y;
   x.names.forEach((n, i) => {
     const m = y.names[i];
-    if ((forward.has(n) && forward.get(n) !== m) || (backward.has(m) && backward.get(m) !== n)) conflicts.push(`${n} → ${m} (already ${forward.get(n) ?? '?'} ← ${backward.get(m) ?? '?'})`);
+    if (strict && n !== m && n.startsWith('p:')) conflicts.push(`a property name: ${n} → ${m}`);
+    if ((forward.has(n) && forward.get(n) !== m) || (backward.has(m) && backward.get(m) !== n)) conflicts.push(`a name maps two ways: ${n} → ${m} (already ${forward.get(n) ?? '?'} ← ${backward.get(m) ?? '?'})`);
     forward.set(n, m);
     backward.set(m, n);
   });
@@ -186,8 +219,10 @@ for (let progress = true; progress; ) {
 }
 /** Phase 3: what no name constrains pairs in order; anything left over exists on one side only. */
 const onlyA = [];
+const refused = [];
 for (const [key, xs] of ga) {
   const ys = gb.get(key) ?? [];
+  if (strict && ys.length > 1 && xs.length > 1) refused.push(`${xs.length} units nothing tells apart: ${xs[0].text.slice(0, 80)}`);
   while (xs.length && ys.length) pair(xs.shift(), ys.shift());
   onlyA.push(...xs);
 }
@@ -197,7 +232,25 @@ console.log(`${a}: ${ua.length} units; ${b}: ${ub.length} units; ${matched} matc
 const show = (u) => (u.text.length > 300 ? `${u.text.slice(0, 300)}…` : u.text);
 for (const u of onlyA) console.log(`CHANGE, only in ${a}:\n  ${show(u)}`);
 for (const u of onlyB) console.log(`CHANGE, only in ${b}:\n  ${show(u)}`);
-for (const c of conflicts) console.log(`CHANGE, a name maps two ways: ${c}`);
-const clean = !onlyA.length && !onlyB.length && !conflicts.length;
-console.log(clean ? 'ORDER AND NAMES ONLY' : `NOT a pure move: ${onlyA.length + onlyB.length} unit(s), ${conflicts.length} name conflict(s)`);
+/** What runs when the module loads, in order; and nothing it can reach may still be undefined at that point. */
+const early = (list) => {
+  const definer = new Map(list.flatMap((u) => u.defines.map((name) => [name, u])));
+  for (const [at, unit] of list.entries()) {
+    if (unit.inert) continue;
+    const seen = new Set([unit]);
+    for (const u of seen) for (const name of u.names) if (definer.has(name)) seen.add(definer.get(name));
+    for (const u of seen) if (list.indexOf(u) > at && !u.hoisted) refused.push(`a unit that runs before something it can reach: ${unit.text.slice(0, 80)}`);
+  }
+};
+if (strict && !onlyA.length && !onlyB.length) {
+  const runs = ub.filter((u) => !u.inert);
+  if (ua.filter((u) => !u.inert).some((u, i) => u.pair !== runs[i])) conflicts.push('what runs at the top level stands in another order');
+  if (ma.join('\n') !== mb.join('\n')) conflicts.push(`the modules it loads stand in another order: ${ma.join(', ')} → ${mb.join(', ')}`);
+  early(ua);
+  early(ub);
+}
+for (const c of conflicts) console.log(`CHANGE, ${c}`);
+for (const each of refused) console.log(`REFUSED, ${each}`);
+const clean = !onlyA.length && !onlyB.length && !conflicts.length && !refused.length;
+console.log(clean ? (strict ? 'THE SAME PROGRAM' : 'ORDER AND NAMES ONLY') : strict ? 'NOT SHOWN to be the same program' : `NOT a pure move: ${onlyA.length + onlyB.length} unit(s), ${conflicts.length} name conflict(s)`);
 process.exit(clean ? 0 : 1);
