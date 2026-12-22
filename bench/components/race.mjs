@@ -2032,10 +2032,6 @@ import TextField from '@mui/material/TextField';`,
    */
   'file-input': {
     n: 300,
-    /** A cut that keys the look's display rules on the hidden attribute rewrites their selectors, not what they match. */
-    candLookSelectors: 'counts',
-    /** And that removes the host's own hidden rule, which the display rule's key now does the work of. */
-    candLookDropped: [':where([data-vera-file-input-host][hidden]:not([hidden="until-found"]))'],
     role: null,
     atStop: '[data-race-trigger] input[type="file"]',
     name: null,

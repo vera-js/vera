@@ -22,6 +22,15 @@ test('equal readings are not apart, and a box half a pixel off is equal', () => 
   assert.deepEqual(apart(BASE, changed(1, { box: [0.5, 0, 100, 20.5] })).found, []);
 });
 
+test('a length one layout unit off is equal, a larger step is not, and what is around the length still counts', () => {
+  const styled = (value) => page(element('ul', { styles: { '': { transform: value } } }));
+  const apartBy = (was, now) => apart(styled(was), styled(now)).found.length;
+  assert.equal(apartBy('2556.39px', '2556.4px'), 0);
+  assert.equal(apartBy('translate(-1.02px, 3px)', 'translate(-1px, 3px)'), 0);
+  for (const [was, now] of [['2556.39px', '2556.44px'], ['1px', '2px'], ['1px', '-1px'], ['1px 2px', '1px'], ['1px solid red', '1px solid blue'], ['0.39', '0.4'], ['auto', '4px']])
+    assert.equal(apartBy(was, now), 1, `${was} against ${now}`);
+});
+
 test('each kind of difference is named with its element, its property and both values', () => {
   const style = { ...BASE.elements[0].styles };
   for (const [other, line] of [

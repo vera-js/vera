@@ -7,7 +7,7 @@
  * (`keepRoots`, before the page's own script), in tree order. `apart` compares two readings by name.
  *
  * What is compared: the elements, each with its tag, part and class; its own text; whether it shows and where, its box to a pixel;
- * and every computed property of it, its `::before` and its `::after`. Where many elements carry one name (200 options), the first and last `EACH` of
+ * and every computed property of it, its `::before` and its `::after`, a length to one layout unit. Where many elements carry one name (200 options), the first and last `EACH` of
  * each are read for style, and all of them for the rest. What is not: a state the page is not in (hover, focus, open), an
  * attribute, and a rule nothing here matches.
  */
@@ -103,6 +103,19 @@ export const readDrawing = async ({ each, plant = null }) => {
 };
 
 /**
+ * One value, for lengths that differ by no more than a layout unit: Chromium lays out in 1/64 px and prints two decimals, and
+ * a long select's gap stood at 2556.39px on one page and 2556.4px on the next, of the same bytes.
+ */
+const UNIT = 1 / 64 + 0.01;
+const LENGTH = /-?[\d.]+(?=px)/g;
+const same = (was, now) => {
+  if (was === now) return true;
+  if (was === undefined || now === undefined || was.replace(LENGTH, '') !== now.replace(LENGTH, '')) return false;
+  const lengths = now.match(LENGTH);
+  return was.match(LENGTH).every((length, i) => Math.abs(length - lengths[i]) <= UNIT);
+};
+
+/**
  * What `other` draws apart from `base`: `{ kind, at, property, was, now }`, `kind` one of `element`, `text`, `box`, `style` and `pseudo`.
  * An element missing or added stops the list there, since every one after it would be compared with its neighbor.
  *
@@ -129,7 +142,7 @@ export const apart = (base, other, allows = []) => {
     for (const pseudo of Object.keys(was.styles ?? {})) {
       const [had, has] = [was.styles[pseudo], now.styles[pseudo]];
       for (const property of new Set([...Object.keys(had), ...Object.keys(has)]))
-        if (had[property] !== has[property]) differs(pseudo === '' ? 'style' : 'pseudo', was, `${pseudo}${pseudo ? ' ' : ''}${property}`, had[property] ?? '(none)', has[property] ?? '(none)');
+        if (!same(had[property], has[property])) differs(pseudo === '' ? 'style' : 'pseudo', was, `${pseudo}${pseudo ? ' ' : ''}${property}`, had[property] ?? '(none)', has[property] ?? '(none)');
     }
   }
   return { found, used };
