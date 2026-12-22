@@ -130,7 +130,7 @@ const rangeProblem = (kind, name, range) =>
       : undefined;
 
 /**
- * What a module re-exports from another package (R5), given its code. Types are API too: `export type { X } from` and
+ * What a module re-exports from another package, given its code. Types are API too: `export type { X } from` and
  * `export type * from` are re-exports (the type-only form went unseen until select's exemption, which expects this rule
  * to fire, said it did not; 2026-11-21).
  */
