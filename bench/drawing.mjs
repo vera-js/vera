@@ -9,7 +9,7 @@
  * What is compared: the elements, each with its tag, part and class; its own text; whether it shows and where, its box to a pixel;
  * and every computed property of it, its `::before` and its `::after`, a length to one layout unit. Where many elements carry one name (200 options), the first and last `EACH` of
  * each are read for style, and all of them for the rest. What is not: a state the page is not in (hover, focus, open), an
- * attribute, and a rule nothing here matches.
+ * attribute, a rule nothing here matches, and a message in the announcer's hidden region (the region itself is).
  */
 
 /** Of the elements that share a name, this many from each end have their style read. */
@@ -52,8 +52,10 @@ export const readDrawing = async ({ each, plant = null }) => {
     throw new Error('DRAWS: the page never came to rest: animations start again after each is finished');
   };
   await settle();
+  /** A spoken message stands in its region from 100 ms after the call until 7 s later: a reading may fall on either side, and nobody sees it. */
+  const REGION = '[data-vera-announce]';
   const shown = (el) => el.checkVisibility() && el.getBoundingClientRect().width > 0;
-  const every = () => trees().flatMap((tree) => [...(tree === document ? document.body : tree).querySelectorAll('*')]).filter((el) => el.localName !== 'script');
+  const every = () => trees().flatMap((tree) => [...(tree === document ? document.body : tree).querySelectorAll('*')]).filter((el) => el.localName !== 'script' && !el.matches(`${REGION} *`));
   if (plant !== null) {
     const target = every().filter((el) => shown(el) && (plant === 'shadow') === (el.getRootNode() !== document)).at(-1);
     if (target === undefined) throw new Error(`DRAWS: nowhere to plant a difference of kind ${plant}`);
@@ -79,7 +81,7 @@ export const readDrawing = async ({ each, plant = null }) => {
       elements.push({ name, at, text: [...el.childNodes].filter((node) => node.nodeType === 3).map((node) => node.data.trim()).filter(Boolean).join(' '), box: box === null ? null : [box.x, box.y, box.width, box.height] });
       nodes.push(el);
       if (rootOf(el) !== null) walk(rootOf(el), `${at} #shadow `);
-      walk(el, `${at} > `);
+      if (!el.matches(REGION)) walk(el, `${at} > `);
     }
   };
   walk(document.body, '');

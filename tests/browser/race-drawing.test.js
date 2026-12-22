@@ -45,6 +45,17 @@ it('two pages of one markup draw the same, through both kinds of shadow root, wi
   expect([rows.length, rows.filter((each) => each.styles).length], 'of 20 alike, three from each end are read for style').to.deep.equal([20, 6]);
 });
 
+it('a message still in the announcer\'s hidden region is not compared, and the region is', async () => {
+  const region = (inside, style = '') => {
+    build();
+    box.insertAdjacentHTML('beforeend', `<div data-vera-announce="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;${style}">${inside}</div>`);
+    return readDrawing({ each: EACH });
+  };
+  const spoken = await region('<div>Saved</div>');
+  expect(apart(spoken, await region('')).found, ON).to.deep.equal([]);
+  expect(apart(spoken, await region('', 'color:rgb(1, 2, 3)')).found.map((each) => each.property), ON).to.include('color');
+});
+
 for (const [plant, kind, property] of [
   ['style', 'style', 'color'],
   ['shadow', 'style', 'color'],
