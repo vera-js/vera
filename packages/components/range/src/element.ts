@@ -9,7 +9,7 @@
  * properties, the text of a `data-vera-part="value"`, and `aria-valuetext` when a unit is asked.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, labelName, languageOf, ownNodes } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { FROM, LOOK, SHEET, TICKS, TO, tickStops } from './range/sheet.js';
@@ -51,14 +51,6 @@ type Served = {
   timer: number | undefined;
 };
 
-/** The matches in the host, in tree order, not inside another custom element (a component written inside is that component's). */
-const own = <T extends Element>(host: Element, selector: string): T[] =>
-  [...host.querySelectorAll<T>(selector)].filter((found) => {
-    let at = found.parentElement;
-    while (at !== null && at !== host && !at.localName.includes('-')) at = at.parentElement;
-    return at === host;
-  });
-
 /** An attribute written onto an author's node for as long as it is served, then put back to what it was, where it is still ours. */
 const writes = (node: Element, name: string, value: string): (() => void) => {
   const before = node.getAttribute(name);
@@ -92,26 +84,6 @@ const marking = (host: Element, served: Served): (() => void) => {
     for (const name of [FROM, TO, TICKS]) control.style.removeProperty(name);
     if (control.style.length === 0) control.removeAttribute('style');
   };
-};
-
-/**
- * The language the text is written in: the nearest `lang` around `element`, through shadow hosts (where `closest`
- * stops); `undefined`, the reader's own, when there is none or it is not a language tag.
- */
-const languageOf = (element: Element): string | undefined => {
-  let at: Element | null = element;
-  while (at !== null) {
-    const found: Element | null = at.closest('[lang]');
-    if (found !== null) {
-      try {
-        return Intl.getCanonicalLocales(found.getAttribute('lang') ?? '')[0];
-      } catch {
-        return undefined;
-      }
-    }
-    at = (at.getRootNode() as ShadowRoot).host ?? null;
-  }
-  return undefined;
 };
 
 /** Twelve digits: every step an author writes, and not the far digits where 0.1 is no longer 0.1. */
@@ -195,7 +167,7 @@ const warn = (host: Element, served: Served): void => {
   const subject = `<${host.localName}>`;
   if (served.control === null) console.warn(diagnostic('range', subject, 'range-no-control', __DEV__ && PROSE['range-no-control']()));
   else if (labelName(served.control) === '') console.warn(diagnostic('range', subject, 'range-no-name', __DEV__ && PROSE['range-no-name']()));
-  if (own(host, 'input[type="range"]').length > 1) console.warn(diagnostic('range', subject, 'range-one-input', __DEV__ && PROSE['range-one-input']()));
+  if (ownNodes(host, 'input[type="range"]').length > 1) console.warn(diagnostic('range', subject, 'range-one-input', __DEV__ && PROSE['range-one-input']()));
   if (served.value?.closest(LIVE)) console.warn(diagnostic('range', subject, 'range-live-value', __DEV__ && PROSE['range-live-value']()));
   if (served.value?.closest('label')) console.warn(diagnostic('range', subject, 'range-value-in-label', __DEV__ && PROSE['range-value-in-label']()));
 };
@@ -209,8 +181,8 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
   const win = host.ownerDocument.defaultView;
   if (win === null) return undefined;
   const refresh = (again: boolean): void => {
-    const control = own<HTMLInputElement>(host, 'input[type="range"]')[0] ?? null;
-    const value = own(host, '[data-vera-part="value"]')[0] ?? null;
+    const control = ownNodes<HTMLInputElement>(host, 'input[type="range"]')[0] ?? null;
+    const value = ownNodes(host, '[data-vera-part="value"]')[0] ?? null;
     if (again || control !== served.control || value !== served.value) {
       served.release?.();
       served.control = control;
