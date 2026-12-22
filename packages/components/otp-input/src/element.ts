@@ -55,6 +55,8 @@ const serve = (host: HTMLElement): (() => void) => {
   let replacing = false;
   let submitting = 0;
   let resetting = 0;
+  /** The last reset since a submit was put on its way. */
+  let undone: Event | undefined;
 
   const isFull = (value: string): boolean => entry !== null && entry.maxLength > 0 && value.length >= entry.maxLength;
   /** The root's, not the document's: in a shadow root the document's is the root's own host. */
@@ -77,16 +79,11 @@ const serve = (host: HTMLElement): (() => void) => {
   };
 
   const submit = () => {
-    submitting = 0;
     const form = entry?.form;
-    if (!form || !isFull(entry!.value) || !host.hasAttribute('autosubmit')) return;
+    /** A reset since, that no listener canceled, took the code back: its own value may be a whole code too. */
+    if (!form || undone?.defaultPrevented === false || !isFull(entry!.value) || !host.hasAttribute('autosubmit')) return;
     const button = submitterOf(form);
     if (!busy(form, button)) form.requestSubmit(button);
-  };
-  /** Ends a submit on its way. */
-  const drop = () => {
-    win.clearTimeout(submitting);
-    submitting = 0;
   };
   /**
    * Tells the page once the code is complete. `typed`: the edit was announced (`beforeinput`, a composition), so `held`
@@ -98,12 +95,13 @@ const serve = (host: HTMLElement): (() => void) => {
     const known = isFull(held) && (typed || value === held) && !replacing;
     replacing = false;
     held = value;
-    if (!isFull(value)) return drop();
+    if (!isFull(value)) return win.clearTimeout(submitting);
     if (known) return;
     const detail: OtpCompleteDetail = { value };
     if (!host.dispatchEvent(new win.CustomEvent('otpcomplete', { detail, bubbles: true, cancelable: true })) || !host.hasAttribute('autosubmit')) return;
     /** A task later: the `input` event has not yet reached the form or a framework's root, which may keep the value. */
     win.clearTimeout(submitting);
+    undone = undefined;
     submitting = win.setTimeout(submit, 0);
   };
 
@@ -159,18 +157,16 @@ const serve = (host: HTMLElement): (() => void) => {
     if (ours(event)) settle(true);
   };
   /**
-   * A reset reaches the form before its values are back: read a task later. One the page cancels resets nothing: asked now, and again after the
-   * listeners behind this one, when a submit that was on its way still goes.
+   * A reset reaches the form before its values are back: read a task later. One the page cancels resets nothing, and may be canceled by a listener
+   * behind this one, so a submit on its way asks when it goes.
    */
   const onReset = (event: Event) => {
-    if (entry === null || event.target !== entry.form || event.defaultPrevented) return;
-    const waiting = submitting !== 0;
-    drop();
+    if (entry === null || event.target !== entry.form) return;
+    undone = event;
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
       held = entry?.value ?? '';
       light();
-      if (waiting && event.defaultPrevented) submit();
     }, 0);
   };
 

@@ -367,6 +367,18 @@ test('a reset the page cancels leaves the submit on its way (CONTROL: one that g
   form.remove();
 });
 
+test('a reset back to a whole code takes the submit on its way (CONTROL: the same edit with no reset is sent)', async () => {
+  const { form, input } = await mount('autosubmit', `${CODE} value="654321"`);
+  for (const [reset, value, sent] of [[true, '654321', 0], [false, '123456', 1]]) {
+    edit(input, '1');
+    edit(input, '123456');
+    if (reset) form.reset();
+    await settle();
+    assert.deepEqual([input.value, form.submits], [value, sent], reset ? 'reset' : 'CONTROL');
+  }
+  form.remove();
+});
+
 test('a reset is read a task later, and a served full code is not told (CONTROL: the edit after it is)', async () => {
   const { form, el, input } = await mount('autosubmit', `${CODE} value="12"`);
   const log = codes(el);
