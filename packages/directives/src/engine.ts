@@ -148,8 +148,13 @@ const discover = (el: Element, attr: string, suffix: string): void => {
         return;
       }
       for (const entry of waiting) {
-        if (!entry.el.isConnected) continue;
-        applyHit(entry.el, entry.attr, hit, entry.el.getRootNode());
+        /**
+         * It may have left the page, or the element that was activated, while its module loaded. An active root, the
+         * ordinary case, answers in one lookup; only under one that is not does anything climb.
+         */
+        const home = entry.el.getRootNode();
+        if (!entry.el.isConnected || !(roots.has(home) || active(entry.el))) continue;
+        applyHit(entry.el, entry.attr, hit, home);
       }
     },
     (error) => {
@@ -1326,13 +1331,31 @@ const unwalk = (node: Node) => {
  * addition (`activateDirective`, at the first live instance the walk re-adds, before it sets up). The second finds
  * every home current and does nothing. An instance already set up under `home` stays: a directive added in the same
  * task as the move and sorting first is set up before the walk reaches the moved one. A home the engine does not
- * observe gets nothing set up until `activate` reaches it. Same-tree moves never get here.
+ * observe gets nothing set up until `activate` reaches it. Same-tree moves never get here (`leave` has the one that ends).
  */
 const rehome = (node: Node, home: Node) => {
   if (node.nodeType !== 1) return;
   const map = instances.get(node as Element);
   if (map !== undefined) for (const [attr, instance] of [...map]) if (instance._home !== home) deactivateDirective(node as Element, attr);
   for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) rehome(child, home);
+};
+
+/** Whether the node, or something it sits in within its tree, is activated. */
+const active = (node: Node): boolean => {
+  for (let n: Node | null = node; n !== null; n = n.parentNode) if (roots.has(n)) return true;
+  return false;
+};
+
+/**
+ * **A subtree that left an activated ELEMENT for a place in the same tree where nothing is activated is torn down.** It is
+ * still on the page and its root is the same, so neither `unwalk` nor `rehome` sees it. An activated element inside it
+ * keeps what it holds: it is served wherever it stands. Only an element's own observer asks: under an activated document
+ * or shadow root, all of the tree is served.
+ */
+const leave = (node: Node) => {
+  if (node.nodeType !== 1 || roots.has(node)) return;
+  deactivateElement(node as Element);
+  for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) leave(child);
 };
 
 /**
@@ -1343,6 +1366,8 @@ const rehome = (node: Node, home: Node) => {
  */
 const onMutations = (root: Node, records: MutationRecord[]) => {
   const top = root.getRootNode();
+  /** An activated element serves part of its tree: what is still in the tree may have left the element. */
+  const part = root.nodeType === 1;
   for (const record of records) {
     if (record.type === 'attributes') {
       const el = record.target as Element;
@@ -1352,7 +1377,7 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
         if (el.hasAttribute(UNTRUSTED)) unwalk(el);
         else if (!refused!(el)) {
           const home = el.getRootNode();
-          if (home === top) walk(el, root, home);
+          if (home === top && (!part || active(el))) walk(el, root, home);
         }
         continue;
       }
@@ -1378,7 +1403,7 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
       }
       if (el.hasAttribute(attr) && !(refused !== null && refused(el))) {
         const home = el.getRootNode();
-        if (home !== top) continue;
+        if (home !== top || (part && !active(el))) continue;
         const hit = directiveFor(attr.slice(PREFIX.length));
         const sel = hit?.selection as { type?: string; special?: boolean } | null;
         if (hit && (!sel?.type || sel.special)) activateDirective(el, attr, hit.directive, hit.selection, home);
@@ -1402,13 +1427,14 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
     for (const node of record.removedNodes)
       if (!node.isConnected) unwalk(node);
       else if (node.getRootNode() !== top) rehome(node, node.getRootNode());
+      else if (part && !active(node)) leave(node);
     /** A node added under a marker is refused, and a live subtree moved under one is torn down. */
     for (const node of record.addedNodes)
       if (refused !== null && refused(node)) unwalk(node);
       else {
         const home = node.getRootNode();
-        if (home === top) walk(node, root, home);
-        else rehome(node, home);
+        if (home !== top) rehome(node, home);
+        else if (!part || active(node)) walk(node, root, home);
       }
   }
 };

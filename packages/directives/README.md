@@ -60,6 +60,9 @@ wired (`untrusted-not-wired`). The kernel (`@verajs/directives/core`, below) has
 **A directive moves with its element.** Moved into another tree (from the document into a shadow root, between two
 shadow roots, into another document), each of its directives is torn down and set up again there, once, so it reads
 the scope it now lives in. Moved within its own tree (a reorder, a re-append), it keeps running and nothing restarts.
+One move within a tree does stop it. Where the page activated a single element (`activate(element)`) in a tree that is not
+itself active, a directive moved out of that element to a place nothing activated is torn down, and set up again when
+it is moved back. The document is active from the start, so on an ordinary page this never happens.
 In the kernel, an element whose old parent left the document in the same task is not restarted (the old tree can't
 be read then); the engine restarts it.
 

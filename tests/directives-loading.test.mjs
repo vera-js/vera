@@ -35,12 +35,16 @@ const { directiveLoader } = await load('autoloader');
  * registers nothing — the loader-loaded-nothing path without touching the filesystem.
  */
 const asked = [];
+/** `arrives-late` is claimed at once and wired only when a row says so. */
+let arrive;
+const arrival = new Promise((resolve) => (arrive = resolve));
 const handLoader = {
   on: 'loader',
   priority: 10,
   fn: (name) => {
     asked.push(name);
     if (name === 'claimed-but-empty') return Promise.resolve();
+    if (name === 'arrives-late') return arrival;
     return false;
   },
 };
@@ -48,7 +52,7 @@ const handLoader = {
 const fixtures = directiveLoader(import.meta.url, 'fixtures/directive-modules');
 wire([handLoader, fixtures]);
 
-const { wireDirectives, interactions, settled, rejections } = await load('directives');
+const { wireDirectives, activate, interactions, settled, rejections } = await load('directives');
 wireDirectives(interactions);
 
 const doc = dom.window.document;
@@ -130,4 +134,23 @@ test('url() is the preload surface, and containment refuses an escaping alias', 
   const escaping = directiveLoader(import.meta.url, '.', { alias: { sneaky: '../../outside.js' } });
   assert.throws(() => escaping.url('sneaky'), /resolves outside/);
   assert.equal(escaping('sneaky', doc.body), false, 'load declines where url() throws');
+});
+
+test('an element that left the activated element while its directive loaded is not set up; one that stayed is', { skip: isProduction }, async () => {
+  /** A shadow root nobody activated, so only the box is served. */
+  const host = doc.body.appendChild(doc.createElement('div'));
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = '<div class="box"><p id="stays" data-vd-arrives-late></p><p id="leaves" data-vd-arrives-late></p></div><div class="out"></div>';
+  activate(root.querySelector('.box'));
+  await settled();
+  assert.ok(asked.includes('arrives-late'), 'CONTROL: it was asked for');
+  root.querySelector('.out').append(root.querySelector('#leaves'));
+  const set = [];
+  wireDirectives({ name: 'arrives-late', value: 'none', setup: (el) => void set.push(el.id) });
+  arrive();
+  await tick();
+  await settled();
+  assert.deepEqual(set, ['stays']);
+  host.remove();
+  await settled();
 });
