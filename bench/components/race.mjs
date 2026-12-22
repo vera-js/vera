@@ -26,7 +26,7 @@
  *   VERA_RACE_CANDIDATE=<another built checkout>: each Vera arm runs three times in the same shuffled race, as the base
  *   (`VERA_ROOT`), a byte-identical copy of it (`A/A`) and the candidate (`cand`, its bundles served under `/cand/`), so
  *   a change is read against the spread between two arms loading the same bytes, interleaved, never against a run minutes
- *   apart. Each plain arm also runs as `/aa`, the base's bytes on a prefixed route as the candidate's are, and the
+ *   apart. Each plain arm also runs as `/aa` and its copy `/aa2`, the base's bytes on prefixed routes as the candidate's are, and the
  *   verdict reads `CAND <arm>: cand - /aa = point [95% lo, hi], cap: PASSES | UNCLEAR | FAILS` from a seeded bootstrap of that
  *   difference (bundled arms: `cand - base`, every bundle loading from /out/); the A/A pair is printed as the instrument's check.
  *   The candidate has its own copy too, `cand2` (its bytes on `/cand2`; bundled, the same file under another name), and
@@ -54,7 +54,8 @@
  *   it leaves the base's list before the comparison by position. A name the base's look does not hold refuses the run.
  *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms; `verdict`, the default with a candidate (see ARMS_MODE below).
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
- *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken.
+ *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken; a candidate race always does, because
+ *   bench/race-verdict.mjs reads its verdict from them (the CAND lines here are not the verdict).
  *   VERA_RACE_FRAME_LIMIT_MS=<ms> bounds the sample's ready wait (Playwright polls it on frames) and its first frame
  *   (30000): a page that draws none stops the run VOID, naming the arm. VERA_RACE_FRAME_PLANT=1 makes every sampled
  *   page's requestAnimationFrame never call back once the page is ready, =ready from before it loads (and the page
@@ -2714,6 +2715,7 @@ const VERA = Object.fromEntries(
           [arm, { spec, root: '' }],
           [`${arm} A/A`, { spec, root: '' }],
           [`${arm} /aa`, { spec, root: '/aa' }],
+          [`${arm} /aa2`, { spec, root: '/aa2' }],
           [`${arm} cand`, { spec, root: '/cand' }],
           [`${arm} cand2`, { spec, root: '/cand2' }],
           ...(HAS_PLANT ? [[`${arm} P`, { spec, root: '/plant' }]] : []),
@@ -2805,9 +2807,13 @@ if (PLANT_IN_RUN_MS > 0) {
 }
 /**
  * cand2 is the candidate's byte copy or it measures nothing: each plain copy's page is the candidate's with its route
- * renamed, and each bundled copy's file is the candidate's, else the run stops before a sample.
+ * renamed, and each bundled copy's file is the candidate's, else the run stops before a sample. `/aa2` is `/aa`'s the same way.
  */
-if (CANDIDATE !== undefined)
+if (CANDIDATE !== undefined) {
+  for (const copy of Object.keys(VERA).filter((arm) => arm.endsWith(' /aa2'))) {
+    const page = PAGES[copy.slice(0, -1)];
+    if ((!page.includes('/aa/') && !VERA[copy].spec.noMap) || PAGES[copy] !== page.replaceAll('/aa/', '/aa2/')) throw new Error(`${copy}: not a byte copy of ${copy.slice(0, -1)}; the reference's own spread could not be read`);
+  }
   for (const copy of Object.keys(VERA).filter((arm) => arm.endsWith(' cand2'))) {
     const cand = copy.slice(0, -1);
     const same = VERA[copy].bundled
@@ -2815,6 +2821,7 @@ if (CANDIDATE !== undefined)
       : PAGES[copy] === PAGES[cand].replaceAll('/cand/', '/cand2/');
     if (!same) throw new Error(`${copy}: not a byte copy of ${cand}; the cand2 - cand reading would not be the candidate's own spread`);
   }
+}
 const COMPETITORS = Object.keys(RIVALS);
 
 /**
@@ -2840,6 +2847,7 @@ const server = createServer((req, res) => {
   if (url.startsWith('/sl/')) return send(join(BENCH, 'node_modules/@shoelace-style/shoelace/dist/themes', url.slice(4)));
   if (url.startsWith('/packages/')) return send(join(VERA_ROOT, url));
   if (CANDIDATE !== undefined && url.startsWith('/aa/packages/')) return send(join(VERA_ROOT, url.slice(3)));
+  if (CANDIDATE !== undefined && url.startsWith('/aa2/packages/')) return send(join(VERA_ROOT, url.slice(4)));
   if (CANDIDATE !== undefined && url.startsWith('/cand/packages/')) return send(join(CANDIDATE, url.slice(5)));
   if (CANDIDATE !== undefined && url.startsWith('/cand2/packages/')) return send(join(CANDIDATE, url.slice(6)));
   if (HAS_PLANT && url.startsWith('/plant/packages/')) return send(join(PLANTED ?? CANDIDATE, url.slice(6)));
@@ -3173,11 +3181,11 @@ const BAR_A_ARMS = new Set(['html floor', BARE_FLOOR, EMPTY_ARM, BARE_EMPTY, SHE
 /** The guard's plant (VERA_RACE_ARMS_PLANT=<arm>): that arm is left out too, and a verdict that reads it must refuse the run. */
 if (process.env.VERA_RACE_ARMS_PLANT) BAR_A_ARMS.add(process.env.VERA_RACE_ARMS_PLANT);
 const ARMS = Object.keys(PAGES).filter((arm) => ARMS_MODE === 'all' || !BAR_A_ARMS.has(arm));
-/** Every arm a CAND or PLANT line reads must be raced: the base, its A/A copy, its /aa route, the candidate, its copy and its P. */
+/** Every arm a CAND or PLANT line reads must be raced: the base, its A/A copy, its /aa route and that one's copy, the candidate, its copy and its P. */
 if (CANDIDATE !== undefined) {
   const read = Object.keys(VERA).filter((arm) => arm.endsWith(' cand')).flatMap((cand) => {
     const base = cand.slice(0, -' cand'.length);
-    return [base, `${base} A/A`, cand, `${cand}2`, ...(VERA[base].bundled ? [] : [`${base} /aa`]), ...(HAS_PLANT && !VERA[base].bundled ? [`${base} P`] : [])];
+    return [base, `${base} A/A`, cand, `${cand}2`, ...(VERA[base].bundled ? [] : [`${base} /aa`, `${base} /aa2`]), ...(HAS_PLANT && !VERA[base].bundled ? [`${base} P`] : [])];
   });
   const missing = read.filter((arm) => !ARMS.includes(arm));
   if (missing.length) throw new Error(`VERA_RACE_ARMS=${ARMS_MODE}: a verdict reads ${missing.join(', ')}, which the rotation leaves out`);
@@ -3186,11 +3194,11 @@ console.log(`ARMS ${ARMS_MODE} (${process.env.VERA_RACE_ARMS === undefined ? 'de
 /** Auto's samples: whole balanced blocks, at least 15. With the plant in the run, at least what the same race gets
  *  without its P arms: adding P can shrink the block (7 arms make a block of 14 and 28 samples, 8 arms a block of 8 and
  *  16), and at 16 samples on select, Chromium, an 8.9 ms plant did not arrive where at 32 it read 8.60 [7.57, 9.80]. And
- *  at least what the same race took without its cand2 arms (9 arms make a block of 18, where 7 gave 28): the copies cost
- *  pages, never samples an arm. */
+ *  at least what the same race took without its cand2 and /aa2 arms (9 arms make a block of 18, where 7 gave 28): the copies
+ *  cost pages, never samples an arm. */
 const autoSamples = (arms) => blockSize(arms) * Math.ceil(15 / blockSize(arms));
 const autoOver = (arms, floor) => blockSize(arms) * Math.ceil(floor / blockSize(arms));
-const uncopied = ARMS.filter((arm) => !arm.endsWith(' cand2'));
+const uncopied = ARMS.filter((arm) => !arm.endsWith(' cand2') && !arm.endsWith(' /aa2'));
 const floorOf = (arms) => (PLANT_IN_RUN_MS > 0 ? autoSamples(arms.filter((arm) => !arm.endsWith(' P')).length) : 15);
 const autoFloor = Math.max(floorOf(ARMS), autoOver(uncopied.length, floorOf(uncopied)));
 const SAMPLES = SAMPLES_ASKED === undefined ? autoOver(ARMS.length, autoFloor) : Number(SAMPLES_ASKED);
@@ -3246,6 +3254,12 @@ if (process.env.VERA_RACE_DRY === '1') {
 }
 
 const engine = { chromium, firefox, webkit }[ENGINE];
+/** Whether an arm's select must draw a window: the import map of the tree it is served from names select's window module. */
+const drawsWindow = (arm) => {
+  const map = arm.endsWith(' cand') || arm.endsWith(' cand2') ? candMap : arm.endsWith(' P') ? plantMap : veraMap;
+  return '@vera-components/select/window' in JSON.parse(map).imports;
+};
+if (RACE.startsWith('select-long')) console.log(`WINDOW: ${ARMS.map((arm) => `${arm}: ${drawsWindow(arm) ? 'must draw one' : 'must not'}`).join('; ')}`);
 const times = Object.fromEntries(ARMS.map((arm) => [arm, []]));
 /** Per P arm, the burn its plant timed in place, each sample (a plant that times itself: `window.__veraPlantMs`). */
 const burns = {};
@@ -3411,14 +3425,14 @@ try {
     if (raceSteps) (ownSteps[arm] ??= []).push(raceSteps);
     if (arm.endsWith(' P') && typeof raceCalls === 'number') (plantCalls[arm] ??= []).push(raceCalls);
     /**
-     * A race against its own base: the candidate's and the planted build's select draw a window and the base's does not.
-     * Either way round is the wrong bytes on the page (a map that sent the candidate to its fallback, or a base that is
-     * not the base), so the sample fails its CONTROL rather than read as a speed. Read only where the page says
+     * A race against its own base: a select draws a window exactly where the tree it is served from ships one (`drawsWindow`).
+     * Either way round is the wrong bytes on the page (a window module that did not load, so the page raced the fallback, or a
+     * base that is not the base), so the sample fails its CONTROL rather than read as a speed. Read only where the page says
      * (`window.raceWindowed`, the select cells'): a race against its own base with no select (tree-select) has no window.
      */
     if (race.vsBase === true && raceWindowed !== null) {
-      const windowFor = arm.endsWith(' cand') || arm.endsWith(' cand2') || arm.endsWith(' P');
-      if (raceWindowed !== windowFor) failed.push(`${arm}: its select ${raceWindowed ? 'drew' : 'did not draw'} a window, and a ${windowFor ? 'candidate' : 'base'} arm ${windowFor ? 'must' : 'must not'}`);
+      const windowFor = drawsWindow(arm);
+      if (raceWindowed !== windowFor) failed.push(`${arm}: its select ${raceWindowed ? 'drew' : 'did not draw'} a window, and the tree it is served from ${windowFor ? 'ships one' : 'ships none'}`);
     }
     if (process.env.VERA_RACE_SHEETS === '1' && !(arm in sheetsSeen)) sheetsSeen[arm] = sheets;
     await page.close();
@@ -3450,10 +3464,11 @@ if (process.env.VERA_RACE_SAMPLES === '1')
   }
 /**
  * Every sample of every arm in the order it was taken (VERA_RACE_ROUNDS=1): the sorted list above loses the order, and a
- * stopping rule can be replayed on a finished run only from the samples as they came, block by block.
+ * stopping rule can be replayed on a finished run only from the samples as they came, block by block. Four decimals: at
+ * two, a step is 1% of a 1 ms cell.
  */
-if (process.env.VERA_RACE_ROUNDS === '1')
-  for (const [arm, xs] of Object.entries(times)) console.log(`  rounds ${arm.padEnd(22)} ${xs.map((x) => x.toFixed(2)).join(' ')}`);
+if (process.env.VERA_RACE_ROUNDS === '1' || CANDIDATE !== undefined)
+  for (const [arm, xs] of Object.entries(times)) console.log(`  rounds ${arm.padEnd(22)} ${xs.map((x) => x.toFixed(4)).join(' ')}`);
 /**
  * Whether any position in the round is favored (Windows, where the load is sampled beside the race): per position in
  * the round, the median of each sample over its arm's median, about 1.00 everywhere when none is. A load read between
@@ -3569,7 +3584,7 @@ if (CANDIDATE !== undefined)
     const aa = m[`${base} A/A`] - m[base];
     const copy = m[`${arm}2`] - m[arm];
     console.log(
-      `CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${point.toFixed(2)} [95% ${lo.toFixed(2)}, ${hi.toFixed(2)}], cap ${CAP_MS}: ${verdict}; A/A - base ${aa.toFixed(2)}; cand2 - cand ${copy.toFixed(2)}${VERA[base].bundled ? '' : `; route (/aa - base) ${(m[ref] - m[base]).toFixed(2)}`}${PLANT_MS > 0 ? (VERA[base].bundled ? '; (no plant: the bundle is built without it)' : `; PLANTED +${PLANT_MS} ms on cand`) : ''}`,
+      `CAND ${base}: cand - ${VERA[base].bundled ? 'base' : '/aa'} = ${point.toFixed(2)} [95% ${lo.toFixed(2)}, ${hi.toFixed(2)}], cap ${CAP_MS}: ${verdict}; A/A - base ${aa.toFixed(2)}; cand2 - cand ${copy.toFixed(2)}${VERA[base].bundled ? '' : `; /aa2 - /aa ${(m[`${ref}2`] - m[ref]).toFixed(2)}; route (/aa - base) ${(m[ref] - m[base]).toFixed(2)}`}${PLANT_MS > 0 ? (VERA[base].bundled ? '; (no plant: the bundle is built without it)' : `; PLANTED +${PLANT_MS} ms on cand`) : ''}`,
     );
   }
 if (candLookFailed.length) console.log(`CAND LOOK FAILED:\n  ${candLookFailed.join('\n  ')}`);
