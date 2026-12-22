@@ -5,8 +5,10 @@
  * The host, or a list that is its child, is a wrapping row with a gap; a list loses its markers and room for them. The chips keep
  * their own look (`@vera-components/chip`'s, or the page's).
  */
+import { SHOWN } from '@verajs/components-utils';
+
 export const SHEET = '_$veraChipGroup$';
 
 const HOST = '[data-vera-chip-group]:not([data-vera-look="none"])';
 
-export const LOOK = `:where(${HOST},${HOST}>:is(ul,ol)){display:flex;flex-wrap:wrap;align-items:center;gap:8px}:where(${HOST}>:is(ul,ol)){margin:0;padding:0;list-style:none}`;
+export const LOOK = `:where(${HOST}${SHOWN},${HOST}>:is(ul,ol)${SHOWN}){display:flex;flex-wrap:wrap;align-items:center;gap:8px}:where(${HOST}>:is(ul,ol)){margin:0;padding:0;list-style:none}`;

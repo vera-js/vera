@@ -3,7 +3,8 @@
  * engine's own `[hidden]{display:none}`, so each rule here is keyed to leave a hidden element alone (`SHOWN`, from
  * `@verajs/components-utils`): a scheduler's month lists and days, a step's note, a virtual list's rows across and in a
  * grid, the stepper's buttons (input's README: "A hidden part stays hidden") and a split view's collapsed pane, which kept
- * an invisible box beside the open one. Each row reads the part's display shown first (its CONTROL: the rule applies),
+ * an invisible box beside the open one; a chip group and its list, a tablist, a pagination's form, a disclosure's summary, an
+ * avatar's picture and a dialog's handle. `tests/component-hidden-sweep.test.mjs` reads every sheet for one that forgets. Each row reads the part's display shown first (its CONTROL: the rule applies),
  * then hidden; `hidden="until-found"` keeps the box where find-in-page needs it.
  */
 import { expect } from '@esm-bundle/chai';
@@ -14,6 +15,12 @@ import '../../packages/components/steps/dist/development/vera-steps.js';
 import '../../packages/components/virtual-list/dist/development/vera-virtual-list.js';
 import '../../packages/components/split-view/dist/development/vera-split-view.js';
 import '../../packages/components/input/dist/development/vera-input.js';
+import '../../packages/components/chip-group/dist/development/vera-chip-group.js';
+import '../../packages/components/tabs/dist/development/vera-tabs.js';
+import '../../packages/components/pagination/dist/development/vera-pagination.js';
+import '../../packages/components/disclosure/dist/development/vera-disclosure.js';
+import '../../packages/components/avatar/dist/development/vera-avatar.js';
+import '../../packages/components/dialog/dist/development/vera-dialog.js';
 import { stepper } from '../../packages/components/input/dist/development/vera-input-stepper.js';
 import { ON } from './engine.js';
 
@@ -85,3 +92,19 @@ it("a split view's collapsed pane, hidden by the author, leaves no box", async (
   await frames();
   expect(display(other), `${ON}: CONTROL, an open pane hidden by the author`).to.equal('none');
 });
+
+for (const [label, markup, part, shown] of [
+  ['a chip group', '<vera-chip-group><button>a</button></vera-chip-group>', 'vera-chip-group', 'flex'],
+  ["a chip group's <ul>", '<vera-chip-group><ul><li>a</li></ul></vera-chip-group>', 'ul', 'flex'],
+  ["a chip group's <ol>", '<vera-chip-group><ol><li>a</li></ol></vera-chip-group>', 'ol', 'flex'],
+  ["a tab set's list of tabs", '<vera-tabs><div slot="tabs"><button value="a">A</button><button value="b">B</button></div><section>1</section><section>2</section></vera-tabs>', '[slot="tabs"]', 'flex'],
+  ["a pagination's form", '<nav data-vera-pagination aria-label="Pages"><ul><li><a href="#1">1</a></li></ul><form><label>Page <input></label></form></nav>', 'form', 'flex'],
+  ["a disclosure's summary", '<details data-vera-disclosure><summary>More</summary>text</details>', 'summary', 'flex'],
+  ["an accordion's summary", '<div data-vera-accordion><details><summary>More</summary>text</details></div>', 'summary', 'flex'],
+  ["an avatar's picture", '<vera-avatar><img alt="Ada" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA="></vera-avatar>', 'img', 'block'],
+  ["a dialog's handle", '<vera-dialog nonmodal open><dialog aria-label="Panel"><div data-vera-part="handle"></div>text</dialog></vera-dialog>', '[data-vera-part="handle"]', 'grid'],
+])
+  it(`${label}: hidden hides it`, async () => {
+    await mount(markup);
+    await holds(box.querySelector(part), shown, label);
+  });

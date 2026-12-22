@@ -14,7 +14,7 @@
  * - **The hue is a rule per hue, not an inline style**: a strict CSP refuses a `style` attribute.
  * - **The status is told by shape as well as by color**: a disc, a crescent, a bar across, a ring.
  */
-import { ACCENT, DANGER, FG_MUTED, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
+import { ACCENT, DANGER, FG_MUTED, HOVER, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
 import { HUES } from './initials.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
@@ -44,7 +44,7 @@ export const LOOK =
   `${host('[shape="circle"]')}{--_vera-avatar-radius:50%}` +
   `${host('[shape="rounded"]')}{--_vera-avatar-radius:${RADIUS}}` +
   `${host('[shape="square"]')}{--_vera-avatar-radius:0}` +
-  `${picture()}{display:block;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};max-inline-size:none;aspect-ratio:1;` +
+  `${inside(`img[data-vera-avatar]${SHOWN}`)}{display:block;box-sizing:border-box;inline-size:${SIZE};block-size:${SIZE};max-inline-size:none;aspect-ratio:1;` +
   `object-fit:cover;overflow:hidden;${CORNER}}` +
   `${picture('="loading"')}{background:${HOVER}}` +
   `${picture('="failed"')}{opacity:0}` +

@@ -17,7 +17,7 @@
  * every engine; the **exit** runs where the engine can transition `display` and `overlay`, and is instant elsewhere
  * (Firefox). Reduced motion: no animation.
  */
-import { BORDER, FG, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { BORDER, FG, RADIUS, SHADOW, SHOWN, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraDialog$';
 /** The document's sheet: the scroll lock. */
@@ -59,7 +59,7 @@ export const LOOK =
   /** The place `:modal` has from the engine. With no top layer it needs a z-index, which a page's own rule can change. */
   `:where([data-vera-dialog][nonmodal]) > ${D}{position:fixed;inset:0;z-index:50}` +
   `${DIALOG}${HANDLE}{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}` +
-  `${look(`${D}${HANDLE}`)}{display:grid;place-items:center;block-size:24px;margin-block:-16px 8px}` +
+  `${look(`${D} > :where([data-vera-part="handle"]${SHOWN})`)}{display:grid;place-items:center;block-size:24px;margin-block:-16px 8px}` +
   `${look(`${D}${HANDLE}::before`)}{content:"";inline-size:36px;block-size:4px;border-radius:2px;background:${BORDER}}` +
   `@media (forced-colors:active){${look(`${D}${HANDLE}::before`)}{background:CanvasText}}` +
   `${look(D)}{box-sizing:border-box;max-inline-size:min(32rem,calc(100vw - 32px));max-block-size:calc(100dvh - 32px);` +

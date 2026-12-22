@@ -15,7 +15,7 @@
  *   closing, it is there at once. `flow-root` holds the content's margins in, which collapse out of an open one and not out of a
  *   closed one. Reduced motion opens at once.
  */
-import { BORDER, FG, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { BORDER, FG, FOCUS, HOVER, RADIUS, SHOWN } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraDisclosureLook$';
@@ -27,7 +27,7 @@ const served = (state = '', inside = ''): string =>
 const SUMMARY = '>summary';
 
 export const LOOK =
-  `${served('', SUMMARY)}{display:flex;align-items:center;justify-content:space-between;gap:.75em;box-sizing:border-box;min-block-size:24px;` +
+  `${served('', `${SUMMARY}${SHOWN}`)}{display:flex;align-items:center;justify-content:space-between;gap:.75em;box-sizing:border-box;min-block-size:24px;` +
   `padding:.625em .75em;border-radius:${RADIUS};color:${FG};font-weight:600;cursor:pointer;list-style:none}` +
   `${served('', SUMMARY)}::-webkit-details-marker{display:none}` +
   /** A heading in the summary is the author's, and keeps its level: only its margins and size would break the row. */

@@ -17,7 +17,7 @@
  * tab draws its own underline and nothing slides. Reduced motion: no slide. Forced colors: the
  * indicator is `Highlight`, and the selected tab is also bold.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, RADIUS } from '@verajs/components-utils';
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, RADIUS, SHOWN } from '@verajs/components-utils';
 
 export const SHEET = '_$veraTabs$';
 
@@ -27,7 +27,7 @@ const LIST = ':where([data-vera-part="tablist"][data-vera-tabs])';
 const TAB = `${LIST} > :where([role="tab"])`;
 
 export const LOOK =
-  `${look(LIST)}{position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;border-block-end:1px solid ${BORDER}}` +
+  `${look(`:where([data-vera-part="tablist"][data-vera-tabs]${SHOWN})`)}{position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;border-block-end:1px solid ${BORDER}}` +
   `${look(`${LIST}[aria-orientation="vertical"]`)}{flex-direction:column;overflow-x:visible;border-block-end:0;border-inline-start:1px solid ${BORDER}}` +
   `${look(TAB)}{flex:none;padding:8px 14px;border:0;background:none;color:${FG_MUTED};font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}` +
   `${look(`${TAB}:hover`)},${look(`${TAB}[aria-selected="true"]`)}{color:${FG}}` +

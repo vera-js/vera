@@ -7,7 +7,7 @@
  * - Each target is at least 24px (2.25em on a 16px page is 36px). The numbers keep one width, so a row does not shift as
  *   the page changes. `data-orientation` is not read: a list of pages is a row, and wraps.
  */
-import { ACCENT, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraPaginationLook$';
@@ -28,7 +28,7 @@ export const LOOK =
   `${at(`${ITEM}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${at(`${LIST}>li>[aria-current="page"]`)}{border-color:${ACCENT};font-weight:700}` +
   `${at(`${LIST}>li>:is(button:disabled,a:not([href]):not([aria-current]))`)}{color:${FG_MUTED};opacity:.5;cursor:default}` +
-  `${at('>form')}{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .75em;margin-block:.5em 0}` +
+  `${at(`>form${SHOWN}`)}{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .75em;margin-block:.5em 0}` +
   `${at(CONTROL)}{box-sizing:border-box;min-block-size:max(24px,2.25em);padding-inline:.5em;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};` +
   `background:${SURFACE};color:${FG};font:inherit;font-variant-numeric:tabular-nums}` +
   `${at('>form input')}{inline-size:5em}` +
