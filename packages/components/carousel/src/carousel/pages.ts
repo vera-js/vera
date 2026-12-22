@@ -2,7 +2,7 @@
 export type Extent = { readonly start: number; readonly size: number };
 
 /** Engines give scroll positions to a device pixel and boxes to a fraction of one. */
-const ROUNDING = 1;
+export const ROUNDING = 1;
 
 /**
  * Where the list can stop, as scroll positions: each page starts at the first slide the one before did not show whole, and the last

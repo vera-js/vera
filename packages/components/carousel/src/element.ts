@@ -10,7 +10,7 @@ import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, serveFound, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { nearest, pagesOf } from './carousel/pages.js';
+import { type Extent, nearest, pagesOf, ROUNDING } from './carousel/pages.js';
 import { LOOK, SHEET } from './carousel/sheet.js';
 import { PROSE } from './diagnostics.js';
 
@@ -53,6 +53,8 @@ const partsOf = (host: HTMLElement) => {
   return { list, previous: own<HTMLButtonElement>(host, 'previous', list), next: own<HTMLButtonElement>(host, 'next', list), picker: own(host, 'pages', list) };
 };
 type Parts = ReturnType<typeof partsOf>;
+/** A slide and its extent along the axis. */
+type Placed = Extent & { readonly slide: HTMLElement };
 
 const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }: Parts): (() => void) => {
   const doc = host.ownerDocument;
@@ -69,7 +71,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   /** How often it was still and not there yet, since it last moved. */
   let waits = 0;
   let reason: CarouselReason = 'scroll';
-  /** The boxes changed size: the engine snaps again by itself, and that is no move of anybody's. */
+  /** The slides or the boxes changed since the last rest: the engine may have snapped again by itself, which `settle` finds out. */
   let resized = true;
   let timer = 0;
   /** A hand came on it since it was last still. */
@@ -84,38 +86,43 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   /** The length of the list's box along its axis. */
   const length = (): number => (down() ? list.clientHeight : list.clientWidth);
 
-  /** The axis the pages were last measured on: `follow` reads it per frame instead of the computed style. */
-  let vertical = false;
+  /** The edge the pages were last measured from, which names the axis and its direction: `follow` reads it per frame instead of the computed style. */
+  let edge: 'top' | 'left' | 'right' = 'left';
+  /** The slides that have a box, and where each starts, as last measured. */
+  let placed: Placed[] = [];
   const measure = (): void => {
     const box = list.getBoundingClientRect();
-    const right = rtl();
-    const at = scrolled();
     const style = win.getComputedStyle(list);
-    vertical = down();
-    if (vertical) {
-      const scale = box.height / list.offsetHeight || 1;
-      const pad = parseFloat(style.scrollPaddingBlockStart) || 0;
-      pages = pagesOf(
-        slides().flatMap((slide) => {
-          const { top, height } = slide.getBoundingClientRect();
-          return height === 0 ? [] : [{ start: (top - box.top) / scale + at - pad, size: height / scale }];
-        }),
-        list.clientHeight,
-        list.scrollHeight - list.clientHeight,
-      );
-      return;
-    }
+    const at = scrolled();
+    const vertical = down();
+    edge = vertical ? 'top' : rtl() ? 'right' : 'left';
+    const side = vertical ? 'height' : 'width';
+    const sign = edge === 'right' ? -1 : 1;
     /** Boxes are measured as drawn and scroll positions as laid out: a transform on an ancestor scales only the first. */
-    const scale = box.width / list.offsetWidth || 1;
-    const pad = parseFloat(style.scrollPaddingInlineStart) || 0;
-    pages = pagesOf(
-      slides().flatMap((slide) => {
-        const { left, right: end, width } = slide.getBoundingClientRect();
-        return width === 0 ? [] : [{ start: (right ? box.right - end : left - box.left) / scale + at - pad, size: width / scale }];
-      }),
-      list.clientWidth,
-      list.scrollWidth - list.clientWidth,
-    );
+    const scale = box[side] / (vertical ? list.offsetHeight : list.offsetWidth) || 1;
+    const pad = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart) || 0;
+    placed = slides().flatMap((slide) => {
+      const drawn = slide.getBoundingClientRect();
+      return drawn[side] === 0 ? [] : [{ slide, start: ((drawn[edge] - box[edge]) * sign) / scale + at - pad, size: drawn[side] / scale }];
+    });
+    const view = vertical ? list.clientHeight : list.clientWidth;
+    pages = pagesOf(placed, view, (vertical ? list.scrollHeight : list.scrollWidth) - view);
+  };
+
+  /** What the last rest stood on: the first slide of its page with where it starts, where the page is, and the edge they are measured from. */
+  let rested: { on: Placed; page: number; edge: string } | undefined;
+  /**
+   * After a change of the slides or the boxes: nothing the last rest stood on has moved, so the engine had nothing to snap to and a
+   * new page is somebody's scroll. A slide put at the end is such a change, and a swipe may start with it. A page's place moves too
+   * where the end of the list holds it back, and a change of direction can put the list back at its start with every slide in place.
+   *
+   * What stays silent: a scroll together with a change that does move the slide shown (one put before it, a new width). Positions
+   * alone cannot tell that from the engine's own snap.
+   */
+  const unmoved = (): boolean => {
+    if (rested?.edge !== edge) return false;
+    const { on, page } = rested;
+    return Math.abs(pages[index] - page) <= ROUNDING && placed.some(({ slide, start }) => slide === on.slide && Math.abs(start - on.start) <= ROUNDING);
   };
 
   /** In the page's numerals, by words(): "{n}" and "{count}". */
@@ -190,9 +197,13 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     }
     target = null;
     const was = index;
+    const theirs = !resized || unmoved();
     index = pages.length === 0 ? -1 : nearest(pages, scrolled());
+    /** Kept at every rest that is one, and not at the return above, where a press is still waited for. */
+    const on = placed.find(({ start }) => start >= pages[index] - ROUNDING) ?? placed[placed.length - 1];
+    rested = index === -1 ? undefined : { on, page: pages[index], edge };
     draw();
-    if (was !== -1 && index !== was && index !== -1 && !resized) {
+    if (was !== -1 && index !== was && index !== -1 && theirs) {
       if (reason !== 'script') announce(host, label(index), { key: MARK });
       const detail: CarouselChangeDetail = { index, pages: pages.length, reason };
       host.dispatchEvent(new win.CustomEvent('carouselchange', { detail, bubbles: true }));
@@ -220,7 +231,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
       fresh = true;
     }
     if (picker === null || pages.length < 2) return;
-    const at = target ?? nearest(pages, vertical ? list.scrollTop : Math.abs(list.scrollLeft));
+    const at = target ?? nearest(pages, edge === 'top' ? list.scrollTop : Math.abs(list.scrollLeft));
     if (at === marked) return;
     const dots = picker.children;
     if (marked >= 0 && marked < dots.length) set(dots[marked], 'aria-current', null);

@@ -376,6 +376,108 @@ it('a scroll by hand is told when a slide is put at the end meanwhile; a hand th
   }
 });
 
+/** The list has not moved for longer than the component's own stillness time, so its news, if any, is out. */
+const atRest = async () => {
+  for (let last = '', since = performance.now(); performance.now() - since < 500; ) {
+    await frames(1);
+    const now = `${list.scrollLeft} ${list.scrollTop}`;
+    if (now === last) continue;
+    last = now;
+    since = performance.now();
+  }
+};
+/** Served afresh, still at `page`, with nothing told yet. */
+const startAt = async (page, slides = 4, style = '') => {
+  await place('', slides, style);
+  if (page > 0) {
+    host.goTo(page);
+    await until(() => changes.length === 1, `${ON}: CONTROL, at page ${page}`, 4000);
+  }
+  await atRest();
+  changes.length = 0;
+};
+const hand = () => list.dispatchEvent(new Event('wheel'));
+const slide = () => document.createElement('li');
+const swipe = (left) => list.scrollTo({ left, behavior: 'smooth' });
+
+/** Each is told once: the whole list of changes is read, so a change told twice fails as one never told does. */
+for (const [what, from, act, told] of [
+  ['CONTROL: no slide more', 0, () => (hand(), swipe(200)), [[1, 4, 'scroll']]],
+  ['in the same task', 0, () => (hand(), list.append(slide()), swipe(200)), [[1, 5, 'scroll']]],
+  ['50 ms before the scroll', 0, async () => (hand(), list.append(slide()), await wait(50), swipe(200)), [[1, 5, 'scroll']]],
+  ['from the second page', 1, () => (hand(), list.append(slide()), swipe(400)), [[2, 5, 'scroll']]],
+  ['twice, a rest between', 0, async () => (hand(), list.append(slide()), swipe(200), await atRest(), hand(), list.append(slide()), swipe(400)), [[1, 5, 'scroll'], [2, 6, 'scroll']]],
+])
+  it(`a scroll that starts with a slide put at the end is told once: ${what}`, async () => {
+    await startAt(from);
+    await act();
+    await atRest();
+    expect({ changes, left: Math.round(list.scrollLeft) }, ON).to.deep.equal({ changes: told, left: told[told.length - 1][0] * 200 });
+  });
+
+it('a scroll that stalls before halfway is told once when a slide is put at the end in the stall', async () => {
+  await startAt(0);
+  /** With no snapping the list can stand between two pages. */
+  list.style.scrollSnapType = 'none';
+  hand();
+  list.scrollLeft = 60;
+  await atRest();
+  expect([Math.round(list.scrollLeft), changes], `${ON}: CONTROL, it stands at 60 and nothing is told`).to.deep.equal([60, []]);
+  list.append(slide());
+  swipe(200);
+  await atRest();
+  expect(changes, ON).to.deep.equal([[1, 5, 'scroll']]);
+});
+
+/** Several to a view, so the last page is held back by the end of the list: 100 px slides in 250. */
+const SEVERAL = 'inline-size:250px;--vera-carousel-slide:100px';
+/** The engine's own move after a change is nobody's news. `moves`: the page shown is another one after it, so the row could have told it. */
+for (const [what, from, change, moves, slides, style] of [
+  ['a slide at the end', 1, () => list.append(slide()), false],
+  ['a slide at the start', 1, () => list.prepend(slide()), true],
+  ['the last slide, shown, goes', 3, () => list.lastElementChild.remove(), true],
+  ['the first slide goes', 2, () => list.firstElementChild.remove(), true],
+  ['the slide shown is another node', 1, () => list.children[1].replaceWith(slide()), false],
+  ['narrower', 2, () => (host.style.inlineSize = '140px'), false],
+  ['a slide at the end of a last page the end held back', 2, () => list.append(slide()), null, 5, SEVERAL],
+  ['the slides after the one shown go, and the end pulls it back', 2, () => [...list.children].slice(4).forEach((each) => each.remove()), true, 8, SEVERAL],
+  ['the direction turns, with a slide more', 2, () => (list.append(slide()), host.setAttribute('dir', 'rtl')), null],
+  ['the axis turns, with a slide more', 2, () => ((list.style.cssText = 'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;block-size:40px'), list.append(slide())), true],
+])
+  it(`a hand that does not scroll leaves this quiet: ${what}`, async () => {
+    await startAt(from, slides, style);
+    const [page, left] = [current(), list.scrollLeft];
+    expect(page, `${ON}: CONTROL, where it starts`).to.equal(from);
+    hand();
+    change();
+    await atRest();
+    expect(changes, `${ON}: ${left} to ${list.scrollLeft}, page ${page} to ${current()}`).to.deep.equal([]);
+    /** `null`: the engines differ in where they leave it, so only the silence is asked. */
+    if (moves !== null) expect(current() !== page, `${ON}: CONTROL, page ${page} to ${current()}`).to.equal(moves);
+  });
+
+/** The direction does not move a list that scrolls down, so a scroll that starts with a turn of it is somebody's. */
+for (const [what, scrolls, told] of [
+  ['a hand\'s scroll that starts with it is told once', true, [[2, 4, 'scroll']]],
+  ['with a hand that does not scroll it is quiet', false, []],
+])
+  it(`the direction of a vertical carousel turns: ${what}`, async () => {
+    await place();
+    list.style.cssText = 'display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;block-size:40px';
+    await wait(300);
+    host.goTo(1);
+    await until(() => changes.length === 1, `${ON}: CONTROL, at page 1`, 4000);
+    await atRest();
+    expect([Math.round(list.scrollTop), changes], `${ON}: CONTROL, it scrolls down`).to.deep.equal([40, [[1, 4, 'script']]]);
+    changes.length = 0;
+    hand();
+    host.setAttribute('dir', 'rtl');
+    if (scrolls) list.scrollTo({ top: 80, behavior: 'smooth' });
+    await atRest();
+    expect(getComputedStyle(list).direction, `${ON}: CONTROL, it turned`).to.equal('rtl');
+    expect([changes, Math.round(list.scrollTop)], ON).to.deep.equal([told, scrolls ? 80 : 40]);
+  });
+
 it('a press whose scroll starts late is told once, as the button\'s; one the page never lets scroll ends, and the next press works', async () => {
   await place();
   const scroll = (to) => Element.prototype.scrollTo.call(list, to);

@@ -34,7 +34,7 @@ With no script it is a plain list and the buttons stay hidden.
   as it moves, a frame at a time, and a press's is its page at once; the change is still told once, at rest.
 - **`goTo(index)`** scrolls to a page, from 0.
 - **`carouselchange`** bubbles once the scroll has been still for 150 ms on another page: `detail` is `{ index, pages, reason }`, `reason`
-  `button`, `scroll` or `script`. A scroll of the user's that stalls for longer is taken as ended, and the rest of it is another change; one by a button or `goTo` is waited for, about a second. A change of size or of the slides fires nothing by itself; a press or a scroll of the user's that is under way is still told.
+  `button`, `scroll` or `script`. A scroll of the user's that stalls for longer is taken as ended, and the rest of it is another change; one by a button or `goTo` is waited for, about a second. A change of size or of the slides fires nothing by itself; a press or a scroll of the user's that is under way is still told, and so is a scroll that starts together with one that leaves the slide shown where it was (a slide put at the end). One that starts together with a change that moves that slide (a slide put before it, a new width) is not.
 - **Said to a screen reader:** the page's name, once, after a button or the user's own scroll.
 - **One slide at a time:** the others are `inert` once the scroll is still, never one that holds focus. With several in view none
   is: focus brings a slide into sight. Whether the browser's find reaches an inert slide was not tested.
