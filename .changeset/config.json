@@ -5,6 +5,6 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@vera-components/select"],
+  "ignore": [],
   "privatePackages": { "version": false, "tag": false }
 }

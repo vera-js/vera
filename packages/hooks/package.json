@@ -1,7 +1,6 @@
 {
   "name": "@verajs/hooks",
   "version": "0.1.0",
-  "private": true,
   "publishConfig": {
     "access": "public"
   },
@@ -68,6 +67,11 @@
   "sideEffects": false,
   "peerDependencies": {
     "@verajs/core": "^0.5.2"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/core": {
+      "optional": true
+    }
   },
   "files": [
     "dist"

@@ -42,6 +42,13 @@ const PROD = {
   spread: 'packages/renderer/dist/vera-renderer-spread.min.js',
   tag: 'packages/renderer/dist/vera-renderer-tag.min.js',
   'light-dismiss': 'packages/hooks/dist/vera-hooks-light-dismiss.min.js',
+  'hooks-anchor': 'packages/hooks/dist/vera-hooks-anchor.min.js',
+  'hooks-announce': 'packages/hooks/dist/vera-hooks-announce.min.js',
+  'hooks-labeled': 'packages/hooks/dist/vera-hooks-labeled.min.js',
+  'hooks-roving-focus': 'packages/hooks/dist/vera-hooks-roving-focus.min.js',
+  'hooks-sortable': 'packages/hooks/dist/vera-hooks-sortable.min.js',
+  'hooks-typeahead': 'packages/hooks/dist/vera-hooks-typeahead.min.js',
+  'hooks-virtual-range': 'packages/hooks/dist/vera-hooks-virtual-range.min.js',
   /** Plain functions over options: it takes only a type from listbox, so nothing of core's is in it. */
   'select-fonts': 'packages/components/select/dist/vera-select-fonts.min.js',
   directives: 'packages/directives/dist/vera-directives.min.js',

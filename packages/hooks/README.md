@@ -7,11 +7,12 @@ component gets the same contracts without re-deriving them.
 One package, one entry per hook: `@verajs/hooks/<hook>`, each its own file (`dist/vera-hooks-<hook>.min.js`), so a
 page loads only the hooks it uses. No hook registers an element or does anything at import.
 
-> **Not on npm yet.** The commands and links below work from its first publish.
-
 ```sh
 npm i @verajs/hooks
 ```
+
+Only `@verajs/hooks/listbox` imports `@verajs/core`, so core is an optional peer: an app that uses listbox installs it
+too (`npm i @verajs/hooks @verajs/core`), and the other hooks need nothing.
 
 | Entry | What it does |
 | --- | --- |
@@ -200,6 +201,8 @@ their own component gets the same contracts without re-deriving them.
 ```js
 import { listbox } from '@verajs/hooks/listbox';
 ```
+
+It needs `@verajs/core` installed beside it: its state is a core store.
 
 - **`listbox(element, config)`**: options, filtering, single/multi selection, the keyboard walk (disabled rows
   skipped, wrapping), open/close with dismissal (`@verajs/hooks/light-dismiss`), and imperative wiring for

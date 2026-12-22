@@ -103,8 +103,6 @@ const UNTIL_REWRITE = {
     'side-effects': 'sideEffects lists ./src/index.ts, and . is built from index.ts (which imports register.ts) — Phase 1: . from register.ts',
     slot: 'shadow DOM by default, so it renders <slot>s — Phase 1: the light-only rewrite',
     'r5-reexport': "elements.ts re-exports listbox's SelectOption type — Phase 1: select declares its own option type",
-    'private-dependency': 'it depends on @verajs/hooks, private until its first publish by hand; .changeset/config.json ignores select until then, so no release takes it — docs/RELEASING.md, "The first publish of @verajs/hooks"',
-    'unimported-dependency': 'the rule counts no import of a private package, so it reads @verajs/hooks as unimported: it passes with the row above',
     'no-package-suite': 'the generated suite assumes defineAs and ./element, which select does not have yet; its select-* suites hold it meanwhile — Phase 1: the package suite',
   },
 };
@@ -150,8 +148,7 @@ const reexports = (body) => {
 /**
  * **The components that are public before launch**, by directory. Every other component stays private, so a package
  * that is public and not here is an accident. One listed here that is private again is one too, or its row has outlived its
- * reason. Select depends on `@verajs/hooks`, which its two
- * `UNTIL_REWRITE` rows hold as private until its first publish.
+ * reason.
  */
 const PUBLISHED = ['packages/components/select'];
 
