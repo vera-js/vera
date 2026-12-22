@@ -74,11 +74,13 @@ const BOOLEAN_FORM_PROPERTIES = new Set(['checked', 'selected']);
 const FORM_ELEMENTS = new Set(['input', 'textarea', 'select', 'option']);
 
 /**
- * Whether a character code is the first of a sigil binding's name — `.`, `?`, `@`, `&` or `!` (see `compile`). Codes,
- * not a Set of one-character strings: every hole that opens an attribute value asks, and the Set's lookup was the
- * larger part of what asking cost a compile.
+ * Whether a character code opens a name that is not a plain attribute's: a sigil binding's — `.`, `?`, `@`, `&` or `!`
+ * — or a `=`, which the tokenizer takes as a name and `compile` refuses. Codes, not a Set of one-character strings:
+ * every hole that opens an attribute value asks, and the Set's lookup was the larger part of what asking cost a
+ * compile. The `=` is asked here, in the one test every binding already pays, because a test of its own before this
+ * one cost a compile +0.38% on the counter (the second read of the name), where this costs one integer compare.
  */
-const isSigil = (c: number): boolean => c === 46 || c === 63 || c === 64 || c === 38 || c === 33;
+const opensNonPlainName = (c: number): boolean => c === 46 || c === 63 || c === 64 || c === 38 || c === 33 || c === 61;
 /**
  * **Whether the tag may have written `name` before it** (the first-wins rule, Brian 2026-12-10), asked of the template's
  * own text from the tag's `<` (`strings[from]` at `at`) to this name (`strings[to]` at `nameAt`): the tag's text only,
@@ -821,19 +823,19 @@ const compile = (strings: unknown, depth: number): Plan | null => {
      * attribute path and emit an attribute named `!` — so every sigil is added here in the same pass it is added to
      * the renderer.
      */
-    /**
-     * **A binding whose name starts with `=`** (`<p =x=${v}>`): the HTML tokenizer takes it as a name, and no engine's
-     * `setAttribute` does. Refused, the twin of the renderer's refusal (and lite's and static's), rather than served
-     * as an attribute the client cannot bind. Measured 2026-12-20 on Chromium 159, Firefox 159 and WebKit 27.2.
-     */
-    if (first && tagState.attrRaw.charCodeAt(0) === 61) throw refusal('attribute-name-refused', TWINS.attributeNameRefused(tagState.attrRaw));
-    if (first && isSigil(tagState.attrRaw.charCodeAt(0))) {
+    if (first && opensNonPlainName(tagState.attrRaw.charCodeAt(0))) {
+      const kind = tagState.attrRaw[0];
+      /**
+       * **A binding whose name starts with `=`** (`<p =x=${v}>`): the HTML tokenizer takes it as a name, and no engine's
+       * `setAttribute` does. Refused, the twin of the renderer's refusal (and lite's and static's), rather than served
+       * as an attribute the client cannot bind. Measured 2026-12-20 on Chromium 159, Firefox 159 and WebKit 27.2.
+       */
+      if (kind === '=') throw refusal('attribute-name-refused', TWINS.attributeNameRefused(tagState.attrRaw));
       /** The space that preceded the binding goes with it, so dropped bindings leave no residue. */
       const before = beforeBinding(part.slice(0, nameCut(strings[i], tagState.nameAt) - shift).replace(/ $/, ''));
       record(before);
       parts.push(before);
       openQuote = tagState.quote;
-      const kind = tagState.attrRaw[0];
       /**
        * Absent after a bare `&=`, which is an element ref with no name — legal: the renderer back-reads the name `&`
        * and maps it to a ref, so the client renders nothing, and so does this. A nameless `.=`, `?=`, `@=` or `!=` has
