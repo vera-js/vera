@@ -42,8 +42,8 @@ their text, reveals the panel, and the element selects its tab (`reason: 'find'`
 already shown it). `findable="false"` hides them fully, written with the markup or later. A page rule giving hidden elements `display: none` blocks
 this, and development says so.
 
-**A panel takes focus** when it holds nothing focusable (`tabindex="0"`, read when it is shown), so a keyboard user
-reaches its text.
+**A panel takes focus** when it holds nothing Tab stops on (`tabindex="0"`, read when it is shown; a disabled control or one
+with `tabindex="-1"` does not count), so a keyboard user reaches its text.
 
 **The indicator** under the selected tab is the tablist's own `::after`, anchored to that tab with CSS anchor
 positioning: it follows a tab's resize with no measurement, and slides between tabs on Chromium and WebKit (Firefox

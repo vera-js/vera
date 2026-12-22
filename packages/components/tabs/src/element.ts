@@ -16,7 +16,7 @@
  * `change`: a form control inside a panel fires a bubbling `change` through the host.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, nextId } from '@verajs/components-utils';
+import { adoptOwnSheet, nextId, TABBABLE } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
@@ -42,7 +42,6 @@ export type TabChangeDetail = { value: string; previous: string | null; reason: 
 const keyOf = (tab: Element, index: number): string => tab.getAttribute('value') || String(index);
 const isHeading = (node: Element): boolean => /^h[1-6]$/.test(node.localName);
 const off = (tab: Element): boolean => (tab as HTMLButtonElement).disabled === true || tab.getAttribute('aria-disabled') === 'true';
-const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex],[contenteditable=""],[contenteditable="true"],details>summary';
 /**
  * `hidden="until-found"` where the engine has it: find-in-page reaches the panel and fires `beforematch`. Both halves
  * are asked: the event, and the `content-visibility` the engine hides such a panel with (jsdom has the event and hides
@@ -169,11 +168,11 @@ export const setup = (host: TabsHost) => {
       put(panel, 'role', 'tabpanel');
       put(panel, 'aria-labelledby', tab.id);
       /**
-       * APG: the shown panel takes focus itself when it holds nothing focusable (read when it is shown; the README says
+       * APG: the shown panel takes focus itself when it holds nothing Tab stops on (read when it is shown; the README says
        * so). Only the shown one: a panel hidden "until-found" keeps its box, so a tabindex left on it keeps it in the
        * Tab order (measured on Chromium, Firefox and WebKit: Tab from the tabs reached the first, hidden panel).
        */
-      const takesFocus = i === index && panel.querySelector(FOCUSABLE) === null;
+      const takesFocus = i === index && panel.querySelector(TABBABLE) === null;
       if (takesFocus && !panel.hasAttribute('tabindex')) {
         panel.setAttribute('tabindex', '0');
         focusable.add(panel);

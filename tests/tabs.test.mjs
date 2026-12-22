@@ -82,6 +82,19 @@ test('the wiring: tablist, tabs and panels get their roles and pair by id; the f
   drop(el);
 });
 
+test('a panel takes focus itself unless Tab stops on something inside it: disabled, hidden and tabindex="-1" controls do not count', async () => {
+  const held = async (inside) => {
+    const el = await mount(`<div slot="tabs"><button type="button" value="a">A</button></div><section data-value="a">Pa ${inside}</section>`);
+    const stop = el.querySelector('section').getAttribute('tabindex');
+    drop(el);
+    return stop;
+  };
+  for (const inside of ['<button type="button" disabled>x</button>', '<input type="hidden" name="n">', '<fieldset disabled><input></fieldset>', '<span tabindex="-1">x</span>', '<a href="#x" tabindex="-1">x</a>', '<p contenteditable="false">x</p>'])
+    assert.equal(await held(inside), '0', `the panel itself is the stop: ${inside}`);
+  for (const inside of ['<button type="button">x</button>', '<input>', '<a href="#x">x</a>', '<span tabindex="0">x</span>', '<details><summary>x</summary></details>', '<p contenteditable>x</p>'])
+    assert.equal(await held(inside), null, `CONTROL, Tab stops inside: ${inside}`);
+});
+
 test('a press selects: beforetabchange then tabchange, with value, previous and reason; a canceled one changes nothing', async () => {
   const el = await mount();
   const log = heard(el);
