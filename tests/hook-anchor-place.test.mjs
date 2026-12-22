@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { extendSeeds } from './fuzz-seeds.mjs';
 
-const { place } = await import('../packages/hooks/anchor/src/place.ts');
+const { place } = await import('../packages/hooks/src/anchor/place.ts');
 
 const VIEWPORT = { left: 0, top: 0, width: 400, height: 300 };
 const target = (left, top, width = 100, height = 30) => ({ left, top, width, height });

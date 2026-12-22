@@ -1,20 +1,20 @@
 /**
- * **Every component and hook package is complete: present everywhere a package must be, and shaped as the design says.**
+ * **Every component package, and every hook entry, is complete: present everywhere it must be, and shaped as the design says.**
  *
  * A package that is missing from one place does not fail loudly: a build edge nobody declared, a recipe nothing runs, a
  * specifier nothing resolves. CLAUDE.md lists six reference forms a RENAME must reach; a NEW package must reach the same
  * places, the other way round. `scripts/new-package.mjs` writes all of them, and this suite holds every package under
- * `packages/components/*` and `packages/hooks/*` to them, plus the package rules below:
+ * `packages/components/*` to them, plus the package rules below:
  * - scope and name from the directory; private until launch unless PUBLISHED names it, and 0.x; a LICENSE;
- * - closed `^` peers on core, renderer and styles (D7), and for a component on another component (D8); a hook peers on
- *   the framework only; runtime dependencies only on hooks, at closed `^` ranges; and the peers and dependencies are
- *   exactly what `src/` imports, both ways (the inlined `shared-*` aside);
- * - its own suite, `tests/<name>-package.test.mjs` (a hook's: `tests/hook-<name>-package.test.mjs`), and for a
- *   component a README `<!-- recipe -->`; a component renders no `<slot>` (light DOM, where one does nothing);
+ * - closed `^` peers on core, renderer and styles (D7), and on another component (D8); the one runtime dependency is
+ *   `@verajs/hooks`, at a closed `^` range; and the peers and dependencies are exactly what `src/` imports, both
+ *   ways (the inlined `shared-*` aside);
+ * - its own suite, `tests/<name>-package.test.mjs`, and a README `<!-- recipe -->`; a component renders no `<slot>`
+ *   (light DOM, where one does nothing);
  * - a component's `.` entry (built from `src/register.ts`) is the registering one and its only side effect
  *   (`sideEffects` lists exactly its two builds); its `./element` entry (built from `src/index.ts`) exports the options
  *   and setup with no side effect, so a user can define it under their own tag today (the unregistered CLASS waits for
- *   F1); a hook has no side effect at all (`sideEffects: false`); every entry's three conditions resolve into `dist`,
+ *   F1); every entry's three conditions resolve into `dist`,
  *   `files` ships `dist`, a component names its `customElements` manifest;
  * - only `src/register.ts` registers, behind the `customElements.get` guard (R3), through core's `define` (Brian,
  *   2026-11-20), and warns `defined-twice` in development when it stands down; importing any entry except `.`
@@ -25,6 +25,10 @@
  *
  * The rules are one pure function, so the suite proves itself on synthetic packages, each missing exactly one thing
  * (d7's attack, 2026-11-20, added nine): a structure check that finds nothing reports perfect structure.
+ *
+ * The hooks are one package, `@verajs/hooks` (Brian, 2026-12-12), an entry per hook: each `packages/hooks/src/<name>`
+ * has its export, its bundle, its `tests/dist.mjs` and docs-imports rows, its size row and its own suite, and no file of
+ * it registers at import (`hookEntryProblems`, below).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,7 +48,9 @@ const code = (text) => withoutComments(text);
 
 const FRAMEWORK_PEER = /^@verajs\/(?:core|renderer|styles)$/;
 const COMPONENT_PEER = /^@vera-components\/[a-z0-9-]+$|^@(?:codemirror|lezer)\/[a-z0-9-]+$|^prosemirror-[a-z-]+$/;
-const PACKAGE = /['"](@(?:verajs|vera-components|vera-hooks)\/[^'"]+)['"]/;
+const PACKAGE = /['"](@(?:verajs|vera-components)\/[^'"]+)['"]/;
+/** The one runtime dependency a component may have. */
+const HOOKS = '@verajs/hooks';
 
 const CONTROL_FLOW = new Set(['if', 'for', 'while', 'switch', 'catch', 'with']);
 
@@ -97,23 +103,25 @@ const UNTIL_REWRITE = {
     'side-effects': 'sideEffects lists ./src/index.ts, and . is built from index.ts (which imports register.ts) — Phase 1: . from register.ts',
     slot: 'shadow DOM by default, so it renders <slot>s — Phase 1: the light-only rewrite',
     'r5-reexport': "elements.ts re-exports listbox's SelectOption type — Phase 1: select declares its own option type",
+    'private-dependency': 'it depends on @verajs/hooks, private until its first publish by hand; .changeset/config.json ignores select until then, so no release takes it — docs/RELEASING.md, "The first publish of @verajs/hooks"',
+    'unimported-dependency': 'the rule counts no import of a private package, so it reads @verajs/hooks as unimported: it passes with the row above',
     'no-package-suite': 'the generated suite assumes defineAs and ./element, which select does not have yet; its select-* suites hold it meanwhile — Phase 1: the package suite',
   },
 };
 
 /**
- * **The packages that are public before launch**, by directory. Every other component and hook stays private, so a package
+ * **The components that are public before launch**, by directory. Every other component stays private, so a package
  * that is public and not here is an accident. One listed here that is private again is one too, or its row has outlived its
- * reason. The three go together: select depends on listbox, which depends on light-dismiss, so select installs only if all
- * three are public.
+ * reason. Select depends on `@verajs/hooks`, which its two
+ * `UNTIL_REWRITE` rows hold as private until its first publish.
  */
-const PUBLISHED = ['packages/components/select', 'packages/hooks/listbox', 'packages/hooks/light-dismiss'];
+const PUBLISHED = ['packages/components/select'];
 
 /**
  * Every problem with one package, as text.
  *
  * @param {{ dir: string, manifest: Record<string, any>, files: Record<string, string | true> }} pkg
- *   Its directory (`packages/hooks/listbox`), its parsed `package.json`, and a map from a path inside it to its text
+ *   Its directory (`packages/components/select`), its parsed `package.json`, and a map from a path inside it to its text
  *   (`true` for presence only): `LICENSE`, `README.md` and every `src/**` file.
  * @param {{ build: string[], paths: Record<string, string[]>, dist: string, docsImports: string, docsRecipes: string, sizes: string, published: string[] }} regs
  *   The root manifest's build dependencies, tsconfig's `paths`, the `.mjs` registries' code, and the public packages' directories.
@@ -123,8 +131,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const problems = [];
   /** Each problem carries its rule's stable code first (`[slot] …`), which an exemption names (d7, 2026-11-21). */
   const say = (code, message) => problems.push(`[${code}] ${message}`);
-  const [, kind, name] = dir.split('/');
-  const component = kind === 'components';
+  const name = dir.split('/')[2];
   /**
    * **An attribute is a component with no element** (`"vera": { "kind": "attribute" }`): a `data-vera-*` attribute on
    * markup the author writes, with a look and, where it needs one, delegated behavior. It lives with the components and
@@ -132,8 +139,8 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * `.` entry's side effect is installing itself in the document (its sheet, its listeners), with `adopt` exported for
    * a shadow root. The mark is the only way to be one: a component missing its register.ts is a broken component.
    */
-  const attribute = component && manifest.vera?.kind === 'attribute';
-  const element = component && !attribute;
+  const attribute = manifest.vera?.kind === 'attribute';
+  const element = !attribute;
   /**
    * **An element's other registering entries, declared** (`"vera": { "registers": ["./form"] }`): an opt-in entry that
    * defines the same tag another way (tree's `./form`, a form field), built from `src/register-<name>.ts`. Declared,
@@ -149,7 +156,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
     if (!/^\.\/[a-z][a-z-]*$/.test(String(entry)) || typeof files[fileOf(entry)] !== 'string')
       say('registers-entry', `vera.registers names ${JSON.stringify(entry)}, which is not a ./name entry built from ${fileOf(entry)}`);
   if (new Set(registers).size !== registers.length) say('registers-entry', `vera.registers names an entry twice: ${JSON.stringify(registers)}`);
-  const own = `${component ? '@vera-components' : '@vera-hooks'}/${name}`;
+  const own = `@vera-components/${name}`;
   const short = dir.slice('packages/'.length);
   if (manifest.name !== own) say('name', `name is ${manifest.name}, not ${own} (the scope and name follow the directory)`);
   const published = regs.published.includes(dir);
@@ -168,17 +175,17 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
     /* An attribute peers on the framework only: it has no element to compose another component's into. */
     if (!FRAMEWORK_PEER.test(peer) && !(element && COMPONENT_PEER.test(peer)))
-      say('peer-kind', `peer ${peer} is not one a ${element ? 'component' : attribute ? 'attribute' : 'hook'} may have (DESIGN §3.1, D8)`);
+      say('peer-kind', `peer ${peer} is not one a${element ? ' component' : 'n attribute'} may have (DESIGN §3.1, D8)`);
     else if (!/^\^\d/.test(range)) say('peer-range', `peer ${peer} has range ${range}, not a closed ^ range (D7)`);
     else if (/^\^0\.0\./.test(range)) say('range-pinned', `peer ${peer} has range ${range}: a caret on 0.0.x is an exact pin`);
   }
   for (const [dependency, range] of Object.entries(manifest.dependencies ?? {})) {
-    if (!dependency.startsWith('@vera-hooks/')) say('dependency-kind', `runtime dependency ${dependency}: only hooks are dependencies (DESIGN §3.1)`);
+    if (dependency !== HOOKS) say('dependency-kind', `runtime dependency ${dependency}: only ${HOOKS} is a dependency (DESIGN §3.1)`);
     else if (!/^\^\d/.test(range)) say('dependency-range', `dependency ${dependency} has range ${range}, not a closed ^ range`);
     else if (/^\^0\.0\./.test(range)) say('range-pinned', `dependency ${dependency} has range ${range}: a caret on 0.0.x is an exact pin`);
   }
 
-  /** The entries: three conditions into dist; a component's `.` builds are exactly the side effects, a hook has none. */
+  /** The entries: three conditions into dist; a component's `.` builds are exactly the side effects. */
   for (const entry of element ? ['.', './element', ...registers] : ['.']) {
     const target = manifest.exports?.[entry];
     if (!target || !['types', 'development', 'default'].every((condition) => String(target[condition] ?? '').startsWith('./dist/')))
@@ -192,11 +199,10 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    */
   const sheetFile = attribute && typeof dot === 'object' && typeof dot?.default === 'string' ? dot.default.replace(/\.min\.js$/, '.css') : undefined;
   const builds =
-    component && dot && typeof dot === 'object'
+    dot && typeof dot === 'object'
       ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : []), ...[...new Set(registers)].flatMap((entry) => [manifest.exports?.[entry]?.development, manifest.exports?.[entry]?.default])]
       : [];
-  if (!component && manifest.sideEffects !== false) say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}: a hook registers nothing, so false`);
-  if (component && (!Array.isArray(manifest.sideEffects) || JSON.stringify([...manifest.sideEffects].sort()) !== JSON.stringify([...builds].sort())))
+  if (!Array.isArray(manifest.sideEffects) || JSON.stringify([...manifest.sideEffects].sort()) !== JSON.stringify([...builds].sort()))
     say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute ? "the entry's two builds and its sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
   if (!(manifest.files ?? []).includes('dist')) say('files', "files does not ship dist");
   if (element && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
@@ -236,7 +242,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
      * Types are API too: `export type { X } from` and `export type * from` are re-exports (the type-only form went
      * unseen until select's exemption, which expects this rule to fire, said it did not; 2026-11-21).
      */
-    if (/export\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"]@(?:verajs|vera-components|vera-hooks)\//.test(body)) say('r5-reexport', `${file} re-exports another package (R5)`);
+    if (/export\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"]@(?:verajs|vera-components)\//.test(body)) say('r5-reexport', `${file} re-exports another package (R5)`);
     /** The two-step form: a binding imported from another package, then exported (a `type` modifier changes nothing). */
     const bare = (binding) => binding.trim().replace(/^type\s+/, '');
     const foreign = new Set();
@@ -249,14 +255,13 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * **Peers and dependencies are exactly what `src/` imports, both ways** (d7, 2026-11-20): a peer nothing imports makes
    * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils, field-editor) are
    * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it. In a
-   * PUBLISHED package (no `"private": true`) so is any private workspace package (select's `./window` inlines
-   * @verajs/hooks/virtual-range): npm has no such package, so naming one would make it uninstallable. A private package names
-   * its private hooks as dependencies, as it will when they are published with it.
+   * PUBLISHED package (no `"private": true`) so is any private workspace package: npm has no such package, so naming one
+   * would make it uninstallable.
    * (`published` is the PUBLISHED list, which the rules above hold equal to the manifest not being private.)
    */
   const imported = new Set();
   for (const [, text] of sources)
-    for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|vera-hooks|codemirror|lezer)\/[a-z0-9-]+|prosemirror-[a-z-]+)/g))
+    for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|codemirror|lezer)\/[a-z0-9-]+|prosemirror-[a-z-]+)/g))
       /** Its own lazy entry, by the name an app's bundler reads. */
       if (match[1] === own) continue;
       else if (match[1] === '@verajs/field-editor') for (const peer of regs.fieldEditor ?? []) imported.add(peer);
@@ -264,12 +269,12 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});
   for (const peer of peers)
-    if ((FRAMEWORK_PEER.test(peer) || (component && COMPONENT_PEER.test(peer))) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/`);
+    if ((FRAMEWORK_PEER.test(peer) || COMPONENT_PEER.test(peer)) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/`);
   for (const dependency of dependencies)
-    if (dependency.startsWith('@vera-hooks/') && !imported.has(dependency)) say('unimported-dependency', `dependency ${dependency} is not imported by src/`);
+    if (dependency === HOOKS && !imported.has(dependency)) say('unimported-dependency', `dependency ${dependency} is not imported by src/`);
   /**
    * A published package that names a private one does not install (npm has none): it inlines it, or the private package
-   * is published first. A private package naming its private hooks is the convention until they go out together.
+   * is published first.
    */
   if (published)
     for (const dependency of [...dependencies, ...peers])
@@ -277,10 +282,10 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   for (const specifier of imported)
     if (!peers.includes(specifier) && !dependencies.includes(specifier)) say('undeclared-import', `src/ imports ${specifier}, which is neither a peer nor a dependency`);
 
-  /** Its own suite, and for a component the README recipe the docs suite runs (d7, 2026-11-20). */
-  const suite = `${component ? '' : 'hook-'}${name}-package.test.mjs`;
+  /** Its own suite, and the README recipe the docs suite runs (d7, 2026-11-20). */
+  const suite = `${name}-package.test.mjs`;
   if (!regs.tests.includes(suite)) say('no-package-suite', `no tests/${suite}`);
-  if (component && !(typeof files['README.md'] === 'string' && files['README.md'].includes('<!-- recipe -->'))) say('no-recipe', 'README has no recipe');
+  if (!(typeof files['README.md'] === 'string' && files['README.md'].includes('<!-- recipe -->'))) say('no-recipe', 'README has no recipe');
 
   if (element) {
     /** Light DOM: a `<slot>` does nothing without a shadow root, so a component that renders one teaches the wrong thing. */
@@ -298,6 +303,36 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   return problems;
 };
 
+/**
+ * **Every problem with one hook entry, as text** (the hooks are one package, Brian 2026-12-12): its source directory
+ * has an index; the package exports it with its three conditions into `./dist/vera-hooks-<name>`; its rollup config
+ * builds it; `tests/dist.mjs`, the docs-imports map and (the package being public) the size list name it; it has its
+ * own suite; and no file of it registers at import.
+ *
+ * @param {string} name The hook (`listbox`)
+ * @param {{ manifest: Record<string, any>, rollup: string, files: Record<string, string> }} pkg The package's manifest,
+ *   its rollup config's code, and the hook's sources by path under `packages/hooks/src/<name>`
+ * @param {{ dist: string, docsImports: string, sizes: string, tests: string[] }} regs
+ * @returns {string[]}
+ */
+export const hookEntryProblems = (name, { manifest, rollup, files }, regs) => {
+  const problems = [];
+  const say = (code, message) => problems.push(`[${code}] ${name}: ${message}`);
+  const file = `vera-hooks-${name}`;
+  const target = manifest.exports?.[`./${name}`];
+  const want = { types: `./dist/development/${file}.d.ts`, development: `./dist/development/${file}.js`, default: `./dist/${file}.min.js` };
+  if (JSON.stringify(target) !== JSON.stringify(want)) say('hook-export', `exports['./${name}'] is ${JSON.stringify(target)}, not ${JSON.stringify(want)}`);
+  if (!rollup.includes(`hook('${name}'`)) say('hook-build', `packages/hooks/rollup.config.js builds no hook('${name}')`);
+  if (!regs.dist.includes(`'hooks/${name}': ['hooks', '${file}']`)) say('dist-entry', `tests/dist.mjs ENTRY has no 'hooks/${name}' row`);
+  if (!regs.docsImports.includes(`'@verajs/hooks/${name}'`)) say('docs-imports', `tests/docs-imports.test.mjs does not resolve '@verajs/hooks/${name}'`);
+  if (manifest.private !== true && !regs.sizes.includes(`dist: 'packages/hooks/dist/${file}.min.js'`)) say('size-entry', `scripts/size-modules.mjs has no entry for ${file}.min.js`);
+  if (!regs.tests.includes(`hook-${name}-package.test.mjs`)) say('no-package-suite', `no tests/hook-${name}-package.test.mjs`);
+  if (typeof files['index.ts'] !== 'string') say('no-index', `no packages/hooks/src/${name}/index.ts`);
+  for (const [path, text] of Object.entries(files))
+    if (registersAtImport(code(text))) say('registers-at-import', `${path} registers at import: a hook registers nothing`);
+  return problems;
+};
+
 const read = (file) => readFileSync(ROOT + file, 'utf8');
 /** tsconfig.json carries comments; strip whole-line ones before parsing (its strings hold no comment markers). */
 const tsconfig = ts.parseConfigFileTextToJson('tsconfig.json', read('tsconfig.json')).config;
@@ -312,7 +347,7 @@ const regs = {
   private: new Set(packageDirs().map((dir) => JSON.parse(read(`${dir}/package.json`))).filter((manifest) => manifest.private === true).map((manifest) => manifest.name)),
   ...Object.fromEntries(Object.entries(REGISTRIES).map(([key, file]) => [key, code(read(file))])),
 };
-const nested = packageDirs().filter((dir) => /^packages\/(?:components|hooks)\/[^/]+$/.test(dir));
+const nested = packageDirs().filter((dir) => /^packages\/components\/[^/]+$/.test(dir));
 
 /** A package's files the rules read, from the tree. */
 const filesOf = (dir) => {
@@ -335,6 +370,29 @@ for (const dir of nested)
     /** An exemption whose rule no longer fires has outlived its reason: delete its row. */
     const fired = new Set(problems.map(codeOf));
     assert.deepEqual(Object.keys(exempt).filter((code) => !fired.has(code)), [], `${manifest.name}: these rules pass now, so their UNTIL_REWRITE rows go`);
+  });
+
+/** The hooks, by their source directories: what the package's exports, build and registries are held to. */
+const hookNames = readdirSync(`${ROOT}packages/hooks/src`, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+const hooksManifest = JSON.parse(read('packages/hooks/package.json'));
+const hooksRollup = code(read('packages/hooks/rollup.config.js'));
+const hookFiles = (name) =>
+  Object.fromEntries(globSync('**/*.ts', { cwd: `${ROOT}packages/hooks/src/${name}` }).map((file) => [posix(file), read(`packages/hooks/src/${name}/${posix(file)}`)]));
+
+test('the hooks are one package of entries that registers nothing, built by the root build', () => {
+  assert.ok(hookNames.length >= 9, `CONTROL: only ${hookNames.length} hooks found under packages/hooks/src`);
+  assert.equal(hooksManifest.name, HOOKS);
+  assert.equal(hooksManifest.sideEffects, false, 'a hook registers nothing, so sideEffects is false');
+  assert.ok((hooksManifest.files ?? []).includes('dist'), 'files ships dist');
+  assert.ok(regs.build.includes('./packages/hooks:build'), 'the root build depends on ./packages/hooks:build');
+  /** Every export is one hook's, by its name alone: a hook's inner modules are its own (roving-focus's pure move is tested from its source). */
+  const stray = Object.keys(hooksManifest.exports ?? {}).filter((entry) => !hookNames.includes(entry.slice(2)));
+  assert.deepEqual(stray, [], "an export that is no hook's");
+});
+
+for (const name of hookNames)
+  test(`@verajs/hooks/${name} is a complete entry`, () => {
+    assert.deepEqual(hookEntryProblems(name, { manifest: hooksManifest, rollup: hooksRollup, files: hookFiles(name) }, regs), []);
   });
 
 test('every UNTIL_REWRITE row names a package that exists and a code a rule uses (CONTROL)', () => {
@@ -360,7 +418,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
         './element': { types: './dist/development/vera-zz-plant-element.d.ts', development: './dist/development/vera-zz-plant-element.js', default: './dist/vera-zz-plant-element.min.js' },
       },
       sideEffects: [dev, min], files: ['dist', 'custom-elements.json'], customElements: 'custom-elements.json',
-      peerDependencies: { '@verajs/core': '^0.4.1' }, dependencies: { '@verajs/hooks/listbox': '^0.1.0' },
+      peerDependencies: { '@verajs/core': '^0.4.1' }, dependencies: { '@verajs/hooks': '^0.1.0' },
     },
     files: {
       LICENSE: true, 'README.md': '<!-- recipe -->',
@@ -373,12 +431,9 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   const registered = {
     build: [`./${dir}:build`], paths: { [own]: [`./${dir}/src/register.ts`] }, dist: "['components/zz-plant', 'vera-zz-plant']",
     published: [], docsImports: `'${own}'`, docsRecipes: `'${own}'`, sizes: `dist: '${dir}/dist/vera-zz-plant.min.js'`,
-    tests: ['zz-plant-package.test.mjs', 'hook-zz-plant-package.test.mjs'],
+    tests: ['zz-plant-package.test.mjs'],
   };
   assert.deepEqual(problemsOf(good, registered), [], 'CONTROL: the complete plant passes');
-  const hook = { ...good, dir: 'packages/hooks/zz-plant', manifest: { ...good.manifest, name: '@vera-hooks/zz-plant', customElements: undefined, peerDependencies: undefined, dependencies: undefined, sideEffects: false, exports: { '.': good.manifest.exports['.'] } }, files: { LICENSE: true, 'src/index.ts': 'export const zz = 1;' } };
-  const hookRegs = { ...registered, build: ['./packages/hooks/zz-plant:build'], paths: { '@vera-hooks/zz-plant': ['./packages/hooks/zz-plant/src/index.ts'] }, dist: "['hooks/zz-plant', 'vera-zz-plant']", docsImports: "'@vera-hooks/zz-plant'" };
-  assert.deepEqual(problemsOf(hook, hookRegs), [], 'CONTROL: the complete hook passes');
   const sheetAttribute = {
     dir,
     manifest: { name: own, version: '0.1.0', private: true, scripts: { build: 'wireit' }, vera: { kind: 'attribute' }, exports: { '.': good.manifest.exports['.'], './zz-plant.css': './dist/vera-zz-plant.css' }, sideEffects: [dev, min, './dist/vera-zz-plant.css'], files: ['dist'] },
@@ -422,17 +477,15 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['version 1.x', withManifest({ version: '1.0.0' }), registered],
     /** The 0.0.x pin (d7, 2026-11-21). */
     ['a 0.0.x version', withManifest({ version: '0.0.0' }), registered],
-    ['a caret dependency on 0.0.x', withManifest({ dependencies: { '@verajs/hooks/listbox': '^0.0.3' } }), registered],
+    ['a caret dependency on 0.0.x', withManifest({ dependencies: { '@verajs/hooks': '^0.0.3' } }), registered],
     ['a caret peer on 0.0.x', withManifest({ peerDependencies: { '@verajs/core': '^0.0.9' } }), registered],
     ['an open peer', withManifest({ peerDependencies: { '@verajs/core': '>=0.4.1' } }), registered],
     ['a foreign peer', withManifest({ peerDependencies: { '@verajs/core': '^0.4.1', react: '^19.0.0' } }), registered],
-    ['a hook peering on a component', { ...hook, manifest: { ...hook.manifest, peerDependencies: { '@vera-components/button': '^0.1.0' } } }, hookRegs],
-    ['a non-hook dependency', withManifest({ dependencies: { '@verajs/hooks/listbox': '^0.1.0', 'left-pad': '^1.3.0' } }), registered],
-    ['an open dependency range', withManifest({ dependencies: { '@verajs/hooks/listbox': '*' } }), registered],
+    ['a non-hook dependency', withManifest({ dependencies: { '@verajs/hooks': '^0.1.0', 'left-pad': '^1.3.0' } }), registered],
+    ['an open dependency range', withManifest({ dependencies: { '@verajs/hooks': '*' } }), registered],
     ['no LICENSE', withFiles({ LICENSE: undefined }), registered],
     ['exports outside dist', withManifest({ exports: { ...good.manifest.exports, '.': { types: './src/index.ts', development: dev, default: min } } }), registered],
     ['no ./element entry', withManifest({ exports: { '.': good.manifest.exports['.'] } }), registered],
-    ['a hook with side effects', { ...hook, manifest: { ...hook.manifest, sideEffects: ['./dist/x.js'] } }, hookRegs],
     ['a silent stand-down', withFiles({ 'src/register.ts': "import { define } from '@verajs/core';\nif (!customElements.get('vera-zz-plant')) define(options, setup);" }), registered],
     ['sideEffects false', withManifest({ sideEffects: false }), registered],
     ['sideEffects missing a build', withManifest({ sideEffects: [min] }), registered],
@@ -478,10 +531,8 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['an import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nimport { css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
     ['a type-only import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nimport type { Css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
     ['a hook import with no dependency', withManifest({ dependencies: undefined }), registered],
-    ['a dependency src/ never imports', withManifest({ dependencies: { '@verajs/hooks/listbox': '^0.1.0', '@verajs/hooks/anchor': '^0.1.0' } }), registered],
-    ['a hook with a peer it never imports', { ...hook, manifest: { ...hook.manifest, peerDependencies: { '@verajs/core': '^0.4.1' } } }, hookRegs],
-    ['no suite', good, { ...registered, tests: ['hook-zz-plant-package.test.mjs'] }],
-    ['a hook with no suite', hook, { ...hookRegs, tests: ['zz-plant-package.test.mjs'] }],
+    ['a dependency src/ never imports', withFiles({ 'src/element.ts': "export const options = { tag: 'vera-zz-plant' };\nexport const setup = () => null;" }), registered],
+    ['no suite', good, { ...registered, tests: [] }],
     ['a component with no recipe', withFiles({ 'README.md': '# no recipe here' }), { ...registered }],
     /** What the import rule must NOT count: shared-* is inlined, and a comment is not an import. */
     ['a shared-utils import', withFiles({ 'src/diagnostics.ts': "import { diagnostic } from '@verajs/shared-utils';" }), registered, 0],
@@ -504,7 +555,6 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     /** Also an import of core with no peer: two. */
     ['an attribute whose index defines at import', withAttribute({}, { 'src/index.ts': "import { define } from '@verajs/core';\nexport const adopt = () => 0;\ndefine(options, setup);" }), registered, 2],
     ['an unknown kind', withManifest({ vera: { kind: 'theme' } }), registered],
-    ['a hook marked attribute', { ...hook, manifest: { ...hook.manifest, vera: { kind: 'attribute' } } }, hookRegs],
   ];
   /** Each plant trips exactly one rule; "once published" also trips the private rule, so two. */
   for (const [what, pkg, r, expected = 1] of plants) {
@@ -522,7 +572,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
  * edits would leave them. A fresh component once failed `no-surface` and nothing saw it until a component was made.
  */
 test('a package new-package.mjs writes passes every rule (and a planted gap in it is found)', () => {
-  for (const kind of ['component', 'attribute', 'hook']) {
+  for (const kind of ['component', 'attribute']) {
     const { dir, own, testFile, written, edits } = scaffold(kind, 'zz-scaffold', '0.4.1', 'A scaffolded element, for this row.');
     const files = { LICENSE: true };
     for (const [path, text] of Object.entries(written))
@@ -537,7 +587,7 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
       tests: [...regs.tests, testFile.slice('tests/'.length)],
     };
     const manifest = JSON.parse(written[`${dir}/package.json`]);
-    assert.ok(Object.keys(files).length >= { component: 7, attribute: 4, hook: 3 }[kind], `CONTROL: the ${kind} scaffold's files as read: ${Object.keys(files).join(', ')}`);
+    assert.ok(Object.keys(files).length >= { component: 7, attribute: 4 }[kind], `CONTROL: the ${kind} scaffold's files as read: ${Object.keys(files).join(', ')}`);
     assert.deepEqual(problemsOf({ dir, manifest, files }, registered), [], `${own} as new-package.mjs writes it`);
     if (kind === 'component') {
       const gap = Object.fromEntries(Object.entries(files).filter(([path]) => !path.endsWith('/surface.ts')));
@@ -548,6 +598,29 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
       assert.deepEqual(vera, { kind: 'attribute' }, 'CONTROL: the attribute is marked');
       assert.ok(problemsOf({ dir, manifest: unmarked, files }, registered).map(codeOf).includes('no-register'), 'PLANT: unmarked, it is held as a component, which has no register.ts');
     }
+  }
+  /** A hook is an entry of the one package: its index and suite written, the package's own files edited where they stand. */
+  {
+    const { own, testFile, written, edits } = scaffold('hook', 'zz-scaffold', '0.4.1');
+    const added = (file) => edits.filter((edit) => edit.file === file).map((edit) => edit.line).join('\n');
+    const edited = (file) => {
+      const edit = edits.find((one) => one.file === file);
+      const lines = read(file).split('\n');
+      lines.splice(lines.findIndex((line) => line.includes(edit.anchor)) + 1, 0, edit.line);
+      return lines.join('\n');
+    };
+    const manifest = JSON.parse(edited('packages/hooks/package.json'));
+    const files = { 'index.ts': written['packages/hooks/src/zz-scaffold/index.ts'] };
+    const registered = {
+      ...regs,
+      dist: `${regs.dist}\n${added('tests/dist.mjs')}`,
+      docsImports: `${regs.docsImports}\n${added('tests/docs-imports.test.mjs')}`,
+      sizes: `${regs.sizes}\n${added('scripts/size-modules.mjs')}`,
+      tests: [...regs.tests, testFile.slice('tests/'.length)],
+    };
+    assert.ok(typeof files['index.ts'] === 'string' && Object.keys(written).length === 2, `CONTROL: the hook scaffold wrote ${Object.keys(written).join(', ')}`);
+    assert.deepEqual(hookEntryProblems('zz-scaffold', { manifest, rollup: code(edited('packages/hooks/rollup.config.js')), files }, registered), [], `${own} as new-package.mjs writes it`);
+    assert.deepEqual(hookEntryProblems('zz-scaffold', { manifest, rollup: hooksRollup, files }, registered).map(codeOf), ['hook-build'], 'PLANT: the rollup line left out');
   }
   assert.throws(() => scaffold('component', 'zz-scaffold', '0.4.1'), /a component needs its description/, 'a component is refused without one');
   assert.throws(() => scaffold('attribute', 'zz-scaffold', '0.4.1'), /an attribute needs its description/, 'an attribute is refused without one');

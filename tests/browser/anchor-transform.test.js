@@ -527,13 +527,13 @@ const opened = (path) => async (box) => {
   anchored.release();
   return read;
 };
-for (const [name, css] of Object.entries(CASES)) it(`@vera-hooks/anchor, 'auto', under ${name}: measured at open, and the layer is on its target`, () => compare(opened('auto'), css));
+for (const [name, css] of Object.entries(CASES)) it(`@verajs/hooks/anchor, 'auto', under ${name}: measured at open, and the layer is on its target`, () => compare(opened('auto'), css));
 /**
  * `'css'` keeps the engine's placement: on its target on Chromium and WebKit, and on Firefox where the target would be
  * untransformed (BROWSER-LEDGER: Firefox anchors to the untransformed box), a listed difference this row pins both ways.
  */
 for (const [name, css] of Object.entries(CASES))
-  it(`@vera-hooks/anchor, 'css', under ${name}: on its target, except on Firefox (a listed difference)`, async () => {
+  it(`@verajs/hooks/anchor, 'css', under ${name}: on its target, except on Firefox (a listed difference)`, async () => {
     if (ENGINE?.name !== 'Firefox') return compare(opened('css'), css);
     let off = false;
     try {

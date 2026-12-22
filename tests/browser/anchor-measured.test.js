@@ -4,7 +4,7 @@
  * both elements, within 1px.
  */
 import { expect } from '@esm-bundle/chai';
-import { anchor } from '../../packages/hooks/anchor/dist/development/vera-anchor.js';
+import { anchor } from '../../packages/hooks/dist/development/vera-hooks-anchor.js';
 
 const frames = (n = 2) => new Promise((resolve) => {
   const step = () => (--n <= 0 ? resolve() : requestAnimationFrame(step));

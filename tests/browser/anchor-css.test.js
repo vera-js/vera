@@ -1,12 +1,12 @@
 /**
- * **`@vera-hooks/anchor`'s CSS path in real engines, and the differential that holds it to the measured path**: one
+ * **`@verajs/hooks/anchor`'s CSS path in real engines, and the differential that holds it to the measured path**: one
  * placement, two paths, the measured one the oracle. Where the engine has CSS anchor positioning, `'auto'` lets the engine
  * place the layer: these rows check what the hook writes, what it puts back, when it measures instead, and, over the same
  * geometries with both paths forced, that the layer lands in the same place within 1px. `padding` is 0 in the
  * differential: on the CSS path the viewport's edge is the limit (a listed difference, pinned by its own row).
  */
 import { expect } from '@esm-bundle/chai';
-import { anchor } from '../../packages/hooks/anchor/dist/development/vera-anchor.js';
+import { anchor } from '../../packages/hooks/dist/development/vera-hooks-anchor.js';
 import { ENGINE, ON } from './engine.js';
 
 const near = (a, b, what) => expect(Math.abs(a - b) <= 1, `${what}: ${a} vs ${b}`).to.equal(true);

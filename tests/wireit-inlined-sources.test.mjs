@@ -5,7 +5,7 @@
  * inlines it unless the config keeps it external. wireit decides whether to rebuild from the script's `files` and
  * `dependencies` only, so a bundle whose script lists neither the inlined package's files nor a dependency on its
  * build is served from wireit's cache after that package changes: stale until a clean build. Select's window bundle
- * inlined `@vera-hooks/virtual-range` that way (its source map lists `hooks/virtual-range/src/virtual-range.ts`) and no
+ * inlined the `virtual-range` hook that way (its source map lists the hook's `virtual-range.ts`) and no
  * select script saw it.
  *
  * The rows read the real build: each package's `rollup.config.js`, loaded in each mode a script builds (`MODE` and the
@@ -144,15 +144,15 @@ test('every inlined package source is under a files glob of the script that bund
   assert.deepEqual(blind, []);
 });
 
-test('CONTROL: combobox keeps @vera-hooks/anchor external, so no combobox bundle inlines anchor; shared-utils, which it does inline, is seen', () => {
+test('CONTROL: combobox keeps @verajs/hooks/anchor external, like its other hooks, so no combobox bundle inlines a hook; shared-utils, which it does inline, is seen', () => {
   const combobox = edges.filter((e) => e.dir === 'packages/components/combobox');
   assert.ok(combobox.length > 0, 'combobox has inlined edges');
-  assert.equal(combobox.some((e) => e.other === 'packages/hooks/anchor'), false, 'anchor is external in every combobox build');
+  assert.equal(combobox.some((e) => e.other === 'packages/hooks'), false, 'every hook is external in every combobox build');
   assert.ok(combobox.some((e) => e.other === 'packages/shared-utils' && e.seen), 'shared-utils is inlined and globbed');
 });
 
 test("CONTROL: select's window bundle inlines virtual-range, in both modes", () => {
-  const window = edges.filter((e) => e.dir === 'packages/components/select' && e.bundle.startsWith('vera-select-window') && e.other === 'packages/hooks/virtual-range');
+  const window = edges.filter((e) => e.dir === 'packages/components/select' && e.bundle.startsWith('vera-select-window') && e.other === 'packages/hooks' && e.sample.includes('/virtual-range/'));
   assert.equal(window.length, 2, `select-window -> virtual-range: ${window.map((e) => e.script).join(', ')}`);
 });
 

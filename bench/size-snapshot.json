@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-21",
+  "taken": "2026-12-22",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -219,11 +219,11 @@
       "gzip": 519
     },
     "components/select": {
-      "raw": 35481,
-      "gzip": 11357
+      "raw": 35485,
+      "gzip": 11358
     },
     "select-elements": {
-      "raw": 35279,
+      "raw": 35283,
       "gzip": 11295
     },
     "select-fonts": {
@@ -234,13 +234,41 @@
       "raw": 6492,
       "gzip": 2837
     },
-    "hooks-listbox": {
-      "raw": 4868,
-      "gzip": 2144
+    "hooks-anchor": {
+      "raw": 7063,
+      "gzip": 2838
+    },
+    "hooks-announce": {
+      "raw": 4019,
+      "gzip": 1778
+    },
+    "hooks-labeled": {
+      "raw": 2671,
+      "gzip": 1284
     },
     "hooks-light-dismiss": {
-      "raw": 717,
-      "gzip": 438
+      "raw": 723,
+      "gzip": 443
+    },
+    "hooks-listbox": {
+      "raw": 4876,
+      "gzip": 2148
+    },
+    "hooks-roving-focus": {
+      "raw": 2611,
+      "gzip": 1282
+    },
+    "hooks-sortable": {
+      "raw": 12658,
+      "gzip": 5001
+    },
+    "hooks-typeahead": {
+      "raw": 469,
+      "gzip": 340
+    },
+    "hooks-virtual-range": {
+      "raw": 1181,
+      "gzip": 681
     }
   },
   "apps": [

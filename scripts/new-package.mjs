@@ -1,8 +1,8 @@
 /**
- * **A new component or hook package, complete: its files and every place a package must appear.**
+ * **A new component package, or a new hook in `@verajs/hooks`, complete: its files and every place it must appear.**
  *
  *   node scripts/new-package.mjs component <name> "<description>"  → packages/components/<name>, @vera-components/<name>, <vera-<name>>
- *   node scripts/new-package.mjs hook <name>                       → packages/hooks/<name>, @vera-hooks/<name>
+ *   node scripts/new-package.mjs hook <name>                       → packages/hooks/src/<name>, @verajs/hooks/<name>
  *   node scripts/new-package.mjs attribute <name> "<description>"      → packages/components/<name>, @vera-components/<name>, no element
  *
  * An **attribute** package is a component with no element: a `data-vera-*` attribute on markup the author writes
@@ -10,6 +10,10 @@
  * no manifest. Its `package.json` says so (`"vera": { "kind": "attribute" }`);
  * its `.` entry adopts its sheet once into the document on import (its one side effect) and exports `adopt(root)` for a
  * shadow root. It joins the same registries as a component, its README recipe included.
+ *
+ * A **hook** is an entry of the one hooks package (`@verajs/hooks/<name>`, Brian, 2026-12-12): its source directory
+ * `packages/hooks/src/<name>`, its export, its bundle (`vera-hooks-<name>`, one `hook()` line in the package's rollup
+ * config), a row in the package README's table, and its suite; no package of its own.
  *
  * It writes the package anatomy `tests/package-structure.test.mjs` holds and registers it in the root build,
  * `tests/dist.mjs` (`tsconfig.json` maps it by a pattern), the docs-imports and recipes maps and the diagnostics tables. A component also gets its
@@ -57,10 +61,12 @@ export const scaffold = (kind, name, coreVersion, description) => {
   /** A component's description is its surface's, and the manifest refuses an empty one, so it is asked for at birth. */
   if (shelved && !(typeof description === 'string' && description.trim() !== ''))
     throw new Error(`${aKind} needs its description: node scripts/new-package.mjs ${kind} <name> "<what it is, in one paragraph>"`);
-  const dir = `packages/${shelved ? 'components' : 'hooks'}/${name}`;
-  const short = dir.slice('packages/'.length);
-  const own = `${shelved ? '@vera-components' : '@vera-hooks'}/${name}`;
-  const filename = `vera-${name}`;
+  const dir = shelved ? `packages/components/${name}` : `packages/hooks/src/${name}`;
+  /** Its package's directory under `packages/`, and its key in `tests/dist.mjs` (a hook's is its entry, `hooks/<name>`). */
+  const short = shelved ? dir.slice('packages/'.length) : 'hooks';
+  const own = shelved ? `@vera-components/${name}` : `@verajs/hooks/${name}`;
+  const key = shelved ? own.slice(1) : `hooks/${name}`;
+  const filename = shelved ? `vera-${name}` : `vera-hooks-${name}`;
   const tag = `vera-${name}`;
   /** A hook's suite is `tests/hook-<name>-package.test.mjs`, so a component named `hook-…` would collide with it. */
   if (shelved && name.startsWith('hook-')) throw new Error(`${aKind} name never starts with hook- (that prefix names hook suites in tests/)`);
@@ -139,7 +145,7 @@ ${component
 ];
 `;
 
-  const tsconfig = { extends: '../../../tsconfig.json', include: ['src/**/*', '../../core/src/**/*', '../../renderer/src/**/*', '../../styles/src/**/*', '../../inserts/src/**/*', ...(shelved ? ['../../components-utils/src/**/*'] : []), '../../shared-utils/src/**/*', '../../shared-types/src/**/*', '../../hooks/*/src/**/*'] };
+  const tsconfig = { extends: '../../../tsconfig.json', include: ['src/**/*', '../../core/src/**/*', '../../renderer/src/**/*', '../../styles/src/**/*', '../../inserts/src/**/*', '../../components-utils/src/**/*', '../../shared-utils/src/**/*', '../../shared-types/src/**/*', '../../hooks/src/**/*'] };
 
   /** The surface's export: `datePickerSurface` for `date-picker`, as select's is `selectSurface`. */
   const surfaceName = `${name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())}Surface`;
@@ -267,7 +273,7 @@ export const SHEET = '_$vera${name.replace(/(?:^|-)([a-z0-9])/g, (_, c) => c.toU
 export const LOOK = ':where([data-vera-${name}]:not([data-vera-look="none"])){box-sizing:border-box}';
 `,
         }
-      : { 'src/index.ts': `/** **${own}: a headless hook.** Re-exports only. */\nexport {};\n` };
+      : { 'index.ts': `/** **${own}: a headless hook.** Re-exports only. */\nexport {};\n` };
 
   /** A component's README carries one recipe, which `tests/docs-recipes.test.mjs` runs (and its count is pinned there). */
   const recipe = `
@@ -441,7 +447,7 @@ test('importing ${own} registers nothing and says nothing', async () => {
   let defined = 0;
   customElements.define = (...args) => (defined++, define.apply(customElements, args));
   try {
-    await load('${own.slice(1)}');
+    await load('${key}');
   } finally {
     Object.assign(console, { warn, error });
     customElements.define = define;
@@ -466,11 +472,16 @@ await attributePackage('${name}', import.meta.url);
 `;
 
   const target = component ? 'register.ts' : 'index.ts';
+  /** A hook is an entry of `@verajs/hooks`: its sources and its suite, and the package's own files are edited below. */
   const written = {
-    [`${dir}/package.json`]: JSON.stringify(manifest, null, 2) + '\n',
-    [`${dir}/rollup.config.js`]: rollup,
-    [`${dir}/tsconfig.json`]: JSON.stringify(tsconfig, null, 2) + '\n',
-    [`${dir}/README.md`]: readme,
+    ...(shelved
+      ? {
+          [`${dir}/package.json`]: JSON.stringify(manifest, null, 2) + '\n',
+          [`${dir}/rollup.config.js`]: rollup,
+          [`${dir}/tsconfig.json`]: JSON.stringify(tsconfig, null, 2) + '\n',
+          [`${dir}/README.md`]: readme,
+        }
+      : {}),
     ...Object.fromEntries(Object.entries(sources).map(([path, text]) => [`${dir}/${path}`, text])),
     [testFile]: component ? componentSuite : attribute ? attributeSuite : hookSuite,
   };
@@ -482,10 +493,21 @@ await attributePackage('${name}', import.meta.url);
    * suite's failure names both lines when its first warning lands).
    */
   const edits = [
-    { file: 'package.json', anchor: '"./packages/shared-types:build",', line: `        "./${dir}:build",`, where: 'before' },
-    { file: 'tests/dist.mjs', anchor: 'export const ENTRY = {', line: `  '${own.slice(1)}': ['${short}', '${filename}'],${component ? `\n  '${own.slice(1)}/element': ['${short}', '${filename}-element'],` : ''}` },
-    { file: 'tests/docs-imports.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${own.slice(1)}',`, where: 'before' },
-    { file: 'tests/docs-recipes.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${own.slice(1)}',`, where: 'before' },
+    ...(shelved ? [{ file: 'package.json', anchor: '"./packages/shared-types:build",', line: `        "./${dir}:build",`, where: 'before' }] : []),
+    { file: 'tests/dist.mjs', anchor: 'export const ENTRY = {', line: `  '${key}': ['${short}', '${filename}'],${component ? `\n  '${key}/element': ['${short}', '${filename}-element'],` : ''}` },
+    { file: 'tests/docs-imports.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${key}',`, where: 'before' },
+    { file: 'tests/docs-recipes.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${key}',`, where: 'before' },
+    /** A hook's export, its bundle and its README row, in the one hooks package. */
+    ...(shelved
+      ? []
+      : [
+          { file: 'packages/hooks/package.json', anchor: '"exports": {', line: `    "./${name}": {\n      "types": "./dist/development/${filename}.d.ts",\n      "development": "./dist/development/${filename}.js",\n      "default": "./dist/${filename}.min.js"\n    },` },
+          { file: 'packages/hooks/rollup.config.js', anchor: 'export default [', line: `  hook('${name}'),` },
+          { file: 'packages/hooks/README.md', anchor: '| --- | --- |', line: `| \`${own}\` | a headless Vera hook |` },
+          /** The package is public, so the entry is sized and held importable in Node from birth (its consumer row is the author's). */
+          { file: 'scripts/size-modules.mjs', anchor: '`@verajs/hooks`, per entry as directives is', line: `  { pkg: 'hooks-${name}', dir: 'hooks', dist: 'packages/hooks/dist/${filename}.min.js', what: 'a headless Vera hook' },` },
+          { file: 'tests/node-import-safety.test.mjs', anchor: '/** The hooks read the document of the element they are handed', line: `  '${own}',` },
+        ]),
     ...(shelved ? [{ file: 'tests/docs-recipes.test.mjs', anchor: 'const EXPECTED_RECIPES = {', line: `  '${dir}/README.md': 1,` }] : []),
     ...(component
       ? [
@@ -520,7 +542,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     mkdirSync(dirname(ROOT + file), { recursive: true });
     writeFileSync(ROOT + file, text);
   }
-  writeFileSync(`${ROOT}${dir}/LICENSE`, readFileSync(`${ROOT}LICENSE`, 'utf8'));
+  if (kind !== 'hook') writeFileSync(`${ROOT}${dir}/LICENSE`, readFileSync(`${ROOT}LICENSE`, 'utf8'));
 
   /**
    * The manifest is generated, never written by hand: the same command the gate's `--check` runs, on this package. It

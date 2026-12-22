@@ -22,7 +22,7 @@ from another machine, or after that is undone, has a variable changed.
   NodeList object, a fresh read, a forced layout and rewriting the input's `id` all still answer 0, while the label works
   (a click focuses the input). Read fresh, never read before the `for` was set, it answers 1. Chromium 151 and WebKit 26.5
   update the list as the spec's live NodeList (1). Consequence: no code decides "is this control labeled" from
-  `labels`, which a caller may have read earlier; `@verajs/hooks/labeled` compares each `label[for]` with the control's
+  `labels`, which a caller may have read earlier; `@vera-hooks/labeled` compares each `label[for]` with the control's
   id (which also works on the server DOM, which has no `labels`), and `tests/browser/labeled.test.js` pins each
   engine's rule. (2026-11-20) **SUPERSEDED for Firefox 159 (marked 2026-11-21; the entry below).**
 - **Firefox 159 (Playwright 1.65.1, build 1572) updates a `labels` list read before a label's `for` was set**, as
@@ -31,7 +31,7 @@ from another machine, or after that is undone, has a variable changed.
   live, not a known boundary; each browser build ships with its Playwright version, so this does not separate an engine
   change from one in how Playwright drives it. Measured by `tests/browser/labeled.test.js`, red on Firefox 159 until its
   rule was keyed by engine and version (read from the user agent by `tests/browser/engine.js`). Consequence: none for
-  code: `@verajs/hooks/labeled` still compares each `label[for]` with the id, for an older Firefox and the server DOM.
+  code: `@vera-hooks/labeled` still compares each `label[for]` with the id, for an older Firefox and the server DOM.
   (macOS 27.2.1 on Apple silicon, headless, 2026-11-21.)
 - **The HTML parser foster-parents `<slot>` and custom elements out of table markup.** All engines. A `<slot>` or a
   `<my-row>` written inside `<table><tbody>` is moved out of the table when a template is parsed, so the slot and
@@ -796,7 +796,7 @@ from another machine, or after that is undone, has a variable changed.
   window: in a right-to-left part of a left-to-right page it is out of view on Firefox 159, and in view on Chromium 159 and
   WebKit 27. With the whole document right to left Firefox places it as the other two do. A popup that fits on neither side
   of its input is slid over the input by `position-area`, and cut off by `top: anchor(bottom)` with `inset-inline-start:
-  anchor(self-start)`, on all three. `@verajs/hooks/anchor` with `squeeze`, in both directions of page and part, with room and
+  anchor(self-start)`, on all three. `@vera-hooks/anchor` with `squeeze`, in both directions of page and part, with room and
   without, 80 and 400 px high, at the top, middle and bottom of the window: 48 of 48 in view and none over the input, on
   each engine. Consequence: the components keep `position-area` where the two directions agree; where they differ the next entry's
   rules place the popup, and the hook is no dependency of theirs. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
@@ -1822,7 +1822,7 @@ from another machine, or after that is undone, has a variable changed.
 - **jsdom matches `:dir(ltr)` on every element, inside a `dir="rtl"` subtree too**, so there an element matches both
   `:dir(ltr)` and `:dir(rtl)`; `:dir(rtl)` itself is right (false under `dir="ltr"` and with no `dir` at all, the
   controls). Consequence: code reads direction as `matches(':dir(rtl)')` only, never as `!matches(':dir(ltr)')`, and a
-  jsdom row cannot tell the two readings apart; `@verajs/hooks/roving-focus` reads it that way, and its browser rows are
+  jsdom row cannot tell the two readings apart; `@vera-hooks/roving-focus` reads it that way, and its browser rows are
   the oracle for right to left. (jsdom 25.0.1, Node; 2026-11-20)
 - **Linux WebKit exposes `PublicKeyCredential`, macOS WebKit does not**; a recorded DOM surface must not depend on it.
   (`tests/dom-surface.mjs`)
@@ -2177,6 +2177,12 @@ from another machine, or after that is undone, has a variable changed.
   takes the chain's pointer sources; the screen's rotation is read from `screen.orientation.angle` alone, with no
   `window.orientation` fallback. A browser row lends the event type where an engine lacks it and dispatches readings
   itself, so the tilt paint is pinned on all three engines. (2026-12-20.)
+- **The hooks are one package now: earlier entries' `@vera-hooks/<hook>` is `@verajs/hooks/<hook>`.** No engine: a
+  naming note, so those entries read right. The nine packages `@vera-hooks/<hook>` (anchor, announce, labeled,
+  light-dismiss, listbox, roving-focus, sortable, typeahead, virtual-range) were renamed to one package, `@verajs/hooks`,
+  with one entry per hook, `@verajs/hooks/<hook>` (Brian, 2026-12-12); the code each entry ships is the package's it
+  replaced. Consequence: an entry above that names `@vera-hooks/<hook>` means that hook's entry, `@verajs/hooks/<hook>`,
+  and its measurement stands as written. (2026-12-13.)
 
 ## Competitors, as their own benchmark entries write them
 

@@ -63,11 +63,18 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/starter-lite` | 15.46 KB | 6.33 KB |
 | `@verajs/motion/stagger` | 944 B | 519 B |
 | `@vera-components/select` | 34.65 KB | 11.09 KB |
-| `@vera-components/select/elements` | 34.45 KB | 11.03 KB |
+| `@vera-components/select/elements` | 34.46 KB | 11.03 KB |
 | `@vera-components/select/fonts` | 2.15 KB | 1.19 KB |
 | `@vera-components/select/window` | 6.34 KB | 2.77 KB |
-| `@verajs/hooks/listbox` | 4.75 KB | 2.09 KB |
-| `@verajs/hooks/light-dismiss` | 717 B | 438 B |
+| `@verajs/hooks/anchor` | 6.90 KB | 2.77 KB |
+| `@verajs/hooks/announce` | 3.92 KB | 1.74 KB |
+| `@verajs/hooks/labeled` | 2.61 KB | 1.25 KB |
+| `@verajs/hooks/light-dismiss` | 723 B | 443 B |
+| `@verajs/hooks/listbox` | 4.76 KB | 2.10 KB |
+| `@verajs/hooks/roving-focus` | 2.55 KB | 1.25 KB |
+| `@verajs/hooks/sortable` | 12.36 KB | 4.88 KB |
+| `@verajs/hooks/typeahead` | 469 B | 340 B |
+| `@verajs/hooks/virtual-range` | 1.15 KB | 681 B |
 <!--/size:table.modules-->
 
 Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@verajs/hooks/listbox`.

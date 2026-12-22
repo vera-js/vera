@@ -176,12 +176,19 @@ describing the bytes honestly.)*
 | `@verajs/motion/starter` | 9 067 B | the reveal page in one file: the kernel and the whole motion bundle |
 | `@verajs/motion/starter-lite` | 6 481 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 519 B | staggered children for the lean host |
-| `@vera-components/select` | 11 357 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/listbox |
+| `@vera-components/select` | 11 358 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/listbox |
 | `@vera-components/select/elements` | 11 295 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
 | `@vera-components/select/window` | 2 837 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
-| `@verajs/hooks/listbox` | 2 144 B | the select behavior, headless; its own file, which imports core and @verajs/hooks/light-dismiss |
-| `@verajs/hooks/light-dismiss` | 438 B | outside-press and Escape dismissal, headless |
+| `@verajs/hooks/anchor` | 2 838 B | a layer placed on its target while open, headless |
+| `@verajs/hooks/announce` | 1 778 B | what a screen reader hears, through one live region per document |
+| `@verajs/hooks/labeled` | 1 284 B | a control wired to its label, hint, count and errors by id references |
+| `@verajs/hooks/light-dismiss` | 443 B | outside-press and Escape dismissal, headless |
+| `@verajs/hooks/listbox` | 2 148 B | the select behavior, headless; its own file, which imports core and @verajs/hooks/light-dismiss |
+| `@verajs/hooks/roving-focus` | 1 282 B | one tab stop for a group, moved by the arrow keys, Home and End |
+| `@verajs/hooks/sortable` | 5 001 B | items of one list or several put in order by drag, keys or buttons, headless |
+| `@verajs/hooks/typeahead` | 340 B | type to jump, pure: a buffer, the caller's clock and rows |
+| `@verajs/hooks/virtual-range` | 681 B | which rows of a long list to render, as arithmetic over their sizes |
 <!--/size:table.permodule-->
 
 You only ship what you use — the modules are independent. See [module-system.md](module-system.md).
