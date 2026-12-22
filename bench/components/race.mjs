@@ -2656,19 +2656,21 @@ const mapOf = (root, base = false) => {
 };
 const veraMap = mapOf(VERA_ROOT, true);
 /**
- * The candidate's (and the planted build's) own map: every entry of the base's, unchanged, and any it adds beside them (a
- * lazy module the candidate loads, select's `./window`). Served the base's map, a candidate that adds one loads it from
- * nowhere and races its failure path. An entry that changed is refused: then the two pages would load different files
- * under one name.
+ * The candidate's (and the planted build's) own map: the base's entries, and any it adds beside them (a lazy module the
+ * candidate loads, select's `./window`). Served the base's map, a candidate that adds one loads it from nowhere and races
+ * its failure path. An entry in both maps that names another file is refused: then the two pages would load different files
+ * under one name. One the candidate dropped is printed: a page that still loads it fails its own controls, and a bundle
+ * does not build.
  */
 const mapAdding = (root, what) => {
   const base = JSON.parse(veraMap).imports;
   const own = mapOf(root);
   const imports = JSON.parse(own).imports;
-  const changed = Object.keys(base).filter((name) => imports[name] !== base[name]);
+  const changed = Object.keys(base).filter((name) => name in imports && imports[name] !== base[name]);
   if (changed.length) throw new Error(`the ${what}'s examples/components import map changes the base's ${changed.join(', ')}: ${root} cannot be raced against ${VERA_ROOT}`);
   const added = Object.keys(imports).filter((name) => !(name in base));
-  if (added.length) console.log(`MAP: the ${what} adds ${added.join(', ')} to the base's import map`);
+  const dropped = Object.keys(base).filter((name) => !(name in imports));
+  if (added.length || dropped.length) console.log(`MAP: against the base's import map the ${what} adds ${added.join(', ') || 'nothing'} and drops ${dropped.join(', ') || 'nothing'}`);
   return own;
 };
 const candMap = CANDIDATE === undefined ? null : mapAdding(CANDIDATE, 'candidate');
