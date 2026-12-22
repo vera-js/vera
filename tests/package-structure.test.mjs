@@ -110,6 +110,44 @@ const UNTIL_REWRITE = {
 };
 
 /**
+ * **0.0.x is an exact pin** (d7, 2026-11-21): a caret on 0.0.x allows only that patch (`^0.0.0` is `>=0.0.0 <0.0.1`), so
+ * every patch of a hook would force a bump of everything depending on it, the cascade D7 and D8 exist to prevent.
+ * Packages are born at 0.1.0, where `^0.1.0` takes every patch and only a minor (the breaking boundary) cascades.
+ */
+const versionProblem = (version) =>
+  !/^0\./.test(String(version))
+    ? ['version', `version ${version} is not 0.x (1.0.0 is the launch)`]
+    : /^0\.0\./.test(String(version))
+      ? ['version-pinned', `version ${version} is 0.0.x, where every caret range is an exact pin: start at 0.1.0`]
+      : undefined;
+
+/** What is wrong with the range a peer or a dependency is named at: it is closed (`^`), and no pin. */
+const rangeProblem = (kind, name, range) =>
+  !/^\^\d/.test(range)
+    ? [`${kind}-range`, `${kind} ${name} has range ${range}, not a closed ^ range (D7)`]
+    : /^\^0\.0\./.test(range)
+      ? ['range-pinned', `${kind} ${name} has range ${range}: a caret on 0.0.x is an exact pin`]
+      : undefined;
+
+/**
+ * What a module re-exports from another package (R5), given its code. Types are API too: `export type { X } from` and
+ * `export type * from` are re-exports (the type-only form went unseen until select's exemption, which expects this rule
+ * to fire, said it did not; 2026-11-21).
+ */
+const reexports = (body) => {
+  const found = [];
+  if (/export\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"]@(?:verajs|vera-components)\//.test(body)) found.push('re-exports another package (R5)');
+  /** The two-step form: a binding imported from another package, then exported (a `type` modifier changes nothing). */
+  const bare = (binding) => binding.trim().replace(/^type\s+/, '');
+  const foreign = new Set();
+  for (const match of body.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+(['"][^'"]+['"])/g))
+    if (PACKAGE.test(match[2])) for (const binding of match[1].split(',')) foreign.add(bare(binding).split(/\s+as\s+/).pop());
+  for (const match of body.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}(?!\s*from)/g))
+    for (const binding of match[1].split(',')) if (foreign.has(bare(binding).split(/\s+as\s+/)[0])) found.push(`re-exports ${binding.trim()} from another package in two steps (R5)`);
+  return found;
+};
+
+/**
  * **The components that are public before launch**, by directory. Every other component stays private, so a package
  * that is public and not here is an accident. One listed here that is private again is one too, or its row has outlived its
  * reason. Select depends on `@verajs/hooks`, which its two
@@ -163,26 +201,25 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   if (manifest.private !== true && !published) say('private', 'not private: every package stays private until launch');
   if (manifest.private === true && published) say('published', 'private, and listed as public: publish it, or delete its PUBLISHED row');
   if (published && manifest.publishConfig?.access !== 'public') say('access', "public, but publishConfig.access is not 'public' (npm makes a scoped package private by default)");
-  if (!/^0\./.test(String(manifest.version))) say('version', `version ${manifest.version} is not 0.x (1.0.0 is the launch)`);
-  /**
-   * **0.0.x is an exact pin** (d7, 2026-11-21): a caret on 0.0.x allows only that patch (`^0.0.0` is `>=0.0.0 <0.0.1`), so
-   * every patch of a hook would force a bump of everything depending on it, the cascade D7 and D8 exist to prevent.
-   * Packages are born at 0.1.0, where `^0.1.0` takes every patch and only a minor (the breaking boundary) cascades.
-   */
-  else if (/^0\.0\./.test(String(manifest.version))) say('version-pinned', `version ${manifest.version} is 0.0.x, where every caret range is an exact pin: start at 0.1.0`);
+  const version = versionProblem(manifest.version);
+  if (version) say(...version);
   if (!files.LICENSE) say('license', 'no LICENSE');
 
   for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
     /* An attribute peers on the framework only: it has no element to compose another component's into. */
     if (!FRAMEWORK_PEER.test(peer) && !(element && COMPONENT_PEER.test(peer)))
       say('peer-kind', `peer ${peer} is not one a${element ? ' component' : 'n attribute'} may have (DESIGN §3.1, D8)`);
-    else if (!/^\^\d/.test(range)) say('peer-range', `peer ${peer} has range ${range}, not a closed ^ range (D7)`);
-    else if (/^\^0\.0\./.test(range)) say('range-pinned', `peer ${peer} has range ${range}: a caret on 0.0.x is an exact pin`);
+    else {
+      const problem = rangeProblem('peer', peer, range);
+      if (problem) say(...problem);
+    }
   }
   for (const [dependency, range] of Object.entries(manifest.dependencies ?? {})) {
     if (dependency !== HOOKS) say('dependency-kind', `runtime dependency ${dependency}: only ${HOOKS} is a dependency (DESIGN §3.1)`);
-    else if (!/^\^\d/.test(range)) say('dependency-range', `dependency ${dependency} has range ${range}, not a closed ^ range`);
-    else if (/^\^0\.0\./.test(range)) say('range-pinned', `dependency ${dependency} has range ${range}: a caret on 0.0.x is an exact pin`);
+    else {
+      const problem = rangeProblem('dependency', dependency, range);
+      if (problem) say(...problem);
+    }
   }
 
   /** The entries: three conditions into dist; a component's `.` builds are exactly the side effects. */
@@ -238,18 +275,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
     const body = code(text);
     if (!registerFiles.has(file) && registersAtImport(body))
       say('registers-at-import', `${file} registers at import: only src/register.ts and a declared entry's src/register-<name>.ts may (a define inside an exported function, like defineAs, runs only when called)`);
-    /**
-     * Types are API too: `export type { X } from` and `export type * from` are re-exports (the type-only form went
-     * unseen until select's exemption, which expects this rule to fire, said it did not; 2026-11-21).
-     */
-    if (/export\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"]@(?:verajs|vera-components)\//.test(body)) say('r5-reexport', `${file} re-exports another package (R5)`);
-    /** The two-step form: a binding imported from another package, then exported (a `type` modifier changes nothing). */
-    const bare = (binding) => binding.trim().replace(/^type\s+/, '');
-    const foreign = new Set();
-    for (const match of body.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+(['"][^'"]+['"])/g))
-      if (PACKAGE.test(match[2])) for (const binding of match[1].split(',')) foreign.add(bare(binding).split(/\s+as\s+/).pop());
-    for (const match of body.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}(?!\s*from)/g))
-      for (const binding of match[1].split(',')) if (foreign.has(bare(binding).split(/\s+as\s+/)[0])) say('r5-reexport', `${file} re-exports ${binding.trim()} from another package in two steps (R5)`);
+    for (const what of reexports(body)) say('r5-reexport', `${file} ${what}`);
   }
   /**
    * **Peers and dependencies are exactly what `src/` imports, both ways** (d7, 2026-11-20): a peer nothing imports makes
@@ -307,7 +333,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
  * **Every problem with one hook entry, as text** (the hooks are one package, Brian 2026-12-12): its source directory
  * has an index; the package exports it with its three conditions into `./dist/vera-hooks-<name>`; its rollup config
  * builds it; `tests/dist.mjs`, the docs-imports map and (the package being public) the size list name it; it has its
- * own suite; and no file of it registers at import.
+ * own suite; and no file of it registers at import or re-exports another package.
  *
  * @param {string} name The hook (`listbox`)
  * @param {{ manifest: Record<string, any>, rollup: string, files: Record<string, string> }} pkg The package's manifest,
@@ -328,10 +354,23 @@ export const hookEntryProblems = (name, { manifest, rollup, files }, regs) => {
   if (manifest.private !== true && !regs.sizes.includes(`dist: 'packages/hooks/dist/${file}.min.js'`)) say('size-entry', `scripts/size-modules.mjs has no entry for ${file}.min.js`);
   if (!regs.tests.includes(`hook-${name}-package.test.mjs`)) say('no-package-suite', `no tests/hook-${name}-package.test.mjs`);
   if (typeof files['index.ts'] !== 'string') say('no-index', `no packages/hooks/src/${name}/index.ts`);
-  for (const [path, text] of Object.entries(files))
+  for (const [path, text] of Object.entries(files)) {
     if (registersAtImport(code(text))) say('registers-at-import', `${path} registers at import: a hook registers nothing`);
+    for (const what of reexports(code(text))) say('r5-reexport', `${path} ${what}`);
+  }
   return problems;
 };
+
+/** What is wrong with the hooks' manifest by the version and range rules every component is held to, as text. */
+const hooksManifestProblems = (manifest) =>
+  [
+    versionProblem(manifest.version),
+    ...['peer', 'dependency'].flatMap((kind) =>
+      Object.entries(manifest[kind === 'peer' ? 'peerDependencies' : 'dependencies'] ?? {}).map(([name, range]) => rangeProblem(kind, name, range))
+    ),
+  ]
+    .filter(Boolean)
+    .map(([code, message]) => `[${code}] ${HOOKS}: ${message}`);
 
 const read = (file) => readFileSync(ROOT + file, 'utf8');
 /** tsconfig.json carries comments; strip whole-line ones before parsing (its strings hold no comment markers). */
@@ -382,6 +421,7 @@ const hookFiles = (name) =>
 test('the hooks are one package of entries that registers nothing, built by the root build', () => {
   assert.ok(hookNames.length >= 9, `CONTROL: only ${hookNames.length} hooks found under packages/hooks/src`);
   assert.equal(hooksManifest.name, HOOKS);
+  assert.deepEqual(hooksManifestProblems(hooksManifest), []);
   assert.equal(hooksManifest.sideEffects, false, 'a hook registers nothing, so sideEffects is false');
   assert.ok((hooksManifest.files ?? []).includes('dist'), 'files ships dist');
   assert.ok(regs.build.includes('./packages/hooks:build'), 'the root build depends on ./packages/hooks:build');
@@ -394,6 +434,44 @@ for (const name of hookNames)
   test(`@verajs/hooks/${name} is a complete entry`, () => {
     assert.deepEqual(hookEntryProblems(name, { manifest: hooksManifest, rollup: hooksRollup, files: hookFiles(name) }, regs), []);
   });
+
+test('the hooks\' rules find each missing thing (planted, on typeahead\'s entry as it stands)', () => {
+  const hook = 'typeahead';
+  const good = { manifest: { ...hooksManifest, private: undefined }, rollup: hooksRollup, files: hookFiles(hook) };
+  const without = (text, gone) => {
+    assert.ok(text.includes(gone), `CONTROL: ${gone} is there to remove`);
+    return text.replaceAll(gone, '');
+  };
+  const { [`./${hook}`]: own, ...others } = hooksManifest.exports;
+  const { 'index.ts': index, ...inner } = good.files;
+  const withIndex = (line) => ({ files: { ...good.files, 'index.ts': `${index}\n${line}\n` } });
+  assert.deepEqual(hookEntryProblems(hook, good, regs), [], 'CONTROL: whole, and public');
+  const plants = [
+    ['hook-export', { manifest: { ...good.manifest, exports: others } }],
+    ['hook-export', { manifest: { ...good.manifest, exports: { ...others, [`./${hook}`]: { ...own, types: undefined } } } }],
+    ['hook-build', { rollup: without(hooksRollup, `hook('${hook}'`) }],
+    ['dist-entry', {}, { dist: without(regs.dist, `'hooks/${hook}': [`) }],
+    ['docs-imports', {}, { docsImports: without(regs.docsImports, `'@verajs/hooks/${hook}'`) }],
+    /** Asked only of a public package, so the manifest here is one. */
+    ['size-entry', {}, { sizes: without(regs.sizes, `packages/hooks/dist/vera-hooks-${hook}.min.js`) }],
+    ['no-package-suite', {}, { tests: regs.tests.filter((file) => file !== `hook-${hook}-package.test.mjs`) }],
+    ['no-index', { files: inner }],
+    ['registers-at-import', withIndex("define({ tag: 'vera-zz-plant' }, () => {});")],
+    ['r5-reexport', withIndex("export type { Hook } from '@verajs/core';")],
+    ['r5-reexport', withIndex("import { effect } from '@verajs/core';\nexport { effect };")],
+  ];
+  for (const [rule, pkg, r] of plants) assert.deepEqual(hookEntryProblems(hook, { ...good, ...pkg }, { ...regs, ...r }).map(codeOf), [rule], `PLANT: ${rule}`);
+
+  for (const [rule, change] of [
+    ['version', { version: '1.0.0' }],
+    ['version-pinned', { version: '0.0.1' }],
+    ['peer-range', { peerDependencies: { '@verajs/core': '>=0.5.2' } }],
+    ['range-pinned', { peerDependencies: { '@verajs/core': '^0.0.5' } }],
+    ['dependency-range', { dependencies: { '@verajs/core': '*' } }],
+    ['range-pinned', { dependencies: { '@verajs/core': '^0.0.5' } }],
+  ])
+    assert.deepEqual(hooksManifestProblems({ ...hooksManifest, ...change }).map(codeOf), [rule], `PLANT: ${rule}`);
+});
 
 test('every UNTIL_REWRITE row names a package that exists and a code a rule uses (CONTROL)', () => {
   const names = new Set(nested.map((dir) => JSON.parse(read(`${dir}/package.json`)).name));

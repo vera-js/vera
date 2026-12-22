@@ -504,7 +504,7 @@ await attributePackage('${name}', import.meta.url);
           { file: 'packages/hooks/package.json', anchor: '"exports": {', line: `    "./${name}": {\n      "types": "./dist/development/${filename}.d.ts",\n      "development": "./dist/development/${filename}.js",\n      "default": "./dist/${filename}.min.js"\n    },` },
           { file: 'packages/hooks/rollup.config.js', anchor: 'export default [', line: `  hook('${name}'),` },
           { file: 'packages/hooks/README.md', anchor: '| --- | --- |', line: `| \`${own}\` | a headless Vera hook |` },
-          /** The package is public, so the entry is sized and held importable in Node from birth (its consumer row is the author's). */
+          /** The package is to be public, so the entry is sized and held importable in Node from birth (its consumer row is the author's). */
           { file: 'scripts/size-modules.mjs', anchor: '`@verajs/hooks`, per entry as directives is', line: `  { pkg: 'hooks-${name}', dir: 'hooks', dist: 'packages/hooks/dist/${filename}.min.js', what: 'a headless Vera hook' },` },
           { file: 'tests/node-import-safety.test.mjs', anchor: '/** The hooks read the document of the element they are handed', line: `  '${own}',` },
         ]),

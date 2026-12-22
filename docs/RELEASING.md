@@ -165,8 +165,11 @@ changesets, as they are. To release both, in this order:
    `.changeset/config.json`, the "not on npm yet" notes in the hooks' README and
    `docs/features/zero-dependencies.md` (which then counts sixteen), and select's `private-dependency` and `unimported-dependency` rows from
    `tests/package-structure.test.mjs`. The tests are red until all of them go together.
-2. `npm install --package-lock-only`, `npm run build`, then the first publish by hand and its trusted publisher, as above.
-   Enter the binding in `scripts/confirmed-publishers.json`, in the same commit.
+2. `npm install --package-lock-only` and `npm run build`. **A publish cannot be taken back, and this one comes before the
+   gate** (npm takes a trusted publisher only for a package that exists), so check first: both full node suites on that
+   commit (`npm test`, `npm run test:prod`); `packages/hooks/dist` byte-identical to the build of the last gated `main`,
+   since removing `private` moves no built byte (any difference stops it); and `npm publish --dry-run` in
+   `packages/hooks`, its file list read. Then the first publish by hand and its trusted publisher, as above. Enter the binding in `scripts/confirmed-publishers.json`, in the same commit.
 3. The gate on that commit, `node scripts/tag-release.mjs`, and the atomic push. CI finds `@verajs/hooks` already published.
 4. Then, and not before, the version commit that releases select. In it, the import map in select's README moves to
    `@verajs/hooks/listbox` and `@verajs/hooks/light-dismiss` (`dist/vera-hooks-listbox.min.js` and

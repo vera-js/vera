@@ -570,6 +570,18 @@ const manifests = new Map(packageFiles('package.json').map((file) => {
   const json = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
   return [json.name, { json, dir: file.replace(/package\.json$/, '') }];
 }));
+/**
+ * The page pins the select on npm. Select 0.1.1, the last before its hooks became entries of `@verajs/hooks`, was
+ * published importing them by these names, so its page maps them; they stand here for the entries this tree has. The
+ * version commit that moves select past 0.1.1 empties this, and the page must then map the entries themselves.
+ */
+const PUBLISHED_AS =
+  manifests.get('@vera-components/select').json.version === '0.1.1'
+    ? new Map(['listbox', 'light-dismiss'].map((hook) => [
+        `@vera-hooks/${hook}`,
+        { entry: `@verajs/hooks/${hook}`, url: `https://cdn.jsdelivr.net/npm/@vera-hooks/${hook}@0.1.1/dist/vera-${hook}.min.js` },
+      ]))
+    : new Map();
 /** A bare specifier: a scoped name, imported statically, for its side effect, or dynamically. */
 const BARE = /(?:\bfrom|\bimport)\s*\(?\s*["'](@[a-z0-9-]+\/[a-z0-9/-]+)["']/g;
 
@@ -595,11 +607,18 @@ else if (select.value !== 'vanilla') console.error('[docs-recipes] the select re
 test("select's CDN page: its import map names every bare import, each at the file its package resolves", () => {
   assert.ok(selectPage, "select's README has a CDN page (an html block with an import map)");
   const map = JSON.parse(selectPage.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+  const wrongFile = [];
+  for (const [old, { entry, url }] of PUBLISHED_AS) {
+    if (map[old] !== url) wrongFile.push(`${old}: ${map[old]} (published at ${url})`);
+    delete map[old];
+    const name = entry.split('/').slice(0, 2).join('/');
+    const { json } = manifests.get(name);
+    map[entry] = `https://cdn.jsdelivr.net/npm/${name}@${json.version}/${json.exports[`.${entry.slice(name.length)}`].default.slice(2)}`;
+  }
   const keys = Object.keys(map);
   /** CONTROL: the page maps what it imports itself, and the scan below reads a known bare import. */
   assert.ok(keys.includes('@vera-components/select') && keys.includes('@verajs/core'), 'the map names the select and core');
   const missing = [];
-  const wrongFile = [];
   let read = 0;
   for (const key of keys) {
     const name = key.split('/').slice(0, 2).join('/');
@@ -621,7 +640,7 @@ test("select's CDN page: its import map names every bare import, each at the fil
 
 test("select's CDN page draws the select in its markup, warning-free; imported before wire() it draws nothing", () => {
   const script = selectPage.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-  const markup = selectPage.replace(/<script[\s\S]*?<\/script>/g, '').trim();
+  const markup = selectPage.replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, '').trim();
   assert.match(markup, /^<form>[\s\S]*<vera-select name="flavor">[\s\S]*<\/form>$/, 'the page markup is the form alone');
   assert.deepEqual(runPage(script, markup), [], 'the page draws the select, reads vanilla, and says nothing');
 

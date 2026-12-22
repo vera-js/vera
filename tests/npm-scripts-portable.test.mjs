@@ -21,7 +21,7 @@ const manifests = execFileSync('git', ['ls-files', '--', ':(glob)**/package.json
 
 test('no npm script in any package.json sets a variable with a shell prefix', () => {
   assert.ok(manifests.length >= 25, `CONTROL: ${manifests.length} package.json files read`);
-  for (const kind of [/^package\.json$/, /^bench\/package\.json$/, /^packages\/components\/[^/]+\/package\.json$/, /^packages\/hooks\/[^/]+\/package\.json$/])
+  for (const kind of [/^package\.json$/, /^bench\/package\.json$/, /^packages\/components\/[^/]+\/package\.json$/, /^packages\/hooks\/package\.json$/])
     assert.ok(manifests.some((file) => kind.test(file)), `CONTROL: the corpus holds ${kind}`);
   const found = [];
   let scripts = 0;
