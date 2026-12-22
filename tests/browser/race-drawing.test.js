@@ -45,6 +45,24 @@ it('two pages of one markup draw the same, through both kinds of shadow root, wi
   expect([rows.length, rows.filter((each) => each.styles).length], 'of 20 alike, three from each end are read for style').to.deep.equal([20, 6]);
 });
 
+it('a sheet carried in a style element reads as the same sheet adopted, and one that is gone does not', async () => {
+  const page = async (carry) => {
+    box.innerHTML = '<x-sheet></x-sheet>';
+    const root = box.firstChild.attachShadow({ mode: 'open' });
+    root.innerHTML = '<p>Row</p>';
+    carry(root);
+    return readDrawing({ each: EACH });
+  };
+  const inside = await page((root) => (root.prepend(document.createElement('style')), (root.firstChild.textContent = SHEET)));
+  const adopted = await page((root) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(SHEET);
+    root.adoptedStyleSheets = [sheet];
+  });
+  expect(apart(inside, adopted).found, ON).to.deep.equal([]);
+  expect(apart(inside, await page(() => {})).found.map((each) => each.property), ON).to.include('::after content');
+});
+
 it('a message still in the announcer\'s hidden region is not compared, and the region is', async () => {
   const region = (inside, style = '') => {
     build();
