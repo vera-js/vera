@@ -32,6 +32,8 @@ wireDirectives([
       return () => log.push(`teardown ${el.id}`);
     },
   },
+  /** Its teardown takes its own attribute off. */
+  { name: 'leaves', value: 'literal', setup: (el) => { log.push('setup-leaves'); return () => el.removeAttribute('data-vd-leaves'); } },
   /** Sorts before `probe` on one element (a lower priority runs first). */
   {
     name: 'early',
@@ -236,9 +238,8 @@ test('one task moving nodes out of two roots, both ways: each is detected, torn 
 
 /**
  * A directive added in the same task as a move, sorting first, is set up under the new root before the walk reaches the
- * moved live one; the rehome that follows tears down only what was set up elsewhere. Its own attribute record (the
- * old root's, after the arrival root's walk) then rebuilds it, as any new attribute's record does, so it is set up
- * twice either way: the ORDER tells. Torn down per element, the new one went with the old one, before it was set up.
+ * moved live one; the rehome that follows tears down only what was set up elsewhere. Torn down per element, the new one
+ * went with the old one. Its own attribute record is the old root's, which leaves an element in another root alone.
  */
 test('a new directive sorting first, added in the task that moves a live one: the rehome tears down only the moved one', async () => {
   await fresh();
@@ -250,5 +251,159 @@ test('a new directive sorting first, added in the task that moves a live one: th
   e.setAttribute('data-vd-early', '');
   rootA.append(e);
   await settled();
-  assert.deepEqual(log, ['setup-early e in A', 'teardown e', 'setup e in A', 'teardown-early e', 'setup-early e in A']);
+  assert.deepEqual(log, ['setup-early e in A', 'teardown e', 'setup e in A']);
+});
+
+/**
+ * A reorder inside a parent and a move of that parent (or of what holds it) in ONE task: when the records are read, the
+ * reordered child is still in the parent its record names, so only the moved node's own record says the root changed.
+ * Read arriving in a newer root (the reorder's records come first) and in an older one (the arrival's come first).
+ */
+const tree = (parts) => {
+  const [holder, parent] = [doc.createElement('section'), doc.createElement('div')];
+  parent.append(probe('x'), probe('y'));
+  holder.append(parent);
+  return { ...parts, holder, parent, reorder: () => parent.insertBefore(parent.lastElementChild, parent.firstElementChild) };
+};
+for (const [arrival, from, to] of [
+  ['a newer root', 'A', 'B'],
+  ['an older root', 'B', 'A'],
+])
+  for (const moved of ['parent', 'holder'])
+    for (const first of ['the reorder', 'the move'])
+      test(`a child reordered in a parent whose ${moved === 'parent' ? 'own' : "holder's"} move to ${arrival} shares the task, ${first} first: each torn down once, then set up once there`, async () => {
+        await fresh();
+        const t = tree({ A: shadow('A'), B: shadow('B') });
+        t[from].append(t.holder);
+        await settled();
+        assert.deepEqual(log, [`setup x in ${from}`, `setup y in ${from}`], 'CONTROL: both set up where they started');
+        log.length = 0;
+        const steps = [t.reorder, () => t[to].append(t[moved])];
+        for (const step of first === 'the reorder' ? steps : steps.toReversed()) step();
+        await settled();
+        assert.equal(t.parent.firstElementChild.id, 'y', 'CONTROL: the reorder happened');
+        assert.deepEqual(own('x'), ['teardown x', `setup x in ${to}`]);
+        assert.deepEqual(own('y'), ['teardown y', `setup y in ${to}`]);
+        assert.equal(log.length, 4, 'nothing else ran');
+      });
+
+for (const first of ['the reorder', 'the move'])
+  test(`a child reordered in a parent that moves to a root the engine does not serve, ${first} first: each torn down once, none set up`, async () => {
+    await fresh();
+    const t = tree({ A: shadow('A'), U: shadow('U', false) });
+    t.A.append(t.holder);
+    await settled();
+    log.length = 0;
+    const steps = [t.reorder, () => t.U.append(t.parent)];
+    for (const step of first === 'the reorder' ? steps : steps.toReversed()) step();
+    await settled();
+    assert.deepEqual([...log].sort(), ['teardown x', 'teardown y']);
+  });
+
+for (const [through, home, away] of [
+  ['a newer root', 'A', 'B'],
+  ['an older root', 'B', 'A'],
+])
+  test(`a node that leaves for ${through} and comes back to its parent in one task restarts nothing`, async () => {
+    await fresh();
+    const t = tree({ A: shadow('A'), B: shadow('B') });
+    t[home].append(t.holder);
+    await settled();
+    log.length = 0;
+    const x = t.parent.firstElementChild;
+    t[away].append(x);
+    t.parent.append(x);
+    await settled();
+    assert.equal(t.parent.lastElementChild, x, 'CONTROL: it came back, to the other end');
+    assert.deepEqual(log, [], 'no teardown, no setup');
+  });
+
+/**
+ * A record is read after its task: an element written or added under this root may have left it by then, and what is set
+ * up there has no observer to tear it down. The real-engine twin, both step orders, is `tests/browser/directives-own-root.test.js`
+ * (jsdom delivers no record for a change made under a moved parent after the move).
+ */
+test('a value written, then a move to a root the engine does not serve, or a removal: torn down, not set up', async () => {
+  await fresh();
+  const [A, U] = [shadow('A'), shadow('U', false)];
+  const [a, b, c] = [probe('a'), probe('b'), probe('c')];
+  A.append(a, b, c);
+  await settled();
+  log.length = 0;
+  for (const el of [a, b, c]) el.setAttribute('data-vd-probe', 'new');
+  U.append(a);
+  b.remove();
+  await settled();
+  assert.deepEqual(own('a'), ['teardown a']);
+  assert.deepEqual(own('b'), ['teardown b']);
+  assert.deepEqual(own('c'), ['teardown c', 'setup c in A'], 'CONTROL: the one that stayed is rebuilt');
+});
+
+test('added, then moved to a root the engine does not serve, or removed, in one task: never set up', async () => {
+  await fresh();
+  const [A, B, U] = [shadow('A'), shadow('B'), shadow('U', false)];
+  const [a, b, c, d] = [probe('a'), probe('b'), probe('c'), probe('d')];
+  A.append(a, b, c, d);
+  U.append(a);
+  b.remove();
+  B.append(c);
+  await settled();
+  assert.deepEqual([...log].sort(), ['setup c in B', 'setup d in A'], 'the served root sets its own up, once; the one that stayed is set up');
+});
+
+test('a detached container can be activated: what is added or written in it is set up, and torn down when it leaves', async () => {
+  await fresh();
+  const box = doc.createElement('div');
+  names.set(box, 'box');
+  box.append(probe('a'));
+  activate(box);
+  assert.deepEqual(log, ['setup a in box']);
+  const b = probe('b');
+  box.append(b);
+  await settled();
+  b.setAttribute('data-vd-probe', 'new');
+  await settled();
+  b.remove();
+  await settled();
+  assert.deepEqual(own('b'), ['setup b in box', 'teardown b', 'setup b in box', 'teardown b']);
+});
+
+test('a directive whose teardown removes its own attribute is not set up again by the write that tore it down', async () => {
+  await fresh();
+  const ups = () => log.filter((line) => line === 'setup-leaves').length;
+  const el = doc.createElement('p');
+  el.setAttribute('data-vd-leaves', '1');
+  doc.body.append(el);
+  await settled();
+  assert.equal(ups(), 1, 'CONTROL: set up once');
+  el.setAttribute('data-vd-leaves', '2');
+  await settled();
+  assert.equal(el.hasAttribute('data-vd-leaves'), false, 'CONTROL: the teardown ran');
+  assert.equal(ups(), 1);
+});
+
+/** The instance keeps the root it was set up under, and a container that is itself moved takes its own observer along. */
+test('a container activated while detached, then put in a root nothing else serves, and moved again: writes in it still rebuild', async () => {
+  await fresh();
+  const [U, V] = [shadow('U', false), shadow('V', false)];
+  const box = doc.createElement('div');
+  names.set(box, 'box');
+  const a = probe('a');
+  box.append(a);
+  activate(box);
+  assert.deepEqual(log, ['setup a in box'], 'CONTROL: set up while detached');
+  for (const [root, name] of [[U, 'U'], [V, 'V']]) {
+    root.append(box);
+    await settled();
+    log.length = 0;
+    a.setAttribute('data-vd-probe', name);
+    await settled();
+    assert.deepEqual(log, ['teardown a', `setup a in ${name}`], 'a write');
+    a.removeAttribute('data-vd-probe');
+    await settled();
+    assert.deepEqual(log.slice(2), ['teardown a'], 'the value removed');
+    a.setAttribute('data-vd-probe', '');
+    await settled();
+    assert.deepEqual(log.slice(3), [`setup a in ${name}`], 'and set again');
+  }
 });

@@ -1332,6 +1332,12 @@ const rehome = (node: Node, home: Node) => {
   for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) rehome(child, home);
 };
 
+/**
+ * **An observer sets up only what is in its own tree when the record is read.** Records describe a task that is over:
+ * an element whose attribute was written, whose marker was lifted, or which was added here may since have moved to
+ * another root or left the page, and set up from here it would have no observer to tear it down. What moved to a root
+ * some engine serves is set up by that root's own addition record.
+ */
 const onMutations = (root: Node, records: MutationRecord[]) => {
   const top = root.getRootNode();
   for (const record of records) {
@@ -1341,7 +1347,10 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
       /** The marker arriving tears its subtree down; leaving, it lets the subtree activate unless another refuses it. */
       if (attr === UNTRUSTED) {
         if (el.hasAttribute(UNTRUSTED)) unwalk(el);
-        else if (!refused!(el)) walk(el, root);
+        else if (!refused!(el)) {
+          const home = el.getRootNode();
+          if (home === top) walk(el, root, home);
+        }
         continue;
       }
       /**
@@ -1355,13 +1364,21 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
           own._raw = own._seen;
           continue;
         }
+        /**
+         * Set up under another root and not here: its own observer has the record, or the move's record tears it down
+         * (`rehome`). The root is read only when they differ, as they do for good in a container activated while detached
+         * and then inserted, whose writes are this observer's.
+         */
+        if (own._home !== top && el.getRootNode() !== top) continue;
         /** Value change = rebuild: teardown the old parse's instance, activate the new. */
         deactivateInstance(el, attr, map!, own);
       }
       if (el.hasAttribute(attr) && !(refused !== null && refused(el))) {
+        const home = el.getRootNode();
+        if (home !== top) continue;
         const hit = directiveFor(attr.slice(PREFIX.length));
         const sel = hit?.selection as { type?: string; special?: boolean } | null;
-        if (hit && (!sel?.type || sel.special)) activateDirective(el, attr, hit.directive, hit.selection);
+        if (hit && (!sel?.type || sel.special)) activateDirective(el, attr, hit.directive, hit.selection, home);
       }
       continue;
     }
@@ -1383,7 +1400,13 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
       if (!node.isConnected) unwalk(node);
       else if (node.getRootNode() !== top) rehome(node, node.getRootNode());
     /** A node added under a marker is refused, and a live subtree moved under one is torn down. */
-    for (const node of record.addedNodes) if (refused !== null && refused(node)) unwalk(node); else walk(node, root);
+    for (const node of record.addedNodes)
+      if (refused !== null && refused(node)) unwalk(node);
+      else {
+        const home = node.getRootNode();
+        if (home === top) walk(node, root, home);
+        else rehome(node, home);
+      }
   }
 };
 
