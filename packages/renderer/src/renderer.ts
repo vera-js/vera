@@ -361,8 +361,12 @@ class Template {
        */
       else {
         if (__DEV__ && TAG_NAME_HOLE.test(s)) tagHole('renderer');
-        /** Nothing before it at all (`${ref}${n}="x"`): only what follows can say it is a name. */
-        if (__DEV__ && (NAME_BEFORE.test(s) || (s === '' && NAME_AFTER.test(strings[i + 1])))) nameHole(s, strings[i + 1]);
+        /**
+         * A name character on either side, the server's rule: what follows decides when nothing before it does
+         * (`${ref}${n}="x"`), and after a quote that the tokenizer reads as a name character (`<p ="${v}">`,
+         * `<p a"${v}">`), where the static ends in a character `NAME_BEFORE` cannot tell from a value's closing quote.
+         */
+        if (__DEV__ && (NAME_BEFORE.test(s) || NAME_AFTER.test(strings[i + 1]))) nameHole(s, strings[i + 1]);
         markup += s;
       }
       open = regex === TAG_END && (nameEnd >= 0 || continues);
