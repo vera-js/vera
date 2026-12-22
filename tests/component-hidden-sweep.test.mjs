@@ -14,6 +14,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { posix } from '../scripts/fs-path.mjs';
+import { withoutComments, withoutCssComments } from './source-comments.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -114,7 +115,7 @@ const rulesOf = (css, out = []) => {
 
 /** The selectors of a sheet that show what `hidden` should hide, and how many rules were keyed or hidden again. */
 const read = (css) => {
-  const rules = rulesOf(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  const rules = rulesOf(withoutCssComments(css));
   const open = [];
   let covered = 0;
   const hides = rules.map(({ selectors, display }) =>
@@ -149,7 +150,9 @@ const bundle = (options) =>
   buildSync({ absWorkingDir: root, bundle: true, write: false, outdir: 'out', outbase: 'packages', format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' }, logLevel: 'silent', ...options }).outputFiles;
 /** The sheets a bundled module exports. */
 const exportedBy = async ({ text }) => [...new Set(Object.values(await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`)))].filter(isSheet);
-const writesDisplay = (source) => /display\s*:/.test(source.replace(/\/\*[\s\S]*?\*\//g, ''));
+const DISPLAY = /display\s*:/;
+/** In its code, not its comments; parsed only when the text has it at all. */
+const writesDisplay = (source, file) => DISPLAY.test(source) && DISPLAY.test(withoutComments(source, file));
 
 /** Every sheet a component's source exports, as `{ component, css }`, and every file that writes `display:` and exports none. */
 const sheets = [];
@@ -157,7 +160,7 @@ const unread = [];
 {
   const files = globSync('packages/components/*/src/**/*.ts', { cwd: root })
     .map(posix)
-    .filter((file) => !file.endsWith('.d.ts') && writesDisplay(readFileSync(`${root}/${file}`, 'utf8')))
+    .filter((file) => !file.endsWith('.d.ts') && writesDisplay(readFileSync(`${root}/${file}`, 'utf8'), file))
     .sort();
   for (const [i, output] of bundle({ entryPoints: files }).entries()) {
     const found = await exportedBy(output);
@@ -199,7 +202,7 @@ test('kbd\'s sheet, not exported, is seen to be missing', async () => {
   const contents = source.replace('export const LOOK', 'const LOOK');
   assert.notEqual(contents, source);
   const read = async (text) => (await exportedBy(bundle({ stdin: { contents: text, resolveDir: file.slice(0, file.lastIndexOf('/')), loader: 'ts' } })[0])).length;
-  assert.deepEqual([writesDisplay(contents), await read(contents), await read(source)], [true, 0, 1]);
+  assert.deepEqual([writesDisplay(contents, file), await read(contents), await read(source)], [true, 0, 1]);
 });
 
 test('a rule that forgets hidden is named, and each way of minding it is not', () => {

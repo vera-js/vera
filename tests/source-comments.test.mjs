@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { comments, withoutComments } from './source-comments.mjs';
+import { comments, withoutComments, withoutCssComments } from './source-comments.mjs';
 
 /** The regex sources a comment stripper is spelled with, written with doubled backslashes so this file holds none. */
 const SPELLINGS = ['\\/\\*[\\s\\S]*?\\*\\/', '\\/\\/.*$', '\\/\\/[^\\n]*'];
@@ -78,4 +78,13 @@ test('a tsconfig is read as JSONC by TypeScript: a comment opener inside a strin
   const root = ts.parseConfigFileTextToJson('tsconfig.json', readFileSync('tsconfig.json', 'utf8'));
   assert.equal(root.error, undefined);
   assert.equal(typeof root.config.compilerOptions, 'object');
+});
+
+test('withoutCssComments keeps a comment opener inside a string and an escape, and every offset (CONTROL: outside one it goes)', () => {
+  const css = 'a::before{content:"/* kept";color:red}/* gone */b{content:\'\\\'/*kept*/\'}\n.c\\"{top:0}/* gone\n too */d{left:0}/* gone, unclosed';
+  const code = withoutCssComments(css);
+  assert.equal(code.length, css.length);
+  assert.equal(code.split('\n').length, css.split('\n').length);
+  for (const kept of ['content:"/* kept";color:red}', "b{content:'\\'/*kept*/'}", '.c\\"{top:0}', 'd{left:0}']) assert.ok(code.includes(kept), kept);
+  for (const lost of ['gone', 'too', 'unclosed']) assert.ok(!code.includes(lost), lost);
 });

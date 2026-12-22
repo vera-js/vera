@@ -51,3 +51,28 @@ export const withoutComments = (text, name) => {
   }
   return code + text.slice(at);
 };
+
+/**
+ * A style sheet's text with every comment blanked, as `withoutComments` blanks a source's. CSS is not read by that parser;
+ * all it takes here is to pass over a string whole, since only outside one does a comment open.
+ *
+ * @param {string} css
+ */
+export const withoutCssComments = (css) => {
+  let code = '';
+  let quote = '';
+  for (let at = 0; at < css.length; at++) {
+    const c = css[at];
+    if (c === '\\') code += c + (css[++at] ?? '');
+    else if (quote === '' && c === '/' && css[at + 1] === '*') {
+      const close = css.indexOf('*/', at + 2);
+      const end = close === -1 ? css.length : close + 2;
+      code += css.slice(at, end).replace(/[^\n]/g, ' ');
+      at = end - 1;
+    } else {
+      if (quote === '' ? c === '"' || c === "'" : c === quote || c === '\n') quote = quote === '' ? c : '';
+      code += c;
+    }
+  }
+  return code;
+};
