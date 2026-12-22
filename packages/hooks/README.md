@@ -7,6 +7,8 @@ component gets the same contracts without re-deriving them.
 One package, one entry per hook: `@verajs/hooks/<hook>`, each its own file (`dist/vera-hooks-<hook>.min.js`), so a
 page loads only the hooks it uses. No hook registers an element or does anything at import.
 
+> **Not on npm yet.** The commands and links below work from its first publish.
+
 ```sh
 npm i @verajs/hooks
 ```

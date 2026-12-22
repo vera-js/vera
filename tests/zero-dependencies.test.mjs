@@ -21,8 +21,8 @@ import { packageFiles } from '../scripts/packages.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-const packages = packageFiles('package.json')
-  .map((file) => JSON.parse(readFileSync(join(root, file), 'utf8')))
+const everyPackage = packageFiles('package.json').map((file) => JSON.parse(readFileSync(join(root, file), 'utf8')));
+const packages = everyPackage
   .filter((manifest) => !manifest.private)
   .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -30,19 +30,22 @@ const packages = packageFiles('package.json')
  * **First-party is a package this repository publishes, by its exact name.** A scope prefix would pass a typo, and a name
  * anyone else could hold in one of our scopes; a package here that is still private would pass too, and an install of the
  * package that names it would fail.
+ *
+ * One case may name a private one: a package changesets ignores, which no release takes until what it names is published
+ * (`tests/release-invariants.test.mjs` holds that list to exactly those).
  */
 const PUBLIC_NAMES = new Set(packages.map((manifest) => manifest.name));
-const thirdParty = (names) => names.filter((name) => !PUBLIC_NAMES.has(String(name)));
+const OUR_NAMES = new Set(everyPackage.map((manifest) => manifest.name));
+const HELD = new Set(JSON.parse(readFileSync(join(root, '.changeset/config.json'), 'utf8')).ignore ?? []);
+const thirdParty = (names, ours = PUBLIC_NAMES) => names.filter((name) => !ours.has(String(name)));
 
 test('a dependency counts as ours only by the exact name of a package published here', () => {
-  const unpublished = packageFiles('package.json')
-    .map((file) => JSON.parse(readFileSync(join(root, file), 'utf8')))
-    .filter((manifest) => manifest.private)
-    .map((manifest) => manifest.name);
+  const unpublished = everyPackage.filter((manifest) => manifest.private).map((manifest) => manifest.name);
   assert.ok(unpublished.includes('@verajs/shared-utils'), 'CONTROL: a private package of this repository to plant');
-  assert.deepEqual(thirdParty(['@verajs/hooks', '@verajs/core']), [], 'CONTROL: two of ours pass');
+  assert.deepEqual(thirdParty(['@verajs/renderer', '@verajs/core']), [], 'CONTROL: two of ours pass');
   const planted = ['lit-html', '@verajs/hook', '@verajs/someone-elses', ...unpublished];
   assert.deepEqual(thirdParty(planted), planted, 'a third party, a typo, an unknown name in our scope, and a package not published');
+  assert.deepEqual(thirdParty(planted, OUR_NAMES), planted.slice(0, 3), 'a held package may name our private ones, and still no third party, typo or unknown name');
 });
 
 test('every published package declares zero third-party dependencies', () => {
@@ -71,7 +74,7 @@ test('every published package declares zero third-party dependencies', () => {
       ...(Array.isArray(manifest.bundledDependencies) ? manifest.bundledDependencies : Object.keys(manifest.bundledDependencies ?? {})),
       ...(Array.isArray(manifest.bundleDependencies) ? manifest.bundleDependencies : Object.keys(manifest.bundleDependencies ?? {})),
     ];
-    const third = thirdParty(declared);
+    const third = thirdParty(declared, HELD.has(manifest.name) ? OUR_NAMES : PUBLIC_NAMES);
     if (third.length) offenders.push(`${manifest.name}: ${[...new Set(third)].join(', ')}`);
   }
   assert.deepEqual(offenders, [], `these published packages depend on third-party code:\n  ${offenders.join('\n  ')}`);

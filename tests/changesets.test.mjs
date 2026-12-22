@@ -65,3 +65,23 @@ test('every changeset is well formed and names published packages', () => {
   }
   assert.deepEqual(problems, [], `\n  ${problems.join('\n  ')}`);
 });
+
+/** The changesets that name both a package the configuration ignores and one it does not, as `<file>: <names>`. */
+const mixed = (files, ignored) =>
+  files.flatMap(({ file, text }) => {
+    const names = [...(/^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '').matchAll(/^['"]([^'"]+)['"]\s*:/gm)].map((match) => match[1]);
+    const held = names.filter((name) => ignored.includes(name));
+    return held.length && held.length < names.length ? [`${file}: ${names.join(', ')}`] : [];
+  });
+
+/**
+ * Changesets refuses a changeset that names both ("Found mixed changeset"), and neither the gate nor CI runs a command
+ * that reads them, so it would be found on release day. Split it: the ignored package's change goes in one of its own.
+ */
+test('no changeset mixes a package held from release with one that is not', () => {
+  const ignored = JSON.parse(readFileSync(`${root}.changeset/config.json`, 'utf8')).ignore ?? [];
+  const plant = (names) => [{ file: 'plant.md', text: `---\n${names.map((name) => `'${name}': patch`).join('\n')}\n---\n\nText.\n` }];
+  assert.deepEqual(mixed(plant(['held', 'free']), ['held']), ['plant.md: held, free'], 'PLANT: a mixed one is found');
+  for (const names of [['held'], ['free'], ['held', 'also-held']]) assert.deepEqual(mixed(plant(names), ['held', 'also-held']), [], `CONTROL: ${names.join(', ')} is not mixed`);
+  assert.deepEqual(mixed(changesets.map((file) => ({ file, text: readFileSync(`${root}.changeset/${file}`, 'utf8') })), ignored), [], 'changesets refuses these: split each');
+});

@@ -138,13 +138,29 @@ test('every published scoped package asks to be published publicly', () => {
   assert.deepEqual(wrong, [], `a scoped package needs publishConfig.access "public":\n  ${wrong.join('\n  ')}`);
 });
 
-/** Changesets drives the version bumps, so a published package it ignores never gets one. */
+/**
+ * The published packages that cannot be released yet: each names a private package of this repository as a dependency
+ * or a peer, and npm has no such package to install.
+ */
+const unreleasable = (all) => {
+  const held = new Set(all.filter(({ json }) => json.private).map(({ json }) => json.name));
+  return all
+    .filter(({ json }) => !json.private && Object.keys({ ...json.dependencies, ...json.peerDependencies }).some((name) => held.has(name)))
+    .map(({ json }) => json.name)
+    .sort();
+};
+
+/**
+ * Changesets drives the version bumps, so a published package it ignores never gets one. The only ones it ignores are
+ * those that cannot be released: without that, every `changeset` command refuses the configuration, `publish` included,
+ * and a version commit could release a package nobody can install. A row that has outlived its reason is red too.
+ */
 test('changesets covers every published package and publishes publicly', () => {
   const config = JSON.parse(read('.changeset/config.json'));
   assert.equal(config.access, 'public', 'changesets would publish restricted');
-  const ignored = new Set(config.ignore ?? []);
-  const missed = published.map(({ json }) => json.name).filter((name) => ignored.has(name));
-  assert.deepEqual(missed, [], `changesets ignores these published packages, so they never get a version bump: ${missed.join(', ')}`);
+  const planted = [{ json: { name: 'held', private: true } }, { json: { name: 'by-dependency', dependencies: { held: '^0.1.0' } } }, { json: { name: 'by-peer', peerDependencies: { held: '^0.1.0' } } }, { json: { name: 'free', dependencies: { other: '^0.1.0' } } }];
+  assert.deepEqual(unreleasable(planted), ['by-dependency', 'by-peer'], 'PLANT: a dependency and a peer on a private package are found, another is not');
+  assert.deepEqual([...(config.ignore ?? [])].sort(), unreleasable(manifests), 'changesets ignores exactly the published packages that depend on a private one: any other never gets a version bump');
 });
 
 /** And the ordinary requirements a publish fails on, which are cheap to lose in a new package. */
