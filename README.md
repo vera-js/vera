@@ -62,8 +62,8 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/starter` | 23.04 KB | 8.90 KB |
 | `@verajs/motion/starter-lite` | 15.54 KB | 6.37 KB |
 | `@verajs/motion/stagger` | 944 B | 519 B |
-| `@vera-components/select` | 36.39 KB | 11.71 KB |
-| `@vera-components/select/elements` | 36.19 KB | 11.64 KB |
+| `@vera-components/select` | 36.49 KB | 11.75 KB |
+| `@vera-components/select/elements` | 36.29 KB | 11.69 KB |
 | `@vera-components/select/fonts` | 2.15 KB | 1.19 KB |
 | `@vera-components/select/window` | 6.34 KB | 2.77 KB |
 | `@verajs/hooks/anchor` | 6.90 KB | 2.77 KB |

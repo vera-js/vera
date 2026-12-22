@@ -176,8 +176,8 @@ describing the bytes honestly.)*
 | `@verajs/motion/starter` | 9 114 B | the reveal page in one file: the kernel and the whole motion bundle |
 | `@verajs/motion/starter-lite` | 6 522 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 519 B | staggered children for the lean host |
-| `@vera-components/select` | 11 990 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
-| `@vera-components/select/elements` | 11 923 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
+| `@vera-components/select` | 12 034 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
+| `@vera-components/select/elements` | 11 967 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
 | `@vera-components/select/window` | 2 837 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
 | `@verajs/hooks/anchor` | 2 838 B | a layer placed on its target while open, headless |
