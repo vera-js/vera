@@ -1047,6 +1047,13 @@ from another machine, or after that is undone, has a variable changed.
   1/64 px. Consequence: `<vera-select>`'s window keeps the view still by the row the top edge cuts, moving by how far
   that row really moved, back to where the reader left it, and takes the next pixel after a truncation of half a pixel
   or more. (Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, device pixel ratio 1, 2026-12-10.)
+  Chromium rounds to a pixel of the DISPLAY, not of the page: started with `--force-device-scale-factor` 1.25, 1.5, 1.75,
+  2 or 2.5 it kept steps of 1/scale px, while Playwright's emulated `deviceScaleFactor` left whole page pixels in all
+  three engines, so an emulated scale does not test this. Scrolled by the exact gap to bring a row to the edge, the row
+  stayed cut in 36 of 96 cases down and 48 up on Chromium at 1 (by up to 0.5 px), 84 down and none up on WebKit, none on
+  Firefox. Consequence: `<vera-select>`'s reveal reads the position back and takes one more pixel where it fell short, cut in
+  no case at any of these scales; rounding the gap up instead still cut rows at 1.25, 1.5, 1.75 and 2.5. (Same engines and
+  OS, headless, 2026-12-22.)
 - **A list that gets shorter under the view pulls `scrollTop` up to its new end, and the read cannot tell that from the
   reader's scroll.** Chromium, Firefox and WebKit: 1,500 options scrolled far down, then a search with 11 matches on rows
   padded to a fractional height, 11 rows that overflow the view by a few pixels: the list read 8, not the 0 the window

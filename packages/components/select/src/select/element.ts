@@ -199,14 +199,24 @@ const openSide = (menu: HTMLElement, trigger: Element | null): 'top' | 'bottom' 
  * ancestor, the page included: opening a select with a value scrolled the page to the bottom (Brian, 2026-11-25,
  * Chromium), because at the open the list's first layout can sit far from where it ends up. The gap between the two
  * rects is the same wherever the list sits.
+ *
+ * WebKit truncates a fractional scrollTop and Chromium rounds it to a pixel of the display, so a scroll by the exact gap
+ * left the row cut by up to a pixel, at the bottom edge on both and at the top edge on Chromium. The position is read
+ * back, and one more pixel taken where it fell short: rounding the gap up instead still cut rows where the display's
+ * scale is 125, 150, 175 or 250% (Chromium 159). A shortfall of a pixel or more is not a rounding (a page's smooth
+ * scroll has not started), and is left alone.
  */
 const reveal = (row: Element | null): void => {
   const list = row?.closest('[part="list"]');
   if (!row || !list) return;
   const r = row.getBoundingClientRect();
   const l = list.getBoundingClientRect();
-  if (r.top < l.top) list.scrollTop -= l.top - r.top;
-  else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom;
+  const by = r.top < l.top ? r.top - l.top : r.bottom > l.bottom ? r.bottom - l.bottom : 0;
+  if (by === 0) return;
+  const to = list.scrollTop + by;
+  list.scrollTop = to;
+  const short = (to - list.scrollTop) * Math.sign(by);
+  if (short > 0.02 && short < 1) list.scrollTop += Math.sign(by);
 };
 
 /** Scroll anywhere (an element's scroll reaches a capturing window listener) and resize, never blocking a scroll. */

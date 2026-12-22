@@ -374,6 +374,94 @@ for (const [key, target, how] of [['Home', 0, 'own'], ['End', 1499, 'own'], ['Ho
     expect(r !== undefined && r.bottom <= l.bottom + 1 && r.top >= l.top - 1, `${ON}: row ${target} in view (${r?.top}..${r?.bottom} in ${l.top}..${l.bottom}, scrollTop ${list.scrollTop})`).to.equal(true);
   });
 
+/**
+ * **The whole last row, not all but a fraction of it.** An engine keeps a scroll to whole pixels in its own way (WebKit
+ * truncates, Chromium rounds), so a reveal by the exact distance left the row cut at the list's edge: by 0.625 px here on
+ * WebKit, by 0.25 px on Chromium, and by up to 1 px on rows of the built-in size, where the row above failed now and then.
+ */
+for (const pad of ['4.3px', '4.355px'])
+  it(`End shows the whole last row${sized(pad)}`, () =>
+    padded(pad, async () => {
+      const { select, root, list, row } = await place(many(1500));
+      select.open();
+      await frames(2);
+      const past = () => row(1499).getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+      const end = () => root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+      end();
+      await until(() => row(1499)?.hasAttribute('data-active') === true, 'row 1499 active', 4000);
+      for (let i = 0; i < 10 && list.scrollTop > 0; i++) {
+        list.scrollTop = 0;
+        await frames(3);
+      }
+      expect(past() > 1000, `${ON}: CONTROL: row 1499 far below the view (${past()})`).to.equal(true);
+      end();
+      await frames(6);
+      /** 0.02: a rect's own rounding, 45,000 px down the list. */
+      expect(past() <= 0.02 && past() > -2, `${ON}: row 1499 ends ${past()} px past the list's edge`).to.equal(true);
+    }));
+
+/**
+ * **An arrow to a row out of the view shows the whole row, whichever edge it comes in by.** Twelve rows each way, so the
+ * gaps end in many fractions: Chromium rounds a scroll to a pixel, which cut some at either edge, and WebKit truncates it,
+ * which cut them at the bottom. No window here (120 options), so the reveal is the only thing that scrolls.
+ */
+for (const [key, first, edge] of [['ArrowDown', 'Home', 'bottom'], ['ArrowUp', 'End', 'top']])
+  it(`${key} shows the whole row at the ${edge} edge${sized('4.355px')}`, () =>
+    padded('4.355px', async () => {
+      const select = box.appendChild(document.createElement('vera-select'));
+      select.options = many(120);
+      const root = select.shadowRoot;
+      await until(() => root.querySelectorAll('[part="option"]').length === 120, 'every row drawn', 4000);
+      const list = root.querySelector('[part="list"]');
+      const press = (name) => root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+      const past = () => {
+        const [r, l] = [root.querySelector('[data-active]').getBoundingClientRect(), list.getBoundingClientRect()];
+        return edge === 'bottom' ? r.bottom - l.bottom : l.top - r.top;
+      };
+      select.open();
+      await frames(2);
+      press(first);
+      for (let i = 0; i < 20; i++) press(key);
+      await frames(3);
+      const cut = [];
+      for (let i = 0; i < 12; i++) {
+        list.scrollTop = edge === 'bottom' ? 0 : list.scrollHeight;
+        await frames(2);
+        expect(past() > 100, `${ON}: CONTROL: the active row is out of view (${past()})`).to.equal(true);
+        press(key);
+        await frames(2);
+        const by = past();
+        expect(by > -2, `${ON}: scrolled ${-by} px too far`).to.equal(true);
+        if (by > 0.02) cut.push(by.toFixed(3));
+      }
+      expect(cut.length === 0, `${ON}: ${cut.length} of 12 rows cut at the ${edge} edge, by ${cut.join(', ')} px`).to.equal(true);
+    }));
+
+/**
+ * **A page's smooth scroll is let finish.** Under `scroll-behavior: smooth` a position reads back where it was, so far
+ * short of what was written; taking that for a rounding and adding a pixel would point the scroll at the next pixel.
+ */
+it('a list the page scrolls smoothly still arrives at the row an End key goes to', async () => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = 'vera-select::part(list) { scroll-behavior: smooth }';
+  try {
+    const select = box.appendChild(document.createElement('vera-select'));
+    select.options = many(120);
+    const root = select.shadowRoot;
+    await until(() => root.querySelectorAll('[part="option"]').length === 120, 'every row drawn', 4000);
+    const list = root.querySelector('[part="list"]');
+    select.open();
+    await frames(2);
+    expect(getComputedStyle(list).scrollBehavior, `${ON}: CONTROL: the page's rule reaches the list`).to.equal('smooth');
+    const past = () => root.querySelector('[data-index="119"]').getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+    expect(past() > 1000, `${ON}: CONTROL: the last row is far below the view (${past()})`).to.equal(true);
+    root.querySelector('[part="trigger"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+    await until(() => past() <= 1, 'the last row in view', 4000);
+  } finally {
+    style.remove();
+  }
+});
+
 /** At the end, the list's own changes keep the end: options added there leave the reader at the new end (the window's
  * move, not the reader's, so the end is not read again). A guard beside the rows above. */
 it('scrolled to the end, then options added at the end: the new last row is in the list\'s view', async () => {
