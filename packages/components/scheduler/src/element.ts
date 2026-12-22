@@ -194,7 +194,7 @@ export const setup = (host: SchedulerHost) => {
         /** One key: a burst says its last. */
         if (text !== '') announce(host, text, { key: 'vera-scheduler' });
       };
-      const fire = (type: string, detail: unknown, cancelable = false): boolean => host.dispatchEvent(new win.CustomEvent(type, { detail, bubbles: true, cancelable }));
+      const fire = <K extends 'schedulermove' | 'schedulerpick' | 'schedulerresize' | 'schedulerselect' | 'schedulerdrop' | 'schedulerrange'>(type: K, detail: GlobalEventHandlersEventMap[K]['detail'], cancelable = false): boolean => host.dispatchEvent(new win.CustomEvent(type, { detail, bubbles: true, cancelable }));
 
       const readRules = (): SchedulerRules => {
         const language = languageOf(host);

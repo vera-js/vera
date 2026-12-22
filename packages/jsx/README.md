@@ -412,7 +412,9 @@ document.addEventListener('tabchange', (e) => e.detail.reason);     // the same 
 That claims the name for the whole app. A component that sends a native event name with its own shape, or
 a name an app may use itself, declares it on its element instead, as a type-only member
 (`declare readonly '~events'?: { … }` in a class). Its handler types that event, every other name keeps
-the native one, and `addEventListener` is not affected:
+the native one, and `addEventListener` is not affected. A component's event is typed in one spelling,
+`on` and its name with a capital (`onBeforeformat`); `onBeforeFormat` listens to the same event and gets a
+plain `Event`:
 
 ```tsx
 <vera-select onChange={(e) => e.detail.value} />   // e: CustomEvent<{ value; selectedOptions }>

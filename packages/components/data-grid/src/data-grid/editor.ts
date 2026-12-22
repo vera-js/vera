@@ -54,7 +54,7 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
   const win = doc.defaultView as Window & typeof globalThis;
   let open: { cell: Cell; box: HTMLElement; field: Field; message: HTMLElement; detail: DataGridEditDetail } | null = null;
 
-  const fire = (type: string, detail: object, cancelable = false): boolean => host.dispatchEvent(new win.CustomEvent(type, { detail, bubbles: true, cancelable }));
+  const fire = <K extends 'beforecelledit' | 'celledit' | 'celleditcancel'>(type: K, detail: GlobalEventHandlersEventMap[K]['detail'], cancelable = false): boolean => host.dispatchEvent(new win.CustomEvent(type, { detail, bubbles: true, cancelable }));
 
   /** Over its cell, whatever the box is placed against: from where it stands at 0, 0. */
   const place = (): void => {

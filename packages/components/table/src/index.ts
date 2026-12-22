@@ -25,7 +25,7 @@ const PRESSING = '_$veraTablePressing$';
 const SORT = '[data-vera-table]>thead>tr>th [data-vera-part="sort"]:not(:disabled,[aria-disabled="true"])';
 
 /** An event of the table's own window, which is not always this module's. */
-const fire = (table: Element, type: string, detail: TableSortDetail | TableSelectDetail, cancelable = false): boolean => {
+const fire = <K extends 'beforetablesort' | 'tablesort' | 'tableselect'>(table: Element, type: K, detail: GlobalEventHandlersEventMap[K]['detail'], cancelable = false): boolean => {
   const view = (table.ownerDocument.defaultView ?? globalThis) as typeof globalThis;
   return table.dispatchEvent(new view.CustomEvent(type, { detail, bubbles: true, cancelable }));
 };
