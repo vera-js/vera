@@ -97,12 +97,13 @@ const COMMENT_END = /--!?>/g;
 const COMMENT2_END = />/g;
 /**
  * `>`, or whitespace then an attribute name (with `=` and the start of its value), or the string's end. The name is the
- * tokenizer's: anything but whitespace, `/`, `>` and `=`, quotes and `<` included, and a `=` may open it (the one place
- * the tokenizer takes one). Measured 2026-12-20 over 41 parser-made names on Chromium 159, Firefox 159 and WebKit 27.2:
- * a narrower class (no quotes, no leading `=`) read `a"b=${v}` and `=x=${v}` as no binding, and the value was dropped
- * with no word while the server bound it. A name starting with `=` is then refused (`attribute-name-refused`).
+ * tokenizer's: a first character that may be anything but whitespace, `/` and `>` (so `=` or a quote may open it), then
+ * the name class, which is anything but whitespace, `/`, `>` and `=`, quotes and `<` included. Measured 2026-12-20 over
+ * 41 parser-made names on Chromium 159, Firefox 159 and WebKit 27.2: a narrower class (no quotes, no leading `=`) read
+ * `a"b=${v}` and `=x=${v}` as no binding, and the value was dropped with no word while the server bound it. A name
+ * starting with `=` is then refused (`attribute-name-refused`).
  */
-const TAG_END = />|[ \t\n\f\r](?:(=?[^\t\n\f\r >=/]+|=)([ \t\n\f\r]*=[ \t\n\f\r]*(?:[^ \t\n\f\r"'`<>=]|("|')|))|$)/g;
+const TAG_END = />|[ \t\n\f\r](?:([^\t\n\f\r >/][^\t\n\f\r >=/]*)([ \t\n\f\r]*=[ \t\n\f\r]*(?:[^ \t\n\f\r"'`<>=]|("|')|))|$)/g;
 const DOUBLE_QUOTE_END = /"/g;
 
 
