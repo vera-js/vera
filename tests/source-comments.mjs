@@ -52,9 +52,12 @@ export const withoutComments = (text, name) => {
   return code + text.slice(at);
 };
 
+/** An unquoted `url(…)`, up to its close. */
+const BARE_URL = /(?<![\w-])url\(\s*(?!["'\s])(?:[^)\\]|\\.)*\)?/iy;
+
 /**
  * A style sheet's text with every comment blanked, as `withoutComments` blanks a source's. CSS is not read by that parser;
- * all it takes here is to pass over a string whole, since only outside one does a comment open.
+ * all it takes here is to pass over a string whole, and an unquoted `url(…)`, since only outside those does a comment open.
  *
  * @param {string} css
  */
@@ -63,7 +66,12 @@ export const withoutCssComments = (css) => {
   let quote = '';
   for (let at = 0; at < css.length; at++) {
     const c = css[at];
-    if (c === '\\') code += c + (css[++at] ?? '');
+    BARE_URL.lastIndex = at;
+    const url = quote === '' ? BARE_URL.exec(css)?.[0] : undefined;
+    if (url !== undefined) {
+      code += url;
+      at += url.length - 1;
+    } else if (c === '\\') code += c + (css[++at] ?? '');
     else if (quote === '' && c === '/' && css[at + 1] === '*') {
       const close = css.indexOf('*/', at + 2);
       const end = close === -1 ? css.length : close + 2;

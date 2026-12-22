@@ -80,11 +80,11 @@ test('a tsconfig is read as JSONC by TypeScript: a comment opener inside a strin
   assert.equal(typeof root.config.compilerOptions, 'object');
 });
 
-test('withoutCssComments keeps a comment opener inside a string and an escape, and every offset (CONTROL: outside one it goes)', () => {
-  const css = 'a::before{content:"/* kept";color:red}/* gone */b{content:\'\\\'/*kept*/\'}\n.c\\"{top:0}/* gone\n too */d{left:0}/* gone, unclosed';
+test('withoutCssComments keeps a comment opener inside a string, an unquoted url and an escape, and every offset (CONTROL: outside one it goes)', () => {
+  const css = 'a::before{content:"/* kept";color:red}/* gone */b{content:\'\\\'/*kept*/\'}\n.c\\"{top:0}/* gone\n too */d{left:0}e{src:url(https://a/*kept*/b)}f{src:url( "/*kept*/" /* gone */)}/* gone, unclosed';
   const code = withoutCssComments(css);
   assert.equal(code.length, css.length);
   assert.equal(code.split('\n').length, css.split('\n').length);
-  for (const kept of ['content:"/* kept";color:red}', "b{content:'\\'/*kept*/'}", '.c\\"{top:0}', 'd{left:0}']) assert.ok(code.includes(kept), kept);
+  for (const kept of ['content:"/* kept";color:red}', "b{content:'\\'/*kept*/'}", '.c\\"{top:0}', 'd{left:0}', 'e{src:url(https://a/*kept*/b)}', 'f{src:url( "/*kept*/" ']) assert.ok(code.includes(kept), kept);
   for (const lost of ['gone', 'too', 'unclosed']) assert.ok(!code.includes(lost), lost);
 });
