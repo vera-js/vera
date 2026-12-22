@@ -669,11 +669,22 @@ const enter = (node: Element): void => {
   else scan(node, state);
 };
 
+/** Whether a tree some observer watches holds the node. */
+const served = (node: Element): boolean => watched.has(node.getRootNode() as KernelRoot);
+
 /**
  * **Every root's records, through ONE function.** Hoisted out of `observeRoot` so a shadow root costs an observer
  * and no closure of its own: the callback reads only module state, so one function serves every root.
  */
 const onRecords = (records: MutationRecord[]): void => {
+  /**
+   * **Whether something this batch names went to a document nobody watches (an iframe's).** A record is read after its
+   * task, and a change made there after the move is still in this batch: started, it would have no observer to tear it
+   * down. Its own removal always comes first in the batch, so only then is each later node's root asked for: a root read
+   * for every record cost a value write up to 14% on Chromium. A change made before the move starts once and is torn
+   * down by the move's record.
+   */
+  let astray = false;
   for (const record of records) {
     if (record.type === 'attributes') {
       /**
@@ -685,7 +696,7 @@ const onRecords = (records: MutationRecord[]): void => {
         const marked = record.target as Element;
         if (!marked.isConnected) continue;
         if (marked.hasAttribute(UNTRUSTED)) teardown(marked);
-        else scan(marked, status(marked));
+        else if (!astray || served(marked)) scan(marked, status(marked));
         continue;
       }
       const name = nameOf(record.attributeName!);
@@ -704,7 +715,7 @@ const onRecords = (records: MutationRecord[]): void => {
        * `setAttribute` on static content already inside a marked region would activate it with
        * nothing above having been consulted.
        */
-      if (!target.hasAttribute(record.attributeName!) || status(target) !== ALLOWED) stop(target, name!);
+      if (!target.hasAttribute(record.attributeName!) || (astray && !served(target)) || status(target) !== ALLOWED) stop(target, name!);
       /** The ATTRIBUTE path, and the only caller that rebuilds: the value may have changed and a
        *  directive's state is its own, so the kernel cannot know which part of it is now stale. */
       else start(target, name!, directive, true);
@@ -741,9 +752,12 @@ const onRecords = (records: MutationRecord[]): void => {
             continue;
           }
         }
-        /** A document root (the node went to another document) is outside what this kernel watches. */
-        if (watched.has(arrived) || !arrived.host) continue;
-        if (status(arrived.host) === REFUSED) teardown(node as Element);
+        if (watched.has(arrived)) continue;
+        /** A document nobody watches (an iframe's) never gets an observer: torn down, even when the old parent left too. */
+        if (!arrived.host) {
+          astray = true;
+          teardown(node as Element);
+        } else if (status(arrived.host) === REFUSED) teardown(node as Element);
         else observeRoot(arrived);
       }
     }
@@ -772,7 +786,8 @@ const onRecords = (records: MutationRecord[]): void => {
        * start again when `trust()` says so. It keeps walking, too: a trusted node inside a waiting
        * subtree is allowed, and stopping it with its neighbors was wrong.
        */
-      enter(node as Element);
+      if (!astray || served(node as Element)) enter(node as Element);
+      else teardown(node as Element);
     }
   }
 };

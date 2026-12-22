@@ -122,3 +122,98 @@ describe('the kernel trust rule in a real engine', () => {
     await until(() => on.has(after), 'an element inserted into the late root after the move to activate (the root must now be observed)', 2000);
   });
 });
+
+/**
+ * A document the kernel does not observe (an iframe's) has no observer to tear anything down, so nothing is set up in it.
+ * With the move FIRST, the records of the change arrive after the move's own, and each one started a directive there.
+ * Real engines only: jsdom delivers no record for a change made under a moved parent after the move.
+ */
+describe('a change and a move into a document the kernel does not observe, in one task', () => {
+  const item = (attr) => `<b id="x" ${attr}="1"></b>`;
+  const CHANGES = {
+    'a value written': [item, (p, x, attr) => x.setAttribute(attr, '2')],
+    'a marker lifted': [(attr) => `<i data-vd-untrusted>${item(attr)}</i>`, (p) => p.firstElementChild.removeAttribute('data-vd-untrusted')],
+    'a child reordered': [(attr) => `${item(attr)}<b id="y" ${attr}="1"></b>`, (p, x) => p.insertBefore(p.lastElementChild, x)],
+    'a child added': [() => '', (p, x, attr) => p.insertAdjacentHTML('beforeend', item(attr))],
+  };
+  for (const [what, [html, change]] of Object.entries(CHANGES))
+    for (const order of ['stays', 'then the move', 'after the move', 'after a move to a late shadow root']) {
+      it(`${what}, ${order}: ${order === 'stays' || order.includes('late') ? 'live, once each' : 'nothing is live there'}`, async () => {
+        const { kernel, on, attr, directive } = await fresh();
+        host.innerHTML = `<div id="p">${html(attr)}</div><div id="h"></div>`;
+        const frame = host.appendChild(document.createElement('iframe'));
+        const p = host.querySelector('#p');
+        kernel.wireDirectives(directive);
+        const sentinel = async (why) => {
+          const s = document.createElement('div');
+          s.setAttribute(attr, '');
+          host.appendChild(s);
+          await until(() => on.has(s), why, 2000);
+        };
+        await sentinel('CONTROL: the kernel to run');
+        const step = () => change(p, p.querySelector('#x'), attr);
+        const away = () => frame.contentDocument.body.appendChild(p);
+        if (order === 'stays') step();
+        else if (order === 'then the move') { step(); away(); }
+        else if (order === 'after the move') { away(); step(); }
+        else { host.querySelector('#h').attachShadow({ mode: 'open' }).appendChild(p); step(); }
+        /** Inserted last, so once it is live the change's records and the move's have been handled. */
+        await sentinel('the sentinel inserted after the change to activate');
+        const items = [...p.querySelectorAll(`[${attr}]`)];
+        expect(items.length > 0, 'CONTROL: the item is there').to.equal(true);
+        const served = order === 'stays' || order.includes('late');
+        expect(items.map((el) => on.has(el))).to.deep.equal(items.map(() => served));
+      });
+    }
+  for (const [order, swap] of [['then', false], ['after', true]])
+    it(`a live element moved there alone, ${order} its old parent's removal: nothing is live there`, async () => {
+      const { kernel, on, attr, directive } = await fresh();
+      host.innerHTML = `<div id="p">${item(attr)}</div><b id="stays" ${attr}></b>`;
+      const frame = host.appendChild(document.createElement('iframe'));
+      const [p, x] = [host.querySelector('#p'), host.querySelector('#x')];
+      kernel.wireDirectives(directive);
+      await until(() => on.has(x), 'CONTROL: live before the move', 2000);
+      const steps = [() => frame.contentDocument.body.appendChild(x), () => p.remove()];
+      for (const step of swap ? steps.reverse() : steps) step();
+      const s = host.appendChild(document.createElement('div'));
+      s.innerHTML = item(attr);
+      await until(() => on.has(s.firstElementChild), 'the sentinel inserted after the change to activate', 2000);
+      expect(on.has(host.querySelector('#stays')), 'CONTROL: what stayed is live').to.equal(true);
+      expect(on.has(x)).to.equal(false);
+    });
+  /**
+   * A change made BEFORE the move is read before the move's record, so it starts its directive once, and that record tears
+   * it down: every start has its stop. A written value also stops the one it replaces.
+   */
+  for (const [what, before, change, calls] of [
+    ['a value written', true, (p, x, attr) => x.setAttribute(attr, '2'), ['init 1', 'destroy 1', 'init 2', 'destroy 2']],
+    ['a child added', false, (p, x, attr) => p.insertAdjacentHTML('beforeend', item(attr)), ['init 1', 'destroy 1']],
+  ])
+    it(`${what}, then the move: started once and torn down once`, async () => {
+      const { kernel, on, attr, directive } = await fresh();
+      host.innerHTML = `<div id="p">${before ? item(attr) : ''}</div><b id="stays" ${attr}></b>`;
+      const frame = host.appendChild(document.createElement('iframe'));
+      const p = host.querySelector('#p');
+      const seen = [];
+      let made = 0;
+      kernel.wireDirectives({
+        ...directive,
+        init(el) {
+          const live = directive.init(el);
+          if (el.id !== 'x') return live;
+          const id = ++made;
+          seen.push(`init ${id}`);
+          return { destroy() { seen.push(`destroy ${id}`); live.destroy(); } };
+        },
+      });
+      await until(() => on.has(host.querySelector('#stays')), 'CONTROL: the kernel to run', 2000);
+      expect(seen, 'CONTROL: what is live before the change').to.deep.equal(before ? ['init 1'] : []);
+      change(p, p.querySelector('#x'), attr);
+      frame.contentDocument.body.appendChild(p);
+      const s = host.appendChild(document.createElement('div'));
+      s.setAttribute(attr, '');
+      await until(() => on.has(s), 'the sentinel inserted after the change to activate', 2000);
+      expect(seen).to.deep.equal(calls);
+      expect(on.has(p.querySelector('#x'))).to.equal(false);
+    });
+});
