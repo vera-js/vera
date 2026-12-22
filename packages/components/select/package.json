@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "VeraJS components: styled, accessible, form-associated custom elements over @verajs/hooks/listbox — shadow DOM by default, light by attribute, restylable without a fight.",
+  "description": "VeraJS components: styled, accessible, form-associated custom elements over @verajs/hooks/selectable — shadow DOM by default, light by attribute, restylable without a fight.",
   "license": "MIT",
   "engines": {
     "node": ">=20"

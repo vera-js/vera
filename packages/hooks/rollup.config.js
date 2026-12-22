@@ -7,10 +7,11 @@ import pkg from './package.json' with { type: 'json' };
  *
  * What a hook leaves external is exactly what its own package did before the hooks became one: the framework stays
  * external where a hook imports it (its registry and stores must be the app's own; two copies would split them), and
- * listbox reaches light-dismiss by its specifier, so a page that loads both holds one light-dismiss. Everything else a
+ * selectable reaches light-dismiss by its specifier, so a page that loads both holds one light-dismiss (typeahead, which
+ * keeps nothing between callers, it takes from its source). Everything else a
  * hook imports (the private `shared-*` helpers) is inlined into its file.
  *
- * Built in this order, one after another: light-dismiss's declarations are written before listbox's, which import them.
+ * Built in this order, one after another: light-dismiss's declarations are written before selectable's, which import them.
  */
 const mangle = /^_[a-z]/;
 const hook = (name, external = []) =>
@@ -21,8 +22,8 @@ export default [
   hook('announce'),
   hook('labeled'),
   hook('light-dismiss'),
-  hook('listbox', ['@verajs/core', '@verajs/hooks/light-dismiss']),
   hook('roving-focus'),
+  hook('selectable', ['@verajs/core', '@verajs/hooks/light-dismiss']),
   hook('sortable'),
   hook('typeahead'),
   hook('virtual-range'),

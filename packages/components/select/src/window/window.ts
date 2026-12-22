@@ -10,7 +10,7 @@
  */
 import { html } from '@verajs/core';
 import { keyed } from '@verajs/renderer/keyed';
-import type { SelectOption } from '@verajs/hooks/listbox';
+import type { SelectOption } from '@verajs/hooks/selectable';
 import { createVirtualRange } from '@verajs/hooks/virtual-range';
 import type { VirtualRange } from '@verajs/hooks/virtual-range';
 

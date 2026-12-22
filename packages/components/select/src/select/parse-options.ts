@@ -28,7 +28,7 @@
  * CLONED into the option, so the light DOM stays the untouched source of truth (extracting them
  * would also make our own mutation observer see us as the mutator).
  */
-import type { SelectOption } from '@verajs/hooks/listbox';
+import type { SelectOption } from '@verajs/hooks/selectable';
 
 const optionFrom = (node: Element, group: string | null): SelectOption | null => {
   const tag = node.localName;

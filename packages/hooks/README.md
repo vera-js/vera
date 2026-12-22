@@ -11,7 +11,7 @@ page loads only the hooks it uses. No hook registers an element or does anything
 npm i @verajs/hooks
 ```
 
-Only `@verajs/hooks/listbox` imports `@verajs/core`, so core is an optional peer: an app that uses listbox installs it
+Only `@verajs/hooks/selectable` imports `@verajs/core`, so core is an optional peer: an app that uses selectable installs it
 too (`npm i @verajs/hooks @verajs/core`), and the other hooks need nothing.
 
 | Entry | What it does |
@@ -20,8 +20,8 @@ too (`npm i @verajs/hooks @verajs/core`), and the other hooks need nothing.
 | `@verajs/hooks/announce` | what a screen reader hears, through one live region per document |
 | `@verajs/hooks/labeled` | a control wired to its label, hint, count and errors |
 | `@verajs/hooks/light-dismiss` | outside-press and Escape dismissal |
-| `@verajs/hooks/listbox` | the select behavior |
 | `@verajs/hooks/roving-focus` | one tab stop for a group, moved by the arrow keys |
+| `@verajs/hooks/selectable` | the select behavior, with no trigger |
 | `@verajs/hooks/sortable` | items put in order by drag, keys or buttons |
 | `@verajs/hooks/typeahead` | type to jump |
 | `@verajs/hooks/virtual-range` | which rows of a long list to render |
@@ -193,62 +193,6 @@ An Escape pressed while text is being composed (an IME) is left to the input met
 
 It imports nothing from `@verajs/core`: it reaches core only through the element's structural cleanup contract.
 
-## `@verajs/hooks/listbox`
-
-The select behavior, headless: no markup and no styles. `@vera-components/select` is built on it; anyone building
-their own component gets the same contracts without re-deriving them.
-
-```js
-import { listbox } from '@verajs/hooks/listbox';
-```
-
-It needs `@verajs/core` installed beside it: its state is a core store.
-
-- **`listbox(element, config)`**: options, filtering, single/multi selection, the keyboard walk (disabled rows
-  skipped, wrapping), open/close with dismissal (`@verajs/hooks/light-dismiss`), and imperative wiring for
-  user-supplied markup (`attach`). State is a `createStore` store, so a host template that reads it re-renders on
-  exactly what it read.
-
-A whole page, a picker with its own markup:
-
-<!-- recipe -->
-```js
-import { wire, init, html } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { spread } from '@verajs/renderer/spread';
-import { listbox } from '@verajs/hooks/listbox';
-
-wire([renderer]);
-
-class FlavorPicker extends HTMLElement {
-  connectedCallback() {
-    init({ host: this, shadow: 'open' }, () => {
-      const select = listbox(this);
-      select.setOptions([
-        { value: 'vanilla', label: 'Vanilla' },
-        { value: 'pistachio', label: 'Pistachio' },
-      ]);
-
-      return () => html`
-        <button type="button" role="combobox" aria-haspopup="listbox" aria-controls="listbox"
-          ${spread(select.triggerStamps())}
-          @click=${select.handlers.onTriggerClick} @keydown=${select.handlers.onTriggerKeydown}>
-          ${select.state.value[0]?.label ?? 'Pick a flavor'}
-        </button>
-        <ul id="listbox" role="listbox" ?hidden=${!select.state.open} @click=${select.handlers.onListClick}>
-          ${select.matches().map((option, index) => html`
-            <li role="option" data-index=${index} aria-selected=${String(select.chosen(option))}>${option.label}</li>`)}
-        </ul>`;
-    });
-  }
-}
-customElements.define('flavor-picker', FlavorPicker);
-document.body.innerHTML = '<flavor-picker></flavor-picker>';
-```
-
-`@verajs/core` and `@verajs/hooks/light-dismiss` stay external in every build: a controller's stores must live in the
-same core the app renders with. On a CDN page the import map resolves them; under a bundler the dependency dedupes.
-
 ## `@verajs/hooks/roving-focus`
 
 `rovingFocus`: one tab stop for a group of items (a toolbar, a radio group, a tab list), moved by the arrow keys, Home
@@ -299,6 +243,68 @@ roving.release();     // both listeners gone, every tabindex back as it was foun
 - **Development warns** (each code is in `diagnostics.json`) when a group has no reachable item, so no tab stop: once,
   until one is reachable again. It also warns when `focus()` was handed an item that is skipped or not in the group,
   which did nothing.
+
+## `@verajs/hooks/selectable`
+
+The select behavior, headless: no markup and no styles. `@vera-components/select` is built on it; anyone building
+their own component gets the same contracts without re-deriving them.
+
+```js
+import { selectable } from '@verajs/hooks/selectable';
+```
+
+It needs `@verajs/core` installed beside it: its state is a core store.
+
+- **`selectable(element, config)`**: options, filtering, single/multi selection, the keyboard walk (disabled rows
+  skipped, wrapping), typeahead (`typeahead(character)`, one buffer per control), and open/close with dismissal
+  (`@verajs/hooks/light-dismiss`). No trigger: a host with a combobox trigger keeps its own (`<vera-select>` does), and
+  `config.changed` is called synchronously at every write that changes what a trigger shows, so markup the host does
+  not render can be restamped in the same task. State is a `createStore` store, so a host template that reads it re-renders on
+  exactly what it read.
+
+A whole page, a picker with its own markup:
+
+<!-- recipe -->
+```js
+import { wire, init, html } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { selectable } from '@verajs/hooks/selectable';
+
+wire([renderer]);
+
+class FlavorPicker extends HTMLElement {
+  connectedCallback() {
+    init({ host: this, shadow: 'open' }, () => {
+      const select = selectable(this);
+      select.setOptions([
+        { value: 'vanilla', label: 'Vanilla' },
+        { value: 'pistachio', label: 'Pistachio' },
+      ]);
+
+      return () => html`
+        <button type="button" role="combobox" aria-haspopup="listbox" aria-controls="listbox"
+          aria-expanded=${String(select.state.open)}
+          @click=${() => (select.state.open ? select.close() : select.open(false))}
+          @keydown=${(event) => {
+            if (select.state.open) select.handlers.onMenuKeydown(event);
+            else if (event.key === 'ArrowDown' || event.key === 'Enter') (event.preventDefault(), select.open());
+            else if (event.key.length === 1) select.typeahead(event.key);
+          }}>
+          ${select.state.value[0]?.label ?? 'Pick a flavor'}
+        </button>
+        <ul id="listbox" role="listbox" ?hidden=${!select.state.open} @click=${select.handlers.onListClick}>
+          ${select.matches().map((option, index) => html`
+            <li role="option" data-index=${index} aria-selected=${String(select.chosen(option))}>${option.label}</li>`)}
+        </ul>`;
+    });
+  }
+}
+customElements.define('flavor-picker', FlavorPicker);
+document.body.innerHTML = '<flavor-picker></flavor-picker>';
+```
+
+`@verajs/core` and `@verajs/hooks/light-dismiss` stay external in every build: a controller's stores must live in the
+same core the app renders with. On a CDN page the import map resolves them; under a bundler the dependency dedupes.
 
 ## `@verajs/hooks/sortable`
 

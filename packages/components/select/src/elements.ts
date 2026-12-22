@@ -4,7 +4,7 @@
  * defining under their own tag names. The normal entry (`@vera-components/select`) imports this and registers.
  */
 export { VeraSelect } from './select/element.js';
-export type { SelectOption } from '@verajs/hooks/listbox';
+export type { SelectOption } from '@verajs/hooks/selectable';
 
 /**
  * The surface declarations (`src/x/surface.ts`) are deliberately NOT exported: they are

@@ -22,7 +22,7 @@ for (const key of [
 
 const { init } = await load('core');
 const { lightDismiss } = await load('hooks/light-dismiss');
-const { listbox } = await load('hooks/listbox');
+const { selectable } = await load('hooks/selectable');
 const frame = () => new Promise((resolve) => dom.window.requestAnimationFrame(resolve));
 
 /** A bare init()'d host — enough lifecycle for the hooks, no renderer needed. */
@@ -120,12 +120,12 @@ test('lightDismiss: unmount releases the document listeners through the _cleanup
   assert.deepEqual(calls, [], 'a removed component strands no document listener');
 });
 
-// ── listbox ───────────────────────────────────────────────────────────────────────────────────
+// ── selectable ───────────────────────────────────────────────────────────────────────────────────
 
 test('single mode: pick commits, reports, and closes; disabled options never pick', () => {
   const element = host();
   const seen = [];
-  const select = listbox(element, { onChange: (value) => seen.push(value.map((o) => o.value)) });
+  const select = selectable(element, { onChange: (value) => seen.push(value.map((o) => o.value)) });
   select.state.options = OPTIONS;
 
   select.open();
@@ -140,7 +140,7 @@ test('single mode: pick commits, reports, and closes; disabled options never pic
 
 test('multi mode: pick toggles membership and the menu stays open', () => {
   const element = host();
-  const select = listbox(element, { multi: () => true });
+  const select = selectable(element, { multi: () => true });
   select.state.options = OPTIONS;
   select.open();
 
@@ -155,7 +155,7 @@ test('multi mode: pick toggles membership and the menu stays open', () => {
 
 test('the keyboard walk wraps and skips disabled rows in both directions', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.state.options = OPTIONS; // Gamma (index 2) is disabled
 
   select.step(1);
@@ -168,7 +168,7 @@ test('the keyboard walk wraps and skips disabled rows in both directions', () =>
 
 test('search narrows matches and Escape-driven dismissal clears it', async () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.state.options = OPTIONS;
   select.open();
   select.state.search = 'bet';
@@ -180,22 +180,9 @@ test('search narrows matches and Escape-driven dismissal clears it', async () =>
   assert.equal(select.state.search, '', 'closing resets the filter');
 });
 
-test('re-slotting a trigger away and back never double-wires it', () => {
-  const element = host();
-  const select = listbox(element, {});
-  select.state.options = OPTIONS;
-  const a = dom.window.document.createElement('button');
-  const b = dom.window.document.createElement('button');
-  select.attach({ trigger: a });
-  select.attach({ trigger: b });
-  select.attach({ trigger: a }); // back again — the A -> B -> A shuffle
-  a.click();
-  assert.equal(select.state.open, true, 'one click, one toggle — duplicate listeners would cancel out');
-});
-
 test('a disabled row never takes the hover highlight', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.state.options = OPTIONS; // Gamma (index 2) disabled
   select.state.active = 0;
   const row = dom.window.document.createElement('div');
@@ -211,34 +198,14 @@ test('a disabled row never takes the hover highlight', () => {
   row.remove();
 });
 
-test('attach stamps an assigned trigger immediately — not on the next state change', () => {
-  const element = host();
-  const select = listbox(element, {});
-  select.state.options = OPTIONS;
-  select.state.value = [OPTIONS[0]];
-
-  const trigger = dom.window.document.createElement('button');
-  const value = dom.window.document.createElement('span');
-  select.attach({ trigger, value });
-
-  assert.equal(trigger.getAttribute('role'), 'combobox');
-  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
-  assert.equal(trigger.getAttribute('data-state'), 'closed');
-  assert.equal(value.getAttribute('data-label'), 'Alpha', 'stamped at attach — never rewritten: you slot it, you own it');
-  assert.equal(value.textContent, '', 'the slotted node’s children are untouched');
-
-  trigger.click();
-  assert.equal(select.state.open, true, 'the assigned trigger drives the same handlers');
-});
-
 // ── AUDIT: highlight modality and stickiness (Brian's phantom-hover report) ─────────────────────
 
 test('AUDIT — a pointer open highlights nothing; keyboard opens highlight selected-or-first', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.setOptions(OPTIONS);
 
-  select.handlers.onTriggerClick();
+  select.open(false); // a pointer open, as the host's trigger click makes it
   assert.equal(select.state.active, -1, 'mouse open with nothing selected: no phantom hover');
   select.close(false);
 
@@ -247,13 +214,13 @@ test('AUDIT — a pointer open highlights nothing; keyboard opens highlight sele
   select.close(false);
 
   select.state.value = [OPTIONS[1]];
-  select.handlers.onTriggerClick();
+  select.open(false);
   assert.equal(select.state.active, 1, 'a real selection is highlighted whatever opened the menu');
 });
 
 test('AUDIT — the highlight clears when the pointer leaves the list; travel re-enters sanely', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.setOptions(OPTIONS);
   select.open();
   select.handlers.onListLeave();
@@ -270,26 +237,29 @@ test('AUDIT — the highlight clears when the pointer leaves the list; travel re
 
 test('AUDIT — Space selects the active option like Enter; warm typeahead keeps it a character', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.setOptions(OPTIONS);
   select.open();
   const space = new dom.window.KeyboardEvent('keydown', { key: ' ', cancelable: true });
-  select.handlers.onTriggerKeydown(space);
+  select.handlers.onMenuKeydown(space);
   assert.deepEqual(select.state.value.map((option) => option.value), ['a'], 'Space picked the active row');
   assert.equal(space.defaultPrevented, true, 'and the page did not scroll');
   assert.equal(select.state.open, false, 'single mode closes on pick');
 
   select.open();
-  select.handlers.onTriggerKeydown(new dom.window.KeyboardEvent('keydown', { key: 'b', cancelable: true }));
-  const typedSpace = new dom.window.KeyboardEvent('keydown', { key: ' ', cancelable: true });
-  select.handlers.onTriggerKeydown(typedSpace);
-  assert.deepEqual(select.state.value.map((option) => option.value), ['a'], 'mid-typeahead Space picked nothing');
-  assert.equal(select.state.open, true, 'and closed nothing — it joined the type buffer');
+  /** The trigger's half (a warm buffer keeps Space a character) is select's: tests/select-trigger.test.mjs. Here, the
+   *  hook's half: a typed letter warms the buffer it reports. */
+  const at = 1000;
+  select.typeahead('b', at);
+  assert.equal(select.typingWarm(at + 100), true, 'warm inside the window');
+  assert.equal(select.typingWarm(at + 600), false, 'cold after it');
+  assert.deepEqual(select.state.value.map((option) => option.value), ['a'], 'typing picked nothing');
+  assert.equal(select.state.open, true, 'and closed nothing');
 });
 
 test('AUDIT — Space inside the search input types; Space with no active row only guards the page', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.setOptions(OPTIONS);
   select.open();
   const input = dom.window.document.createElement('input');
@@ -310,7 +280,7 @@ test('AUDIT — Space inside the search input types; Space with no active row on
 
 test('AUDIT — the disabled-highlight invariant holds at EVERY door: Home, End, refresh, filter', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   const EDGED = [
     { label: 'Gate', value: 'g', disabled: true },
     { label: 'Alpha', value: 'a' },
@@ -341,7 +311,7 @@ test('AUDIT — the disabled-highlight invariant holds at EVERY door: Home, End,
 test('AUDIT — End reaches the create row; activate there creates', () => {
   const element = host();
   let made = '';
-  const select = listbox(element, { creatable: () => true, onCreate: (label) => (made = label) });
+  const select = selectable(element, { creatable: () => true, onCreate: (label) => (made = label) });
   select.setOptions([{ label: 'Alpha', value: 'a' }]);
   select.open();
   select.state.search = 'delta';
@@ -352,7 +322,7 @@ test('AUDIT — End reaches the create row; activate there creates', () => {
 
 test('AUDIT — a selection made before its option existed upgrades its label when options arrive', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.state.value = [{ label: 'b', value: 'b' }]; // placeholder label = raw value (pre-options)
   select.setOptions([{ label: 'Alpha', value: 'a' }, { label: 'Beta', value: 'b' }]);
   assert.equal(select.state.value[0].label, 'Beta', 'placeholder label upgraded to the real one');
@@ -361,19 +331,32 @@ test('AUDIT — a selection made before its option existed upgrades its label wh
 
 test('AUDIT — a selection whose option is absent from the new set keeps its cached label (remote)', () => {
   const element = host();
-  const select = listbox(element, { remote: () => true });
+  const select = selectable(element, { remote: () => true });
   select.setOptions([{ label: 'Server B', value: 'b' }]);
   select.state.value = [{ label: 'Server B', value: 'b' }];
   select.setOptions([{ label: 'Other', value: 'z' }]); // b gone from the list
   assert.equal(select.state.value[0].label, 'Server B', 'the cached label survives a refresh that drops it');
 });
 
+test('a disabled control ignores typeahead: nothing opens, nothing moves, no buffer warms (CONTROL: the same character when enabled)', () => {
+  const element = host();
+  let off = true;
+  const select = selectable(element, { disabled: () => off });
+  select.setOptions(OPTIONS);
+  select.state.active = 0;
+  select.typeahead('b');
+  assert.deepEqual([select.state.open, select.state.active, select.typingWarm()], [false, 0, false]);
+  off = false;
+  select.typeahead('b');
+  assert.deepEqual([select.state.open, select.state.active, select.typingWarm()], [true, 1, true], 'CONTROL: enabled, it opens and lands on Beta');
+});
+
 test('AUDIT — repeated-letter typeahead cycles; a genuine prefix refines in place', () => {
   const element = host();
-  const select = listbox(element, {});
+  const select = selectable(element, {});
   select.setOptions([{ label: 'Apple', value: 'a' }, { label: 'Cranberry', value: 'cr' }, { label: 'Cherry', value: 'ch' }]);
   select.open();
-  const type = (ch) => select.handlers.onTriggerKeydown(new dom.window.KeyboardEvent('keydown', { key: ch, cancelable: true }));
+  const type = (ch) => select.typeahead(ch);
   const label = () => select.matches()[select.state.active]?.label;
   type('c'); assert.equal(label(), 'Cranberry', 'first c');
   type('c'); assert.equal(label(), 'Cherry', 'repeated c cycles to the next c-match');
@@ -381,19 +364,19 @@ test('AUDIT — repeated-letter typeahead cycles; a genuine prefix refines in pl
 
   // a real prefix narrows without cycling
   const el2 = host();
-  const s2 = listbox(el2, {});
+  const s2 = selectable(el2, {});
   s2.setOptions([{ label: 'Cranberry', value: 'cr' }, { label: 'Cherry', value: 'ch' }]);
   s2.open();
-  const t2 = (ch) => s2.handlers.onTriggerKeydown(new dom.window.KeyboardEvent('keydown', { key: ch, cancelable: true }));
+  const t2 = (ch) => s2.typeahead(ch);
   t2('c'); t2('h');
   assert.equal(s2.matches()[s2.state.active]?.label, 'Cherry', 'ch is a prefix, not two cycles');
 
   // repeated cycling skips a disabled match
   const el3 = host();
-  const s3 = listbox(el3, {});
+  const s3 = selectable(el3, {});
   s3.setOptions([{ label: 'Cat', value: '1' }, { label: 'Cab', value: '2', disabled: true }, { label: 'Car', value: '3' }]);
   s3.open();
-  const t3 = (ch) => s3.handlers.onTriggerKeydown(new dom.window.KeyboardEvent('keydown', { key: ch, cancelable: true }));
+  const t3 = (ch) => s3.typeahead(ch);
   t3('c'); t3('c'); t3('c');
   assert.notEqual(s3.matches()[s3.state.active]?.label, 'Cab', 'a disabled label never takes the cycle');
 });

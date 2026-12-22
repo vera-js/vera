@@ -60,6 +60,21 @@ for (const p of packages)
   });
 
 /**
+ * **What selectable leaves out of its file, and what it takes in.** light-dismiss is imported, a file that combobox and
+ * mention-input load too. typeahead is small and keeps nothing between callers, so it is built in, and a page with a
+ * select alone loads no file for it. Its own package's name is not asked by the rows above, so both are here.
+ */
+test('@verajs/hooks/selectable imports core and light-dismiss alone, with typeahead built in', () => {
+  for (const file of ['dist/development/vera-hooks-selectable.js', 'dist/vera-hooks-selectable.min.js']) {
+    const path = join(ROOT, 'hooks', file);
+    assert.deepEqual([...new Set(parse(readFileSync(path, 'utf8'))[0].map((i) => i.n))].sort(), ['@verajs/core', '@verajs/hooks/light-dismiss'], file);
+    const { sources } = JSON.parse(readFileSync(`${path}.map`, 'utf8'));
+    assert.ok(sources.some((source) => source.endsWith('/typeahead/typeahead.ts')), `${file} holds typeahead's source`);
+    assert.ok(!sources.some((source) => source.includes('/light-dismiss/')), `${file} holds none of light-dismiss's`);
+  }
+});
+
+/**
  * **…and carries no other package's SOURCE either.** A package whose build keeps nothing external (`@verajs/lite`) would
  * INLINE an undeclared import rather than leave a specifier, so the specifier rows above cannot see it; its source maps
  * can. Every source a bundle was built from is its own package's, the private shared ones' (`shared-utils`,

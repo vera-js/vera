@@ -10,14 +10,14 @@ import pkg from './package.json' with { type: 'json' };
  *   defining under their own tag names). Costs nothing to ship and cannot be retrofitted once
  *   side-effect imports are documented usage.
  *
- * `@verajs/core` and `@verajs/hooks/listbox` stay external in every build, as `@verajs/store` keeps
+ * `@verajs/core` and `@verajs/hooks/selectable` stay external in every build, as `@verajs/store` keeps
  * core: the controllers' stores must live in the same core the app renders with — a bundled
  * private copy would hold state nothing else can see. The importmap resolves both on a CDN page.
  * @verajs/renderer/slots joins them: slotted() reads the wired module's HOSTS map, so a bundled
  * copy would read an empty one — the same shared-module rule. `./window` stays external by its own name, so an app's
  * bundler makes a lazy chunk of it.
  */
-const external = ['@verajs/core', '@verajs/hooks/listbox', '@verajs/renderer/spread', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@vera-components/select/window'];
+const external = ['@verajs/core', '@verajs/hooks/selectable', '@verajs/renderer/spread', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@vera-components/select/window'];
 
 /**
  * Core's root and release-on-unmount set are `_$r$` and `_$c$`, sigiled, so no mangling regex can rename the reads (a

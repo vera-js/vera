@@ -167,7 +167,17 @@ const REMOVED = {
    *  `use` prefix (CLAUDE.md's naming convention). Keyed on the SCOPED specifier. (`@verajs/hooks`, the old name of the
    *  hooks' package, is the hooks' package again since 2026-12-12, so it is no longer keyed.) */
   '@verajs/ui': '@vera-components/select (and @vera-components/select/elements)',
-  useSelect: "@verajs/hooks/listbox's listbox",
+  useSelect: "@verajs/hooks/selectable's selectable",
+  /** 2026-12-17: the hook is named for its behavior, selection, not for one ARIA role it can serve (Brian). */
+  '@verajs/hooks/listbox': '@verajs/hooks/selectable (and selectable() for listbox())',
+  'vera-hooks-listbox': 'vera-hooks-selectable',
+  /** 2026-12-17: the combobox trigger left the hook for <vera-select> (src/select/trigger.ts); a host keeps its own, told through config.changed and config.focusTrigger. Keyed on the hook's call forms, which select's own trigger does not use. */
+  'handlers.onTriggerClick': "your trigger's own click: select.open(false) or select.close()",
+  'handlers.onTriggerKeydown': "your trigger's own keys: select.typeahead(key), select.open(), select.handlers.onMenuKeydown while open",
+  'select.triggerStamps(': "your trigger's own aria-expanded from select.state.open",
+  'select.searchStamps(': "your search input's own aria-controls and aria-activedescendant",
+  'select.attach(': 'config.changed: restamp markup you do not render there',
+  'select.sync()': 'config.changed, called at every write that changes what a trigger shows',
   useDismiss: "@verajs/hooks/light-dismiss's lightDismiss",
   /** The hooks' own packages (2026-11-21 to 2026-12-12) were renamed to entries of one package (Brian, 2026-12-12):
    *  keyed on the scope and on each bundle's old file name (`vera-listbox` is the listbox component's, so not that one). */

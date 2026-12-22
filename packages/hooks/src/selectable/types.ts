@@ -1,4 +1,4 @@
-/** The vocabulary of the `listbox` controller. */
+/** The vocabulary of the `selectable` controller. */
 
 /** One choosable row. `value` is the identity; two options must never share one. */
 export type SelectOption = {
@@ -27,16 +27,8 @@ export type SelectOption = {
   iconAfter?: unknown;
 };
 
-/** What `listbox` needs from its host component — functions, so attribute changes stay live. */
+/** What `selectable` needs from its host component — functions, so attribute changes stay live. */
 export type SelectConfig = {
-  /**
-   * The host's id prefix, for the ARIA the controller stamps onto markup it does not render.
-   * `aria-controls` is an ID REFERENCE, and a light-DOM host's ids share the page document with
-   * every other component's — so two hosts both stamping `aria-controls="listbox"` sent the second
-   * one's search input at the FIRST one's listbox. Defaults to no prefix, which is what a host with
-   * a shadow root (its own id scope) can afford.
-   */
-  ids?: () => string;
   /** Multi mode: picking toggles membership and the menu stays open. Default single. */
   multi?: () => boolean;
   /** Disabled: every gesture, key and typeahead no-ops; open() refuses. */
@@ -45,11 +37,6 @@ export type SelectConfig = {
   creatable?: () => boolean;
   /** Remote filtering: `matches()` returns options untouched — the host owns narrowing them. */
   remote?: () => boolean;
-  /**
-   * Clearable: Delete on the trigger clears the whole selection (and Backspace too in single mode — in multi it keeps
-   * removing the last pill). The host renders its own clear control and calls `clear()`.
-   */
-  clearable?: () => boolean;
   /** Called after every committed change with the new selection. */
   onChange?: (value: SelectOption[]) => void;
   /** Called when the create row is activated, with the searched label. The host decides what a
@@ -63,21 +50,13 @@ export type SelectConfig = {
    */
   canToggle?: (next: 'open' | 'closed') => boolean;
   onToggle?: (next: 'open' | 'closed') => void;
-};
-
-/**
- * User-supplied ("assigned") nodes the controller must wire imperatively. The host's own template
- * binds its own nodes reactively; only markup the user slotted in arrives here — that split is the
- * controller's one rule (template renders ours, controller syncs theirs). `fallbackTrigger` is the
- * exception: the host's own trigger, handed over so close-with-refocus has somewhere to land when
- * nothing is slotted — the controller never stamps it (the template does).
- */
-export type AssignedParts = {
-  trigger?: Element | undefined;
-  value?: Element | undefined;
-  /** A slotted search input — stamped with combobox ARIA only. Its input/keydown events already
-   *  bubble through the slot into the menu's delegated handlers; adding listeners here
-   *  double-fired every one of them (measured). */
-  search?: Element | undefined;
-  fallbackTrigger?: Element | undefined;
+  /**
+   * Called synchronously at every write that changes what a trigger shows: open, close, a committed change and a
+   * selection's label upgrade. A host with markup it does not render (a slotted trigger) restamps it here, so the stamp
+   * is current in the same task as the write, wherever the write began (the menu's keys, a row click, an outside
+   * press). The host's own template needs nothing: it re-renders on what it read.
+   */
+  changed?: () => void;
+  /** Called after a close that returns focus (Escape, a pick): the host focuses its trigger. */
+  focusTrigger?: () => void;
 };

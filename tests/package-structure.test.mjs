@@ -332,7 +332,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
  * builds it; `tests/dist.mjs`, the docs-imports map and (the package being public) the size list name it; it has its
  * own suite; and no file of it registers at import or re-exports another package.
  *
- * @param {string} name The hook (`listbox`)
+ * @param {string} name The hook (`selectable`)
  * @param {{ manifest: Record<string, any>, rollup: string, files: Record<string, string> }} pkg The package's manifest,
  *   its rollup config's code, and the hook's sources by path under `packages/hooks/src/<name>`
  * @param {{ dist: string, docsImports: string, sizes: string, tests: string[] }} regs
@@ -498,7 +498,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     files: {
       LICENSE: true, 'README.md': '<!-- recipe -->',
       'src/index.ts': "import { define } from '@verajs/core';\nimport { options, setup } from './element.js';\nexport const defineAs = (tag) => define({ ...options, tag }, setup);",
-      'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nexport const options = { tag: 'vera-zz-plant' };\nexport const setup = () => listbox;",
+      'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nexport const options = { tag: 'vera-zz-plant' };\nexport const setup = () => selectable;",
       'src/register.ts': "import { define } from '@verajs/core';\nimport { options, setup } from './element.js';\nif (!customElements.get(options.tag)) define(options, setup);\nelse if (__DEV__) warn('defined-twice');",
       'src/zz-plant/surface.ts': "export const zzPlantSurface = { tag: 'vera-zz-plant', description: 'A plant.' } as const;",
     },
@@ -580,12 +580,12 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['a listed package without public access', withManifest({ private: undefined }), { ...registered, published: [dir] }],
     ['a listed package with no size entry', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, sizes: '', published: [dir] }],
     /** The type-only forms (select's own shape, 2026-11-21). */
-    ['a type re-export', withFiles({ 'src/index.ts': "export type { SelectOption } from '@verajs/hooks/listbox';" }), registered],
-    ['a type-star re-export', withFiles({ 'src/index.ts': "export type * from '@verajs/hooks/listbox';" }), registered],
-    ['a two-step type re-export', withFiles({ 'src/index.ts': "import type { SelectOption } from '@verajs/hooks/listbox';\nexport type { SelectOption };" }), registered],
-    ['a two-step re-export through an inline type modifier', withFiles({ 'src/index.ts': "import { type SelectOption } from '@verajs/hooks/listbox';\nexport { type SelectOption };" }), registered],
-    ['an index re-exporting a hook',withFiles({ 'src/index.ts': "export { listbox } from '@verajs/hooks/listbox';" }), registered],
-    ['a two-step re-export', withFiles({ 'src/index.ts': "import { listbox } from '@verajs/hooks/listbox';\nexport { listbox };" }), registered],
+    ['a type re-export', withFiles({ 'src/index.ts': "export type { SelectOption } from '@verajs/hooks/selectable';" }), registered],
+    ['a type-star re-export', withFiles({ 'src/index.ts': "export type * from '@verajs/hooks/selectable';" }), registered],
+    ['a two-step type re-export', withFiles({ 'src/index.ts': "import type { SelectOption } from '@verajs/hooks/selectable';\nexport type { SelectOption };" }), registered],
+    ['a two-step re-export through an inline type modifier', withFiles({ 'src/index.ts': "import { type SelectOption } from '@verajs/hooks/selectable';\nexport { type SelectOption };" }), registered],
+    ['an index re-exporting a hook',withFiles({ 'src/index.ts': "export { selectable } from '@verajs/hooks/selectable';" }), registered],
+    ['a two-step re-export', withFiles({ 'src/index.ts': "import { selectable } from '@verajs/hooks/selectable';\nexport { selectable };" }), registered],
     ['an index that registers', withFiles({ 'src/index.ts': "customElements.define('zz-plant', X);" }), registered],
     ['an index that defines at import', withFiles({ 'src/index.ts': "import { define } from '@verajs/core';\nexport const Plant = define({ tag: 'vera-zz-plant' }, () => () => null);" }), registered],
     /** register.ts's own shape copied into an index, and two more top-level forms (d7). */
@@ -596,15 +596,15 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     /** And the shapes that define only when CALLED pass: a function block, and a method. */
     ['a define inside a function block', withFiles({ 'src/index.ts': "export function defineAs(tag) {\n  if (tag) {\n    return define({ ...options, tag }, setup);\n  }\n}" }), registered, 0],
     ['a define inside a method', withFiles({ 'src/index.ts': "export const api = {\n  defineAs(tag) { return define({ ...options, tag }, setup); },\n};" }), registered, 0],
-    ['an element that calls define', withFiles({ 'src/element.ts': "import { define } from '@verajs/core';\nimport { listbox } from '@verajs/hooks/listbox';\nexport const Plant = define({ tag: 'vera-zz-plant' }, listbox);" }), registered],
+    ['an element that calls define', withFiles({ 'src/element.ts': "import { define } from '@verajs/core';\nimport { selectable } from '@verajs/hooks/selectable';\nexport const Plant = define({ tag: 'vera-zz-plant' }, selectable);" }), registered],
     ['no register.ts', withFiles({ 'src/register.ts': undefined }), registered],
     ['an unguarded register.ts', withFiles({ 'src/register.ts': "import { define } from '@verajs/core';\ndefine(options, setup);" }), registered],
     ['a register.ts on customElements.define', withFiles({ 'src/register.ts': "if (!customElements.get('vera-zz-plant')) customElements.define('vera-zz-plant', X);\nelse warn('defined-twice');" }), registered],
     /** d7's attack on the scaffold (2026-11-20). */
-    ['a <slot> in the element', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nexport const setup = () => () => html`<slot></slot>`;" }), registered],
+    ['a <slot> in the element', withFiles({ 'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nexport const setup = () => () => html`<slot></slot>`;" }), registered],
     ['a peer src/ never imports', withManifest({ peerDependencies: { '@verajs/core': '^0.4.1', '@verajs/styles': '^0.4.0' } }), registered],
-    ['an import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nimport { css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
-    ['a type-only import with no peer', withFiles({ 'src/element.ts': "import { listbox } from '@verajs/hooks/listbox';\nimport type { Css } from '@verajs/styles';\nexport const setup = () => listbox;" }), registered],
+    ['an import with no peer', withFiles({ 'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nimport { css } from '@verajs/styles';\nexport const setup = () => selectable;" }), registered],
+    ['a type-only import with no peer', withFiles({ 'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nimport type { Css } from '@verajs/styles';\nexport const setup = () => selectable;" }), registered],
     ['a hook import with no dependency', withManifest({ dependencies: undefined }), registered],
     ['a dependency src/ never imports', withFiles({ 'src/element.ts': "export const options = { tag: 'vera-zz-plant' };\nexport const setup = () => null;" }), registered],
     ['no suite', good, { ...registered, tests: [] }],

@@ -53,7 +53,7 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
 /** Bare specifier -> the bundle name `tests/dist.mjs` resolves. */
 const PACKAGES = {
   '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
-  '@verajs/hooks/listbox': 'hooks/listbox',
+  '@verajs/hooks/selectable': 'hooks/selectable',
   '@verajs/hooks/labeled': 'hooks/labeled',
   '@verajs/hooks/roving-focus': 'hooks/roving-focus',
   '@verajs/hooks/announce': 'hooks/announce',

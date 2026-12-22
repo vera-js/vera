@@ -4,7 +4,7 @@
  * still has a name that can be read. The fonts are the page's: nothing is asked of anybody here, and a font that the page declares is
  * loaded only once its row is in sight.
  */
-import type { SelectOption } from '@verajs/hooks/listbox';
+import type { SelectOption } from '@verajs/hooks/selectable';
 
 export type FontOptions = {
   /** The preview's text. The font's name where there is none. */

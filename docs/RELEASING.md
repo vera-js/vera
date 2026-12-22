@@ -159,7 +159,7 @@ mean to publish before it has ever shipped.
 `@verajs/hooks` was first published by hand on 2026-12-22. Two steps are left, in this order:
 
 1. The version commit that releases `@vera-components/select`. In it, the import map in select's README moves to
-   `@verajs/hooks/listbox` and `@verajs/hooks/light-dismiss` (`dist/vera-hooks-listbox.min.js` and
+   `@verajs/hooks/selectable` and `@verajs/hooks/light-dismiss` (`dist/vera-hooks-selectable.min.js` and
    `dist/vera-hooks-light-dismiss.min.js`), at the version just published: select 0.1.1, which it maps now, imports the
    hooks by their old names.
 2. Once that select is on npm, `npm deprecate` the two packages it replaced, `@vera-hooks/listbox` and

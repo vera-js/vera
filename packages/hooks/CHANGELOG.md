@@ -1,6 +1,14 @@
 # @verajs/hooks
 
-The hooks were published one package each until they became this one. Those releases, as they were written:
+The hooks were published one package each until they became this one. **From `@vera-hooks/listbox` 0.1.1**, its hook is
+`@verajs/hooks/selectable`, and `listbox()` is `selectable()`: named for its behavior, selection, rather than for one
+ARIA role it can serve (`role="listbox"` keeps its name). It no longer knows about a combobox trigger: `attach`,
+`triggerStamps`, `searchStamps`, `sync`, `handlers.onTriggerClick`, `handlers.onTriggerKeydown` and the `ids` and
+`clearable` options left it; `typeahead(character)` and `typingWarm()` joined its instance, one buffer per control. A
+host with a trigger keeps its own and is told through two new options: `changed`, called synchronously at every write
+that changes what a trigger shows, and `focusTrigger`, called after a close that returns focus.
+
+The packages' own releases, as they were written:
 
 ## @vera-hooks/listbox
 

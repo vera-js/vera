@@ -89,7 +89,7 @@ const SAFE = [
   '@verajs/hooks/announce',
   '@verajs/hooks/labeled',
   '@verajs/hooks/light-dismiss',
-  '@verajs/hooks/listbox',
+  '@verajs/hooks/selectable',
   '@verajs/hooks/roving-focus',
   '@verajs/hooks/sortable',
   '@verajs/hooks/typeahead',

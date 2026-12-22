@@ -1,11 +1,11 @@
 /**
- * `<vera-select>` — the styled select over `@verajs/hooks/listbox`' `listbox`.
+ * `<vera-select>` — the styled select over `@verajs/hooks/selectable`' `selectable`.
  *
  * The division of labor: this file owns markup, styles, slots, form association and events; the
- * controller owns state, the keyboard model, ARIA and dismissal. The template renders and binds
- * **our** nodes reactively; nodes the user slots in are handed to `controller.attach`, which wires
- * them imperatively — both kinds run the same handlers, so default and supplied markup cannot
- * drift.
+ * controller owns state, the menu's keys, typeahead, selection and dismissal; `./trigger.ts` owns the combobox
+ * trigger and the search line. The template renders and binds **our** nodes reactively; nodes the user slots in
+ * are handed to the trigger's `attach`, which wires them imperatively. Both kinds run the same handlers, so
+ * default and supplied markup cannot drift.
  *
  * Modes: shadow root by default; the `light` attribute (read at connect — a root cannot be
  * un-attached) renders the same template into the element, where the same stylesheet is hoisted
@@ -29,13 +29,14 @@
 import { createStore, effect, html, init } from '@verajs/core';
 import { spread } from '@verajs/renderer/spread';
 import { keyed } from '@verajs/renderer/keyed';
-import { listbox, type SelectOption } from '@verajs/hooks/listbox';
+import { selectable, type SelectOption } from '@verajs/hooks/selectable';
 import { slotted } from '@verajs/renderer/slots';
 import { SELECT_SHEET } from './styles.js';
 import { contentName, createStandIn, nextId, ownLabel, type StandIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
+import { createTrigger } from './trigger.js';
 import type { Segment, SelectWindow } from '../window/window.js';
 
 /**
@@ -104,7 +105,9 @@ const longList = (entry: Internal, host: Element, open: ParentNode | null): void
  */
 
 type Internal = {
-  select: ReturnType<typeof listbox> | null;
+  select: ReturnType<typeof selectable> | null;
+  /** The combobox trigger and search line (`./trigger.ts`), made with the controller. */
+  trigger: ReturnType<typeof createTrigger> | null;
   /** This instance's id prefix — see the note above `Internal`. */
   uid: string;
   /** Values assigned after upgrade but before connect wait here for the controller. Value
@@ -158,7 +161,7 @@ type Internal = {
   /** Over the trigger while open, where a transform makes the engine place the list without it; made at the first open. */
   standIn: StandIn | undefined;
   /** What `selected` attributes declared — form reset restores THIS, not emptiness. */
-  defaults: import('@verajs/hooks/listbox').SelectOption[];
+  defaults: import('@verajs/hooks/selectable').SelectOption[];
 };
 
 /**
@@ -232,6 +235,7 @@ const internal = (element: VeraSelect): Internal => {
     }
     entry = {
       select: null,
+      trigger: null,
       uid: nextId('vs'),
       pending: { options: [], value: [] },
       internals,
@@ -537,7 +541,7 @@ export class VeraSelect extends HTMLElement {
         return;
       entry.shownValue = labels;
       entry.select.state.value = resolved;
-      entry.select.sync();
+      entry.trigger?.sync();
       reflectForm(this, entry.select.state.value);
       syncStates(this);
     } else {
@@ -562,7 +566,7 @@ export class VeraSelect extends HTMLElement {
      *  mode change itself — multi toggled off with a plural selection kept it (found by fuzz). */
     if (name === 'multi' && value === null && entry.select && entry.select.state.value.length > 1) {
       entry.select.state.value = entry.select.state.value.slice(0, 1);
-      entry.select.sync();
+      entry.trigger?.sync();
       reflectForm(this, entry.select.state.value);
       syncStates(this);
     }
@@ -793,13 +797,16 @@ export class VeraSelect extends HTMLElement {
           ? new view.ToggleEvent(type, { oldState, newState, cancelable, bubbles: false })
           : new view.CustomEvent(type, { detail: { oldState, newState }, cancelable });
 
-      const select = (entry.select ??= listbox(this, {
-        ids: () => `${entry.uid}-`,
-        multi: () => this.hasAttribute('multi'),
-        disabled: () => this.hasAttribute('disabled') || entry.host.formDisabled,
+      const multi = () => this.hasAttribute('multi');
+      const disabled = () => this.hasAttribute('disabled') || entry.host.formDisabled;
+      const select = (entry.select ??= selectable(this, {
+        multi,
+        disabled,
         creatable: () => this.hasAttribute('creatable'),
         remote: () => this.hasAttribute('remote'),
-        clearable: () => this.hasAttribute('clearable'),
+        /** Synchronous, at every write that changes what a trigger shows: a slotted trigger is current in the same task. */
+        changed: () => entry.trigger?.sync(),
+        focusTrigger: () => entry.trigger?.focus(),
         canToggle: (next) =>
           this.dispatchEvent(toggleEvent('beforetoggle', next === 'open' ? 'closed' : 'open', next, true)),
         onToggle: (next) => {
@@ -967,6 +974,21 @@ export class VeraSelect extends HTMLElement {
         entry.standIn?.release();
         entry.standIn = undefined;
       });
+      if (entry.trigger === null) {
+        const made = (entry.trigger = /*@__NOINLINE__*/ createTrigger(select, {
+          ids: () => `${entry.uid}-`,
+          multi,
+          disabled,
+          clearable: () => this.hasAttribute('clearable'),
+        }));
+        /**
+         * Registered once, before the host's `render()` (hooks registered after it are ignored): the reads inside `sync`
+         * (open, value) subscribe it, so a write that bypasses `changed` (a value set on the store) still restamps
+         * assigned nodes.
+         */
+        effect(made.sync, { owner: this });
+      }
+      const trigger = entry.trigger;
       const { state, handlers } = select;
 
       /** Slotted nodes to the controller — plus our own trigger, so close-with-refocus can land.
@@ -985,7 +1007,7 @@ export class VeraSelect extends HTMLElement {
          */
         const slottedValue =
           assignedTo('value') ?? (slottedTrigger?.querySelector?.('[slot="value"]') as Element | undefined) ?? undefined;
-        select.attach({
+        trigger.attach({
           trigger: slottedTrigger,
           value: slottedValue,
           search: assignedTo('search'),
@@ -1048,7 +1070,7 @@ export class VeraSelect extends HTMLElement {
 
       /** A key on a button inside the trigger is that button's; Tab still closes an open list on its way out. */
       const onTriggerKeydown = (event: KeyboardEvent) => {
-        if (event.key === 'Tab' || !(event.target as Element).closest?.('[part="pill-remove"],[part="clear"]')) handlers.onTriggerKeydown(event);
+        if (event.key === 'Tab' || !(event.target as Element).closest?.('[part="pill-remove"],[part="clear"]')) trigger.onTriggerKeydown(event);
       };
 
       /**
@@ -1203,8 +1225,8 @@ export class VeraSelect extends HTMLElement {
             aria-required=${attrs()['required'] != null ? 'true' : null}
             aria-activedescendant=${state.open ? activeId : null}
             style=${ANCHOR_TIER ? `anchor-name: --_vera-anchor-${entry.uid}` : null}
-            ${spread(select.triggerStamps())}
-            @click=${handlers.onTriggerClick}
+            ${spread(trigger.triggerStamps())}
+            @click=${trigger.onTriggerClick}
             @keydown=${onTriggerKeydown}
           >
             <slot name="value" @slotchange=${refresh}
@@ -1229,7 +1251,7 @@ export class VeraSelect extends HTMLElement {
               placeholder=${attrs()['search-placeholder'] ?? 'Search…'}
               aria-label=${attrs()['search-placeholder'] ?? 'Search…'}
               autocomplete="off"
-              ${spread(select.searchStamps(state.open ? activeId : null))}
+              ${spread(trigger.searchStamps(state.open ? activeId : null))}
               .value=${state.search}
             />
           </slot>

@@ -65,7 +65,7 @@ const PACKAGES = {
   '@verajs/hooks/announce': 'hooks/announce',
   '@verajs/hooks/labeled': 'hooks/labeled',
   '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
-  '@verajs/hooks/listbox': 'hooks/listbox',
+  '@verajs/hooks/selectable': 'hooks/selectable',
   '@verajs/hooks/roving-focus': 'hooks/roving-focus',
   '@verajs/hooks/sortable': 'hooks/sortable',
   '@verajs/hooks/typeahead': 'hooks/typeahead',

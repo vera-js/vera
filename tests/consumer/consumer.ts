@@ -344,14 +344,14 @@ defineStatic('static-text', () => () => staticHtml`<p>${'text'}</p>`);
 
 /**
  * **The published select and its two hooks**, by what a consumer writes: the element's typed properties and options, the
- * listbox controller and its config, and light-dismiss's call and its controller.
+ * selectable controller and its config, and light-dismiss's call and its controller.
  */
 import { VeraSelect } from '@vera-components/select';
 import { VeraSelect as SelectClass } from '@vera-components/select/elements';
 import type { SelectOption } from '@vera-components/select';
 import { fontOptions, quoteFamily, firstFamily, type FontOptions } from '@vera-components/select/fonts';
 import { createWindow, type SelectWindow } from '@vera-components/select/window';
-import { listbox, type SelectConfig, type SelectController } from '@verajs/hooks/listbox';
+import { selectable, type SelectConfig, type SelectController } from '@verajs/hooks/selectable';
 import { lightDismiss, type DismissController, type LifecycleElement } from '@verajs/hooks/light-dismiss';
 
 const flavors: SelectOption[] = [{ label: 'Vanilla', value: 'vanilla' }, { label: 'Pistachio', value: 'pistachio', disabled: true }];
@@ -375,13 +375,13 @@ fontOptions(fontRows, { preview: () => 1 });
 customElements.define('own-select', OwnSelect);
 
 const listboxConfig: SelectConfig = { multi: () => true, onChange: (value) => void value[0]?.label };
-const picker: SelectController = listbox(selectElement, listboxConfig);
+const picker: SelectController = selectable(selectElement, listboxConfig);
 picker.setOptions(flavors);
 picker.pick(flavors[0]);
 const isOpen: boolean = picker.state.open;
 void isOpen;
 // @ts-expect-error `multi` is a function, so an attribute change stays live
-listbox(selectElement, { multi: true });
+selectable(selectElement, { multi: true });
 
 const region: LifecycleElement = document.createElement('div');
 const dismissal: DismissController = lightDismiss(region, (event) => void event?.key);

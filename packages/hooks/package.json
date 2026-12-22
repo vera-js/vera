@@ -38,15 +38,15 @@
       "development": "./dist/development/vera-hooks-light-dismiss.js",
       "default": "./dist/vera-hooks-light-dismiss.min.js"
     },
-    "./listbox": {
-      "types": "./dist/development/vera-hooks-listbox.d.ts",
-      "development": "./dist/development/vera-hooks-listbox.js",
-      "default": "./dist/vera-hooks-listbox.min.js"
-    },
     "./roving-focus": {
       "types": "./dist/development/vera-hooks-roving-focus.d.ts",
       "development": "./dist/development/vera-hooks-roving-focus.js",
       "default": "./dist/vera-hooks-roving-focus.min.js"
+    },
+    "./selectable": {
+      "types": "./dist/development/vera-hooks-selectable.d.ts",
+      "development": "./dist/development/vera-hooks-selectable.js",
+      "default": "./dist/vera-hooks-selectable.min.js"
     },
     "./sortable": {
       "types": "./dist/development/vera-hooks-sortable.d.ts",

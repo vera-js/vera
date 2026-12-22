@@ -1,6 +1,6 @@
 # @vera-components/select
 
-VeraJS components: styled, accessible, form-associated custom elements over `@verajs/hooks/listbox`.
+VeraJS components: styled, accessible, form-associated custom elements over `@verajs/hooks/selectable`.
 Shadow DOM by default, light DOM by attribute, restylable without a fight.
 
 > **0.x: the API is still settling.** The surface contract ships as `custom-elements.json`,
@@ -53,7 +53,7 @@ document.body.innerHTML = `
 ```
 
 The same page from a CDN, no build. Select imports five packages by name (core, three of the
-renderer's modules, `@verajs/hooks/listbox`) and listbox imports `@verajs/hooks/light-dismiss`, so the
+renderer's modules, `@verajs/hooks/selectable`) and that hook imports `@verajs/hooks/light-dismiss`, so the
 import map names every one of them, plus the renderer and styles the page wires. Select 0.1.1 loads its hooks by the names
 they were published under, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`; the next select loads them from
 `@verajs/hooks`.

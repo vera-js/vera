@@ -209,7 +209,7 @@ export const ENTRY = {
   'vera-components/select/elements': ['components/select', 'vera-select-elements'],
   'vera-components/select/fonts': ['components/select', 'vera-select-fonts'],
   'vera-components/select/window': ['components/select', 'vera-select-window'],
-  'hooks/listbox': ['hooks', 'vera-hooks-listbox'],
+  'hooks/selectable': ['hooks', 'vera-hooks-selectable'],
   'hooks/light-dismiss': ['hooks', 'vera-hooks-light-dismiss'],
   core: ['core', 'vera'],
   lite: ['lite', 'vera-lite'],

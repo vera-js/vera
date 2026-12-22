@@ -38,7 +38,7 @@ const PACKAGES = {
   '@vera-components/select/window': 'vera-components/select/window',
   '@vera-components/select/elements': 'vera-components/select/elements',
   '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
-  '@verajs/hooks/listbox': 'hooks/listbox',
+  '@verajs/hooks/selectable': 'hooks/selectable',
   '@verajs/hooks/labeled': 'hooks/labeled',
   '@verajs/hooks/roving-focus': 'hooks/roving-focus',
   '@verajs/hooks/announce': 'hooks/announce',
@@ -447,7 +447,7 @@ const EXPECTED_RECIPES = {
   'packages/components/field/README.md': 1,
   'packages/components/icon/README.md': 1,
   'packages/components/select/README.md': 2, // the move into packages/components (2026-11-21) gave select its first recipe; 1 → 2: a select of fonts (2026-12-02)
-  'packages/hooks/README.md': 2, // light-dismiss's and listbox's, one each, in the one README since the hooks became one package (2026-12-12)
+  'packages/hooks/README.md': 2, // light-dismiss's and selectable's, one each, in the one README since the hooks became one package (2026-12-12)
   /** Newly runnable: the runner had no `MutationObserver` and executed recipes as `data:` URLs, so
    * `import.meta.url` was a base64 blob and the autoloader refused it. Both fixed, so the package's
    * quick start is executed rather than merely printed. */
@@ -572,14 +572,15 @@ const manifests = new Map(packageFiles('package.json').map((file) => {
 }));
 /**
  * The page pins the select on npm. Select 0.1.1, the last before its hooks became entries of `@verajs/hooks`, was
- * published importing them by these names, so its page maps them; they stand here for the entries this tree has. The
+ * published importing them by these names, so its page maps them; they stand here for the entries this tree has
+ * (listbox's is `selectable`). The
  * version commit that moves select past 0.1.1 empties this, and the page must then map the entries themselves.
  */
 const PUBLISHED_AS =
   manifests.get('@vera-components/select').json.version === '0.1.1'
-    ? new Map(['listbox', 'light-dismiss'].map((hook) => [
+    ? new Map([['listbox', 'selectable'], ['light-dismiss', 'light-dismiss']].map(([hook, entry]) => [
         `@vera-hooks/${hook}`,
-        { entry: `@verajs/hooks/${hook}`, url: `https://cdn.jsdelivr.net/npm/@vera-hooks/${hook}@0.1.1/dist/vera-${hook}.min.js` },
+        { entry: `@verajs/hooks/${entry}`, url: `https://cdn.jsdelivr.net/npm/@vera-hooks/${hook}@0.1.1/dist/vera-${hook}.min.js` },
       ]))
     : new Map();
 /** A bare specifier: a scoped name, imported statically, for its side effect, or dynamically. */
@@ -634,7 +635,7 @@ test("select's CDN page: its import map names every bare import, each at the fil
     }
   }
   assert.deepEqual(wrongFile, [], 'each URL is the file its package resolves the specifier to');
-  assert.ok(read >= 7, `only ${read} bare imports read across the mapped bundles: select's five and listbox's two at least`);
+  assert.ok(read >= 7, `only ${read} bare imports read across the mapped bundles: select's five and selectable's two at least`);
   assert.deepEqual(missing, [], 'every bare import of a mapped bundle is mapped');
 });
 

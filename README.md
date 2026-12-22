@@ -70,14 +70,14 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/hooks/announce` | 3.92 KB | 1.74 KB |
 | `@verajs/hooks/labeled` | 2.61 KB | 1.25 KB |
 | `@verajs/hooks/light-dismiss` | 723 B | 443 B |
-| `@verajs/hooks/listbox` | 4.76 KB | 2.10 KB |
+| `@verajs/hooks/selectable` | 4.76 KB | 2.10 KB |
 | `@verajs/hooks/roving-focus` | 2.55 KB | 1.25 KB |
 | `@verajs/hooks/sortable` | 12.36 KB | 4.88 KB |
 | `@verajs/hooks/typeahead` | 469 B | 340 B |
 | `@verajs/hooks/virtual-range` | 1.15 KB | 681 B |
 <!--/size:table.modules-->
 
-Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@verajs/hooks/listbox`.
+Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@verajs/hooks/selectable`.
 
 A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.2 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.

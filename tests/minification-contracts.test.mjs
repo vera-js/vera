@@ -82,7 +82,7 @@ const EXTERNAL_CORE = {
   /** `portal` draws through one of core's effects, owned by the component being set up — it must be core's own. */
   portal: 'packages/renderer/dist/vera-renderer-portal.min.js',
   /** A controller's state is a `createStore` store its host's template reads, so both must be in one core. */
-  listbox: 'packages/hooks/dist/vera-hooks-listbox.min.js',
+  listbox: 'packages/hooks/dist/vera-hooks-selectable.min.js',
   select: 'packages/components/select/dist/vera-select.min.js',
   'select-elements': 'packages/components/select/dist/vera-select-elements.min.js',
   /** Its rows are drawn into select's own template, so it must be the core select's is. */

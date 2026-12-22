@@ -1,20 +1,25 @@
 /**
- * The select behavior — state, keyboard model, ARIA, selection and dismissal, with no markup and
- * no styles. `@vera-components/select`'s `<vera-select>` is one consumer; anyone building their own select UI
- * on this gets the same keyboard contract without re-deriving it subtly wrong.
+ * The select behavior: options, filtering, selection, the menu's keys, typeahead, and open and close with light
+ * dismiss, with no markup, no styles and no trigger. `@vera-components/select`'s `<vera-select>` is one consumer; anyone
+ * building their own list or menu on this gets the same keyboard contract without re-deriving it subtly wrong.
  *
- * The division of labor is one rule: **the host's template renders and binds the host's own
- * nodes; the controller imperatively syncs nodes the user supplied** (via `attach`, re-called on
- * `slotchange`). Both kinds of trigger run the same handlers — the template binds them, `attach`
- * addEventListener's them — so slotted and default markup cannot drift.
+ * A combobox trigger is its host's (`<vera-select>` keeps its own): the hook tells the host synchronously, through
+ * `config.changed`, at every write that changes what a trigger shows, and asks it to refocus through
+ * `config.focusTrigger`; a host's typed character goes to `typeahead`, one buffer per control.
  *
  * Everything here is a `createStore` store, so a host template that reads `select.state` re-renders
  * on exactly the changes it read — no subscription plumbing.
  */
-import { createStore, effect } from '@verajs/core';
+import { createStore } from '@verajs/core';
 import { lightDismiss } from '@verajs/hooks/light-dismiss';
 import type { LifecycleElement } from '@verajs/hooks/light-dismiss';
-import type { AssignedParts, SelectConfig, SelectOption } from './types.js';
+/**
+ * From its source, so it is built into this file: it keeps nothing between callers (each makes its own buffer), so a page may
+ * hold it twice, and a page with a select alone loads one file and about 0.2 KB fewer. light-dismiss is by its specifier, a
+ * file of its own that a page's combobox and mention-input load too.
+ */
+import { createTypeahead } from '../typeahead/typeahead.js';
+import type { SelectConfig, SelectOption } from './types.js';
 
 /**
  * The name a host component annotates its controller field with — `ReturnType` rather than a
@@ -25,9 +30,9 @@ import type { AssignedParts, SelectConfig, SelectOption } from './types.js';
  * The cost of that choice, stated rather than discovered: every member of the returned object is
  * public API for life, so a helper that is not meant to be one stays a local and is not returned.
  */
-export type SelectController = ReturnType<typeof listbox>;
+export type SelectController = ReturnType<typeof selectable>;
 
-export const listbox = (element: LifecycleElement, config: SelectConfig = {}) => {
+export const selectable = (element: LifecycleElement, config: SelectConfig = {}) => {
   const state = createStore({
     open: false,
     /** Index into `matches`, not into `options` — the keyboard walks what is visible. */
@@ -37,9 +42,6 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     value: [] as SelectOption[],
   });
 
-  let assigned: AssignedParts = {};
-  /** See `SelectConfig.ids` — the id of the listbox this controller's ARIA must point at. */
-  const listboxId = () => `${config.ids?.() ?? ''}listbox`;
   const multi = () => config.multi?.() === true;
   const disabled = () => config.disabled?.() === true;
 
@@ -85,7 +87,7 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
       });
       if (upgraded) {
         state.value = merged;
-        syncAssigned();
+        config.changed?.();
       }
     }
     if (previous) {
@@ -133,9 +135,9 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     state.search = '';
     state.active = 0;
     dismiss.deactivate();
-    syncAssigned();
+    config.changed?.();
     config.onToggle?.('closed');
-    if (refocus) ((assigned.trigger ?? assigned.fallbackTrigger) as HTMLElement | undefined)?.focus?.();
+    if (refocus) config.focusTrigger?.();
   };
 
   /**
@@ -152,7 +154,7 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     const selected = matches().findIndex((option) => !option.disabled && chosen(option));
     state.active = selected !== -1 ? selected : highlight ? firstEnabled() : -1;
     dismiss.activate();
-    syncAssigned();
+    config.changed?.();
     config.onToggle?.('open');
   };
 
@@ -163,7 +165,7 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
 
   const commit = (value: SelectOption[]) => {
     state.value = value;
-    syncAssigned();
+    config.changed?.();
     config.onChange?.([...value]);
   };
 
@@ -206,82 +208,25 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     else pick(rows[index]);
   };
 
-  // ── the handlers — bound by the host template on its own nodes, attached here on assigned ones ─
-
-  const onTriggerClick = () => {
-    if (disabled()) return;
-    if (state.open) close();
-    else open(false);
-  };
+  // ── the handlers — bound by the host on its own nodes ───────────────────────────────────────────
 
   /**
-   * Typeahead, as the APG select-only combobox prescribes: printable characters accumulate for
-   * half a second and the active row jumps to the next enabled label with that prefix, wrapping,
-   * starting after the current row so repeated presses of one letter cycle its matches.
+   * One buffer per control (`@verajs/hooks/typeahead`), shared by every key path the host has: a word typed on a trigger and
+   * then in the open menu is one word. Made at the first character: most controls on a page are never typed on.
    */
-  let typed = '';
-  let typedAt = 0;
-  /** A warm buffer means the user is mid-typeahead — Space is then a CHARACTER ("New York"),
-   *  exactly the native <select> rule; cold, it acts (open closed, select open). */
-  const typedWarm = () => typed !== '' && Date.now() - typedAt < 500;
-  const typeahead = (character: string) => {
-    const now = Date.now();
-    typed = (now - typedAt < 500 ? typed : '') + character.toLowerCase();
-    typedAt = now;
+  let buffer: ReturnType<typeof createTypeahead> | null = null;
+  /** A warm buffer means the user is mid-word: Space is then a character ("New York"), the native `<select>` rule. */
+  const typingWarm = (now = Date.now()) => buffer !== null && buffer.warm(now);
+  /** A typed character: opens the menu, then moves the highlight to the next enabled label with that prefix. A disabled control ignores it. */
+  const typeahead = (character: string, now = Date.now()) => {
+    if (disabled()) return;
     if (!state.open) open();
-    const rows = matches();
-    /**
-     * A buffer of ONE repeated character cycles that letter's matches, per APG — otherwise
-     * accumulating `cc` would search for a `cc`-prefix (nothing) and freeze on the first match.
-     * A genuine multi-character prefix (`ch`) refines in place. So the needle is the single
-     * letter when the buffer is all one character, the whole buffer otherwise; the search starts
-     * at the NEXT row for a single/repeated letter (to advance the cycle) and at the CURRENT row
-     * for a real prefix (to narrow without moving off it).
-     */
-    const repeated = [...typed].every((c) => c === typed[0]);
-    const needle = repeated ? typed[0] : typed;
-    for (let offset = repeated ? 1 : 0; offset <= rows.length; offset++) {
-      const index = (state.active + offset) % rows.length;
-      const row = rows[index];
-      if (row && !row.disabled && row.label.toLowerCase().startsWith(needle)) {
-        state.active = index;
-        return;
-      }
-    }
+    const index = (buffer ??= /*@__NOINLINE__*/ createTypeahead()).type(character, now, matches(), state.active);
+    if (index !== -1) state.active = index;
   };
 
   /** A key of an input method's composition: Safari's last one comes after it, with `isComposing` false and the code 229. */
   const composing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
-
-  const onTriggerKeydown = (event: KeyboardEvent) => {
-    if (disabled() || composing(event)) return;
-    /** Clearable: Delete clears everything; Backspace too in single mode (multi keeps its chips gesture, below). */
-    if (config.clearable?.() && state.value.length && (event.key === 'Delete' || (event.key === 'Backspace' && !multi()))) {
-      event.preventDefault();
-      clear();
-      return;
-    }
-    /** The chips pattern: Backspace on the trigger removes the most recent pill in multi mode. */
-    if (event.key === 'Backspace' && multi() && state.value.length) {
-      event.preventDefault();
-      pick(state.value[state.value.length - 1]);
-      return;
-    }
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && (event.key !== ' ' || typedWarm())) {
-      event.preventDefault();
-      typeahead(event.key);
-      return;
-    }
-    if (state.open) {
-      /** No search line means focus stays on the trigger — it must drive the open menu too. */
-      onMenuKeydown(event);
-      return;
-    }
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      open();
-    }
-  };
 
   /** Space must keep typing where text is being typed — the search input, or anything editable. */
   const typesText = (event: KeyboardEvent) => {
@@ -356,85 +301,6 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     state.active = index;
   };
 
-  // ── assigned markup ────────────────────────────────────────────────────────────────────────────
-
-  /** The stamp map for the search line — same single-source rule as the trigger's. */
-  const searchStamps = (activeId: string | null): Record<string, string> => ({
-    'aria-controls': listboxId(),
-    'aria-autocomplete': 'list',
-    ...(state.open && activeId ? { 'aria-activedescendant': activeId } : {}),
-  });
-
-  /**
-   * No listeners here, deliberately: a slotted input's input/keydown events retarget through the
-   * slot and bubble into the menu's own delegated handlers — the platform already delivers them,
-   * and a second listener double-fires (measured: Enter picked, closed, reset the filter, then
-   * the bubbled Enter picked again from the unfiltered list). Wiring is ARIA only.
-   */
-  const wireSearch = (search: Element) => {
-    search.setAttribute('aria-controls', listboxId());
-    search.setAttribute('aria-autocomplete', 'list');
-  };
-
-  /**
-   * Wired-once, tracked per NODE across its whole life — not against the previous assignment.
-   * Re-slotting a node away and back (A -> B -> A) passed the "different from last" check and
-   * wired A twice; duplicate click listeners toggled twice per click and the menu never opened.
-   */
-  const wired = new WeakSet<Element>();
-  const wireTrigger = (trigger: Element) => {
-    if (wired.has(trigger)) return;
-    wired.add(trigger);
-    trigger.addEventListener('click', onTriggerClick);
-    trigger.addEventListener('keydown', onTriggerKeydown as EventListener);
-    trigger.setAttribute('role', 'combobox');
-    trigger.setAttribute('aria-haspopup', 'listbox');
-  };
-
-  /**
-   * Reflect state onto assigned nodes. The host template does this reactively for its own markup;
-   * this is the same knowledge applied imperatively to markup we do not render. Runs from the
-   * effect below on state changes, and from `attach` directly — a swapped-in node must be stamped
-   * now, not on the next state change.
-   */
-  /**
-   * THE STAMP MAP — the single source for every state attribute a trigger carries. The host's
-   * template spreads exactly this object onto its own trigger; `syncAssigned` applies the same
-   * object imperatively to a slotted one. One definition, two consumers, drift impossible — the
-   * previous shape wrote the knowledge twice, the house's most-repeated defect class.
-   */
-  const triggerStamps = (): Record<string, string> => ({
-    'aria-expanded': String(state.open),
-    'aria-disabled': String(disabled()),
-    'data-state': state.open ? 'open' : 'closed',
-  });
-
-  const syncAssigned = () => {
-    if (assigned.trigger)
-      for (const [name, value] of Object.entries(triggerStamps())) assigned.trigger.setAttribute(name, value);
-    /** A slotted value node is stamped, never rewritten: you slot it, you own its children (§5). */
-    if (assigned.value)
-      assigned.value.setAttribute('data-label', state.value.map((option) => option.label).join(', '));
-  };
-
-  /**
-   * Hand over the user-supplied nodes (and nothing else — the template owns its own). Re-callable:
-   * the host calls it again on `slotchange`, and previously assigned nodes that vanished from the
-   * document take their listeners with them.
-   */
-  const attach = (parts: AssignedParts) => {
-    if (parts.trigger && parts.trigger !== assigned.trigger) wireTrigger(parts.trigger);
-    if (parts.search && parts.search !== assigned.search) wireSearch(parts.search);
-    assigned = { ...parts };
-    syncAssigned();
-  };
-
-  /**
-   * Registered before the host's `render()` — hooks registered after it are ignored. The reads
-   * inside `syncAssigned` (open, value) are what subscribe this effect to the store.
-   */
-  effect(syncAssigned, { owner: element });
-
   return {
     state,
     matches,
@@ -447,12 +313,9 @@ export const listbox = (element: LifecycleElement, config: SelectConfig = {}) =>
     clear,
     activate,
     step,
-    attach,
     setOptions,
-    triggerStamps,
-    searchStamps,
-    /** For hosts that write `state` directly (a value property setter): restamp assigned nodes. */
-    sync: syncAssigned,
-    handlers: { onTriggerClick, onTriggerKeydown, onMenuKeydown, onSearchInput, onListClick, onListHover, onListLeave },
+    typeahead,
+    typingWarm,
+    handlers: { onMenuKeydown, onSearchInput, onListClick, onListHover, onListLeave },
   };
 };
