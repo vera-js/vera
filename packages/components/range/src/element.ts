@@ -9,7 +9,7 @@
  * properties, the text of a `data-vera-part="value"`, and `aria-valuetext` when a unit is asked.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName, languageOf, ownNodes } from '@verajs/components-utils';
+import { adoptOwnSheet, holdsMarkup, labelName, languageOf, ownNodes } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { FROM, LOOK, SHEET, TICKS, TO, tickStops } from './range/sheet.js';
@@ -116,6 +116,9 @@ const shareOf = (control: HTMLInputElement, number: number): number => {
 /**
  * The value text, written into the text node that is there: the observer hears a child that comes or goes, and not a text
  * node's own data, so a value that changes many times a second does not bring a second pass each time.
+ *
+ * Elements in the part are replaced, where components-utils' `writeText` leaves them: a page translator wraps a text in
+ * elements too, and a slider's text left as it was would go on showing an old value.
  */
 const writeText = (part: Element, text: string): void => {
   const only = part.firstChild;
@@ -144,7 +147,12 @@ const show = (host: Element, served: Served): void => {
     served.key = key;
   }
   const text = served.format.format(number);
-  if (value !== null) writeText(value, text);
+  if (value !== null) {
+    /** Development: said here, before the write that removes them, and not a task later in `warn`. */
+    if (__DEV__ && holdsMarkup(value) && value.textContent !== text)
+      console.warn(diagnostic('range', `<${host.localName}>`, 'range-value-markup', __DEV__ && PROSE['range-value-markup']()));
+    writeText(value, text);
+  }
   if (speaks) control.setAttribute('aria-valuetext', text);
 };
 

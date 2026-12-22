@@ -298,6 +298,24 @@ test('unit is in the text and in aria-valuetext, which agree at every read; with
   assert.equal($('input').hasAttribute('aria-valuetext'), false);
 });
 
+test('elements in the value part are replaced, never left showing an old value, and development says so (CONTROL: a part that holds only text says nothing)', async () => {
+  await fresh(`<vera-range>${slider()}<span data-vera-part="value"><b>7</b></span></vera-range>`);
+  const part = $('[data-vera-part="value"]');
+  assert.equal(part.innerHTML, number(undefined, 40));
+  assert.deepEqual(codes(), isProduction ? [] : ['range-value-markup']);
+  warned.length = 0;
+  part.innerHTML = `<font><font>${number(undefined, 40)}</font></font>`;
+  await settle();
+  assert.equal(part.childElementCount, 1, 'CONTROL: a wrapped text that says the value is left');
+  assert.deepEqual(codes(), [], 'and nothing is said of it');
+  $('input').value = '41';
+  $('input').dispatchEvent(new win.Event('input', { bubbles: true }));
+  assert.equal(part.innerHTML, number(undefined, 41), 'a wrapped text does not keep the old value');
+  await fresh(`<vera-range>${slider()}<span data-vera-part="value">7</span></vera-range>`);
+  assert.equal(text(), number(undefined, 40), 'CONTROL: written');
+  assert.deepEqual(codes(), [], 'CONTROL');
+});
+
 test('a unit Intl does not know is a plain number, warned once, and a hostile one is only text', async () => {
   await fresh(`<vera-range lang="de">${VALUE}${slider(' step="0.5" value="40.5"')}</vera-range>`);
   $('vera-range').setAttribute('unit', '<img src=x>');

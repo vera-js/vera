@@ -38,6 +38,12 @@
       "params": [],
       "message": "has its value text inside a <label>, so the value is part of the name a screen reader says for the slider.",
       "fix": "Move the data-vera-part=\"value\" out of the <label>, beside it."
+    },
+    {
+      "code": "range-value-markup",
+      "params": [],
+      "message": "has a value part that holds elements, and its text replaces them, so the value shown is never an old one.",
+      "fix": "Keep only text inside data-vera-part=\"value\"; put an icon or a word beside it."
     }
   ]
 }

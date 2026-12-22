@@ -27,6 +27,10 @@ export const PROSE: Record<string, Prose> = {
     'has its value text inside a <label>, so the value is part of the name a screen reader says for the slider.',
     'Move the data-vera-part="value" out of the <label>, beside it.',
   ],
+  'range-value-markup': () => [
+    'has a value part that holds elements, and its text replaces them, so the value shown is never an old one.',
+    'Keep only text inside data-vera-part="value"; put an icon or a word beside it.',
+  ],
   'range-bad-unit': (unit) => [
     `has a unit Intl.NumberFormat does not know (${String(unit)}), so its value text is a plain number.`,
     'Use a unit name such as unit="percent", unit="degree" or unit="kilometer-per-hour", or remove it.',

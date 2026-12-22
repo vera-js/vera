@@ -66,6 +66,9 @@ Keep the text out of a live region (`aria-live`, `role="status"`, or an `<output
 already says each step, and development warns `range-live-value`. Keep it out of the `<label>` too, where it would be part
 of the slider's name (`range-value-in-label`).
 
+Keep only text inside it: elements there are replaced at the first value written (`range-value-markup`), so the value
+shown is never an old one, even after a page translator has wrapped it.
+
 ## The look
 
 | Attribute | Values |
