@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
+import { posix } from '../scripts/fs-path.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -155,7 +156,7 @@ const sheets = [];
 const unread = [];
 {
   const files = globSync('packages/components/*/src/**/*.ts', { cwd: root })
-    .map((file) => file.replaceAll('\\', '/'))
+    .map(posix)
     .filter((file) => !file.endsWith('.d.ts') && writesDisplay(readFileSync(`${root}/${file}`, 'utf8')))
     .sort();
   for (const [i, output] of bundle({ entryPoints: files }).entries()) {
