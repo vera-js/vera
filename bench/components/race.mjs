@@ -52,6 +52,12 @@
  *   `candLookDropped: [selector, …]`, written before the data, names a rule of the base's look that the cut removes: it
  *   must be in the base's look and match nothing there, and be gone from the candidate's, else the CAND lines are void;
  *   it leaves the base's list before the comparison by position. A name the base's look does not hold refuses the run.
+ *   Every candidate race, whatever its floor, also asks whether each candidate arm DRAWS as its base (`DRAWS <arm>:`, bench/drawing.mjs):
+ *   each runs the race's own mount once on a page that is never timed, and the elements, their text, boxes and computed styles are
+ *   compared through shadow roots. The base against its own copy first: if those differ the run is VOID, by name. A race may declare
+ *   `drawsAllows: [{ element, property, why }, …]`, written before the data, for a change that means to change the look.
+ *   VERA_RACE_DRAWS_ONLY=1 stops after it. VERA_RACE_DRAWS_PLANT=style|pseudo|shadow|missing|text|box makes one such difference on
+ *   each candidate's page, which must void its CAND lines.
  *   VERA_RACE_ARMS=all|verdict|direct: a candidate race's arms; `verdict`, the default with a candidate (see ARMS_MODE below).
  *   VERA_RACE_PLANT_IN_RUN_MS=<ms> adds the plant to the verdict's own run (`P`, see PLANT_IN_RUN_MS below).
  *   VERA_RACE_ROUNDS=1 prints every arm's samples in the order they were taken; a candidate race always does, because
@@ -74,6 +80,7 @@ import { posix } from '../../scripts/fs-path.mjs';
 import { heavyBatch, thermalWaitAsync } from '../../scripts/heavy-batch.mjs';
 import { assertWholeBlocks, blockSize, createOrder, runSeed } from '../order.mjs';
 import { exitCodeOf } from '../race-verdict.mjs';
+import { apart, EACH, keepRoots, readDrawing, said as saidApart } from '../drawing.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BENCH = join(HERE, '..');
@@ -203,6 +210,7 @@ const lookPage = async (browser, origin, arm) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const said = [];
   page.on('pageerror', (e) => said.push(e.message));
+  await page.addInitScript(keepRoots);
   await page.goto(`${origin}/page/${encodeURIComponent(arm)}`);
   await readyWithin(page, arm, said, 'LOOK ');
   if (process.env.VERA_RACE_FRAME_PLANT === 'look') await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
@@ -2578,6 +2586,11 @@ window.ready = true;`,
     floor: `<div class="x-prep-a40">${prepParagraph(40)}</div>`,
   },
 };
+/** VERA_RACE_LIST=1 prints the races and stops. */
+if (process.env.VERA_RACE_LIST === '1') {
+  console.log(Object.keys(RACES).join('\n'));
+  process.exit(0);
+}
 const race = RACES[RACE];
 if (race === undefined) throw new Error(`usage: node components/race.mjs <${Object.keys(RACES).join('|')}> [samples] [engine] [n]`);
 /**
@@ -3142,6 +3155,47 @@ window.ready = true;
     console.log(`LOOK: looked from ${lookArm} on ${ENGINE}: ${looked.sheets.length} sheet(s) beyond the ${blankTexts.length} a page with no component adopts, ${vera.counts.length} rules with selectors, ${matched} matching; animated [${vera.animated.join(',')}]; bare floor and empty element raced beside`);
   } finally {
     await check.close();
+  }
+}
+
+/**
+ * **Whether each candidate arm draws as its base** (bench/drawing.mjs), for every race and every such arm: the check above needs a
+ * floor that can carry the look, which most races lack, and reads the first arm alone. Its own browser and its own pages, before any sample.
+ */
+if (CANDIDATE !== undefined && process.env.VERA_RACE_DRY !== '1') {
+  const from = performance.now();
+  const allows = race.drawsAllows ?? [];
+  const used = new Set();
+  const plant = process.env.VERA_RACE_DRAWS_PLANT ?? null;
+  const drawing = await { chromium, firefox, webkit }[ENGINE].launch(LAUNCH);
+  try {
+    const read = async (arm, planted = null) => {
+      const page = await lookPage(drawing, origin, arm);
+      /** One control is enough where the page mounts copies; a page with its own mount has built what it works on. */
+      await lookWithin(page.evaluate(async (n) => void (await window.mount(n)), VERA[arm].spec.mountOwn ? N : 1), arm);
+      const got = await lookWithin(page.evaluate(readDrawing, { each: EACH, plant: planted }), arm);
+      await page.close();
+      return got;
+    };
+    for (const cand of Object.keys(VERA).filter((arm) => arm.endsWith(' cand'))) {
+      const arm = cand.slice(0, -' cand'.length);
+      const [base, copy, own] = [await read(arm), await read(`${arm} A/A`), await read(cand, plant)];
+      if (base.elements.length === 0) lookFailed.push(`DRAWS: ${arm} drew no element, so the check proves nothing`);
+      const split = apart(base, copy).found;
+      if (split.length) lookFailed.push(`DRAWS: ${arm} differs from its own copy in ${split.length}: ${split.slice(0, 3).map(saidApart).join('; ')}`);
+      const { found, used: met } = apart(base, own, allows);
+      for (const one of met) used.add(one);
+      if (found.length) candLookFailed.push(`DRAWS: ${cand} draws differently from ${arm} in ${found.length}: ${found.slice(0, 5).map(saidApart).join('; ')}`);
+      console.log(`DRAWS ${arm}: ${split.length ? 'VOID, its own copy differs' : found.length ? `cand differs in ${found.length}` : 'cand draws as it'} (${base.elements.length} elements, ${base.roots} shadow roots, ${base.elements.filter((one) => one.styles).length} read for style)${plant === null ? '' : `; PLANTED ${plant}`}`);
+    }
+    for (const one of allows) console.log(`DRAWS allows ${one.element} ${one.property} (${one.why}): ${used.has(one) ? 'met' : 'NOT MET, a stale entry'}`);
+  } finally {
+    await drawing.close();
+  }
+  console.log(`DRAWS took ${((performance.now() - from) / 1000).toFixed(1)} s`);
+  if (process.env.VERA_RACE_DRAWS_ONLY === '1') {
+    for (const line of [...lookFailed, ...candLookFailed]) console.log(line);
+    process.exit(exitCodeOf({ controls: lookFailed, looks: candLookFailed, plants: [] }));
   }
 }
 
