@@ -168,11 +168,21 @@ const lateOf = ({ seen, at, t0 }, stepMs) => {
 const pushOrderOf = ({ seen }) => seen.map((f, i) => [f, i]).filter(([f]) => f >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => i);
 
 /**
+ * Whether a way already fails, whatever else the read holds: a child was never seen moving while no frame was long enough
+ * to hide its ramp and no sighting came late. A tie between two OTHER children cannot excuse it (CI's Firefox, 2026-12-22:
+ * a planted still child, every frame under its ramp, and 0 and 1 first seen in one 18 ms frame read as a tie, so the read
+ * was taken again instead of failing).
+ */
+const skipped = (blind, late) => blind.missing.length > 0 && !blind.blind && late.length === 0;
+
+/**
  * One read's decision from its two samples: the orders, each way's blind and late readings, and `undecided`, whether a
- * tie, a blind way or a late sighting keeps the read from deciding the order (then the case reads again).
+ * tie, a blind way or a late sighting keeps the read from deciding the order (then the case reads again). A way that
+ * `skipped` a child decides the read at once: it fails.
  */
 const readOf = (inRead, backRead, rampMs, stepMs) => {
   const r = { way: orderOf(inRead), back: orderOf(backRead), wayBlind: blindOf(inRead, rampMs), backBlind: blindOf(backRead, rampMs), wayLate: lateOf(inRead, stepMs), backLate: lateOf(backRead, stepMs) };
+  if (skipped(r.wayBlind, r.wayLate) || skipped(r.backBlind, r.backLate)) return { ...r, undecided: false };
   return { ...r, undecided: r.way.ties.length > 0 || r.back.ties.length > 0 || r.wayBlind.blind || r.backBlind.blind || r.wayLate.length > 0 || r.backLate.length > 0 };
 };
 
@@ -182,6 +192,17 @@ const readOf = (inRead, backRead, rampMs, stepMs) => {
  * depends on how far the runner stretched the frame (CI's Firefox drew 398 ms, past the 300 ms ramp, 2026-12-21).
  */
 const heldBack = (b) => b.late.back.some((l) => l.child === 1) || (b.back.blind && b.back.missing.includes(1));
+
+/**
+ * The frames around each tie that fell in a frame shorter than a step (ms, the three before it and its own): two children
+ * whose starts are a step apart cannot both start inside such a frame, so a note shows what the engine's frames were.
+ */
+const shortTies = ({ at, t0 }, ties, stepMs) => ties.filter((t) => t.frameMs < stepMs).map((t) => {
+  const f = at.findIndex((x, k) => Math.round(x - (k === 0 ? t0 : at[k - 1])) === t.frameMs && k > 0);
+  const lengths = [];
+  for (let k = Math.max(0, f - 3); k <= f && k >= 0; k++) lengths.push(Math.round(at[k] - (k === 0 ? t0 : at[k - 1])));
+  return { children: t.children, frames: lengths };
+});
 
 /** The error a case row throws when no read decided the order: it fails, naming every read's tie, blind or late frame. */
 const unreadable = (r) => new Error(`${ON}: unreadable: ${READS} reads in a row tied, blind or late, so the order was never read: ${r.tiedReads.join('; ')}`);
@@ -216,7 +237,8 @@ const readCase = async (c, { swap = false, skip = false, block = 0 } = {}) => {
     if (undecided) {
       tiedReads.push(`read ${attempt}: in ${JSON.stringify(way.ties)}, back ${JSON.stringify(back.ties)}` +
         `; blind in ${wayBlind.blind ? JSON.stringify(wayBlind) : 'no'}, back ${backBlind.blind ? JSON.stringify(backBlind) : 'no'}` +
-        `; late in ${JSON.stringify(wayLate)}, back ${JSON.stringify(backLate)}`);
+        `; late in ${JSON.stringify(wayLate)}, back ${JSON.stringify(backLate)}` +
+        `; short ties in ${JSON.stringify(shortTies(inRead, way.ties, stepMs))}, back ${JSON.stringify(shortTies(backRead, back.ties, stepMs))}`);
       blinds.push({ in: wayBlind, back: backBlind, late: { in: wayLate, back: backLate } });
       await reset();
       continue;
@@ -380,4 +402,27 @@ it('a frame past the ramp hides 1 instead of making it late: CI\'s way back read
   /** The control: the in-read alone, 16 ms frames in order, decides. */
   const both = readOf(clean, clean, rampMs, stepMs);
   expect(both.undecided, `${ON}: 16 ms frames in order decide the read`).to.equal(false);
+});
+
+it('a tie between two other children does not excuse a skipped child: the read fails, and a long frame still makes it blind', () => {
+  const c = fixture.cases[1];
+  const rampMs = c.play * 1000;
+  const stepMs = (parseFloat(c.stagger) / 100) * rampMs;
+  const clean = { seen: [0, 4, 8, -1], t0: 0, at: Array.from({ length: 12 }, (_, f) => 16 * (f + 1)) };
+  /** CI's Firefox third read, rebuilt (2026-12-22): 2 is seen first, then 0 and 1 in one 18 ms frame; the planted 3 never
+   *  moves, and every frame is far shorter than the 300 ms ramp. */
+  const back = { seen: [2, 2, 0, -1], t0: 0, at: [16, 32, 50, 66, 82, 98] };
+  const read = readOf(clean, back, rampMs, stepMs);
+  expect(read.back.ties, `${ON}: the precondition, 0 and 1 tie in an 18 ms frame`).to.deep.equal([{ children: [0, 1], frameMs: 18 }]);
+  expect(read.backBlind, `${ON}: 3 is never seen, and no frame could hide it`).to.deep.equal({ missing: [3], longestMs: 18, blind: false });
+  expect(read.undecided, `${ON}: the skipped child decides the read, the tie does not put it off`).to.equal(false);
+  /** The plant: the rule before this row, a tie keeps the read undecided, reads the same frames as one to take again. */
+  expect(read.back.ties.length > 0, `${ON}: the old rule would have read it again`).to.equal(true);
+  expect(shortTies(back, read.back.ties, stepMs), `${ON}: the note names the short tie's frames`).to.deep.equal([{ children: [0, 1], frames: [16, 16, 18] }]);
+  /** The control: the same way back behind a frame as long as the ramp is blind, so the read stays undecided. */
+  const long = { seen: [2, 2, 0, -1], t0: 0, at: [16, 32, 50, 66 + rampMs, 82 + rampMs] };
+  const longIn = { seen: [0, 4, 8, -1], t0: 0, at: [...Array.from({ length: 10 }, (_, f) => 16 * (f + 1)), 160 + rampMs, 176 + rampMs] };
+  const blindRead = readOf(longIn, long, rampMs, stepMs);
+  expect(blindRead.backBlind.blind && blindRead.wayBlind.blind, `${ON}: a frame of the whole ramp could hide 3, both ways`).to.equal(true);
+  expect(blindRead.undecided, `${ON}: a blind way is read again`).to.equal(true);
 });
