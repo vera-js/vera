@@ -348,7 +348,7 @@ const attach = (el: Element, raw: string): (() => void) | undefined => {
     rejectFor('motion-sensor-self-feed', [parsed.settings['when'] as string]);
   }
 
-  const element = region.add(parsed, rejectFor);
+  const element = region.add(parsed, rejectFor, raw);
   if (!element) return;
 
   const was = latched.get(el);

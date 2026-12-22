@@ -448,6 +448,15 @@ export const retiredSuffix = (
 };
 
 /**
+ * **Moves on every registration**, which is every way what a value parses to can change: an insert added, a setting or
+ * property set (a replacement included, which leaves the tables' sizes as they were). A batch's generate memo (runtime.ts
+ * `GenerateMemo`) is keyed by the value's text alone and bypassed once this moves, so a value read before a pack was
+ * wired never answers for one read after.
+ */
+let epoch = 0;
+export const vocabularyEpoch = (): number => epoch;
+
+/**
  * Says so when a registration replaces one that was already there.
  *
  * The registry is a `Map` keyed by name, so the last writer wins — and a
@@ -478,6 +487,8 @@ const clash = (prior: unknown, next: unknown, kind: string): void => {
  * own, kept exactly.
  */
 export const registerVocabulary = (item: WirableTree): void => {
+  /** Any registration may change what a value parses to: a spare move only bypasses a memo, never misleads one. */
+  epoch++;
   for (const one of ([item] as unknown[]).flat(Infinity) as Wirable[]) {
     /**
      * A module that takes options is a factory, and calling it is optional.

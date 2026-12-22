@@ -33,12 +33,12 @@ import {
   beginRuntimeElement, finishRuntimeElements, abandonRuntimeElement, updateElement, resetElement, resetElements, clearElement,
   setElementStyles, readRootFontSize, writeScrollVar,
 } from './runtime.js';
-import { insert, pageProblem } from './schema.js';
+import { insert, pageProblem, vocabularyEpoch } from './schema.js';
 import { setForcing, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { forgetStagger } from './parse.js';
 import type { DroppedElement, InsertMap, Range, Region, RegionParseContext, RuntimeElement, RuntimeSettings } from './types.js';
-import type { PendingElement } from './runtime.js';
+import type { GenerateMemo, PendingElement } from './runtime.js';
 
 /** Whether `motion-module-threw` has been reported: once per page, in every build, through motion's reporter seam (a warning that ships to production keeps its memory at its site: the shared memory costs +80–145 B gz per bundle, measured 2026-11-12). */
 let printedModuleThrew = false;
@@ -233,6 +233,9 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
    * flushes first; `pendingSet` names the records whose phased fields are not complete yet.
    */
   let batch: PendingElement[] = [];
+  /** The batch's generated values by text (runtime.ts `GenerateMemo`): made at its first `add`, dropped at its flush, so
+   *  nothing a page writes later is held past the batch it arrived in. */
+  let memo: GenerateMemo | null = null;
   const pendingSet = new Set<RuntimeElement>();
   let flushQueued = false;
   let enabled = animationOn();
@@ -264,6 +267,7 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
 
   const flushBatch = (): void => {
     flushQueued = false;
+    memo = null;
     if (!batch.length) return;
     const list = batch;
     batch = [];
@@ -570,13 +574,14 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     parseContext,
     settings: runtimeSettings,
 
-    add(parsed, rejectFor) {
+    add(parsed, rejectFor, text) {
       if (destroyed) return null;
       start();
       const already = byNode.get(parsed.node);
       if (already) return already;
       /** Its reads now; its writes, cession and tracking at the batch's flush (queued before the paint). */
-      const pending = beginRuntimeElement(parsed, runtimeSettings, rejectFor);
+      memo ??= { _epoch: vocabularyEpoch(), _byText: new Map() };
+      const pending = beginRuntimeElement(parsed, runtimeSettings, rejectFor, memo, text);
       /** An inexpressible value refused in construction; its rejection is already recorded. */
       if (!pending) return null;
       const element = pending.element;

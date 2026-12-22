@@ -852,7 +852,8 @@ export type RegionParseContext = {
  * `InsertMap.teardown`): wiring is page-level while regions are not.
  */
 export type Region = {
-  add(parsed: ParsedElement, rejectFor: (reason: string) => void): RuntimeElement | null;
+  /** `text` is the value `parsed` was read from, the key of the batch's generate memo (runtime.ts `GenerateMemo`). */
+  add(parsed: ParsedElement, rejectFor: (reason: string) => void, text?: string): RuntimeElement | null;
   remove(node: Element): void;
   /** Re-measure geometry after an external layout change — the old `refresh()`. */
   refresh(): void;

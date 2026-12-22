@@ -16,7 +16,7 @@ import { functionFor } from './functions.js';
 
 import { verifyDelivered } from './verify.js';
 import { cessions } from './cede.js';
-import { CLOSEST_OPEN, problemLine } from './schema.js';
+import { CLOSEST_OPEN, problemLine, vocabularyEpoch } from './schema.js';
 import { acquire, release, ensureProperty, setTails, STAGGER_PROPERTY, STAGGER_BACK_PROPERTY, SCROLL_PROPERTY, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { syncTo, rampTo, dispose } from './drive.js';
@@ -519,6 +519,56 @@ const settlePhased = (element: RuntimeElement): void => {
   }
 };
 
+/** Whether any keyframe position is a length, which the generator normalizes against the element's own geometry. */
+const geometricIn = (parsed: ParsedElement): boolean => parsed.animations.some((a) =>
+  a.keyframes.some((f) => f.positionUnit !== '%') ||
+  a.bands.some((b) => b.keyframes.some((f) => f.positionUnit !== '%')));
+
+/** Freezes a value and everything it holds (development only: the memo's shared records). */
+const frozen = (value: unknown): void => {
+  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return;
+  Object.freeze(value);
+  for (const key of Object.keys(value)) frozen((value as Record<string, unknown>)[key]);
+};
+
+/**
+ * **One activation batch's generated values, by their text** (a region's `add` calls between two flushes, group.ts).
+ * A list of a hundred `fade-up`s generates once, as the server's render already does: measured on Chromium, 100
+ * elements wired at once, kinetics' synchronous activation read 8.6 → 6.7 ms with one value and 8.2 → 6.5 ms with seven,
+ * and 9.0 against 8.9 ms when every value differs.
+ *
+ * The text alone is the key because nothing else reaches the generator: `generateSimple` reads only `parsed`, and
+ * `parsed` differs between two elements carrying one text only in what the generator never reads (the node, its
+ * stagger offsets, its refusals). The region's parse context is fixed for the region's life, and a registration that
+ * could parse the text differently moves `vocabularyEpoch`, which bypasses the memo. Kept: only a non-null result, so a
+ * refusal regenerates and is reported for every element. A value with a length keyframe position is not kept either, to
+ * save work rather than for correctness: the flush regenerates such an element at its own size (`finishRuntimeElements`),
+ * so a shared record would only be delivered and replaced. The record is shared, so nothing writes to it (frozen in
+ * development).
+ */
+export type GenerateMemo = { readonly _epoch: number; readonly _byText: Map<string, Generated> };
+
+/**
+ * The element's generated values: the batch's memo when it holds `text` (and the vocabulary has not moved since it was
+ * made), else generated, and kept for the batch when the value has no length position. Its own function so that
+ * begin's body stays the size it was without the memo.
+ */
+const generateFor = (
+  parsed: ParsedElement, scrollWindow: number, win: ReturnType<typeof getWindowSize>, memo: GenerateMemo | undefined, text: string | undefined
+): Generated | null => {
+  const shared = memo !== undefined && text !== undefined && memo._epoch === vocabularyEpoch() ? memo._byText : undefined;
+  const kept = shared?.get(text!);
+  if (kept !== undefined) return kept;
+  const generated = generateSimple(parsed, { scrollWindow, win, root: rootFontSize });
+  if (shared !== undefined && generated !== null && !geometricIn(parsed)) {
+    /** Development only: the shared record frozen whole, so a write anywhere (a module's strict code) throws in the
+     *  suites instead of reaching every element that shares it. */
+    if (__DEV__) frozen(generated);
+    shared.set(text!, generated);
+  }
+  return generated;
+};
+
 /**
  * Phase 1 of an activation: the element's reads (its geometry and the window), its generated CSS, the inline styles
  * it will restore, and its tick. Writes nothing to the document, so the next element's reads find the layout clean.
@@ -534,7 +584,9 @@ const settlePhased = (element: RuntimeElement): void => {
 export const beginRuntimeElement = (
   parsed: ParsedElement,
   settings: RuntimeSettings,
-  rejectFor: (code: string, args?: readonly string[]) => void
+  rejectFor: (code: string, args?: readonly string[]) => void,
+  memo?: GenerateMemo,
+  text?: string
 ): PendingElement | null => {
   const node = parsed.node as HTMLElement;
 
@@ -560,9 +612,7 @@ export const beginRuntimeElement = (
    */
   const measured = getElementSize(node, settings.scrollDirection, settings.scrollElement);
   const measuredWin = getWindowSize(settings.scrollDirection, settings.scrollElement ?? window);
-  const generatedCss = generateSimple(parsed, {
-    scrollWindow: measured.size + measuredWin.size, win: measuredWin, root: rootFontSize,
-  });
+  const generatedCss = generateFor(parsed, measured.size + measuredWin.size, measuredWin, memo, text);
 
   /**
    * NO INLINE PATH remains (the sweep): a value the generator cannot express refuses BY NAME
@@ -847,9 +897,7 @@ export const finishRuntimeElements = (batch: readonly PendingElement[], settings
       transition: generatedCss.mode === 'transition',
       inline: settings.inline === true,
       cascade: ceded.cascade === null,
-      geometric: parsed.animations.some((a) =>
-        a.keyframes.some((f) => f.positionUnit !== '%') ||
-        a.bands.some((b) => b.keyframes.some((f) => f.positionUnit !== '%'))),
+      geometric: geometricIn(parsed),
       /** One driver slice per seek variable, each timed by ITS setting — `--vm-p-transform`
        *  chases at `transform-inertia`'s rate while the base follows `inertia`. */
       drives: generatedCss.vars.map((v) => ({
