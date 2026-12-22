@@ -24,7 +24,7 @@ volume.dispatchEvent(new Event('input'));
 ## Your slider, required
 
 There is no default render: a slider the script made would be no slider before the script runs. Write the `<input
-type="range">` inside the element, anywhere, and name it with a `<label>` or `aria-label`. In development a host with
+type="range">` inside the element, anywhere but in another custom element (it is that element's), and name it with a `<label>` or `aria-label`. In development a host with
 none warns `range-no-control`, one with no name `range-no-name`, and one with a second slider `range-one-input` (only the
 first is served).
 

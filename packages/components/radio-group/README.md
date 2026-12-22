@@ -22,7 +22,8 @@ document.body.innerHTML = `
 **The radios are yours.** The `<fieldset>`, the `<legend>`, the labels and the radios are read where they are and never
 moved, copied or made. With no script they are a working group, and they stay the form participants: submit, reset,
 `required` and `<fieldset disabled>` are the platform's. Give every radio the same `name`. A second choice goes in its own
-`<vera-radio-group>`. Nothing is checked for you.
+`<vera-radio-group>`. Nothing is checked for you. A radio inside another custom element is left to that element, one of your
+own included: it gets no arrows, `readonly` or `deselect` from here.
 
 **Keys.** The arrows choose, wrap at both ends and follow the writing direction, on every engine: WebKit's own stop at the
 ends and ignore a right-to-left page (read on 27.2). Home and End choose the first and the last. Disabled radios are passed
