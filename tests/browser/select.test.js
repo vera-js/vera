@@ -8,12 +8,16 @@
  * one-registry rule a CDN page lives by.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys, setViewport } from '@web/test-runner-commands';
+import { sendKeys as send, setViewport } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/select';
 import { frames, until } from './until.js';
+import { trackKeys } from './keys.js';
+
+const { sendKeys, drain } = trackKeys(send);
+afterEach(drain);
 
 wire([renderer, styles]);
 
