@@ -77,10 +77,16 @@ const serve = (host: HTMLElement): (() => void) => {
   };
 
   const submit = () => {
+    submitting = 0;
     const form = entry?.form;
     if (!form || !isFull(entry!.value) || !host.hasAttribute('autosubmit')) return;
     const button = submitterOf(form);
     if (!busy(form, button)) form.requestSubmit(button);
+  };
+  /** Ends a submit on its way. */
+  const drop = () => {
+    win.clearTimeout(submitting);
+    submitting = 0;
   };
   /**
    * Tells the page once the code is complete. `typed`: the edit was announced (`beforeinput`, a composition), so `held`
@@ -92,7 +98,7 @@ const serve = (host: HTMLElement): (() => void) => {
     const known = isFull(held) && (typed || value === held) && !replacing;
     replacing = false;
     held = value;
-    if (!isFull(value)) return win.clearTimeout(submitting);
+    if (!isFull(value)) return drop();
     if (known) return;
     const detail: OtpCompleteDetail = { value };
     if (!host.dispatchEvent(new win.CustomEvent('otpcomplete', { detail, bubbles: true, cancelable: true })) || !host.hasAttribute('autosubmit')) return;
@@ -152,14 +158,19 @@ const serve = (host: HTMLElement): (() => void) => {
   const onCompositionEnd = (event: Event) => {
     if (ours(event)) settle(true);
   };
-  /** A reset reaches the form before its values are back: read a task later. One the page has canceled resets nothing, and a submit on its way still goes. */
+  /**
+   * A reset reaches the form before its values are back: read a task later. One the page cancels resets nothing: asked now, and again after the
+   * listeners behind this one, when a submit that was on its way still goes.
+   */
   const onReset = (event: Event) => {
     if (entry === null || event.target !== entry.form || event.defaultPrevented) return;
-    win.clearTimeout(submitting);
+    const waiting = submitting !== 0;
+    drop();
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
       held = entry?.value ?? '';
       light();
+      if (waiting && event.defaultPrevented) submit();
     }, 0);
   };
 

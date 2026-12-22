@@ -345,16 +345,25 @@ test("the look's two lengths come back when the page rewrites the host's style (
 
 test('a reset the page cancels leaves the submit on its way (CONTROL: one that goes through takes it)', async () => {
   const { form, input } = await mount('autosubmit');
-  form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
-  edit(input, '123456');
-  form.reset();
-  await settle();
-  assert.deepEqual([input.value, form.submits], ['123456', 1]);
+  let sent = 0;
+  for (const at of [form, dom.window]) {
+    at.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    edit(input, '1');
+    edit(input, '123456');
+    form.reset();
+    await settle();
+    const where = at === form ? 'canceled on the form' : 'canceled on the window';
+    assert.deepEqual([input.value, form.submits], ['123456', ++sent], where);
+    at.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await settle();
+    assert.equal(form.submits, sent, `${where} with none on its way: none is sent`);
+  }
   edit(input, '1');
   edit(input, '123456');
   form.reset();
   await settle();
-  assert.deepEqual([input.value, form.submits], ['', 1], 'CONTROL');
+  assert.deepEqual([input.value, form.submits], ['', sent], 'CONTROL');
   form.remove();
 });
 
