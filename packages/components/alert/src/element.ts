@@ -9,7 +9,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet, afterMotion, borrow, contentName, markEntering, messageOf, nextId, ownLabel } from '@verajs/components-utils';
+import { adoptOwnSheet, afterMotion, borrow, contentName, languageOf, markEntering, messageOf, nextId, ownLabel } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
@@ -38,7 +38,7 @@ const headingOf = (host: Element): Element | null => host.querySelector('h1,h2,h
 /** Development: an English word in a page of another language, and a close button nobody can name. */
 const warn = (host: AlertHost, word: string): void => {
   const subject = `<${host.localName}>`;
-  const lang = host.closest('[lang]')?.getAttribute('lang') ?? '';
+  const lang = languageOf(host) ?? '';
   if (word !== '' && host.variantLabel === null && lang !== '' && !/^en(-|$)/i.test(lang))
     console.warn(diagnostic('alert', subject, 'alert-language', __DEV__ && PROSE['alert-language'](lang, word)));
   const close = host.querySelector('[data-vera-part="close"]');

@@ -33,6 +33,30 @@ afterEach(async () => {
   for (const live of document.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
 });
 
+describe('alert: development', () => {
+  it('an English severity in a page of another language is warned about, inside a shadow root too', async () => {
+    const heard = [];
+    const { warn } = console;
+    console.warn = (...args) => heard.push(String(args[0]));
+    try {
+      for (const [lang, inside] of [['fr', false], ['fr', true], ['en-GB', true]]) {
+        box.lang = lang;
+        box.replaceChildren(document.createElement('div'));
+        const root = inside ? box.firstElementChild.attachShadow({ mode: 'open' }) : box.firstElementChild;
+        root.innerHTML = '<vera-alert variant="warning" announce="none">Text</vera-alert>';
+        await until(() => word(root.querySelector('vera-alert')) !== '', 'drawn', 3000);
+        await frames(2);
+        heard.push(`-- ${lang}${inside ? ', in a shadow root' : ''}`);
+      }
+    } finally {
+      console.warn = warn;
+      box.removeAttribute('lang');
+    }
+    const warned = heard.join('\n').split(/\n?-- .*\n?/).map((text) => /alert-language/.test(text));
+    expect(warned.slice(0, 3), heard.join(' | ')).to.deep.equal([true, true, false]);
+  });
+});
+
 describe('alert: speech', () => {
   it('served is silent, added after is said once with its severity once, and announce overrides both', async () => {
     box.innerHTML = '<alert-later variant="warning"><h3>Served</h3></alert-later><alert-later announce="polite"><p>Served and asked</p></alert-later>';
