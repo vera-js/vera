@@ -219,12 +219,12 @@
       "gzip": 519
     },
     "components/select": {
-      "raw": 35485,
-      "gzip": 11358
+      "raw": 37262,
+      "gzip": 11990
     },
     "select-elements": {
-      "raw": 35283,
-      "gzip": 11295
+      "raw": 37060,
+      "gzip": 11923
     },
     "select-fonts": {
       "raw": 2203,
@@ -250,9 +250,9 @@
       "raw": 723,
       "gzip": 443
     },
-    "hooks-listbox": {
-      "raw": 4876,
-      "gzip": 2148
+    "hooks-selectable": {
+      "raw": 3761,
+      "gzip": 1712
     },
     "hooks-roving-focus": {
       "raw": 2611,
