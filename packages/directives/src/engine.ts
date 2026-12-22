@@ -288,7 +288,6 @@ const seams = (): EngineSeams => {
       refused = fn;
       /** The marker joins the observed attributes, so a marker arriving or leaving reaches `onMutations`. */
       attrsDirty = true;
-      attributeFilter();
     },
   };
   /** Development only — production has no prose to register, so the member is absent and costs nothing. */
@@ -305,6 +304,8 @@ export const wireDirectives = (item: Directive | EngineConnector | Array<Directi
     }
     register(d);
   }
+  /** Once a call, however many names it added, and only when a root is already observed with the narrower filter. */
+  if (attrsDirty && roots.size > 0) attributeFilter();
   boot();
 };
 
@@ -1196,7 +1197,12 @@ let sheet: CSSStyleSheet | null = null;
  * platform limit design §3 records). Family attributes (`on-*`) are unbounded and so unfilterable:
  * their VALUES re-parse at dispatch anyway, and the one blind spot — a never-seen event TYPE added
  * dynamically to an existing element — is the documented §3 limitation, closed by any structural
- * change. When the registry grows, every live root is RE-observed with the wider filter.
+ * change. When a `wireDirectives` call grows the registry, every live root is RE-observed with the wider filter.
+ *
+ * Never `disconnect()` first: it empties the queue of records not yet delivered, so a change made in the task that wires
+ * a pack was lost. `observe()` again on a target it already watches replaces the options and keeps the queue.
+ * It does end the platform's temporary watch on a node removed earlier in the task: a later change inside that node is not
+ * delivered, while its removal is, and that tears it down.
  */
 const attributeFilter = (): string[] => {
   if (attrsDirty) {
@@ -1205,10 +1211,7 @@ const attributeFilter = (): string[] => {
     attrsDirty = false;
     for (const root of roots) {
       const observer = observers.get(root);
-      if (observer) {
-        observer.disconnect();
-        observe(observer, isDocument(root as Node) ? (root as Document).documentElement : (root as Node));
-      }
+      if (observer) observe(observer, isDocument(root as Node) ? (root as Document).documentElement : (root as Node));
     }
   }
   return knownAttrs;
