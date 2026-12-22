@@ -123,6 +123,56 @@ test('a bundled row is read against the base and its A/A, with the plain row\'s 
   assert.ok(Math.abs(rows[1].runs[0].ms - 30) < 0.2, 'its own base');
 });
 
+/** A cell of two rows, as a race prints it: `bundled` the options of its bundled row. */
+const cellOf = (plain, bundled) => {
+  const own = arms({ sd: 0.005, ...plain });
+  const { n = 66, seed = 90, sd = 0.005, slower = 0, copy = 0 } = { ...plain, ...bundled };
+  const next = normals(seed + 500);
+  const bundle = `${ROW} (bundle)`;
+  return logOf({ ...own, ...Object.fromEntries([['', 0], [' A/A', 0], [' cand', slower], [' cand2', slower + copy]].map(([arm, off]) => [bundle + arm, pages(next, n, 30 * (1 + off), sd)])) });
+};
+const CELL = barOf(QUIET, { ...QUIET, row: `${ROW} (bundle)` });
+const cell = (bar, ...texts) => readRace(bar, texts.map((text, at) => readLog(text, `run ${at + 1}`)));
+
+test('a run is a whole cell: a row its first run settled is not read in the next, whatever it says there, and the report names that log', () => {
+  const first = cellOf({ sd: 0.05, seed: 3 }, { sd: 0.005 });
+  const once = cell(CELL, first);
+  assert.deepEqual(once.map(({ state, next }) => [state, next]), [['RUN AGAIN', 132], ['PASS', undefined]]);
+  assert.match(report(once, 0.01).text, /NEXT: the whole cell once more, 132 rounds/);
+  /** The bundled row is 3% slower in the second run: its first reading stands. */
+  const both = cell(CELL, first, cellOf({ n: 132, seed: 4 }, { slower: 0.03 }));
+  assert.deepEqual(both.map(({ state, runs, unread }) => [state, runs.length, unread]), [['PASS', 2, []], ['PASS', 1, ['run 2']]]);
+  assert.match(report(both, 0.01).text, /not read, it was already settled: run 2/);
+  refused(() => cell(CELL, first, cellOf({ n: 66, seed: 4 })), /66 rounds, and .* is to have 132/);
+});
+
+test('two rows that ask for different sizes run once at the larger, and at no other', () => {
+  const first = cellOf({ sd: 0.05, seed: 3 }, { sd: 0.005, copy: 0.05 });
+  const once = cell(CELL, first);
+  assert.deepEqual(once.map(({ runs, next }) => [runs[0].verdict, next]), [['UNCLEAR', 132], ['VOID', 132]]);
+  assert.deepEqual(cell(CELL, first, cellOf({ n: 132, seed: 4 })).map(({ state, runs }) => [state, runs.length]), [['PASS', 2], ['PASS', 2]]);
+  for (const n of [66, 198]) refused(() => cell(CELL, first, cellOf({ n, seed: 4 })), /is to have 132/);
+  /** Twice is what an UNCLEAR neighbor asks for: a VOID row alone takes its own size, and only that. */
+  const alone = cellOf({}, { copy: 0.05 });
+  assert.deepEqual(cell(CELL, alone, cellOf({ seed: 4 })).map(({ state, runs }) => [state, runs.length]), [['PASS', 1], ['PASS', 2]]);
+  refused(() => cell(CELL, alone, cellOf({ n: 132, seed: 4 })), /is to have 66/);
+});
+
+test('a cell whose every row is settled takes no further log', () => {
+  refused(() => cell(CELL, cellOf(), cellOf({ seed: 4 })), /nothing asked for it/);
+});
+
+test('a second run that is VOID is run once more at its own size, and the third is what counts; VOID again goes to a person', () => {
+  const unclear = quiet({ sd: 0.05, seed: 3 });
+  const broken = (seed) => quiet({ n: 132, seed }, { end: '' });
+  const twice = race(QUIET, unclear, broken(4));
+  assert.deepEqual([twice.state, twice.next], ['RUN AGAIN', 132]);
+  assert.equal(race(QUIET, unclear, broken(4), quiet({ n: 132, seed: 5 })).state, 'PASS');
+  assert.equal(race(QUIET, unclear, broken(4), quiet({ n: 132, seed: 5, slower: 0.03 })).state, 'FAIL');
+  assert.equal(race(QUIET, unclear, broken(4), broken(5)).state, 'UNRESOLVED');
+  refused(() => race(QUIET, unclear, broken(4), broken(5), quiet({ n: 132, seed: 6 })), /nothing asked for it/);
+});
+
 test('refused, never read: a class its noise does not earn, a bar that leaves something out, logs that are not what the bar says', () => {
   readBar(barOf(QUIET, { ...NOISY, engine: 'firefox' }));
   refused(() => readBar(barOf({ ...QUIET, se: 0.004 })), /called QUIET.*make it NOISY/);

@@ -4,7 +4,9 @@
  *   node bench/race-verdict.mjs <bar.json> <log> [<log> …]
  *
  * The logs are `components/race.mjs`'s, in the order they were run. A row's second run is read ALONE, never pooled with its
- * first, and only where the first asks for one.
+ * first, and only where the first asks for one. A run is a whole cell, so its log holds every row of it: a row already settled is not
+ * read again there, whatever it says, and the report names the log it was not read in. Where two rows of a cell ask for different
+ * sizes, the cell runs once at the larger. A log that no row of it asked for is refused.
  *
  * **What is compared.** D is the median of the candidate and its copy, pooled, minus the median of the reference and its copy,
  * pooled, as a share of the reference. The reference is loaded by the candidate's own kind of route: `/aa` and `/aa2` on a plain
@@ -185,22 +187,28 @@ export const readRun = (log, row, { M, class: kind }, level) => {
   return { verdict: voids.length ? 'VOID' : reads(d), voids, d, twins, plant, bundled, ms: base, X: Math.max(d.high, SEEN_TWICE * d.se), step: log.step === null ? null : log.step / base };
 };
 
-/** What a row's runs come to, each read alone. `state` is what the bar's reader acts on. */
+/**
+ * What a row's runs come to, each read alone. `state` is what the bar's reader acts on. A VOID run says nothing, so the one after it
+ * stands in its place; two VOID in a row go to a person.
+ */
 export const settle = (kind, runs) => {
-  const [first, second] = runs.map(({ verdict }) => verdict);
-  const again = { UNCLEAR: 'twice the rounds', FAIL: 'the same rounds', VOID: 'the same rounds, alone' };
-  const asks = first === 'VOID' || first === 'UNCLEAR' || (kind === 'NOISY' && first === 'FAIL');
-  if (second === undefined) return asks ? { state: 'RUN AGAIN', why: `${first}: one fresh run, ${again[first]}` } : { state: first, why: '' };
-  if (!asks) refuse(`a second run of a row whose first read ${first}: nothing asked for it`);
-  if (first === 'VOID') {
-    if (second === 'VOID') return { state: 'UNRESOLVED', why: 'VOID twice: it goes to a person with its twin gaps' };
-    const { state, why } = settle(kind, [runs[1], ...runs.slice(2)]);
-    return { state, why };
+  const verdicts = runs.map(({ verdict }) => verdict);
+  if (verdicts.at(-1) === 'VOID') return verdicts.at(-2) === 'VOID' ? { state: 'UNRESOLVED', why: 'VOID twice: it goes to a person with its twin gaps' } : { state: 'RUN AGAIN', why: 'VOID: one fresh run, the same rounds, alone' };
+  const [first, second] = verdicts.filter((verdict) => verdict !== 'VOID');
+  if (second === undefined) {
+    if (first === 'UNCLEAR') return { state: 'RUN AGAIN', why: 'UNCLEAR: one fresh run, twice the rounds' };
+    if (kind === 'NOISY' && first === 'FAIL') return { state: 'RUN AGAIN', why: 'FAIL: one fresh run, the same rounds' };
+    return { state: first, why: '' };
   }
-  if (runs.length > 2) refuse('a third run of a row');
-  if (second === 'VOID') return { state: 'RUN AGAIN', why: 'the second run is VOID, so it has not been read' };
   if (first === 'UNCLEAR') return second === 'UNCLEAR' ? { state: 'UNRESOLVED', why: 'UNCLEAR twice: it goes to a person' } : { state: second, why: 'by its second run' };
   return second === 'FAIL' ? { state: 'FAIL', why: 'two runs in a row' } : { state: second, why: 'by its second run; the first read FAIL' };
+};
+
+/** The rounds a row's next run is to have, or null once it is settled. Twice is twice the bar's, however many runs came before. */
+const asks = ({ class: kind, rounds }, runs) => {
+  if (runs.length === 0) return rounds;
+  if (settle(kind, runs).state !== 'RUN AGAIN') return null;
+  return runs.some(({ verdict }) => verdict === 'UNCLEAR') ? rounds * 2 : rounds;
 };
 
 /** The whole reading: every row of the bar, in the bar's order. */
@@ -208,23 +216,31 @@ export const readRace = (bar, logs) => {
   readBar(bar);
   const prints = logs.map(({ samples }) => JSON.stringify([...samples]));
   if (new Set(prints).size !== prints.length) refuse('one log is given twice: a second run is a fresh one');
-  const named = new Map(bar.rows.map((row) => [idOf(row), []]));
+  const named = new Map(bar.rows.map((row) => [idOf(row), { row, runs: [], unread: [] }]));
   /** Two twins a row, over every row of the bar, run or not. */
   const level = TWIN_LEVEL / (2 * bar.rows.length);
-  for (const log of logs)
-    for (const row of rowsOf(log)) {
-      const id = idOf({ ...log, row });
-      if (!named.has(id)) refuse(`${log.name}: the bar does not name ${id}, so it has no class`);
-      named.get(id).push(log);
+  for (const log of logs) {
+    const cell = rowsOf(log).map((row) => named.get(idOf({ ...log, row })) ?? refuse(`${log.name}: the bar does not name ${idOf({ ...log, row })}, so it has no class`));
+    const wants = cell.map(({ row, runs }) => asks(row, runs));
+    if (wants.every((want) => want === null)) refuse(`${log.name}: nothing asked for it, every row of ${log.race} ${log.engine} is settled`);
+    const largest = Math.max(...wants.filter((want) => want !== null));
+    for (const [at, { row, runs, unread }] of cell.entries()) {
+      if (wants[at] === null) {
+        unread.push(log.name);
+        continue;
+      }
+      /** A first run is the bar's own size, whatever a neighbor asks for. */
+      const want = runs.length === 0 ? row.rounds : largest;
+      if (log.rounds !== want) refuse(`${log.name}: ${log.rounds} rounds, and ${idOf(row)} is to have ${want}`);
+      runs.push({ ...readRun(log, row.row, { M: bar.M, class: row.class }, level), rounds: log.rounds, log: log.name });
     }
-  return bar.rows.map((row) => {
-    const runs = named.get(idOf(row)).map((log) => ({ ...readRun(log, row.row, { M: bar.M, class: row.class }, level), rounds: log.rounds, log: log.name }));
-    runs.forEach((run, at) => {
-      const doubled = runs.slice(0, at).some(({ verdict }) => verdict === 'UNCLEAR');
-      const want = doubled ? row.rounds * 2 : row.rounds;
-      if (run.rounds !== want) refuse(`${run.log}: ${run.rounds} rounds, and ${idOf(row)} is to have ${want}`);
-    });
-    return { ...row, id: idOf(row), runs, ...(runs.length === 0 ? { state: 'NOT RUN', why: 'no log' } : settle(row.class, runs)) };
+  }
+  const read = [...named.values()].map(({ row, runs, unread }) => ({ ...row, id: idOf(row), runs, unread, ...(runs.length === 0 ? { state: 'NOT RUN', why: 'no log' } : settle(row.class, runs)) }));
+  /** What each row still open runs at next: its cell's largest. */
+  return read.map((row) => {
+    if (row.state !== 'RUN AGAIN') return row;
+    const open = read.filter((other) => other.race === row.race && other.engine === row.engine && other.state === 'RUN AGAIN');
+    return { ...row, next: Math.max(...open.map((other) => asks(other, other.runs))) };
   });
 };
 
@@ -244,6 +260,8 @@ export const report = (rows, M) => {
     const last = row.runs[row.runs.length - 1];
     const said = row.state === 'NO LOSS SHOWN' ? `no loss shown, could hide up to ${percent(last.X)} (never a PASS)` : row.state;
     out.push(`${row.id} [${row.class}]: ${said}${row.why ? ` (${row.why})` : ''}`, ...row.runs.flatMap((run) => line(run, M)));
+    if (row.next !== undefined) out.push(`    NEXT: the whole cell once more, ${row.next} rounds`);
+    for (const log of row.unread) out.push(`    not read, it was already settled: ${log}`);
   }
   const has = (...states) => rows.some(({ state }) => states.includes(state));
   const code = has('FAIL') ? 1 : has('RUN AGAIN', 'UNRESOLVED', 'NOT RUN') ? 2 : 0;
