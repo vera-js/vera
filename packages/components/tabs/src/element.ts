@@ -16,7 +16,7 @@
  * `change`: a form control inside a panel fires a bubbling `change` through the host.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, nextId, TABBABLE } from '@verajs/components-utils';
+import { adoptOwnSheet, nextId, scrollWhole, TABBABLE } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
@@ -215,8 +215,8 @@ export const setup = (host: TabsHost) => {
   const reveal = (tab: Element): void => {
     if (list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) return;
     const [at, box] = [tab.getBoundingClientRect(), list.getBoundingClientRect()];
-    list.scrollLeft += at.left < box.left ? at.left - box.left : Math.max(0, at.right - box.right);
-    list.scrollTop += at.top < box.top ? at.top - box.top : Math.max(0, at.bottom - box.bottom);
+    scrollWhole(list, 'scrollLeft', at.left < box.left ? at.left - box.left : Math.max(0, at.right - box.right));
+    scrollWhole(list, 'scrollTop', at.top < box.top ? at.top - box.top : Math.max(0, at.bottom - box.bottom));
   };
 
   asked = host.value;

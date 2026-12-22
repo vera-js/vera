@@ -6,7 +6,7 @@
  * exactly one: the last heading that has reached the line where the engine itself puts a heading it jumps to.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet } from '@verajs/components-utils';
+import { adoptOwnSheet, scrollWhole } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './toc/sheet.js';
@@ -84,8 +84,7 @@ const following = (host: HTMLElement): (() => void) | undefined => {
     if (box === page || box === scroller) return;
     const at = link.getBoundingClientRect();
     const view = box.getBoundingClientRect();
-    if (at.top < view.top) box.scrollTop += at.top - view.top;
-    else if (at.bottom > view.bottom) box.scrollTop += at.bottom - view.bottom;
+    scrollWhole(box, 'scrollTop', at.top < view.top ? at.top - view.top : Math.max(0, at.bottom - view.bottom));
   };
 
   const mark = (link: HTMLAnchorElement | null): void => {

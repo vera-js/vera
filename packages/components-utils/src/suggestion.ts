@@ -2,6 +2,7 @@
  * **A list of suggestions that a text field opens and keeps focus from** (combobox, mention-input): one row as data and as a
  * node, where a key moves to, and the rules both lists have. What opens it, and what a choice writes, is each component's.
  */
+import { scrollWhole } from './scroll-whole.js';
 import { ACCENT, BORDER, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from './tokens.js';
 
 /** One suggestion. */
@@ -41,8 +42,7 @@ export const revealIn = (list: HTMLElement, node: HTMLElement): void => {
   const row = node.getBoundingClientRect();
   const top = list.getBoundingClientRect().top + list.clientTop;
   const under = row.bottom - (top + list.clientHeight);
-  if (row.top < top) list.scrollTop -= top - row.top;
-  else if (under > 0) list.scrollTop += under;
+  scrollWhole(list, 'scrollTop', row.top < top ? row.top - top : Math.max(0, under));
 };
 
 /** An `<option>`'s row. Text only, never markup. `mark` is the component's own attribute, which its rules are keyed on. */

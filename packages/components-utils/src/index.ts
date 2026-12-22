@@ -31,6 +31,7 @@ export * from './platform.js';
 export * from './shortcut-words.js';
 export * from './ranging.js';
 export * from './rims.js';
+export * from './scroll-whole.js';
 export * from './serve-found.js';
 export * from './served-text.js';
 export * from './stand-in.js';
