@@ -73,6 +73,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { posix } from '../../scripts/fs-path.mjs';
 import { heavyBatch, thermalWaitAsync } from '../../scripts/heavy-batch.mjs';
 import { assertWholeBlocks, blockSize, createOrder, runSeed } from '../order.mjs';
+import { exitCodeOf } from '../race-verdict.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BENCH = join(HERE, '..');
@@ -3591,3 +3592,5 @@ if (CANDIDATE !== undefined)
   }
 if (candLookFailed.length) console.log(`CAND LOOK FAILED:\n  ${candLookFailed.join('\n  ')}`);
 console.log(failed.length ? `CONTROL FAILED:\n  ${[...new Set(failed)].join('\n  ')}` : `CONTROL: every sample held ${race.role === null ? `${AT_STOP} of ${race.atStop} at the clock's stop, and no page error` : `${N} "${race.role}" roles`}${race.name === null ? '' : ` named "${race.name}"`}${race.items ? `, and ${race.items.count ?? race.items.each * N} "${race.items.role}" roles` : ''}`);
+/** Last, once everything is printed: a run whose lines are VOID does not end as a good one. Unequal slots threw before the first page. */
+process.exitCode = exitCodeOf({ controls: failed, looks: candLookFailed, plants: [...plantVoid] });

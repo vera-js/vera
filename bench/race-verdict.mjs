@@ -45,6 +45,9 @@ const refuse = (why) => {
   throw new Refused(why);
 };
 
+/** How the race itself ends: 1 when anything voids its readings (a control, a candidate that draws differently, a plant that did not read), whatever it measured. */
+export const exitCodeOf = ({ controls, looks, plants }) => (controls.length || looks.length || plants.length ? 1 : 0);
+
 const RESAMPLES = 4000;
 /** Standard errors of D that fit in M: 5.2 with the noise known from several logs, 6 when one log alone gave it. */
 const SIZE = { several: 5.2, one: 6 };

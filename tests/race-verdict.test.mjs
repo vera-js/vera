@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mulberry32 } from '../bench/order.mjs';
-import { compare, median, readBar, readLog, readRace, Refused, report, twin, twoSided } from '../bench/race-verdict.mjs';
+import { compare, exitCodeOf, median, readBar, readLog, readRace, Refused, report, twin, twoSided } from '../bench/race-verdict.mjs';
 
 const ROW = 'vera select';
 /** Normal noise around a time, from a seed: `sd` is one page's, as a share. */
@@ -232,6 +232,16 @@ test('how often it errs, over 150 made races each: a row sized as the bar asks p
   const [equal, slow] = [count(0), count(0.01)];
   assert.ok(equal >= 130, `${equal} of 150 at equal speed`);
   assert.ok(slow <= 12, `${slow} of 150 with a true loss of M`);
+});
+
+test('a race whose readings are void ends with exit code 1, after everything is printed', () => {
+  const held = { controls: [], looks: [], plants: [] };
+  assert.equal(exitCodeOf(held), 0);
+  for (const what of Object.keys(held)) assert.equal(exitCodeOf({ ...held, [what]: ['x'] }), 1, what);
+  const source = readFileSync(new URL('../bench/components/race.mjs', import.meta.url), 'utf8').trimEnd();
+  assert.ok(source.endsWith('process.exitCode = exitCodeOf({ controls: failed, looks: candLookFailed, plants: [...plantVoid] });'), 'the last statement');
+  const [stop, first] = [source.indexOf("if (!balance.equal) throw new Error("), source.indexOf('for (const arm of order) {')];
+  assert.ok(stop > 0 && first > stop, 'unequal slots throw before the first sample');
 });
 
 test('the lines the reader reads are the lines the race prints', () => {
