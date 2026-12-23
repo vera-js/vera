@@ -159,6 +159,11 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
       }
     })());
 
+  /**
+   * A frame that is taken out, or a window that is closed, tells no element in it. The editor's observers are this window's and would go on: Chromium
+   * reports "ResizeObserver loop completed with undelivered notifications" at every frame from then on. A page that may come back keeps its editor.
+   */
+  if (win !== window) win.addEventListener('pagehide', ({ persisted }) => persisted || release(), { signal });
   field.addEventListener('compositionstart', () => (typing = true), { signal });
   field.addEventListener(
     'compositionend',

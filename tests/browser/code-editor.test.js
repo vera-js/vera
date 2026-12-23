@@ -35,6 +35,27 @@ const place = async (text = '', attributes = '', more = '', before = () => {}) =
   return { host, field, view: EditorView.findFromDOM(host.querySelector('[data-vera-part="editor"]')) };
 };
 
+/** The frame goes with the element in it, so no callback of the element's comes: its window's `pagehide` is all there is to hear. */
+it('an editor in a frame the page takes out ends there: no error at each frame after (CONTROL: it was live in the frame)', async () => {
+  const { host } = await place('one\ntwo');
+  const frame = box.appendChild(document.createElement('iframe'));
+  frame.contentDocument.body.append(host);
+  await until(() => host.querySelector('[data-vera-part="editor"] .cm-content'), 'the editor in the frame', 3000);
+  expect(host.ownerDocument === frame.contentDocument, 'CONTROL: it is there').to.equal(true);
+  const errors = [];
+  const hear = (event) => (errors.push(event.message), event.preventDefault(), event.stopImmediatePropagation());
+  window.addEventListener('error', hear, true);
+  try {
+    frame.remove();
+    /** Each frame reports once where the editor lives on: ten are ten errors. */
+    for (let i = 0; i < 10; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(errors, ON).to.deep.equal([]);
+    expect(host.querySelector('[data-vera-part="editor"]'), `${ON}: the editor is gone`).to.equal(null);
+  } finally {
+    window.removeEventListener('error', hear, true);
+  }
+});
+
 it('typing writes the textarea, and the form sends it; a reset brings its first text back', async () => {
   const { field, view } = await place();
   view.focus();
