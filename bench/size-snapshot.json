@@ -39,20 +39,20 @@
       "gzip": 887
     },
     "spread": {
-      "raw": 3632,
-      "gzip": 1782
+      "raw": 3768,
+      "gzip": 1823
     },
     "tag": {
-      "raw": 5271,
-      "gzip": 2552
+      "raw": 5522,
+      "gzip": 2651
     },
     "store": {
       "raw": 1844,
       "gzip": 925
     },
     "jsx": {
-      "raw": 15791,
-      "gzip": 6031
+      "raw": 15858,
+      "gzip": 6055
     },
     "standalone": {
       "raw": 4570,
@@ -103,8 +103,8 @@
       "gzip": 699
     },
     "hydration": {
-      "raw": 8452,
-      "gzip": 3586
+      "raw": 8584,
+      "gzip": 3628
     },
     "hydrate-slots": {
       "raw": 3616,

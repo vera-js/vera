@@ -17,10 +17,10 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/styles` | 3.20 KB | 1.53 KB |
 | `@verajs/styles/css` | 9.02 KB | 3.97 KB |
 | `@verajs/styles/css-served` | 1.60 KB | 887 B |
-| `@verajs/renderer/spread` | 3.55 KB | 1.74 KB |
-| `@verajs/renderer/tag` | 5.15 KB | 2.49 KB |
+| `@verajs/renderer/spread` | 3.68 KB | 1.78 KB |
+| `@verajs/renderer/tag` | 5.39 KB | 2.59 KB |
 | `@verajs/store` | 1.80 KB | 925 B |
-| `@verajs/jsx` | 15.42 KB | 5.89 KB |
+| `@verajs/jsx` | 15.49 KB | 5.91 KB |
 | `@verajs/jsx/standalone` | 4.46 KB | 2.09 KB |
 | `@verajs/store/collections` | 1.26 KB | 672 B |
 | `@verajs/store/resource` | 634 B | 396 B |
@@ -33,7 +33,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/namespaces` | 1.09 KB | 672 B |
 | `@verajs/renderer/elements` | 1.51 KB | 800 B |
 | `@verajs/renderer/portal` | 1.24 KB | 699 B |
-| `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
+| `@verajs/renderer/hydration` | 8.38 KB | 3.54 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
 | `@verajs/directives/reactivity` | 18.78 KB | 7.24 KB |

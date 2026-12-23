@@ -131,10 +131,10 @@ describing the bytes honestly.)*
 | `@verajs/styles` | 1 570 B | `static styles` adoption, shadow and light DOM |
 | `@verajs/styles/css` | 4 061 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
 | `@verajs/styles/css-served` | 887 B | `data-vd-css` for rules a server wrote: counted and removed after the last user |
-| `@verajs/renderer/spread` | 1 782 B | `${spread(props)}` — runtime-named bindings |
-| `@verajs/renderer/tag` | 2 552 B | `<${tag}>` — runtime tag names, in templates and JSX |
+| `@verajs/renderer/spread` | 1 823 B | `${spread(props)}` — runtime-named bindings |
+| `@verajs/renderer/tag` | 2 651 B | `<${tag}>` — runtime tag names, in templates and JSX |
 | `@verajs/store` | 925 B | the standalone store — subscriptions without components |
-| `@verajs/jsx` | 6 031 B | the JSX transform + Vite plugin — build-time, never shipped to a page |
+| `@verajs/jsx` | 6 055 B | the JSX transform + Vite plugin — build-time, never shipped to a page |
 | `@verajs/jsx/standalone` | 2 138 B | JSX in the browser with no build — the CodePen path |
 | `@verajs/store/collections` | 672 B | reactive `Map` and `Set` in a store |
 | `@verajs/store/resource` | 396 B | async data as a reactive cell |
@@ -147,7 +147,7 @@ describing the bytes honestly.)*
 | `@verajs/renderer/namespaces` | 672 B | an `html` template parsed in the namespace of the position it lands in — SVG children of components |
 | `@verajs/renderer/elements` | 800 B | behavior attached to claimed elements in templates, mounted and unmounted with their instances |
 | `@verajs/renderer/portal` | 699 B | drawing into another element from a component, in a range of its own |
-| `@verajs/renderer/hydration` | 3 586 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
+| `@verajs/renderer/hydration` | 3 628 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
 | `@verajs/directives/reactivity` | 7 417 B | the engine — registry, activation, context, delegation (core external) |
