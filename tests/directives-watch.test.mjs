@@ -220,6 +220,12 @@ test('shared case 2: a watch that feeds itself runs exactly ten times, then is s
   await settled();
   assert.equal(stateOf(carrier).n, 11, 'the outside change to 1, then ten firings of its own');
   assert.equal(loops(carrier), 1, 'the eleventh was refused, once');
+  assert.deepEqual(rejections(carrier).map((r) => r.code), ['watch-loop'], 'and nothing else is said: no level around it reports it again');
+  stateOf(carrier).n = 100;
+  await settled();
+  await settled();
+  assert.equal(stateOf(carrier).n, 110, 'the next outside change starts afresh: ten firings again');
+  assert.equal(loops(carrier), 2, 'refused once more');
   host.remove();
   await settled();
 });
@@ -482,4 +488,57 @@ test('one of two bodies that throws does not stop the other, on this change or t
   assert.ok(rejections(carrier).length > 0, 'CONTROL: the other body was refused');
   host.remove();
   await settled();
+});
+
+test('a watch that feeds itself and then throws is still stopped at ten, one report for each run that threw', async () => {
+  url('/list');
+  const host = await mount(`<div data-vd-state="{ n: 0, x: 0 }" data-vd-watch="{ n: { n: n + 1, x: missing() } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  stateOf(carrier).n = 1;
+  await settled();
+  await settled();
+  assert.equal(stateOf(carrier).n, 11, 'ten firings of its own, as for a body that does not throw');
+  assert.equal(loops(carrier), 1, 'the eleventh was refused, once');
+  assert.equal(rejections(carrier).length, 11, 'the ten runs that threw, and the refusal');
+  host.remove();
+  await settled();
+});
+
+/** Last in the file: the second copy it wires stays on this document. */
+test('a loop through the watches of two engine copies stops at the cap, and the next outside change starts afresh', async () => {
+  url('/list');
+  const first = { wireDirectives, stateOf, rejections };
+  const second = await load('directives', '?watch-second-copy');
+  let relayed = 0;
+  /** Each copy keeps its own store for the element: this carries `m` in one to `n` in the other, and closes the loop. */
+  const relay = (to) => ({
+    name: 'relay',
+    value: 'expression',
+    setup: () => ({
+      apply(el, value) {
+        if (!value) return;
+        if (++relayed > 1000) throw new Error('the loop ran away');
+        to.stateOf(el.parentNode).n = value;
+      },
+    }),
+  });
+  first.wireDirectives(relay(second));
+  second.wireDirectives([second.expressions, second.interactions, relay(first)]);
+  const host = await mount(`
+    <div data-vd-state="{ n: 0, m: 0 }"><i data-vd-watch="{ n: { m: n + 1 } }"></i><b data-vd-relay="m"></b></div>`);
+  await second.settled();
+  const carrier = host.querySelector('[data-vd-state]');
+  const watcher = host.querySelector('i');
+  const stops = () => loops(watcher) + second.rejections(watcher).filter((r) => r.code === 'watch-loop').length;
+  for (const [round, from] of [[1, 1], [2, 1000]]) {
+    relayed = 0;
+    stateOf(carrier).n = from;
+    await settled();
+    await second.settled();
+    assert.equal(relayed, 20, `round ${round}: ten firings in each copy, each carried across once`);
+    assert.equal(stops(), round, `round ${round}: refused once`);
+  }
+  host.remove();
+  await settled();
+  await second.settled();
 });
