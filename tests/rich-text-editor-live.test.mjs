@@ -349,7 +349,7 @@ test('move-up and move-down take every top block the selection touches past the 
 });
 
 test('a move down past the last block, with a selection that ends at the very start of that one, moves and throws nothing', () => {
-  const field = fieldOf('<p>a</p><p>bb</p><p>c</p>');
+  const field = fieldOf('<p>a</p>\n<p>bb</p>\n<p>c</p>');
   const live = make(field);
   const view = viewOf(live);
   const { doc } = view.state;

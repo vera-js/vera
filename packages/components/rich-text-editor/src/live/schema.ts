@@ -24,7 +24,7 @@ const CORE: Record<string, NodeSpec> = {
    * no tag around it, as a field of one line holds.
    */
   doc: { content: 'block+', attrs: { bare: { default: false, validate: 'boolean' }, after: { default: '', validate: (value: unknown) => {
-    if (typeof value !== 'string' || !isBetween(value)) throw new RangeError(misuse('after', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('what stands after the last block is comments and white space')));
+    if (typeof value !== 'string' || !isBetween(value)) throw new RangeError(misuse('after', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('what stands after the last block is comments and the space between them')));
   } } } },
   paragraph: { content: 'inline*', group: 'block', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
 };
