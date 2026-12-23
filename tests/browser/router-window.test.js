@@ -10,10 +10,19 @@ setRouterRenderer((template, container) => {
   container.innerHTML = typeof template === 'string' ? template : '';
 });
 
-/** Neither has a URL: `location` is `about:…` and the base is this page's. */
-for (const [kind, open] of [
-  ["window.open('')", () => { const popup = window.open('', '', 'width=300,height=200'); return { inner: popup, close: () => popup.close() }; }],
-  ['an iframe with no address', () => { const frame = document.body.appendChild(document.createElement('iframe')); return { inner: frame.contentWindow, close: () => frame.remove() }; }],
+/** None has a URL a router can move: `location` is `about:…` or `blob:…`. */
+for (const [kind, scheme, open] of [
+  ["window.open('')", 'about:', () => { const popup = window.open('', '', 'width=300,height=200'); return { inner: popup, close: () => popup.close() }; }],
+  ['an iframe with no address', 'about:', () => { const frame = document.body.appendChild(document.createElement('iframe')); return { inner: frame.contentWindow, close: () => frame.remove() }; }],
+  ['an iframe of a blob', 'blob:', async () => {
+    const frame = document.createElement('iframe');
+    const url = URL.createObjectURL(new Blob(['<!doctype html><body>'], { type: 'text/html' }));
+    const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+    frame.src = url;
+    document.body.append(frame);
+    await loaded;
+    return { inner: frame.contentWindow, close: () => (frame.remove(), URL.revokeObjectURL(url)) };
+  }],
 ])
   it(`a router moved into ${kind} keeps the page's URL: navigate and a link both route`, async () => {
     const outside = location.href;
@@ -21,15 +30,15 @@ for (const [kind, open] of [
     const view = element.appendChild(document.createElement('main'));
     const router = initRouter(element, { view, handleInitial: false, focusView: false });
     router.addRoutes(['/blank/one', '/blank/two'].map((path) => ({ path, component: () => `<h1>${path}</h1><a route href="/blank/two">two</a>` })));
-    const { inner, close } = open();
+    const { inner, close } = await open();
     try {
       inner.document.body.append(element);
-      expect(inner.location.protocol).to.equal('about:', 'CONTROL: that window has no URL');
+      expect(inner.location.protocol).to.equal(scheme, 'CONTROL: that window has no URL to move');
       expect(await navigate('/blank/one')).to.equal(true);
       expect(location.pathname).to.equal('/blank/one');
       view.querySelector('a').click();
       await until(() => location.pathname === '/blank/two' && view.querySelector('h1').textContent === '/blank/two', 'the link routed', 5000);
-      expect(inner.location.protocol).to.equal('about:');
+      expect(inner.location.protocol).to.equal(scheme);
     } finally {
       router.deleteRouter();
       close();
