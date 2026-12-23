@@ -1214,3 +1214,19 @@ it('a pre that begins with an empty line reads back with it by this engine\'s ow
   await sendKeys({ type: 'y' });
   await until(() => second.field.value === text.replace('x<', 'xy<').replace('end', 'end!'), () => `the letter in the pre, in ${second.field.value}`, 2000);
 });
+
+it('a block nobody changed is written in the page\'s own characters by this engine too, after an undo as well', async () => {
+  const text = "<P CLASS=lead>one &mdash; two</P><p title='a \"b\"'>three</p>\n\n<table>\n<tr><td>cell</td></tr>\n</table>\n<p>end</p>\n";
+  const { host, field } = place(text);
+  await settled(host);
+  caretAfter(host, 'end');
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => field.value === text.replace('end', 'endx'), () => `the letter, in ${field.value}`, 2000);
+  caretAfter(host, 'three');
+  await frame();
+  await sendKeys({ type: 'y' });
+  await until(() => field.value === text.replace('end', 'endx').replace("<p title='a \"b\"'>three", '\n<p title="a &quot;b&quot;">threey'), () => `the second, in ${field.value}`, 2000);
+  await sendKeys({ press: `${MOD}+z` });
+  await until(() => field.value === text.replace('end', 'endx'), () => `an undo, in ${field.value}`, 2000);
+});

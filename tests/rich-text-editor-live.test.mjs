@@ -245,11 +245,11 @@ test('a selection across blocks of one kind is that kind; across two kinds it is
   assert.deepEqual(kinds.filter((kind) => twin.isOn('turn', kind)), ['heading-2'], 'CONTROL: two headings of one level are that level');
   assert.equal(twin.format('turn', 'heading-2'), false, 'CONTROL: already that kind, nothing to do');
   twin.release();
-  for (const [html, mixedOf, back] of [
-    ['<h2>one</h2><p>two</p>', 'a heading and a paragraph', '<h2>one</h2>\n<p>two</p>'],
-    ['<p>one</p><ul><li><p>two</p></li></ul>', 'a paragraph and a list item', '<p>one</p>\n<ul><li><p>two</p></li></ul>'],
-    ['<ul><li><p>one</p></li></ul><p>two</p>', 'a list item and a paragraph', '<ul><li><p>one</p></li></ul>\n<p>two</p>'],
-    ['<blockquote><p>one</p></blockquote><p>two</p>', 'a quote and a paragraph', '<blockquote><p>one</p></blockquote>\n<p>two</p>'],
+  for (const [html, mixedOf] of [
+    ['<h2>one</h2><p>two</p>', 'a heading and a paragraph'],
+    ['<p>one</p><ul><li><p>two</p></li></ul>', 'a paragraph and a list item'],
+    ['<ul><li><p>one</p></li></ul><p>two</p>', 'a list item and a paragraph'],
+    ['<blockquote><p>one</p></blockquote><p>two</p>', 'a quote and a paragraph'],
   ]) {
     const field = fieldOf(html);
     const live = make(field);
@@ -259,7 +259,7 @@ test('a selection across blocks of one kind is that kind; across two kinds it is
     assert.equal(field.value, '<h3>one</h3>\n<h3>two</h3>', `${mixedOf}: both headings, out of any list or quote`);
     assert.deepEqual(kinds.filter((kind) => live.isOn('turn', kind)), ['heading-3'], `${mixedOf}: now one kind`);
     assert.equal(live.format('undo'), true, `${mixedOf}: undo`);
-    assert.equal(field.value, back, `${mixedOf}: one undo gives it back`);
+    assert.equal(field.value, html, `${mixedOf}: one undo gives it back, as the page wrote it`);
     live.release();
   }
 });
@@ -278,7 +278,7 @@ test('turn lifts every block of a long list and of a nested-and-flat selection, 
   assert.equal(deep.format('turn', 'heading-3'), true, 'nested and flat turned');
   assert.equal(nested.value, '<h3>one</h3>\n<h3>x</h3>\n<h3>y</h3>\n<h3>two</h3>', 'three levels of list and a paragraph: four headings');
   assert.equal(deep.format('undo'), true, 'one undo');
-  assert.equal(nested.value, '<ul><li><p>one</p><ul><li><p>x</p><ul><li><p>y</p></li></ul></li></ul></li></ul>\n<p>two</p>', 'one undo gives it all back');
+  assert.equal(nested.value, '<ul><li><p>one</p><ul><li><p>x</p><ul><li><p>y</p></li></ul></li></ul></li></ul><p>two</p>', 'one undo gives it all back, with nothing between the two as the page had it');
   deep.release();
 });
 
@@ -335,14 +335,14 @@ test('move-up and move-down take every top block the selection touches past the 
   const chosen = () => view.state.doc.textBetween(view.state.selection.from, view.state.selection.to, '|');
   assert.equal(chosen(), 'bb|cc', 'CONTROL: the two blocks chosen');
   assert.equal(live.format('move-up'), true, 'up');
-  assert.equal(field.value, '<p>bb</p>\n<p>cc</p>\n<p>a</p>\n<p>d</p>', 'both above a');
+  assert.equal(field.value, '<p>bb</p><p>cc</p>\n<p>a</p>\n<p>d</p>', 'both above a, and still nothing between the two');
   assert.equal(chosen(), 'bb|cc', 'the same text still chosen');
   assert.equal(live.format('move-up'), false, 'nothing above: refused');
   assert.equal(live.format('undo'), true);
-  assert.equal(field.value, '<p>a</p>\n<p>bb</p>\n<p>cc</p>\n<p>d</p>', 'one undo gives the order back');
+  assert.equal(field.value, '<p>a</p><p>bb</p><p>cc</p><p>d</p>', 'one undo gives the order back');
   selectAcross(live, 'bb', 'cc');
   assert.equal(live.format('move-down'), true, 'down');
-  assert.equal(field.value, '<p>a</p>\n<p>d</p>\n<p>bb</p>\n<p>cc</p>', 'both below d');
+  assert.equal(field.value, '<p>a</p>\n<p>d</p>\n<p>bb</p><p>cc</p>', 'both below d');
   assert.equal(chosen(), 'bb|cc', 'the same text still chosen');
   assert.equal(live.format('move-down'), false, 'nothing below: refused');
   live.release();
@@ -622,8 +622,7 @@ test('a block dragged into a note and out again: one transaction each, an emptie
   const field = fieldOf('<p>a</p><aside data-note=""><p>b</p></aside>');
   const live = make(field, { plugins: [note] });
   const view = viewOf(live);
-  /** The document as it is written back: blocks joined by a line break, as the textarea had it after any change. */
-  const first = '<p>a</p>\n<aside data-note=""><p>b</p></aside>';
+  const first = '<p>a</p><aside data-note=""><p>b</p></aside>';
   /** Into the note, after its paragraph: position 3 + 1 (the note) + 3 (its paragraph). */
   const a = view.state.doc.child(0);
   const target = dropAt(view.state, 0, a, 7);

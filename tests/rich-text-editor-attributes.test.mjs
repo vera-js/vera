@@ -56,10 +56,13 @@ const make = (html, given = {}) => {
   };
   return { field, live, view, at, caret, type, done };
 };
+/** An end tag of nothing at the text's end: the parser drops it, and a text with one has no place for any block, so each is written by the editor and not in the page's characters. */
+const NO_PLACES = '</x>';
 /** The value after a letter in the last paragraph, `end`, and one at the end of `x` where the text has one: so both kinds of block are written again. */
 const written = (html, given) => {
-  const editor = make(`${html}\n<p>end</p>`, given);
+  const editor = make(`${html}\n<p>end</p>${NO_PLACES}`, given);
   editor.type('end', '!');
+  assert.doesNotMatch(JSON.stringify(editor.view.state.doc.toJSON()), /"type":"held/, `CONTROL: read, and not held as the page's HTML: ${html}`);
   const { value } = editor.field;
   assert.ok(value.endsWith('\n<p>end!</p>'), `CONTROL: the letter is in ${value}`);
   editor.done();
@@ -170,7 +173,7 @@ test('nothing outside the short list is in the editor, over every name in the ta
     'popover', 'slot', 'is', 'data-x', 'data-vd-motion', 'data-app-vd-tip', 'data-vera-part', 'data-format', '@click', 'onclicked-not'.slice(2)];
   assert.ok(names.length > 40, 'a floor on the names');
   const all = names.map((name) => `${name}="${name === 'style' ? 'color: red' : '1'}"`).join(' ');
-  const { view, field, type, done } = make(`<p ${all}>x</p><ol ${all}><li ${all}><p>y</p></li></ol><p><b ${all}>z</b></p>`);
+  const { view, field, type, done } = make(`<p ${all}>x</p><ol ${all}><li ${all}><p>y</p></li></ol><p><b ${all}>z</b></p>${NO_PLACES}`);
   const shown = new Set();
   for (const element of view.dom.querySelectorAll('*'))
     for (const { name } of element.attributes) {
@@ -258,7 +261,7 @@ test('a comment and a name of any shape the parser reads open the editor and rea
     const text = `${each}<p>a</p>${each}<p>b</p>${each}`;
     const comments = (html) => [...bodyOf(html).childNodes].filter((node) => node.nodeType === 8).map((node) => node.data);
     assert.equal(comments(text).length, 3, `CONTROL: ${each}`);
-    const { field, type, done } = make(text);
+    const { field, type, done } = make(text + NO_PLACES);
     type('b', '!');
     assert.deepEqual(comments(field.value), comments(text), each);
     assert.equal(bodyOf(field.value).querySelectorAll('*').length, 2, each);

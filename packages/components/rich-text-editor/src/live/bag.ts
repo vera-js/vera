@@ -17,7 +17,8 @@ const pairsOf = (element: Element): readonly Pair[] => [...element.attributes].m
 
 /** The page's characters for a comment or for white space alone, which may stand between two blocks; null for any other node. */
 export const betweenOf = (node: Node): string | null => {
-  const text = node.nodeType === 8 ? `<!--${(node as Comment).data}-->` : node.nodeType === 3 ? (node as Text).data : null;
+  const { data = '' } = node as Partial<CharacterData>;
+  const text = node.nodeType === 8 ? (/^\?[^>]*$/.test(data) ? `<${data}>` : `<!--${data}-->`) : node.nodeType === 3 ? data : null;
   return text !== null && (node.nodeType === 8 ? isBetween(text) : BLANK.test(text)) ? text : null;
 };
 /** All of it that stands right before `node`, or, given a holder's last child, at its end. */

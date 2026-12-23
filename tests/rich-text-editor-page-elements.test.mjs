@@ -53,11 +53,14 @@ const make = (html, given = {}) => {
   };
   return { field, live, view, caret, done };
 };
+/** An end tag of nothing at the text's end: the parser drops it, and a text with one has no place for any block, so each is written by the editor and not in the page's characters. */
+const NO_PLACES = '</x>';
 /** The value after a letter in a last paragraph, without that paragraph: every block is written. */
 const written = (html, given) => {
-  const { view, field, done } = make(`${html}\n<p>end</p>`, given);
+  const { view, field, done } = make(`${html}\n<p>end</p>${NO_PLACES}`, given);
   view.dispatch(view.state.tr.insertText('!', view.state.doc.content.size - 1));
   const { value } = field;
+  assert.doesNotMatch(JSON.stringify(view.state.doc.toJSON()), /"type":"held/, `CONTROL: read, and not held as the page's HTML: ${html}`);
   assert.ok(value.endsWith('\n<p>end!</p>'), `CONTROL: the letter is in ${value}`);
   done();
   return value.slice(0, -'\n<p>end!</p>'.length);

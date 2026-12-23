@@ -21,12 +21,15 @@ import type { Writer } from './writer.js';
 
 /** Nodes side by side that are read as one: an element that is a block, or a run of words; and what stood before them. */
 type Part = { nodes: Node[]; isRun: boolean; before: string };
-/** What was read of one, and the page's nodes it is of. */
-export type ReadPart = { blocks: readonly ProseNode[]; nodes: readonly Node[]; before: string };
+/** What was read of one, the page's nodes it is of, and what the writer made of it: an element to be read once, or HTML that is held. */
+export type ReadPart = { blocks: readonly ProseNode[]; nodes: readonly Node[]; isRun: boolean; before: string; made: Element | string };
 export type Reader = {
   /** `isLoose`: the first run of words is told by its holder that it had no tag around it. */
   read: (nodes: Iterable<Node>, isLoose?: boolean) => { parts: ReadPart[]; after: string };
 };
+
+/** Without the white space at its ends: in words that are held it would grow by a line at each opening. */
+export const trimmed = (text: string): string => text.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '');
 
 /** Never among words, though no rule reads them: the parser itself ends a paragraph there. */
 const NO_WORDS = new Set('table dl details dialog summary form fieldset center menu dir hgroup search'.split(' '));
@@ -88,7 +91,7 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
   };
 
   /** Read, written and compared: what was read, or why it is not what the page wrote. */
-  const attempt = ({ nodes, isRun }: Part, parser: ProseParser, isLoose: boolean, careful: boolean): readonly ProseNode[] | string => {
+  const attempt = ({ nodes, isRun }: Part, parser: ProseParser, isLoose: boolean, careful: boolean): Pick<ReadPart, 'blocks' | 'made'> | string => {
     const holder = copyOf(nodes);
     if (careful && isRun) holdIn(holder);
     else if (careful && texts.has((nodes[0] as Element).localName)) holdIn(holder.firstElementChild!);
@@ -96,10 +99,11 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
     const first = content.firstChild!;
     const isOne = content.childCount === 1 && first.type === paragraph;
     if (isRun && isOne && first.content.size > 0) content = Fragment.from(withOwn(first, { bare: true }));
-    const lost = lossOf(nodes, writer.tree(content).childNodes, alike);
+    const made = writer.tree(content);
+    const lost = lossOf(nodes, made.childNodes, alike);
     /** An empty block is what the engine makes of nothing at all: of an element a plugin says may go. */
-    if (lost !== null) return isOne && first.content.size === 0 && ownOf(first.attrs) === null && lossOf(nodes, [], alike) === null ? [] : lost;
-    return isRun && isOne && isLoose ? [first] : content.content;
+    if (lost !== null) return isOne && first.content.size === 0 && ownOf(first.attrs) === null && lossOf(nodes, [], alike) === null ? { blocks: [], made: '' } : lost;
+    return { blocks: isRun && isOne && isLoose ? [first] : content.content, made };
   };
 
   let nth = 0;
@@ -130,12 +134,14 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
       if (typeof found === 'string') {
         if (__DEV__) warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-held', __DEV__ && PROSE['rich-text-editor-held'](found), found);
         const copy = copyOf(part.nodes);
-        /** White space at the ends of words is what stands around them: held with them, it would grow by a line at each opening. */
-        found = [held.create({ words: copy.textContent, html: htmlOf(copy).replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '') })];
+        const html = trimmed(htmlOf(copy));
+        found = { blocks: [held.create({ words: copy.textContent, html })], made: html };
       }
-      const before = owed + part.before;
-      owed = found.length === 0 ? before : '';
-      return { blocks: found, nodes: part.nodes, before };
+      /** White space at the ends of words stands around them. */
+      const [lead, tail] = part.isRun ? [/^[\t\n\f\r ]*/, /[\t\n\f\r ]*$/].map((edge, end) => edge.exec((part.nodes.at(-end) as Text).data ?? '')![0]) : ['', ''];
+      const before = owed + part.before + lead;
+      owed = (found.blocks.length === 0 ? before : '') + tail;
+      return { ...found, nodes: part.nodes, isRun: part.isRun, before };
     });
     return { parts: made, after: owed + after };
   };

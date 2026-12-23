@@ -58,11 +58,12 @@ const FIGURE = '<figure><img src="https://a.b/cat.png" alt="A cat asleep"><figca
 const touch = ({ view }) => view.dispatch(view.state.tr.insertText('!', 2));
 
 test('a figure is read and written back as it was; a bare picture is a figure to the editor, and bare in the value until it has a caption', () => {
-  const one = make(`<p>a</p>${FIGURE}`);
+  /** With an end tag of nothing: a text with one is written by the editor alone, and not in the page's characters. */
+  const one = make(`<p>a</p>${FIGURE}</x>`);
   touch(one);
   assert.equal(one.field.value, `<p>a!</p>\n${FIGURE}`);
   one.done();
-  const bare = make('<p>a</p><img src="https://a.b/dog.png" alt="A dog">');
+  const bare = make('<p>a</p><img src="https://a.b/dog.png" alt="A dog"></x>');
   touch(bare);
   assert.equal(bare.field.value, '<p>a!</p>\n<img src="https://a.b/dog.png" alt="A dog">');
   const { view } = bare;

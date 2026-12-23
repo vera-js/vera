@@ -60,11 +60,12 @@ const make = (html, given = {}) => {
   return { field, live, view, asked, choose, caretBefore, key, type, done };
 };
 
-
-/** The value after a letter in another block, a last one, without that one. */
+/** An end tag of nothing at the text's end: the parser drops it, and a text with one has no place for any block, so each is written by the editor and not in the page's characters. */
+const NO_PLACES = '</x>';
 const END = '\n<p>end</p>';
+/** The value after a letter in another block, a last one, without that one. */
 const written = (html, given) => {
-  const { view, field, done } = make(html + END, given);
+  const { view, field, done } = make(html + END + NO_PLACES, given);
   view.dispatch(view.state.tr.insertText('!', view.state.doc.content.size - 1));
   const { value } = field;
   const kinds = [];
@@ -125,7 +126,7 @@ test('every shape that was once changed with no word said comes back as it was; 
 test('a comment inside a block stays where it is, among words, in a mark, in a heading, beside loose words, and through a letter beside it', () => {
   for (const html of ['<p>x <!-- c --> y</p>', '<p><!--c-->x</p>', '<p>x<!--c--></p>', '<p><b>x<!-- c --></b> y</p>', '<h2 id="i">x <!--[if a]>b<![endif]--> y</h2>', 'x <!-- c --> y', '<ul><li>x <!-- c --> y</li></ul>', '<div>x <!-- c --> y<h2>z</h2></div>']) {
     assert.equal(written(html).value, html);
-    const { field, choose, type, done } = make(html + END);
+    const { field, choose, type, done } = make(html + END + NO_PLACES);
     choose('x');
     type('!');
     assert.equal(field.value, html.replace('x', 'x!') + END);
@@ -160,7 +161,7 @@ test('a pre that begins with an empty line has it after every opening', () => {
   for (const html of ['<pre>\n\nx</pre>', '<pre>\n\n\n x</pre>', '<pre><code>\nx</code></pre>', '<div><pre>\n\nx</pre></div>', '<pre>\n\n<span>x</span></pre>', '<p>a <textarea>\n\nx</textarea></p>']) {
     let text = html + END;
     for (let turn = 1; turn <= 3; turn++) {
-      const { view, field, done } = make(text);
+      const { view, field, done } = make(text + NO_PLACES);
       view.dispatch(view.state.tr.insertText('!', view.state.doc.content.size - 1));
       text = field.value;
       done();
@@ -169,7 +170,7 @@ test('a pre that begins with an empty line has it after every opening', () => {
   }
   /** Loose words that are held whole: a del in a del is one mark to the schema. */
   const words = '<hr>\n w <del>a <s>b</s></del>\n\n<p>end</p>';
-  assert.equal(written(words.slice(0, -END.length)).value, '<hr>\nw <del>a <s>b</s></del>\n', 'no line more each time');
+  assert.equal(written(words.slice(0, -END.length)).value, '<hr>\n w <del>a <s>b</s></del>\n', 'no line more each time');
   /** Changed itself, too. */
   const { field, choose, type, done } = make('<pre>\n\nx</pre>');
   choose('x');
@@ -282,7 +283,14 @@ test('a document from JSON that holds what runs is not written and not live', ()
 
 test('an element a plugin calls harmless goes, and what it reads of its own is not held', () => {
   const note = { name: 'note', elements: ['x-note'], harmless: ['font', 'center'], nodes: { note: { group: 'block', content: 'block+', parseDOM: [{ tag: 'x-note' }], toDOM: () => ['x-note', { class: 'note' }, 0] } } };
-  assert.deepEqual(written('<x-note><p>a <font color="red">b</font></p></x-note>\n<center><p>c</p></center>', { plugins: [note] }), { value: '<x-note class="note"><p>a b</p></x-note>\n<p>c</p>', held: [] });
+  const page = '<x-note><p>a <font color="red">b</font></p></x-note>\n<center><p>c</p></center>';
+  assert.deepEqual(written(page, { plugins: [note] }), { value: '<x-note class="note"><p>a b</p></x-note>\n<p>c</p>', held: [] });
+  /** While nobody touches a block, its page's characters stay, those that may go too. */
+  const { field, choose, type, done } = make(`${page}\n<p>end</p>`, { plugins: [note] });
+  choose('end');
+  type('!');
+  assert.equal(field.value, `${page}\n<p>end!</p>`);
+  done();
   /** One that is read by what is on it, whatever its tag. */
   const mention = { name: 'mention', elements: ['x-by'], nodes: { mention: { group: 'block', attrs: { by: {} }, parseDOM: [{ tag: '[data-by]', getAttrs: (dom) => ({ by: dom.getAttribute('data-by') }) }], toDOM: (node) => ['x-by', { 'data-by': node.attrs.by }] } } };
   assert.deepEqual(written('<x-by data-by="a"></x-by>', { plugins: [mention] }), { value: '<x-by data-by="a"></x-by>', held: [] });
@@ -356,7 +364,7 @@ test('seeded texts of any shape: nothing of one is lost, in another block\'s cha
         if (bodyOf(bodyOf(html).innerHTML).innerHTML !== bodyOf(html).innerHTML) continue;
         const name = `seed ${seed}, text ${turn}: ${JSON.stringify(html)}`;
         const text = `${html}\n<h6>end</h6>`;
-        const one = make(text);
+        const one = make(text + NO_PLACES);
         const kinds = JSON.stringify(one.view.state.doc.toJSON());
         if (!one.view.state.doc.textContent.includes('end')) {
           /** The last block is in something left open that is held: the text is held whole, and there is no other block to change. */
@@ -371,7 +379,7 @@ test('seeded texts of any shape: nothing of one is lost, in another block\'s cha
         one.type('!');
         const first = one.field.value;
         assert.deepEqual(allOf(first), allOf(text.replace('>end<', '>end!<')), name);
-        const two = make(first);
+        const two = make(first + NO_PLACES);
         two.choose('end!');
         two.type('!');
         assert.equal(two.field.value, first.replace('end!', 'end!!'), `${name}, opened again`);

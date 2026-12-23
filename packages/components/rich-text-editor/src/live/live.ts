@@ -25,6 +25,7 @@ import { uploading } from './image.js';
 import { pageChange, past, putIn, type PageChange } from './page-change.js';
 import { schemaOf } from './schema.js';
 import { isKept, valueOf } from './value.js';
+import type { Known } from './value.js';
 
 export { isKept } from './value.js';
 /** A block's move, for another entry (the List View) to import by `./live`'s name, so the page loads one copy of the engine. */
@@ -83,7 +84,7 @@ export type Live = LiveField & {
  * brought back. So a text its writer emptied is not brought back after a move.
  */
 const KEPT = Symbol();
-type Kept = { text: string; state: EditorState; plugins: readonly RichTextPlugin[]; made: ReturnType<typeof schemaOf> };
+type Kept = { text: string; state: EditorState; plugins: readonly RichTextPlugin[]; made: ReturnType<typeof schemaOf>; known: Known };
 
 export const createLive = ({ field: textarea, host, label, plugins: given, lossy, prompt, before, onMove, refuse = () => {}, lend, upload = () => null, remember = () => null }: LiveOptions): Live => {
   const field: HTMLTextAreaElement & { [KEPT]?: Kept } = textarea;
@@ -95,7 +96,9 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
   /** What undo holds is of its own schema's kinds. */
   const made = kept?.made ?? schemaOf(plugins);
   const { schema, check } = made;
-  const value = valueOf(made, lossy, doc);
+  /** With what is known of the page's own characters, or a move would cost them. */
+  const known: Known = kept?.known ?? { nodes: new WeakMap(), pieces: new Map() };
+  const value = valueOf(made, lossy, doc, known);
   /** Thrown here, before anything is drawn, where it would lose part of the text: the textarea stays. */
   const first = kept?.state.doc ?? value.read(field.value);
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
@@ -284,7 +287,7 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     release: () => {
       floats.release();
       /** Undo's plugin alone: the others hold this window. */
-      if (held === null && written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made };
+      if (held === null && written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made, known };
       held = null;
       view.destroy();
       /** ProseMirror empties an element it was mounted on and leaves it in the page. */

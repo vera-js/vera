@@ -182,11 +182,17 @@ export const WORDS = ['class', 'rel'];
 /** The words of both, each once. */
 export const joined = (drawn: string, value: string): string => [...new Set(`${drawn} ${value}`.split(/\s+/))].join(' ').trim();
 
-/** Comments and white space alone: what may stand between two blocks. A comment is read as the parser reads it, so none ends sooner than it seems to. */
+/**
+ * Comments and white space alone: what may stand between two blocks. A comment is read as the parser reads it, so none ends sooner than it seems to; `<?php … ?>` is
+ * one to it, up to the first `>`.
+ */
 export const isBetween = (text: string): boolean => {
   for (let at = 0; at < text.length; ) {
     if ('\t\n\f\r '.includes(text[at])) at++;
-    else {
+    else if (text.startsWith('<?', at)) {
+      at = text.indexOf('>', at) + 1;
+      if (at === 0) return false;
+    } else {
       const end = text.startsWith('<!--', at) ? text.indexOf('-->', at + 4) : -1;
       if (end < 0 || /^-?>|--!>/.test(text.slice(at + 4, end))) return false;
       at = end + 3;
