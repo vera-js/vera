@@ -3,15 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { trackKeys } from './browser/keys.js';
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-/** A runner whose key's keydown, keyup and answer come after the given ms (null: never). */
+/**
+ * A runner whose key's keydown, keyup and answer come at once (0), never (null), or when the given promise resolves. No
+ * step waits on a clock: Windows rounds each timer up to about 16 ms, and three in a row passed the limit under test.
+ */
 const rig = ({ down = 0, up = 0, answer = 0 }, limit = 60) => {
   const target = new EventTarget();
   const got = [];
   target.addEventListener('keydown', () => got.push('keydown'));
-  const step = async (ms, type) => {
-    if (ms === null) return new Promise(() => {});
-    await wait(ms);
+  const step = async (when, type) => {
+    if (when === null) return new Promise(() => {});
+    await when;
     if (type) target.dispatchEvent(new Event(type));
   };
   const send = async () => {
@@ -37,10 +39,17 @@ test('a stall names its key and the stage it reached', async () => {
 });
 
 test('drain holds the next test until a late key has landed', async () => {
-  const { sendKeys, drain, got } = rig({ down: 90 });
+  let land;
+  const promise = new Promise((resolve) => (land = resolve));
+  const { sendKeys, drain, got } = rig({ down: promise });
   await assert.rejects(sendKeys({ press: ' ' }), /no keydown/);
   assert.deepEqual(got, [], 'CONTROL: the key was still on its way when its test failed');
-  await drain();
+  let drained = false;
+  const draining = drain().then(() => (drained = true));
+  await new Promise(setImmediate);
+  assert.equal(drained, false, 'drain waits while the key is out');
+  land();
+  await draining;
   assert.deepEqual(got, ['keydown']);
 });
 
