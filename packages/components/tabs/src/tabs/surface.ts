@@ -22,14 +22,14 @@ export const tabsSurface = {
     {
       name: 'findable',
       description:
-        '"false": inactive panels are plain hidden. Otherwise they are hidden="until-found" where the engine has it, so find-in-page reaches them and selects their tab. Observed.',
+        'The word "false", as an attribute or a property: panels that are not shown are hidden from the browser\'s find in page. Otherwise find in page reaches them where the browser can, and selects their tab.',
     },
   ],
   properties: [
     { name: 'value', type: 'string | null', description: 'The value attribute.' },
     { name: 'activation', type: 'string | null', description: 'The activation attribute.' },
     { name: 'orientation', type: 'string | null', description: 'The orientation attribute.' },
-    { name: 'findable', type: 'string | null', description: 'The findable attribute.' },
+    { name: 'findable', type: 'string | null', description: 'The findable attribute: the word "false" turns it off, the value false does not.' },
   ],
   events: [
     {
