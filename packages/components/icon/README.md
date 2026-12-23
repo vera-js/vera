@@ -21,7 +21,7 @@ of its own and import that file first: imports run before the lines under them.
 
 - **Your own `<svg>` as a child.** It is kept exactly as you wrote it, and shows before JavaScript loads.
 - **`src`, a sprite reference** (`/icons.svg#check`, or `#check` for a sprite already in the page), rendered as
-  `<svg><use href>`. Nothing is fetched or parsed: `<use>` references the sprite.
+  `<svg><use href>`. Nothing is fetched or parsed: `<use>` references the sprite. It is as large as a letter (`1em`), and any rule of yours sizes it: `vera-icon svg { inline-size: 2rem; block-size: 2rem }`.
 
 If both are given, the child wins, and development says so. The child is looked for when the icon renders, which is
 when it connects and when `src` changes, so a child `<svg>` added later takes over at the next `src` change.

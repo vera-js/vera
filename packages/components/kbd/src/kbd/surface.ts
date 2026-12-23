@@ -13,7 +13,7 @@ export const kbdSurface = {
     {
       name: 'keys',
       description:
-        'The shortcut, as +-separated key names, case-insensitive: Mod (Command on Apple, Ctrl elsewhere), Ctrl, Alt, Shift, Meta, their aliases (Cmd, Command, Option, Control), named keys (Enter, Escape, Tab, Space, Backspace, Delete, the arrows, Home, End, PageUp, PageDown, the function keys, Plus for a literal +), or any other key as written. Modifiers are shown in the platform\'s order whatever order they are written in.',
+        'The shortcut, as +-separated key names, case-insensitive: Mod (Command on Apple, Ctrl elsewhere), Ctrl, Alt, Shift, Meta, their aliases (Cmd, Command, Win, Option, Control), named keys (Enter, Escape, Tab, Space, Backspace, Delete, the arrows, Home, End, PageUp, PageDown, the function keys, Plus for a literal +), or any other key as written. Modifiers are shown in the platform\'s order whatever order they are written in.',
     },
     {
       name: 'platform',

@@ -15,6 +15,7 @@
  * **Auto-grow is `data-vera-autosize`, CSS only** (`field-sizing: content`: Chrome 123, Firefox 152, Safari 26.2), so it
  * costs no script per textarea and fights no resize observer. Under it the engine ignores `rows`, so the floor is
  * restated as rules: `rows="1"` to `rows="10"` (2, the HTML default, when there is none) as that many lines of content.
+ * The width is the text's too, so an empty one was one letter wide: at least 20 letters, as wide as `cols` makes one with none.
  * Those rules set `box-sizing: content-box`, so `min-block-size` counts lines only, whatever the padding and border,
  * and they hold under `data-vera-look="none"` too: the grow is behavior, not look. The box-sizing is `textarea[…]`
  * (0,1,1), not zero specificity, because a page's `*, ::before, ::after { box-sizing: border-box }` would otherwise turn
@@ -55,5 +56,6 @@ export const LOOK =
   `@media (forced-colors:active){${served(':focus-visible')}{outline-color:Highlight}}` +
   'textarea[data-vera-autosize]{field-sizing:content;box-sizing:content-box;resize:none}' +
   ':where(textarea[data-vera-autosize]){max-inline-size:-moz-available;max-inline-size:-webkit-fill-available;max-inline-size:stretch}' +
+  ':where(textarea[data-vera-autosize]){min-inline-size:min(20ch,100%)}' +
   ':where(textarea[data-vera-autosize]:not([rows])){min-block-size:2lh}' +
   ROWS.map(floor).join('');

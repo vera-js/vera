@@ -35,6 +35,7 @@
 
 - **`rows` is the floor.** The engine ignores `rows` under `field-sizing`, so the floor for `rows="1"` to `rows="10"`
   is restated as that many lines (2 with no `rows`, the HTML default). For more, write `min-block-size: 12lh`.
+- **The width** follows the text too, from 20 letters up to the room there is. Write a `width`, such as `width: 100%`, and only the height grows.
 - **A cap is yours:** `max-block-size: 8lh` stops the growth at eight lines and scrolls after that.
 - It holds under `data-vera-look="none"`: the growth is behavior, not look.
 - **No resize handle while it grows**: dragging the handle fixes the height, and the box would stop growing (seen on

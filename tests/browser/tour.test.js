@@ -106,6 +106,17 @@ it("an open popover of the page closes on Escape and the tour stays (CONTROL: th
   expect(panel(), 'CONTROL').to.equal(null);
 });
 
+it('the step does not show its target\'s link, with the look off too (CONTROL: the list, before it starts, does)', async () => {
+  for (const attributes of ['', 'data-vera-look="none"']) {
+    await place(undefined, attributes);
+    const link = $('s0').querySelector('a');
+    expect(link.checkVisibility(), 'CONTROL').to.equal(true);
+    $('go').click();
+    expect([panel().contains(link), link.checkVisibility()], `${ON} ${attributes}`).to.deep.equal([true, false]);
+    host.end?.();
+  }
+});
+
 it("a focused target shows the engine's focus ring, not our outline (CONTROL: ours when it is not focused)", async () => {
   await place();
   const outline = () => {

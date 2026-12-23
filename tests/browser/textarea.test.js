@@ -194,6 +194,22 @@ describe('textarea: data-vera-autosize', () => {
     }
   });
 
+  it('an empty one is as wide as a native textarea with no cols, near enough, also with the look off and in a narrow box; words widen it (CONTROL: a width of the page wins)', async () => {
+    const width = (el) => el.getBoundingClientRect().width;
+    for (const off of ['', ' data-vera-look="none"']) {
+      const [grown, native, own] = await place(`<textarea data-vera-textarea data-vera-autosize${off}></textarea><textarea data-vera-textarea${off}></textarea><textarea data-vera-textarea data-vera-autosize${off} style="min-width:0;width:60px"></textarea>`);
+      expect(Math.abs(width(grown) - width(native)) < 40, `${width(grown)} beside ${width(native)}${off}`).to.equal(true);
+      const empty = width(grown);
+      grown.value = 'words that go on for more than twenty letters';
+      expect(width(grown) > empty, 'words widen it').to.equal(true);
+      expect(width(own) < 100, 'CONTROL').to.equal(true);
+    }
+    box.style.width = '80px';
+    const [narrow] = await place('<textarea data-vera-textarea data-vera-autosize></textarea>');
+    expect(narrow.clientWidth <= 120, `${narrow.clientWidth}: no wider than its box and its own padding`).to.equal(true);
+    box.style.width = '';
+  });
+
   it('with width:100% it stays inside its box (CONTROL: content-box with no limit passes it)', async () => {
     const [grown] = await place('<textarea data-vera-textarea data-vera-autosize style="width:100%"></textarea>');
     const widths = () => [grown.getBoundingClientRect().width, box.getBoundingClientRect().width];

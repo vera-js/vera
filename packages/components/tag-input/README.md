@@ -53,7 +53,7 @@ the refusal included, none for a reset.
 
 **`readonly`** on the input hides the buttons and takes no tag; the tags are still submitted. **`disabled`**: disable the
 `<fieldset>`; on the input alone the buttons are disabled and the tags still submitted. A `disabled` checkbox is a tag that stays, and is
-not submitted. **`required`** goes on the element, not on the input: one tag satisfies it.
+not submitted. **`required`** goes on the element, not on the input: one tag satisfies it, and so does text still in the input, which is submitted too.
 
 **In a `<vera-field>`**, mark the text input `data-vera-part="control"`: the first control in it is a hidden checkbox. The field shows the refusal
 too; hide one of the two with a rule of yours.

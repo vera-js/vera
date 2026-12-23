@@ -73,6 +73,7 @@ test('src renders <svg><use href> in the SVG namespace, decorative itself', asyn
   assert.equal(use.getAttribute('href'), '/sprite.svg#check');
   assert.equal(svg.getAttribute('aria-hidden'), 'true');
   assert.equal(svg.getAttribute('focusable'), 'false');
+  assert.deepEqual([svg.getAttribute('width'), svg.getAttribute('height')], ['1em', '1em'], 'as large as a letter: with no size an engine draws it 300 by 150');
 });
 
 test('src allow-list: relative and same-origin render; every other scheme and origin is refused', async () => {

@@ -46,6 +46,8 @@ export const options = {
 
 const MARK = 'data-vera-lightbox';
 /** The page's own actions for the bar: a template, so they are inert and whole in server markup, cloned at the first opening. */
+/** The bar's own buttons by their parts, and their words where the element gives none. */
+const BUTTONS = { close: 'Close', previous: 'Previous', next: 'Next', zoom: 'Zoom' };
 const ACTIONS = ':scope>template[data-vera-part="actions"]';
 /** On an action link: its `href` is the shown picture's, a Download link most often. */
 const FOLLOWS = '[data-vera-href="picture"]';
@@ -385,11 +387,10 @@ const serve = (host: LightboxHost): (() => void) => {
     place(false);
   };
 
-  const button = (part: string, text: string): HTMLButtonElement => {
+  const button = (part: string): HTMLButtonElement => {
     const made = doc.createElement('button');
     made.type = 'button';
     made.setAttribute('data-vera-part', part);
-    made.textContent = text;
     return made;
   };
   /** The viewer, made at the first opening: a modal dialog, its list, its count and its buttons. */
@@ -403,10 +404,10 @@ const serve = (host: LightboxHost): (() => void) => {
     list.setAttribute('role', 'list');
     const bar = viewer.appendChild(doc.createElement('div'));
     bar.setAttribute('data-vera-part', 'bar');
-    const close = bar.appendChild(button('close', words(host, 'close-text', 'Close')));
-    previous = bar.appendChild(button('previous', words(host, 'previous-text', 'Previous')));
-    next = bar.appendChild(button('next', words(host, 'next-text', 'Next')));
-    zoom = bar.appendChild(button('zoom', words(host, 'zoom-text', 'Zoom')));
+    const close = bar.appendChild(button('close'));
+    previous = bar.appendChild(button('previous'));
+    next = bar.appendChild(button('next'));
+    zoom = bar.appendChild(button('zoom'));
     zoom.setAttribute('aria-pressed', 'false');
     const actions = host.querySelector<HTMLTemplateElement>(ACTIONS);
     if (actions !== null) {
@@ -455,6 +456,7 @@ const serve = (host: LightboxHost): (() => void) => {
   const fill = (): void => {
     links = linksOf(host);
     viewer!.setAttribute('aria-label', words(host, 'label', 'Pictures'));
+    for (const [part, text] of Object.entries(BUTTONS)) viewer!.querySelector(`[data-vera-part="${part}"]`)!.textContent = words(host, `${part}-text`, text);
     const all = slides;
     for (let n = all.length; n < links.length; n++) {
       const slide = list!.appendChild(doc.createElement('li'));

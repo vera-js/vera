@@ -10,7 +10,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const iconSurface = {
   tag: 'vera-icon',
   description:
-    'An icon: the consumer\'s own child <svg>, kept byte-identical, or a src rendered as <svg><use href>. Decorative by default (the host gets aria-hidden="true"); with a label the host gets role="img" and aria-label instead. Only a relative src, or http(s) on the page\'s own origin, is rendered. Size, color and the RTL flip come from the styles layer, by CSS alone.',
+    'An icon: the consumer\'s own child <svg>, kept byte-identical, or a src rendered as <svg><use href>. Decorative by default (the host gets aria-hidden="true"); with a label the host gets role="img" and aria-label instead. Only a relative src, or http(s) on the page\'s own origin, is rendered. The <svg> of a src is 1em by 1em unless a rule of yours sizes it.',
   attributes: [
     { name: 'label', description: 'The icon\'s accessible name. Set: the host is role="img" with this aria-label. Absent: the icon is decorative (aria-hidden="true").' },
     {

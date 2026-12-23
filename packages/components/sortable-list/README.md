@@ -77,7 +77,6 @@ with reduced motion they move at once. One rule is `!important`: `touch-action: 
 `button { touch-action: manipulation }` would make a finger scroll instead.
 
 **Not yet:** a row of items or a grid (one column only), moves between two lists, several items at once, a scaled or rotated list.
-A handle does not say that its item is held to somebody who comes back to it and missed the message.
 No screen reader and no real finger has been tried.
 
 `@vera-components/sortable-list/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side

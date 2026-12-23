@@ -54,6 +54,17 @@ describe('vera-lightbox', () => {
     expect(slides()[1].querySelector('img').alt).to.equal('Picture 2');
   });
 
+  it("the buttons' words are read at each opening, as the README says (CONTROL: the first ones)", async () => {
+    await place();
+    await open();
+    const words = () => ['close', 'previous', 'next', 'zoom'].map((name) => part(name).textContent);
+    expect(words(), 'CONTROL').to.deep.equal(['Close', 'Previous', 'Next', 'Zoom']);
+    viewer().close();
+    for (const [name, text] of [['close', 'Cerrar'], ['next', 'Siguiente'], ['zoom', 'Ampliar']]) host.setAttribute(`${name}-text`, text);
+    await open(1);
+    expect(words(), ON).to.deep.equal(['Cerrar', 'Previous', 'Siguiente', 'Ampliar']);
+  });
+
   it("a caption is the figure's figcaption, else the link's title, and describes the picture (CONTROL: a figure around the whole element is not one)", async () => {
     box.innerHTML = `<figure><vera-lightbox>
       <figure><a href="${svg(1)}"><img alt="One" src="${svg(1)}"></a><figcaption> The  harbor <b>at dawn</b> </figcaption></figure>

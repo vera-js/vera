@@ -5,7 +5,7 @@
  * The icon is either the user's own `<svg>` child, kept byte-identical, or a `src` rendered as `<svg><use href>` (no
  * markup is ever fetched or parsed: string → DOM is refused by construction). Its accessible role lives on the HOST, so
  * the user's markup is never written to: decorative by default (`aria-hidden`), or `role="img"` with `aria-label` when
- * `label` is set. Size, color and the RTL flip are the styles layer's (`scale`, `flip`), read by CSS alone.
+ * `label` is set. The `<svg>` of a `src` is as large as a letter (`1em`), by attributes, so any rule of the page's sizes it; the user's own is as they wrote it.
  */
 import { effect, html } from '@verajs/core';
 import { diagnostic, quoted } from '@verajs/shared-utils';
@@ -88,6 +88,6 @@ export const setup = (host: IconHost) => {
       }
       return null;
     }
-    return html`<svg data-vera-part="svg" aria-hidden="true" focusable="false"><use href=${src}></use></svg>`;
+    return html`<svg data-vera-part="svg" width="1em" height="1em" aria-hidden="true" focusable="false"><use href=${src}></use></svg>`;
   };
 };
