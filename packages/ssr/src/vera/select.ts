@@ -20,12 +20,17 @@
  * the engines are asked it too.
  *
  * Most other refusals need something a server does not have: user state (`:hover`, `:focus`, `:checked`),
- * layout (`:visible`), or a document (`:root`, `:target`).
+ * or a document (`:root`, `:target`).
  *
  * **But not all of them, and the difference used to be papered over.** `:first-child`,
  * `:last-child`, `:nth-child()`, `:only-child`, `:empty`, `:first-of-type` and `:nth-of-type()` are
  * pure structure — this DOM has everything needed to answer them — and they are refused too, because
- * this matcher does not implement them. So are `:is()`, `:where()` and `:has()`.
+ * this matcher does not implement them. So are `:is()`, `:where()` and `:has()`; `:has()` is not read at all.
+ *
+ * **Asked of nothing, one of these answers nothing**, as in a browser: `fragment.querySelector(':hover')` is `null` where the
+ * fragment is empty, and code that only wants to know whether a text IS a selector asks exactly that. So a selector is read
+ * to its end first, one that is wrong is refused wherever it is asked, and one that is right and cannot be answered here is
+ * refused when there is an element to ask it of.
  *
  * Saying only "a pseudo-class needs user state, layout or a document" made that sound like a
  * property of servers rather than a limit of this file, and a reader following the rule would predict
@@ -56,6 +61,9 @@ type Compound = { tests: Test[]; consumed: number };
 /** A parsed complex selector or list of them, and how much of the source it consumed. */
 type Complex = { steps: Step[]; consumed: number };
 type List = { list: Step[][]; consumed: number };
+
+/** A selector being read. `why`: the first thing in it this DOM cannot answer, though it is a selector. */
+type Reading = { readonly selector: string; why?: string };
 
 /** One step of a complex selector: its compound's tests, and the combinator before it (`null` on the first). */
 type Step = { tests: Test[]; combinator: string | null };
@@ -106,6 +114,24 @@ const ID = new RegExp(String.raw`^#(${IDENT})`);
 /** A pseudo-class's name and, for one that takes an argument, its `(`. */
 const PSEUDO = new RegExp(String.raw`^:(${IDENT})(\(?)`);
 
+/** The pseudo-classes three engines know, beside those answered here (`tests/browser/selector-grammar.test.js` asks them). A name in none of the two is a
+ * mistake, and refused; `:is()` and `:where()` forgive one in an engine, and not here. */
+const STATES = new Set(['active', 'any-link', 'autofill', 'checked', 'default', 'defined', 'empty', 'first-child', 'first-of-type', 'focus', 'focus-visible',
+  'focus-within', 'fullscreen', 'host', 'hover', 'in-range', 'indeterminate', 'invalid', 'last-child', 'last-of-type', 'link', 'modal', 'only-child', 'only-of-type',
+  'open', 'optional', 'out-of-range', 'placeholder-shown', 'popover-open', 'read-only', 'read-write', 'required', 'root', 'target', 'user-invalid', 'user-valid',
+  'valid', 'visited']);
+/** What a pseudo-class that takes no selector is given, up to its `)`: a language or several, a word, a place among siblings. */
+const WORD = String.raw`${SPACE}*${IDENT}${SPACE}*`;
+const PLACE = String.raw`${SPACE}*(?:even|odd|[+-]?\d+|[+-]?\d*n(?:${SPACE}*[+-]${SPACE}*\d+)?)`;
+const ARGUMENTS = new Map(Object.entries({
+  lang: String.raw`(?:${WORD}|${SPACE}*"[^"\\\n\r\f]*"${SPACE}*)(?:,(?:${WORD}|${SPACE}*"[^"\\\n\r\f]*"${SPACE}*))*`,
+  dir: WORD,
+  state: WORD,
+  'nth-of-type': `${PLACE}${SPACE}*`,
+  'nth-last-of-type': `${PLACE}${SPACE}*`,
+  'nth-child': `${PLACE}${SPACE}*`,
+  'nth-last-child': `${PLACE}${SPACE}*`,
+}).map(([name, argument]) => [name, new RegExp(`^${argument}(?=\\))`, 'i')]));
 /** Why one that is no mistake is refused. */
 const UNANSWERED = 'a pseudo-class needs user state, layout or a document, and a server has none';
 const refuse: (selector: string, why: string) => never = (selector, why) => {
@@ -192,7 +218,8 @@ const isEnabled = (element: ElementShim): boolean =>
  * One compound selector — `div.a#b[c=d]:not(.e)` — as a list of tests.
  * Returns the parsed compound and how much of the string it consumed.
  */
-const parseCompound = (source: string, selector: string): Compound => {
+const parseCompound = (source: string, reading: Reading): Compound => {
+  const { selector } = reading;
   const tests: Test[] = [];
   let rest = source;
   let consumed = 0;
@@ -249,12 +276,26 @@ const parseCompound = (source: string, selector: string): Compound => {
     } else if ((match = PSEUDO.exec(rest))) {
       const name = asciiLower(unescaped(match[1]!));
       if (match[2] !== '') {
-        if (name !== 'not') refuse(selector, UNANSWERED);
-        const { list, consumed: inside } = parseList(rest.slice(match[0].length), selector, true);
-        if (list.length !== 1 || list[0]!.length !== 1) refuse(selector, ':not() takes a single compound selector here');
-        const inner = list[0]![0]!.tests;
-        tests.push((element, scope) => !inner.every((test) => test(element, scope)));
-        match = { 0: rest.slice(0, match[0].length + inside + 1) };
+        const inside = rest.slice(match[0].length);
+        const argument = ARGUMENTS.get(name);
+        const isEmpty = (name === 'is' || name === 'where') && inside[SPACES.exec(inside)![0].length] === ')';
+        let length: number;
+        if (isEmpty || argument) {
+          const read = (argument ?? SPACES).exec(inside) ?? refuse(selector, `:${name}() is given an argument that is not read here`);
+          length = read[0].length;
+          reading.why ??= UNANSWERED;
+        } else {
+          if (name !== 'not' && name !== 'is' && name !== 'where') refuse(selector, `:${name}() is no pseudo-class known here`);
+          const { list, consumed: read } = parseList(inside, reading, true);
+          length = read;
+          if (name !== 'not') reading.why ??= UNANSWERED;
+          else if (list.length !== 1 || list[0]!.length !== 1) reading.why ??= ':not() takes a single compound selector here';
+          else {
+            const inner = list[0]![0]!.tests;
+            tests.push((element, scope) => !inner.every((test) => test(element, scope)));
+          }
+        }
+        match = { 0: rest.slice(0, match[0].length + length + 1) };
       } else if (name === 'scope') {
         /**
          * **`:scope` is the element the query started from**, which is knowable here — unlike the
@@ -266,7 +307,8 @@ const parseCompound = (source: string, selector: string): Compound => {
       } else if (name === 'disabled' || name === 'enabled') {
         /** Structure and attributes, which a server has: a render that queries a form's disabled controls answers. */
         tests.push(name === 'disabled' ? isDisabled : isEnabled);
-      } else refuse(selector, UNANSWERED);
+      } else if (STATES.has(name)) reading.why ??= UNANSWERED;
+      else refuse(selector, `:${name} is no pseudo-class known here`);
     } else {
       refuse(selector, 'it is not a selector this parser understands');
     }
@@ -278,12 +320,12 @@ const parseCompound = (source: string, selector: string): Compound => {
 };
 
 /** One complex selector — compounds joined by combinators — up to a `,`, a `)` or the end; matched right to left. */
-const parseComplex = (source: string, selector: string): Complex => {
+const parseComplex = (source: string, reading: Reading): Complex => {
   const steps: Step[] = [];
   let combinator: string | null = null;
   let at = SPACES.exec(source)![0].length;
   for (;;) {
-    const compound = parseCompound(source.slice(at), selector);
+    const compound = parseCompound(source.slice(at), reading);
     steps.push({ tests: compound.tests, combinator });
     at += compound.consumed;
     const gap = SPACES.exec(source.slice(at))![0].length;
@@ -296,26 +338,35 @@ const parseComplex = (source: string, selector: string): Complex => {
 };
 
 /** A list, up to the end, or up to the `)` that closes it. A comma inside quotes or brackets belongs to what holds it. */
-const parseList = (source: string, selector: string, nested: boolean): List => {
+const parseList = (source: string, reading: Reading, nested: boolean): List => {
   const list: Step[][] = [];
   for (let at = 0; ; at++) {
-    const { steps, consumed } = parseComplex(source.slice(at), selector);
+    const { steps, consumed } = parseComplex(source.slice(at), reading);
     list.push(steps);
     at += consumed;
     if (source[at] === ',') continue;
-    if ((source[at] === ')') !== nested) refuse(selector, nested ? 'a bracket in it is not closed' : 'it closes a bracket it does not open');
+    if ((source[at] === ')') !== nested) refuse(reading.selector, nested ? 'a bracket in it is not closed' : 'it closes a bracket it does not open');
     return { list, consumed: at };
   }
 };
 
-const cache = new Map<string, Step[][]>();
-const compile = (selector: string): Step[][] => {
+type Compiled = { readonly list: Step[][]; readonly why?: string };
+const cache = new Map<string, Compiled>();
+const compile = (selector: string): Compiled => {
   if (typeof selector !== 'string') selector = `${selector}`;
   let compiled = cache.get(selector);
   if (compiled) return compiled;
-  compiled = parseList(selector, selector, false).list;
+  const reading: Reading = { selector };
+  const { list } = parseList(selector, reading, false);
+  compiled = { list, why: reading.why };
   cache.set(selector, compiled);
   return compiled;
+};
+
+/** The selector's steps, to ask an element: refused here when it is one this DOM cannot answer. */
+const answerable = (selector: string): Step[][] => {
+  const { list, why } = compile(selector);
+  return why === undefined ? list : refuse(selector, why);
 };
 
 /** **Elements only.** A selector matches elements; text and comment nodes are not candidates. */
@@ -370,7 +421,7 @@ const matchesComplex = (element: ElementShim, steps: Step[], scope: ContainerShi
 };
 
 export const matches = (element: ElementShim, selector: string, scope: ContainerShim = element): boolean =>
-  compile(selector).some((steps) => matchesComplex(element, steps, scope));
+  answerable(selector).some((steps) => matchesComplex(element, steps, scope));
 
 /**
  * Every descendant, in document order. **Each container's markup is parsed as the walk reaches it**: a child filled by
@@ -431,17 +482,23 @@ export const elementById = (node: ContainerShim, wanted: string): ElementShim | 
 export const descendantsOf = (node: ContainerShim): ElementShim[] => descendants(node);
 
 export const querySelectorAll = (node: ContainerShim, selector: string): ElementShim[] => {
-  const compiled = compile(selector);
-  return descendants(node).filter((element) => compiled.some((steps) => matchesComplex(element, steps, node)));
+  compile(selector);
+  const elements = descendants(node);
+  if (elements.length === 0) return [];
+  const compiled = answerable(selector);
+  return elements.filter((element) => compiled.some((steps) => matchesComplex(element, steps, node)));
 };
 
 export const querySelector = (node: ContainerShim, selector: string): ElementShim | null => {
-  const compiled = compile(selector);
-  return descendants(node).find((element) => compiled.some((steps) => matchesComplex(element, steps, node))) ?? null;
+  compile(selector);
+  const elements = descendants(node);
+  if (elements.length === 0) return null;
+  const compiled = answerable(selector);
+  return elements.find((element) => compiled.some((steps) => matchesComplex(element, steps, node))) ?? null;
 };
 
 export const closest = (element: ElementShim, selector: string): ElementShim | null => {
-  const compiled = compile(selector);
+  const compiled = answerable(selector);
   for (let current: ElementShim | null = element; current; current = current._parent as ElementShim | null)
     if (current.localName && compiled.some((steps) => matchesComplex(current, steps, element))) return current;
   return null;

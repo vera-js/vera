@@ -483,10 +483,12 @@ dependency involved.
   `fieldset` is disabled in Chromium and WebKit, not in Firefox), the server follows the spec, as Firefox does.
   A custom element written into detached markup before its tag is defined counts as upgraded on the server; in a
   browser it stays un-upgraded, matching neither, until it is connected.
-  Everything else raises, for **two different reasons**: `:hover`, `:checked`, `:visible` and
+  Everything else raises, for **two different reasons**: `:hover`, `:checked`, `:focus` and
   `:root` need user state, layout or a document a server does not have, while `:first-child`,
   `:nth-child()`, `:empty`, `:first-of-type`, `:is()` and `:has()` are answerable here and simply are
-  not implemented.
+  not implemented. They raise when there is an element to ask: on a fragment that holds none, `querySelector(':hover')`
+  is `null`, as in a browser, so code that tests whether a text is a selector gets the browser's answer (`:has()` is not
+  read, and always raises).
 - **Names fold as the platform folds them**: an HTML element lower-cases its tag and attribute names,
   so an `attributes` entry spelled `User-ID` matches an `observedAttributes` entry `user-id`; an
   element from `createElementNS` outside the HTML namespace keeps its case, so an SVG `viewBox`

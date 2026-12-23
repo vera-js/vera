@@ -21,7 +21,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { ENGINES_ALONE, REFUSED, TAKEN, takes } from './fixtures/selector-grammar.mjs';
+import { ENGINES_ALONE, REFUSED, TAKEN, UNANSWERED, takes } from './fixtures/selector-grammar.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>');
 const realDocument = dom.window.document;
@@ -114,12 +114,33 @@ test('the answerable refusals really are answerable, so the boundary is this mat
  */
 test('the server takes and refuses what the engines do, but for what it cannot answer', () => {
   const differ = [];
-  for (const [rows, expected] of [[TAKEN, true], [REFUSED, false], [ENGINES_ALONE, false]])
-    for (const selector of rows) {
-      const got = takes(shimDocument, selector, true);
-      if (got !== expected) differ.push(`${JSON.stringify(selector)}: ${got}, table ${expected}`);
-    }
+  /** Each kind's answer asked of a fragment that holds nothing, and of one that holds an element. */
+  for (const [rows, ofNothing, ofOne] of [[TAKEN, true, true], [UNANSWERED, true, false], [REFUSED, false, false], [ENGINES_ALONE, false, false]])
+    for (const selector of rows)
+      for (const [filled, expected] of [[false, ofNothing], [true, ofOne]]) {
+        const got = takes(shimDocument, selector, filled);
+        if (got !== expected) differ.push(`${JSON.stringify(selector)} of ${filled ? 'an element' : 'nothing'}: ${got}, table ${expected}`);
+      }
   assert.deepEqual(differ, []);
+});
+
+test('asked of nothing, a selector the server cannot answer finds nothing; asked of an element, it is refused by its reason', () => {
+  const empty = shimDocument.createElement('div');
+  assert.equal(empty.querySelector('.a:hover'), null);
+  assert.equal(empty.querySelectorAll('.a:hover').length, 0);
+  const refusal = (ask) => {
+    try {
+      return `answered ${ask()}`;
+    } catch (error) {
+      return `${error.name}: ${error.message}`;
+    }
+  };
+  const root = shimDocument.createElement('div');
+  root.innerHTML = MARKUP;
+  /** `matches` and `closest` ask the element itself, so nothing is empty there. */
+  for (const ask of [() => root.querySelector(':hover'), () => root.querySelectorAll(':hover'), () => empty.matches(':hover'), () => empty.closest(':hover')])
+    assert.match(refusal(ask), /^SyntaxError: .*user state/s);
+  assert.match(refusal(() => empty.querySelector(':hoverr')), /^SyntaxError: .*:hoverr is no pseudo-class known here/s);
 });
 
 test('a name with an escape or a letter outside ASCII finds its element, and a comma in quotes is part of the value', () => {
@@ -135,7 +156,7 @@ test('a long text of escapes is refused in no time', () => {
   const escapes = '\\aaaaaa'.repeat(2000);
   const spaced = '\\a '.repeat(4000);
   const began = performance.now();
-  for (const text of [`[x=${escapes}!`, `[${escapes}!`, `[x=${spaced}!`, `.${escapes}!`, `.${'\\aaaaaa.'.repeat(2000)}!`, `:not(${escapes}!`, `:not(.${escapes}`, `:${escapes}(!`, `[x="${escapes}`])
+  for (const text of [`[x=${escapes}!`, `[${escapes}!`, `[x=${spaced}!`, `.${escapes}!`, `.${'\\aaaaaa.'.repeat(2000)}!`, `:not(${escapes}!`, `:not(.${escapes}`, `:lang(${escapes}!`, `:lang(${spaced}!`, `:lang(${'a,'.repeat(4000)}!`, `:dir(${escapes}!`, `:is(${escapes}!`, `:nth-child(${'1'.repeat(14000)}!`, `:${escapes}(!`, `[x="${escapes}`])
     assert.equal(takes(shimDocument, text), false, `${text.slice(0, 12)}… of ${text.length}`);
   const took = performance.now() - began;
   assert.ok(took < 2000, `${took.toFixed()} ms`);

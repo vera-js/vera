@@ -3,11 +3,11 @@
  * (`tests/fixtures/selector-grammar.mjs`, read by `tests/ssr-selector-grammar.test.mjs`).
  */
 import { expect } from '@esm-bundle/chai';
-import { ENGINES_ALONE, REFUSED, TAKEN, takes } from '../fixtures/selector-grammar.mjs';
+import { ENGINES_ALONE, REFUSED, TAKEN, UNANSWERED, takes } from '../fixtures/selector-grammar.mjs';
 
 it('the engine takes and refuses what the table says', () => {
   const differ = [];
-  for (const [rows, expected] of [[TAKEN, true], [ENGINES_ALONE, true], [REFUSED, false]])
+  for (const [rows, expected] of [[TAKEN, true], [UNANSWERED, true], [ENGINES_ALONE, true], [REFUSED, false]])
     for (const selector of rows)
       for (const filled of [false, true]) {
         const got = takes(document, selector, filled);
