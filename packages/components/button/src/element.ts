@@ -22,7 +22,7 @@ import { LOOK, SHEET } from './button/sheet.js';
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-button',
-  attributes: ['variant', 'appearance', 'scale', 'shape', 'pending', 'pending-label', 'done-label', 'data-vera-look'],
+  attributes: ['variant', 'appearance', 'scale', 'shape', 'pending', 'pending-label', 'pending-mark', 'done-label', 'data-vera-look'],
   /** Nothing is rendered: the control and everything in it are the author's, and the pending mark is written by hand. */
   foreignNodes: 'preserve',
   /**
@@ -40,6 +40,7 @@ interface ButtonHost extends HTMLElement {
   shape: string | null;
   pending: string | null;
   pendingLabel: string | null;
+  pendingMark: string | null;
   doneLabel: string | null;
   dataVeraLook: string | null;
 }
@@ -112,16 +113,22 @@ const marking = (host: ButtonHost, control: Control): (() => void) => {
  * visible span arriving the same way is seen), and an empty span carries no text to translate. The label stays in
  * place under it (the sheet makes it unseen), so the width cannot change and no word is swapped. Made only when needed
  * because one per served control cost creation 3.4 to 10.6 ms per 1000 buttons across the three engines.
+ *
+ * With `pending-mark="none"` (`drawn` false) there is no span, and the control's own mark says so, which the sheet leaves
+ * the label alone by. Called again in the same wait, it writes only what changed.
  */
-const markIn = (control: Control): (() => void) => {
+const draw = (control: Control, drawn: boolean): void => {
+  const value = drawn ? '' : 'none';
+  if (control.getAttribute('data-vera-pending') === value) return;
+  control.setAttribute('data-vera-pending', value);
+  if (!drawn) return erase(control);
   const mark = control.ownerDocument.createElement('span');
   mark.setAttribute('data-vera-part', 'pending');
   mark.setAttribute('data-vera-button-mark', '');
   mark.setAttribute('aria-hidden', 'true');
-  mark.hidden = true;
   control.append(mark);
-  return () => mark.remove();
 };
+const erase = (control: Control): void => control.querySelector(':scope > [data-vera-button-mark]')?.remove();
 
 /**
  * **Pending: the control refuses a second press by every door, keeps its focus and its box, and the wait is said once.**
@@ -141,9 +148,6 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
   const win = host.ownerDocument.defaultView;
   const theirs = control.hasAttribute('aria-disabled');
   if (!theirs) control.setAttribute('aria-disabled', 'true');
-  control.setAttribute('data-vera-pending', '');
-  const mark = control.querySelector(':scope > [data-vera-button-mark]');
-  if (mark !== null) (mark as HTMLElement).hidden = false;
   const refuse = (event: Event): void => {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -161,7 +165,7 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
     host.removeEventListener('click', refuse, true);
     host.removeEventListener('auxclick', onMiddle, true);
     win?.removeEventListener('submit', onSubmit, true);
-    if (mark !== null) (mark as HTMLElement).hidden = true;
+    erase(control);
     control.removeAttribute('data-vera-pending');
     if (!theirs && control.getAttribute('aria-disabled') === 'true') control.removeAttribute('aria-disabled');
   };
@@ -245,9 +249,13 @@ export const setup = (host: ButtonHost) => {
     const at = host.pending === null ? null : control.value;
     if (at === null) return stop();
     const labels = labelsOf(host);
-    if (waiting?.at === at) return waiting.wait.change(...labels);
+    const drawn = host.pendingMark !== 'none';
+    if (waiting?.at === at) {
+      draw(at, drawn);
+      return waiting.wait.change(...labels);
+    }
     stop();
-    const unmark = markIn(at);
+    draw(at, drawn);
     const off = pendingOn(host, at);
     const wait = want(at, ...labels);
     waiting = {
@@ -256,7 +264,6 @@ export const setup = (host: ButtonHost) => {
       end: () => {
         wait.release();
         off();
-        unmark();
       },
     };
   });

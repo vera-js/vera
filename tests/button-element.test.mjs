@@ -243,6 +243,30 @@ test("the release puts back what the author wrote on the control, and keeps a va
   assert.equal(swapped.getAttribute('data-vera-variant'), 'brand', 'the new control is marked');
 });
 
+test('pending-mark="none": no mark and the label is left alone, and all else of pending stays; in mid-wait it goes and comes back in the same wait (CONTROL: without it)', async () => {
+  const element = await mount('<vera-button pending pending-mark="none" pending-label="Removing"><button type="button">Removing 40%</button></vera-button>');
+  const button = element.querySelector('button');
+  let presses = 0;
+  button.addEventListener('click', () => presses++);
+  const now = () => {
+    button.click();
+    return [mark(button) !== null, button.getAttribute('data-vera-pending'), button.getAttribute('aria-disabled'), button.textContent, presses];
+  };
+  assert.deepEqual(now(), [false, 'none', 'true', 'Removing 40%', 0]);
+  element.removeAttribute('pending-mark');
+  await settle();
+  assert.deepEqual(now(), [true, '', 'true', 'Removing 40%', 0], 'CONTROL: the mark comes');
+  element.setAttribute('pending-mark', 'none');
+  await settle();
+  assert.deepEqual(now(), [false, 'none', 'true', 'Removing 40%', 0], 'and goes');
+  element.setAttribute('pending-mark', 'other');
+  await settle();
+  assert.deepEqual(now(), [true, '', 'true', 'Removing 40%', 0], 'an unknown value is ignored');
+  element.removeAttribute('pending');
+  await settle();
+  assert.deepEqual(now(), [false, null, null, 'Removing 40%', 1], 'at rest');
+});
+
 test('while pending, a label change writes no mark again, and a variant change writes the new one and keeps the wait (CONTROL: the variant is written)', async () => {
   const element = await mount('<vera-button variant="brand" pending pending-label="Saving"><button type="button">Save</button></vera-button>');
   const button = element.querySelector('button');

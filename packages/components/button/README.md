@@ -32,6 +32,7 @@ For a link, put the `href` on the `<a>`: an `href` on `<vera-button>` does nothi
 | `shape` | `square`, `circle` | An icon button: equal sides, at least 24 CSS px, whatever its container stretches. |
 | `pending` | boolean | The action is under way (below). |
 | `pending-label` | text, default `Loading` | Said once while pending, if the wait lasts. |
+| `pending-mark` | `none` | No turning mark: your label stays in sight, for one that says itself what is under way (`Removing… 40%`). |
 | `done-label` | text | Said once when an announced wait ends, the button leaving the page included. |
 
 An unknown value is ignored, never guessed. Every option is observed.
@@ -41,7 +42,8 @@ An unknown value is ignored, never guessed. Every option is observed.
 - The control takes `aria-disabled="true"`, never `disabled`, so it keeps focus: the user is not thrown to the page
   mid-action. An `aria-disabled` you set yourself is left as yours.
 - Your label stays in place, unseen, under a turning mark, so the button keeps its width and its accessible name, and
-  no word is swapped for one a translator never sees. The mark is `aria-hidden`.
+  no word is swapped for one a translator never sees. The mark is `aria-hidden`. With `pending-mark="none"` there is no mark
+  and the label stays in sight; all else here stays, and it may change during the wait.
 - A press is refused before your own click handler on the control runs (a link does not navigate), and so is a
   link's middle press, which would open it in a new tab. Its context menu's "Open in new tab" is the browser's, and still opens it.
 - A submit whose submitter is this control is refused: a click, Enter or Space on it, Enter in a field when it is the
@@ -74,7 +76,8 @@ Production builds carry none of this.
 - The rules are adopted by the element itself, so the look is there whether or not the app wired `@verajs/styles`.
   Every rule is keyed on marks written onto your control, never the tag, so `defineAs('my-button')` looks the same.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
-- `data-vera-look="none"` on the host or on the control drops the look; pending still works.
+- `data-vera-look="none"` on the host or on the control drops the look. Pending works as before, and that is its mark and the hidden label too:
+  `pending-mark="none"` turns those two off.
 
 ## Before the script runs
 

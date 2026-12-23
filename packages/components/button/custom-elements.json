@@ -38,12 +38,16 @@
               "description": "What is said while pending. Default \"Loading\". Observed."
             },
             {
+              "name": "pending-mark",
+              "description": "\"none\" draws no pending mark and leaves the label in sight, for a label that says itself what is under way; the rest of pending stays. Observed."
+            },
+            {
               "name": "done-label",
               "description": "Said once when a pending that was announced ends. Default: nothing. Observed."
             },
             {
               "name": "data-vera-look",
-              "description": "\"none\" drops the look (written onto the control); pending still works. Observed."
+              "description": "\"none\" drops the look (written onto the control). Pending keeps its mark and hides the label under it; pending-mark=\"none\" turns that off. Observed."
             }
           ],
           "members": [],
@@ -52,7 +56,7 @@
           "cssParts": [
             {
               "name": "pending",
-              "description": "The aria-hidden pending mark inside the control, hidden unless pending."
+              "description": "The aria-hidden pending mark inside the control, there only while pending."
             }
           ],
           "cssProperties": [

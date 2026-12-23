@@ -11,7 +11,7 @@
  *   the button itself. The rule skips `[hidden]`: an author-origin `display` beats the UA's `[hidden]{display:none}` at
  *   any specificity, so without it a hidden button stayed on the page.
  * - **`data-vera-look="none"`** on the host (mirrored onto the control) or on the control drops the look. The pending
- *   state is function, not look, so its mark and its hidden label stay.
+ *   state is function, not look, so its mark and its hidden label stay; `pending-mark="none"` drops those two, with the look or without.
  * - **Variant is intent** (`neutral`, `brand`, `danger`), **appearance is fill** (`filled`, `outlined`, `plain`), both
  *   through tokens with fallbacks; **shape** (`square`, `circle`) is for a control with only an icon; **scale** (`sm`, `md`, `lg`) sets the font size in em, and no scale leaves the
  *   page's own. Every box is at least 24 × 24 CSS px (WCAG 2.5.8).
@@ -63,8 +63,8 @@ export const LOOK =
   /** From here on, what holds with the look off too. */
   ':where([data-vera-button-host]:not([hidden])){display:contents}' +
   /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
-  ':where([data-vera-button][data-vera-pending]){-webkit-text-fill-color:transparent}' +
-  ':where([data-vera-button][data-vera-pending]) > :where(:not([data-vera-part="pending"])){opacity:0}' +
+  ':where([data-vera-button][data-vera-pending=""]){-webkit-text-fill-color:transparent}' +
+  ':where([data-vera-button][data-vera-pending=""]) > :where(:not([data-vera-part="pending"])){opacity:0}' +
   ':where([data-vera-part="pending"][data-vera-button-mark]:not([hidden])){position:absolute;inset:0;margin:auto;' +
   'inline-size:1em;block-size:1em;box-sizing:border-box;border:.125em solid color-mix(in srgb,currentColor 25%,transparent);' +
   'border-block-start-color:currentColor;border-radius:50%;animation:vera-button-turn .8s linear infinite}' +

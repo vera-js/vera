@@ -313,6 +313,20 @@ describe('vera-button', () => {
     expect(clicks).to.equal(0);
   });
 
+  it('pending-mark="none" leaves the label in sight, with our look and without it (CONTROL: without the option it is not)', async () => {
+    for (const look of ['', ' data-vera-look="none"']) {
+      const wrap = await mount(`<vera-button pending${look}><button type="button">Removing <b>40%</b></button></vera-button>`);
+      const button = wrap.querySelector('button');
+      const seen = () => [button.querySelector('[data-vera-part="pending"]') === null, getComputedStyle(button).webkitTextFillColor === getComputedStyle(button).color, getComputedStyle(button.querySelector('b')).opacity];
+      expect(seen(), `${ON}${look}: CONTROL`).to.deep.equal([false, false, '0']);
+      wrap.firstElementChild.setAttribute('pending-mark', 'none');
+      await settle();
+      expect(seen(), `${ON}${look}`).to.deep.equal([true, true, '1']);
+      expect(button.getAttribute('aria-disabled'), `${ON}${look}: still pending`).to.equal('true');
+      wrap.remove();
+    }
+  });
+
   it('reduced motion: the pending mark pulses (CONTROL: with no preference, it turns)', async () => {
     const wrap = await mount('<vera-button pending><button type="button">Go</button></vera-button>');
     const mark = wrap.querySelector('[data-vera-part="pending"]');

@@ -30,6 +30,11 @@ export const buttonDemo = {
       markup:
         '<vera-button variant="brand" appearance="filled" pending pending-label="Saving" done-label="Saved"><button type="button">Save changes</button></vera-button>',
     },
+    {
+      title: 'Pending, and the label says it',
+      markup:
+        '<vera-button pending pending-mark="none" pending-label="Removing"><button type="button">Removing… 40%</button></vera-button>',
+    },
     { title: 'A link stays a link', markup: '<vera-button appearance="plain"><a href="#next">Next page</a></vera-button>' },
     { title: 'Look none', markup: '<vera-button data-vera-look="none"><button type="button">Unstyled</button></vera-button>' },
   ],
