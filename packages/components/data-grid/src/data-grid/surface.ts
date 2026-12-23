@@ -43,7 +43,16 @@ export const dataGridSurface = {
     { name: 'search', description: 'Yours, with the ./filter entry: an <input> that filters the rows as one types. In a header it searches that column alone.' },
     { name: 'empty', description: 'Yours, with the ./filter entry: what shows when nothing is found, served hidden. A <tr> in the body, or an element beside the table.' },
   ],
-  states: [],
+  states: [
+    { on: 'the field in editor', attribute: 'aria-invalid', values: ['true'] },
+  ],
+  markup: [
+    { on: 'a <th>', name: 'data-key', description: "The column's key, which the events say." },
+    { on: 'a <tr>', name: 'data-key', description: "The row's key, which the events say and by which the grid finds the row again." },
+    { on: 'a <th>', name: 'data-editable', description: "The column's cells can be edited; its value is the input's type, and empty is text." },
+    { on: 'a <td>', name: 'data-editable', values: ['false'], description: 'This cell is left out.' },
+    { on: 'a <td>', name: 'data-value', description: 'What is edited, where the text is not it.' },
+  ],
   customStates: [],
   tokens: ['--vera-danger', '--vera-fg', '--vera-focus', '--vera-surface'],
 } as const satisfies ComponentSurface;

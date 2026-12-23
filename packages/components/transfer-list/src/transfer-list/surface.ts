@@ -39,7 +39,15 @@ export const transferListSurface = {
     { name: 'limit', description: 'Your note, shown while no more can be chosen. Write it hidden. Optional.' },
     { name: 'description', description: "Text in a row that is no part of its name. Optional." },
   ],
-  states: [],
+  states: [
+    { on: 'a checkbox that is not ticked, once max are', attribute: 'aria-disabled', values: ['true'] },
+    { on: 'choose-all', attribute: 'aria-disabled', values: ['true'] },
+    { on: 'remove-all', attribute: 'aria-disabled', values: ['true'] },
+  ],
+  markup: [
+    { on: 'a checkbox', name: 'data-place', description: 'Its place among the chosen as the page is served, a number.' },
+    { on: 'a row', name: 'data-vera-label', description: "The row's name, where its checkbox's label is not it." },
+  ],
   customStates: [],
   tokens: ['--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius'],
 } as const satisfies ComponentSurface;

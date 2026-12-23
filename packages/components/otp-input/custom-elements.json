@@ -64,6 +64,16 @@
             }
           ],
           "vera-states": [],
+          "vera-markup": [
+            {
+              "on": "the input",
+              "name": "aria-invalid",
+              "values": [
+                "true"
+              ],
+              "description": "Its cells are drawn as ones with an error, as they are for an input the user has left invalid."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

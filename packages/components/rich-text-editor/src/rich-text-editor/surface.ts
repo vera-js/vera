@@ -48,6 +48,9 @@ export const richTextEditorSurface = {
     { on: 'host', attribute: 'data-vera-state', values: ['loading', 'live', 'kept', 'failed'] },
     { on: 'editor', attribute: 'data-vera-block', values: ['selected', 'hovered', 'lifted'] },
   ],
+  markup: [
+    { on: 'a button', name: 'data-format', description: 'The command its press runs, by name.' },
+  ],
   customStates: [],
   tokens: [],
 } as const satisfies ComponentSurface;

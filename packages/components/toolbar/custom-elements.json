@@ -79,6 +79,32 @@
                 "true",
                 "false"
               ]
+            },
+            {
+              "on": "a toggle button, with toggles",
+              "attribute": "aria-pressed",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            {
+              "on": "a role=\"radio\" button, with toggles",
+              "attribute": "aria-checked",
+              "values": [
+                "true",
+                "false"
+              ]
+            }
+          ],
+          "vera-markup": [
+            {
+              "on": "a control",
+              "name": "aria-disabled",
+              "values": [
+                "true"
+              ],
+              "description": "The arrow keys reach it, and a press changes nothing. A disabled one is passed over."
             }
           ],
           "vera-custom-states": []

@@ -147,7 +147,22 @@
               "name": "--vera-surface"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "what the step on show is about, anywhere in the page",
+              "attribute": "data-vera-tour-target",
+              "values": [
+                ""
+              ]
+            }
+          ],
+          "vera-markup": [
+            {
+              "on": "a step",
+              "name": "data-stay-in",
+              "description": "Focus goes in what the step is about, not to its heading."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

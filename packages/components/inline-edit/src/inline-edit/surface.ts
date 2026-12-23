@@ -32,6 +32,7 @@ export const inlineEditSurface = {
   states: [
     { on: 'vera-inline-edit', attribute: 'data-vera-saving', values: ['(present while a save waits)'] },
     { on: 'vera-inline-edit', attribute: 'data-vera-failed', values: ['(present after a save failed, until the next save or Escape)'] },
+    { on: 'the field, while a save is on its way', attribute: 'aria-busy', values: ['true'] },
   ],
   customStates: [],
   tokens: ['--vera-border-control', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-surface'],

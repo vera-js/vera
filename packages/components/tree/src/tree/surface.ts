@@ -76,6 +76,13 @@ export const treeSurface = {
   states: [
     { on: 'an item, your <li>', attribute: 'data-vera-cut', values: ['(present from Ctrl+X until it is put down)'] },
     { on: 'an item, your <li>, or the tree', attribute: 'data-vera-drop', values: ['(empty while a drag would go into it)', 'before', 'after'] },
+    { on: 'an item with a branch, your <li>', attribute: 'aria-expanded', values: ['true', 'false'] },
+    { on: 'an item, your <li>, with selection', attribute: 'aria-selected', values: ['true', 'false'] },
+    { on: 'the item whose link is this page', attribute: 'aria-current', values: ['page'] },
+    { on: 'rename', attribute: 'aria-invalid', values: ['true'] },
+  ],
+  markup: [
+    { on: 'an item, or a branch around it', name: 'aria-disabled', values: ['true'], description: 'The arrow keys reach it, and it cannot be chosen.' },
   ],
   customStates: [],
   tokens: ['--vera-radius', '--vera-focus', '--vera-hover', '--vera-border', '--vera-border-control', '--vera-surface', '--vera-fg', '--vera-danger', '--vera-accent', '--vera-accent-fg'],

@@ -39,7 +39,15 @@
               "name": "--vera-radius"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "the link of the section on show",
+              "attribute": "aria-current",
+              "values": [
+                "true"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]

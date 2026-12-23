@@ -37,6 +37,16 @@
             }
           ],
           "vera-states": [],
+          "vera-markup": [
+            {
+              "on": "an item",
+              "name": "aria-disabled",
+              "values": [
+                "true"
+              ],
+              "description": "The item takes focus and opens nothing. A disabled one is passed over."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

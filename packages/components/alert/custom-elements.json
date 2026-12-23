@@ -123,6 +123,16 @@
             }
           ],
           "vera-states": [],
+          "vera-markup": [
+            {
+              "on": "the element, or anything around it",
+              "name": "data-vera-motion",
+              "values": [
+                "none"
+              ],
+              "description": "It comes and goes at once; the look stays."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

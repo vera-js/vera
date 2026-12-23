@@ -265,6 +265,7 @@ export const selectSurface = {
     { on: 'option', attribute: 'data-create', values: ['(present on the create row)'] },
     { on: 'empty', attribute: 'data-state', values: ['visible', 'hidden'] },
     { on: 'overflow', attribute: 'data-state', values: ['visible', 'hidden'] },
+    { on: 'an option previewed in its font, with ./fonts', attribute: 'data-font', values: ['failed'] },
   ],
   customStates: [
     { name: 'open', description: ':state(open) while the menu is open.' },

@@ -48,6 +48,7 @@ export const listboxSurface = {
     { on: 'list', attribute: 'aria-disabled', values: ['true'] },
     { on: 'list', attribute: 'aria-multiselectable', values: ['true'] },
     { on: 'list', attribute: 'aria-required', values: ['true'] },
+    { on: 'an option, your <li>', attribute: 'aria-selected', values: ['true', 'false'] },
   ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-surface'],

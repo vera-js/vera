@@ -40,6 +40,9 @@ export const sortableListSurface = {
     { on: 'host', attribute: 'data-vera-sorting', values: ['pointer', 'keyboard'] },
     { on: 'the item being moved, your <li>', attribute: 'data-vera-lifted', values: ['(present while it is held)'] },
   ],
+  markup: [
+    { on: 'an item', name: 'data-vera-label', description: "The item's name, where its text is not it." },
+  ],
   customStates: [],
   tokens: ['--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-shadow', '--vera-surface'],
 } as const satisfies ComponentSurface;

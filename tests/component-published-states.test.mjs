@@ -14,29 +14,28 @@ import { withoutComments } from './source-comments.mjs';
 
 /** Read by a rule and not for a page: each with why. */
 const INSIDE = {
-  button: {
-    'data-vera-variant': "a copy of the element's own `variant`",
-    'data-vera-appearance': "a copy of the element's own `appearance`",
-    'data-vera-shape': "a copy of the element's own `shape`",
-    'data-vera-pending': "a copy of the element's own `pending`; a page reads the control's aria-disabled",
-    'data-vera-button-mark': "the element's own mark on the pending part, which a control's name is read without",
-  },
+  calendar: { 'data-several': "the element's own `months`, on its header", 'data-menus': "the element's own `month-menus`, on its header" },
   dialog: {
     'data-vera-locked': 'on the page while its scroll is held, by whichever dialog holds it',
-    'data-vera-scrolled': "beside it: the page had a scrollbar, whose room is kept",
+    'data-vera-scrolled': 'beside it: the page had a scrollbar, whose room is kept',
   },
-  input: { 'data-vera-input-stepper': 'that the stepper is wired, on the element' },
-  lightbox: {
-    'data-vera-lightbox-viewer': "the element's own mark on the viewer part",
-    'data-vera-lightbox-slides': "the element's own mark on the slides part",
-    'data-vera-lightbox-zoomed': "the zoomed slide; a page reads the zoom button's aria-pressed",
-    'data-vera-lightbox-ease': 'on while a zoom moves',
+  'gradient-editor': { 'data-away': 'on the bar while a stop is dragged off it', 'data-empty': 'on the dial while the angle is a word' },
+  'image-cropper': { 'data-handle': 'which corner or side a handle of the frame is', 'data-whole': 'on the frame while it is the whole picture' },
+  rating: { 'data-fill': 'how much of one star is drawn, in tenths' },
+  scheduler: {
+    'data-vera-days': "the list the element took for the days",
+    'data-vera-bar': 'an event drawn over days, in the month',
+    'data-vera-out': "a day of the page's that the view does not show",
+    'data-vera-timed': 'an event placed by its hours',
   },
-  carousel: { 'data-vera-carousel-slides': "the element's own mark on the list it took for the slides: a page styles its own list" },
+  'split-view': { 'data-vera-pane': 'a child the element took for a pane', 'data-vera-shut': "how a collapsed pane is hidden; a page reads data-vera-collapsed" },
+  toast: { 'data-vera-entering': 'on while a toast comes in' },
+  'virtual-list': {
+    'data-vera-virtual-rows': 'the list the element took for the rows',
+    'data-vera-virtual-axis': 'whether the rows go across or in a grid',
+    'data-vera-kept': 'a row kept out of its place for the focus in it',
+  },
 };
-
-/** Not gone through yet: taken off as each is read, and refused here once it would pass. */
-const NOT_YET = new Set(['alert', 'avatar', 'calendar', 'data-grid', 'gradient-editor', 'image-cropper', 'inline-edit', 'kanban', 'listbox', 'menu', 'menubar', 'otp-input', 'progress', 'range', 'rating', 'resizer', 'scheduler', 'split-view', 'toast', 'toc', 'toolbar', 'tour', 'transfer-list', 'tree', 'virtual-list']);
 
 const elements = packageDirs().filter((dir) => dir.startsWith('packages/components/') && existsSync(`${ROOT}${dir}/custom-elements.json`));
 const nameOf = (dir) => dir.split('/').at(-1);
@@ -53,14 +52,21 @@ export const selectedOn = (text, isSheet) => {
   return found;
 };
 
-/** Every component's marks: which component a node is, and which part. */
-const isMark = (attribute, name) => ['data-vera-part', 'data-vera-look', `data-vera-${name}`, `data-vera-${name}-host`].includes(attribute);
+/**
+ * What needs no entry: every component's marks (which component a node is, which part), a copy of the element's own attribute on the
+ * node it styles (`variant` as `data-vera-variant`), and the element's own marks, `data-vera-<name>-…`, unless its README names one.
+ */
+const isOwn = (attribute, name, manifest, readme) =>
+  ['data-vera-part', 'data-vera-look', `data-vera-${name}`].includes(attribute) ||
+  (attribute.startsWith(`data-vera-${name}-`) && !readme.includes(attribute)) ||
+  JSON.parse(manifest).modules.some(({ declarations }) => declarations.some(({ attributes }) => attributes.some((one) => attribute === `data-vera-${one.name}`)));
 
 const unpublished = (dir) => {
   const name = nameOf(dir);
   const manifest = readFileSync(`${ROOT}${dir}/custom-elements.json`, 'utf8');
+  const readme = readFileSync(`${ROOT}${dir}/README.md`, 'utf8');
   const read = files.filter((file) => file.startsWith(`${dir}/`)).flatMap((file) => [...selectedOn(withoutComments(readFileSync(ROOT + file, 'utf8'), file), /(?:sheet|styles)\.ts$/.test(file))]);
-  return [...new Set(read)].filter((attribute) => !isMark(attribute, name) && !new RegExp(`(?<![\\w-])${attribute}(?![\\w-])`).test(manifest)).sort();
+  return [...new Set(read)].filter((attribute) => !isOwn(attribute, name, manifest, readme) && !new RegExp(`(?<![\\w-])${attribute}(?![\\w-])`).test(manifest)).sort();
 };
 
 test('CONTROL: a rule is read, a selector for a query is not, and there is a corpus', () => {
@@ -73,10 +79,6 @@ for (const dir of elements)
   test(`${nameOf(dir)}: what its look selects on is published, or named as inside`, () => {
     const inside = Object.keys(INSIDE[nameOf(dir)] ?? {});
     const missing = unpublished(dir);
-    if (NOT_YET.has(nameOf(dir))) {
-      assert.notDeepEqual(missing, [], 'it passes: take it off NOT_YET');
-      return;
-    }
     assert.deepEqual(missing.filter((attribute) => !inside.includes(attribute)), [], 'publish it in the surface, or name it in INSIDE with the reason');
     assert.deepEqual(inside.filter((attribute) => !missing.includes(attribute)), [], 'named as inside, and no rule reads it unpublished');
   });

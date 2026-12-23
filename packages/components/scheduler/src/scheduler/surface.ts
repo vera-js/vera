@@ -102,6 +102,11 @@ export const schedulerSurface = {
     { on: 'event', attribute: 'data-vera-ends', values: ['(present on the part of it that it ends in, where a view draws parts)'] },
     { on: 'event', attribute: 'data-vera-picked', values: ['(present while it is picked, on its later parts too)'] },
   ],
+  markup: [
+    { on: 'a day, an <li>', name: 'data-day', description: 'Its date, YYYY-MM-DD.' },
+    { on: 'an event, an <li> in a day', name: 'data-start', description: 'When it begins, HH:MM; none is a whole day.' },
+    { on: 'an event, an <li> in a day', name: 'data-end', description: 'When it ends: HH:MM, the last day YYYY-MM-DD, or both with a T between them.' },
+  ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-bg', '--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-scheduler-hour', '--vera-scheduler-row', '--vera-surface'],
 } as const satisfies ComponentSurface;

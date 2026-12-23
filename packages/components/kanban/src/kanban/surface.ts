@@ -35,6 +35,12 @@ export const kanbanSurface = {
     { on: 'the card being moved, your <li>', attribute: 'data-vera-lifted', values: ['(present while it is held)'] },
     { on: "a column's list", attribute: 'data-vera-over', values: ['(present while it has more cards than its data-limit)'] },
   ],
+  markup: [
+    { on: 'a <ul> or <ol>', name: 'data-column', description: 'The list is a column; its value is the key the events say.' },
+    { on: 'a column', name: 'data-limit', description: 'The most cards it takes, a whole number. Over it the list is marked, and nothing is refused.' },
+    { on: 'a column', name: 'data-closed', description: 'It takes no card from another column.' },
+    { on: 'a card', name: 'data-vera-label', description: "The card's name, where its text is not it." },
+  ],
   customStates: [],
   tokens: ['--vera-border', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-shadow', '--vera-surface'],
 } as const satisfies ComponentSurface;

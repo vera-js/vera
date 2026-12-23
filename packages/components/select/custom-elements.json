@@ -577,6 +577,13 @@
                 "visible",
                 "hidden"
               ]
+            },
+            {
+              "on": "an option previewed in its font, with ./fonts",
+              "attribute": "data-font",
+              "values": [
+                "failed"
+              ]
             }
           ],
           "vera-custom-states": [

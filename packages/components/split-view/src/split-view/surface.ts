@@ -38,7 +38,15 @@ export const splitViewSurface = {
   methods: [],
   slots: [],
   parts: [{ name: 'divider', description: 'The bar between two panes: the author\'s own, or one the element puts there. role="separator".' }],
-  states: [],
+  states: [
+    { on: 'divider', attribute: 'aria-orientation', values: ['vertical', 'horizontal'] },
+    { on: 'divider, with disabled on the element', attribute: 'aria-disabled', values: ['true'] },
+  ],
+  markup: [
+    { on: 'a pane', name: 'data-vera-collapsible', description: 'The pane can be collapsed; its value is what is left of it, in px, em or rem.' },
+    { on: 'a pane', name: 'data-vera-collapsed', description: 'The pane is collapsed: the state, yours to write too.' },
+    { on: 'a divider of your own', name: 'aria-disabled', values: ['true'], description: 'That bar does not move.' },
+  ],
   customStates: [],
   tokens: ['--vera-border', '--vera-focus'],
 } as const satisfies ComponentSurface;

@@ -30,6 +30,9 @@ export const virtualListSurface = {
   slots: [],
   parts: [],
   states: [],
+  markup: [
+    { on: 'a row, an <li>', name: 'data-index', description: 'Which row of all it is, from 0.' },
+  ],
   customStates: [],
   tokens: [],
 } as const satisfies ComponentSurface;

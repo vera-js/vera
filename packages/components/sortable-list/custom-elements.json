@@ -109,6 +109,13 @@
               ]
             }
           ],
+          "vera-markup": [
+            {
+              "on": "an item",
+              "name": "data-vera-label",
+              "description": "The item's name, where its text is not it."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

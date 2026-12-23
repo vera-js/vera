@@ -15,7 +15,9 @@ export const tocSurface = {
   methods: [],
   slots: [],
   parts: [],
-  states: [],
+  states: [
+    { on: 'the link of the section on show', attribute: 'aria-current', values: ['true'] },
+  ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-radius'],
 } as const satisfies ComponentSurface;

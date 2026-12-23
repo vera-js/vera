@@ -44,6 +44,11 @@ export const commandPaletteSurface = {
     { on: 'option', attribute: 'aria-selected', values: ['true'] },
     { on: 'option', attribute: 'aria-disabled', values: ['true'] },
   ],
+  markup: [
+    { on: 'a command', name: 'data-keywords', description: 'More words it is found by.' },
+    { on: 'a command', name: 'data-stay', description: 'The dialog stays open when it is chosen.' },
+    { on: 'a command', name: 'aria-disabled', values: ['true'], description: 'It is reached, and does nothing.' },
+  ],
   customStates: [],
   tokens: [
     '--vera-accent',

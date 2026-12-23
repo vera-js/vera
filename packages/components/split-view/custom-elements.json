@@ -95,7 +95,43 @@
               "name": "--vera-focus"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "divider",
+              "attribute": "aria-orientation",
+              "values": [
+                "vertical",
+                "horizontal"
+              ]
+            },
+            {
+              "on": "divider, with disabled on the element",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            }
+          ],
+          "vera-markup": [
+            {
+              "on": "a pane",
+              "name": "data-vera-collapsible",
+              "description": "The pane can be collapsed; its value is what is left of it, in px, em or rem."
+            },
+            {
+              "on": "a pane",
+              "name": "data-vera-collapsed",
+              "description": "The pane is collapsed: the state, yours to write too."
+            },
+            {
+              "on": "a divider of your own",
+              "name": "aria-disabled",
+              "values": [
+                "true"
+              ],
+              "description": "That bar does not move."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

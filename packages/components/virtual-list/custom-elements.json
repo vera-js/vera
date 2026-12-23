@@ -67,6 +67,13 @@
           "cssParts": [],
           "cssProperties": [],
           "vera-states": [],
+          "vera-markup": [
+            {
+              "on": "a row, an <li>",
+              "name": "data-index",
+              "description": "Which row of all it is, from 0."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

@@ -51,6 +51,9 @@ export const markdownEditorSurface = {
     { name: 'link-input', description: 'Yours, in the link card: a field with the address. Enter changes the link.' },
   ],
   states: [],
+  markup: [
+    { on: 'a button', name: 'data-format', description: 'The command its press runs, by name.' },
+  ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-shadow', '--vera-surface'],
 } as const satisfies ComponentSurface;

@@ -38,7 +38,14 @@ export const toolbarSurface = {
         'Yours: a `<button>`. With it the toolbar stays one row, and the controls that do not fit are behind it. It is shown only while there are any. A press opens the row and closes it, and Escape closes it. Not used in a vertical toolbar.',
     },
   ],
-  states: [{ on: 'more', attribute: 'aria-expanded', values: ['true', 'false'] }],
+  states: [
+    { on: 'more', attribute: 'aria-expanded', values: ['true', 'false'] },
+    { on: 'a toggle button, with toggles', attribute: 'aria-pressed', values: ['true', 'false'] },
+    { on: 'a role="radio" button, with toggles', attribute: 'aria-checked', values: ['true', 'false'] },
+  ],
+  markup: [
+    { on: 'a control', name: 'aria-disabled', values: ['true'], description: 'The arrow keys reach it, and a press changes nothing. A disabled one is passed over.' },
+  ],
   customStates: [],
   tokens: ['--vera-border', '--vera-hover'],
 } as const satisfies ComponentSurface;

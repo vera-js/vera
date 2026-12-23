@@ -16,6 +16,9 @@ export const menubarSurface = {
   slots: [],
   parts: [],
   states: [],
+  markup: [
+    { on: 'an item', name: 'aria-disabled', values: ['true'], description: 'The item takes focus and opens nothing. A disabled one is passed over.' },
+  ],
   customStates: [],
   tokens: ['--vera-fg', '--vera-focus', '--vera-hover', '--vera-radius'],
 } as const satisfies ComponentSurface;

@@ -30,6 +30,9 @@ export const alertSurface = {
     { name: 'close', description: 'Yours: the button that dismisses the alert.' },
   ],
   states: [],
+  markup: [
+    { on: 'the element, or anything around it', name: 'data-vera-motion', values: ['none'], description: 'It comes and goes at once; the look stays.' },
+  ],
   customStates: [],
   tokens: [
     '--vera-accent',

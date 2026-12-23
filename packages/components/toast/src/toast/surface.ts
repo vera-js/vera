@@ -44,6 +44,11 @@ export const toastSurface = {
     { name: 'close', description: 'The close button. Yours in your own markup.' },
   ],
   states: [],
+  markup: [
+    { on: 'a toast of your own', name: 'data-variant', values: ['neutral', 'success', 'warning', 'danger'], description: "Its color, as the variant option's, which writes it too. Any other word is yours, colored by a rule of yours." },
+    { on: 'a toast of your own', name: 'data-duration', description: 'How long it stays, in milliseconds, or none to stay.' },
+    { on: 'the element, or anything around it', name: 'data-vera-motion', values: ['none'], description: 'Toasts come and go at once; the look stays.' },
+  ],
   customStates: [],
   tokens: [
     '--vera-border',

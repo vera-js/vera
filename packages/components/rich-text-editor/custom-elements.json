@@ -176,6 +176,13 @@
               ]
             }
           ],
+          "vera-markup": [
+            {
+              "on": "a button",
+              "name": "data-format",
+              "description": "The command its press runs, by name."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

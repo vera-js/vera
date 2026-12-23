@@ -26,6 +26,9 @@ export const otpInputSurface = {
   slots: [],
   parts: [{ name: 'reveal', description: 'Yours, inside a masked element: the button that shows the code and hides it again. Write it hidden; the element shows it. Optional.' }],
   states: [],
+  markup: [
+    { on: 'the input', name: 'aria-invalid', values: ['true'], description: 'Its cells are drawn as ones with an error, as they are for an input the user has left invalid.' },
+  ],
   customStates: [],
   tokens: ['--vera-border-control', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-surface'],
 } as const satisfies ComponentSurface;

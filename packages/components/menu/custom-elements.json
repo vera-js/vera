@@ -89,7 +89,40 @@
               "name": "--vera-shadow"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "an item with role=\"menuitemcheckbox\" or \"menuitemradio\"",
+              "attribute": "aria-checked",
+              "values": [
+                "true",
+                "false"
+              ]
+            }
+          ],
+          "vera-markup": [
+            {
+              "on": "an item",
+              "name": "aria-disabled",
+              "values": [
+                "true"
+              ],
+              "description": "The keys reach the item, and choosing it does nothing. A disabled one is passed over."
+            },
+            {
+              "on": "an item",
+              "name": "data-keep-open",
+              "description": "The menu stays open when the item is chosen."
+            },
+            {
+              "on": "the slot=\"menu\" of a submenu",
+              "name": "data-placement",
+              "values": [
+                "inline-end",
+                "block-end"
+              ],
+              "description": "Where it opens: beside its item, written for you where you wrote none, or always under it."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

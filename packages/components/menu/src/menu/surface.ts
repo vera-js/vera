@@ -32,7 +32,14 @@ export const menuSurface = {
     { name: 'menu', description: 'The slot="menu" container: role="menu", a popover, anchored to the trigger.' },
     { name: 'point', description: 'The one node of ours the menu can be anchored to, made at the first open that needs it: at the pointer with opener="context", and over the trigger where the trigger or anything above it has a transform.' },
   ],
-  states: [],
+  states: [
+    { on: 'an item with role="menuitemcheckbox" or "menuitemradio"', attribute: 'aria-checked', values: ['true', 'false'] },
+  ],
+  markup: [
+    { on: 'an item', name: 'aria-disabled', values: ['true'], description: 'The keys reach the item, and choosing it does nothing. A disabled one is passed over.' },
+    { on: 'an item', name: 'data-keep-open', description: 'The menu stays open when the item is chosen.' },
+    { on: 'the slot="menu" of a submenu', name: 'data-placement', values: ['inline-end', 'block-end'], description: 'Where it opens: beside its item, written for you where you wrote none, or always under it.' },
+  ],
   customStates: [],
   tokens: ['--vera-border', '--vera-radius', '--vera-surface', '--vera-fg', '--vera-fg-muted', '--vera-hover', '--vera-shadow'],
 } as const satisfies ComponentSurface;

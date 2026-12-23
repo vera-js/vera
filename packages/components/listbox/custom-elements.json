@@ -179,6 +179,14 @@
               "values": [
                 "true"
               ]
+            },
+            {
+              "on": "an option, your <li>",
+              "attribute": "aria-selected",
+              "values": [
+                "true",
+                "false"
+              ]
             }
           ],
           "vera-custom-states": []

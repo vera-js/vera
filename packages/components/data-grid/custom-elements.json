@@ -86,7 +86,45 @@
               "name": "--vera-surface"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "the field in editor",
+              "attribute": "aria-invalid",
+              "values": [
+                "true"
+              ]
+            }
+          ],
+          "vera-markup": [
+            {
+              "on": "a <th>",
+              "name": "data-key",
+              "description": "The column's key, which the events say."
+            },
+            {
+              "on": "a <tr>",
+              "name": "data-key",
+              "description": "The row's key, which the events say and by which the grid finds the row again."
+            },
+            {
+              "on": "a <th>",
+              "name": "data-editable",
+              "description": "The column's cells can be edited; its value is the input's type, and empty is text."
+            },
+            {
+              "on": "a <td>",
+              "name": "data-editable",
+              "values": [
+                "false"
+              ],
+              "description": "This cell is left out."
+            },
+            {
+              "on": "a <td>",
+              "name": "data-value",
+              "description": "What is edited, where the text is not it."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

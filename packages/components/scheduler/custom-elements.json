@@ -403,6 +403,23 @@
               ]
             }
           ],
+          "vera-markup": [
+            {
+              "on": "a day, an <li>",
+              "name": "data-day",
+              "description": "Its date, YYYY-MM-DD."
+            },
+            {
+              "on": "an event, an <li> in a day",
+              "name": "data-start",
+              "description": "When it begins, HH:MM; none is a whole day."
+            },
+            {
+              "on": "an event, an <li> in a day",
+              "name": "data-end",
+              "description": "When it ends: HH:MM, the last day YYYY-MM-DD, or both with a T between them."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

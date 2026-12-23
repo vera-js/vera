@@ -41,7 +41,12 @@ export const tourSurface = {
     { name: 'done', description: 'In the panel: the button that ends it, shown at the last.' },
     { name: 'close', description: 'In the panel: the button that ends it at any step.' },
   ],
-  states: [],
+  states: [
+    { on: 'what the step on show is about, anywhere in the page', attribute: 'data-vera-tour-target', values: [''] },
+  ],
+  markup: [
+    { on: 'a step', name: 'data-stay-in', description: 'Focus goes in what the step is about, not to its heading.' },
+  ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-border', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-shadow', '--vera-surface'],
 } as const satisfies ComponentSurface;

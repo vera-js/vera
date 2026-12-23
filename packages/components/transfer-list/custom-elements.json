@@ -124,7 +124,41 @@
               "name": "--vera-radius"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "a checkbox that is not ticked, once max are",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            },
+            {
+              "on": "choose-all",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            },
+            {
+              "on": "remove-all",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            }
+          ],
+          "vera-markup": [
+            {
+              "on": "a checkbox",
+              "name": "data-place",
+              "description": "Its place among the chosen as the page is served, a number."
+            },
+            {
+              "on": "a row",
+              "name": "data-vera-label",
+              "description": "The row's name, where its checkbox's label is not it."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

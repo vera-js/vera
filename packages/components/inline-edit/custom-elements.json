@@ -82,6 +82,13 @@
               "values": [
                 "(present after a save failed, until the next save or Escape)"
               ]
+            },
+            {
+              "on": "the field, while a save is on its way",
+              "attribute": "aria-busy",
+              "values": [
+                "true"
+              ]
             }
           ],
           "vera-custom-states": []
