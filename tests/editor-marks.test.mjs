@@ -178,6 +178,7 @@ for (const name of ['code-editor', 'markdown-editor']) {
     assert.equal(replaceMark(host, 'a', '1', ''), true);
     assert.deepEqual(words(host, 'a'), [['2', 'three']], 'with no text at all');
     assert.equal(told().at(-1).gone.filter(({ source }) => source === 'a').length, 1, 'told once');
+    assert.deepEqual([replaceMark(host, 'a', '2', 'three'), words(host, 'a')], [true, []], 'with the words that were there');
   });
 
   test(`${name}: a mark whose new words are refused stays`, () => {

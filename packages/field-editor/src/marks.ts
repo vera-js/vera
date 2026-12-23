@@ -236,5 +236,6 @@ export const replaceMark = (editor: Element, source: string, id: string, text: s
   const { view, placed } = found;
   const before = view.state.doc;
   view.dispatch({ changes: { from: placed.from, to: placed.to, insert: text }, effects: done.of(placed.held), userEvent: 'input.replace', annotations: isolateHistory.of('full') });
-  return !view.state.doc.eq(before);
+  /** The words that were there already leave the text as it was, and the mark is done all the same. */
+  return !view.state.doc.eq(before) || find(editor, source, id) === null;
 };
