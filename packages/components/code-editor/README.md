@@ -20,7 +20,9 @@ document.body.innerHTML = `
 
 - **The textarea stays the form's.** The form, the label, validation, reset and restore are its own, and with no script it is a textarea. It is
   written before the page hears of a change, so read it, and listen to its `input` and `change`, as before. A value your script writes on it is
-  taken in when the editor is focused or the form is submitted.
+  taken in at the next letter, when focus comes or goes, or when the form is submitted: what was typed and what the script wrote are both kept, and
+  each is an undo step of its own. Where a script changed two places at once, a
+  letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
 - **The live editor** takes its place to the eye. It is CodeMirror 6, in an entry of its own, `@vera-components/code-editor/live`, which the element
   imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then nothing of the element's is in
   the page's first paint: it watches the textarea from two frames on. `await editor.ready()` starts it at once and loads it, and is

@@ -9,6 +9,7 @@ import '../../packages/components/code-editor/dist/development/vera-code-editor.
 import { ON } from './engine.js';
 import { until } from './until.js';
 
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control';
 let box;
 beforeEach(() => {
   box = document.createElement('div');
@@ -167,4 +168,20 @@ it('the unseen textarea of a long text is not laid out at a letter (Chromium; CO
   field.style.contentVisibility = 'visible';
   cost();
   expect(cost() > 2 * unseen, `${ON}: ${unseen} ms for ten letters`).to.equal(true);
+});
+
+it('a script writes while the editor has focus: the next key keeps both, and undo takes one back at a time', async () => {
+  const { field, view } = await place('one two');
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
+  view.focus();
+  view.dispatch({ selection: { anchor: 0 } });
+  field.value = 'one two three';
+  await sendKeys({ press: 'X' });
+  await until(() => view.state.doc.toString() === 'Xone two three', 'both', 3000);
+  expect([field.value, inputs, view.state.selection.main.from], ON).to.deep.equal(['Xone two three', 1, 1]);
+  await sendKeys({ press: `${MOD}+z` });
+  expect(field.value, `${ON}: the script's goes`).to.equal('Xone two');
+  await sendKeys({ press: `${MOD}+z` });
+  expect(field.value, `${ON}: then the letter`).to.equal('one two');
 });

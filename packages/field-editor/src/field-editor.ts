@@ -6,7 +6,7 @@
  * submit, a reset, `required` and the page's own listeners are as they were.
  */
 import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands';
-import { Annotation, Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state';
+import { Annotation, ChangeSet, Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { tellField, writeField } from '@verajs/components-utils';
@@ -52,14 +52,24 @@ export type FieldEditor = {
 /** A change that came from the textarea: it is there already. */
 const fromField = Annotation.define<boolean>();
 
-/** The smallest replacement that makes `now` of `before`, so a caret outside it stays. */
-const difference = (before: string, now: string): { from: number; to: number; insert: string } => {
+/**
+ * The smallest replacement that makes `now` of `before`, so a caret outside it stays. Where only capitals changed it is one for
+ * each of them (a page that writes in capitals), so what is typed between them stays there. Else it is one: of two far edits it holds the text
+ * between them too, and what is typed there meanwhile comes after both.
+ */
+const difference = (before: string, now: string): { from: number; to: number; insert: string }[] => {
   const most = Math.min(before.length, now.length);
   let from = 0;
   while (from < most && before.charCodeAt(from) === now.charCodeAt(from)) from++;
   let tail = 0;
   while (tail < most - from && before.charCodeAt(before.length - 1 - tail) === now.charCodeAt(now.length - 1 - tail)) tail++;
-  return { from, to: before.length - tail, insert: now.slice(from, now.length - tail) };
+  const to = before.length - tail;
+  const insert = now.slice(from, now.length - tail);
+  /** Not in a long text, where each piece is one more to keep. */
+  if (insert.length !== to - from || insert.length > 1000 || insert.toLowerCase() !== before.slice(from, to).toLowerCase()) return [{ from, to, insert }];
+  const pieces = [];
+  for (; from < to; from++) if (before.charCodeAt(from) !== now.charCodeAt(from)) pieces.push({ from, to: from + 1, insert: now[from] });
+  return pieces;
 };
 
 /**
@@ -77,6 +87,12 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
   const rights = new Compartment();
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
   let written = field.value;
+  /** The page's changes that the editor has not taken in yet, on its text as it is now: `written` is that text with them. */
+  let pending: ChangeSet | null = null;
+  /** They are another document: no undo step. */
+  let arrived = false;
+  /** A composition's end is waited for. */
+  let waiting = false;
   /** The text when focus last came or went: `change` is told where it differs. */
   let changedSince = field.value;
 
@@ -112,7 +128,7 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
         ? []
         : EditorState.changeFilter.of((transaction) => {
             const next = transaction.newDoc.length;
-            return transaction.annotation(fromField) === true || transaction.isUserEvent('undo') || transaction.isUserEvent('redo') || next <= field.maxLength || next <= transaction.startState.doc.length;
+            return transaction.isUserEvent('undo') || transaction.isUserEvent('redo') || next <= field.maxLength || next <= transaction.startState.doc.length;
           }),
     ];
   };
@@ -121,6 +137,46 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
     /** Not by `field.value`: React would ignore the `input` after it. */
     writeField(field, text);
     written = field.value;
+  };
+
+  /** What the page wrote since our last write is kept beside what is typed, not under it. */
+  const take = (): void => {
+    const { value } = field;
+    if (value === written) return;
+    const theirs = ChangeSet.of(difference(written, value), written.length);
+    pending = pending === null ? theirs : pending.compose(theirs);
+    /** What a script wrote is no change of the user's; one of theirs before it is still to be told. */
+    if (changedSince === written) changedSince = value;
+    written = value;
+  };
+
+  /** The page's changes in the editor, as a step of their own. Not while a composition runs: a change from outside would end it. */
+  const settle = (): void => {
+    if (pending === null) return;
+    if (view.composing) return settleSoon();
+    const changes = pending;
+    pending = null;
+    view.dispatch({
+      changes,
+      /** The textarea has it already: no filter may refuse it. */
+      filter: false,
+      annotations: [fromField.of(true), arrived ? Transaction.addToHistory.of(false) : isolateHistory.of('full')],
+    });
+    arrived = false;
+  };
+  /**
+   * After the listeners: in one of them, those after it would hear of the later text first. A composition is asked about, not listened for: one in an
+   * `EditContext` tells the element nothing. Its last change may come 50 ms after it, so its end is waited out too.
+   */
+  const settleSoon = (): void => {
+    if (pending === null || waiting) return;
+    if (!view.composing) return queueMicrotask(settle);
+    waiting = true;
+    const wait = (): void => {
+      waiting = pending !== null && view.composing;
+      setTimeout(waiting ? wait : settle, 100);
+    };
+    wait();
   };
 
   const view = new EditorView({
@@ -145,15 +201,25 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
         look,
         rights.of(rightsOf()),
         options.extensions ?? [],
-        EditorView.updateListener.of(({ docChanged, selectionSet, focusChanged, state, transactions }) => {
+        EditorView.updateListener.of(({ changes, docChanged, selectionSet, focusChanged, state, transactions }) => {
           if (docChanged && !transactions.every((each) => each.annotation(fromField) === true)) {
-            write(state.doc.toString());
+            take();
+            pending = pending && pending.map(changes);
+            write((pending === null ? state.doc : pending.apply(state.doc)).toString());
             tellField(field, 'input');
+            /** The page may have written another value as it heard. */
+            take();
+            settleSoon();
           }
           if (docChanged || selectionSet || focusChanged) options.onMove();
           /** The textarea's own `change`, at the moment it would fire. */
-          if (focusChanged && !view.hasFocus && changedSince !== field.value) tellField(field, 'change');
-          if (focusChanged) changedSince = field.value;
+          if (focusChanged && !view.hasFocus) {
+            const changed = changedSince !== written;
+            changedSince = written;
+            if (changed) tellField(field, 'change');
+            take();
+            settleSoon();
+          }
         }),
       ],
     }),
@@ -177,22 +243,21 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
       return true;
     },
     set(text, arrival = false) {
-      write(text);
-      /** What a script wrote is no change of the user's. */
+      writeField(field, text);
+      take();
       changedSince = written;
-      const change = difference(view.state.doc.toString(), written);
-      if (change.from === change.to && change.insert === '') return;
-      view.dispatch({
-        changes: change,
-        annotations: [fromField.of(true), arrival ? Transaction.addToHistory.of(false) : isolateHistory.of('full')],
-      });
+      arrived = arrival && pending !== null;
+      settle();
     },
     follow: () => view.dispatch({ effects: rights.reconfigure(rightsOf()) }),
     adopt() {
-      if (field.value !== written) live.set(field.value);
+      take();
+      settle();
     },
     release() {
-      const { from, to } = view.state.selection.main;
+      const { main } = view.state.selection;
+      const { from, to } = pending === null ? main : main.map(pending);
+      pending = null;
       view.destroy();
       field.setSelectionRange(from, to);
     },

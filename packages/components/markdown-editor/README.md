@@ -34,12 +34,14 @@ document.body.innerHTML = `
   `live` entry in the page's import map.
 - **Where it cannot load** the textarea stays as a plain one, the `data-format` buttons are hidden, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
 - **The textarea is written before the page hears of a change**, so read it, and listen to its `input` and `change`, as before. A value your script
-  writes on it is taken in when the editor is focused, a command runs or the form is submitted. What the textarea's own undo knew is gone once the
-  editor is in its place.
+  writes on it is taken in at the next letter, when focus comes or goes, when a command runs or the form is submitted: what was typed and what the
+  script wrote are both kept, and each is an undo step of its own. Where a script changed two places at once, a
+  letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place. What the textarea's own undo knew is gone once the editor is in its place.
 - **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link`, `heading` (`value` is the
   level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `quote`, `divider`, `table`
   (`value` is how many columns), `indent` and `outdent`. A second press takes
-  a format off, and what was selected stays selected. `<vera-toolbar>` around the buttons gives them the arrow keys.
+  a format off, and what was selected stays selected. `heading`, the lists and `quote` leave front
+  matter alone (from `---` on the first line to the next `---`). `<vera-toolbar>` around the buttons gives them the arrow keys.
 - **`aria-pressed`** on a button that has it follows the caret's line. Bold over two lines is not seen. In a code block only `code` is on, and only
   `code`, `indent` and `outdent` do something.
 - **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link and Ctrl+Shift+X for strikethrough; the Command key on Apple platforms.

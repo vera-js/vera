@@ -22,6 +22,8 @@ export type Line = {
   sign: string;
   heading: number;
   words: number;
+  /** The end of the line of `===` or `---` that makes it a heading; `to` with none. */
+  under: number;
 };
 
 const QUOTE = /^ {0,3}>(?: ?>)* ?/;
@@ -30,6 +32,12 @@ const DIVIDER = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 /** With the space after the sign: "2026." at a line's end is words. */
 const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(\[[ xX]\](?:[ \t]+|$))?/;
 const HEADING = /^[ \t]*(#{1,6})(?:[ \t]+|$)/;
+const UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/;
+/** `---` on the text's first line, a `key:` or a comment after it, to the next `---` or `...`. */
+const FRONT = /^---[ \t]*\n(?:[^\n:]+:|#)[^]*?\n(?:---|\.\.\.)[ \t]*(?=\n|$)/;
+/** Where the front matter ends; 0 with none. It is no Markdown: its closing `---` underlines nothing. */
+export const frontOf = (text: string): number => FRONT.exec(text)?.[0].length ?? 0;
+const depthOf = (quote: string): number => quote.replace(/[^>]/g, '').length;
 
 export const lineAt = (text: string, at: number): Line => {
   const [from, to] = [startOf(text, at), endOf(text, at)];
@@ -39,6 +47,18 @@ export const lineAt = (text: string, at: number): Line => {
   const indent = quoted + (item?.[1].length ?? /^[ \t]*/.exec(rest)![0].length);
   const mark: [number, number] = [indent, item === null ? indent : quoted + item[0].length];
   const heading = HEADING.exec(text.slice(item === null ? quoted : mark[1], to));
+  let [level, under] = [heading?.[1].length ?? 0, to];
+  /**
+   * Words on a line of their own, with the underline in the same quote: under an item, `---` is a divider. Of a heading of more lines only the last is
+   * told as one.
+   */
+  if (heading === null && item === null && to < text.length && /^ {0,3}[^\s]/.test(rest) && !DIVIDER.test(rest) && !UNDERLINE.test(rest)) {
+    const end = endOf(text, to + 1);
+    const next = text.slice(to + 1, end);
+    const quote = QUOTE.exec(next)?.[0] ?? '';
+    const line = depthOf(quote) === depthOf(text.slice(from, quoted)) ? UNDERLINE.exec(next.slice(quote.length)) : null;
+    if (line !== null && end > frontOf(text)) [level, under] = [line[1][0] === '=' ? 1 : 2, end];
+  }
   return {
     from,
     to,
@@ -46,8 +66,9 @@ export const lineAt = (text: string, at: number): Line => {
     list: item === null ? null : item[3] !== undefined ? 'tasks' : /\d/.test(item[2]) ? 'numbers' : 'bullets',
     mark,
     sign: item?.[2] ?? '',
-    heading: heading?.[1].length ?? 0,
+    heading: level,
     words: (item === null && heading !== null ? quoted : mark[1]) + (heading?.[0].length ?? 0),
+    under,
   };
 };
 

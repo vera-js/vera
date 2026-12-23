@@ -115,7 +115,7 @@ const PINS = {
   'packages/components/carousel/dist/vera-carousel-element.min.js': 8, // 6 → 8 (2026-12-22): pagesOf has one caller since the two axes share one measure (once per measure), and unmoved is asked once per rest; neither runs per frame. Read in the bundle and counted; timing owed
   'packages/components/carousel/dist/vera-carousel.min.js': 8, // the same two
   'packages/components/code-editor/dist/vera-code-editor-element.min.js': 10,
-  'packages/components/code-editor/dist/vera-code-editor-live.min.js': 3,
+  'packages/components/code-editor/dist/vera-code-editor-live.min.js': 2,
   'packages/components/code-editor/dist/vera-code-editor.min.js': 10,
   'packages/components/color-picker/dist/vera-color-picker-element.min.js': 9,
   'packages/components/color-picker/dist/vera-color-picker.min.js': 9,
@@ -130,7 +130,7 @@ const PINS = {
   'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 7,
   'packages/components/inline-edit/dist/vera-inline-edit.min.js': 7,
   'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 20,
-  'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 12,
+  'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 11,
   'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 20,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 9,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 14,

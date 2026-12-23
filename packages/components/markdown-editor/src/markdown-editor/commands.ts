@@ -4,7 +4,7 @@
  */
 import { spansOf } from './inline.js';
 import type { InlineKind, Span } from './inline.js';
-import { endOf, fencesOf, lineAt, linesOf, startOf } from './lines.js';
+import { endOf, fencesOf, frontOf, lineAt, linesOf, startOf } from './lines.js';
 import type { Line, ListKind } from './lines.js';
 
 /** A text and what is selected in it. */
@@ -169,23 +169,33 @@ const onLines = ({ text, from, to }: MarkdownState, edits: Edit[]): MarkdownChan
   return joined(text, edits, [start, from === to ? start : Math.max(start, moved(edits, to, true))]);
 };
 
-/** The lines with words; all of them where none has any, so an empty line can be started. */
-const worded = (lines: Line[]): Line[] => {
+/** The lines the selection touches, without the front matter's: a sign there breaks the file. */
+const bodyOf = ({ text, from, to }: MarkdownState): Line[] => {
+  const front = frontOf(text);
+  return linesOf(text, from, to).filter((line) => front === 0 || line.from > front);
+};
+
+/** The lines with words; the first where none has any, so an empty line can be started. */
+const worded = (state: MarkdownState): Line[] => {
+  const lines = bodyOf(state);
   const full = lines.filter((line) => line.mark[0] < line.to);
   return full.length === 0 ? lines.slice(0, 1) : full;
 };
 
 const list = (state: MarkdownState, kind: ListKind): MarkdownChange | null => {
-  const lines = worded(linesOf(state.text, state.from, state.to));
+  const lines = worded(state);
   const off = lines.every((line) => line.list === kind);
   return onLines(
     state,
-    lines.map(({ mark: [from, to] }, index) => ({ from, to, insert: off ? '' : kind === 'bullets' ? '- ' : kind === 'tasks' ? '- [ ] ' : `${index + 1}. ` })),
+    lines.flatMap(({ list: has, mark: [from, to] }, index) =>
+      /** One that is one already stays, or a task done would be one to do. Numbers are counted again. */
+      !off && has === kind && kind !== 'numbers' ? [] : { from, to, insert: off ? '' : kind === 'bullets' ? '- ' : kind === 'tasks' ? '- [ ] ' : `${index + 1}. ` },
+    ),
   );
 };
 
 const quote = (state: MarkdownState): MarkdownChange | null => {
-  const lines = linesOf(state.text, state.from, state.to);
+  const lines = bodyOf(state);
   const off = lines.every((line) => line.quoted > line.from);
   /** Blank lines between are quoted too, or the quote would end there. */
   return onLines(
@@ -196,13 +206,22 @@ const quote = (state: MarkdownState): MarkdownChange | null => {
 
 /** `level` 0 is plain text; the level a line has already goes back to plain text. */
 const heading = (state: MarkdownState, level: number): MarkdownChange | null => {
-  const lines = worded(linesOf(state.text, state.from, state.to));
+  const coded = inside(fencesOf(state.text), state.from) !== undefined;
+  const lines: Line[] = [];
+  for (const line of worded(state)) {
+    /** An underline is its heading's, pressed on or selected with it. */
+    const above = coded || line.from === 0 ? line : lineAt(state.text, line.from - 1);
+    const own = above.under === line.to ? above : line;
+    if (lines[lines.length - 1]?.from !== own.from) lines.push(own);
+  }
   const to = lines.every((line) => line.heading === level) ? 0 : level;
   return onLines(
     state,
-    lines.map((line) => {
-      const start = line.heading === 0 ? line.words : startOfHeading(state.text, line);
-      return { from: start, to: line.words, insert: to === 0 ? '' : `${'#'.repeat(to)} ` };
+    lines.flatMap((line) => {
+      const underlined = line.under > line.to;
+      const start = line.heading === 0 || underlined ? line.words : startOfHeading(state.text, line);
+      const sign = { from: start, to: line.words, insert: to === 0 ? '' : `${'#'.repeat(to)} ` };
+      return underlined && !coded ? [sign, drop([line.to, line.under])] : sign;
     }),
   );
 };

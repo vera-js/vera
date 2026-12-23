@@ -267,7 +267,9 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
   const controls: Controls = (host[CONTROLS] = {
     format,
     ready: swap.load,
-    insert: (text, at) => {
+    insert: (given, at) => {
+      /** As the textarea holds it: a line break is one character. */
+      const text = given.replace(/\r\n?/g, '\n');
       const { live } = swap;
       if (live === null || isOff()) return false;
       live.adopt();

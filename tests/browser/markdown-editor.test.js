@@ -440,3 +440,25 @@ it('a press on a button with the caret in a table leaves its text in sight, and 
   await until(() => drawn > 0, 'CONTROL: drawn without focus', 1000);
   watch.disconnect();
 });
+
+it('a script writes while the editor has focus: the next key keeps both, undo takes one back at a time, and a command in the same task acts on both', async () => {
+  const { host, field, view } = await place('one two');
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
+  select(view, 0);
+  field.value = 'one two three';
+  await sendKeys({ press: 'X' });
+  await until(() => view.state.doc.toString() === 'Xone two three', 'both', 3000);
+  expect([field.value, inputs, view.state.selection.main.from], ON).to.deep.equal(['Xone two three', 1, 1]);
+  await sendKeys({ press: `${MOD}+z` });
+  expect(field.value, `${ON}: the script's goes`).to.equal('Xone two');
+  await sendKeys({ press: `${MOD}+z` });
+  expect(field.value, `${ON}: then the letter`).to.equal('one two');
+  field.value = 'four';
+  expect([host.format('heading', '2'), field.value], ON).to.deep.equal([true, '## four']);
+});
+
+it('insert() of a text with Windows line breaks leaves the caret at its end', async () => {
+  const { host, field, view } = await place('z');
+  expect([host.insert('a\r\nb\r\nc', 0), field.value, view.state.selection.main.from], ON).to.deep.equal([true, 'a\nb\ncz', 5]);
+});
