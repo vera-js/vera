@@ -5,15 +5,15 @@
  */
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
-import { sep } from 'node:path';
 import test from 'node:test';
+import { posix } from '../scripts/fs-path.mjs';
 import { ROOT } from '../scripts/packages.mjs';
 
 const SITE = `${ROOT}docs/site/`;
 const front = (text) => Object.fromEntries([...(/^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '').matchAll(/^([\w-]+): (.*)$/gm)].map(([, key, value]) => [key, value]));
 const addressOf = (file) => file.replace(/^content/, '').replace(/(\/_index)?\.md$/, '') || '/';
 const pages = globSync('content/**/*.md', { cwd: SITE }).map((path) => {
-  const file = path.split(sep).join('/');
+  const file = posix(path);
   const text = readFileSync(`${SITE}${file}`, 'utf8');
   return { file, address: addressOf(file), data: front(text), words: text.replace(/^---\n[\s\S]*?\n---\n/, '') };
 });
