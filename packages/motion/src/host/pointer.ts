@@ -27,6 +27,7 @@
  */
 import { writeKeyframes } from './deliver.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionPointerSource, MotionWrite } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 /** The keys only kinetics plays on a pointer scrub (`MotionDriver.needs`); `inertia` and `anchor` are this driver's own. */
 const KINETIC = ['pin', 'progress', 'scroll', 'when', 'run-once', 'stagger', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'function', 'path-selector', 'path-rotate'];
@@ -212,6 +213,7 @@ const driver: MotionDriver = { kind: 'pointer', shape: 'p2', rules, accepts, nee
 
 /** **`pointer` — wire it with the host: `wireDirectives([motionHost, pointer])`.** */
 export const pointer = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   seams.contribute('motion-driver-pointer', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);
 };

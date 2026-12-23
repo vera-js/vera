@@ -10,6 +10,7 @@ import { HOVERS, TOUCHES, unhovered } from '../gate.js';
 import { mediaBlock, unforced } from './deliver.js';
 import { STAGGER_PROPERTY, STAGGER_BACK_PROPERTY } from './properties.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 /**
  * One observer per trigger line (`MotionCompiled.line`), made on first use: classic's default is the top ENTERING (100),
@@ -157,6 +158,7 @@ const driver: MotionDriver = { kind: 'play', shape: 't6', rules, start, stop };
 
 /** **`intersection` — wire it with the host: `wireDirectives([motionHost, intersection])`.** */
 export const intersection = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   kernel = seams;
   seams.contribute('motion-driver', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);

@@ -25,6 +25,7 @@ import { contentHash } from '../contentHash.js';
 import { compile, isSetting, kindOf, lineOf, loopLeftOut, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
 import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionVocabulary } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 declare const __DEV__: boolean;
 
@@ -207,6 +208,7 @@ const directive = (seams: MotionKernelSeams) => ({
  * carries no parser of its own.
  */
 const connect = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   wired = seams;
   seams.directive(directive(seams));
   /**

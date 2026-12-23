@@ -9,7 +9,8 @@
         "min",
         "max"
       ],
-      "message": "{where}: {segment} — the position must be {min} to {max}% or a length in vh, vw, px or rem."
+      "message": "{where}: {segment} — the position must be {min} to {max}% or a length in vh, vw, px or rem.",
+      "fix": "Write a percentage inside that range, such as 50%, or a length such as 40vh."
     },
     {
       "code": "motion-bad-unit",
@@ -38,7 +39,8 @@
         "where",
         "segment"
       ],
-      "message": "{where}: {segment} is not a value this property can use."
+      "message": "{where}: {segment} is not a value this property can use.",
+      "fix": "Check the property's documented values and units."
     },
     {
       "code": "motion-band-bad",
@@ -46,7 +48,8 @@
         "where",
         "segment"
       ],
-      "message": "{where}: {segment} is not a usable band."
+      "message": "{where}: {segment} is not a usable band.",
+      "fix": "Write a band as [min-max]: keyframes, or [name]: keyframes for a named breakpoint, with nothing between the ] and the colon."
     },
     {
       "code": "motion-band-suffix-retired",
@@ -62,7 +65,8 @@
       "params": [
         "name"
       ],
-      "message": "breakpoint {name} is not a usable [min, max]; ignoring it."
+      "message": "breakpoint {name} is not a usable [min, max]; ignoring it.",
+      "fix": "Give each breakpoint a [min, max] pair of numbers with min at most max; null as max means no upper end."
     },
     {
       "code": "motion-css-overridden",
@@ -95,7 +99,8 @@
       "params": [
         "marker"
       ],
-      "message": "{marker} is present in the markup. It is written by enableMotion() and must not be authored: reduced-motion visitors lose the neutralizer even with JavaScript off."
+      "message": "{marker} is present in the markup. It is written by enableMotion() and must not be authored: reduced-motion visitors lose the neutralizer even with JavaScript off.",
+      "fix": "Remove it from the markup; enableMotion() writes it when it runs."
     },
     {
       "code": "motion-function-not-function",
@@ -103,7 +108,8 @@
         "name",
         "kind"
       ],
-      "message": "wireFunctions: '{name}' is {kind}, not a function or a { run, setup } module; ignoring it."
+      "message": "wireFunctions: '{name}' is {kind}, not a function or a { run, setup } module; ignoring it.",
+      "fix": "Pass a function, or a module object with a run function (and optionally setup)."
     },
     {
       "code": "motion-function-redefined",
@@ -119,7 +125,8 @@
         "name",
         "error"
       ],
-      "message": "function '{name}' threw and is disabled for this element. {error}"
+      "message": "function '{name}' threw and is disabled for this element. {error}",
+      "fix": "Fix the error in the function and reload; it stays disabled on this element until then."
     },
     {
       "code": "motion-function-unknown",
@@ -142,45 +149,52 @@
       "params": [
         "key"
       ],
-      "message": "motion-group {key}: is 'vertical' or 'horizontal'."
+      "message": "motion-group {key}: is 'vertical' or 'horizontal'.",
+      "fix": "Write 'vertical' or 'horizontal', or leave it out for vertical."
     },
     {
       "code": "motion-group-duration",
       "params": [
         "key"
       ],
-      "message": "motion-group {key}: must be a number from 0 to 3600."
+      "message": "motion-group {key}: must be a number from 0 to 3600.",
+      "fix": "Write a plain number from 0 to 3600, without units, or leave it out for the default."
     },
     {
       "code": "motion-group-not-object",
       "params": [],
-      "message": "motion-group takes a braced object."
+      "message": "motion-group takes a braced object.",
+      "fix": "Write the keys inside braces, such as { axis: 'horizontal' }."
     },
     {
       "code": "motion-group-on-member",
       "params": [],
-      "message": "motion-group configures a REGION for descendants; the element carrying it animates in the region above."
+      "message": "motion-group configures a REGION for descendants; the element carrying it animates in the region above.",
+      "fix": "Move motion-group to an ancestor of the animated elements, or move this element's motion to a child inside the region."
     },
     {
       "code": "motion-group-parse-failed",
       "params": [
         "detail"
       ],
-      "message": "motion-group could not parse: {detail}"
+      "message": "motion-group could not parse: {detail}",
+      "fix": "Check the braces, quotes and commas in the motion-group value."
     },
     {
       "code": "motion-group-scroller",
       "params": [
         "key"
       ],
-      "message": "motion-group {key}: is a selector matching one element on the page."
+      "message": "motion-group {key}: is a selector matching one element on the page.",
+      "fix": "Write a selector that matches exactly one scrolling element, such as '#main', or leave it out to follow the window."
     },
     {
       "code": "motion-group-translate-z-fix",
       "params": [
         "key"
       ],
-      "message": "motion-group {key}: is true or false; using the page's value."
+      "message": "motion-group {key}: is true or false; using the page's value.",
+      "fix": "Write true or false, or leave it out to use the page's value."
     },
     {
       "code": "motion-group-unknown-key",
@@ -270,14 +284,22 @@
         "first",
         "used"
       ],
-      "message": "{where}: {first} and {used} in one animation; {used} is used throughout."
+      "message": "{where}: {first} and {used} in one animation; {used} is used throughout.",
+      "fix": "Write every keyframe of this property in one unit."
     },
     {
       "code": "motion-module-threw",
       "params": [
         "point"
       ],
-      "message": "a wired module threw in {point}; the rest of the chain still ran."
+      "message": "a wired module threw in {point}; the rest of the chain still ran.",
+      "fix": "Fix the error the module throws at that point."
+    },
+    {
+      "code": "motion-needs-kernel",
+      "params": [],
+      "message": "motion is wired through a wireDirectives that is not the kernel's: the full @verajs/directives has none of what motion is built on.",
+      "fix": "Import wireDirectives from '@verajs/directives/core'. Where the page uses directives too, wire their packs beside motion there: wireDirectives([motion, expressions, reactivity, interactions]), each from its own entry."
     },
     {
       "code": "motion-needs-keyframes",
@@ -308,7 +330,8 @@
       "params": [
         "where"
       ],
-      "message": "{where}: not part of the nested form."
+      "message": "{where}: not part of the nested form.",
+      "fix": "Check the key's spelling against the nested form's keys, or move it to the level it belongs to."
     },
     {
       "code": "motion-no-driver",
@@ -323,7 +346,8 @@
       "params": [
         "where"
       ],
-      "message": "{where}: no keyframes."
+      "message": "{where}: no keyframes.",
+      "fix": "Write a keyframe list, such as '0% 0, 100% 1'."
     },
     {
       "code": "motion-no-play",
@@ -352,14 +376,16 @@
     {
       "code": "motion-no-value",
       "params": [],
-      "message": "motion: no value — name a preset or write an object."
+      "message": "motion: no value — name a preset or write an object.",
+      "fix": "Give it a preset's name, or a braced object such as { keyframes: { opacity: '0% 0, 100% 1' } }."
     },
     {
       "code": "motion-not-a-module",
       "params": [
         "given"
       ],
-      "message": "wiring was given something that is not a vocabulary module: {given}"
+      "message": "wiring was given something that is not a vocabulary module: {given}",
+      "fix": "Pass a vocabulary module — the object a module package exports — or an array of them."
     },
     {
       "code": "motion-not-html",
@@ -372,17 +398,20 @@
     {
       "code": "motion-not-object",
       "params": [],
-      "message": "motion: the braced form must be an object of keys."
+      "message": "motion: the braced form must be an object of keys.",
+      "fix": "Wrap the keys in braces — { keyframes: { … }, ease: … }; a list or a bare value is not the braced form."
     },
     {
       "code": "motion-onprogress-not-fn",
       "params": [],
-      "message": "onProgress is not a function; ignoring it."
+      "message": "onProgress is not a function; ignoring it.",
+      "fix": "Pass a function, or leave onProgress out."
     },
     {
       "code": "motion-onprogress-threw",
       "params": [],
-      "message": "onProgress threw, so it is being ignored from here on."
+      "message": "onProgress threw, so it is being ignored from here on.",
+      "fix": "Fix the error inside onProgress and reload; the motion keeps running without the callback."
     },
     {
       "code": "motion-option-not-boolean",
@@ -390,7 +419,8 @@
         "key",
         "given"
       ],
-      "message": "{key} must be true or false, not {given}; using the default."
+      "message": "{key} must be true or false, not {given}; using the default.",
+      "fix": "Pass true or false, or leave the option out for its default."
     },
     {
       "code": "motion-option-unusable",
@@ -400,12 +430,14 @@
         "fallback"
       ],
       "message": "{name} {given} is not usable; using {fallback}.",
+      "fix": "Check the value against the option's documented values, or leave the option out.",
       "others": [
         {
           "without": [
             "fallback"
           ],
-          "message": "{name} {given} is not usable; ignoring it."
+          "message": "{name} {given} is not usable; ignoring it.",
+          "fix": "Check the value against the option's documented values, or leave the option out."
         }
       ]
     },
@@ -418,7 +450,8 @@
         "low",
         "high"
       ],
-      "message": "{where}: {segment} — {key} takes {low} to {high}."
+      "message": "{where}: {segment} — {key} takes {low} to {high}.",
+      "fix": "Use a value inside that range."
     },
     {
       "code": "motion-pack-unwired",
@@ -446,12 +479,14 @@
         "value",
         "bound"
       ],
-      "message": "{where}: {segment} — {value} is past the bound this library writes; values stop at {bound}."
+      "message": "{where}: {segment} — {value} is past the bound this library writes; values stop at {bound}.",
+      "fix": "Use a value within the bound, so the keyframe says what is drawn."
     },
     {
       "code": "motion-path-no-selector",
       "params": [],
-      "message": "path needs path-selector — offset-distance travels along nothing without it."
+      "message": "path needs path-selector — offset-distance travels along nothing without it.",
+      "fix": "Add path-selector, naming the element whose path the motion follows."
     },
     {
       "code": "motion-path-selector-bad",
@@ -501,7 +536,8 @@
       "params": [
         "tail"
       ],
-      "message": "after \"scroll\", {tail} can never drive — scroll is always available."
+      "message": "after \"scroll\", {tail} can never drive — scroll is always available.",
+      "fix": "End the chain at 'scroll': put the other sources before it."
     },
     {
       "code": "motion-pointer-with-scroll",
@@ -512,7 +548,8 @@
     {
       "code": "motion-pointer-with-stagger",
       "params": [],
-      "message": "`stagger` does not compose with a pointer source yet (deferred from v1)."
+      "message": "`stagger` does not compose with a pointer source yet (deferred from v1).",
+      "fix": "Use pointer without stagger, or stagger with a scroll source."
     },
     {
       "code": "motion-positioning-refused",
@@ -570,7 +607,8 @@
       "params": [
         "key"
       ],
-      "message": "wiring was given the property \"{key}\" with no cssProperty, cssFunction or apply, so it has no way to write anything."
+      "message": "wiring was given the property \"{key}\" with no cssProperty, cssFunction or apply, so it has no way to write anything.",
+      "fix": "Give the property a cssProperty, a cssFunction or an apply function."
     },
     {
       "code": "motion-quote-the-value",
@@ -609,7 +647,8 @@
         "where",
         "segment"
       ],
-      "message": "{where}: {segment} — an unbracketed segment is the base, and there is already one."
+      "message": "{where}: {segment} — an unbracketed segment is the base, and there is already one.",
+      "fix": "Keep one unbracketed segment as the base and put every other segment in a [range]: band."
     },
     {
       "code": "motion-sensor-self-feed",
@@ -692,28 +731,32 @@
       "params": [
         "where"
       ],
-      "message": "{where}: must be true or false."
+      "message": "{where}: must be true or false.",
+      "fix": "Write true or false."
     },
     {
       "code": "motion-setting-easing",
       "params": [
         "where"
       ],
-      "message": "{where}: is not an easing name or a cubic-bezier()."
+      "message": "{where}: is not an easing name or a cubic-bezier().",
+      "fix": "Use a named easing such as 'ease-out', or cubic-bezier(x1, y1, x2, y2)."
     },
     {
       "code": "motion-setting-function",
       "params": [
         "where"
       ],
-      "message": "{where}: is not a registered function's NAME — bare identifier, no parentheses, never code."
+      "message": "{where}: is not a registered function's NAME — bare identifier, no parentheses, never code.",
+      "fix": "Register the function from page code with wireFunctions({ name: fn }) and write only its name here."
     },
     {
       "code": "motion-setting-hold",
       "params": [
         "where"
       ],
-      "message": "{where}: is not a rest point — use 'start', 'end' or a progress from 0 to 1."
+      "message": "{where}: is not a rest point — use 'start', 'end' or a progress from 0 to 1.",
+      "fix": "Write 'start', 'end' or a number between 0 and 1, such as 0.5."
     },
     {
       "code": "motion-setting-in-keyframes",
@@ -728,21 +771,24 @@
       "params": [
         "where"
       ],
-      "message": "{where}: is not a length — use px, rem, em, %, vh or vw."
+      "message": "{where}: is not a length — use px, rem, em, %, vh or vw.",
+      "fix": "Write a number with one of those units, such as '40px' or '10vh'."
     },
     {
       "code": "motion-setting-module-refused",
       "params": [
         "where"
       ],
-      "message": "{where}: was refused by the module that owns it."
+      "message": "{where}: was refused by the module that owns it.",
+      "fix": "Check the value against the documentation of the module that registered this key."
     },
     {
       "code": "motion-setting-not-plain",
       "params": [
         "where"
       ],
-      "message": "{where}: a setting takes a plain value."
+      "message": "{where}: a setting takes a plain value.",
+      "fix": "Write one string, number or boolean here, not an object or a list."
     },
     {
       "code": "motion-setting-number",
@@ -750,40 +796,46 @@
         "where",
         "range"
       ],
-      "message": "{where}: must be a number{range}."
+      "message": "{where}: must be a number{range}.",
+      "fix": "Write a plain number, without units or quotes."
     },
     {
       "code": "motion-setting-offset",
       "params": [
         "where"
       ],
-      "message": "{where}: is not a length or a percentage."
+      "message": "{where}: is not a length or a percentage.",
+      "fix": "Write a length such as '80px' or a percentage such as '20%'."
     },
     {
       "code": "motion-setting-origin",
       "params": [
         "where"
       ],
-      "message": "{where}: is not a transform-origin."
+      "message": "{where}: is not a transform-origin.",
+      "fix": "Write it as CSS transform-origin takes it, such as 'center', 'top left' or '50% 0'."
     },
     {
       "code": "motion-setting-perspective",
       "params": [
         "where"
       ],
-      "message": "{where}: must be a positive length — zero and negatives are invalid CSS, and an invalid perspective() silently kills the whole transform."
+      "message": "{where}: must be a positive length — zero and negatives are invalid CSS, and an invalid perspective() silently kills the whole transform.",
+      "fix": "Write a positive length such as '800px', or leave perspective out."
     },
     {
       "code": "motion-setting-pointer",
       "params": [],
-      "message": "pointer takes 'x', 'y' or 'distance', optionally chained with a trailing 'scroll' — like pointer: 'x, scroll'."
+      "message": "pointer takes 'x', 'y', 'distance', or a tilt with its module wired, optionally chained with a trailing 'scroll' — like pointer: 'x, scroll'.",
+      "fix": "Write 'x', 'y' or 'distance', optionally followed by ', scroll'; 'tilt-x' and 'tilt-y' need @verajs/motion/tilt wired beside the pointer driver."
     },
     {
       "code": "motion-setting-progress",
       "params": [
         "where"
       ],
-      "message": "{where}: is not a custom property name (--like-this)."
+      "message": "{where}: is not a custom property name (--like-this).",
+      "fix": "Name a custom property that starts with two dashes, such as '--progress'."
     },
     {
       "code": "motion-setting-range",
@@ -798,7 +850,8 @@
       "params": [
         "where"
       ],
-      "message": "{where}: is not a selector this library will use — :has() and a few others are refused."
+      "message": "{where}: is not a selector this library will use — :has() and a few others are refused.",
+      "fix": "Use ids, classes, attributes and tag names, with every quote and bracket closed. Only when: takes a list with commas."
     },
     {
       "code": "motion-ssr-kinetics-unwired",
@@ -837,7 +890,8 @@
     {
       "code": "motion-stagger-no-descendants",
       "params": [],
-      "message": "stagger needs animated descendants — it goes on the parent."
+      "message": "stagger needs animated descendants — it goes on the parent.",
+      "fix": "Move stagger to the parent whose children carry motion, or give its children motion of their own."
     },
     {
       "code": "motion-tilt-permission",
@@ -851,7 +905,8 @@
         "where",
         "cap"
       ],
-      "message": "{where}: more than {cap} bands."
+      "message": "{where}: more than {cap} bands.",
+      "fix": "Merge bands that share keyframes; the bands past the limit are dropped."
     },
     {
       "code": "motion-too-many-keyframes",
@@ -859,19 +914,22 @@
         "where",
         "cap"
       ],
-      "message": "{where}: more than {cap} keyframes."
+      "message": "{where}: more than {cap} keyframes.",
+      "fix": "Use fewer keyframes, and let the easing shape the motion between them."
     },
     {
       "code": "motion-unsupported",
       "params": [],
-      "message": "required APIs unavailable, animation disabled."
+      "message": "required APIs unavailable, animation disabled.",
+      "fix": "Nothing to fix in the markup: the content stays as authored and readable, without animation, where these APIs are missing."
     },
     {
       "code": "motion-unusable-value",
       "params": [
         "where"
       ],
-      "message": "{where}: not a value this key can use."
+      "message": "{where}: not a value this key can use.",
+      "fix": "Check the key's documented values; the key is ignored until its value is one of them."
     },
     {
       "code": "motion-url-refused",
@@ -886,7 +944,8 @@
       "params": [
         "detail"
       ],
-      "message": "a module factory threw while wiring: {detail}"
+      "message": "a module factory threw while wiring: {detail}",
+      "fix": "Fix the error the factory throws, or call it with the options it requires."
     },
     {
       "code": "motion-vocabulary-replaced",
@@ -911,7 +970,8 @@
       "params": [
         "mode"
       ],
-      "message": "split takes chars, words or lines — not \"{mode}\"."
+      "message": "split takes chars, words or lines — not \"{mode}\".",
+      "fix": "Write split=\"chars\", split=\"words\" or split=\"lines\"."
     },
     {
       "code": "split-bidi-opposed",
@@ -928,7 +988,8 @@
     {
       "code": "split-has-markup",
       "params": [],
-      "message": "split needs plain text, not nested markup."
+      "message": "split needs plain text, not nested markup.",
+      "fix": "Put split on an element whose content is text only, or on each child that holds the text."
     },
     {
       "code": "split-no-animation",
@@ -949,7 +1010,8 @@
         "count",
         "cap"
       ],
-      "message": "split=\"{mode}\" would make {count} pieces, over the {cap} limit."
+      "message": "split=\"{mode}\" would make {count} pieces, over the {cap} limit.",
+      "fix": "Split by a coarser unit (words or lines instead of chars), or put split on a shorter text."
     }
   ]
 }

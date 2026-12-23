@@ -1,7 +1,8 @@
 /**
  * **`@verajs/motion` — the whole motion bundle**, for the directives kernel: the lean host with its play-once driver, the
  * CSS scroll and pointer drivers and the presets, and `motion`, which wires all five in one entry. No kernel inside: wire it
- * through whichever directives entry the page loads (or load `@verajs/motion/starter`, which carries the kernel).
+ * through `@verajs/directives/core` (or load `@verajs/motion/starter`, which carries the kernel). The full
+ * `@verajs/directives` is no way in: its `wireDirectives` hands a connector no kernel.
  *
  *     import { wireDirectives } from '@verajs/directives/core';
  *     import { motion } from '@verajs/motion';

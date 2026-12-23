@@ -25,6 +25,7 @@ import { staticRest } from '../rest.js';
 import { parseScrollRange } from '../scroll-range.js';
 import { cssNumber } from '../css-number.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 /** The keys only kinetics plays on a scrub (`MotionDriver.needs`); the host hands such an element to kinetics when it is wired. */
 const KINETIC = ['anchor', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia', 'progress', 'when', 'run-once', 'stagger', 'function', 'path-selector', 'path-rotate'];
@@ -183,6 +184,7 @@ const driver: MotionDriver = { kind: 'scroll', shape: 'l1', rules, accepts, need
 
 /** **`scroll` — wire it with the host: `wireDirectives([motionHost, scroll])`.** */
 export const scroll = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   seams.contribute('motion-driver-scroll', driver);
   (seams.seam('motion') as { started(d: MotionDriver): void } | undefined)?.started(driver);
 };

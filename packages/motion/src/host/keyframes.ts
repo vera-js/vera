@@ -29,6 +29,7 @@ import type {
   MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionLoop,
   MotionServed, MotionVocabulary,
 } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 declare const __DEV__: boolean;
 
@@ -567,6 +568,7 @@ const serve: MotionKinetics['serve'] = (parsed, need, kind, settings, words, ste
  * kinetics sets itself as `next` when it comes (`kinetics.ts` connect).
  */
 const connect = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   const attach = attachWith(seams);
   const held = seams.seam('motion-kinetics') as MotionKinetics | undefined;
   const seam = (held ?? { kind: 'keyframes' }) as { -readonly [K in keyof MotionKinetics]: MotionKinetics[K] };

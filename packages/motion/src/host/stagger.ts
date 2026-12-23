@@ -7,6 +7,7 @@
 import { STAGGER_PROPERTY, STAGGER_BACK_PROPERTY, STAGGER_SPAN_PROPERTY } from './properties.js';
 import { regrouping } from './regroup.js';
 import type { MotionKernelSeams } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 /**
  * How many staggered children each parent has started. Module-level: one motion host per page, and a child's place
@@ -81,6 +82,7 @@ const leave = (element: HTMLElement): void => {
 
 /** **`stagger` — wire it with the host: `wireDirectives([motionHost, intersection, stagger])`.** */
 export const stagger = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   wired = seams;
   seams.contribute('motion-stagger', step);
   seams.contribute('motion-stagger-leave', leave);

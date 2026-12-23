@@ -32,6 +32,7 @@ import type { MotionKernelSeams } from '../types.js';
 
 import { parseValue, isObject } from '@verajs/shared-utils';
 import type { Parsed, ParsedObject } from '@verajs/shared-utils';
+import { needsKernel } from './kernel.js';
 
 /**
  * The granularity `data-vd-split` breaks text at — the whole of the directive's value vocabulary,
@@ -328,5 +329,6 @@ const splitDirective = {
  * scrubbed by the scroll driver), and the teardown puts the original text back exactly.
  */
 export const split = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   seams.directive(splitDirective);
 };

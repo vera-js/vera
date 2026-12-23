@@ -21,6 +21,31 @@ import { motion } from '@verajs/motion';
 wireDirectives([motion({ play: 0.6 })]);
 ```
 
+**`wireDirectives` comes from `@verajs/directives/core`**, never from the full `@verajs/directives`, which hands a module no kernel.
+Development refuses it by name (`motion-needs-kernel`). In production the wiring throws, naming nothing you wrote; `./split`
+wired there alone does not even throw: the text stays whole and nothing is printed. A page that uses directives too wires
+their packs beside motion, each from its own entry:
+
+<!-- recipe -->
+```js
+import { wireDirectives } from '@verajs/directives/core';
+import { reactivity } from '@verajs/directives/reactivity';
+import { expressions } from '@verajs/directives/expressions';
+import { interactions } from '@verajs/directives/interactions';
+import { motion } from '@verajs/motion';
+
+document.body.innerHTML = `
+  <h2 data-vd-motion="fade-up">Hello</h2>
+  <button data-vd-state="{ n: 0 }" data-vd-on-click="{ n: n + 1 }"><b data-vd-text="n"></b></button>`;
+wireDirectives([motion({ play: 0.6 }), expressions, reactivity, interactions]);
+
+await new Promise((resolve) => setTimeout(resolve, 0));
+document.querySelector('button').click();
+await new Promise((resolve) => setTimeout(resolve, 0));
+console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compiled');
+console.log(document.querySelector('b').textContent, 'clicked');
+```
+
 `motion` is the lean host with its play-once, scroll and pointer drivers and the presets (`motionHost` from `./host`;
 `intersection`, `scroll`, `pointer` and `presets`, each its own export too). Wired bare (`[motion]`) it takes the host's
 defaults; called, the host's options. Wiring one of its parts beside `motion` connects nothing more: the kernel refuses the seam already held,
@@ -32,7 +57,7 @@ for the lean host's elements).
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->17 716 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
-| `@verajs/motion` | <!--size:motion.gzip.bytes-->7 408 B<!--/size:motion.gzip.bytes--> | the whole motion bundle: `motion` wires the lean host, `./intersection`, `./scroll`, `./pointer` and `./presets` in one entry; no kernel, so it wires into whichever directives entry the page loads |
+| `@verajs/motion` | <!--size:motion.gzip.bytes-->7 408 B<!--/size:motion.gzip.bytes--> | the whole motion bundle: `motion` wires the lean host, `./intersection`, `./scroll`, `./pointer` and `./presets` in one entry; no kernel, so a page wires it through `@verajs/directives/core` (or loads `./starter`, which carries the kernel) |
 | `./host` | <!--size:motion-host.gzip.bytes-->3 664 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
 | `./intersection` | <!--size:motion-intersection.gzip.bytes-->1 009 B<!--/size:motion-intersection.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
 | `./kinetics` | <!--size:motion-kinetics.gzip.bytes-->24 350 B<!--/size:motion-kinetics.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |

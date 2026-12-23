@@ -4,6 +4,7 @@
  * keeps the `ease-out` written before it. Opt-in: a page that names no spring never carries the sampler.
  */
 import type { MotionKernelSeams } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 /**
  * A spring as a `linear()` curve, or null for any other easing. The number is the bounce, from 0 (none) to just
@@ -29,5 +30,6 @@ export const spring = (text: string): { readonly resolved: string; readonly fall
 
 /** **`springs` — wire it with the host: `wireDirectives([motionHost, intersection, springs])`.** */
 export const springs = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   seams.contribute('motion-springs', spring);
 };

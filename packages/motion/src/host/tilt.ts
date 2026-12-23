@@ -11,6 +11,7 @@
  */
 import { readTilt, tilt as reading, tiltValue, type Tilt } from '../tilt.js';
 import type { MotionKernelSeams, MotionPointerSource } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 /** One element: its token, its settle's time constant (seconds; 0 = none) and where it is now. */
 type Member = { readonly token: string; readonly tau: number; p: number };
@@ -89,5 +90,6 @@ const source: MotionPointerSource = {
 
 /** **`tilt` — wire it with the host and the CSS pointer driver, in any order.** */
 export const tilt = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   seams.contribute('motion-pointer-source', source);
 };

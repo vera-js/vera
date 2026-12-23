@@ -32,6 +32,7 @@ import { KINETICS } from '../options.js';
 import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
 import type { MotionKernelSeams, MotionKinetics, MotionWaitDetail, ParsedElement, Range, Region } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 declare const __DEV__: boolean;
 
@@ -454,6 +455,7 @@ const takePacks = (seams: MotionKernelSeams): void => {
 };
 
 const connect = (options: KineticsOptions) => (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   resolveOptions(options);
   takePacks(seams);
   /** `enableMotion()` called before this driver was wired: honor it now (development only). */

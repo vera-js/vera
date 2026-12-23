@@ -12,6 +12,7 @@
  * A pure function in its own module, pasted into each pack bundle: it holds no state (the list lives in the seams).
  */
 import type { MotionFunction, MotionFunctionModule, MotionKernelSeams, WirableTree } from '../types.js';
+import { needsKernel } from './kernel.js';
 
 /** One pack's contribution: its rows, and the tick functions it registers under the names its values use. */
 export type VocabularyItem = {
@@ -33,6 +34,7 @@ export const VOCABULARY = 'motion-vocabulary';
 
 /** A pack's connector: hand `item` to the scroll driver's runtime, now or when the driver is wired. */
 export const pack = (item: VocabularyItem) => (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   let to = seams.seam(VOCABULARY) as VocabularyRegistrar | undefined;
   if (!to) seams.contribute(VOCABULARY, (to = [] as VocabularyItem[]));
   to.push(item);

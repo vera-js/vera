@@ -5,6 +5,7 @@
  */
 import type { MotionKernelSeams } from '../types.js';
 import { pack } from './vocabulary.js';
+import { needsKernel } from './kernel.js';
 
 /**
  * **What every reveal shares: played over 0.6 s**, because these are reveals rather than scrubs: crossing the line runs
@@ -51,6 +52,7 @@ const LINES: Readonly<Record<string, number>> = Object.assign(Object.create(null
 
 /** **`presets` — wire it with the host: `wireDirectives([motionHost, intersection, presets])`.** */
 export const presets = (seams: MotionKernelSeams): void => {
+  if (__DEV__) needsKernel(seams);
   seams.contribute('motion-presets', PRESETS);
   seams.contribute('motion-preset-lines', LINES);
   /** The same rows to the scroll driver, for the elements the classic runtime takes (`host/vocabulary.ts`). */

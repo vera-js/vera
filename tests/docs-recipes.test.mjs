@@ -197,6 +197,7 @@ const PACKAGES = {
   '@verajs/motion/stagger': 'motion/stagger',
   '@verajs/motion/keyframes': 'motion/keyframes',
   '@verajs/motion/playback': 'motion/playback',
+  '@verajs/motion/tween': 'motion/tween',
   '@verajs/motion/presets': 'motion/presets',
   '@verajs/motion/springs': 'motion/springs',
   '@verajs/motion/starter': 'motion/starter',
@@ -482,11 +483,11 @@ const EXPECTED_RECIPES = {
   'packages/lite/README.md': 3, // @verajs/lite, its own package (2026-11-17); 2 → 3: svg and mathml (2026-11-18)
   'packages/static/README.md': 2, // @verajs/static, its own package (2026-11-18)
   'packages/renderer/README.md': 9, // 8 → 7: the custom slot-strategy recipe retired with the contract (2026-10-02); 7 → 8: native-elements (2026-10-21); 8 → 9: portal (2026-10-22)
-  'packages/motion/README.md': 1, // a loop's pause button
+  'packages/motion/README.md': 2, // a loop's pause button; 1 → 2: the kernel wired beside the entries
   'packages/router/README.md': 2,
   'packages/styles/README.md': 2,
   /** The AI-facing spec, now executed like every other recipe surface — see `recipeSources`. */
-  'llms.txt': 4, // 2 → 3: the lite tier (2026-11-17); 3 → 4: @verajs/motion/starter
+  'llms.txt': 5, // 2 → 3: the lite tier (2026-11-17); 3 → 4: @verajs/motion/starter; 4 → 5: motion's entries on the kernel
 };
 
 /**

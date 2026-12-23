@@ -72,6 +72,11 @@ export const PROSE: Record<string, Prose> = {
     `${where ? `${where}: ` : ''}a preset pack failed while resolving "${text}".`,
     'The pack is at fault, not the name — the other wired packs were still asked.',
   ],
+  /** A motion module wired through the full `@verajs/directives` (`host/kernel.ts`). */
+  'motion-needs-kernel': () => [
+    'motion is wired through a wireDirectives that is not the kernel\'s: the full @verajs/directives has none of what motion is built on.',
+    "Import wireDirectives from '@verajs/directives/core'. Where the page uses directives too, wire their packs beside motion there: wireDirectives([motion, expressions, reactivity, interactions]), each from its own entry.",
+  ],
   /** The lean host (`@verajs/motion/host`): an element with no `play` and no page default, which only the scroll
    *  driver could read; a host with no driver wired; a value that can fetch, refused unless the page allows URLs. */
   'motion-no-play': () => [

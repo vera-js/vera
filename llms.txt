@@ -1688,6 +1688,29 @@ import { motion } from '@verajs/motion';
 wireDirectives([motion({ play: 0.6 })]);
 ```
 
+**Motion wires through `@verajs/directives/core` only**, never the full `@verajs/directives` (`motion-needs-kernel`). A page that
+uses directives too wires their packs beside it, each from its own entry:
+
+<!-- recipe -->
+```js
+import { wireDirectives } from '@verajs/directives/core';
+import { reactivity } from '@verajs/directives/reactivity';
+import { expressions } from '@verajs/directives/expressions';
+import { interactions } from '@verajs/directives/interactions';
+import { motion } from '@verajs/motion';
+
+document.body.innerHTML = `
+  <h2 data-vd-motion="fade-up">Hello</h2>
+  <button data-vd-state="{ n: 0 }" data-vd-on-click="{ n: n + 1 }"><b data-vd-text="n"></b></button>`;
+wireDirectives([motion({ play: 0.6 }), expressions, reactivity, interactions]);
+
+await new Promise((resolve) => setTimeout(resolve, 0));
+document.querySelector('button').click();
+await new Promise((resolve) => setTimeout(resolve, 0));
+console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compiled');
+console.log(document.querySelector('b').textContent, 'clicked');
+```
+
 Every piece is also its own module wired in the same array, so a page can load only what it uses:
 
 ```js
