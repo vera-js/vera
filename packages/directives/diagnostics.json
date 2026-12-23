@@ -887,10 +887,20 @@
     {
       "code": "wire-directive-value",
       "params": [
-        "given"
+        "given",
+        "kernel"
       ],
       "message": "`value` must be literal | expression | object | none — got {given}.",
-      "fix": "It says what apply() receives: 'literal' the attribute's text, 'object' a parsed { … }, 'expression' its evaluated value, 'none' nothing."
+      "fix": "\"{kernel}\" has an `init`, so it is a directive of @verajs/directives/core, as motion's are: wire it with that entry's wireDirectives.",
+      "others": [
+        {
+          "without": [
+            "kernel"
+          ],
+          "message": "`value` must be literal | expression | object | none — got {given}.",
+          "fix": "It says what apply() receives: 'literal' the attribute's text, 'object' a parsed { … }, 'expression' its evaluated value, 'none' nothing."
+        }
+      ]
     }
   ],
   "payloads": [
