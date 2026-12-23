@@ -347,6 +347,7 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   `run-once` or `play: 0`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). Give a loop [a way to pause it](#a-loops-pause-button).
 - **A stagger can be edited live**: changing a parent's `stagger`, or taking it away, starts its children again with the new
   offsets. A `stagger` added to a parent that had none reaches a child when that child next starts.
+  With `./stagger` a child takes the next place when it first starts under a parent, and keeps it when it starts again there.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
   wires. `renderHostMotion` serves every element with the client's own names and rules, and the client adopts that
   sheet without writing a rule twice. Import it from `./host-ssr` for a lean page; a page that wires `./kinetics`
