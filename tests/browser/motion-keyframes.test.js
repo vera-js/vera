@@ -128,6 +128,23 @@ describe('multi-step plays and loops in a real engine', () => {
     expect(el.getAnimations().length, 'the same animation').to.equal(1);
   });
 
+  it('a loop that is still seen goes on with its parent off the screen: a fixed one, and one under a parent with no box', async () => {
+    const fixed = mount(LOOP);
+    fixed.style.cssText += '; position: fixed; top: 10px; left: 10px';
+    /** Placed before it starts, as a page's own CSS would have it. */
+    fixed.setAttribute('data-vd-motion', LOOP.replace('play: 1', 'play: 1.1'));
+    await until(() => across(fixed) > 0, 'the fixed loop to run', 3000);
+    window.scrollTo(0, innerHeight * 1.5);
+    expect(await ever(() => fixed.getAnimations()[0]?.playState !== 'running', 400), 'fixed: never paused').to.equal(false);
+    window.scrollTo(0, 0);
+    const plain = mount(LOOP);
+    plain.parentElement.style.display = 'contents';
+    plain.setAttribute('data-vd-motion', LOOP.replace('play: 1', 'play: 1.2'));
+    into(plain);
+    await until(() => across(plain) > 0, 'the loop under a parent with no box to run', 3000);
+    expect(await ever(() => plain.getAnimations()[0]?.playState !== 'running', 400), 'seen: it goes on').to.equal(false);
+  });
+
   it('a gate matched on arrival shows its end at once, and plays when it is opened later', async () => {
     const value = "{ play: 1, ease: 'linear', when: '.open', keyframes: { translate-x: '0, 20, 100' } }";
     const el = mount(value);

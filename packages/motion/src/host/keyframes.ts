@@ -256,7 +256,8 @@ type Live = {
   on: boolean;
   /** A gate that matched when the element started: its play is finished at once, never shown. */
   rested: boolean;
-  /** The parent is off the screen, and this module paused the loop for it. */
+  /** Which of its watched boxes are in view; with none it is away, and this module pauses the loop for it. */
+  readonly views: Set<Element>;
   away: boolean;
   paused: boolean;
   /** A staggered element waiting its turn to play back. */
@@ -270,7 +271,7 @@ const live = new WeakMap<Element, Live>();
 const animationOf = (element: Element, { name }: Live): CSSAnimation | undefined =>
   (element.getAnimations?.() as CSSAnimation[] | undefined)?.find((animation) => animation.animationName === name);
 
-/** Pause a loop while its parent is off the screen, and go on from the same place when it is back. */
+/** Pause a loop while it is away, and go on from the same place when it is back. */
 const settle = (element: Element, state: Live): void => {
   if (!state.loop || state.away === state.paused) return;
   const animation = animationOf(element, state);
@@ -358,23 +359,34 @@ const watchMarks = (element: Element): void => {
 };
 
 /**
- * **A loop pauses while its PARENT is off the screen**: the parent holds still, where the element's own box moves with
- * the loop and could carry it out of view and stop it there. One observer for the page, and each parent's loops.
+ * **A loop pauses while neither it nor its parent is in view.** The parent holds still where the element's own box moves
+ * with the loop, so a loop that carries itself out of view is not stopped there; and an element placed away from its
+ * parent is seen by its own box. The parent is the nearest ancestor with a box (`display: contents` has none). A `position:
+ * fixed` element never pauses: it stays on the screen wherever its parent is, and a loop could carry it out for good. One
+ * observer for the page, and each watched box's loops.
  */
 let sight: IntersectionObserver | null = null;
 const loops = new Map<Element, Set<Element>>();
 
 const seen = (entries: IntersectionObserverEntry[]): void => {
+  /** Every box first, then each loop once: its two boxes arrive together. */
+  const told = new Set<Element>();
   for (const { target, isIntersecting } of entries) {
     for (const element of loops.get(target) ?? []) {
-      const state = live.get(element)!;
-      state.away = !isIntersecting;
-      settle(element, state);
+      const { views } = live.get(element)!;
+      if (isIntersecting) views.add(target);
+      else views.delete(target);
+      told.add(element);
     }
+  }
+  for (const element of told) {
+    const state = live.get(element)!;
+    state.away = !state.views.size;
+    settle(element, state);
   }
 };
 
-/** A loop a gate starts while its parent is off the screen pauses as it begins. */
+/** A loop a gate starts while it is out of view pauses as it begins. */
 const began = ({ target, currentTarget }: Event): void => {
   const state = target === currentTarget && live.get(target as Element);
   if (state) {
@@ -383,24 +395,32 @@ const began = ({ target, currentTarget }: Event): void => {
   }
 };
 
-/** Watch a loop's parent; answers the undoing. */
-const watchParent = (element: Element): (() => void) | undefined => {
-  const parent = element.parentElement ?? (element.getRootNode() as ShadowRoot).host;
-  if (!parent || typeof IntersectionObserver !== 'function') return;
-  const group = loops.get(parent) ?? new Set();
-  group.add(element);
-  loops.set(parent, group);
+const parentOf = (element: Element): Element | null => element.parentElement ?? (element.getRootNode() as ShadowRoot).host ?? null;
+
+/** Watch a loop's own box and its parent's; answers the undoing. */
+const watchBoxes = (element: Element): (() => void) | undefined => {
+  if (typeof IntersectionObserver !== 'function' || getComputedStyle(element).position === 'fixed') return;
+  let parent = parentOf(element);
+  while (parent && getComputedStyle(parent).display === 'contents') parent = parentOf(parent);
+  const boxes = parent ? [element, parent] : [element];
   sight ??= new IntersectionObserver(seen);
-  /** Observed again for each member, so a new one hears where the parent is. */
-  sight.unobserve(parent);
-  sight.observe(parent);
+  for (const box of boxes) {
+    const group = loops.get(box) ?? new Set();
+    loops.set(box, group.add(element));
+    /** Observed again for each member, so a new one hears where the box is. */
+    sight.unobserve(box);
+    sight.observe(box);
+  }
   element.addEventListener('animationstart', began);
   return () => {
     element.removeEventListener('animationstart', began);
-    group.delete(element);
-    if (group.size) return;
-    loops.delete(parent);
-    sight!.unobserve(parent);
+    for (const box of boxes) {
+      const group = loops.get(box)!;
+      group.delete(element);
+      if (group.size) continue;
+      loops.delete(box);
+      sight!.unobserve(box);
+    }
   };
 };
 
@@ -428,11 +448,11 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   element.setAttribute('data-vm-motion', name);
   const state: Live = {
     name, loop, span: spanOf(compiled, loop), play: compiled.play,
-    on: false, rested: !loop && compiled.when !== null && element.matches(compiled.when), away: false, paused: false, timer: undefined,
+    on: false, rested: !loop && compiled.when !== null && element.matches(compiled.when), views: new Set(), away: false, paused: false, timer: undefined,
   };
   live.set(element, state);
   watchMarks(element);
-  const unwatch = loop ? watchParent(element) : undefined;
+  const unwatch = loop ? watchBoxes(element) : undefined;
   driver.start(element, compiled, lineOf(parsed) ?? 100, seams);
   return () => {
     live.delete(element);

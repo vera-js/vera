@@ -14,6 +14,7 @@ const page = async (html) => {
   const dom = new JSDOM(`<!doctype html><head></head><body>${html}</body>`, { url: 'http://localhost/' });
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
     'MutationObserver', 'Event', 'CustomEvent']) globalThis[k] = dom.window[k];
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
   /** A platform stand-in: each observer, with what it watches. */
   const observers = [];
   globalThis.IntersectionObserver = class {
@@ -153,6 +154,16 @@ test('kinetics and keyframes share the seam in either order: each plays its own'
     assert.ok(!p.css().join('').includes(`"${name('b')}"`), `${first} first: the shadow is kinetics', not in the host's sheet`);
     assert.ok(p.css().join('').includes(`"${name('c')}"`), `${first} first: CONTROL, the plain play is the play driver's`);
   }
+});
+
+test('a loop watches its own box and its parent\'s, past a parent with no box, and a fixed one watches nothing', async () => {
+  const LOOP = `{ play: 1, loop: 'infinite', keyframes: { opacity: '0, 1' } }`;
+  const p = await page(`<section id="s"><div id="none" style="display: contents">${div(LOOP)}</div></section><main id="m"><p id="f" style="position: fixed" data-vd-motion="${LOOP}"></p></main>`);
+  p.kernel.wireDirectives([p.motionHost, p.intersection, p.keyframes]);
+  /** The observer with no line of its own is the loops'; the play driver's has a margin. */
+  const watched = p.observers.filter((o) => !o.options).flatMap((o) => [...o.watched]).map((el) => el.id);
+  assert.deepEqual(watched.sort(), ['a', 's']);
+  assert.ok(p.doc.getElementById('f').hasAttribute('data-vm-motion'), 'CONTROL: the fixed loop runs');
 });
 
 test('a loop watches its parent, and everything it set is gone when the element leaves', async () => {

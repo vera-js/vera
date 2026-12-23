@@ -276,8 +276,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   <i data-vd-motion="{ play: 0.8, loop: 'infinite alternate gap 0.5', keyframes: { translate-y: '0, -8' } }"></i>
   ```
 
-  A loop starts where the play would, pauses while its parent is off the screen, and plays back to its start when it
-  leaves through the bottom. A `when` gate that closes puts it back at its start at once, with no way back. Under
+  A loop starts where the play would, pauses while neither it nor its parent is on the screen (a `position: fixed` element
+  never pauses), and plays back to its start when it leaves through the bottom. A `when` gate that closes puts it back at its start at once, with no way back. Under
   reduced motion it does not run: the element rests at its end, or at `hold: 'start'`. It is left out, and named, beside
   `run-once`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). WCAG 2.2.2 asks for a way to
   stop anything that moves for more than five seconds beside other content: give an endless loop one, a `when` gate or
