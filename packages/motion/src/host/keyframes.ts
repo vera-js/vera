@@ -392,9 +392,10 @@ const sync = (element: HTMLElement): void => {
     else if (state.held) stay(element, state);
     else enter(element, state);
     state.rested = false;
-    /** Let go while on its way back in view: turn round. Held while it waits its turn to go back: it does not go. */
+    /** Let go while on its way back in view: turn round. Held while it waits its turn to go back, for the first time or
+     *  again (the same mark written twice is heard twice): it does not go. */
   } else if (on && was && !state.held) enter(element, state);
-  else if (!on && state.held && !was) clearTimeout(state.timer);
+  else if (!on && state.held) clearTimeout(state.timer);
   if (on) settle(element, state);
 };
 

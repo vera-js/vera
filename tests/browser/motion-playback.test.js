@@ -10,6 +10,7 @@ import { wireDirectives } from '../../packages/directives/dist/development/vera-
 import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 import { keyframes } from '../../packages/motion/dist/development/vera-motion-keyframes.js';
+import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
 import { playback } from '../../packages/motion/dist/development/vera-motion-playback.js';
 
 const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
@@ -19,7 +20,7 @@ const KINDS = {
 };
 
 let host;
-before(() => { wireDirectives([motionHost, intersection, keyframes]); });
+before(() => { wireDirectives([motionHost, intersection, stagger, keyframes]); });
 beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); window.scrollTo(0, 0); });
 afterEach(async () => {
   host.remove();
@@ -236,6 +237,42 @@ describe('playback', () => {
       await runs(el);
       expect(el.getAnimations()[0].playbackRate, 'forward').to.be.above(0);
       expect(el.getAnimations()[0].effect.getComputedTiming().iterations, 'with its repeats').to.equal(Infinity);
+    });
+
+    it('paused before it has started, it comes into view at its start and waits for play', async () => {
+      host.style.cssText = 'padding-top: 150vh; height: 400vh';
+      const el = host.appendChild(document.createElement('div'));
+      el.style.cssText = 'height: 40px; width: 40px';
+      el.setAttribute('data-vd-motion', LOOP);
+      await until(() => el.hasAttribute('data-vm-armed'), 'it to be ready', 3000);
+      expect(el.hasAttribute('data-vm-on'), 'CONTROL: it has not started').to.equal(false);
+      playback(el).pause();
+      await back(el);
+      await until(() => state(el) === 'paused', 'its animation, held', 1000);
+      expect(await still(el, 'in view')).to.be.below(1);
+      await runs(el);
+    });
+
+    it('paused again while it waits its stagger turn to go back, it does not go', async () => {
+      host.style.cssText = 'padding-top: 150vh; height: 400vh';
+      const group = host.appendChild(document.createElement('div'));
+      group.setAttribute('data-vd-motion', "{ stagger: '80%' }");
+      const [first, last] = [0, 1].map(() => {
+        const el = group.appendChild(document.createElement('div'));
+        el.style.cssText = 'height: 40px; width: 40px';
+        el.setAttribute('data-vd-motion', LOOP);
+        return el;
+      });
+      window.scrollTo(0, innerHeight);
+      await until(() => across(first) > 40 && across(last) > 5, 'CONTROL: both move', 4000);
+      /** The last in leaves first, so the first waits 0.8 s for its turn. */
+      playback(first).pause();
+      const at = across(first);
+      window.scrollTo(0, 0);
+      await until(() => first.hasAttribute('data-vm-back') && last.getAnimations()[0]?.playbackRate < 0, 'the last on its way back', 3000);
+      expect(first.getAnimations()[0].playbackRate, 'CONTROL: the first waits').to.be.above(0);
+      playback(first).pause();
+      expect(await ever(() => Math.abs(across(first) - at) > 1, 1100), 'past its turn').to.equal(false);
     });
 
     it('its gate closed and opened again leaves it at its start; let go, it pauses off screen and goes on as any loop', async () => {
