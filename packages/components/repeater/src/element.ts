@@ -156,7 +156,10 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
    */
   const onWanted = (event: Event): void => {
     const row = rows().find((each) => each.contains(event.target as Node));
-    if (row !== undefined && all(row, BODY)[0]?.contains(event.target as Node)) show(row, true);
+    if (row === undefined || !all(row, BODY)[0]?.contains(event.target as Node)) return;
+    show(row, true);
+    /** Laid out now: WebKit looks for the field to focus by the boxes there are, and what `until-found` hid has none yet. */
+    (event.target as Element).getBoundingClientRect();
   };
 
   /** Everything that follows from the rows' order. */
