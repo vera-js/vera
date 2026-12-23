@@ -632,6 +632,14 @@ test('a row a view puts between two days stays there when an event is added, and
   await settle();
   assert.deepEqual(order(), RIGHT);
   watch.disconnect();
+  /** The day before the row is the page's and then ours again: a new day is a new serving, and the view puts its row anew. */
+  item('2026-10-30').insertAdjacentHTML('afterend', day('2026-10-31', event('d')));
+  await settle();
+  assert.deepEqual(order(), RIGHT);
+  item('2026-10-31').remove();
+  await settle();
+  assert.equal(item('2026-10-31').getAttribute('data-vera-own'), '', 'CONTROL: ours again');
+  assert.deepEqual(order(), RIGHT);
 });
 
 test('a working week of the page own, with hours: a cut event is led by its next, day by day where it answers none, and put with its time', async () => {
