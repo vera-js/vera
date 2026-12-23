@@ -98,7 +98,8 @@ const SEEN_ALONE = (before, now) => now > before && now === 1;
 
 /**
  * The frames after `trigger`: `seen[i]` is the index of the frame in which child i's paint first left its value (-1:
- * never), `at[f]` that frame's time, `delays[i]` the delays (ms) of the first animations child i was seen running, and
+ * never), `at[f]` when it was read, `shown[f]` the frame's own time, the one its ramps are painted at, `blocked` the frame
+ * the block ran in (-1: it never did), `delays[i]` the delays (ms) of the first animations child i was seen running, and
  * `paints` what each paints once all have settled. `block` (the long-frame rows') is ms of main-thread work run once, in the
  * first frame any child is seen moving, however many are seen in it, so the frame after it holds the starts that fall
  * inside it. `rule` is `FIRST_SEEN` but in the row that shows the one before it red. `gather` takes no
@@ -110,16 +111,19 @@ const sample = (children, trigger, block = 0, { rule = FIRST_SEEN, gather = fals
   const seen = children.map(() => -1);
   const delays = children.map(() => null);
   const at = [];
+  const shown = [];
+  let blocked = -1;
   trigger();
   const t0 = performance.now();
   const count = () => seen.filter((f) => f >= 0).length;
-  const tick = () => {
+  const tick = (time) => {
     const before = count();
     if (gather && before === 0 && children.filter((child, i) => Math.abs(opacityOf(child) - from[i]) > 0.02).length === 1) {
       requestAnimationFrame(tick);
       return;
     }
     at.push(performance.now());
+    shown.push(time);
     children.forEach((child, i) => {
       if (seen[i] < 0 && Math.abs(opacityOf(child) - from[i]) > 0.02) seen[i] = at.length - 1;
       if (delays[i] === null) {
@@ -128,11 +132,12 @@ const sample = (children, trigger, block = 0, { rule = FIRST_SEEN, gather = fals
       }
     });
     if (block > 0 && rule(before, count())) {
+      blocked = at.length - 1;
       const t = performance.now();
       while (performance.now() - t < block);
     }
     if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
-    else done({ seen, at, t0, delays, paints: children.map((child) => Math.round(opacityOf(child) * 100) / 100) });
+    else done({ seen, at, shown, blocked, t0, delays, paints: children.map((child) => Math.round(opacityOf(child) * 100) / 100) });
   };
   requestAnimationFrame(tick);
 });
@@ -212,21 +217,39 @@ const heldBack = (b, child = 1) => b.late.back.some((l) => l.child === child) ||
 const startedTogether = ({ seen }) => seen[2] >= 0 && seen[1] === seen[2];
 
 /**
- * A way back read with `block`, taken again, up to READS times, while a slow frame before the block has already spent
- * what the row needs it to hide (`usable` answers no): the runner's frame, not the reader. Any other read is the row's to
- * judge, and READS such frames in a row fail it by name.
+ * Whether the frame after the block is painted at a time past the whole ramp of every child. A ramp starts at
+ * `performance.now()` and is painted at the frame's own time (`packages/motion/src/drive.ts`), so if an engine gave the
+ * frame after a long one a time from inside it, a ramp the block outlasted would be painted midway, and its child seen.
+ * That is the likely reading of Firefox 159's one red (2026-12-23: frames [2,1,1] behind a 600 ms block), whose frame
+ * times were not recorded; a read that comes to nothing three times now prints them. A child was seen moving in the
+ * blocked frame, so the first ramp had started by that frame's time, and the last, two steps later, ends within two steps
+ * and a ramp of it. A read whose block never ran is not this function's to excuse: it answers yes, and the row judges it.
  */
-const blockedBack = async (c, block, usable) => {
+const paintedPast = ({ shown, blocked }, c) => {
+  const rampMs = c.play * 1000;
+  return blocked < 0 || shown[blocked + 1] - shown[blocked] >= rampMs + 2 * (parseFloat(c.stagger) / 100) * rampMs;
+};
+
+/** Whether 0 was first seen with 2 and 1, before the block: it then has nothing left to hide. */
+const allTogether = (read) => startedTogether(read) && read.seen[0] === read.seen[2];
+
+/**
+ * A way back read with `block`, taken again, up to READS times, while a slow frame before the block has already spent
+ * what the row needs it to hide, or the engine paints the frame after it at a time inside it (`usable` answers no): the
+ * frame, not the reader. Any other read is the row's to judge, and READS such frames in a row fail it by name.
+ */
+const blockedBack = async (c, block, usable, how = {}) => {
   const spent = [];
   for (let attempt = 1; attempt <= READS; attempt++) {
     const group = await build(c);
     await sample(group.children, () => window.scrollTo(0, group.top - window.innerHeight / 2));
-    const backRead = await sample(group.children, () => window.scrollTo(0, 0), block);
+    const backRead = await sample(group.children, () => window.scrollTo(0, 0), block, how);
     if (usable(backRead)) return backRead;
-    spent.push(JSON.stringify(backRead.seen));
+    const { seen, shown, blocked } = backRead;
+    spent.push(`${JSON.stringify(seen)}, ${blocked < 0 ? 'no block' : `the frame after the block painted ${Math.round(shown[blocked + 1] - shown[blocked])} ms after its own`}`);
     await reset();
   }
-  throw new Error(`${ON}: unreadable: ${READS} reads in a row began with a frame that held the starts the block is for (frames ${spent.join('; ')})`);
+  throw new Error(`${ON}: unreadable: ${READS} reads in a row the block hid nothing by the frames' own doing: its starts came before it, or the frame after it was painted at a time inside it (frames ${spent.join('; ')})`);
 };
 
 /**
@@ -358,8 +381,9 @@ it('a long frame hides a whole ramp: the old reader reads a short order, this on
   this.timeout(READ_ROW_MS);
   const c = fixture.cases[1];
   /** 600 ms in the frame the first child (2) is seen leaving: longer than the 0.3 s ramps that start in it, 0's and 1's, or
-   *  0's alone when 1 was seen with 2. All three seen in that frame leaves it nothing to hide: read again. */
-  const backRead = await blockedBack(c, 600, (read) => !(startedTogether(read) && read.seen[0] === read.seen[2]));
+   *  0's alone when 1 was seen with 2. All three seen in that frame leaves it nothing to hide, and a frame after it painted
+   *  at a time inside it shows what it hid: read again. */
+  const backRead = await blockedBack(c, 600, (read) => !allTogether(read) && paintedPast(read, c));
   const blind = blindOf(backRead, c.play * 1000);
   expect(blind.missing.length > 0, `${ON}: the precondition, a child was hidden (frames ${JSON.stringify(backRead.seen)})`).to.equal(true);
   expect(pushOrderOf(backRead), `${ON}: the old reader reads a short order`).to.not.deep.equal(c.orderOut);
@@ -367,31 +391,39 @@ it('a long frame hides a whole ramp: the old reader reads a short order, this on
 });
 
 it('two children first seen in one frame: the block still runs, and hides 0; the rule before never ran it', async function () {
-  /** One read of the rule now, up to READS of the one before. */
-  this.timeout((READS + 1) * 4000);
+  /** Up to READS reads of the rule now, and of the one before. */
+  this.timeout(2 * READ_ROW_MS);
   const c = fixture.cases[1];
-  const read = async (rule) => {
-    const group = await build(c);
-    await sample(group.children, () => window.scrollTo(0, group.top - window.innerHeight / 2));
-    const backRead = await sample(group.children, () => window.scrollTo(0, 0), 600, { rule, gather: true });
-    await reset();
-    return { frames: JSON.stringify(backRead.seen), together: startedTogether(backRead), zeroWithThem: backRead.seen[0] === backRead.seen[2], ...blindOf(backRead, c.play * 1000) };
-  };
-  const now = await read(FIRST_SEEN);
-  expect(now.together, `${ON}: CONTROL: 2 and 1 first seen in one frame (frames ${now.frames})`).to.equal(true);
+  const said = (read) => `frames ${JSON.stringify(read.seen)}, block in ${read.blocked}`;
+  const now = await blockedBack(c, 600, (read) => !allTogether(read) && paintedPast(read, c), { gather: true });
+  await reset();
+  expect(startedTogether(now), `${ON}: CONTROL: 2 and 1 first seen in one frame (${said(now)})`).to.equal(true);
+  /** What the row is for, whatever time the engine paints a frame at: the block ran, in the frame that showed them both. */
+  expect(now.blocked, `${ON}: the block ran in the frame 2 and 1 were seen in (${said(now)})`).to.equal(now.seen[2]);
+  expect(blindOf(now, c.play * 1000).longestMs, `${ON}: and made a frame of its length (${said(now)})`).to.be.at.least(600);
+  expect(blindOf(now, c.play * 1000).missing, `${ON}: 0 is hidden (${said(now)})`).to.deep.equal([0]);
   /** The plant's own frames must be too short to hide a child: read again while the runner draws one as long as the ramp. */
-  const spent = [];
-  let before = await read(SEEN_ALONE);
-  while (before.longestMs >= c.play * 1000) {
-    spent.push(before.longestMs);
-    if (spent.length === READS) throw new Error(`${ON}: unreadable: ${READS} reads of the rule before each held a frame of at least the ramp (${spent.join(', ')} ms)`);
-    before = await read(SEEN_ALONE);
-  }
-  expect(before.together, `${ON}: CONTROL: and under the rule before (frames ${before.frames})`).to.equal(true);
-  /** The plant: CI's red, where the row's own precondition, a child was hidden, was false. */
-  expect(before.missing, `${ON}: the rule before hid no child (frames ${before.frames})`).to.deep.equal([]);
-  /** A runner slow enough to show 0 in that same frame leaves nothing to hide. */
-  if (!now.zeroWithThem) expect(now.missing, `${ON}: 0 is hidden (frames ${now.frames})`).to.deep.equal([0]);
+  const before = await blockedBack(c, 600, (read) => read.blocked >= 0 || blindOf(read, c.play * 1000).longestMs < c.play * 1000, { rule: SEEN_ALONE, gather: true });
+  expect(startedTogether(before), `${ON}: CONTROL: and under the rule before (${said(before)})`).to.equal(true);
+  /** The plant: CI's red, where the block never ran and the row's own precondition, a child was hidden, was false. */
+  expect(before.blocked, `${ON}: the rule before never ran the block (${said(before)})`).to.equal(-1);
+  expect(blindOf(before, c.play * 1000).missing, `${ON}: so it hid no child (${said(before)})`).to.deep.equal([]);
+});
+
+it('a frame after the block painted at a time inside it would be read again; one painted past every ramp is judged', () => {
+  const c = fixture.cases[1];
+  /** Firefox 159's own frames from a green read (2026-12-23): the frame after the block carries a time 584 ms after its own. */
+  const good = { seen: [-1, 1, 1], blocked: 1, t0: 0, at: [17, 83, 683], shown: [15, 81, 665] };
+  expect(blindOf(good, c.play * 1000), `${ON}: 0 is hidden behind the block`).to.deep.equal({ missing: [0], longestMs: 600, blind: true });
+  expect(paintedPast(good, c), `${ON}: 584 ms after is past 0's ramp`).to.equal(true);
+  /** Made up, no engine's: the same block, and the frame after it given a time from inside it, so 0 is painted midway. */
+  const bad = { ...good, seen: [2, 1, 1], shown: [15, 81, 300] };
+  expect(blindOf(bad, c.play * 1000), `${ON}: every child was seen, behind a frame of twice the ramp`).to.deep.equal({ missing: [], longestMs: 600, blind: false });
+  expect(paintedPast(bad, c), `${ON}: 219 ms after is inside 0's ramp`).to.equal(false);
+  /** The edge: 0's ramp ends at most two 60 ms steps and its 300 ms after the blocked frame's time. */
+  expect(paintedPast({ ...bad, shown: [15, 81, 500] }, c), `${ON}: 419 ms after may still be inside it`).to.equal(false);
+  expect(paintedPast({ ...bad, shown: [15, 81, 501] }, c), `${ON}: 420 ms after is past it`).to.equal(true);
+  expect(paintedPast({ ...bad, blocked: -1 }, c), `${ON}: a block that never ran is the row's to judge`).to.equal(true);
 });
 
 it('a planted skip fails at once: a child that never moves while every frame is shorter than its ramp is not blind', async function () {
