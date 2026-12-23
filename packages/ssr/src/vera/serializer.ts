@@ -1518,11 +1518,14 @@ export const serializeTemplate = (template: SsrTemplate, depth = 0): string => {
          */
         if (group.strip) out = removeAttribute(out, group.name, tagStart);
         if (group.sole && value == null) break;
-        if (group.refuse === 4) {
-          if (!servesRefresh(joined)) break;
-        } else if (group.refuse > 1 && (group.refuse === 3 ? SCRIPT_URL_ITEM : SCRIPT_URL).test(joined)) {
-          refusedScriptUrl(group.name);
-          break;
+        /** An ordinary attribute (0) skips all of it for one compare: most are, and this runs for each. */
+        if (group.refuse > 1) {
+          if (group.refuse === 4) {
+            if (!servesRefresh(joined)) break;
+          } else if ((group.refuse === 3 ? SCRIPT_URL_ITEM : SCRIPT_URL).test(joined)) {
+            refusedScriptUrl(group.name);
+            break;
+          }
         }
         out += attribute + '"';
         break;
