@@ -110,13 +110,13 @@ const hostOf = (page) => {
 };
 const instructs = (meta) => meta.hasAttribute('http-equiv') && (meta.getAttribute('content') ?? '').includes('elsewhere');
 
-test('the server: a raw `<` in the tag does not hide its http-equiv from a spread that follows', () => {
-  for (const name of Object.keys(RAW)) {
+/** A test each, so one that fails does not hide the others. */
+for (const name of Object.keys(RAW))
+  test(`the server: a raw \`<\` ${name} does not hide the tag's http-equiv from a spread that follows`, () => {
     const page = served[name];
-    assert.ok(/http-equiv="refresh"/.test(page) && page.includes('lang="en"'), `CONTROL: the tag and the spread's other key were served (${name}): ${page}`);
-    assert.ok(!page.includes('elsewhere'), `${name}: ${page}`);
-  }
-});
+    assert.ok(/http-equiv="refresh"/.test(page) && page.includes('lang="en"'), `CONTROL: the tag and the spread's other key were served: ${page}`);
+    assert.ok(!page.includes('elsewhere'), page);
+  });
 
 test('served, adopted, then written: the value arrives in none of the three, in a template and in JSX', () => {
   for (const name of [...Object.keys(TEMPLATES), ...Object.keys(JSX)]) {
