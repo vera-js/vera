@@ -114,7 +114,7 @@ const noRenderer = (page: Page, modules: Module[]): Found[] => {
   const core = (source: Source, name: string): boolean => source.imports.some(({ from, names }) => /^@verajs\/(?:core|inserts)$/.test(from) && names.some(({ imported }) => imported === name || imported === '*'));
   if (modules.some(({ source }) => core(source, 'wire') || source.imports.some(({ from }) => /^@verajs\/(?:renderer|lite|static|jsx)(?:\/|$)/.test(from)))) return [];
   for (const { file, source } of modules) {
-    const call = core(source, 'html') ? source.calls.find(({ from, name }) => from === '@verajs/core' && name === 'init') : undefined;
+    const call = core(source, 'html') ? source.calls.find(({ from, name }) => from === '@verajs/core' && (name === 'init' || name === 'define')) : undefined;
     if (call) return [{ code: 'check-no-renderer', level: 'warning', file, at: call.at, subject: 'wire', args: [page.file] }];
   }
   return [];

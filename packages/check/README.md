@@ -33,8 +33,8 @@ npx -p @verajs/check -p @babel/parser vera-check [folder] [--root <dir>] [--json
 | `check-import-map` | A module the page loads imports a name the page's import map gives no address for. A warning where only an `import()` asks for it. |
 | `check-import-map-ignored` | An import map the browser ignores whole, such as one with a missing comma. |
 | `check-no-renderer` | A warning: a component draws with core, and nothing its page loads imports `wire` or a renderer, so nothing puts it on the page. Said only where every module the page loads was read. |
-| `check-unknown-option` | An option its call does not have, such as `initRouter(el, { routes })`: it is ignored in silence. Read in an object written in the call itself. |
-| `check-old-init` | An object where `init`'s setup goes: `init(this, { mode: 'open' })`, the form of before core 0.4. |
+| `check-unknown-option` | An option its call does not have, such as `initRouter(el, { routes })`: it is ignored in silence. Read in an object written in the call itself. A warning where nothing says which version the app uses. |
+| `check-old-init` | An object where `init`'s setup goes: `init(this, { mode: 'open' })`, the form of before core 0.4. A warning where nothing says core's version. |
 | `check-two-cores` | A warning: two copies of `@verajs/core`, in one import map or in `package-lock.json`. |
 
 It reads only a map that names a package of ours, so a bundler's page is left alone.

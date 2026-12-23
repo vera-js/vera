@@ -73,7 +73,8 @@ const load = (src) => `<script type="module" src="${src}"></script>`;
 const CDN = 'https://cdn.jsdelivr.net/npm';
 const CORE = `${CDN}/@verajs/core/dist/vera.min.js`;
 const RENDERER = `${CDN}/@verajs/renderer/dist/vera-renderer.min.js`;
-const SELECT = JSON.parse(readFileSync(join(PACKAGE, 'dist/known.json'), 'utf8'))['@vera-components/select'];
+const KNOWN = JSON.parse(readFileSync(join(PACKAGE, 'dist/known.json'), 'utf8'));
+const SELECT = KNOWN['@vera-components/select'];
 const missing = (name, from) => `This page loads \`${name}\` (from ${from}), and its import map gives no address for it.`;
 
 test('an import map that does not parse is an error at its line, and the names in it are not reported again', () => {
@@ -192,6 +193,7 @@ test('a page whose component draws with core, where nothing it loads wires a ren
   const { problems, status } = json({ 'index.html': page(), 'card.js': card });
   assert.deepEqual([problems.map(({ code, file, line, message }) => [code, file, line, message]), status],
     [[['check-no-renderer', 'card.js', 3, 'This component draws with `html`, and nothing index.html loads imports `wire`, so nothing puts it on the page.']], 0]);
+  assert.deepEqual(json({ 'index.html': page(), 'card.js': "import { define, html } from '@verajs/core';\ndefine({ tag: 'x-card' }, () => () => html`hi`);" }).problems.map(({ code, line }) => [code, line]), [['check-no-renderer', 2]], 'define draws the same way');
   /** Each could wire one, or was not read: nothing is said. */
   for (const [what, files] of Object.entries({
     'it is wired': { 'index.html': page(inline("import { wire } from '@verajs/core'; import { renderer } from '@verajs/renderer'; wire([renderer]);")) },
@@ -209,7 +211,8 @@ test('a page whose component draws with core, where nothing it loads wires a ren
 });
 
 test('an option a call does not have is an error at the option, with the ones it has; init\'s old second argument too', () => {
-  const { problems, status } = json({ 'app.ts': "import { init } from '@verajs/core';\nimport { initRouter as start } from '@verajs/router';\nimport { slots } from '@verajs/renderer/slots';\nstart(el, { view: 'main',\n  routes: [] } as never);\nslots({ observe: 'eager' });\ninit(this, { mode: 'open' });" });
+  const packages = Object.fromEntries(['core', 'router', 'renderer'].map((name) => [`node_modules/@verajs/${name}`, { version: KNOWN[`@verajs/${name}`].version }]));
+  const { problems, status } = json({ 'package-lock.json': JSON.stringify({ packages }), 'app.ts': "import { init } from '@verajs/core';\nimport { initRouter as start } from '@verajs/router';\nimport { slots } from '@verajs/renderer/slots';\nstart(el, { view: 'main',\n  routes: [] } as never);\nslots({ observe: 'eager' });\ninit(this, { mode: 'open' });" });
   assert.deepEqual(problems.map(({ code, line, column, subject }) => [code, line, column, subject]).sort(), [['check-old-init', 7, 12, 'init'], ['check-unknown-option', 5, 3, 'routes'], ['check-unknown-option', 6, 9, 'observe']]);
   const { message, fix } = problems.find(({ subject }) => subject === 'routes');
   assert.deepEqual([message, fix, status], ['`routes` is not an option of `initRouter`, so it is ignored.', 'The options are `view`, `focusView`, `handleInitial`, `hashChangeFunction`, `pushHash`, `scrollBehavior`.', 1]);
@@ -228,11 +231,30 @@ test('what is right, or cannot be seen, is no unknown option', () => {
 
 test('another installed version is not judged by this one\'s options', () => {
   const text = "import { router } from '@verajs/router'; import { init } from '@verajs/core'; router({ animated: true }); router({ other: 1 }); init(this, { mode: 'open' });";
-  const known = JSON.parse(readFileSync(join(PACKAGE, 'dist/known.json'), 'utf8'));
   const at = (router, core) => json({ 'app.js': text, 'package-lock.json': JSON.stringify({ packages: { 'node_modules/@verajs/router': { version: router }, 'node_modules/@verajs/core': { version: core } } }) });
-  assert.deepEqual(at(known['@verajs/router'].version, '0.4.0').problems.map(({ code }) => code).sort(), ['check-old-init', 'check-unknown-option', 'check-unknown-option']);
+  assert.deepEqual(at(KNOWN['@verajs/router'].version, '0.4.0').problems.map(({ code }) => code).sort(), ['check-old-init', 'check-unknown-option', 'check-unknown-option']);
   const old = at('0.0.1', '0.3.2');
-  assert.deepEqual([old.problems, old.notRead.map(({ why }) => why)], [[], [`the options of @verajs/router@0.0.1, and this check knows ${known['@verajs/router'].version}`]]);
+  assert.deepEqual([old.problems, old.notRead.map(({ why }) => why)], [[], [`the options of @verajs/router@0.0.1, and this check knows ${KNOWN['@verajs/router'].version}`]]);
+});
+
+test('an option is an error where the version is said, by the map or by what is installed, and a warning where nothing says it', () => {
+  const { version } = KNOWN['@verajs/router'];
+  const app = "import { router } from '@verajs/router'; import { init } from '@verajs/core'; router({ animated: true }); init(this, { mode: 'open' });";
+  const page = (at) => mapped({ imports: { '@verajs/core': `${CDN}/@verajs/core${at && `@${KNOWN['@verajs/core'].version}`}/dist/vera.min.js`, '@verajs/router': `${CDN}/@verajs/router${at}/dist/vera-router.min.js` } }, load('app.js'));
+  const installed = Object.fromEntries(['core', 'router'].map((name) => [`node_modules/@verajs/${name}/package.json`, JSON.stringify({ version: KNOWN[`@verajs/${name}`].version })]));
+  for (const [what, files, level, status] of [
+    ['the map names it', { 'index.html': page(`@${version}`) }, 'error', 1],
+    ['the map names its minor', { 'index.html': page(`@^${version.split('.').slice(0, 2).join('.')}`) }, 'error', 1],
+    ['installed by pnpm', { 'pnpm-lock.yaml': '', ...installed }, 'error', 1],
+    ['the map names none', { 'index.html': page('') }, 'warning', 0],
+    ['a pnpm lockfile and nothing installed', { 'pnpm-lock.yaml': "lockfileVersion: '9.0'" }, 'warning', 0],
+  ]) {
+    const report = json({ 'app.js': app, ...files });
+    assert.deepEqual([report.problems.map((each) => [each.code, each.level]).sort(), report.status], [[['check-old-init', level], ['check-unknown-option', level]], status], what);
+    assert.equal(report.problems.some(({ message }) => message.includes(`in @verajs/router@${version}, the version read against,`)), level === 'warning', what);
+  }
+  const other = json({ 'app.js': app, 'index.html': page('@9.1.0') });
+  assert.deepEqual([other.problems.map(({ code }) => code), other.notRead.map(({ why }) => why)], [['check-old-init'], ['the options of', 'it loads'].map((what) => `${what} @verajs/router@9.1.0, and this check knows ${version}`)], 'the map names another');
 });
 
 test('an address that names no file here is said, a wrong root and a lone percent included, and the other pages are still checked', () => {
@@ -318,6 +340,14 @@ test('it reads and does nothing else: no code of the app\'s runs, and nothing is
   })], ['--permission', '--allow-fs-read=*']);
   assert.deepEqual([stderr, status], ['', 0]);
   assert.match(stdout, /Read: 1 page, 2 modules\./);
+});
+
+test('every code the checks raise has its sentence, and every sentence is raised', async () => {
+  const { PROSE } = await import('../packages/check/src/diagnostics.ts');
+  const source = ['checks', 'pages', 'run'].map((name) => readFileSync(join(PACKAGE, `src/${name}.ts`), 'utf8')).join('\n');
+  const raised = [...new Set([...source.matchAll(/code: '([a-z-]+)'/g)].map(([, code]) => code))];
+  assert.ok(raised.length >= 7, `CONTROL: ${raised}`);
+  assert.deepEqual(raised.sort(), Object.keys(PROSE).sort());
 });
 
 test('every app in examples/ has no error', () => {

@@ -178,6 +178,7 @@ export default [
       'packages/*/rollup.config.js',
       'packages/components/*/rollup.config.js',
       'packages/ssr/**/*.{js,mjs,ts}',
+      'packages/check/**/*.ts',
       'examples/**/serve.js',
       'examples/**/server*.{js,mjs}',
     ],

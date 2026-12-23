@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, sep } from 'node:path';
-import { oldInit, unknownOptions, wireFromInserts, type Found, type Module } from './checks.js';
+import { oldInit, unknownOptions, wireFromInserts, type Found, type Module, type Standing } from './checks.js';
 import { PROSE } from './diagnostics.js';
 import { placeOf, tagsOf } from './html.js';
 import { copiesOf, namesOf } from './lockfile.js';
@@ -147,20 +147,37 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
   /** **One app is what its nearest `package.json` holds**, or the folder asked for where there is none. */
   const appOf = ({ file }: Module): string => apps.filter((app) => file.startsWith(app)).reduce((a, b) => (b.length > a.length ? b : a), '');
 
-  /** The versions installed, where the lockfile says. Another version's options are not judged by this one's, and that is said once. */
-  const versionsOf = (name: string): string[] => (copiesOf(name, lock) ?? []).map(({ version }) => version);
-  const judged = new Map<string, boolean>();
-  const isKnown = (name: string): boolean => {
+  /**
+   * The versions of a package the app uses, from the first that says: the lockfile, the installed package itself, which is all
+   * pnpm and yarn leave to read here, and the addresses in the pages' import maps.
+   */
+  const versionsOf = (name: string): string[] => {
+    const locked = (copiesOf(name, lock) ?? []).map(({ version }) => version);
+    if (locked.length > 0) return locked;
+    try {
+      return [(JSON.parse(readFileSync(join(folder, 'node_modules', name, 'package.json'), 'utf8')) as { version: string }).version];
+    } catch {
+      const text = pages.flatMap(({ maps }) => maps.map((map) => map.text)).join('\n').replace(/%5E/gi, '^');
+      return text.split(`${name}@`).slice(1).map((rest) => /^[~^]?([^/"]*)/.exec(rest)![1]!).filter((version) => version !== 'latest');
+    }
+  };
+  const judged = new Map<string, Standing>();
+  const standing = (name: string): Standing => {
+    const before = judged.get(name);
+    if (before) return before;
     const { version } = known[name]!;
-    const other = versionsOf(name).find((each) => each !== version);
-    if (other !== undefined && !judged.has(name)) leave(LOCKFILE, 0, `the options of ${name}@${other}, and this check knows ${version}`);
-    judged.set(name, other === undefined);
-    return other === undefined;
+    const versions = versionsOf(name);
+    const other = versions.find((each) => !`${version}.`.startsWith(`${each}.`));
+    if (other !== undefined) notRead.push({ file: lockfile ?? '.', line: 1, why: `the options of ${name}@${other}, and this check knows ${version}` });
+    const at = other !== undefined ? 'other' : versions.length > 0 ? 'known' : 'unsaid';
+    judged.set(name, at);
+    return at;
   };
   /** Before 0.4 the second argument was the options. */
-  const isOldCore = versionsOf('@verajs/core').some((version) => /^0\.[0-3]\./.test(version));
+  const cores = versionsOf('@verajs/core');
+  const isOldCore = cores.some((version) => /^0\.[0-3](?:\.|$)/.test(version));
 
-  const problems = [...installed, ...(isOldCore ? [] : oldInit(modules)), ...unknownOptions(modules, known, isKnown), ...[...Map.groupBy(modules, appOf).values()].flatMap(wireFromInserts), ...importMaps(pages, site)].map(({ code, level, file, at, subject, args }) => {
+  const problems = [...installed, ...(isOldCore ? [] : oldInit(modules, cores.length > 0 ? 'error' : 'warning')), ...unknownOptions(modules, known, standing), ...[...Map.groupBy(modules, appOf).values()].flatMap(wireFromInserts), ...importMaps(pages, site)].map(({ code, level, file, at, subject, args }) => {
     const [message, fix] = PROSE[code]!(...args);
     return { code, level, file, ...placeOf(texts.get(file)!, at), subject, message, fix };
   });

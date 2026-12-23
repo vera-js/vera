@@ -131,6 +131,8 @@ const LISTED = [
    * facts it restates) are not in PROSE, so they are never published as ssr's.
    */
   { name: 'ssr', tables: ['src/vera/diagnostics.ts'], sources: [], checkedBy: 'tests/ssr-coded-diagnostics.test.mjs' },
+  /** A command: it prints its words in the one build it has, by code from a report, which no call pattern reads. */
+  { name: 'check', tables: ['src/diagnostics.ts'], sources: [], checkedBy: 'tests/check-command.test.mjs' },
   /** The compiler's table keeps its words in every build; the standalone loader's is development-only. */
   { name: 'jsx', tables: ['src/compiler-diagnostics.ts', 'src/standalone-diagnostics.ts'], sources: SOURCES },
   { name: 'core', tables: ['src/diagnostics.ts'], sources: SOURCES },

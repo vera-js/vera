@@ -118,6 +118,8 @@ const MIGRATED = [
   ['directives', 'dist/*.min.js'],
   /** Node-only, compiled per file, no `__DEV__`: its words ship by design, so there is no production bundle to check. */
   ['ssr', null],
+  /** A command, whose words are its output. */
+  ['check', null],
 ];
 /**
  * Error ROUTING, not messages (the migration plan excludes it): `reportUncaught` prints the caller's sentence beside an

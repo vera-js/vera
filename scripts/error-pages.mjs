@@ -221,6 +221,7 @@ const linesOf = ({ code, message, fix, packages }) =>
         ['Every build, if printed to the console', diagnostic('ssr', '{subject}', code, prose)],
         ['Every build, if thrown as an error', misuse('ssr', code, prose)],
       ];
+    if (names.every((name) => name === '@verajs/check')) return [['Printed by vera-check', `{file}:{line}  ${message} ${fix} (${code})`]];
     const jsx = names.includes('@verajs/jsx');
     return [
       ['Production, if printed to the console', diagnostic('{area}', '{subject}', code)],

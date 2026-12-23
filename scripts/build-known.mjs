@@ -4,7 +4,7 @@
  * what options each call takes, from the package's `schema.json`.
  *
  * A build output, so it always holds the versions and names it is released with. The build of `packages/check` runs this after
- * every other package's; what it refuses (two packages with one file name, a package not built, none found) fails that build.
+ * every other package's; what it refuses (two packages with one file name, a bundle that loads a second file, a package not built, none found) fails that build.
  */
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -33,6 +33,8 @@ export const known = async (directories = packageDirs(), root = ROOT) => {
       if (from.has(own)) throw new Error(`${own} is in ${from.get(own)} and in ${name}: a page's address could not say which.`);
       from.set(own, name);
       const { imports } = read(readFileSync(`${root}${directory}/${file}`, 'utf8'), own);
+      const second = own.endsWith('.min.js') && imports.find((each) => /^\.{0,2}\//.test(each.from));
+      if (second) throw new Error(`${own} loads a second file, ${second.from}: a page that copies the one would lack the other, and vera-check would not say so.`);
       if (isLoaded) packages[name].files[own] = [...new Set(imports.filter((each) => !each.dynamic && !/^\.{0,2}\//.test(each.from)).map((each) => each.from))].sort();
     }
     /** One that is a method of what another returns (`on`) is not called by an imported name. */
