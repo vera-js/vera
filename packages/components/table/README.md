@@ -27,7 +27,7 @@ root.innerHTML = `
   </div>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element. The table, its
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element. The table, its
 caption, its buttons and its checkboxes are yours. Nothing is set up per table or per row, so rows added later work.
 
 **Not tested:** any screen reader, Safari itself, a phone. The browser rows run on Playwright's Chromium, Firefox and WebKit, on Windows,

@@ -11,7 +11,7 @@ document.body.innerHTML = `
   <label>Disk used <meter data-vera-meter value="0.8">80%</meter></label>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **It is the platform's `<meter>`**: `value`, `min`, `max`, `low`, `high` and `optimum` are yours, and assistive technology
   reads them as they are. Give it a label, and its value as text inside for an engine that shows none.

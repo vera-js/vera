@@ -17,7 +17,7 @@ root.innerHTML = `
   </nav>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and no script after the
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element and no script after the
 sheet: the links work, a group opens and the keyboard moves as the browser does it.
 
 **Write** the `<nav>`, with a name when the page has more than one (leave the word "navigation" out of it: the role says it). Put

@@ -17,7 +17,7 @@ root.innerHTML = `
   </fieldset>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and no script after the
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element and no script after the
 sheet.
 
 **A removable chip** holds your own `<button type="button">`, with a name that says what goes ("Remove Design", not "Remove"). Leave

@@ -27,7 +27,7 @@
   of a left-to-right page) it starts where its trigger starts: Firefox misplaces a centered one there. `data-placement="block-end"`, `"inline-start"` or
   `"inline-end"` picks another side.
 - **In a shadow root**, call `adopt(root)` once: a move between two elements of one shadow tree never reaches the
-  document.
+  document. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` on the tooltip or around it
   drops the look and keeps the placement.
 - **Known gap, Firefox:** inside an ancestor moved or scaled with CSS (`transform`, `translate`, `scale`), Firefox 159

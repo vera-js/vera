@@ -15,7 +15,7 @@ document.body.innerHTML = `
   </dl>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **Each figure** is a `<div>` in the list holding its `<dt>` label and its `<dd>` value: what a screen reader reads as a term and
   its definition. They sit in a row that wraps, each at least 10em wide.

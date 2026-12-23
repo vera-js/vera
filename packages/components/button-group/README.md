@@ -21,7 +21,7 @@ document.body.innerHTML = `
 - **`data-toggles`**: a press flips an `aria-pressed` button, any number of them. It fires `beforebuttongrouptoggle`
   (cancelable), then `buttongrouptoggle`, on the button and bubbling, with `detail.on`. Leave it out where your framework
   renders `aria-pressed` from its own state. For one choice of many, use radio buttons, which submit with a form.
-- **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press).
+- **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press). A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
 
 **The look as a file.** `@vera-components/button-group/button-group.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

@@ -14,7 +14,7 @@ A bar you write between two elements, which resizes one of them: a sidebar, an i
 </script>
 ```
 
-**In the document** importing the package is enough. There is no element, and nothing is set up for a bar nobody touches. A shadow root is adopted:
+**In the document** importing the package is enough. There is no element, and nothing is set up for a bar nobody touches. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. A shadow root is adopted:
 
 <!-- recipe -->
 ```js

@@ -16,7 +16,7 @@
   link a served autosize textarea paints at its unstyled height and then jumps. The file is the same text the module
   adopts, so linking it and importing the module together changes nothing.
 - **Importing the package adopts the look once into the document.** A textarea in a shadow root gets it from
-  `adopt(root)`, once however often it is called. On a server, with no document, the import does nothing.
+  `adopt(root)`, once however often it is called. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. On a server, with no document, the import does nothing.
 - **Input's family:** the same border, radius, surface, text and focus ring as `<vera-input>`, the same red edge on
   `aria-invalid="true"` or once the user has left it invalid (`:user-invalid`), the same disabled fade. Playwright's WebKit
   on Windows does not match `:user-invalid` for a textarea that is only too short (`minlength`; Safari not measured), so

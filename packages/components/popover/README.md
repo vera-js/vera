@@ -16,7 +16,7 @@ root.innerHTML = `
   </div>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element: the platform opens it,
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element: the platform opens it,
 closes it on Escape or a press outside, and stacks a nested one, before any script runs.
 
 **Name it** with `aria-label` or `aria-labelledby`; development warns when it opens without one. A heading inside does not name it.

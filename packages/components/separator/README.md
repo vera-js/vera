@@ -14,7 +14,7 @@ document.body.innerHTML = `
   <div data-vera-separator role="separator">or</div>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **Across:** `<hr data-vera-separator>`, a 1px line in `--vera-border`, with 1em above and below. An `<hr>` is a separator to
   a screen reader already. Where it only decorates, use another element with `role="none"` instead.

@@ -16,7 +16,7 @@ wire([renderer]);</code></pre>
   <p>Or mark one: <code data-vera-code>npm install</code>.</p>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **Where:** `data-vera-code` on a `<code>`, `<samp>` or `<pre>`, or on a box of prose (an article, a doc page), where every
   `code`, `samp` and `pre` inside takes the look.

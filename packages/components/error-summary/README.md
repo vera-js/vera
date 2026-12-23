@@ -20,7 +20,7 @@ root.innerHTML = `
   </form>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element. The container and its
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element. The container and its
 heading are yours; the list is its `<ul>` or `<ol>` (one is added when there is none), and its items are ours: they are
 replaced at each refused submit, so a framework must not render them. Outside the form, give the container the form's id: `data-vera-error-summary="checkout"`.
 

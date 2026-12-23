@@ -18,7 +18,7 @@ root.innerHTML = `
   </nav>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element: the markup is yours,
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element: the markup is yours,
 works with no script, and is what a screen reader gets.
 
 **Write** the `<nav>` with a name, a list of links (or buttons), and `aria-current="page"` on the current one. Links keep working with

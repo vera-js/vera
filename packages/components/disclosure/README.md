@@ -15,7 +15,7 @@ root.innerHTML = `
   </div>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root.
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 ```html
 <details data-vera-disclosure><summary>Advanced</summary><p>…</p></details>

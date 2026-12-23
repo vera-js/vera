@@ -54,7 +54,7 @@ Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-da
 The look keys on the input's own mark, so a plain input takes it with no element: write `data-vera-checkbox` on it,
 and adopt the sheet into the document, or into a shadow root, with `adopt` from `@vera-components/checkbox/look`.
 Importing it adopts nothing (a bundler would drop a bare import, since only the registering entry is a side effect):
-call it once per root, and again does nothing. `shape="circle"` goes on the input itself.
+call it once per root, and again does nothing. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. `shape="circle"` goes on the input itself.
 
 <!-- recipe -->
 ```js

@@ -18,7 +18,7 @@ root.innerHTML = `
   </fieldset>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element and no script after the
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element and no script after the
 sheet.
 
 **The color** is `--vera-color-swatch-color` on the swatch or around it: from a rule, or from a script with

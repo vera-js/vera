@@ -16,7 +16,7 @@ root.innerHTML = `
   </ol>`;
 ```
 
-**In the document** importing the package is enough; `adopt(root)` is for a shadow root. There is no element: the markup is yours,
+**In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element: the markup is yours,
 works with no script, and is what a screen reader gets.
 
 **The state is yours**: `aria-current="step"` on the current item, or on the link in it; `data-status="complete"` or `"error"` on an

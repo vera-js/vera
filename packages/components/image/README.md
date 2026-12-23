@@ -26,7 +26,7 @@ document.body.innerHTML = `
   it fires nothing there: call `adopt(root)` again to read it.
 - **Rounding the corners** is yours: round the image, and the box if it has a placeholder. The box clips nothing, so a link inside
   keeps its focus ring.
-- **In a shadow root**, call `adopt(root)` for the look and the events.
+- **In a shadow root**, call `adopt(root)` for the look and the events. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look; the fallback still works.
 
 **The look as a file.** `@vera-components/image/image.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

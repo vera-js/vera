@@ -13,7 +13,7 @@ document.body.innerHTML = `
      Inbox <span data-vera-badge>12</span></p>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **The tone** is the attribute's value: `accent`, `success`, `warning`, `danger`, anything else neutral. They are the shared
   tokens (`--vera-accent`, `--vera-success`, `--vera-warning`, `--vera-danger`, `--vera-fg-muted`), so a page's theme sets them.

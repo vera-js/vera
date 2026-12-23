@@ -16,7 +16,7 @@ document.body.innerHTML = `
   </section>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **A centered column**: an `icon` part, your heading, a short line of muted text (40 characters wide at most, balanced), and
   an `actions` row.

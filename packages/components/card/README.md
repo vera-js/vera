@@ -19,7 +19,7 @@ document.body.innerHTML = `
   </article>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **The card** is the shared surface, a 1px `--vera-border` edge and corners 1.5 times `--vera-radius`, with
   `--vera-card-padding` inside (1.5em without it). `data-vera-card="raised"` adds `--vera-shadow`.

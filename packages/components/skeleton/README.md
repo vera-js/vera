@@ -17,7 +17,7 @@ document.body.innerHTML = `
   </article>`;
 ```
 
-Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root.
+Importing it adopts the look once into the document; `adopt(root)` adopts it into a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 
 - **A block** (`data-vera-skeleton`): as wide as its box, at least 1em tall; give it the height of what it stands for.
 - **A line of text** (`="text"`): inline, the height of the letters, `--vera-skeleton-width` wide (10em without it).
