@@ -5,11 +5,12 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
-import { define, wire } from '@verajs/core';
+import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/menu';
-import { options, setup } from '@vera-components/menu/element';
+/** Its own bundle, with a copy of the setup: the menu under another tag. */
+import { defineAs } from '@vera-components/menu/element';
 import '../../packages/components/menubar/dist/development/vera-menubar.js';
 import { ever, until } from './until.js';
 import { ON } from './engine.js';
@@ -165,7 +166,7 @@ it('a submenu set up before the menu around it is one all the same: in, beside, 
     '<button value="close">Close</button></div></late-menu>';
   await until(() => item('share').hasAttribute('popovertarget'), `${ON}: the inner menu is set up`, 3000);
   expect(item('file').hasAttribute('popovertarget'), `${ON}: CONTROL: the menu around it is not yet`).to.equal(false);
-  define({ ...options, tag: 'late-menu' }, setup);
+  defineAs('late-menu');
   await until(() => item('file').hasAttribute('popovertarget'), `${ON}: now it is`, 3000);
   item('file').focus();
   await press('Enter');
