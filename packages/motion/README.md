@@ -209,6 +209,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   motion (scroll elements included, when `./kinetics` is wired), in development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
+- **A stagger can be edited live**: changing a parent's `stagger`, or taking it away, starts its children again with the new
+  offsets. A `stagger` added to a parent that had none reaches a child when that child next starts.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
   wires. `renderHostMotion` serves every element with the client's own names and rules, and the client adopts that
   sheet without writing a rule twice. Import it from `./host-ssr` for a lean page; a page that wires `./kinetics`
