@@ -288,6 +288,13 @@ it('the parity differential: on every corpus value, at five shares of its range,
 /** The progress the reduce rule paints, read by copying its declarations inline onto the element: inline outranks the
  *  timeline rule, so the element shows what reduced motion would. */
 const restPaint = async (el, style) => {
+  /**
+   * The scrub's own animation ends first, so the rest starts as a paused one. A running animation turned into a paused one
+   * moves on until the pause takes hold: on Windows WebKit its `currentTime` read 29 to 31 ms, and the row 0.53 to 0.545
+   * for 0.5, 10 runs of 10; with the reset it read 0, 10 of 10.
+   */
+  el.style.animation = 'none';
+  void getComputedStyle(el).animationName;
   el.style.cssText = style.cssText;
   await frame();
   await frame();
