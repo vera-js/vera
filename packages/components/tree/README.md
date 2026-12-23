@@ -236,6 +236,9 @@ announced (`loaded-message` on the host, default `"{count} items"`, with `loaded
 new item that is shown. The count is of all that arrived. A folder that turns out empty says nothing by itself: take `data-vera-lazy`
 off its group, and the wait ends and 0 is announced.
 
+**Added later.** Items may come and go, and the list itself may come after the element. A whole list put in another's place is not
+served: change the items in it, or put in a new `<vera-tree>`.
+
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.
 

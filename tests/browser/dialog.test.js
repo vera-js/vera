@@ -64,6 +64,20 @@ it('the trigger opens it as a modal with the autofocus field focused, and the ho
   expect(document.activeElement === dialogOf(el).querySelector('input'), `${ON}: autofocus decided the first focus`).to.equal(true);
 });
 
+it('a dialog that comes after its host opens by the trigger beside it and by the host\'s open, and closes with it', async () => {
+  const el = await mount('');
+  el.innerHTML = FORM;
+  await until(() => dialogOf(el).getAttribute('data-vera-part') === 'dialog', `${ON}: served`, 2000);
+  el.querySelector('[slot="trigger"]').click();
+  await until(() => modal(el) && el.hasAttribute('open'), `${ON}: the trigger opened it, and the host says so`, 2000);
+  el.removeAttribute('open');
+  await until(() => !dialogOf(el).open, `${ON}: the host closed it`, 2000);
+  el.setAttribute('open', '');
+  await until(() => modal(el), `${ON}: the host opened it`, 2000);
+  await sendKeys({ press: 'Escape' });
+  await until(() => !dialogOf(el).open && !el.hasAttribute('open'), `${ON}: Escape closed both`, 2000);
+});
+
 it('the host\'s open both ways: writing it opens and closes; Escape removes it and the dialog fires close', async () => {
   const el = await mount();
   const heard = [];

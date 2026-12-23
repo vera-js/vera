@@ -373,6 +373,51 @@ test('warnings: no list, no name, an item with no label, a button label, each on
   saidOnce(/tree-button-label/);
 });
 
+test('a list that comes after the host is served and nothing is said; the host removed before it came hears nothing, and back in the page serves it at once', async () => {
+  const el = await mount('');
+  saidOnce(/tree-no-list/);
+  el.innerHTML = FILES;
+  await settle();
+  assert.deepEqual([el.querySelector(':scope > ul').getAttribute('role'), position(byId(el, 'readme'))], ['tree', '1/2/3']);
+  key(byId(el, 'src'), 'ArrowLeft');
+  assert.equal(byId(el, 'src').getAttribute('aria-expanded'), 'false', 'its keys are heard');
+  assert.equal(el.expand(byId(el, 'src')), true, 'and its methods answer');
+  el.setAttribute('selection', 'single');
+  await settle();
+  assert.equal(byId(el, 'readme').getAttribute('aria-selected'), 'false', 'its effect follows the host');
+  const list = el.querySelector(':scope > ul');
+  drop(el);
+  await settle();
+  key(byId(el, 'src'), 'ArrowLeft');
+  assert.equal(byId(el, 'src').getAttribute('aria-expanded'), 'true', 'removed, its listeners go');
+  list.remove();
+
+  const soon = doc.createElement('vera-tree');
+  soon.setAttribute('aria-label', 'Files');
+  doc.body.append(soon);
+  flush();
+  soon.innerHTML = FILES;
+  await settle();
+  assert.equal(soon.querySelector(':scope > ul').getAttribute('role'), 'tree');
+  soon.remove();
+  assert.deepEqual(said.splice(0), [], 'a list within a task of the host: nothing said');
+
+  const out = doc.createElement('vera-tree');
+  out.setAttribute('aria-label', 'Files');
+  doc.body.append(out);
+  flush();
+  out.remove();
+  out.innerHTML = FILES;
+  await settle();
+  assert.equal(out.querySelector(':scope > ul').hasAttribute('role'), false, 'out of the page nothing watches');
+  doc.body.append(out);
+  flush();
+  assert.equal(out.querySelector(':scope > ul').getAttribute('role'), 'tree', 'and back it is served at once');
+  await settle();
+  assert.deepEqual(said.splice(0), []);
+  out.remove();
+});
+
 test('removed: its listeners go with it', async () => {
   const el = await mount();
   const tree = el.querySelector(':scope > ul');

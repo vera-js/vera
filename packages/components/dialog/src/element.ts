@@ -13,7 +13,7 @@
  * have the top layer, but a `<form method="dialog">` does not close one (Chromium, Firefox and WebKit, 2026-12-03).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, composing, dragOn, nextId } from '@verajs/components-utils';
+import { adoptOwnSheet, type Begin, borrowStyle, composing, dragOn, latePart, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOCK, LOCK_SHEET, LOOK, NARROW, SHEET } from './dialog/styles.js';
@@ -93,14 +93,31 @@ const unlock = (doc: Document): void => {
   if (!root[OPEN]?.size) root.removeAttribute('data-vera-locked');
 };
 
+const dialogOf = (host: Element): HTMLDialogElement | null => host.querySelector<HTMLDialogElement>(':scope > dialog');
+
 export const setup = (host: DialogHost) => {
   host.setAttribute('data-vera-dialog', '');
-  const dialog = host.querySelector<HTMLDialogElement>(':scope > dialog');
-  if (dialog === null) {
-    if (__DEV__) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-no-dialog', __DEV__ && PROSE['dialog-no-dialog']()));
-    effect(() => sheets(host), { timing: 'layout' });
-    return;
-  }
+  const dialog = dialogOf(host);
+  if (dialog === null) wait(host);
+  else serve(host, dialog, effect);
+};
+
+/** With no dialog yet: its own function, so an element that has one makes no closure for this. */
+const wait = (host: DialogHost): void => {
+  effect(() => sheets(host), { timing: 'layout' });
+  latePart(
+    effect,
+    host,
+    () => dialogOf(host),
+    (dialog, begin) => serve(host, dialog, begin),
+    () => {
+      if (__DEV__) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-no-dialog', __DEV__ && PROSE['dialog-no-dialog']()));
+    },
+  );
+};
+
+/** `begin` is core's `effect` in a setup, and one that starts at once after it (`latePart`). */
+const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void => {
   const id = nextId('vd');
   if (!dialog.id) dialog.id = id;
   dialog.setAttribute('data-vera-part', 'dialog');
@@ -175,7 +192,7 @@ export const setup = (host: DialogHost) => {
    * the same run): each effect is a hook every closed dialog pays for at creation (WebKit, 200 closed dialogs: 31 → 28 ms
    * without a second one). A change of `open` adopts again, which finds the sheets there and does nothing.
    */
-  effect(() => {
+  begin(() => {
     sheets(host);
     if (!modal) return;
     const wanted = host.open !== null;
@@ -204,7 +221,7 @@ export const setup = (host: DialogHost) => {
 
   /** Opened by a click on the trigger where the engine has no invokers: its own effect, made only there. */
   if (modal && trigger !== null && !INVOKERS && !beside)
-    effect(() => {
+    begin(() => {
       const onTrigger = (event: MouseEvent) => {
         /** An engine that knows no `commandfor` takes it for a plain button, which submits a form around it. */
         event.preventDefault();
@@ -216,7 +233,7 @@ export const setup = (host: DialogHost) => {
 
   /** Beside the page: the trigger opens and closes it, Escape closes it from inside, and the host's `open` follows the dialog's own, however that is written. */
   if (modal && beside)
-    effect(() => {
+    begin(() => {
       const follow = () => {
         echoed = dialog.open;
         trigger?.setAttribute('aria-expanded', String(dialog.open));
@@ -254,7 +271,7 @@ export const setup = (host: DialogHost) => {
    * dialog's box (a drag out of the dialog does not close it, nor does its own scrollbar). Its own effect, made only there.
    */
   if (modal && outside && !CLOSEDBY)
-    effect(() => {
+    begin(() => {
       let pressed = false;
       const onDown = (event: PointerEvent) => {
         pressed = dialog.open && !inside(dialog, event);
@@ -279,7 +296,7 @@ export const setup = (host: DialogHost) => {
   if (__DEV__ && handle !== null && dialog.querySelector('button') === null)
     console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-handle-no-button', __DEV__ && PROSE['dialog-handle-no-button']()));
   if (modal && handle !== null)
-    effect(() => {
+    begin(() => {
       const styles = borrowStyle(dialog);
       /** Up and down, the way out (1 toward the right or the bottom), and the dialog's size along it. */
       let tall = false;

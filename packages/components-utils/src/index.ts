@@ -27,6 +27,7 @@ export * from './own-nodes.js';
 export * from './own-sheet.js';
 export * from './own-validity.js';
 export * from './picker.js';
+export * from './late-part.js';
 export * from './platform.js';
 export * from './shortcut-words.js';
 export * from './ranging.js';

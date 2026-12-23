@@ -127,6 +127,26 @@ test('nonmodal: the trigger gets no command, a served open is the host\'s too, a
   drop(alert);
 });
 
+test('a dialog that comes after the host is served with its trigger, and nothing is said; the host removed before it came hears nothing, and back in the page serves it', async () => {
+  const el = doc.createElement('vera-dialog');
+  const other = doc.createElement('vera-dialog');
+  doc.body.append(el, other);
+  flush();
+  other.remove();
+  for (const host of [el, other]) host.innerHTML = FORM;
+  await settle();
+  const wired = (host) => [dialogOf(host).getAttribute('data-vera-part'), host.querySelector('[slot="trigger"]').getAttribute('commandfor') === dialogOf(host).id, dialogOf(host).hasAttribute('aria-labelledby')];
+  assert.deepEqual(wired(el), ['dialog', true, true]);
+  assert.deepEqual(wired(other), [null, false, false], 'out of the page nothing watches');
+  doc.body.append(other);
+  flush();
+  assert.deepEqual(wired(other), ['dialog', true, true]);
+  await settle();
+  assert.deepEqual(said.splice(0), []);
+  el.remove();
+  other.remove();
+});
+
 test('two instances mint distinct ids', async () => {
   const [a, b] = [await mount(), await mount()];
   assert.notEqual(dialogOf(a).id, dialogOf(b).id);

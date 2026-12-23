@@ -14,7 +14,7 @@
  * and the keys of a `movable` tree).
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, createRanging, nextId, words } from '@verajs/components-utils';
+import { adoptOwnSheet, type Begin, createRanging, latePart, nextId, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
@@ -92,15 +92,31 @@ const sibling = (node: Node | null, way: 'nextSibling' | 'previousSibling'): Ele
   return node as Element | null;
 };
 
+const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
+
 export const setup = (host: TreeHost) => {
   host.setAttribute('data-vera-tree', '');
   effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
 
-  const tree = host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
-  if (tree === null) {
-    if (__DEV__) console.warn(diagnostic('tree', '<vera-tree>', 'tree-no-list', __DEV__ && PROSE['tree-no-list']()));
-    return;
-  }
+  const tree = listOf(host);
+  if (tree === null) wait(host);
+  else serve(host, tree, effect);
+};
+
+/** With no list yet: its own function, so a tree that has one makes no closure for this. */
+const wait = (host: TreeHost): void =>
+  latePart(
+    effect,
+    host,
+    () => listOf(host),
+    (tree, begin) => serve(host, tree, begin),
+    () => {
+      if (__DEV__) console.warn(diagnostic('tree', '<vera-tree>', 'tree-no-list', __DEV__ && PROSE['tree-no-list']()));
+    },
+  );
+
+/** `begin` is core's `effect` in a setup, and one that starts at once after it (`latePart`). */
+const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
   const id = nextId('vtr');
   /** The host's own window: a tree adopted into another document makes its events and its observer there, as move and rename do. */
   const win = (host.ownerDocument.defaultView ?? globalThis) as Window & typeof globalThis;
@@ -198,7 +214,7 @@ export const setup = (host: TreeHost) => {
   let held: Element | null = null;
   let stop: HTMLElement | null = null;
 
-  effect(() => {
+  begin(() => {
     /**
      * Skipped: at connect, where `visible` has not read `hidden`, an item that is hidden or inside one. The hook asks it up
      * to the first item that is not, to place the tab stop, so a tree pays no read per item. From then on `visible` leaves
@@ -507,5 +523,5 @@ export const setup = (host: TreeHost) => {
       roving.release();
     };
   });
-  effect(() => (host.movable === null && host.acceptsFiles === null ? undefined : serveMove(wired)));
+  begin(() => (host.movable === null && host.acceptsFiles === null ? undefined : serveMove(wired)));
 };

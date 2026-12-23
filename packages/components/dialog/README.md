@@ -36,6 +36,9 @@ Any `<button commandfor="<the dialog's id>" command="show-modal">` on the page o
 has invokers: without script nothing can wire a button the element was not given. The host's `open` attribute opens it
 as a modal (at load too); removing it closes it.
 
+**Added later.** A `<dialog>` that comes after the element is served, with the trigger that is there then. A trigger that comes
+after its dialog is not, nor is a `<dialog>` put in another's place: put in a new `<vera-dialog>` instead.
+
 **Bound state stays in step.** `open` goes both ways: an app that binds it (`<vera-dialog open={isOpen}>`) sees a user's
 close remove it, whether by Escape, a form, an invoker or a press outside, and the `<dialog>` fires the platform's
 `close`, so the bound state can follow. An open that a `beforetoggle` listener cancels removes it too, and is not tried
