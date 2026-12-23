@@ -23,7 +23,7 @@ import type { MotionWaitDetail } from './types.js';
 export type Playback = {
   /** Play to the end, from where it is; from the start when it is at its end. */
   play(): Playback;
-  /** Hold it where it is. */
+  /** Hold it where it is. A loop stays held until `play`: scrolling, a gate or motion allowed again does not start it. */
   pause(): Playback;
   /** Play back to the start, from where it is. */
   reverse(): Playback;
@@ -75,10 +75,9 @@ const framesOf = (element: Element): Promise<void>[] => {
 const isList = (animation: Animation): boolean => 'animationName' in animation;
 const isEnded = (animation: Animation): boolean => animation.playState === 'finished';
 
-/** Mark a list as held by the caller, or no longer: a loop that `./keyframes` paused off screen then stays where it is. */
-const hold = (element: Element, held: boolean): void => {
-  if (animationsOf(element).some(isList)) element.toggleAttribute('data-vm-held', held);
-};
+/** The caller holds this element: `./keyframes` then starts a loop for nothing but `play`. Written whether or not an
+ *  animation is there now, since a gate or reduced motion may bring one later. */
+const HELD = 'data-vm-held';
 
 /** The animations at the start of a play: the ones there are, or, for a transition that has ended or runs back, a new one. */
 const begin = (element: Element): Animation[] => {
@@ -100,8 +99,8 @@ export const playback = (element: Element): Playback => {
   };
   const made: Playback = {
     play() {
+      element.removeAttribute(HELD);
       if (!isPlayed(element)) return made;
-      hold(element, false);
       const was = element.hasAttribute(ON);
       const now = turn(element, true);
       /** At its end: a list is still there, finished; a transition is gone. */
@@ -116,7 +115,7 @@ export const playback = (element: Element): Playback => {
       return made;
     },
     pause() {
-      hold(element, true);
+      if (isPlayed(element)) element.setAttribute(HELD, '');
       for (const animation of animationsOf(element)) if (!isEnded(animation)) animation.pause();
       return made;
     },
@@ -130,7 +129,7 @@ export const playback = (element: Element): Playback => {
     },
     seek(progress) {
       if (!isPlayed(element)) return made;
-      hold(element, true);
+      element.setAttribute(HELD, '');
       const place = Math.min(1, Math.max(0, progress));
       for (const animation of begin(element)) {
         const { delay = 0, duration, iterations } = animation.effect!.getComputedTiming();

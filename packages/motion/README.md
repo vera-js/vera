@@ -79,7 +79,7 @@ plays frame by frame (without `./keyframes`: several transform keys of three sto
 its `finished` waits for that play, except in another window's document, where it settles at once. Under reduced motion nothing plays and `finished` settles at once; `play` and `reverse` still
 set the state the element shows once motion is allowed again. `rate` holds for what is playing and for what these calls start;
 a play that scrolling starts later runs as written. Scrolling still plays an element as before: one you held goes back when it
-leaves through the bottom.
+leaves through the bottom, and plays again on its return unless it is a loop.
 
 ### A loop's pause button
 
@@ -111,8 +111,9 @@ button.addEventListener('click', () => {
 });
 ```
 
-The pause holds wherever the page scrolls, until `play()` or until the loop leaves through the bottom and starts again;
-a page that wants it for good takes the `loop` away, or closes a `when` gate.
+**A loop you pause, or `seek`, stays held until you call `play()`.** Scrolled out through the bottom it goes back to its
+start and rests there when it returns; a `when` gate that closes and opens again, and reduced motion turned on and off, leave
+it at its start too. A new `data-vd-motion` value starts afresh, not held.
 
 ## A number over time
 

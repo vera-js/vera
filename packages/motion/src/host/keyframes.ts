@@ -42,7 +42,11 @@ const SHAPE = 'k1';
 /** The attribute that keeps the animation on an element that has left, while it plays back to its start. */
 const BACK = 'data-vm-back';
 
-/** `./playback` holds the element still, in view or out of it: the pause off screen does not start it again. */
+/**
+ * **A loop `./playback` holds**: written by `pause` and `seek`, taken away by `play` alone, or with the value. It is the
+ * truth about the element and not about one animation, so it outlives a gate that closes, reduced motion and a way back:
+ * whatever would start the loop again leaves it still (`stay`).
+ */
 const HELD = 'data-vm-held';
 
 /** The settings that make a played element kinetics' own, whatever its lists. */
@@ -258,6 +262,8 @@ type Live = {
   readonly play: number;
   /** `data-vm-on`, as last seen. */
   on: boolean;
+  /** `HELD`, as last seen. */
+  held: boolean;
   /** A gate that matched when the element started: its play is finished at once, never shown. */
   rested: boolean;
   /** Which of its watched boxes are in view; with none it is away, and this module pauses the loop for it. */
@@ -286,8 +292,15 @@ const settle = (element: Element, state: Live): void => {
     /** A finite loop that has ended is left ended: a pause and a play would start it again. */
     if (animation.playState !== 'running') return;
     animation.pause();
-  } else if (animation.playState === 'paused' && !element.hasAttribute(HELD)) animation.play();
+  } else if (animation.playState === 'paused' && !state.held) animation.play();
   state.paused = state.away;
+};
+
+/** Undo what `leave` made of an animation: forward, with its repeats. */
+const repeat = (animation: Animation, { loop }: Live): void => {
+  animation.onfinish = null;
+  if (loop) animation.effect!.updateTiming({ iterations: loop.count === 'infinite' ? Infinity : +loop.count, direction: loop.alternate ? 'alternate' : 'normal' });
+  animation.playbackRate = Math.abs(animation.playbackRate);
 };
 
 /**
@@ -296,7 +309,6 @@ const settle = (element: Element, state: Live): void => {
  * attribute keeps the animation on the element until it is done.
  */
 const leave = (element: HTMLElement, state: Live): void => {
-  element.removeAttribute(HELD);
   played.delete(element);
   element.setAttribute(BACK, '');
   const animation = animationOf(element, state);
@@ -325,7 +337,13 @@ const leave = (element: HTMLElement, state: Live): void => {
     /** At the page's own rate, if `./playback` set one. */
     animation.playbackRate = -Math.abs(animation.playbackRate);
     animation.onfinish = () => {
-      if (!state.on) element.removeAttribute(BACK);
+      /** Back on the screen meanwhile, and held: it stays at the start it has reached, whole again for `play`. */
+      if (state.on) {
+        repeat(animation, state);
+        animation.pause();
+        animation.currentTime = 0;
+      }
+      element.removeAttribute(BACK);
     };
     animation.play();
   };
@@ -342,38 +360,52 @@ const enter = (element: Element, state: Live): void => {
   state.back = undefined;
   const animation = animationOf(element, state);
   if (animation) {
-    animation.onfinish = null;
-    const { loop } = state;
-    if (loop) animation.effect!.updateTiming({ iterations: loop.count === 'infinite' ? Infinity : +loop.count, direction: loop.alternate ? 'alternate' : 'normal' });
-    animation.playbackRate = Math.abs(animation.playbackRate);
+    repeat(animation, state);
     animation.play();
   }
   element.removeAttribute(BACK);
 };
 
-/** Bring an element in line with the play driver's marks. */
+/**
+ * A held loop that something else started: still, at its start. One on its way back goes on to its start (`leave`), and
+ * one that is not running is where `pause` or `seek` put it.
+ */
+const stay = (element: Element, state: Live): void => {
+  if (element.hasAttribute(BACK)) return;
+  const animation = animationOf(element, state);
+  if (animation?.playState !== 'running') return;
+  animation.pause();
+  animation.currentTime = 0;
+};
+
+/** Bring an element in line with the play driver's mark and `./playback`'s. */
 const sync = (element: HTMLElement): void => {
   const state = live.get(element);
   if (!state) return;
   const on = element.hasAttribute('data-vm-on');
+  const was = state.held;
+  state.held = state.loop !== null && element.hasAttribute(HELD);
   if (on !== state.on) {
     state.on = on;
     if (!on) leave(element, state);
     else if (state.rested) animationOf(element, state)?.finish();
+    else if (state.held) stay(element, state);
     else enter(element, state);
     state.rested = false;
-  }
+    /** Let go while on its way back in view: turn round. Held while it waits its turn to go back: it does not go. */
+  } else if (on && was && !state.held) enter(element, state);
+  else if (!on && state.held && !was) clearTimeout(state.timer);
   if (on) settle(element, state);
 };
 
-/** The one observer of the play driver's marks, made at the first element. It runs before the next paint. */
+/** The one observer of the two marks, made at the first element. It runs before the next paint. */
 let marks: MutationObserver | null = null;
 const watchMarks = (element: Element): void => {
   if (typeof MutationObserver !== 'function') return;
   marks ??= new MutationObserver((records) => {
     for (const element of new Set(records.map((record) => record.target as HTMLElement))) sync(element);
   });
-  marks.observe(element, { attributes: true, attributeFilter: ['data-vm-on'] });
+  marks.observe(element, { attributes: true, attributeFilter: ['data-vm-on', HELD] });
 };
 
 /**
@@ -404,12 +436,13 @@ const seen = (entries: IntersectionObserverEntry[]): void => {
   }
 };
 
-/** A loop a gate starts while it is out of view pauses as it begins. */
+/** A loop that begins while it is held, or out of view, pauses at once: a gate opening, or motion allowed again. */
 const began = ({ target, currentTarget }: Event): void => {
   const state = target === currentTarget && live.get(target as Element);
   if (state) {
     state.paused = false;
-    settle(target as Element, state);
+    if (state.held) stay(target as Element, state);
+    else settle(target as Element, state);
   }
 };
 
@@ -453,9 +486,7 @@ const watchBoxes = (element: Element): (() => void) | undefined => {
     sight.unobserve(box);
     sight.observe(box);
   }
-  element.addEventListener('animationstart', began);
   return () => {
-    element.removeEventListener('animationstart', began);
     for (const box of boxes) {
       const group = loops.get(box)!;
       group.delete(element);
@@ -490,10 +521,11 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   element.setAttribute('data-vm-motion', name);
   const state: Live = {
     name, loop, span: spanOf(compiled, loop), play: compiled.play,
-    on: false, rested: !loop && compiled.when !== null && element.matches(compiled.when), views: new Set(), away: false, paused: false, timer: undefined, back: undefined,
+    on: false, held: false, rested: !loop && compiled.when !== null && element.matches(compiled.when), views: new Set(), away: false, paused: false, timer: undefined, back: undefined,
   };
   live.set(element, state);
   watchMarks(element);
+  if (loop) element.addEventListener('animationstart', began);
   const unwatch = loop ? watchBoxes(element) : undefined;
   if (!loop) for (const type of RUNS) (element as HTMLElement).addEventListener(type, ran);
   driver.start(element, compiled, lineOf(parsed) ?? 100, seams);
@@ -501,6 +533,7 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
     live.delete(element);
     clearTimeout(state.timer);
     state.back = undefined;
+    element.removeEventListener('animationstart', began);
     unwatch?.();
     for (const type of RUNS) (element as HTMLElement).removeEventListener(type, ran);
     played.delete(element);

@@ -164,6 +164,121 @@ describe('playback', () => {
     }
   });
 
+  describe('a held loop starts for nothing but play', () => {
+    const LOOP = "{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }";
+    const GATED = LOOP.replace('{ play', "{ when: '.open *', play");
+    const state = (el) => el.getAnimations()[0]?.playState;
+    /** Still for longer than a pass's tenth: a running loop moves 20 px in it. */
+    const still = async (el, what) => {
+      const at = across(el);
+      expect(await ever(() => Math.abs(across(el) - at) > 1, 200), what).to.equal(false);
+      return at;
+    };
+    const runs = async (el) => {
+      playback(el).play();
+      const at = across(el);
+      await until(() => Math.abs(across(el) - at) > 5, 'play to run it', 2000);
+    };
+    /** Below the first screen, so scrolling to the top takes it out through the bottom. */
+    const below = async () => {
+      host.style.cssText = 'padding-top: 150vh; height: 400vh';
+      const el = host.appendChild(document.createElement('div'));
+      el.style.cssText = 'height: 40px; width: 40px';
+      el.setAttribute('data-vd-motion', LOOP);
+      window.scrollTo(0, innerHeight);
+      await until(() => across(el) > 30, 'CONTROL: it moves', 3000);
+      return el;
+    };
+    const back = async (el) => {
+      window.scrollTo(0, innerHeight);
+      await until(() => el.hasAttribute('data-vm-on'), 'it to be back', 3000);
+    };
+    afterEach(() => {
+      host.className = '';
+      host.style.cssText = '';
+    });
+
+    it('out through the bottom it goes back to its start, and rests there on its return', async () => {
+      const el = await below();
+      playback(el).pause();
+      expect(await still(el, 'held where it was')).to.be.above(5);
+      window.scrollTo(0, 0);
+      await until(() => !el.hasAttribute('data-vm-on') && !el.hasAttribute('data-vm-back'), 'it to have gone back', 3000);
+      await back(el);
+      expect(await still(el, 'on its return')).to.be.below(1);
+      await runs(el);
+    });
+
+    it('paused on its way back it stays where it was paused, on its return too', async () => {
+      const el = await below();
+      await until(() => across(el) > 60, 'far enough for a way back', 2000);
+      window.scrollTo(0, 0);
+      await until(() => el.getAnimations()[0]?.playbackRate < 0, 'the way back', 3000);
+      playback(el).pause();
+      const at = await still(el, 'on its way back');
+      await back(el);
+      expect(await still(el, 'on its return')).to.be.closeTo(at, 1);
+      await runs(el);
+      expect(el.getAnimations()[0].playbackRate, 'forward').to.be.above(0);
+      expect(el.getAnimations()[0].effect.getComputedTiming().iterations, 'with its repeats').to.equal(Infinity);
+    });
+
+    it('its gate closed and opened again leaves it at its start; let go, it pauses off screen and goes on as any loop', async () => {
+      host.className = 'open';
+      host.style.height = '400vh';
+      const el = await mount(GATED);
+      await until(() => across(el) > 20, 'CONTROL: it moves', 3000);
+      playback(el).pause();
+      host.className = '';
+      await until(() => el.getAnimations().length === 0, 'the gate to close', 1000);
+      host.className = 'open';
+      await until(() => state(el) === 'paused', 'the new animation held', 1000);
+      expect(await still(el, 'the gate open again')).to.be.below(1);
+      await runs(el);
+      window.scrollTo(0, innerHeight * 1.5);
+      await until(() => state(el) === 'paused', 'the pause off screen', 3000);
+      window.scrollTo(0, 0);
+      await until(() => state(el) === 'running', 'it to go on: nobody holds it', 3000);
+    });
+
+    it('play lets it go while its gate is closed and there is no animation to play', async () => {
+      host.className = 'open';
+      const el = await mount(GATED);
+      await until(() => across(el) > 5, 'CONTROL: it moves', 3000);
+      playback(el).pause();
+      host.className = '';
+      await until(() => el.getAnimations().length === 0, 'the gate to close', 1000);
+      playback(el).play();
+      host.className = 'open';
+      await until(() => across(el) > 20, 'it to run', 3000);
+    });
+
+    it('reduced motion turned on and off leaves it at its start', async () => {
+      const el = await mount(LOOP);
+      await until(() => across(el) > 20, 'CONTROL: it moves', 3000);
+      playback(el).pause();
+      await emulateMedia({ reducedMotion: 'reduce' });
+      await until(() => el.getAnimations().length === 0, 'the loop gone', 1000);
+      await emulateMedia({ reducedMotion: 'no-preference' });
+      await until(() => state(el) === 'paused', 'the new animation held', 1000);
+      expect(await still(el, 'motion allowed again')).to.be.below(1);
+      await runs(el);
+    });
+
+    it('seek holds it in its place, and a new value starts afresh', async () => {
+      host.style.height = '400vh';
+      const el = await mount(LOOP);
+      playback(el).seek(0.5);
+      window.scrollTo(0, innerHeight * 1.5);
+      await frames(4);
+      window.scrollTo(0, 0);
+      await frames(4);
+      expect(await still(el, 'back from off screen')).to.be.closeTo(50, 1);
+      el.setAttribute('data-vd-motion', LOOP.replace('100', '80'));
+      await until(() => !el.hasAttribute('data-vm-held') && across(el) > 5 && state(el) === 'running', 'the new value to run', 3000);
+    });
+  });
+
   it('finished read first on the way back of a run that has settled is pending, and settles at the start', async () => {
     const el = await mount("{ play: 0.6, ease: 'linear', loop: 2, keyframes: { translate-x: '0, 100' } }");
     const it = playback(el);
