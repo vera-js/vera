@@ -42,7 +42,7 @@ beforeEach(async () => {
 afterEach(() => holder.remove());
 
 const item = (value) => holder.querySelector(`[value="${value}"]`);
-const isOpen = (id) => holder.querySelector(`#${id} > [slot="menu"]`).matches(':popover-open');
+const isOpen = (id) => holder.querySelector(`#${id} > [slot="menu"]`)?.matches(':popover-open') === true;
 const opened = () => ['file', 'share', 'export'].filter(isOpen).join(' ');
 const focused = () => document.activeElement?.getAttribute('value') ?? document.activeElement?.getAttribute('slot') ?? document.activeElement?.localName;
 const center = (node) => {
