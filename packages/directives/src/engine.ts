@@ -99,9 +99,13 @@ const undiscoverable = new Set<string>();
 const loaderChain = (): LoaderFn[] =>
   ((core().inserts?.get('loader') as LoaderFn[] | undefined) ?? []);
 
+/** Refuses a name nothing provides. The advice depends on whether a loader was there to ask, for every element alike. */
+const refuseUnknown = (el: Element, attr: string, suffix: string): void =>
+  reject(el, attr, 'unknown-directive', [suffix, loaderChain().length ? 'y' : '']);
+
 const discover = (el: Element, attr: string, suffix: string): void => {
   if (undiscoverable.has(suffix)) {
-    reject(el, attr, 'unknown-directive', [suffix]);
+    refuseUnknown(el, attr, suffix);
     return;
   }
   const queued = loadingNames.get(suffix);
@@ -130,7 +134,7 @@ const discover = (el: Element, attr: string, suffix: string): void => {
 
   if (!claim) {
     undiscoverable.add(suffix);
-    reject(el, attr, 'unknown-directive', [suffix, loaderChain().length ? 'y' : '']);
+    refuseUnknown(el, attr, suffix);
     return;
   }
 

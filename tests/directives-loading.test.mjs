@@ -112,6 +112,22 @@ test('a name every loader declines is unknown-directive, with the loader-aware f
   await settled();
 });
 
+test('a later element with the same declined name is told the same as the first', { skip: isProduction }, async () => {
+  const told = async () => {
+    const host = await mount('<p data-vd-8nope>x</p>');
+    await tick();
+    const [reason, ...more] = rejections(host.querySelector('p')).filter((r) => r.code === 'unknown-directive');
+    assert.equal(more.length, 0);
+    host.remove();
+    await settled();
+    return reason.fix;
+  };
+  const first = await told();
+  assert.match(first, /declined/);
+  assert.equal(await told(), first);
+  assert.equal(asked.filter((name) => name === '8nope').length, 1, 'the loader was asked once, so the second came from the memo');
+});
+
 test('a failed import earns loader-failed and is memoized like any refusal', { skip: isProduction }, async () => {
   const host = await mount(`<p data-vd-missing-module>x</p>`);
   await tick();
