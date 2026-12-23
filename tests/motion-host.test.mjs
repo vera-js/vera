@@ -541,6 +541,19 @@ test('a `when` gate rests when matched at load, waits to be seen once otherwise,
  * **A stagger parent's edit reaches the children it staggers**, and only those: a nested group keeps its own. A write of the
  * same value changes nothing (CONTROL), so the re-read is the edit's and not any write's.
  */
+test('a nested list with a stagger of its own takes no place in the outer group', async () => {
+  const child = "{ keyframes: { opacity: '0, 1' }, play: 0.5 }";
+  const li = `<li data-vd-motion="${child}"></li>`;
+  const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }"><li><ol data-vd-motion="{ stagger: 30 }">${li}${li}</ol></li>${li}${li}</ul>`);
+  await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection, p.stagger]));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const read = (selector, property) => [...p.doc.querySelectorAll(selector)].map((el) => el.style.getPropertyValue(property));
+  assert.deepEqual(read('ol > li', '--vm-so'), ['0', '0.3'], 'CONTROL: the nested group runs its own');
+  assert.deepEqual(read('#u > li[data-vd-motion]', '--vm-so'), ['0', '0.1'], 'the outer list starts with its first item');
+  assert.deepEqual(read('#u, ol', '--vm-sn'), ['0.1', '0.3'], 'and ends with its last');
+  assert.deepEqual(read('ol', '--vm-so'), [''], 'the nested list itself is offset by nothing');
+});
+
 test('editing a stagger parent gives its children the new offsets, and taking the stagger away clears them', async () => {
   const child = "{ keyframes: { opacity: '0, 1' }, play: 0.5 }";
   const li = `<li data-vd-motion="${child}"></li>`;

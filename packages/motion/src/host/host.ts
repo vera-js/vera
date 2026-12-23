@@ -105,7 +105,9 @@ const collides = (texts: Map<string, string>, name: string, text: string, elemen
 const run = (element: Element, parsed: Record<string, string>, words: MotionVocabulary, driver: MotionDriver, seams: MotionKernelSeams) => {
   /** The driver vets the keys it owns first (the scroll driver refuses the settings whose tier has not landed). */
   if (driver.accepts && !driver.accepts(parsed, (code, args) => report(element, code, args), seams)) return;
-  const compiled: MotionCompiled | null = compile(parsed, settings, words, words.stagger?.(element) ?? null,
+  /** Asked only for an element with keyframes: asking takes a place in the group, and a nested list's own setting is no item. */
+  const step = parsed['keyframes'] === undefined ? null : words.stagger?.(element) ?? null;
+  const compiled: MotionCompiled | null = compile(parsed, settings, words, step,
     (code, args) => report(element, code, args));
   if (!compiled) return;
   /** The driver's own fields, before the name (`MotionDriver.compiles`). */

@@ -11,7 +11,8 @@ import { load, isProduction } from './dist.mjs';
 
 let count = 0;
 const page = async (html) => {
-  const dom = new JSDOM(`<!doctype html><head></head><body>${html}</body>`, { url: 'http://localhost/' });
+  /** Visual, so it has the frames kinetics' development check waits for. */
+  const dom = new JSDOM(`<!doctype html><head></head><body>${html}</body>`, { url: 'http://localhost/', pretendToBeVisual: true });
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
     'MutationObserver', 'Event', 'CustomEvent']) globalThis[k] = dom.window[k];
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);

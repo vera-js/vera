@@ -307,6 +307,17 @@ test('refusals come back as problems: no host wired, no driver wired, a refused 
   assert.deepEqual(bad.report.problems.map((p) => p.code), isProduction ? [] : ['motion-no-play'], 'a refused value is named by its code in development');
 });
 
+test('on the server too, a nested list with a stagger of its own takes no place in the outer group', async () => {
+  const li = `<li data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.5 }"></li>`;
+  const dom = new JSDOM(`<!doctype html><head></head><body><ul data-vd-motion="{ stagger: 10 }"><li><ol data-vd-motion="{ stagger: 30 }">${li}${li}</ol></li>${li}${li}</ul></body>`, { url: 'http://localhost/' });
+  const b = await bundles(dom);
+  const { stagger } = await load('motion/stagger', `?host-ssr-${count}`);
+  const report = b.renderHostMotion(dom.window.document, { wire: [b.motionHost, b.intersection, stagger] });
+  assert.equal(report.rendered, 4, 'CONTROL: every item is served');
+  const offsets = (selector) => [...dom.window.document.querySelectorAll(selector)].map((el) => el.style.getPropertyValue('--vm-so'));
+  assert.deepEqual([offsets('ol > li'), offsets('ul > li[data-vd-motion]'), offsets('ol')], [['0', '0.3'], ['0', '0.1'], ['']]);
+});
+
 test('the server takes the same `play` as the client: a number from 0 to 3600, any other named and not served', async () => {
   for (const [written, isTaken] of [['-1', false], ['3601', false], ['0', true], ['3600', true]]) {
     const { doc, report } = await server(`<div id="x" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: ${written} }"></div>`, {});

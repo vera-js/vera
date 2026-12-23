@@ -206,7 +206,8 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
         continue;
       }
       if (__DEV__ && parsed['loop'] !== undefined) loopLeftOut(parsed, kind, seams, problem);
-      const compiled = compile(parsed, settings, words, words.stagger?.(element) ?? null, problem);
+      /** As on the client (`host.ts` run): a value with no keyframes takes no place in a group. */
+      const compiled = compile(parsed, settings, words, parsed['keyframes'] === undefined ? null : words.stagger?.(element) ?? null, problem);
       if (!compiled) {
         skipped++;
         continue;
