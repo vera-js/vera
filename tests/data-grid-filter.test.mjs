@@ -183,3 +183,25 @@ test('Enter in a search sends no form (CONTROL: another key is the field\'s)', a
   const press = (key) => !doc.querySelector('#all').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   assert.deepEqual([press('Enter'), press('a')], [true, false]);
 });
+
+test('a filtered grid sorts by value, and its "nothing found" row stays last and shows only then', async () => {
+  await load('vera-components/table');
+  await mount({
+    head: '<tr><th data-key="name">Name</th><th data-key="size" data-numeric><button type="button" data-vera-part="sort">Size</button></th></tr>',
+    rows: `<tbody>${row(1, 'Ada', '1.5')}${row(2, 'Bo', '1.25')}${row(3, 'Cy', '-5')}<tr id="none" data-vera-part="empty" hidden><td colspan="2">Nobody</td></tr></tbody>`,
+  });
+  el.querySelector('table').setAttribute('data-vera-table', '');
+  const ids = () => [...el.querySelectorAll('tbody > tr')].map((each) => each.id);
+  const sort = async () => {
+    el.querySelector('[data-vera-part="sort"]').click();
+    await settle();
+  };
+  assert.deepEqual(ids(), ['r1', 'r2', 'r3', 'none'], 'CONTROL: as written');
+  await sort();
+  assert.deepEqual([ids(), showing()], [['r3', 'r2', 'r1', 'none'], ['r3', 'r2', 'r1']]);
+  type('zzz');
+  await sort();
+  assert.deepEqual([ids(), showing()], [['r1', 'r2', 'r3', 'none'], ['none']]);
+  type('');
+  assert.deepEqual([showing(), said], [['r1', 'r2', 'r3'], []]);
+});

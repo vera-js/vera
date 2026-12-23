@@ -146,7 +146,7 @@ document.querySelector('#delete').addEventListener('click', async () => {
   both in the page's language.
 - **`danger: true`** is for what cannot be undone: an alert dialog, its confirm button in `--vera-danger`, the first focus on cancel, and a
   press outside leaves it open. Give it a `body`; development asks for one. Without it the first focus is on the confirm button.
-- **The Enter that asked is no answer:** held down, it presses nothing in the dialog until it is let go and pressed again.
+- **The Enter or Space that asked is no answer:** held down, it presses nothing in the dialog until it is let go and pressed again.
 - **Focus** goes back to where it was at the call.
 - **Two calls at once** are two dialogs, the later one over the first. Each has its own answer, and the later one is answered first.
 - **`signal`**, an `AbortSignal`, closes it: when the page moves on, or the file is gone by itself. Aborted already, nothing opens. A page

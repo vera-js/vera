@@ -87,13 +87,13 @@ export const confirm = async ({ title, body, confirmLabel = 'OK', cancelLabel = 
       if (!dialog.open) end();
     });
     /**
-     * The Enter that asked is no answer: held down it repeats on the button that has the focus now, and one heard at `keydown` still
-     * sends its `keypress` there, which is what presses a button. Only an Enter pressed anew counts.
+     * The Enter or Space that asked is no answer: held down it repeats on the button that has the focus now, and an Enter heard at
+     * `keydown` still sends its `keypress` there, which is what presses a button. Only a key pressed anew counts.
      */
     let anew = false;
     const onKey = (event: KeyboardEvent): void => {
       if (event.type === 'keydown' && !event.repeat) anew = true;
-      else if (!anew && event.key === 'Enter') event.preventDefault();
+      else if (!anew && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
     };
     dialog.addEventListener('keydown', onKey);
     dialog.addEventListener('keypress', onKey);

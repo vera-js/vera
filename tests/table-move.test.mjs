@@ -192,3 +192,17 @@ test('a shadow root is served after adopt (CONTROL: not before), and a key there
   press(button, 'ArrowRight');
   assert.deepEqual([told, read(table, 1)], [1, ['1', 't1', 'n1', 'x1']]);
 });
+
+test('the name said holds the sort button\'s words where they stand, and no other button\'s (CONTROL: a header of text alone)', async () => {
+  const heads =
+    '<th data-movable><button type="button" data-vera-part="sort">Total</button> (USD) <button type="button">Filter</button></th><th data-movable>Net <button type="button" data-vera-part="sort" aria-label="price">▲</button></th><th data-movable tabindex="0">Note</th><th>Id</th>';
+  const table = place({ heads });
+  const [total, net, note] = table.tHead.rows[0].cells;
+  press(total.querySelector('button'), 'ArrowRight');
+  assert.equal(await announced('Total (USD), column 2 of 4'), 'Total (USD), column 2 of 4');
+  assert.equal(total.querySelectorAll('button').length, 2, 'the header itself is left as it was');
+  press(net.querySelector('button'), 'ArrowRight');
+  assert.equal(await announced('Net price, column 2 of 4'), 'Net price, column 2 of 4');
+  press(note, 'ArrowLeft');
+  assert.equal(await announced('Note, column 2 of 4'), 'Note, column 2 of 4', 'CONTROL');
+});

@@ -119,7 +119,7 @@ then the other way. `aria-sort` goes to its `<th>` and off the others; on a serv
   last both ways.
 - **The DOM's order is the truth.** Rows move, nothing remembers an earlier order, and there is no third press back to it.
 - **Each `<tbody>` is sorted on its own**, below its `<th scope="rowgroup">` row if it starts with one. A
-  `<tr data-vera-part="detail">` stays with the row above it. A table with a `rowspan` in its body is refused and
+  `<tr data-vera-part="detail">` stays with the row above it, and a `<tr data-vera-part="empty">` ("No orders") stays last, or first, and is not read. A table with a `rowspan` in its body is refused and
   development says so; the press is then left to the page, so a link or a submit button still reaches the server.
 
 **Events**, on the table, bubbling, with `detail` `{ header, direction }`: `beforetablesort`, which `preventDefault()` stops, then
@@ -288,7 +288,8 @@ it one place with the focus in its header, which stays there. The place is said:
 - **On a touch screen** a finger on a movable header moves the column and does not scroll the table sideways; anywhere else it still does.
 - **To a column out of view**: the next one comes into view as you pass one. Farther, turn the wheel as you hold, or use the keys.
 - **The words** are `data-moved-message` on the table, by default `{column}, column {place} of {count}`; empty says nothing. A column's name is its header's
-  `abbr`, else its text.
+  `abbr`, else its text, its sort button's with it and other buttons' without.
+- **Stacked, with its headers on more than one line**, the keys alone move a column.
 
 **Events**, on the table, bubbling: `beforetablecolumnmove`, which `preventDefault()` stops, then `tablecolumnmove` once the cells are in place. `detail` is
 `{ header, from, to }`: the header cell, and its old and new place among the cells of its row, from 0, hidden ones counted.

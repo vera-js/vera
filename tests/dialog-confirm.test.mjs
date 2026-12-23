@@ -167,3 +167,14 @@ test('a dangerous question with no body: development asks for one', { skip: isPr
   assert.equal(said.length, 1, said.join(' | '));
   assert.match(said[0], /dialog-alert-no-description/);
 });
+
+test('the Space that asked presses nothing while it is held; one pressed anew does (CONTROL)', async () => {
+  const answer = confirm({ title: 'x' });
+  await settle();
+  const button = part('confirm');
+  const taken = (type, more = {}) => !button.dispatchEvent(new dom.window.KeyboardEvent(type, { key: ' ', bubbles: true, cancelable: true, ...more }));
+  assert.deepEqual([taken('keydown', { repeat: true }), taken('keypress')], [true, true]);
+  assert.deepEqual([taken('keydown'), taken('keypress')], [false, false], 'CONTROL');
+  button.click();
+  assert.equal(await answer, true);
+});

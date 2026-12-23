@@ -40,7 +40,7 @@ With no script it is the field alone, and the buttons stay hidden.
   `event.target`.
 - **The buttons** are yours, each optional. With nothing to do they are `aria-disabled` and keep focus. Ctrl or Cmd+Z on any of them is an undo,
   with Shift a redo, and so is Ctrl or Cmd+Y; in the field these are the field's own.
-- **Redo** puts back the strokes undone, one at a time, until something else changes the drawing: a new stroke, a clear, a value you write. A
+- **Redo** puts back the strokes undone, one at a time, until something else changes the drawing: a new stroke, a clear, a value you write, or a form's reset. A
   clear cannot be undone.
 - **The line** is wider under pressure where the pen gives any, else where the hand is slow. `thinning="0"` keeps one width, and
   `pen-width` sets it in the pad's units.

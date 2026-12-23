@@ -350,7 +350,8 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a' && (host.selection === 'multiple' || checks !== null)) {
         event.preventDefault();
         if (checks !== null) checks.all();
-        else commit(visible().filter((item) => !fixed(item) || item.getAttribute('aria-selected') === 'true'), 'keyboard');
+        /** A fixed item out of sight keeps its choice too: the user could not get it back. */
+        else commit([...chosen().filter(fixed), ...visible().filter((each) => !fixed(each))], 'keyboard');
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -389,7 +390,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
           if (checks !== null) checks.press(item, 'keyboard', key === ' ' && event.shiftKey);
           else choose(item, 'keyboard', key === ' ');
         }
-        else if (group !== null) toggle(item, !expanded(item), 'keyboard');
+        else if (group !== null && !event.repeat) toggle(item, !expanded(item), 'keyboard');
       } else if (key.length === 1 && key !== ' ') {
         const all = visible();
         const index = typeahead.type(key, event.timeStamp, all.map((other) => ({ label: nameOf(other) })), Math.max(0, all.indexOf(item as HTMLElement)));

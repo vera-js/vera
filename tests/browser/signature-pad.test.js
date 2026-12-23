@@ -372,3 +372,16 @@ it('a new stroke, a clear or a value of the page leaves nothing to redo (CONTROL
     expect(host.value, 'and a press does nothing').to.equal(value);
   }
 });
+
+it('a reset and a restore leave nothing to redo, though the value stays empty: the next person has no way to a stroke undone (CONTROL: before it there was)', async () => {
+  for (const [name, again] of [['reset', () => form.reset()], ['restore', () => host.formStateRestoreCallback('', 'restore')]]) {
+    await place();
+    stroke(LINE);
+    part('undo').click();
+    expect([host.value, off('redo')], `${ON}: CONTROL, ${name}`).to.deep.equal(['', null]);
+    again();
+    await until(() => off('redo') === 'true', `${ON}: ${name}, redo to have nothing`, 4000);
+    part('redo').click();
+    expect([host.value, paths().length], `${ON}: ${name}`).to.deep.equal(['', 0]);
+  }
+});

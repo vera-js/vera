@@ -38,12 +38,20 @@ export const moveColumn = (header: HTMLTableCellElement, to: number): boolean =>
   return true;
 };
 
+/** A header's own words, with its sort button's where they stand: `nameOf` leaves every button out. */
+const nameIn = (header: HTMLTableCellElement): string => {
+  const copy = header.cloneNode(true) as Element;
+  const sort = copy.querySelector('[data-vera-part="sort"]');
+  sort?.replaceWith(nameOf(sort, sort));
+  return nameOf(copy, header);
+};
+
 /** Says the column's name and its place among those that show, in the words of the table's `data-moved-message`. */
 export const sayColumn = (header: HTMLTableCellElement): void => {
   const table = header.closest('table');
   if (table === null) return;
   const cells = [...(header.parentElement as HTMLTableRowElement).cells].filter((cell) => !cell.hidden);
-  const text = words(table, 'data-moved-message', '{column}, column {place} of {count}', { column: header.abbr || nameOf(header, header), place: cells.indexOf(header) + 1, count: cells.length });
+  const text = words(table, 'data-moved-message', '{column}, column {place} of {count}', { column: header.abbr || /*@__NOINLINE__*/ nameIn(header), place: cells.indexOf(header) + 1, count: cells.length });
   /** One key: of a run of steps the last is heard. */
   if (text !== '') announce(table, text, { key: 'vera-table-move' });
 };

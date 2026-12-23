@@ -145,3 +145,23 @@ it('a line break in the body is one on the screen, and the buttons are at least 
   await answered();
   await gone();
 });
+
+it('asked at the keydown of a Space that is held, it is not answered by it (CONTROL: pressed anew, it is)', async () => {
+  let released = 0;
+  const count = (event) => event.key === ' ' && released++;
+  window.addEventListener('keyup', count);
+  opener.addEventListener('keydown', (event) => event.key === ' ' && ask(), { once: true });
+  await sendKeys({ down: 'Space' });
+  expect(document.activeElement === part('confirm'), `${ON}: CONTROL, the focus is on confirm`).to.equal(true);
+  await sendKeys({ down: 'Space' });
+  await sendKeys({ down: 'Space' });
+  await sendKeys({ up: 'Space' });
+  await until(() => released === 1, `${ON}: the key to be let go`, 2000);
+  window.removeEventListener('keyup', count);
+  /** A press by it would have closed the dialog in the key's own task. */
+  expect([hosts().length, hosts()[0]?.firstElementChild.open], ON).to.deep.equal([1, true]);
+  await sendKeys({ press: 'Space' });
+  await answered();
+  expect(answers[0], `${ON}: CONTROL`).to.equal(true);
+  await gone();
+});

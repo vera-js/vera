@@ -58,7 +58,7 @@ loading a new document sets or clears `aria-current` itself). `selection="single
 Space choose the item (Ctrl or Cmd with a press, or Space, adds in multiple), with `aria-selected` on each item. The host
 fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason }` (the selection it would make), then
 `treeselect` after. In multiple, **Shift** with a press, Up, Down, Home, End or Space chooses the range from the item last chosen (with an arrow,
-Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays. Ctrl+A (Cmd+A) chooses every item that can be seen.
+Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays. Ctrl+A (Cmd+A) chooses every item that can be seen, and an item chosen out of sight, in a closed branch or filtered away, no longer is.
 The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held.
 An item with `aria-disabled="true"`, or inside a branch with it, is reached by the arrows and cannot be chosen, by itself or in a range.
 One you serve chosen stays chosen in multiple, whatever else is; in single, choosing another item replaces it.

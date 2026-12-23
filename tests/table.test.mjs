@@ -430,3 +430,22 @@ test("a column's handle is untouched by this entry alone: a focus, a press and a
   use();
   assert.equal(handle.getAttribute('aria-valuenow'), '100', 'CONTROL');
 });
+
+test('a row marked empty is no data: a column of numbers stays one, and the row keeps its place, last or first (CONTROL: unmarked, it makes the column text)', () => {
+  const EMPTY = '<tr data-vera-part="empty" hidden><td colspan="2">No orders</td></tr>';
+  const ids = (table) => [...table.tBodies[0].rows].map((row) => (row.cells.length === 1 ? '-' : row.cells[0].textContent)).join('');
+  for (const [where, ascending, descending] of [['beforeend', 'cba-', 'abc-'], ['afterbegin', '-cba', '-abc']]) {
+    const { table, press } = place(['1.5', '1.25', '-5'], { column: 'data-numeric' });
+    table.tBodies[0].insertAdjacentHTML(where, EMPTY);
+    press();
+    assert.equal(ids(table), ascending, where);
+    press();
+    assert.equal(ids(table), descending, where);
+    assert.deepEqual(warned, [], 'and the column is not blamed');
+  }
+  const { table, press } = place(['1.5', '1.25', '-5'], { column: 'data-numeric' });
+  table.tBodies[0].insertAdjacentHTML('beforeend', EMPTY.replace(' data-vera-part="empty"', ''));
+  press();
+  assert.notEqual(ids(table), 'cba-', 'CONTROL');
+  assert.equal(warned.length, isProduction ? 0 : 1, 'CONTROL');
+});

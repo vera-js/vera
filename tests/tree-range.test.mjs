@@ -189,3 +189,38 @@ test('a range with the keys begins at the item focus left, not at the one chosen
   key('ArrowDown', SHIFT);
   assert.equal(chosen(), 'a c d', 'b, b1 and b2 lie between and were not asked for');
 });
+
+test('Ctrl+A keeps a disabled item\'s choice out of sight, in a closed branch and filtered away, and unchooses the others there (CONTROL: they were chosen)', async () => {
+  const served = async () => {
+    await mount();
+    press('b1', CTRL);
+    byId('b2').setAttribute('aria-disabled', 'true');
+    byId('b2').setAttribute('aria-selected', 'true');
+    assert.equal(chosen(), 'b1 b2', 'CONTROL');
+  };
+  await served();
+  el.expand(byId('b'), false);
+  byId('a').focus();
+  key('a', CTRL);
+  assert.equal(chosen(), 'a b b2 c d e');
+  assert.equal(said.at(-1), 'b2 a b c d e keyboard', 'and the event names it');
+  await served();
+  el.filter('c');
+  await settle();
+  byId('c').focus();
+  key('a', CTRL);
+  assert.equal(chosen(), 'b2 c');
+});
+
+test('without selection, Enter or Space held down turns a branch once, and the page never has the key (CONTROL: pressed again it turns back)', async () => {
+  await mount('');
+  const open = () => byId('b').getAttribute('aria-expanded');
+  byId('b').focus();
+  for (const name of ['Enter', ' ']) {
+    assert.equal(open(), 'true');
+    key(name);
+    assert.deepEqual([key(name, { repeat: true }), open()], [false, 'false'], JSON.stringify(name));
+    key(name);
+    assert.equal(open(), 'true', 'CONTROL');
+  }
+});

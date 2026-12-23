@@ -16,7 +16,7 @@ import { HEIGHT, outline, strokesIn, WIDTH } from './signature-pad/stroke.js';
 import type { Point } from './signature-pad/stroke.js';
 
 /** What outlives a setup, which runs again at every reconnect: `attachInternals` may be called once per element. */
-export type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void };
+export type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void; forget?: () => void };
 /** A `_$…$` name the minifier leaves alone. */
 const KEPT = '_$veraSignaturePad$';
 export type SignatureHost = HTMLElement & { value: string; name: string | null; [KEPT]?: Kept };
@@ -34,11 +34,17 @@ export const options = {
     formResetCallback(this: SignatureHost) {
       const own = kept(this);
       own.touched = false;
+      own.forget?.();
       this.value = this.getAttribute('value') ?? '';
       own.draw?.();
     },
     formStateRestoreCallback(this: SignatureHost, state: unknown) {
-      if (typeof state === 'string') this.value = state;
+      if (typeof state !== 'string') return;
+      const own = kept(this);
+      own.forget?.();
+      this.value = state;
+      /** An equal value draws nothing by itself, and the redo button is to say it has none. */
+      own.draw?.();
     },
     /** Its own `disabled` and a `<fieldset disabled>` around it both arrive here. */
     formDisabledCallback(this: SignatureHost, disabled: boolean) {
@@ -245,9 +251,13 @@ const serve = (host: SignatureHost, { field, undo, redo, clear }: Parts): (() =>
   host.addEventListener('focus', onFocus);
   changes.observe(host, { attributeFilter: ['required-drawing', 'required-label', 'pad-label', 'empty-label', 'drawn-label'] });
   own.draw = draw;
+  /** For a reset and a restore, which may leave the value as it is: a stroke undone before is then no longer anybody's to put back. */
+  own.forget = () => {
+    undone = [];
+  };
   draw();
   return () => {
-    own.draw = undefined;
+    own.draw = own.forget = undefined;
     changes.disconnect();
     win.cancelAnimationFrame(frame);
     for (const button of buttons) {

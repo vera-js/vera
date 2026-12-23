@@ -52,6 +52,16 @@ const runOf = (header: Header): Header[] => {
   return cells.slice(first, last + 1).filter((cell) => !cell.hidden);
 };
 
+/**
+ * Whether the headers stand in one line. In a narrow stacked table they wrap, and then where the pointer is across says nothing of the order. One that
+ * is clipped there has no place.
+ */
+const inLine = (run: readonly Header[]): boolean => {
+  const boxes = run.map((cell) => cell.getBoundingClientRect()).filter(({ height }) => height > 1);
+  const bottom = Math.min(...boxes.map((box) => box.bottom));
+  return boxes.every(({ top }) => top + 1 < bottom);
+};
+
 /** What of `header` a hand at `target` holds: a button or a link in it, else the header; null on a control with presses and keys of its own. */
 const gripOf = (header: Header, target: Element): HTMLElement | null => {
   const control = target.closest<HTMLElement>(CONTROL);
@@ -103,7 +113,7 @@ const wire = (grip: HTMLElement & Wired): void => {
       /** A press on something in the header passes here too, and is that one's. */
       if (header === null || gripOf(header, down.target as Element) !== grip) return false;
       const run = runOf(header);
-      if (run.length < 2) return false;
+      if (run.length < 2 || !(/*@__NOINLINE__*/ inLine(run))) return false;
       held = { header, run, x: down.clientX, sign: rtl(header) ? -1 : 1, moving: false, over: header, lent: borrow() };
       /** The press is canceled, so no focus comes of it. A mouse gets no ring where the engine can be told. */
       if (grip !== header) grip.focus({ preventScroll: true, focusVisible: false } as FocusOptions);

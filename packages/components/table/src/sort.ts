@@ -33,14 +33,19 @@ const DATE = /^\d{4}-\d\d(?:-\d\d(?:[T ]\d\d:\d\d.*)?)?$/;
 const dateOf = (text: string): number =>
   DATE.test(text) ? Date.parse(text.length === 7 ? `${text}-01T00:00` : text.length === 10 ? `${text}T00:00` : text.replace(' ', 'T')) : NaN;
 
+/** A row that says there is nothing to show is no data: it has one cell across all, whose words would make any column text. */
+const EMPTY = 'empty';
+
 const entriesOf = (body: HTMLTableSectionElement, column: number): Entry[] => {
   const entries: Entry[] = [];
   for (const row of body.rows) {
+    const part = row.getAttribute('data-vera-part');
+    if (part === EMPTY) continue;
     const last = entries[entries.length - 1];
     if (last === undefined) {
       /** A heading for the group (`<th scope="rowgroup">`) stays first. */
       if (row.firstElementChild?.getAttribute('scope') === 'rowgroup') continue;
-    } else if (row.getAttribute('data-vera-part') === 'detail') {
+    } else if (part === 'detail') {
       last.rows.push(row);
       continue;
     }
@@ -49,13 +54,15 @@ const entriesOf = (body: HTMLTableSectionElement, column: number): Entry[] => {
   return entries;
 };
 
-/** Puts the rows in their entries' order, before what followed the last row (a framework's end marker stays after them). */
+/** Puts the rows in their entries' order, before what followed the last of them (a framework's end marker and an empty row stay after them). */
 const place = (body: HTMLTableSectionElement, entries: readonly Entry[]): void => {
   const root = body.getRootNode() as Document | ShadowRoot;
   const active = root.activeElement as HTMLElement | null;
   const held = active !== null && body.contains(active);
-  let before: Node | null = body.rows[body.rows.length - 1]?.nextSibling ?? null;
-  let next: Element | null = null;
+  let end = body.lastElementChild;
+  while (end !== null && end.getAttribute('data-vera-part') === EMPTY) end = end.previousElementSibling;
+  let before: Node | null = end?.nextSibling ?? null;
+  let next: Element | null = end?.nextElementSibling ?? null;
   for (let i = entries.length - 1; i >= 0; i--) {
     const { rows } = entries[i];
     for (let j = rows.length - 1; j >= 0; j--) {
