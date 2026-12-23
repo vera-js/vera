@@ -14,6 +14,7 @@ import '../../packages/components/checkbox/dist/development/vera-checkbox.js';
 import { adopt } from '../../packages/components/checkbox/dist/development/vera-checkbox-look.js';
 import '../../packages/components/field/dist/development/vera-field.js';
 import { ENGINE, ON } from './engine.js';
+import { rulesOf } from './rules.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -231,7 +232,7 @@ describe('the look', () => {
 
   it('forced colors: the look keeps its edge and glyph in system colors, as the engine parsed the rules', async () => {
     const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox>`);
-    const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]);
+    const rules = document.adoptedStyleSheets.flatMap(rulesOf);
     for (const mark of ['data-vera-checkbox']) {
       const forced = rules.filter((rule) => rule.conditionText?.includes('forced-colors') && [...rule.cssRules].some((inner) => inner.selectorText.includes(mark)));
       expect(forced.length, `${ON}: ${mark}'s forced-colors rule was kept`).to.equal(1);
@@ -273,7 +274,7 @@ describe('the look alone: a plain input and adopt(root)', () => {
 
   it("adopt(document) on a page the element already styled adds no second sheet: the two share the root's one", async () => {
     const wrap = await mount(`<vera-checkbox>${LABELED()}</vera-checkbox>`);
-    const ours = () => document.adoptedStyleSheets.filter((sheet) => [...sheet.cssRules].some((rule) => (rule.selectorText ?? '').includes('data-vera-checkbox'))).length;
+    const ours = () => document.adoptedStyleSheets.filter((sheet) => rulesOf(sheet).some((rule) => (rule.selectorText ?? '').includes('data-vera-checkbox'))).length;
     expect(ours(), `${ON}: CONTROL: the element adopted the look`).to.equal(1);
     adopt(document);
     expect(ours(), ON).to.equal(1);

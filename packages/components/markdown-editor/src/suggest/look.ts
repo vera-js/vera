@@ -12,13 +12,16 @@ const { kept, look, forced } = suggestionLook(MARK);
 const part = (name: string): string => `:where([${MARK}="${name}"]:not([data-vera-look="none"] *))`;
 
 export const LOOK =
-  kept +
-  /** The box around it lets a press through, and may be higher than the list. */
-  `:where([${MARK}="list"]){min-block-size:0;pointer-events:auto}` +
   look +
   `${part('list')}{min-inline-size:12em}` +
   `${part('group-label')}{padding:6px 8px 2px;color:${FG_MUTED};font-size:.85em}` +
   `${part('option-icon')}{display:inline-block;min-inline-size:1.5em;margin-inline-end:.25em;text-align:center}` +
-  `@media (forced-colors:active){${forced}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `@media (forced-colors:active){${forced}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  kept +
+  /** The box around it lets a press through, and may be higher than the list. */
+  `:where([${MARK}="list"]){min-block-size:0;pointer-events:auto}` +
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([${MARK}][hidden]){display:none}`;

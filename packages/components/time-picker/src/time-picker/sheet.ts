@@ -18,14 +18,6 @@ const HOST = `:where([data-vera-time-picker-host]${LOOKED})`;
 const part = (name: string, more = ''): string => `:where([data-vera-time-picker="${name}"]${LOOKED}${more})`;
 
 export const LOOK =
-  /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
-  '@supports (position-anchor:--a){:where([data-vera-time-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-time-picker-anchor);' +
-  /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */
-  'position-area:block-end span-inline-end;position-area:self-block-end span-self-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
-  /** It runs the other way than the page. */
-  `${crossedRules('[data-vera-time-picker="popup"]', 'block-end')}}` +
-  ':where([data-vera-time-picker="popup"]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:min(20em,100dvb - 8px);overflow:auto;overscroll-behavior:contain}' +
-  ':where([data-vera-time-picker="input"])::-webkit-calendar-picker-indicator{display:none}' +
   `${HOST}{display:inline-flex;align-items:center;gap:4px}` +
   `${part('trigger')}{display:inline-grid;place-items:center;flex:none;box-sizing:border-box;inline-size:max(24px,2em);block-size:max(24px,2em);margin:0;padding:0;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit;cursor:pointer}` +
   `${part('trigger', ':enabled:hover')}{background:${HOVER}}` +
@@ -49,6 +41,17 @@ export const LOOK =
   `${part('popup')}{border-color:CanvasText}` +
   `${part('option', '[aria-disabled="true"]')}{color:GrayText}` +
   `${part('option', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
-  `${part('option', '[aria-selected="true"]:focus-visible')}{outline-color:HighlightText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${part('option', '[aria-selected="true"]:focus-visible')}{outline-color:HighlightText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
+  '@supports (position-anchor:--a){:where([data-vera-time-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-time-picker-anchor);' +
+  /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */
+  'position-area:block-end span-inline-end;position-area:self-block-end span-self-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
+  /** It runs the other way than the page. */
+  `${crossedRules('[data-vera-time-picker="popup"]', 'block-end')}}` +
+  ':where([data-vera-time-picker="popup"]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:min(20em,100dvb - 8px);overflow:auto;overscroll-behavior:contain}' +
+  ':where([data-vera-time-picker="input"])::-webkit-calendar-picker-indicator{display:none}' +
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-time-picker-host][hidden]:not([hidden="until-found"]),[data-vera-time-picker="trigger"][hidden]:not([hidden="until-found"])){display:none}';

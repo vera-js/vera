@@ -14,7 +14,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { isName, mapped, nameOf, parentOf, stepsTo, within } from './file-browser/paths.js';
 import type { FilePairs } from './file-browser/paths.js';
-import { LOOK, SHEET } from './file-browser/sheet.js';
+import { LOOK, SHEET, WORKS } from './file-browser/sheet.js';
 import { serveUploads } from './file-browser/uploads.js';
 import type { FileConflict, FileUploadOptions } from './file-browser/uploads.js';
 
@@ -838,7 +838,7 @@ export const setup = (host: FileBrowserHost) => {
     () => {
       const view = host.ownerDocument.defaultView;
       if (view === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       adopt(host.getRootNode() as Document | ShadowRoot);
       host.setAttribute(MARK, '');
       const served = serve(host);

@@ -171,7 +171,8 @@ it('look none drops the look on the table and from any ancestor; no attribute ke
 });
 
 it('an engine without style queries keeps the look under a switched-off ancestor, and the table\'s own switch still drops it', () => {
-  const layer = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).find((rule) => rule instanceof CSSLayerBlockRule && rule.name === 'vera');
+  /** The table's own layer, inside the one every component's look is in. */
+  const layer = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).flatMap((rule) => [...(rule.cssRules ?? [])]).find((rule) => rule instanceof CSSLayerBlockRule && rule.name === 'vera');
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(layer.cssText);
   const rules = sheet.cssRules[0].cssRules;

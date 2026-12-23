@@ -21,13 +21,6 @@ const button = (more = ''): string => `${part('read', more)},${part('read-all', 
 const UNREAD = '[data-unread]:not([data-unread="false"])';
 
 export const LOOK =
-  /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
-  '@supports (position-anchor:--a){:where([data-vera-notification-center="popup"][popover]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-notification-center-anchor);' +
-  /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */
-  'position-area:block-end span-inline-start;position-area:self-block-end span-self-inline-start;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
-  /** It runs the other way than the page. */
-  `${crossedRules('[data-vera-notification-center="popup"]', 'block-end', false, true)}}` +
-  ':where([data-vera-notification-center="popup"][popover]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:min(32em,100dvb - 8px);overflow:auto;overscroll-behavior:contain}' +
   `${part('popup', '[popover]')}{inline-size:24em;padding:8px;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};font:inherit}` +
   `${part('popup', ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `${part('list')}{margin:0;padding:0}` +
@@ -54,6 +47,16 @@ export const LOOK =
   `${part('row', UNREAD)}{border-inline-start-color:Highlight}` +
   `${part('read-all', '[aria-disabled="true"]')}{opacity:1;color:GrayText;border-color:GrayText}` +
   `${part('popup', ':focus-visible')},${button(':focus-visible')}{outline-color:CanvasText}` +
-  `${part('count', ':not(:empty)')}{forced-color-adjust:none;background:Highlight;color:HighlightText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${part('count', ':not(:empty)')}{forced-color-adjust:none;background:Highlight;color:HighlightText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
+  '@supports (position-anchor:--a){:where([data-vera-notification-center="popup"][popover]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-notification-center-anchor);' +
+  /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */
+  'position-area:block-end span-inline-start;position-area:self-block-end span-self-inline-start;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
+  /** It runs the other way than the page. */
+  `${crossedRules('[data-vera-notification-center="popup"]', 'block-end', false, true)}}` +
+  ':where([data-vera-notification-center="popup"][popover]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:min(32em,100dvb - 8px);overflow:auto;overscroll-behavior:contain}' +
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-notification-center-host][hidden]:not([hidden="until-found"]),[data-vera-notification-center][hidden]:not([hidden="until-found"])){display:none}';

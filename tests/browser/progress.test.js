@@ -12,6 +12,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import '../../packages/components/progress/dist/development/vera-progress.js';
 import { defineAs } from '../../packages/components/progress/dist/development/vera-progress-element.js';
 import { ENGINE, ON } from './engine.js';
+import { rulesOf } from './rules.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -33,7 +34,7 @@ const VALUE = '<span data-vera-part="value"></span>';
 const rules = () => {
   const sheet = document.adoptedStyleSheets.find((s) => [...s.cssRules].some((r) => r.cssText.includes('vera-progress-slide')));
   expect(sheet, `${ON}: CONTROL: the look is adopted into the document`).to.not.equal(undefined);
-  return [...sheet.cssRules];
+  return rulesOf(sheet);
 };
 
 describe('following the bar', () => {

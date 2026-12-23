@@ -14,7 +14,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { speechOf, wordOf } from './alert/decide.js';
 import { moveOn } from './alert/focus.js';
-import { LOOK, SHEET } from './alert/sheet.js';
+import { LOOK, SHEET, WORKS } from './alert/sheet.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
@@ -191,7 +191,7 @@ export const setup = (host: AlertHost, served: boolean): undefined => {
 
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
       const own = borrow();

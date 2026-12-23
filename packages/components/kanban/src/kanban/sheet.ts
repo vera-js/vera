@@ -17,15 +17,6 @@ const CARD = `${COLUMN}>li:not([data-vera-part="empty"])`;
 const HANDLE = ' button[data-vera-part="handle"]';
 
 export const LOOK =
-  /** `!important`: a page's `button{touch-action:manipulation}` is common, and with it a touch drag scrolls the page instead. */
-  `:where(${ROOT}${HANDLE}){touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
-  `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none;scroll-snap-type:none!important}` +
-  `:where(${ROOT} [data-vera-lifted]){position:relative;z-index:1}` +
-  /** A scroller that follows the held card, or one standing aside, as its anchor scrolls on without end. */
-  `:where(${ROOT}[data-vera-sorting],${ROOT}[data-vera-sorting] *){overflow-anchor:none!important}` +
-  `:where(${ROOT}${COLUMN}){min-block-size:3em}` +
-  /** The author's "no cards" row goes while a card is there. */
-  `:where(${ROOT}${COLUMN}:has(>li:not([data-vera-part="empty"]))>[data-vera-part="empty"]){display:none}` +
   /** Across only: the rows that make room at the end of the highest column would bring a bar up and down. The room under it is theirs. */
   `${on('')}{display:flex;align-items:flex-start;gap:12px;padding:4px 4px 3em;overflow:auto hidden;scroll-snap-type:x proximity;color:${FG}}` +
   `${on('>*')}{flex:1 0 min(17em,85%);box-sizing:border-box;min-inline-size:0;scroll-snap-align:start}` +
@@ -47,6 +38,18 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${on(`${CARD}[data-vera-lifted]`)}{outline-color:Highlight}` +
   `${on(`${HANDLE}:focus-visible`)}{outline-color:CanvasText}` +
-  `${on(`${HANDLE}:disabled`)}{opacity:1;color:GrayText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${on(`${HANDLE}:disabled`)}{opacity:1;color:GrayText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** `!important`: a page's `button{touch-action:manipulation}` is common, and with it a touch drag scrolls the page instead. */
+  `:where(${ROOT}${HANDLE}){touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
+  `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none;scroll-snap-type:none!important}` +
+  `:where(${ROOT} [data-vera-lifted]){position:relative;z-index:1}` +
+  /** A scroller that follows the held card, or one standing aside, as its anchor scrolls on without end. */
+  `:where(${ROOT}[data-vera-sorting],${ROOT}[data-vera-sorting] *){overflow-anchor:none!important}` +
+  `:where(${ROOT}${COLUMN}){min-block-size:3em}` +
+  /** The author's "no cards" row goes while a card is there. */
+  `:where(${ROOT}${COLUMN}:has(>li:not([data-vera-part="empty"]))>[data-vera-part="empty"]){display:none}` +
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where(${ROOT},${ROOT}${HANDLE}):where([hidden]:not([hidden="until-found"])){display:none}`;

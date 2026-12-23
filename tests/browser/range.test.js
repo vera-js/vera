@@ -13,6 +13,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import '../../packages/components/range/dist/development/vera-range.js';
 import { defineAs } from '../../packages/components/range/dist/development/vera-range-element.js';
 import { ENGINE, ON } from './engine.js';
+import { rulesOf } from './rules.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -38,9 +39,9 @@ const press = async (el, x, y) => {
 };
 const to = (el) => Number(el.style.getPropertyValue('--_vera-range-to'));
 const rules = () => {
-  const sheet = document.adoptedStyleSheets.find((s) => [...s.cssRules].some((r) => r.selectorText?.includes('data-vera-range')));
+  const sheet = document.adoptedStyleSheets.find((s) => rulesOf(s).some((r) => r.selectorText?.includes('data-vera-range')));
   expect(sheet, `${ON}: CONTROL: the look is adopted into the document`).to.not.equal(undefined);
-  return [...sheet.cssRules];
+  return rulesOf(sheet);
 };
 
 describe('following the slider', () => {

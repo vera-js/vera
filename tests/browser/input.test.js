@@ -12,6 +12,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import '../../packages/components/input/dist/development/vera-input.js';
 import { defineAs } from '../../packages/components/input/dist/development/vera-input-element.js';
 import { ON } from './engine.js';
+import { rulesOf } from './rules.js';
 import { until } from './until.js';
 import { expectUndoneAsOwnDeletion, pinOwnDeletionUndo } from './undo.js';
 
@@ -504,7 +505,7 @@ describe('vera-input: look v2 (scale, one clear glyph)', () => {
     const wrap = await mount('<label>q <vera-input clearable><input type="search" value="x"></vera-input></label>');
     const bare = await mount('<label>q <input type="search" value="x" data-vera-input></label>');
     const found = document.adoptedStyleSheets
-      .flatMap((sheet) => [...sheet.cssRules])
+      .flatMap(rulesOf)
       .find((r) => (r.selectorText ?? '').includes('::-webkit-search-cancel-button'));
     expect(found !== undefined, `CONTROL on ${ON}: the engine kept the rule`).to.equal(true);
     expect(found.style.getPropertyValue('appearance')).to.equal('none');
@@ -682,7 +683,7 @@ describe('vera-input: the box', () => {
 
   it('forced colors: the ring is Highlight, as the engine parsed the rule (this runner has no forced-colors emulation)', async () => {
     const wrap = await mount('<vera-input><input></vera-input>');
-    const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]);
+    const rules = document.adoptedStyleSheets.flatMap(rulesOf);
     const forced = rules.filter((rule) => rule.conditionText?.includes('forced-colors') && [...rule.cssRules].some((inner) => inner.selectorText.includes('data-vera-input-host')));
     expect(forced.length, `${ON}: the box's forced-colors rule was kept`).to.equal(1);
     expect(forced[0].cssRules[0].style.getPropertyValue('outline-color').toLowerCase(), `${ON}: Highlight`).to.equal('highlight');

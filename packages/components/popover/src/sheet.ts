@@ -16,12 +16,17 @@ const place = (side: string, area: string): string => `:where([data-vera-popover
 
 /** An engine without anchor positioning keeps the UA's centered box, so `inset: auto` waits for the engine's support. */
 export const LOOK =
+  `${LOOKED}{inline-size:max-content;max-inline-size:min(24rem,100vi - 8px);padding:1em;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};transition:opacity .12s}` +
+  `@starting-style{${LOOKED}:popover-open{opacity:0}}` +
+  `@media (prefers-reduced-motion:reduce){${LOOKED}{transition:none}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
   '@supports (position-area:block-end){[data-vera-popover][popover]{inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}' +
   ':where([data-vera-popover]){position-area:block-end span-inline-end}' +
   `${place('block-start', 'block-start span-inline-end')}${place('inline-start', 'inline-start span-block-end')}${place('inline-end', 'inline-end span-block-end')}` +
   /** It runs the other way than the page. */
   `${crossedRules('[data-vera-popover][popover]', 'block-end')}}` +
-  ':where([data-vera-popover][popover]){box-sizing:border-box;max-inline-size:calc(100vi - 8px);max-block-size:calc(100vb - 8px);overflow:auto}' +
-  `${LOOKED}{inline-size:max-content;max-inline-size:min(24rem,100vi - 8px);padding:1em;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};transition:opacity .12s}` +
-  `@starting-style{${LOOKED}:popover-open{opacity:0}}` +
-  `@media (prefers-reduced-motion:reduce){${LOOKED}{transition:none}}`;
+  ':where([data-vera-popover][popover]){box-sizing:border-box;max-block-size:calc(100vb - 8px);overflow:auto}' +
+  /** The look has a width of its own, which an app may change. */
+  ':where([data-vera-popover][popover]:is([data-vera-look="none"],[data-vera-look="none"] *)){max-inline-size:calc(100vi - 8px)}';

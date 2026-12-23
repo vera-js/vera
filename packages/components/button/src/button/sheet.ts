@@ -35,7 +35,6 @@ const on = (more = ''): string => `:where(${LOOK_ON}${more})`;
 const corners = ['start-start', 'start-end', 'end-start', 'end-end'].map((at) => `border-${at}-radius:var(--_vera-group-${at},${RADIUS});`).join('');
 
 export const LOOK =
-  ':where([data-vera-button-host]:not([hidden])){display:contents}' +
   /** The box: intent and fill resolve to three private properties the appearance rules read. */
   `${on(':not([hidden])')}{display:inline-flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;` +
   'min-inline-size:max(24px,2.25em);min-block-size:max(24px,2.25em);margin:0;margin-block-start:var(--_vera-group-above,0);margin-inline-start:var(--_vera-group-before,0);padding:0 .875em;position:relative;' +
@@ -60,6 +59,11 @@ export const LOOK =
   /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would). */
   `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
+  `@media (forced-colors:active){${on()}{border-color:ButtonText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  ':where([data-vera-button-host]:not([hidden])){display:contents}' +
   /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
   ':where([data-vera-button][data-vera-pending]){-webkit-text-fill-color:transparent}' +
   ':where([data-vera-button][data-vera-pending]) > :where(:not([data-vera-part="pending"])){opacity:0}' +
@@ -69,4 +73,4 @@ export const LOOK =
   '@keyframes vera-button-turn{to{transform:rotate(1turn)}}' +
   '@keyframes vera-button-pulse{50%{opacity:.35}}' +
   '@media (prefers-reduced-motion:reduce){:where([data-vera-part="pending"][data-vera-button-mark]){animation:vera-button-pulse 2s ease-in-out infinite}}' +
-  `@media (forced-colors:active){${on()}{border-color:ButtonText}:where([data-vera-part="pending"][data-vera-button-mark]){forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}`;
+  '@media (forced-colors:active){:where([data-vera-part="pending"][data-vera-button-mark]){forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}';

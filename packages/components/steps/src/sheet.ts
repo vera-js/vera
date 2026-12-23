@@ -67,6 +67,9 @@ export const LOOK =
   `${at(DOWN, COMPLETE)}::after{background:${ACCENT}}` +
   /** Backgrounds go: the current one's border is thick instead, and the lines are system colors. */
   `@media (forced-colors:active){${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
-  `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-steps]${GONE},[data-vera-steps]>li${GONE}){display:none}`;

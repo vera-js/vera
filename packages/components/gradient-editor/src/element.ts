@@ -11,7 +11,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { between, canvas, opaque, START, withAlpha } from './gradient-editor/color.js';
 import type { Canvas } from './gradient-editor/color.js';
-import { CHECKS, LOOK, SHEET } from './gradient-editor/sheet.js';
+import { CHECKS, LOOK, SHEET, WORKS } from './gradient-editor/sheet.js';
 import { along, around, clause, drawable, insert, isToken, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from './gradient-editor/text.js';
 import type { Gradient, Item, Kind, Moved } from './gradient-editor/text.js';
 
@@ -592,7 +592,7 @@ export const setup = (host: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       host.setAttribute(MARK, '');
       const release = serveFound(
         host,

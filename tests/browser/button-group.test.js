@@ -22,7 +22,8 @@ beforeEach(() => {
   box = document.body.appendChild(document.createElement('div'));
   box.innerHTML = '';
   const look = document.createElement('style');
-  look.textContent = ':where(.round){border:1px solid;border-radius:8px}';
+  /** In the looks' own layer, as another component's look is. */
+  look.textContent = '@layer vera{:where(.round){border:1px solid;border-radius:8px}}';
   document.head.append(look);
   box.look = look;
 });

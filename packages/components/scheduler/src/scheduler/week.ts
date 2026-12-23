@@ -12,7 +12,7 @@ import { columnsOf, LEAST, minutesOf, spanOf, timeOf } from './hours.js';
 import { painter, partsOf, putStyle } from './later.js';
 import type { SchedulerFrame, SchedulerServed, SchedulerSpan, SchedulerView } from './views.js';
 import { weekStart } from './views.js';
-import { WEEK_LOOK, WEEK_SHEET } from './week-sheet.js';
+import { WEEK_LOOK, WEEK_SHEET, WEEK_WORKS } from './week-sheet.js';
 
 /** What a press, a drag and an arrow go by, in minutes. */
 const STEP = 30;
@@ -20,7 +20,7 @@ const STEP = 30;
 const serve = ({ host, days: shown, range, before: earlier, rules, again }: SchedulerFrame): SchedulerServed => {
   const doc = host.ownerDocument;
   const list = shown[0].item.parentElement as HTMLElement;
-  adoptOwnSheet(host, WEEK_SHEET, WEEK_LOOK);
+  adoptOwnSheet(host, WEEK_SHEET, WEEK_LOOK, WEEK_WORKS);
   let days = shown;
   let before = earlier;
 

@@ -19,7 +19,6 @@ const LIST = suggestionLook('data-vera-combobox');
 const HIDDEN = '[hidden]:not([hidden="until-found"])';
 
 export const LOOK =
-  LIST.kept +
   `:where([data-vera-combobox-host]${LOOKED}){display:inline-flex;align-items:center;gap:4px}` +
   `${part('trigger')}{display:inline-grid;place-items:center;flex:none;box-sizing:border-box;min-inline-size:max(24px,2em);min-block-size:max(24px,2em);margin:0;padding:0;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit;cursor:pointer;touch-action:manipulation}` +
   `${part('trigger', ':enabled:hover')}{background:${HOVER}}` +
@@ -31,6 +30,10 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${part('trigger', ':disabled')}{opacity:1;color:GrayText;border-color:GrayText}` +
   `${part('trigger', ':focus-visible')}{outline-color:CanvasText}` +
-  `${LIST.forced}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${LIST.forced}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  LIST.kept +
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-combobox-host]${HIDDEN},[data-vera-combobox]${HIDDEN}){display:none}`;

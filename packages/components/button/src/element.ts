@@ -17,7 +17,7 @@ import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { APPEARANCES, nameWarnings, pick, SCALES, SHAPES, VARIANTS } from './button/decide.js';
 import { readName } from './button/name.js';
-import { LOOK, SHEET } from './button/sheet.js';
+import { LOOK, SHEET, WORKS } from './button/sheet.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
@@ -222,7 +222,7 @@ export const setup = (host: ButtonHost) => {
   };
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       const off = tracking(host, (found) => {
         if (found !== untrack(() => control.value)) control.value = found;
       });

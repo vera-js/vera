@@ -10,6 +10,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/tree';
+import { rulesOf } from './rules.js';
 import { until } from './until.js';
 import { ENGINE, ON } from './engine.js';
 
@@ -187,7 +188,7 @@ it('a branch draws its chevron as a shape in the label\'s color, turned while op
     }
   } else {
     /** The branch holds the chevron's rule; WebKit 27 drops `forced-color-adjust` as unknown, so the declaration is asked for only where the engine parses it. */
-    const rule = [...document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules])].find((r) => r.conditionText?.includes('forced-colors'));
+    const rule = document.adoptedStyleSheets.flatMap(rulesOf).find((r) => r.conditionText?.includes('forced-colors'));
     expect(rule?.cssText ?? '', `${ON}: the forced-colors branch holds the chevron's rule`).to.include('[aria-expanded] > [data-vera-part="label"]::before');
     if (CSS.supports('forced-color-adjust', 'none')) expect(rule.cssText).to.include('forced-color-adjust: none');
   }

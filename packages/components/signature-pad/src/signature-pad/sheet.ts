@@ -14,9 +14,12 @@ export const SHEET = '_$veraSignaturePadLook$';
 const PAD = '[data-vera-part="pad"]';
 
 export const LOOK =
+  `:where([data-vera-signature-pad]:not([data-vera-look="none"]) ${PAD}){margin-block:8px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
   `:where([data-vera-signature-pad] ${PAD}){display:block;box-sizing:border-box;inline-size:100%;max-inline-size:500px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}` +
   `:where([data-vera-signature-pad] ${PAD}>svg){display:block;inline-size:100%;aspect-ratio:5/2;fill:currentColor;overflow:hidden}` +
-  `:where([data-vera-signature-pad]:not([data-vera-look="none"]) ${PAD}){margin-block:8px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE}}` +
   `:where([data-vera-signature-pad]:disabled ${PAD}){cursor:default;opacity:.5}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-signature-pad] ${PAD}[hidden]:not([hidden="until-found"])){display:none}`;

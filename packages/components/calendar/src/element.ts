@@ -12,7 +12,7 @@ import type { Week } from '@verajs/components-utils';
 import { adoptOwnSheet, dateOf, dayIn, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, monthOf, monthStart, parseDay, reflectName, weekdayOf, weekIn } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './calendar/sheet.js';
+import { LOOK, SHEET, WORKS } from './calendar/sheet.js';
 
 /** What `define` hands the setup: the element, with its declared attributes and properties. */
 export interface CalendarHost extends HTMLElement {
@@ -401,7 +401,7 @@ export const setup = (host: CalendarHost) => {
     );
     effect(
       () => {
-        adoptOwnSheet(host, SHEET, LOOK);
+        adoptOwnSheet(host, SHEET, LOOK, WORKS);
         host.addEventListener('keydown', onKeyDown);
         host.addEventListener('click', onClick);
         host.addEventListener('pointerover', onPointerOver);

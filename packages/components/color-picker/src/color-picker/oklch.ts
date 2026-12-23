@@ -64,12 +64,12 @@ const PANEL = '[data-vera-color-picker]>[data-vera-part="panel"]';
 /** Twelve hues around, at a lightness where each has some chroma. */
 const HUES = Array.from({ length: 13 }, (_, i) => toText(toRgba(hold({ h: i * 30, s: 0.4, v: 0.75, a: 1 })), 'hex')).join();
 /** Keyed on the canvas, which only an area served in OKLCH has. The hatch is what the canvas leaves clear; it says "none here", so it is no theme's color. */
-const RULES =
+export const RULES =
   `${PANEL} [data-vera-part="area"]>canvas{position:absolute;inset:0;inline-size:100%;block-size:100%;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(135deg,#888 0 1px,#ddd 1px 8px)}` +
   `${PANEL}:has(canvas) [data-vera-part="hue"]{background:linear-gradient(to right,${HUES})}`;
 
 const ground = (host: HTMLElement, area: HTMLElement): ((hue: number) => void) => {
-  adoptOwnSheet(host, SHEET, RULES);
+  adoptOwnSheet(host, SHEET, '', RULES);
   const canvas = host.ownerDocument.createElement('canvas');
   canvas.width = WIDE;
   canvas.height = HIGH;

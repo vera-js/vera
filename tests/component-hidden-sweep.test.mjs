@@ -14,6 +14,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { posix } from '../scripts/fs-path.mjs';
+import { blocksOf, closeOf, split } from './css-rules.mjs';
 import { withoutComments, withoutCssComments } from './source-comments.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -49,36 +50,6 @@ const NO_SHEET = {
   'resizer/src/resizer/demo.ts': 'the inline style of the rows a bar stands in',
   'select/src/fonts.ts': 'the inline style of a font preview, a node it makes',
   'tabs/src/diagnostics.ts': 'the words of a warning',
-};
-
-/** The index of the bracket that closes the one at `open`. */
-const closeOf = (text, open) => {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    if (text[i] === '(') depth++;
-    else if (text[i] === ')' && --depth === 0) return i;
-  }
-  throw new Error(`unbalanced: ${text}`);
-};
-
-/** `text` cut where `cuts(char)` holds outside quotes and brackets, empty pieces dropped. */
-const split = (text, cuts) => {
-  const out = [''];
-  let depth = 0;
-  let quote = null;
-  for (const c of text) {
-    if (quote !== null) {
-      if (c === quote) quote = null;
-    } else if (c === '"' || c === "'") quote = c;
-    else if (c === '(' || c === '[') depth++;
-    else if (c === ')' || c === ']') depth--;
-    else if (depth === 0 && cuts(c)) {
-      out.push('');
-      continue;
-    }
-    out[out.length - 1] += c;
-  }
-  return out.map((piece) => piece.trim()).filter((piece) => piece !== '');
 };
 
 /** Every plain selector one stands for: each `:where()` and `:is()` list distributed, but for one inside `:not()` or `:has()`. */
@@ -134,35 +105,18 @@ const weigh = (a, b) => a.reduce((order, n, i) => order || n - b[i], 0);
 const has = (narrow, ask) => narrow.has(ask) || (/^\[[\w-]+\]$/.test(ask) && [...narrow].some((one) => one.startsWith(ask.slice(0, -1)) && /^[~|^$*]?=/.test(one.slice(ask.length - 1))));
 const within = (asked, narrow) => [...asked].every((ask) => has(narrow, ask));
 
-/**
- * A sheet's rules in order, at-rules opened and keyframes left out: each its selectors with their weight (`!important` first),
- * its display, if it sets one, and the at-rules it is under.
- */
-const rulesOf = (css, out = [], under = []) => {
-  for (let at = 0; ; ) {
-    const open = css.indexOf('{', at);
-    if (open === -1) return out;
-    let depth = 1;
-    let end = open + 1;
-    for (; depth > 0; end++) {
-      if (end >= css.length) throw new Error(`unclosed: ${css.slice(at, open)}`);
-      if (css[end] === '{') depth++;
-      else if (css[end] === '}') depth--;
-    }
-    const head = css.slice(css.lastIndexOf(';', open) >= at ? css.lastIndexOf(';', open) + 1 : at, open).trim();
-    const body = css.slice(open + 1, end - 1);
-    if (!head.startsWith('@')) {
+/** A sheet's rules in order: each its selectors with their weight (`!important` first), its display, if it sets one, and the at-rules it is under. */
+const rulesOf = (css) =>
+  blocksOf(css)
+    .filter(({ head }) => !head.startsWith('@'))
+    .map(({ head, body, under }) => {
       const [, display, important] = /(?:^|;)\s*display\s*:\s*([^;!]+)(!\s*important)?/.exec(body) ?? [];
       const selectors = split(head, (c) => c === ',').flatMap((one) => {
         const weight = [important === undefined ? 0 : 1, ...strength(one)];
         return expand(one).map((selector) => ({ selector, weight }));
       });
-      out.push({ selectors, display: display?.trim(), under });
-    }
-    else if (!/^@(?:-webkit-)?keyframes|^@property|^@font-face/.test(head)) rulesOf(body, out, [...under, head]);
-    at = end;
-  }
-};
+      return { selectors, display: display?.trim(), under };
+    });
 
 /** What a hiding rule may ask beside what the shown one does: `hidden="until-found"` keeps its box on purpose. */
 const FOUND = ':not([hidden="until-found"])';
@@ -208,8 +162,15 @@ const isSheet = (value) => typeof value === 'string' && value.includes('{') && /
 
 const bundle = (options) =>
   buildSync({ absWorkingDir: root, bundle: true, write: false, outdir: 'out', outbase: 'packages', format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' }, logLevel: 'silent', ...options }).outputFiles;
-/** The sheets a bundled module exports. */
-const exportedBy = async ({ text }) => [...new Set(Object.values(await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`)))].filter(isSheet);
+/** The sheets a bundled module exports, a look with what holds without it (`WORKS`) after it, as a shadow root gets them (`adoptOwnSheet`). */
+const exportedBy = async ({ text }) => {
+  const module = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
+  const works = (name) => module[name.replace(/LOOK$/, 'WORKS')];
+  return Object.keys(module)
+    .filter((name) => typeof module[name] === 'string' && !(name.endsWith('WORKS') && name.replace(/WORKS$/, 'LOOK') in module))
+    .map((name) => (name.endsWith('LOOK') ? module[name] + (works(name) ?? '') : module[name]))
+    .filter(isSheet);
+};
 const DISPLAY = /display\s*:/;
 /** In its code, not its comments; parsed only when the text has it at all. */
 const writesDisplay = (source, file) => DISPLAY.test(source) && DISPLAY.test(withoutComments(source, file));

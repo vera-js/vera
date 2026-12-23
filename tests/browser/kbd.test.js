@@ -262,11 +262,11 @@ describe('vera-kbd: the look', () => {
         await emulateMedia({ forcedColors: 'none' });
       }
     }
-    const sheet = document.adoptedStyleSheets.find((s) => [...s.cssRules].some((r) => (r.selectorText ?? '').includes('data-vera-kbd')));
+    const sheet = document.adoptedStyleSheets.find((s) => rulesOf(s.cssRules).some((r) => (r.selectorText ?? '').includes('data-vera-kbd')));
     expect(sheet, 'CONTROL: kbd\'s sheet is adopted').to.not.equal(undefined);
     const text = [...sheet.cssRules].map((r) => r.cssText).join('\n');
     expect(text).to.not.include('forced-color-adjust');
-    const key = [...sheet.cssRules].find((r) => (r.selectorText ?? '').includes('"key"') && r.style.getPropertyValue('border-top-style'));
+    const key = rulesOf(sheet.cssRules).find((r) => (r.selectorText ?? '').includes('"key"') && r.style.getPropertyValue('border-top-style'));
     expect(key.style.getPropertyValue('border-top-style')).to.equal('solid');
     wrap.remove();
   });

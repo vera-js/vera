@@ -7,7 +7,7 @@
 import { adoptOwnSheet, afterMotion } from '@verajs/components-utils';
 import { misuse } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { CONFIRM_LOOK, CONFIRM_SHEET } from './dialog/confirm-styles.js';
+import { CONFIRM_SHEET, CONFIRM_WORKS } from './dialog/confirm-styles.js';
 
 export type ConfirmOptions = {
   /** The question: the dialog's heading and its name. Text, never markup, as every option here. */
@@ -99,7 +99,7 @@ export const confirm = async ({ title, body, confirmLabel = 'OK', cancelLabel = 
     dialog.addEventListener('keypress', onKey);
     signal?.addEventListener('abort', close);
     at.append(host);
-    adoptOwnSheet(host, CONFIRM_SHEET, CONFIRM_LOOK);
+    adoptOwnSheet(host, CONFIRM_SHEET, '', CONFIRM_WORKS);
     /** Now, and not when the element comes to its `open`: the focus to give back is the one there is at the call. */
     if (!dialog.open) dialog.showModal();
     /** A `beforetoggle` listener of the page canceled it. */

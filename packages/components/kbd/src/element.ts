@@ -35,7 +35,7 @@ const SHEET = '_$veraKbdWords$';
  * writes carries: part names are one vocabulary shared by every component, so a rule on the name alone would speak a
  * word on another component's `key` part (a browser row).
  */
-const WORDS = ':where([data-vera-part="key"][data-vera-kbd][data-vera-word])::before{content:"" / attr(data-vera-word) " "}';
+export const WORDS = ':where([data-vera-part="key"][data-vera-kbd][data-vera-word])::before{content:"" / attr(data-vera-word) " "}';
 
 /**
  * The tag and the element's declared attributes, handed to core's `define` by `register.ts`, and **on a server only**
@@ -123,7 +123,7 @@ const chosen = (host: KbdHost, hydrating: boolean): Platform => {
  */
 export const setup = (host: KbdHost) => {
   const hydrating = signal(!isServer() && host.firstChild !== null);
-  effect(() => adoptOwnSheet(host, SHEET, WORDS + LOOK), { timing: 'layout' });
+  effect(() => adoptOwnSheet(host, SHEET, LOOK, WORDS), { timing: 'layout' });
   if (hydrating.value) effect(() => void (hydrating.value = false), { timing: 'layout' });
   return () => {
     const keys = host.keys ?? '';

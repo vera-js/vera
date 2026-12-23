@@ -21,6 +21,9 @@ export const LOOK =
   `${item(':hover')},${OPEN}{background:${HOVER}}` +
   `${item(':is(:disabled,[aria-disabled="true"])')}{opacity:.5;background:none}` +
   `${item(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
-  `@media (forced-colors:active){${OPEN}{background:Highlight;color:HighlightText;forced-color-adjust:none}${item(':is(:disabled,[aria-disabled="true"])')}{opacity:1;color:GrayText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `@media (forced-colors:active){${OPEN}{background:Highlight;color:HighlightText;forced-color-adjust:none}${item(':is(:disabled,[aria-disabled="true"])')}{opacity:1;color:GrayText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-menubar][hidden]:not([hidden="until-found"])){display:none}';

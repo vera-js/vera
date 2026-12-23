@@ -14,14 +14,17 @@ export const TARGET_SHEET = '_$veraTourTarget$';
 const HOST = '[data-vera-tour]:not([data-vera-look="none"])';
 const PANEL = `${HOST}>[data-vera-part="panel"]`;
 
-export const TARGET_LOOK = `:where([data-vera-tour-target]:not(:focus-visible)){outline:3px solid ${ACCENT};outline-offset:3px}`;
+export const TARGET_WORKS = `:where([data-vera-tour-target]:not(:focus-visible)){outline:3px solid ${ACCENT};outline-offset:3px}`;
 
 export const LOOK =
   `:where(${HOST}){display:block}` +
   `:where(${PANEL}){box-sizing:border-box;max-inline-size:min(22rem,calc(100vi - 16px));max-block-size:calc(100vb - 16px);overflow:auto;padding:16px;` +
   `color:${FG};background:${SURFACE};border:1px solid ${BORDER};border-radius:${RADIUS};box-shadow:${SHADOW}}` +
+  `:where(${PANEL} [data-vera-tour-focus]:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
   /** The link is the way there for a reader of the list; in the step, the target is in view, with the look off too. */
   ':where([data-vera-tour]>[data-vera-part="panel"] [data-vera-part="target"]){display:none}' +
-  `:where(${PANEL} [data-vera-tour-focus]:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-tour][hidden]:not([hidden="until-found"])){display:none}';

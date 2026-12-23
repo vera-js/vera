@@ -13,6 +13,7 @@ import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/spinner/dist/development/vera-spinner.js';
 import { defineAs } from '../../packages/components/spinner/dist/development/vera-spinner-element.js';
+import { rulesOf } from './rules.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -170,7 +171,7 @@ describe('vera-spinner: the arc, unwired styles', () => {
     } else {
       const sheet = document.adoptedStyleSheets.find((s) => [...s.cssRules].some((r) => r.cssText.includes('vera-spinner-turn')));
       expect(sheet, 'CONTROL: the arc sheet is adopted into the document').to.not.equal(undefined);
-      const forced = [...sheet.cssRules].find((r) => r.media !== undefined && r.conditionText.includes('forced-colors'));
+      const forced = rulesOf(sheet).find((r) => r.media !== undefined && r.conditionText.includes('forced-colors'));
       expect(forced.cssRules[0].style.getPropertyValue('border-block-start-color').toLowerCase()).to.equal('canvastext');
     }
     holder.remove();

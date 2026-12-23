@@ -12,6 +12,9 @@ const HOST = '[data-vera-repeater]:not([data-vera-look="none"])';
 
 export const LOOK =
   `:where(${HOST}){display:block}` +
-  `:where(${HOST} [tabindex="-1"]:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `:where(${HOST} [tabindex="-1"]:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-repeater][hidden]:not([hidden="until-found"])){display:none}';

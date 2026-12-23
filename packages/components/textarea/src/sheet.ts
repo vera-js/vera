@@ -53,7 +53,10 @@ export const LOOK =
   `${served(':is([aria-invalid="true"],:user-invalid)')}{border-color:${DANGER}}` +
   `${served(':disabled')}{opacity:.5;cursor:not-allowed;resize:none}` +
   `@media (prefers-reduced-motion:reduce){${served()}{transition:none}}` +
-  `@media (forced-colors:active){${served(':focus-visible')}{outline-color:Highlight}}` +
+  `@media (forced-colors:active){${served(':focus-visible')}{outline-color:Highlight}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
   'textarea[data-vera-autosize]{field-sizing:content;box-sizing:content-box;resize:none}' +
   ':where(textarea[data-vera-autosize]){max-inline-size:-moz-available;max-inline-size:-webkit-fill-available;max-inline-size:stretch}' +
   ':where(textarea[data-vera-autosize]){min-inline-size:min(20ch,100%)}' +

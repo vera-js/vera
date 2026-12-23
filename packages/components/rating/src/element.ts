@@ -9,7 +9,7 @@ import { effect, html, isServer, signal } from '@verajs/core';
 import { adoptOwnSheet, beginsAlone } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './rating/sheet.js';
+import { LOOK, SHEET, WORKS } from './rating/sheet.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
@@ -56,7 +56,7 @@ export const setup = (host: RatingHost) => {
   effect(
     () => {
       if (isServer()) return;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       drawn.value = true;
     },
     { timing: 'layout' },

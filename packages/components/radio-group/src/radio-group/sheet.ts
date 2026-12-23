@@ -90,6 +90,9 @@ export const LOOK =
   `${look('rating', LABEL)}{forced-color-adjust:none}` +
   `${glyphOf('before')}{background:CanvasText}${glyphOf('after')}{background:Canvas}` +
   `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}` +
-  `${look('rating', at(':disabled'))}::before,${HOST}[appearance="rating"]) :where(label${CHOSEN}:has(> input:disabled))::after{background:GrayText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${look('rating', at(':disabled'))}::before,${HOST}[appearance="rating"]) :where(label${CHOSEN}:has(> input:disabled))::after{background:GrayText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-radio-group][hidden]:not([hidden="until-found"]),[data-vera-radio-group] :is(fieldset,label)[hidden]:not([hidden="until-found"])){display:none}';

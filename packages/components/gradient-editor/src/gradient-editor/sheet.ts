@@ -18,17 +18,6 @@ const look = (...names: string[]): string => `:where(${LOOKED}${PANEL} :is(${nam
 export const CHECKS = 'repeating-conic-gradient(#ccc 0 25%,#fff 0 50%)';
 
 export const LOOK =
-  `:where(${HOST}){display:block}` +
-  `${part('bar')}{position:relative;touch-action:none;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background-size:auto,16px 16px}` +
-  `${part('handle')}{position:absolute;box-sizing:border-box;inline-size:14px;inset-block:-4px;translate:-50%;touch-action:none;cursor:ew-resize}` +
-  `${part('bar')}[data-away] [data-held]{opacity:0}` +
-  `${part('dial')}{position:relative;flex:none;inline-size:24px;block-size:24px;touch-action:none;rotate:var(--_vera-gradient-editor-angle)}` +
-  /** From the middle to the rim, up at 0. */
-  `${part('dial')}::before{content:"";position:absolute;inset:2px calc(50% - 1px) 50%;background:currentColor}` +
-  `${part('dial')}[data-empty]::before{display:none}` +
-  `${part('preview')}{position:relative;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:${CHECKS} 0 0/16px 16px}` +
-  `${part('preview')}>span{position:absolute;inset:0;border-radius:inherit}` +
-  `:where(${HOST}${PANEL}){min-inline-size:0;margin:0;padding:0;border:0}` +
   `:where(${LOOKED}${PANEL}:not([hidden])){display:grid;gap:8px;justify-items:start;max-inline-size:360px;margin-block-start:8px}` +
   `${look('preview', 'bar')}{justify-self:stretch;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS}}` +
   `${look('preview')}{block-size:80px}` +
@@ -48,6 +37,20 @@ export const LOOK =
   `:where(${LOOKED}${PANEL} :is(input,select,button):focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${look('options')}{display:flex;flex-wrap:wrap;gap:8px 12px;padding-block-start:8px;border-block-start:1px solid ${BORDER};justify-self:stretch}` +
   `${look('options')} :where(label){display:flex;align-items:center;gap:6px}` +
-  `${look('dial')}{border:1px solid ${BORDER_CONTROL};border-radius:50%;cursor:grab}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${look('dial')}{border:1px solid ${BORDER_CONTROL};border-radius:50%;cursor:grab}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  `:where(${HOST}){display:block}` +
+  `${part('bar')}{position:relative;touch-action:none;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background-size:auto,16px 16px}` +
+  `${part('handle')}{position:absolute;box-sizing:border-box;inline-size:14px;inset-block:-4px;translate:-50%;touch-action:none;cursor:ew-resize}` +
+  `${part('bar')}[data-away] [data-held]{opacity:0}` +
+  `${part('dial')}{position:relative;flex:none;inline-size:24px;block-size:24px;touch-action:none;rotate:var(--_vera-gradient-editor-angle)}` +
+  /** From the middle to the rim, up at 0. */
+  `${part('dial')}::before{content:"";position:absolute;inset:2px calc(50% - 1px) 50%;background:currentColor}` +
+  `${part('dial')}[data-empty]::before{display:none}` +
+  `${part('preview')}{position:relative;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:${CHECKS} 0 0/16px 16px}` +
+  `${part('preview')}>span{position:absolute;inset:0;border-radius:inherit}` +
+  `:where(${HOST}${PANEL}){min-inline-size:0;margin-inline:0;padding:0;border:0}` +
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where(${HOST}${PANEL} [hidden],${HOST}[hidden]:not([hidden="until-found"])){display:none}`;

@@ -10,7 +10,8 @@ import { DANGER, FG, FOCUS, SURFACE } from '@verajs/components-utils';
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraDataGridLook$';
 
-export const LOOK =
+/** All of it holds with no look to turn off: where the open field is, and what says where the focus is. */
+export const WORKS =
   `:where(table[data-vera-data-grid]) :where(td,th):where(:focus-visible){outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `:where(table[data-vera-data-grid]) :where(td,th):where([tabindex]){scroll-margin-block-start:3.5em}` +
   `:where([data-vera-data-grid][data-vera-part="editor"]){position:absolute;z-index:3;box-sizing:border-box}` +

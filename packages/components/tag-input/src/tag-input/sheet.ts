@@ -24,6 +24,9 @@ export const LOOK =
   `${part('remove', ':focus-visible')}{outline:2px solid ${FOCUS}}` +
   `${part('remove')}::before{content:"\\00d7";content:"\\00d7" / ""}` +
   `${part('refusal', ':not([hidden])')}{margin:.5em 0 0;color:${DANGER}}` +
-  `@media (forced-colors:active){${part('remove', ':focus-visible')}{outline-color:Highlight}${part('remove', ':disabled')}{opacity:1;color:GrayText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `@media (forced-colors:active){${part('remove', ':focus-visible')}{outline-color:Highlight}${part('remove', ':disabled')}{opacity:1;color:GrayText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-tag-input-host][hidden]:not([hidden="until-found"]),[data-vera-tag-input-host] [data-vera-part="list"][hidden]:not([hidden="until-found"])){display:none}';

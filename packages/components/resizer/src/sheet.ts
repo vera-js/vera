@@ -14,16 +14,19 @@ const WIDE = '[aria-orientation="vertical"]';
 const TALL = `:not(${WIDE})`;
 
 export const LOOK =
-  `${bar()}{flex:none;touch-action:none;user-select:none;-webkit-user-select:none}` +
-  `${bar(WIDE)}{cursor:col-resize}` +
-  `${bar(TALL)}{cursor:row-resize}` +
   `${look()}{box-sizing:content-box;background:${BORDER} content-box;outline:none}` +
   `${look(WIDE)}{inline-size:1px;padding:0 3px}` +
   `${look(TALL)}{block-size:1px;padding:3px 0}` +
   `${look(':focus-visible')}{background-color:${FOCUS};outline:2px solid ${FOCUS};outline-offset:-2px}` +
-  `${look('[aria-disabled="true"]')}{cursor:default}` +
   `@media (pointer:coarse){${look(WIDE)}{padding:0 11px}${look(TALL)}{padding:11px 0}}` +
-  `@media (forced-colors:active){${look()}{background-color:CanvasText}${look(':focus-visible')}{background-color:Highlight;outline-color:Highlight}}` +
+  `@media (forced-colors:active){${look()}{background-color:CanvasText}${look(':focus-visible')}{background-color:Highlight;outline-color:Highlight}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  `${bar()}{flex:none;touch-action:none;user-select:none;-webkit-user-select:none}` +
+  `${bar(WIDE)}{cursor:col-resize}` +
+  `${bar(TALL)}{cursor:row-resize}` +
+  `${look('[aria-disabled="true"]')}{cursor:default}` +
   /** A split view's panes carry the mark too, and are laid out by it. */
   '[data-vera-collapsed][hidden]:not([data-vera-pane]){flex:0 0 0!important;min-width:0!important;min-height:0!important;width:0!important;height:0!important;padding:0!important;border:0!important;margin:0!important;overflow:hidden!important}' +
   /**

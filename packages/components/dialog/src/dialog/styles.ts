@@ -55,11 +55,6 @@ const placed = (on: (edge: string) => string): string => {
 };
 
 export const LOOK =
-  /** `margin:auto` is the engine's own for a dialog, and centers it: a page's reset (`*{margin:0}`) takes that away. */
-  `${DIALOG}{overscroll-behavior:contain;margin:auto}` +
-  /** The place `:modal` has from the engine. With no top layer it needs a z-index, which a page's own rule can change. */
-  `:where([data-vera-dialog][nonmodal]) > ${D}{position:fixed;inset:0;z-index:50}` +
-  `${DIALOG}${HANDLE}{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}` +
   `${look(`${D} > :where([data-vera-part="handle"]${SHOWN})`)}{display:grid;place-items:center;block-size:24px;margin-block:-16px 8px}` +
   `${look(`${D}${HANDLE}::before`)}{content:"";inline-size:36px;block-size:4px;border-radius:2px;background:${BORDER}}` +
   `@media (forced-colors:active){${look(`${D}${HANDLE}::before`)}{background:CanvasText}}` +
@@ -71,6 +66,14 @@ export const LOOK =
   `${look(D)},${look(`${D}::backdrop`)}{transition:opacity 160ms ease,translate 160ms ease,display 160ms allow-discrete,overlay 160ms allow-discrete}` +
   `${look(`${D}:not([open])`)},${look(`${D}:not([open])::backdrop`)}{opacity:0}` +
   `@starting-style{${look(`${D}[open]`)},${look(`${D}[open]::backdrop`)}{opacity:0}}` +
-  '}' +
+  '}';
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** `margin:auto` is the engine's own for a dialog, and centers it: a page's reset (`*{margin:0}`) takes that away. */
+  `${DIALOG}{overscroll-behavior:contain;margin:auto}` +
+  /** The place `:modal` has from the engine. With no top layer it needs a z-index, which a page's own rule can change. */
+  `:where([data-vera-dialog][nonmodal]) > ${D}{position:fixed;inset:0;z-index:50}` +
+  `${DIALOG}${HANDLE}{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}` +
   `@media (width>=640px){${placed((edge) => `[placement="${edge}"]`)}}` +
   `@media ${NARROW}{${placed((edge) => `:is([placement-narrow="${edge}"],[placement="${edge}"]:not([placement-narrow]))`)}}`;

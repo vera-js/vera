@@ -15,6 +15,15 @@ const WIDE = '[aria-orientation="vertical"]';
 const TALL = '[aria-orientation="horizontal"]';
 
 export const LOOK =
+  `${look()}{box-sizing:content-box;background:${BORDER} content-box;outline:none}` +
+  `${look(WIDE)}{inline-size:1px;padding:0 3px}` +
+  `${look(TALL)}{block-size:1px;padding:3px 0}` +
+  `${look(':focus-visible')}{background-color:${FOCUS};outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  `@media (pointer:coarse){${look(WIDE)}{padding:0 11px}${look(TALL)}{padding:11px 0}}` +
+  `@media (forced-colors:active){${look()}{background-color:CanvasText}${look(':focus-visible')}{background-color:Highlight;outline-color:Highlight}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
   /** Not a grid: in a drag one pane's size is written and the next takes what is left, and a grid has no such pane. The numbers are at `follow`. */
   `:where([data-vera-split-view]${SHOWN}){display:flex;min-inline-size:0;min-block-size:0}` +
   `${STACKED}{flex-direction:column}` +
@@ -29,10 +38,4 @@ export const LOOK =
   `${bar(WIDE)}{cursor:col-resize}` +
   `${bar(TALL)}{cursor:row-resize}` +
   `${bar('[hidden]')}{display:none}` +
-  `${look()}{box-sizing:content-box;background:${BORDER} content-box;outline:none}` +
-  `${look(WIDE)}{inline-size:1px;padding:0 3px}` +
-  `${look(TALL)}{block-size:1px;padding:3px 0}` +
-  `${look(':focus-visible')}{background-color:${FOCUS};outline:2px solid ${FOCUS};outline-offset:-2px}` +
-  `${look('[aria-disabled="true"]')}{cursor:default}` +
-  `@media (pointer:coarse){${look(WIDE)}{padding:0 11px}${look(TALL)}{padding:11px 0}}` +
-  `@media (forced-colors:active){${look()}{background-color:CanvasText}${look(':focus-visible')}{background-color:Highlight;outline-color:Highlight}}`;
+  `${look('[aria-disabled="true"]')}{cursor:default}`;

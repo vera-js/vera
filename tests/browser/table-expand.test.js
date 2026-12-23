@@ -82,7 +82,8 @@ it('on paper an open row prints and a closed one does not, and the signs go', as
 
 /** Scripting cannot be turned off under a test, so the rules are read with the query answered: a copy of the sheet that asks for `all`. */
 it('where scripting is off a closed row shows and its button goes, with the look off too; a submit button stays (CONTROL: with scripting it is closed)', () => {
-  const layer = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).find((rule) => rule instanceof CSSLayerBlockRule && rule.name === 'vera');
+  /** The table's own layer, inside the one every component's look is in. */
+  const layer = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).flatMap((rule) => [...(rule.cssRules ?? [])]).find((rule) => rule instanceof CSSLayerBlockRule && rule.name === 'vera');
   const text = layer.cssText;
   expect(text.split(/\(scripting: ?none\)/).length, `${ON}: CONTROL, the sheet asks once`).to.equal(2);
   const { box } = place('');

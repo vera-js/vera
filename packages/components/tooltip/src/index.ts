@@ -8,7 +8,7 @@
 import { adoptOwnSheet, hoverLayer, markCrossed } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './sheet.js';
+import { LOOK, SHEET, WORKS } from './sheet.js';
 
 /** The tooltip a trigger's reference lists name, its name before its description; ids resolve in the trigger's own root. */
 const tipOf = (trigger: Element): HTMLElement | undefined => {
@@ -79,7 +79,7 @@ const listen = hoverLayer({
 
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  adoptOwnSheet(root, SHEET, LOOK);
+  adoptOwnSheet(root, SHEET, LOOK, WORKS);
   listen(root);
 };
 

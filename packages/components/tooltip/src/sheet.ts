@@ -18,14 +18,17 @@ const LOOKED = ':where([data-vera-tooltip]:not([data-vera-look="none"],[data-ver
 const place = (side: string, area: string): string => `:where([data-vera-tooltip][data-placement="${side}"]){position-area:${area}}`;
 
 export const LOOK =
-  ':where([data-vera-tooltip][popover]){inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}' +
-  ':where([data-vera-tooltip]){position-area:block-start}' +
-  ['block-end', 'inline-start', 'inline-end'].map((side) => place(side, side)).join('') +
-  /** It runs the other way than the page. */
-  crossedRules('[data-vera-tooltip][popover]', 'block-start', true) +
   `${LOOKED}{box-sizing:border-box;max-inline-size:min(20rem,100vi - 8px);padding:.375em .625em;border:1px solid transparent;` +
   `border-radius:${RADIUS};background:${FG};color:${BG};box-shadow:${SHADOW};font-size:.8125rem;line-height:1.4;` +
   'overflow-wrap:break-word;transition:opacity .12s}' +
   `@starting-style{${LOOKED}:popover-open{opacity:0}}` +
   `@media (prefers-reduced-motion:reduce){${LOOKED}{transition:none}}` +
   `@media (forced-colors:active){${LOOKED}{border-color:CanvasText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  ':where([data-vera-tooltip][popover]){inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}' +
+  ':where([data-vera-tooltip]){position-area:block-start}' +
+  ['block-end', 'inline-start', 'inline-end'].map((side) => place(side, side)).join('') +
+  /** It runs the other way than the page. */
+  crossedRules('[data-vera-tooltip][popover]', 'block-start', true);

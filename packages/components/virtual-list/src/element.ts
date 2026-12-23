@@ -484,7 +484,7 @@ export const setup = (host: VirtualListHost) => {
       /** Read here, so that a change of either serves it anew: `serve` takes them once. */
       const { orientation, columns } = host;
       if (host.ownerDocument.defaultView === null) return undefined;
-      adoptOwnSheet(host, SHEET, RULES);
+      adoptOwnSheet(host, SHEET, '', RULES);
       const served = serve(host, orientation, columns);
       host._$virtualList$ = served;
       return () => {

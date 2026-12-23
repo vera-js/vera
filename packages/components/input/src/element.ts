@@ -18,7 +18,7 @@ import { capsHint } from './input/caps.js';
 import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
 import { inputOf, isOurs, put, typeOf } from './input/served.js';
-import { LOOK, SHEET } from './input/sheet.js';
+import { LOOK, SHEET, WORKS } from './input/sheet.js';
 import { firstText, followDefault, giveWaiting, handOver, takeOver, textBefore } from './input/value.js';
 import type { InputHost } from './types.js';
 import { hearing } from './input/shortcut.js';
@@ -311,7 +311,7 @@ export const setup = (host: InputHost) => {
      */
     effect(
       () => {
-        adoptOwnSheet(host, SHEET, LOOK);
+        adoptOwnSheet(host, SHEET, LOOK, WORKS);
         if (late && inputOf(host) === null) own.value = true;
         late = false;
       },

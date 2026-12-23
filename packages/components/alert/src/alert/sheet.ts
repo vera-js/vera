@@ -24,7 +24,6 @@ const FAR = 'var(--vera-alert-distance,100%)';
 const CLOSE = '[data-vera-part="close"]';
 
 export const LOOK =
-  ':where([data-vera-alert-word])::before{content:"" / attr(data-vera-alert-word) " "}' +
   `:where(${ON}:not([hidden])){--_vera-alert-edge:${BORDER};display:block;position:relative;box-sizing:border-box;` +
   `padding:.75em 1em;border:1px solid ${BORDER};border-inline-start:4px solid var(--vera-alert-accent,var(--_vera-alert-edge));border-radius:${RADIUS};` +
   `background:${SURFACE};color:${FG};overflow-wrap:anywhere}` +
@@ -53,8 +52,12 @@ export const LOOK =
   `:where(${MOVES}[data-vera-alert-leaving]:dir(rtl)){translate:calc(-1*${FAR}) 0}` +
   '@keyframes vera-alert-collapse{from{block-size:var(--_vera-alert-height)}' +
   'to{block-size:0;margin-block:0 var(--_vera-alert-rest,0px);padding-block:0;border-block-width:0}}}' +
+  `@media (forced-colors:active){:where(${ON}){border-color:CanvasText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  ':where([data-vera-alert-word])::before{content:"" / attr(data-vera-alert-word) " "}' +
   /** The two layouts read at close (the element's `restOf`): collapsed as the motion ends, then gone. */
   `${ON}[data-vera-alert-measure]{overflow:hidden!important;block-size:0!important;margin-block:0!important;` +
   'padding-block:0!important;border-block-width:0!important;transition:none!important;animation:none!important}' +
-  `${ON}[data-vera-alert-measure="gone"]{display:none!important}` +
-  `@media (forced-colors:active){:where(${ON}){border-color:CanvasText}}`;
+  `${ON}[data-vera-alert-measure="gone"]{display:none!important}`;

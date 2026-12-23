@@ -12,7 +12,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { even, flexes, moved, parse, resized, snapped } from './split-view/sizes.js';
 import type { Pane } from './split-view/sizes.js';
-import { LOOK, SHEET } from './split-view/sheet.js';
+import { LOOK, SHEET, WORKS } from './split-view/sheet.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-split-view', attributes: ['orientation', 'sizes', 'disabled'], ownsChildren: true } as const;
@@ -467,7 +467,7 @@ export const setup = (host: SplitViewHost) => {
     () => {
       const view = host.ownerDocument.defaultView;
       if (view === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       host.setAttribute(MARK, '');
       const release = serve(host);
       const timer = __DEV__

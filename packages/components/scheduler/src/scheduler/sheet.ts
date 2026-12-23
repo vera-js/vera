@@ -19,22 +19,10 @@ const AGENDA = '[data-vera-view="agenda"]';
 const on = (selector: string): string => `:where(${HOST}${selector})`;
 
 export const LOOK =
-  `:where(${ROOT}${SHOWN}){display:block;position:relative}` +
-  `:where(${ROOT}>:is([data-vera-part="place"],[data-vera-part="box"])){position:absolute;box-sizing:border-box;pointer-events:none;z-index:3}` +
   `${on('>[data-vera-part="place"]')}{border:2px dashed ${FOCUS};border-radius:${RADIUS}}` +
   `${on('>[data-vera-part="box"]')}{border:1px solid ${ACCENT};background:${HOVER};opacity:.6}` +
-  `:where(${ROOT}${MONTH}${LIST}${SHOWN}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
-  /** In rem: the date, the bars and the room the lists keep for them are in nodes of three font sizes. */
-  `:where(${ROOT}${MONTH}${DAY}){--_vera-scheduler-date:1.75rem;--_vera-scheduler-row:var(--vera-scheduler-row,1.6rem);position:relative}` +
-  /** The edge of `resizable` stands in it, without the look too. */
-  `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li){position:relative}` +
-  `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
-  /** An agenda is the days that hold something. */
-  `${ROOT}${LIST}>[data-vera-out],${ROOT}${AGENDA}${LIST}>[data-vera-own]{display:none!important}` +
   `${on('')}{color:${FG}}` +
   `${on(LIST)},${on(`${DAY}>:is(ol,ul)`)}{margin:0;padding:0;list-style:none}` +
-  /** A host with a height of its own shares it among the weeks. */
-  `${on(MONTH + SHOWN)}{display:flex;flex-direction:column}` +
   `${on(`${MONTH}${LIST}`)}{flex:1 0 auto;grid-auto-rows:minmax(7em,1fr);border:1px solid ${BORDER};border-radius:${RADIUS};overflow:hidden}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]`)}{padding:0 1px 4px;font-size:.8em;text-align:center;color:${FG_MUTED}}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]>span`)}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
@@ -42,7 +30,6 @@ export const LOOK =
   `${on(`${MONTH}${DAY}${SHOWN}`)}{display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;margin:-1px 0 0 -1px}` +
   `${on(`${MONTH}${DAY}:dir(rtl)`)}{margin:-1px -1px 0 0}` +
   `${on(`${MONTH}${DAY}`)}::before{content:attr(data-vera-date);content:attr(data-vera-date)/"";flex:none;box-sizing:border-box;block-size:calc(var(--_vera-scheduler-date) - 4px);font-size:.85em;line-height:1.6;font-variant-numeric:tabular-nums}` +
-  `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} :is([data-vera-part="cut"],[data-vera-part="picked"])){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
   /** WCAG 2.5.8's 24px. Seen where it can be pressed: under a pointer, with the focus in the day, and always where nothing hovers. */
   `${on(`${DAY}>[data-vera-part="add"]`)}{box-sizing:border-box;min-inline-size:24px;min-block-size:24px;padding:0;border:0;border-radius:${RADIUS};background:${HOVER};color:${FG};font:inherit;line-height:1;cursor:pointer}` +
   `${on(`${MONTH}${DAY}>[data-vera-part="add"]`)}{position:absolute;inset-block-start:2px;inset-inline-end:2px}` +
@@ -63,18 +50,34 @@ export const LOOK =
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{box-shadow:inset 0 0 0 2px ${ACCENT}}` +
   `${on(`${DAY}[data-vera-drop]`)}{outline:2px dashed ${FOCUS};outline-offset:-2px}` +
   `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
-  /**
-   * An event over days: the page's own node out of its day's list, over the days to its week's end, in a line that every day under it keeps free. Its box is the
-   * day's, so the list that scrolls does not cut it off. After the event's own look.
-   */
-  `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]){position:absolute;z-index:1;box-sizing:border-box;inset-block-start:calc(var(--_vera-scheduler-date) + var(--_vera-scheduler-line)*var(--_vera-scheduler-row));inset-inline-start:0;inline-size:calc(var(--_vera-scheduler-span)*100%);block-size:var(--_vera-scheduler-row)}` +
   `${on(`${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]`)}{padding-inline:4px;border:1px solid ${BORDER};border-inline-start:3px solid ${ACCENT};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
-  `:where(${ROOT} [data-vera-own="later"]){cursor:pointer}` +
-  /** The end edge: 8 px, as `length.ts` reads it. A pseudo-element, so that nothing is in the page's nodes; over the link, which would be pressed there. */
-  `:where(${ROOT}[resizable]${MONTH}${DAY}>:is(ol,ul)>li:is([data-vera-ends],:not([data-vera-bar])))::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}` +
   '@media (forced-colors:active){' +
   /** Shadows are not drawn there. */
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{outline:2px solid Highlight;outline-offset:-2px}` +
   `${on(`${DAY}[data-vera-drop]`)}{outline-color:Highlight}` +
   `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline-color:CanvasText}` +
   `${on(`${DAY}[data-vera-unavailable]`)}{color:GrayText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  `:where(${ROOT}${SHOWN}){display:block;position:relative}` +
+  `:where(${ROOT}>:is([data-vera-part="place"],[data-vera-part="box"])){position:absolute;box-sizing:border-box;pointer-events:none;z-index:3}` +
+  `:where(${ROOT}${MONTH}${LIST}${SHOWN}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
+  /** In rem: the date, the bars and the room the lists keep for them are in nodes of three font sizes. */
+  `:where(${ROOT}${MONTH}${DAY}){--_vera-scheduler-date:1.75rem;--_vera-scheduler-row:var(--vera-scheduler-row,1.6rem);position:relative}` +
+  /** The edge of `resizable` stands in it, without the look too. */
+  `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li){position:relative}` +
+  `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
+  /** An agenda is the days that hold something. */
+  `${ROOT}${LIST}>[data-vera-out],${ROOT}${AGENDA}${LIST}>[data-vera-own]{display:none!important}` +
+  /** A host with a height of its own shares it among the weeks. */
+  `${on(MONTH + SHOWN)}{display:flex;flex-direction:column}` +
+  `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} :is([data-vera-part="cut"],[data-vera-part="picked"])){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
+  /**
+   * An event over days: the page's own node out of its day's list, over the days to its week's end, in a line that every day under it keeps free. Its box is the
+   * day's, so the list that scrolls does not cut it off.
+   */
+  `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]){position:absolute;z-index:1;box-sizing:border-box;inset-block-start:calc(var(--_vera-scheduler-date) + var(--_vera-scheduler-line)*var(--_vera-scheduler-row));inset-inline-start:0;inline-size:calc(var(--_vera-scheduler-span)*100%);block-size:var(--_vera-scheduler-row)}` +
+  `:where(${ROOT} [data-vera-own="later"]){cursor:pointer}` +
+  /** The end edge: 8 px, as `length.ts` reads it. A pseudo-element, so that nothing is in the page's nodes; over the link, which would be pressed there. */
+  `:where(${ROOT}[resizable]${MONTH}${DAY}>:is(ol,ul)>li:is([data-vera-ends],:not([data-vera-bar])))::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}`;

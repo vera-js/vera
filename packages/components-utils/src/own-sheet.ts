@@ -1,9 +1,15 @@
 /**
- * **A component's own small sheet, adopted into the root it renders in, without `@verajs/styles`.** For a rule a
- * component cannot work without (kbd's spoken words live in CSS alt text), so it must not depend on the app having
- * wired the styles module. The second sanctioned path beside `styles`; use it only for a rule the component's meaning
- * needs, never for its look.
+ * **A component's own sheet, adopted into the root it renders in, without `@verajs/styles`**, so it does not depend on
+ * the app having wired the styles module.
  *
+ * - **Two texts: `look`, and `works`**, what the component cannot work without (kbd's spoken words live in CSS alt text; a
+ *   dragged thing is placed by its rules). In a document the look goes in `@layer vera`, so an app's own CSS wins over it:
+ *   an unlayered rule, or a class of a layer named after `vera` (Tailwind's utilities, once the page states the order).
+ *   `works` stays out of the layer, so a reset or a utility does not take it by accident.
+ * - **So a rule of `works` wins over any rule of the look**, whatever its weight: a property both set on one element is
+ *   settled in the sheets, not by order. In a shadow root both stand in one sheet with no layer, `works` after the look, where
+ *   two rules of one weight come out the same way.
+ * - **No `!important` in a look:** a layer turns its order around, and it would win over the page's own `!important`.
  * - **Per root, keyed by a string on the root** (`key`, a `_$…$` name the minifier leaves alone), so two copies of a
  *   package agree and there is no module-level state: the root holds its sheet.
  * - **Built by the root's own window's `CSSStyleSheet`.** A constructed sheet may be adopted only by the document that
@@ -32,14 +38,15 @@ type Holder = Record<string, unknown>;
 type Adopting = (Document | ShadowRoot) & { adoptedStyleSheets: CSSStyleSheet[] };
 
 /**
- * Adopts `css` once into the root `element` renders in.
+ * Adopts a component's sheet once into the root `element` renders in.
  *
  * @param element The component's host; or a root itself (a document or a shadow root is its own root), which is how a
  *   style-only package adopts its sheet with no element of its own
  * @param key A `_$…$` string naming this sheet on the root (one per package and rule)
- * @param css The rule text
+ * @param look What an app may change: every rule under the `data-vera-look="none"` guard
+ * @param works What holds with the look off too
  */
-export const adoptOwnSheet = (element: Node, key: string, css: string): void => {
+export const adoptOwnSheet = (element: Node, key: string, look: string, works = ''): void => {
   /** A server's document has no roots, and a style-only package adopts at its import. */
   if (typeof element.getRootNode !== 'function') return;
   const root = element.getRootNode() as Node;
@@ -54,21 +61,21 @@ export const adoptOwnSheet = (element: Node, key: string, css: string): void => 
   let sheet = holder[key] as (CSSStyleSheet & Holder) | undefined;
   if (sheet === undefined || sheet[key] !== doc) {
     sheet = new Sheet() as CSSStyleSheet & Holder;
-    sheet.replaceSync(css);
+    sheet.replaceSync(doc === root ? `@layer vera{${look}}${works}` : look + works);
     sheet[key] = doc;
     holder[key] = sheet;
   }
   if (!adopting.adoptedStyleSheets.includes(sheet)) adopting.adoptedStyleSheets = [...adopting.adoptedStyleSheets, sheet];
   if (shadow) sheet[LIGHT] = holder[LIGHT] = true;
-  /** Kept a call: pasted in, it would be a new function for every component created. */
-  /*@__NOINLINE__*/ afterMove(element, key, adoptAgain, css);
+  /** Asked here too, so the pair is made once per class and not per component created. Kept a call: pasted in, it would be a new function for each. */
+  if (!Object.hasOwn(Object.getPrototypeOf(element) as object, key)) /*@__NOINLINE__*/ afterMove(element, key, adoptAgain, [look, works]);
 };
 
 /**
- * After a kept move. A root that holds the sheet is left alone by two reads, because most moves are a reorder inside one
+ * After a kept move, from a document into a shadow root or back too: each root's sheet is made for its own kind. A root that holds the sheet is left alone by two reads, because most moves are a reorder inside one
  * root, and `adoptedStyleSheets` builds a new array on every read in Chrome.
  */
-const adoptAgain = (element: Node, key: string, css: string): void => {
+const adoptAgain = (element: Node, key: string, [look, works]: [string, string]): void => {
   const sheet = (element.getRootNode() as unknown as Holder)[key] as Holder | undefined;
-  if (sheet?.[key] !== element.ownerDocument) adoptOwnSheet(element, key, css);
+  if (sheet?.[key] !== element.ownerDocument) adoptOwnSheet(element, key, look, works);
 };

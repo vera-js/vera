@@ -23,16 +23,22 @@ const HOST = ':where([data-vera-toolbar]:not([data-vera-look="none"]))';
 const VERTICAL = ':where([data-vera-toolbar][aria-orientation="vertical"]:not([data-vera-look="none"]))';
 
 export const LOOK =
-  /** With the look off the element would be inline, which has no width to fit a row in. Before the look's own `flex`. */
-  `:where([data-vera-toolbar][${ROW}]${SHOWN}){display:block}` +
   `:where([data-vera-toolbar]:not([data-vera-look="none"])${SHOWN}){display:flex;flex-wrap:wrap;align-items:center;gap:4px}` +
-  /** Closed is one line even where a fraction of a pixel would wrap it. */
-  `:where([data-vera-toolbar][${ROW}="closed"]){flex-wrap:nowrap}` +
   `${VERTICAL}{flex-direction:column;flex-wrap:nowrap;align-items:stretch}` +
   `${HOST} :where([role="separator"]){align-self:stretch;margin:0 2px;border:none;inline-size:1px;block-size:auto;background:${BORDER}}` +
   `${VERTICAL} :where([role="separator"]){margin:2px 0;inline-size:auto;block-size:1px}` +
   `${HOST} :where(:is([role="radiogroup"],[role="group"])${SHOWN}){display:flex;gap:inherit}` +
   `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:${HOVER}}` +
+  '@media (forced-colors:active){' +
+  `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:Highlight;color:HighlightText}` +
+  `${HOST} :where([role="separator"]){background:CanvasText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  /** With the look off the element would be inline, which has no width to fit a row in. */
+  `:where([data-vera-toolbar][data-vera-look="none"][${ROW}]${SHOWN}){display:block}` +
+  /** Closed is one line even where a fraction of a pixel would wrap it. */
+  `:where([data-vera-toolbar][${ROW}="closed"]){flex-wrap:nowrap}` +
   /**
    * Everything on one line at its own size, in the width the toolbar is given. Two levels, since a child may be a wrapper with no box.
    * No transition: a page's `transition: all` would answer with the old value.
@@ -40,7 +46,4 @@ export const LOOK =
   `[${ROW}="measure"]{flex-wrap:nowrap!important;white-space:nowrap!important;min-inline-size:0!important;transition:none!important}` +
   `[${ROW}="measure"]>*,[${ROW}="measure"]>*>*{flex-shrink:0!important;transition:none!important}` +
   /** `!important`: a page's own `display` on a control would keep it in the row. A child moved out of the toolbar shows at once. */
-  `[data-vera-toolbar]>[${OUT}]{display:none!important}` +
-  '@media (forced-colors:active){' +
-  `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:Highlight;color:HighlightText}` +
-  `${HOST} :where([role="separator"]){background:CanvasText}}`;
+  `[data-vera-toolbar]>[${OUT}]{display:none!important}`;

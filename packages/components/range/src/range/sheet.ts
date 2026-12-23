@@ -70,14 +70,9 @@ const MIDDLE = center(`var(${CUT},.5)`);
 const clip = (side: number, length: string): string => `clip-path:inset(${[0, 1, 2, 3].map((each) => (each === side ? `calc(${length})` : '-9em')).join(' ')})`;
 const ring = (pseudo: string): string => `${on(`[${END}]:focus-visible`)}::${pseudo}{outline:2px solid var(--_vera-range-ring,${FOCUS});outline-offset:2px}`;
 
-/**
- * Two inputs as one slider. The host is the block they are placed in, so what clips or scrolls it takes both, and no other
- * slider's anchor is in reach. Upright, its label can stand beside it, as one thumb's can.
- */
+/** Two inputs as one slider. */
 const TWO =
   '@supports (anchor-name:--a){' +
-  `:where([${PAIR}]${SHOWN}){display:block;position:relative;anchor-scope:--_vera-range}` +
-  `:where([${PAIR}][orientation="vertical"]${SHOWN}){display:inline-block}` +
   `${on(LOW)}{anchor-name:--_vera-range}` +
   /** Sides and sizes of the page and not of the text: upright, the input's own direction is not the page's. */
   `${on(HIGH)}{position:absolute;position-anchor:--_vera-range;top:anchor(top);left:anchor(left);width:anchor-size(width);height:anchor-size(height);${clip(3, MIDDLE)}}` +
@@ -86,7 +81,7 @@ const TWO =
   `${on(`${LOW}:disabled`)}{${clip(1, `100% - (${MIDDLE})`)}}${on(`${LOW}:disabled:dir(rtl)`)}{${clip(3, `100% - (${MIDDLE})`)}}` +
   `${on(`${LOW}:disabled${VERTICAL}`)}{${clip(0, `100% - (${MIDDLE})`)}}` +
   /** The ring is on the thumb the keys move: around the whole slider it would not say which. A half to draw it in, at an end too. */
-  `${on(`${HIGH}:focus-visible`)}{${CUT}:calc((var(${FROM}) + var(${TO}))/2)!important}${on(`[${END}]:focus-visible`)}{outline:none}${ring('-webkit-slider-thumb')}${ring('-moz-range-thumb')}}`;
+  `${on(`[${END}]:focus-visible`)}{outline:none}${ring('-webkit-slider-thumb')}${ring('-moz-range-thumb')}}`;
 
 export const LOOK =
   `${on()}{--_vera-range-tone:${ACCENT};--_vera-range-track:${BORDER};--_vera-range-edge:${BORDER_CONTROL};--_vera-range-face:${SURFACE};` +
@@ -111,3 +106,14 @@ export const LOOK =
   `@media (forced-colors:active){${on()}{forced-color-adjust:none;--_vera-range-tone:Highlight;--_vera-range-track:Canvas;` +
   '--_vera-range-edge:CanvasText;--_vera-range-face:ButtonFace;--_vera-range-ring:Highlight;outline-color:Highlight}' +
   `${on(':disabled')}{opacity:1;--_vera-range-tone:GrayText;--_vera-range-edge:GrayText}}`;
+
+/**
+ * What stays outside the layer (`adoptOwnSheet`). The host of two inputs is the block they are placed in, so what clips or
+ * scrolls it takes both, and no other slider's anchor is in reach. Upright, its label can stand beside it, as one thumb's can.
+ * The cut of the focused end is `!important` over the one the element writes on the input, and a layer turns that around.
+ */
+export const WORKS =
+  '@supports (anchor-name:--a){' +
+  `:where([${PAIR}]${SHOWN}){display:block;position:relative;anchor-scope:--_vera-range}` +
+  `:where([${PAIR}][orientation="vertical"]${SHOWN}){display:inline-block}` +
+  `${on(`${HIGH}:focus-visible`)}{${CUT}:calc((var(${FROM}) + var(${TO}))/2)!important}}`;

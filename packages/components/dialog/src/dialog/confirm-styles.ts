@@ -10,7 +10,7 @@ export const CONFIRM_SHEET = '_$veraDialogConfirm$';
 
 const within = (selector: string, mark = ''): string => `:where([data-vera-confirm${mark}]>dialog ${selector})`;
 
-export const CONFIRM_LOOK =
+export const CONFIRM_WORKS =
   `${within('h2')}{margin:0;font-size:1.25em}` +
   /** A line break in the text is one on the screen, as in the browser's own. */
   `${within('p')}{margin:8px 0 0;white-space:pre-line}` +

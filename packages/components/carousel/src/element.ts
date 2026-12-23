@@ -12,7 +12,7 @@ import { adoptOwnSheet, borrow, serveFound, words } from '@verajs/components-uti
 import { diagnostic } from '@verajs/shared-utils';
 import { type Autoplay, autoplaying } from './carousel/autoplay.js';
 import { type Extent, nearest, pagesOf, ROUNDING } from './carousel/pages.js';
-import { LOOK, SHEET } from './carousel/sheet.js';
+import { LOOK, SHEET, WORKS } from './carousel/sheet.js';
 import { PROSE } from './diagnostics.js';
 
 /** Why the page changed: a button of the element's, the user's own scroll, `goTo`, or the timer. */
@@ -369,7 +369,7 @@ export const setup = (host: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       host.setAttribute(MARK, '');
       const named = host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby');
       const grouped = named && !host.hasAttribute('role');

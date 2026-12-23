@@ -13,6 +13,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import { hydration } from '../../packages/renderer/dist/development/vera-renderer-hydration.js';
 import '../../packages/components/avatar/dist/development/vera-avatar.js';
 import { ON } from './engine.js';
+import { rulesOf } from './rules.js';
 import { frames, until } from './until.js';
 
 wire([renderer, hydration]);
@@ -297,7 +298,7 @@ describe('vera-avatar: the look', () => {
 
   it('forced colors: the initials get an edge and the dot system colors, as the engine parsed the rules', async () => {
     const wrap = await mount('<vera-avatar name="A B"></vera-avatar>');
-    const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]);
+    const rules = document.adoptedStyleSheets.flatMap(rulesOf);
     const forced = rules.filter((rule) => rule.conditionText?.includes('forced-colors') && [...rule.cssRules].some((inner) => inner.selectorText.includes('data-vera-avatar')));
     expect(forced.length, `${ON}: the block was kept`).to.equal(1);
     const [edge, dot] = [...forced[0].cssRules].map((rule) => rule.style);

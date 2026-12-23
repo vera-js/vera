@@ -33,6 +33,13 @@ const HANDLES: readonly (readonly [string, string])[] = [
 ];
 
 export const LOOK =
+  `:where(${LOOKED} ${FRAME}){border:2px solid ${ACCENT};box-shadow:0 0 0 100vmax var(--vera-image-cropper-shade,rgb(0 0 0/.5))}` +
+  `:where(${LOOKED} [data-handle])::after{content:"";position:absolute;inset:6px;background:${ACCENT};border:2px solid var(--vera-image-cropper-edge,#fff);box-sizing:border-box}` +
+  /** Forced colors drop the shade and the backgrounds: a border stays. */
+  `@media (forced-colors:active){:where(${LOOKED} [data-handle])::after{border-color:Highlight;background:Canvas}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
   `:where(${HOST}){display:block}` +
   /**
    * The box is as large as the picture: the frame's percents are of it. `clip` cuts the shade at its edge. Over it two fingers are the crop's, so the page's own
@@ -56,9 +63,5 @@ export const LOOK =
   `${SIDEWAYS} [data-vera-part="picture"]{inline-size:var(${ACROSS});aspect-ratio:1/var(${UPRIGHT})}` +
   `${SIDEWAYS} [data-vera-part="picture"]>img:not([hidden]){position:absolute;left:50%;top:50%;translate:-50% -50%;width:calc(100%*var(${UPRIGHT}));max-inline-size:none}` +
   `${SIDEWAYS} ${PREVIEW}>img{translate:-50% -50%;width:calc(10000%/${part('width')}*var(${UPRIGHT}));height:calc(10000%/${part('height')}/var(${UPRIGHT}));left:calc((5000% - 100%*${part('left')})/${part('width')});top:calc((5000% - 100%*${part('top')})/${part('height')})}` +
-  `:where(${LOOKED} ${FRAME}){border:2px solid ${ACCENT};box-shadow:0 0 0 100vmax var(--vera-image-cropper-shade,rgb(0 0 0/.5))}` +
-  `:where(${LOOKED} [data-handle])::after{content:"";position:absolute;inset:6px;background:${ACCENT};border:2px solid var(--vera-image-cropper-edge,#fff);box-sizing:border-box}` +
-  /** Forced colors drop the shade and the backgrounds: a border stays. */
-  `@media (forced-colors:active){:where(${LOOKED} [data-handle])::after{border-color:Highlight;background:Canvas}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where(${HOST}[hidden]:not([hidden="until-found"])){display:none}`;

@@ -25,7 +25,6 @@ export const LOOK =
   `${buttons(':is([aria-disabled="true"],:disabled)')}{opacity:.4;background:none;cursor:default}` +
   /** Several months: each has its name over it, and the two buttons stand on that line, at its ends. The one title is for the ear. */
   `${part('header', '[data-several]')}{block-size:max(24px,2.25em);margin-block-end:calc(-1 * max(24px,2.25em))}` +
-  `${part('header', ':is([data-several],[data-menus])')} :where([data-vera-part="heading"]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
   `${part('header', '[data-several]')} :where(button){position:relative}` +
   `${part('menus')}{display:flex;gap:4px}` +
   `${part('menus')} :where(select){min-block-size:max(24px,2.25em);border:0;background:none;color:inherit;font:inherit;font-weight:600;border-radius:${RADIUS};cursor:pointer}` +
@@ -55,6 +54,10 @@ export const LOOK =
   `${part('day', '[aria-disabled="true"]')}{color:GrayText}` +
   `${part('day', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
   `${part('day', '[data-range~="middle"]')}{background:Canvas;color:CanvasText;border-block-color:Highlight}` +
-  `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}` +
-  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}`;
+
+/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
+  `${part('header', ':is([data-several],[data-menus])')} :where([data-vera-part="heading"]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
+  /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';

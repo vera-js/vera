@@ -11,6 +11,7 @@
 import { expect } from '@esm-bundle/chai';
 import '../../packages/components/meter/dist/development/vera-meter.js';
 import { ENGINE, ON } from './engine.js';
+import { rulesOf } from './rules.js';
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 let box;
@@ -36,7 +37,7 @@ const WEBKIT = ['::-webkit-meter-optimum-value', '::-webkit-meter-suboptimum-val
 
 /** The background a pseudo's own rule in the adopted sheet paints with, as written. */
 const painted = (pseudo) =>
-  [...document.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules]).find((rule) => rule.selectorText?.endsWith(pseudo))?.style.getPropertyValue('background') ?? '';
+  [...document.adoptedStyleSheets].flatMap(rulesOf).find((rule) => rule.selectorText?.endsWith(pseudo))?.style.getPropertyValue('background') ?? '';
 /** The fill's color, by the engine's own way: the optimum and a plain gauge paint the meter's fill property. */
 const fill = (meter, which) => {
   const own = resolved(getComputedStyle(meter).getPropertyValue('--_vera-meter-fill'));

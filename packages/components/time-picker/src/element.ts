@@ -14,7 +14,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './time-picker/sheet.js';
+import { LOOK, SHEET, WORKS } from './time-picker/sheet.js';
 import { inRange, intervalOf, minutesOf, nearestOf, passesMidnight, timeOf, timesBetween } from './time-picker/times.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
@@ -283,7 +283,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, LOOK, WORKS);
       const win = host.ownerDocument.defaultView as Window & typeof globalThis;
       host.setAttribute(`${MARK}-host`, '');
       let input: HTMLInputElement | null = null;

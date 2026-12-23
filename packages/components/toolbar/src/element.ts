@@ -25,7 +25,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus, type RovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { overflow } from './toolbar/overflow.js';
-import { LOOK, OUT, SHEET } from './toolbar/styles.js';
+import { LOOK, OUT, SHEET, WORKS } from './toolbar/styles.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-toolbar', attributes: ['orientation', 'toggles'], ownsChildren: true } as const;
@@ -133,7 +133,7 @@ export const setup = (host: ToolbarHost) => {
 
   /** One effect, timed as layout so the sheet is in before the first paint: it adopts the sheet (again in a new root after a move) and follows `orientation`. */
   effect(() => {
-    adoptOwnSheet(host, SHEET, LOOK);
+    adoptOwnSheet(host, SHEET, LOOK, WORKS);
     /** The host's own window, for its events: one adopted into another document fires there. */
     const win = host.ownerDocument.defaultView ?? globalThis;
     const vertical = host.orientation === 'vertical';

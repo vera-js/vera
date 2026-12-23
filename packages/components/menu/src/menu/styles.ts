@@ -24,7 +24,8 @@ const SUB = `${MENU}:where([data-placement="inline-end"])`;
 /** An item that opens a submenu, found by the slot it fills in the submenu's host. */
 const OPENER = `${MENU} :where([data-vera-menu] > [slot="trigger"])`;
 
-export const PLACE =
+/** Its place: what holds with the look off too, outside the layer (`adoptOwnSheet`). */
+export const WORKS =
   '@supports (position-anchor:--a){' +
   `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);` +
   'position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;' +
@@ -35,7 +36,6 @@ export const PLACE =
   `${crossedRules(MENU, 'block-end')}}`;
 
 export const LOOK =
-  PLACE +
   `${look(MENU)}{min-inline-size:10rem;padding:4px;border:1px solid ${BORDER};border-radius:${RADIUS};` +
   `background:${SURFACE};color:${FG};box-shadow:${SHADOW};font:inherit}` +
   `${look(MENU)}:focus{outline:none}` +
