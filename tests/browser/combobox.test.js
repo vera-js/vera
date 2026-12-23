@@ -13,7 +13,7 @@ import '@vera-components/combobox';
 import '@vera-components/input';
 import { ON } from './engine.js';
 import { expectUndoneAsOwnDeletion, pinOwnDeletionUndo } from './undo.js';
-import { until } from './until.js';
+import { ever, until } from './until.js';
 
 wire([renderer]);
 
@@ -439,5 +439,94 @@ describe('vera-combobox', () => {
     expect(await run(), ON).to.deep.equal([]);
     c.$('[role="group"]').setAttribute('role', 'region');
     expect((await run()).length, `${ON}: CONTROL`).to.be.greaterThan(0);
+  });
+
+  const selected = (input) => input.value.slice(input.selectionStart, input.selectionEnd);
+
+  it('complete-inline: the rest is added and selected, the next letter replaces it, and each edit is heard once, by the typed text', async () => {
+    const c = await mount(COMBOBOX('', ' complete-inline', '<option>Oslo</option><option>Osaka</option>'));
+    const heard = [];
+    c.host.addEventListener('input', () => heard.push([c.input.value, c.input.value.slice(0, c.input.selectionStart)]));
+    c.input.focus();
+    await sendKeys({ press: 'o' });
+    await until(() => selected(c.input) === 'slo', () => `${ON}: completed, not "${c.input.value}"`, 2000);
+    expect(c.input.value, ON).to.equal('oslo');
+    expect(heard, ON).to.deep.equal([['o', 'o'], ['oslo', 'o']]);
+    await sendKeys({ press: 's' });
+    await until(() => selected(c.input) === 'lo', () => `${ON}: completed again, not "${c.input.value}"`, 2000);
+    await sendKeys({ press: 'a' });
+    await until(() => selected(c.input) === 'ka', () => `${ON}: by the other, not "${c.input.value}"`, 2000);
+    expect([c.input.value, c.rows().length], ON).to.deep.equal(['osaka', 1]);
+  });
+
+  it('complete-inline: Backspace drops the rest and brings none back; a letter inside the text adds none; CONTROL: one at the end does', async () => {
+    const c = await mount(COMBOBOX('', ' complete-inline'));
+    c.input.focus();
+    await sendKeys({ press: 'o' });
+    await until(() => c.input.value === 'oslo', `${ON}: CONTROL, completed`, 2000);
+    await sendKeys({ press: 'Backspace' });
+    expect(c.input.value, ON).to.equal('o');
+    expect(await ever(() => c.input.value !== 'o', 300), `${ON}: after a deletion`).to.equal(false);
+    await sendKeys({ press: 'Backspace' });
+    await sendKeys({ type: 'sl' });
+    await sendKeys({ press: 'Home' });
+    await sendKeys({ press: 'o' });
+    expect(c.input.value, `${ON}: CONTROL, typed at the start`).to.equal('osl');
+    expect(await ever(() => c.input.value !== 'osl', 300), `${ON}: with the caret inside`).to.equal(false);
+  });
+
+  it('without complete-inline nothing is added', async () => {
+    const c = await mount(COMBOBOX());
+    c.input.focus();
+    await sendKeys({ press: 'o' });
+    await until(c.isOpen, `${ON}: CONTROL, open`, 2000);
+    expect(await ever(() => c.input.value !== 'o', 300), ON).to.equal(false);
+  });
+
+  it('complete-inline: Escape gives the typed text back; Enter submits the text that is shown, once, with change before it', async () => {
+    const c = await mount(`<form>${COMBOBOX('', ' complete-inline')}<button>Send</button></form>`);
+    const form = c.$('form');
+    const sent = [];
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      sent.push(new FormData(form).get('city'));
+    });
+    c.input.focus();
+    await sendKeys({ press: 'o' });
+    await until(() => c.input.value === 'oslo', `${ON}: completed`, 2000);
+    await sendKeys({ press: 'Escape' });
+    expect([c.input.value, c.input.selectionStart, c.isOpen()], ON).to.deep.equal(['o', 1, false]);
+    await sendKeys({ press: 's' });
+    await until(() => c.input.value === 'oslo', `${ON}: completed again`, 2000);
+    const heard = log(form, ['input', 'change', 'submit']);
+    await sendKeys({ press: 'Enter' });
+    await until(() => sent.length > 0, `${ON}: submitted`, 2000);
+    await frame();
+    expect(sent, ON).to.deep.equal(['oslo']);
+    expect(heard, ON).to.deep.equal(['change', 'submit']);
+  });
+
+  it('complete-inline: Tab keeps the rest, and change comes once, with no input of its own', async () => {
+    const c = await mount(`${COMBOBOX('', ' complete-inline')}<input class="after" aria-label="After">`);
+    c.input.focus();
+    await sendKeys({ press: 'o' });
+    await until(() => c.input.value === 'oslo', `${ON}: completed`, 2000);
+    const heard = log(c.host, ['input', 'change']);
+    await sendKeys({ press: 'Tab' });
+    await until(() => document.activeElement === c.$('.after'), `${ON}: left`, 2000);
+    expect([c.input.value, c.isOpen()], ON).to.deep.equal(['oslo', false]);
+    expect(heard, ON).to.deep.equal(['change']);
+  });
+
+  it('complete-inline: one undo leaves the typed text or none, never a part of the added one, and adds nothing again', async () => {
+    const c = await mount(COMBOBOX('', ' complete-inline'));
+    c.input.focus();
+    await sendKeys({ press: 'o' });
+    await until(() => c.input.value === 'oslo', `${ON}: CONTROL, completed`, 2000);
+    document.execCommand('undo');
+    const undone = c.input.value;
+    console.log(`${ON}: one undo after a completion of "o" leaves "${undone}"`);
+    expect(['o', ''], ON).to.include(undone);
+    expect(await ever(() => c.input.value !== undone, 300), ON).to.equal(false);
   });
 });

@@ -18,7 +18,7 @@ import type { Suggestion } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { groupNode } from './combobox/groups.js';
-import { isSuggestion } from './combobox/rows.js';
+import { completionOf, isSuggestion } from './combobox/rows.js';
 import { LOOK, SHEET } from './combobox/sheet.js';
 import { createRefusal } from './combobox/validity.js';
 
@@ -53,6 +53,8 @@ const WORDS = {
 interface Row extends Suggestion {
   group: string | null;
 }
+/** `complete-inline`: the text typed, the whole it was completed to, and by which row. */
+type Completion = { typed: string; whole: string; row: Row };
 /** What the author wrote that is served. Any of the three can come, go or be replaced later. */
 type Parts = { input: HTMLInputElement; rich: HTMLElement | null; trigger: HTMLButtonElement | null };
 type Served = Parts & {
@@ -99,8 +101,12 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     undo.push(() => list.remove());
   }
 
-  undo.push(put(input, MARK, 'input'), give(input, 'role', 'combobox'), give(input, 'aria-autocomplete', 'list'), give(input, 'autocomplete', 'off'));
+  undo.push(put(input, MARK, 'input'), give(input, 'role', 'combobox'), give(input, 'autocomplete', 'off'));
   undo.push(put(input, 'aria-controls', list.id), put(input, 'aria-expanded', 'false'));
+  /** `aria-autocomplete` as it was last given, and how to take it off: `complete-inline` may come and go. */
+  let told = '';
+  let untell = (): void => {};
+  undo.push(() => untell());
   /** The button is disabled because the input cannot be edited, and not by the page. */
   let disabledByUs = false;
   if (trigger !== null) {
@@ -135,6 +141,9 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   let everything = false;
   /** `auto-highlight`'s rest after typing is over, and the user has done nothing since. */
   let due = false;
+  /** Until the user takes what was added, or drops it. */
+  let completed: Completion | null = null;
+  let completing = 0;
   /** Our own write is under way. */
   let writing = false;
   let beforeInput: Event | null = null;
@@ -159,6 +168,8 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
 
   const off = (): boolean => input.matches(':disabled') || input.readOnly;
   const unfiltered = (): boolean => host.getAttribute('filter') === 'none';
+  /** The completion, while the input still holds it: a page may have written another text since. */
+  const standing = (): Completion | null => (completed !== null && completed.whole === input.value ? completed : null);
   const isBusy = (): boolean => source?.getAttribute('aria-busy') === 'true';
   const word = (name: keyof typeof WORDS): string =>
     (host.getAttribute(name) ?? WORDS[name]).replace('{shown}', shown.length.toLocaleString(language)).replace('{total}', matched.length.toLocaleString(language));
@@ -328,7 +339,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   /** What the text finds, drawn. The active row follows its value, never its place; its value gone, nothing is active. */
   const draw = (): void => {
     read();
-    matched = everything || unfiltered() ? rows : matching(rows, input.value, language);
+    matched = everything || unfiltered() ? rows : matching(rows, standing()?.typed ?? input.value, language);
     shown = matched.slice(0, LIMIT);
     if (rich !== null) {
       const visible = new Set(shown);
@@ -384,7 +395,9 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   const stop = (): void => {
     win.clearTimeout(saying);
     win.clearTimeout(highlighting);
+    win.clearTimeout(completing);
     wanted = everything = due = false;
+    completed = null;
     said = '';
     hide();
     if (waiting) connect();
@@ -403,7 +416,10 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     }, SAY_MS);
   };
   const highlight = (): void => {
-    if (due && active === null && isOpen(list)) setActive(shown.find((row) => !row.disabled) ?? null);
+    if (!due || active !== null || !isOpen(list)) return;
+    /** The one the text was completed from, where there is one: Enter then takes what is read in the input. */
+    const row = standing()?.row;
+    setActive(row !== undefined && shown.includes(row) ? row : (shown.find(({ disabled }) => !disabled) ?? null));
   };
   const update = (): void => {
     draw();
@@ -423,6 +439,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   /** What the user does next is theirs: no row is marked for them. */
   const rest = (): void => {
     win.clearTimeout(highlighting);
+    win.clearTimeout(completing);
     due = false;
   };
 
@@ -439,19 +456,22 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   };
 
   /**
-   * Writes the whole value as the user's own edit, so one undo brings the typed text back, and the platform fires `change`
-   * when the input is left. The setter serves where the engine refuses the command, and where `maxlength`, which binds
+   * Writes the value, from the place `from` on, as the user's own edit, so undo has it, one undo of a whole value brings the
+   * typed text back, and the platform fires `change` when the input is left. The setter serves where the engine refuses the command, and where `maxlength`, which binds
    * typing and not a script, would cut the value. False when the page refused the edit in `beforeinput`.
    */
-  const write = (value: string): boolean => {
+  const write = (value: string, from = 0): boolean => {
     input.focus();
     if (input.value === value) return true;
     writing = true;
     beforeInput = null;
     try {
-      input.select();
+      /** An email's caret cannot be set, and its text only ever changes whole. */
+      if (from === 0) input.select();
+      else input.setSelectionRange(from, input.value.length);
+      const tail = value.slice(from);
       const fits = input.maxLength < 0 || value.length <= input.maxLength;
-      const done = fits && typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, value);
+      const done = fits && typeof doc.execCommand === 'function' && (tail === '' ? doc.execCommand('delete') : doc.execCommand('insertText', false, tail));
       if ((beforeInput as Event | null)?.defaultPrevented) return false;
       if (done) return true;
       /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
@@ -462,10 +482,45 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
       writing = false;
     }
   };
+
+  /** Selected, so the next letter replaces it. */
+  const selectTail = (): void => {
+    const now = standing();
+    if (now !== null) input.setSelectionRange(now.typed.length, now.whole.length);
+  };
+  /** The user took it: the caret goes after it, and the next letter no longer replaces it. */
+  const takeTail = (): void => {
+    if (standing() !== null) input.setSelectionRange(input.value.length, input.value.length);
+    completed = null;
+  };
+  /** The text as it was typed again. True when there was a tail. */
+  const dropTail = (): boolean => {
+    const now = standing();
+    completed = null;
+    if (now === null) return false;
+    write(now.typed, now.typed.length);
+    judge();
+    return true;
+  };
+  /** `complete-inline`: adds the rest of the first suggestion that starts with the text, an edit of its own. */
+  const complete = (): void => {
+    const text = input.value;
+    /** An email has no caret to read, so it is never completed. */
+    if (off() || root.activeElement !== input || input.selectionStart !== text.length) return;
+    const found = /*@__NOINLINE__*/ completionOf(shown, text, language);
+    if (found === null || found.whole === text || (input.maxLength >= 0 && found.whole.length > input.maxLength)) return;
+    /** The typed letters stay as they are, so a mark left out would make a text that `strict` refuses. */
+    if (host.hasAttribute('strict') && !isSuggestion([found.row], found.whole, language)) return;
+    completed = { typed: text, ...found };
+    if (write(found.whole, text.length)) selectTail();
+    else completed = null;
+    judge();
+  };
   const choose = (row: Row, reason: ComboboxReason): void => {
     if (row.disabled || off()) return;
     const detail: ComboboxSelectDetail = { value: row.value, label: row.label, option: row.source, reason };
     if (!host.dispatchEvent(new win.CustomEvent('beforecomboboxselect', { detail, bubbles: true, cancelable: true }))) return;
+    takeTail();
     /** Closed first, so nothing is active while the text changes. */
     stop();
     if (!write(row.value)) return;
@@ -481,6 +536,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End') {
       /** The caret's. Nothing is active before it moves, or a screen reader says the row and not the letter. */
       rest();
+      completed = null;
       setActive(null);
       return;
     }
@@ -501,13 +557,17 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
       /** The same press, still held, would submit. */
       if (event.repeat && held) return event.preventDefault();
       held = open && active !== null;
-      if (!held) return stop();
+      if (!held) {
+        takeTail();
+        return stop();
+      }
       event.preventDefault();
       choose(active as Row, 'keyboard');
     } else if (key === 'Escape') {
+      const dropped = dropTail();
       stop();
       /** Open, it was the list's, and nothing else hears it: `<vera-input>` clears a search field by it, on this same input. */
-      if (!open) return;
+      if (!open && !dropped) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     }
@@ -528,7 +588,9 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   const onInput = (event: Event): void => {
     parked = null;
     committed = false;
-    if (writing) return;
+    /** Before the page's listeners above hear it, so they can read where the typed text ends. */
+    if (writing) return selectTail();
+    completed = null;
     chosen = null;
     judge();
     setActive(null);
@@ -541,6 +603,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     if (!wanted) return;
     list.scrollTop = 0;
     update();
+    /**
+     * A letter at a time: no paste, and no composition, which is the IME's to write. A task later, so every listener hears
+     * the letter's own `input` with the text as typed, and then the completion's.
+     */
+    if (how === 'insertText' && !(event as InputEvent).isComposing && input.value !== '' && host.hasAttribute('complete-inline')) completing = win.setTimeout(complete, 0);
     /** Forward only: a row marked after a deletion would fight it. */
     if (typed && how.startsWith('insert') && input.value !== '' && host.hasAttribute('auto-highlight'))
       highlighting = win.setTimeout(() => {
@@ -567,6 +634,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   const onInputClick = (): void => {
     if (byLabel !== 0) return;
     rest();
+    completed = null;
     setActive(null);
     if (!isOpen(list)) ask(false);
   };
@@ -619,6 +687,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     }
     if (rich === null && !list.isConnected) host.append(list);
     connect();
+    const how = host.hasAttribute('complete-inline') ? 'both' : 'list';
+    if (how !== told) {
+      untell();
+      untell = give(input, 'aria-autocomplete', (told = how));
+    }
     if (trigger !== null) {
       const locked = input.disabled || input.readOnly;
       if (locked && !trigger.disabled) trigger.disabled = disabledByUs = true;
@@ -728,7 +801,7 @@ export const setup = (host: HTMLElement) => {
         const list = served?.list;
         if (list === undefined || records.some(({ target }) => !list.contains(target))) track();
       });
-      observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['list', 'type', 'disabled', 'readonly', 'filter', 'strict'] });
+      observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['list', 'type', 'disabled', 'readonly', 'filter', 'strict', 'complete-inline'] });
       let timer = 0;
       /** A task later, so a framework that appends the input after the host, and a `<vera-field>` that labels it, have run. */
       if (__DEV__) timer = win.setTimeout(() => warn(host, served), 0);

@@ -12,6 +12,7 @@ export const comboboxSurface = {
   attributes: [
     { name: 'filter', description: '"none": every suggestion is shown, and the page filters, by writing the options again at input. Absent: those that hold the text.' },
     { name: 'auto-highlight', description: 'The first suggestion becomes active once forward typing rests, so Enter then takes it in place of what was typed. Never after a deletion.' },
+    { name: 'complete-inline', description: 'After a letter typed at the end of the text, the rest of the first suggestion that starts with it is added and selected, so the next letter replaces it. Enter, Tab and leaving the input keep it, Escape and Backspace drop it.' },
     { name: 'strict', description: 'A text that is no suggestion makes the input invalid at change. The text is left as it is; another case is valid.' },
     { name: 'strict-message', description: 'The validity message under strict. Default "Choose one of the suggestions."' },
     { name: 'count-label', description: 'Said when the count changes. {total} is the count. Default "Suggestions: {total}".' },

@@ -22,6 +22,10 @@
               "description": "The first suggestion becomes active once forward typing rests, so Enter then takes it in place of what was typed. Never after a deletion."
             },
             {
+              "name": "complete-inline",
+              "description": "After a letter typed at the end of the text, the rest of the first suggestion that starts with it is added and selected, so the next letter replaces it. Enter, Tab and leaving the input keep it, Escape and Backspace drop it."
+            },
+            {
               "name": "strict",
               "description": "A text that is no suggestion makes the input invalid at change. The text is left as it is; another case is valid."
             },

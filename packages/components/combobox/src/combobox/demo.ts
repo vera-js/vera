@@ -38,6 +38,11 @@ export const comboboxDemo = {
       markup: `<form><vera-combobox strict strict-message="Choose a city we fly to." auto-highlight><label>To <input name="to" list="demo-to" required></label><datalist id="demo-to">${CITIES}</datalist></vera-combobox> <button>Send</button></form>`,
     },
     {
+      title: 'Completed in the text',
+      note: 'Type "p", go on typing, then try Backspace, Escape and Tab. "sao" becomes "sao Paulo": what was typed stays as it is.',
+      markup: `<vera-combobox complete-inline><label>Via <input name="via" list="demo-via"></label><datalist id="demo-via">${CITIES}</datalist></vera-combobox>`,
+    },
+    {
       title: 'Loading, filtered by the page',
       markup: '<vera-combobox filter="none" loading-label="Loading cities" empty-label="No cities"><label>From <input list="demo-loading"></label><datalist id="demo-loading" aria-busy="true"></datalist></vera-combobox>',
     },

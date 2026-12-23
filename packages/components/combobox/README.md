@@ -33,6 +33,27 @@ also finds "å". "ß" is not found by `ss`. At most 100 are drawn, and a last li
 until the user presses an arrow. With `auto-highlight` the first match becomes active half a second after forward typing, and then
 **Enter takes it in place of what was typed**: use it only where that is what people expect.
 
+**`complete-inline`** completes the text itself: after `os`, the input holds `oslo` with `lo` selected, so the next letter replaces it. It adds the rest of
+the first shown suggestion whose value starts with the text, case and marks aside, and what was typed stays as typed (`sao` becomes `sao Paulo`).
+Only after a letter typed at the end: never after a deletion, a paste or in a composition (so not under a phone's keyboard that composes each word),
+from a disabled option, past `maxlength`, in an `<input type="email">` (its caret cannot be read), or under `strict` where the completed text would be refused.
+The field holds what it shows, so **the added text is submitted**: use it only where the suggestions are what people mean to write.
+
+| With the added text still selected | |
+| --- | --- |
+| Enter | keeps it, and is the form's: what is submitted is the whole text in the input |
+| Tab, a press elsewhere, any blur | keep it; the platform's `change` comes then, once |
+| Left, Right, Home, End, a press in the input | keep it, and move the caret |
+| Escape | drops it and closes the list: the text is as typed again |
+| Backspace, Delete | drop it, as any selected text |
+
+The letter has its own `input` event, with the text as typed; the added text is an edit of its own, a task later, with one `input` more, and so is dropping it by
+Escape. The list stays the typed text's. A page that filters by itself listens on `<vera-combobox>`, not on the input, and asks for
+`input.value.slice(0, input.selectionStart)`: at both events that is the typed text. An answer that comes later completes nothing until the next letter.
+What one undo takes back, the added text alone or the typing with it, is not measured.
+
+With `auto-highlight` too, the row that becomes active is the one the text was completed from, and Enter then takes it as a choice, with its own capitals and marks.
+
 | Key | Does |
 | --- | --- |
 | Down, Up | opens the list, and moves: from the last row through the input to the first |
@@ -111,5 +132,5 @@ your own look, or put it in a `<vera-input>`.
 **The matched letters are not marked** in a row, as MUI and React Aria leave them to you too. With rows of your own, wrap
 them in `<mark>` as you write each row, on the input's `input` event.
 
-**Not yet:** groups in a list of your own, completion inside the text. Several values are a tag input's (`<vera-tag-input>`), which suggests
+**Not yet:** groups in a list of your own. Several values are a tag input's (`<vera-tag-input>`), which suggests
 nothing yet. No screen reader and no IME has been tried.

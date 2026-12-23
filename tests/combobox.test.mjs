@@ -812,3 +812,151 @@ test('the same groups written again keep every node and the active row; a new la
   await settle();
   assert.deepEqual([drawn(), pointed(), list().querySelector('[role="group"]')], [['Oslo', 'Porto'], 'Oslo', null]);
 });
+
+/** The text, with its selection in brackets. */
+const completed = () => {
+  const { value, selectionStart, selectionEnd } = input();
+  return selectionStart === selectionEnd ? value : `${value.slice(0, selectionStart)}[${value.slice(selectionStart, selectionEnd)}]${value.slice(selectionEnd)}`;
+};
+
+test('complete-inline adds the rest of the first suggestion that starts with the text, selected; the list stays the typed text\'s', async () => {
+  const host = await fresh(COMBOBOX(' complete-inline'));
+  assert.equal(input().getAttribute('aria-autocomplete'), 'both');
+  const events = [];
+  host.addEventListener('input', () => events.push([input().value, input().value.slice(0, input().selectionStart)]));
+  await type('o');
+  assert.equal(completed(), 'o[slo]');
+  assert.deepEqual([rows(), pointed()], [['Oslo', 'São Paulo', 'Porto'], null]);
+  assert.deepEqual(events, [['o', 'o'], ['oslo', 'o']], 'the letter, then the completion, once each');
+  $('datalist').insertAdjacentHTML('beforeend', '<option>Lyon</option>');
+  await settle();
+  assert.deepEqual(rows(), ['Oslo', 'São Paulo', 'Porto', 'Lyon'], 'drawn again, by the typed text');
+  await fresh(COMBOBOX());
+  await type('o');
+  assert.deepEqual([completed(), input().getAttribute('aria-autocomplete')], ['o', 'list'], 'CONTROL: without the attribute');
+});
+
+test('complete-inline: what was typed stays as typed, case and marks aside; a label is not completed, nor a suggestion that only holds the text', async () => {
+  await fresh(COMBOBOX(' complete-inline', '<option>Harp</option><option>Piano</option><option value="Paris">France</option><option>São Paulo</option><option>Ame\u0301lie</option><option>İzmir</option>'));
+  for (const [text, whole] of [
+    ['p', 'p[iano]'],
+    ['PAR', 'PAR[is]'],
+    ['sao', 'sao[ Paulo]'],
+    ['SÃO P', 'SÃO P[aulo]'],
+    ['ame', 'ame[lie]'],
+    ['iz', 'iz[mir]'],
+    ['fra', 'fra'],
+    ['arp', 'arp'],
+    ['piano', 'piano'],
+  ]) {
+    await type(text);
+    assert.equal(completed(), whole, text);
+  }
+});
+
+test('complete-inline: never after a deletion, a paste or in a composition, nor with the caret inside the text', async () => {
+  await fresh(COMBOBOX(' complete-inline'));
+  for (const [how, more] of [
+    ['deleteContentBackward', {}],
+    ['insertFromPaste', {}],
+    ['insertReplacementText', {}],
+    ['insertCompositionText', { isComposing: true }],
+    ['insertText', { isComposing: true }],
+  ]) {
+    await type('o', how, more);
+    assert.equal(completed(), 'o', how);
+    await type('o');
+    assert.equal(completed(), 'o[slo]', `CONTROL: ${how}`);
+  }
+  input().value = 'os';
+  input().setSelectionRange(1, 1);
+  input().dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+  await settle();
+  assert.equal(input().value, 'os');
+});
+
+test('complete-inline: never from a disabled option, nor past maxlength, nor to a text strict refuses', async () => {
+  await fresh(COMBOBOX(' complete-inline', '<option disabled>Oslo</option><optgroup label="Closed" disabled><option>Osorno</option></optgroup><option>Osaka</option>'));
+  await type('os');
+  assert.equal(completed(), 'os[aka]');
+  await type('osl');
+  assert.equal(completed(), 'osl');
+  await fresh(COMBOBOX(' complete-inline', CITIES, ' maxlength="3"'));
+  await type('o');
+  assert.equal(completed(), 'o');
+  await fresh(COMBOBOX(' complete-inline', CITIES, ' maxlength="4"'));
+  await type('o');
+  assert.equal(completed(), 'o[slo]', 'CONTROL: it fits');
+  await fresh(COMBOBOX(' complete-inline strict'));
+  await type('sao');
+  assert.equal(completed(), 'sao', '"sao Paulo" would be refused');
+  await type('são');
+  assert.equal(completed(), 'são[ Paulo]', 'CONTROL');
+  await commit();
+  assert.equal(input().validity.valid, true);
+});
+
+test('complete-inline: Escape gives the typed text back and closes, in one edit; Enter and Tab keep the whole text and are not canceled', async () => {
+  const host = await fresh(COMBOBOX(' complete-inline'));
+  await type('o');
+  const log = heard(host);
+  const escape = await press('Escape');
+  assert.deepEqual([completed(), isOpen(), escape.defaultPrevented, log], ['o', false, true, ['input']]);
+  assert.equal((await press('Escape')).defaultPrevented, false, 'CONTROL: the next one is not ours');
+  await type('o');
+  log.length = 0;
+  const enter = await press('Enter');
+  assert.deepEqual([completed(), isOpen(), enter.defaultPrevented, log], ['oslo', false, false, []], 'and the caret is after it');
+  await type('o');
+  assert.equal(completed(), 'o[slo]', 'CONTROL: again');
+  const tab = await press('Tab');
+  assert.deepEqual([input().value, isOpen(), tab.defaultPrevented], ['oslo', false, false]);
+});
+
+test('complete-inline: an Enter before the completion came submits the text as typed, and nothing is added after it', async () => {
+  await fresh(COMBOBOX(' complete-inline'));
+  input().value = 'o';
+  input().dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+  const event = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  input().dispatchEvent(event);
+  assert.deepEqual([input().value, event.defaultPrevented], ['o', false]);
+  await settle();
+  assert.equal(input().value, 'o');
+});
+
+test('complete-inline: an arrow leaves the text and moves to a row, which Enter takes; with auto-highlight the row completed from is the active one', async () => {
+  const PLAY = '<option>Harp</option><option>Piano</option>';
+  await fresh(COMBOBOX(' complete-inline', PLAY));
+  await type('p');
+  await press('ArrowDown');
+  assert.deepEqual([completed(), pointed()], ['p[iano]', 'Harp']);
+  await press('Enter');
+  assert.equal(completed(), 'Harp');
+  await fresh(COMBOBOX(' complete-inline auto-highlight', PLAY));
+  await type('p');
+  await wait(600);
+  assert.equal(pointed(), 'Piano');
+  await press('Enter');
+  assert.equal(completed(), 'Piano', 'its own capitals');
+  await fresh(COMBOBOX(' auto-highlight', PLAY));
+  await type('p');
+  await wait(600);
+  assert.equal(pointed(), 'Harp', 'CONTROL: the first one, without it');
+});
+
+test('complete-inline may come and go: aria-autocomplete follows, and comes off at the end; the author\'s own stays', async () => {
+  const host = await fresh(COMBOBOX());
+  const field = input();
+  assert.equal(field.getAttribute('aria-autocomplete'), 'list', 'CONTROL');
+  host.setAttribute('complete-inline', '');
+  await settle();
+  assert.equal(field.getAttribute('aria-autocomplete'), 'both');
+  host.removeAttribute('complete-inline');
+  await settle();
+  assert.equal(field.getAttribute('aria-autocomplete'), 'list');
+  host.remove();
+  await settle();
+  assert.equal(field.hasAttribute('aria-autocomplete'), false);
+  await fresh(COMBOBOX(' complete-inline', CITIES, ' aria-autocomplete="inline"'));
+  assert.equal(input().getAttribute('aria-autocomplete'), 'inline');
+});
