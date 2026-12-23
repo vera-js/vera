@@ -34,6 +34,13 @@ export const toolbarDemo = {
         '</vera-toolbar>',
     },
     {
+      title: 'A More button',
+      note: 'Narrow the window: what does not fit goes behind your button; press it, and Escape closes',
+      markup:
+        `<vera-toolbar aria-label="Formatting, folded" toggles style="max-inline-size:260px">${FORMAT}` +
+        '<button type="button" data-vera-part="more" hidden>More</button></vera-toolbar>',
+    },
+    {
       title: 'Vertical',
       note: 'orientation="vertical": Up and Down move',
       markup: `<vera-toolbar aria-label="Tools" orientation="vertical"><button type="button">Select</button><button type="button">Draw</button><button type="button">Erase</button></vera-toolbar>`,

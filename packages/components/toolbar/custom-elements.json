@@ -57,7 +57,12 @@
             }
           ],
           "slots": [],
-          "cssParts": [],
+          "cssParts": [
+            {
+              "name": "more",
+              "description": "Yours: a `<button>`. With it the toolbar stays one row, and the controls that do not fit are behind it. It is shown only while there are any. A press opens the row and closes it, and Escape closes it. Not used in a vertical toolbar."
+            }
+          ],
           "cssProperties": [
             {
               "name": "--vera-border"
@@ -66,7 +71,16 @@
               "name": "--vera-hover"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "more",
+              "attribute": "aria-expanded",
+              "values": [
+                "true",
+                "false"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]

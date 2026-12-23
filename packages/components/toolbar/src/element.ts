@@ -13,16 +13,19 @@
  *     with its group's other radios unchecked, each after a cancelable `beforetoolbartoggle`, then `toolbartoggle`.
  *     Opt-in: a page whose framework renders `aria-pressed` from its own state would otherwise have it flipped behind
  *     its back (and flipped twice by its own handler);
- *   - an `<hr>` or `role="separator"` is a separator turned across the toolbar's axis.
+ *   - an `<hr>` or `role="separator"` is a separator turned across the toolbar's axis;
+ *   - with a `<button data-vera-part="more">` of the author's, a row too long for its toolbar stays one line and the rest is
+ *     behind that button (`toolbar/overflow.ts`).
  * A control inside a popup the toolbar holds (a menu, a listbox, a dialog, a popover) or inside another toolbar is not
  * an item: that composite moves its own focus.
  */
-import { effect } from '@verajs/core';
+import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus, type RovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './toolbar/styles.js';
+import { overflow } from './toolbar/overflow.js';
+import { LOOK, OUT, SHEET } from './toolbar/styles.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-toolbar', attributes: ['orientation', 'toggles'], ownsChildren: true } as const;
@@ -94,6 +97,12 @@ const keeps = (item: Element, event: KeyboardEvent): boolean => {
 const skip = (item: Element): boolean =>
   (item as HTMLButtonElement).disabled === true || (typeof (item as HTMLElement).checkVisibility === 'function' && !(item as HTMLElement).checkVisibility());
 
+/** The author's More button, in this toolbar and not in a popup it holds or a toolbar nested in it. */
+const moreOf = (host: Element): HTMLElement | null => {
+  for (const found of host.querySelectorAll<HTMLElement>('button[data-vera-part="more"]')) if (found.parentElement?.closest(OWNED) === host) return found;
+  return null;
+};
+
 export const setup = (host: ToolbarHost) => {
   if (__DEV__ && !host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby'))
     console.warn(diagnostic('toolbar', '<vera-toolbar>', 'toolbar-no-label', __DEV__ && PROSE['toolbar-no-label']()));
@@ -148,11 +157,28 @@ export const setup = (host: ToolbarHost) => {
       if (focused !== null && items().includes(focused)) roving.focus(focused);
     };
     const onFirstFocus = (event: FocusEvent) => start(event.target as Element);
+    let more: HTMLElement | null = null;
+    let unfold: (() => void) | null = null;
+    /** A tab stop that went behind the More button would leave the toolbar with none: it moves to the button, or to the first control when that is gone too. */
+    const folded = () => {
+      const stop = roving === null ? undefined : items().find((item) => item.getAttribute('tabindex') === '0');
+      if (stop !== undefined && stop.closest(`[${OUT}]`) !== null) roving?.refresh(more ?? undefined);
+    };
+    /** The More button, found again as the children change. A server lays nothing out: it serves every control as written. */
+    const follow = (): void => {
+      if (isServer()) return;
+      const now = /*@__NOINLINE__*/ moreOf(host);
+      if (now === more) return;
+      unfold?.();
+      more = now;
+      unfold = now === null ? null : /*@__NOINLINE__*/ overflow(host, now, vertical, lent, { items, skip, folded });
+    };
     /**
      * Separators run across the toolbar (a vertical line in a horizontal toolbar), where the author said no other way; and
      * role-only controls are made reachable until the stop starts (an owned popup's are its own). Again for what a framework adds later.
      */
     const wire = (): void => {
+      /*@__NOINLINE__*/ follow();
       for (const separator of host.querySelectorAll(':scope hr, :scope [role="separator"]')) {
         lent.write(separator, 'role', 'separator');
         if (!separator.hasAttribute('aria-orientation') || lent.isOurs(separator, 'aria-orientation'))
@@ -238,6 +264,7 @@ export const setup = (host: ToolbarHost) => {
       live = false;
       host.removeEventListener('focusin', onFirstFocus);
       observer.disconnect();
+      unfold?.();
       roving?.release();
       lent.giveBack();
     };

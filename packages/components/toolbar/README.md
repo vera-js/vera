@@ -71,7 +71,33 @@ pressed toggle or checked radio takes `--vera-hover` (`Highlight` in forced colo
 fewer than three controls a task after it connects (so controls a framework appends first are counted): a toolbar is for
 groups of three or more.
 
-**Not yet:** overflow into a "more" menu when the row runs out of room. For now the row wraps.
+**More, for a row that runs out of room.** Without it the row wraps. Write the button, last, and the toolbar stays one
+row, with what does not fit behind it:
+
+```html
+<vera-toolbar aria-label="Formatting">
+  <button type="button">Bold</button>
+  <button type="button">Italic</button>
+  <hr>
+  <button type="button">Undo</button>
+  <button type="button" data-vera-part="more" hidden>More</button>
+</vera-toolbar>
+```
+
+- Before the script runs every control is shown and the row wraps. Write the button `hidden`, so that it is not there
+  while it can do nothing; the toolbar takes that off.
+- The controls that do not fit are hidden where they stand, never moved or copied: out of the row, the Tab order, the
+  arrows and the accessibility tree. The button is shown only while there are any.
+- A press shows them all and the row wraps, with `aria-expanded="true"` on the button. Another press closes it, and so
+  does Escape on a control, with focus going to the button. When everything fits again, the button goes and it is closed.
+- A child of the toolbar goes whole: a `radiogroup` is never cut in two. A separator goes with the controls it parted.
+  Children written after the button are the first to go.
+- The control with the focus stays shown, however narrow the row, until the row is next measured without it. If the
+  button has the focus as it goes, focus moves to the first control that was behind it.
+- A control you hid (`hidden`, `display: none`) stays hidden and takes no room. Controls added, removed or resized
+  are measured again, and so is a toolbar that was not rendered, once it is shown.
+- It works with the look off. An `!important` `display` in a control's own `style` is the one thing that keeps it in the row.
+- A vertical toolbar has no row to fold: every control is shown and the button is not.
 
 `@vera-components/toolbar/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no
 side effect at import.

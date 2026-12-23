@@ -15,9 +15,11 @@ const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 /** The author's controls. Toolbar renders no part of its own: it marks the host and the author's nodes. */
 const CONTROLS = '<button type="button">Bold</button><button type="button">Italic</button><hr><button type="button">Undo</button>';
 
-if (SCENARIO === 'ssr') {
+const MORE = '<button type="button" data-vera-part="more" hidden>More</button>';
+
+if (SCENARIO === 'ssr' || SCENARIO === 'ssr-more') {
   const { renderToString } = await import('@verajs/ssr');
-  const { html } = await renderToString(distUrl('vera-components/toolbar'), { tag: TAG, children: CONTROLS });
+  const { html } = await renderToString(distUrl('vera-components/toolbar'), { tag: TAG, children: SCENARIO === 'ssr' ? CONTROLS : CONTROLS + MORE });
   process.stdout.write(JSON.stringify({ html }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
@@ -58,6 +60,12 @@ if (SCENARIO === 'ssr') {
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
     out.states = { 'at rest': parts() };
+    /** The author's own part, so it is the author who writes it. */
+    element.insertAdjacentHTML('beforeend', MORE);
+    flush();
+    await Promise.resolve();
+    out.states['with a More button'] = parts();
+    out.more = element.lastElementChild.getAttribute('aria-expanded');
     out.wired = element.getAttribute('role');
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
@@ -104,10 +112,11 @@ if (SCENARIO === 'ssr') {
    */
   test('every part the element renders is declared and every declared part renders; no attribute it observes is undeclared', async () => {
     const { toolbarSurface } = await import('../packages/components/toolbar/src/toolbar/surface.ts');
-    const { states, observed, wired, said } = run('surface');
+    const { states, observed, wired, more, said } = run('surface');
     const parts = toolbarSurface.parts.map((part) => part.name);
     const rendered = [...new Set(Object.values(states).flat())].sort();
-    assert.equal(wired, 'toolbar', 'CONTROL: the element ran (it declares and renders no part)');
+    assert.equal(wired, 'toolbar', 'CONTROL: the element ran');
+    assert.equal(more, 'false', 'CONTROL: it serves the More button added later');
     for (const [state, names] of Object.entries(states))
       assert.deepEqual(names.filter((name) => !parts.includes(name)), [], `a part rendered ${state} and not declared: add it to surface.ts with the element`);
     assert.deepEqual(parts.filter((name) => !rendered.includes(name)), [], 'a part declared and rendered in no state the scenario drives: drive that state, or remove the part');
@@ -122,5 +131,12 @@ if (SCENARIO === 'ssr') {
     assert.ok(html.includes(`<${TAG}`), html);
     assert.ok(html.includes('role="toolbar"'), html);
     assert.ok(html.includes('<button type="button">Bold</button>'), html);
+  });
+
+  test('a server serves every control shown and the More button as written, still hidden: it has no row to measure', () => {
+    const { html } = run('ssr-more');
+    assert.ok(html.includes('role="toolbar"'), `CONTROL: the element ran: ${html}`);
+    assert.match(html, /<button type="button" data-vera-part="more" hidden(?:="")?>More<\/button>/);
+    assert.ok(!/data-vera-toolbar-(?:out|row)|aria-expanded/.test(html), html);
   });
 }

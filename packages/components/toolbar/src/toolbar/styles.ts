@@ -7,21 +7,40 @@
  * own look. A separator is a 1px line across the axis. A pressed toggle and a checked radio are filled with the hover
  * color, so state shows without the author styling it; forced colors use `Highlight`. No glyph is drawn: a non-ASCII
  * character in `content` costs every engine a font fallback on first render.
+ *
+ * The rules on `OUT` and `ROW` are how the More button works (`overflow.ts`), not its look, so they hold with the look off.
  */
 import { BORDER, HOVER, SHOWN } from '@verajs/components-utils';
 
 export const SHEET = '_$veraToolbar$';
 
+/** On a child of the toolbar that is behind the More button, and on the button while nothing is. */
+export const OUT = 'data-vera-toolbar-out';
+/** On a toolbar with a More button: `closed` (one line), `open` (it wraps), or `measure`, only while it is read. */
+export const ROW = 'data-vera-toolbar-row';
+
 const HOST = ':where([data-vera-toolbar]:not([data-vera-look="none"]))';
 const VERTICAL = ':where([data-vera-toolbar][aria-orientation="vertical"]:not([data-vera-look="none"]))';
 
 export const LOOK =
+  /** With the look off the element would be inline, which has no width to fit a row in. Before the look's own `flex`. */
+  `:where([data-vera-toolbar][${ROW}]${SHOWN}){display:block}` +
   `:where([data-vera-toolbar]:not([data-vera-look="none"])${SHOWN}){display:flex;flex-wrap:wrap;align-items:center;gap:4px}` +
+  /** Closed is one line even where a fraction of a pixel would wrap it. */
+  `:where([data-vera-toolbar][${ROW}="closed"]){flex-wrap:nowrap}` +
   `${VERTICAL}{flex-direction:column;flex-wrap:nowrap;align-items:stretch}` +
   `${HOST} :where([role="separator"]){align-self:stretch;margin:0 2px;border:none;inline-size:1px;block-size:auto;background:${BORDER}}` +
   `${VERTICAL} :where([role="separator"]){margin:2px 0;inline-size:auto;block-size:1px}` +
   `${HOST} :where(:is([role="radiogroup"],[role="group"])${SHOWN}){display:flex;gap:inherit}` +
   `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:${HOVER}}` +
+  /**
+   * Everything on one line at its own size, in the width the toolbar is given. Two levels, since a child may be a wrapper with no box.
+   * No transition: a page's `transition: all` would answer with the old value.
+   */
+  `[${ROW}="measure"]{flex-wrap:nowrap!important;white-space:nowrap!important;min-inline-size:0!important;transition:none!important}` +
+  `[${ROW}="measure"]>*,[${ROW}="measure"]>*>*{flex-shrink:0!important;transition:none!important}` +
+  /** `!important`: a page's own `display` on a control would keep it in the row. A child moved out of the toolbar shows at once. */
+  `[data-vera-toolbar]>[${OUT}]{display:none!important}` +
   '@media (forced-colors:active){' +
   `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:Highlight;color:HighlightText}` +
   `${HOST} :where([role="separator"]){background:CanvasText}}`;
