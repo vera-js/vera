@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { posix } from '../scripts/fs-path.mjs';
 import { packageDirs, ROOT } from '../scripts/packages.mjs';
 import { ENTRY, isProduction } from './dist.mjs';
 
@@ -82,9 +83,9 @@ const compile = (files) => {
   const { config } = ts.readConfigFile(join(at, 'tsconfig.json'), ts.sys.readFile);
   const { options } = ts.parseJsonConfigFileContent({ ...config, include: [], files: [] }, ts.sys, at);
   const host = ts.createCompilerHost(options);
-  const slashed = Object.fromEntries(Object.entries(files).map(([file, text]) => [join(at, file).replaceAll('\\', '/'), text]));
+  const slashed = Object.fromEntries(Object.entries(files).map(([file, text]) => [posix(join(at, file)), text]));
   const { fileExists, readFile, getSourceFile } = host;
-  const own = (file) => slashed[file.replaceAll('\\', '/')];
+  const own = (file) => slashed[posix(file)];
   host.fileExists = (file) => own(file) !== undefined || fileExists(file);
   host.readFile = (file) => own(file) ?? readFile(file);
   host.getSourceFile = (file, ...rest) => (own(file) === undefined ? getSourceFile(file, ...rest) : ts.createSourceFile(file, own(file), ts.ScriptTarget.ES2022));
