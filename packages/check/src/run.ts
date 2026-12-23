@@ -98,12 +98,14 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
       const copies = (copiesOf('@verajs/core', text) ?? []).map(({ path, version }) => `${path} ${version}`);
       if (copies.length > 1) installed.push({ code: 'check-two-cores', level: 'warning', file, at: 0, subject: '@verajs/core', args: ['installed', copies.join(', ')] });
     } else if (PAGE.test(file)) {
-      const page: Page = { file, maps: [], base: undefined, scripts: [], inline: [], open: false };
+      const page: Page = { file, maps: [], base: undefined, scripts: [], tags: new Set(), unordered: false, open: false };
       pages.push(page);
       for (const { name, attributes, inert, text: inner = '', textAt = 0 } of tagsOf(text)) {
+        const type = attributes.get('type')?.trim().toLowerCase() ?? '';
+        if (name.includes('-') && !inert) page.tags.add(name);
+        if ((name === 'template' && attributes.has('shadowrootmode')) || (name === 'script' && (type === JSX || (type === 'module' && attributes.has('async'))))) page.unordered = true;
         if (name === 'base' && !inert) page.base ??= attributes.get('href');
         if (name !== 'script' && name !== 'link') continue;
-        const type = attributes.get('type')?.trim().toLowerCase() ?? '';
         for (const from of [attributes.get('src'), attributes.get('href'), type === 'importmap' ? inner : '']) meet(from ?? '');
         const as = INLINE.get(type);
         const src = attributes.get('src');
@@ -112,12 +114,12 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
         else if (as && src !== undefined) page.scripts.push(src);
         else if (as && inner.trim()) {
           const module = readModule(file, text.slice(0, textAt).replace(/[^\n]/g, ' ') + inner, as, textAt, type === JSX);
-          if (module) page.inline.push(module);
+          if (module) page.scripts.push(module);
           else page.open = true;
         } else if (!type && (src !== undefined || /\bimport\s*\(/.test(inner))) page.open = true;
         else if (!type && /\bimportmap\b/.test(inner)) leave(file, textAt, 'a script writes its import map');
       }
-      modules.push(...page.inline);
+      modules.push(...page.scripts.filter((each) => typeof each !== 'string'));
     } else {
       const module = readModule(file, text);
       if (module) modules.push(module);

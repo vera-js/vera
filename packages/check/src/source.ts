@@ -1,5 +1,5 @@
-/** A module's own imports, and the calls it makes to what it imported. `open`: an `import()` of a computed name, which may load anything. */
-export type Source = { imports: Import[]; calls: Call[]; open: boolean };
+/** A module's own imports, and the calls it makes to what it imported. `open`: an `import()` of a computed name, which may load anything. `tags`: the elements it defines, by a name written out. */
+export type Source = { imports: Import[]; calls: Call[]; open: boolean; tags: string[] };
 export type Import = {
   from: string;
   /** Where the statement or the `import()` starts. */
@@ -61,6 +61,7 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
   const root = parse(text, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true, plugins });
   const imports: Import[] = [];
   let open = false;
+  const tags: string[] = [];
   const called: { callee: Node; node: Node }[] = [];
   /** **Every name declared in the file, in any scope**: a call of one that is also an import may be either, so it is not read. */
   const declared = new Set<string>();
@@ -85,7 +86,16 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
     const asked = isImport ? textOf(node['source'] ?? (node['arguments'] as unknown[])[0]) : undefined;
     if (asked !== undefined) imports.push({ from: asked, at: node.start, dynamic: true, names: [] });
     else if (isImport) open = true;
-    if (node.type === 'CallExpression' && isNode(callee)) called.push({ callee, node });
+    if (node.type === 'CallExpression' && isNode(callee)) {
+      called.push({ callee, node });
+      const [first] = node['arguments'] as unknown[];
+      /** `customElements.define('x-a', …)`, `window.` before it or not, and core's `define({ tag: 'x-a' })`. */
+      const isRegistry = callee.type === 'MemberExpression' && nameOf(callee['property']) === 'define' && [callee['object'], (callee['object'] as Node)['property']].some((each) => isNode(each) && each['name'] === 'customElements');
+      const literal = bare(first);
+      const named = isNode(literal) && literal.type === 'ObjectExpression' ? (literal['properties'] as Node[]).find((each) => !each['computed'] && isNode(each['key']) && nameOf(each['key']) === 'tag')?.['value'] : undefined;
+      const tag = isRegistry ? textOf(first) : textOf(named);
+      if (tag) tags.push(tag.toLowerCase());
+    }
     if (node.type === 'VariableDeclarator') bound(node['id'], declared);
     else if (/^(?:Function|Class|TSEnum)/.test(node.type) && node['id']) bound(node['id'], declared);
     if (node.type === 'CatchClause') bound(node['param'], declared);
@@ -104,7 +114,7 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
     calls.push({ from: origin.from, name: isMember ? nameOf(callee['property']) : origin.imported, at: node.start, args: (node['arguments'] as unknown[]).map(optionsOf) });
   }
   const inOrder = (a: { at: number }, b: { at: number }): number => a.at - b.at;
-  return { imports: imports.sort(inOrder), calls: calls.sort(inOrder), open };
+  return { imports: imports.sort(inOrder), calls: calls.sort(inOrder), open, tags };
 };
 
 /**

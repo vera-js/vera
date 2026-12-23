@@ -1,7 +1,7 @@
 import type { Found, Module } from './checks.js';
 import { joined, readImportMap, resolveIn, type ImportMap } from './import-map.js';
 import { veraIn, type Bundle } from './known.js';
-import type { Source } from './source.js';
+import { NO_RENDERER, drawsAt, takes, wireOrder, type Loaded } from './order.js';
 
 /** A page as the import-map check reads it. */
 export type Page = {
@@ -10,10 +10,12 @@ export type Page = {
   maps: { text: string; at: number }[];
   /** `<base href>`, as written. */
   base: string | undefined;
-  /** The addresses its module scripts load, as written. */
-  scripts: string[];
-  /** The modules written in the page itself. */
-  inline: Module[];
+  /** Its module scripts in order: the address one loads, as written, or the module written in the page itself. */
+  scripts: (string | Module)[];
+  /** The custom tags written in it, outside a `<template>`. */
+  tags: Set<string>;
+  /** It holds what does not run in the page's order (an `async` module, a JSX block), or a shadow root the server drew. */
+  unordered: boolean;
   /** It also holds what this did not follow: a script that is no module and may load one, or a module that could not be read. */
   open: boolean;
 };
@@ -31,18 +33,16 @@ const ORIGIN = 'http://vera-check.invalid';
 /** A server fills it in, so its text here is not what the browser gets. */
 const TEMPLATED = /\{\{|\{%|<[%?]|\$\{/;
 
-/** Our packages known to wire no renderer and to load nothing by a name of the page's, as the autoloader does. */
-const NO_RENDERER = /^@verajs\/(?:core|inserts|store|router|styles|directives|hooks)$/;
-type Loaded = { label: string; package: string; needs: string[]; stale?: string };
+type Named = Bundle & { label: string; stale?: string };
 /** A bundle of ours by its file name, wherever it is served from. `stale`: the address names a version this does not know. */
-const bundleAt = (address: URL, bundles: Map<string, Bundle>): Loaded | undefined => {
+const bundleAt = (address: URL, bundles: Map<string, Bundle>): Named | undefined => {
   const file = address.pathname.slice(address.pathname.lastIndexOf('/') + 1);
   const bundle = bundles.get(file);
   if (!bundle) return undefined;
-  const { package: name, version, needs } = bundle;
+  const { package: name, version } = bundle;
   const asked = address.href.replace(/%5E/gi, '^').split(`${name}@`)[1]?.split('/')[0]?.replace(/^[~^]/, '');
   const isKnown = asked === undefined || asked === 'latest' || `${version}.`.startsWith(`${asked}.`);
-  return { label: file, package: name, needs, ...(isKnown ? {} : { stale: `${name}@${asked}, and this check knows ${version}` }) };
+  return { ...bundle, label: file, ...(isKnown ? {} : { stale: `${name}@${asked}, and this check knows ${version}` }) };
 };
 
 /** Where a page is on its site, and what its relative addresses are read against. */
@@ -61,21 +61,27 @@ const coresIn = ({ imports, scopes }: ImportMap, bundles: Map<string, Bundle>): 
 };
 
 /**
- * Every name one page's modules import that its map gives no address for, a name each with the module that asked first; and the
- * modules it loads, or undefined where one of them was not read, so what is missing from them cannot be said.
+ * Every name one page's modules import that its map gives no address for, a name each with the module that asked first; what its
+ * scripts load, in order; and the modules among it, or undefined where one was not read, so what is missing cannot be said.
  */
-const followed = (page: Page, map: ImportMap, site: Site, at: number): { unnamed: Found[]; modules: Module[] | undefined } => {
+const followed = (page: Page, map: ImportMap, site: Site, at: number): { unnamed: Found[]; roots: Loaded[]; modules: Module[] | undefined } => {
   const found = new Map<string, Found>();
   const base = baseOf(page, site);
-  const seen = new Set<string>();
-  const modules = [...page.inline];
+  const seen = new Map<string, Loaded>();
+  const modules: Module[] = [];
   let isWhole = !page.open;
-  const rest: { label: string; from: URL; names: { from: string; dynamic: boolean }[]; jsx?: boolean }[] =
-    page.inline.map((module) => ({ label: page.file, from: base, names: module.source.imports, jsx: module.jsx }));
+  type Next = { loaded: Loaded; label: string; from: URL; names: { from: string; dynamic: boolean; at: number }[]; jsx: boolean };
+  const rest: Next[] = [];
+  const ofModule = (module: Module, from: URL): Loaded => {
+    const loaded = { module, needs: [] };
+    modules.push(module);
+    rest.push({ loaded, label: module.file, from, names: module.source.imports, jsx: module.jsx });
+    return loaded;
+  };
 
-  const load = (address: URL | null): void => {
-    if (!address || seen.has(address.href)) return;
-    seen.add(address.href);
+  const load = (address: URL): Loaded => {
+    const before = seen.get(address.href);
+    if (before) return before;
     const isHere = address.origin === ORIGIN;
     let module: Module | undefined;
     try {
@@ -83,27 +89,39 @@ const followed = (page: Page, map: ImportMap, site: Site, at: number): { unnamed
     } catch {
       /** `100%.js`: a lone percent is no address of a file. */
     }
-    if (module) {
-      modules.push(module);
-      return void rest.push({ label: module.file, from: address, names: module.source.imports, jsx: module.jsx });
-    }
-    const bundle = bundleAt(address, site.bundles);
+    const bundle = module ? undefined : bundleAt(address, site.bundles);
     if (bundle?.stale) site.notRead(page.file, at, `it loads ${bundle.stale}`);
-    else if (!bundle && isHere) site.notRead(page.file, at, `it loads ${address.pathname}, which was not found here or could not be read`);
-    if (!bundle || bundle.stale || !NO_RENDERER.test(bundle.package)) isWhole = false;
-    if (bundle && !bundle.stale) rest.push({ label: bundle.label, from: address, names: bundle.needs.map((from) => ({ from, dynamic: false })) });
+    else if (!module && !bundle && isHere) site.notRead(page.file, at, `it loads ${address.pathname}, which was not found here or could not be read`);
+    let loaded: Loaded = { needs: [], isUnread: true };
+    if (module) loaded = ofModule(module, address);
+    else if (bundle && !bundle.stale) {
+      loaded = { bundle, needs: [] };
+      rest.push({ loaded, label: bundle.label, from: address, names: bundle.needs.map((from) => ({ from, dynamic: false, at: 0 })), jsx: false });
+    }
+    if (loaded.isUnread || (bundle && !NO_RENDERER.test(bundle.package))) isWhole = false;
+    seen.set(address.href, loaded);
+    return loaded;
   };
 
-  for (const script of page.scripts) load(URL.parse(script, base));
+  const roots: Loaded[] = page.scripts.flatMap((script) => {
+    if (typeof script !== 'string') return ofModule(script, base);
+    const address = URL.parse(script, base);
+    return address ? load(address) : [];
+  });
   for (let next = rest.shift(); next; next = rest.shift())
-    for (const { from: name, dynamic } of next.names) {
+    for (const { from: name, dynamic, at: asked } of next.names) {
       const address = resolveIn(map, name, next.from);
-      if (address) load(address);
+      if (address) {
+        const loaded = load(address);
+        if (dynamic) continue;
+        next.loaded.needs.push(loaded);
+        if (loaded.by === undefined && !roots.includes(loaded)) Object.assign(loaded, { by: next.loaded, at: asked });
+      }
       /** The JSX loader finds these beside the renderer the map names. */
       else if (!(next.jsx && name.startsWith('@verajs/renderer/')) && found.get(name)?.level !== 'error')
         found.set(name, { code: 'check-import-map', level: dynamic ? 'warning' : 'error', file: page.file, at, subject: name, args: [name, next.label] });
     }
-  return { unnamed: [...found.values()], modules: isWhole && found.size === 0 && !modules.some(({ source }) => source.open) ? modules : undefined };
+  return { unnamed: [...found.values()], roots, modules: isWhole && found.size === 0 && !modules.some(({ source }) => source.open) ? modules : undefined };
 };
 
 /**
@@ -111,11 +129,10 @@ const followed = (page: Page, map: ImportMap, site: Site, at: number): { unnamed
  * wire one: none imports `wire`, nor anything of a renderer's or of a tier with its own.
  */
 const noRenderer = (page: Page, modules: Module[]): Found[] => {
-  const core = (source: Source, name: string): boolean => source.imports.some(({ from, names }) => /^@verajs\/(?:core|inserts)$/.test(from) && names.some(({ imported }) => imported === name || imported === '*'));
-  if (modules.some(({ source }) => core(source, 'wire') || source.imports.some(({ from }) => /^@verajs\/(?:renderer|lite|static|jsx)(?:\/|$)/.test(from)))) return [];
+  if (modules.some(({ source }) => takes(source, 'wire') || source.imports.some(({ from }) => /^@verajs\/(?:renderer|lite|static|jsx)(?:\/|$)/.test(from)))) return [];
   for (const { file, source } of modules) {
-    const call = core(source, 'html') ? source.calls.find(({ from, name }) => from === '@verajs/core' && (name === 'init' || name === 'define')) : undefined;
-    if (call) return [{ code: 'check-no-renderer', level: 'warning', file, at: call.at, subject: 'wire', args: [page.file] }];
+    const at = drawsAt(source);
+    if (at !== undefined) return [{ code: 'check-no-renderer', level: 'warning', file, at, subject: 'wire', args: [page.file] }];
   }
   return [];
 };
@@ -144,6 +161,7 @@ export const importMaps = (pages: Page[], site: Site): Found[] =>
     const { at } = page.maps[0]!;
     const cores = coresIn(map, site.bundles);
     const two: Found[] = cores.length > 1 ? [{ code: 'check-two-cores', level: 'warning', file: page.file, at, subject: '@verajs/core', args: ['in this import map', cores.join(', ')] }] : [];
-    const { unnamed, modules } = followed(page, map, site, at);
-    return [...two, ...unnamed, ...(modules ? noRenderer(page, modules) : [])];
+    const { unnamed, roots, modules } = followed(page, map, site, at);
+    /** A name with no address ends the page's scripts, so their order says nothing until it is mended. */
+    return [...two, ...unnamed, ...(modules ? noRenderer(page, modules) : []), ...(unnamed.length > 0 || page.open || page.unordered ? [] : wireOrder(page.file, roots, page.tags))];
   });

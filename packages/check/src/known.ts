@@ -1,13 +1,15 @@
 /**
  * Per package: the version read; for each of its bundles by file name, the names it still imports; and for each call that takes
- * options, which argument they are and their names (`schema.json`). `known.json`.
+ * options, which argument they are and their names (`schema.json`). `draws`: the tag its main bundle defines, where that
+ * component puts nothing on a page without a renderer. `known.json`.
  */
-export type Known = Record<string, { version: string; files: Record<string, string[]>; calls?: Record<string, { argument: number; options: string[] }> }>;
-export type Bundle = { package: string; version: string; needs: string[] };
+export type Known = Record<string, { version: string; files: Record<string, string[]>; draws?: { tag: string; files: string[] }; calls?: Record<string, { argument: number; options: string[] }> }>;
+export type Bundle = { package: string; version: string; needs: string[]; draws?: string | undefined };
 
 /** Every bundle we publish, by its file name. No two packages share one (`scripts/build-known.mjs` refuses it). */
 export const bundlesOf = (known: Known): Map<string, Bundle> =>
-  new Map(Object.entries(known).flatMap(([name, { version, files }]) => Object.entries(files).map(([file, needs]) => [file, { package: name, version, needs }])));
+  new Map(Object.entries(known).flatMap(([name, { version, files, draws }]) =>
+    Object.entries(files).map(([file, needs]): [string, Bundle] => [file, { package: name, version, needs, draws: draws?.files.includes(file) ? draws.tag : undefined }])));
 
 /** The packages of ours a text names: by name, under a scope that is ours, or by the file of a bundle we publish (`./vendor/vera.min.js`). */
 export const veraIn = (text: string, bundles: Map<string, Bundle>): string[] => [

@@ -12,6 +12,8 @@ import { pathToFileURL } from 'node:url';
 import { sourceReader } from '../packages/check/dist/source.js';
 import { ROOT, packageDirs } from './packages.mjs';
 
+/** Components that import core's `html` for a part only some of them show, so an empty one is not what is seen: input, for its stepper. */
+const DRAWS_IN_PART = new Set(['@vera-components/input']);
 const OUT = `${ROOT}packages/check/dist/known.json`;
 
 /** `Known` of packages/check/src/known.ts: every bundle a browser loads, both builds, and every call with a schema. Public packages only. */
@@ -35,6 +37,9 @@ export const known = async (directories = packageDirs(), root = ROOT) => {
       const { imports } = read(readFileSync(`${root}${directory}/${file}`, 'utf8'), own);
       const second = own.endsWith('.min.js') && imports.find((each) => /^\.{0,2}\//.test(each.from));
       if (second) throw new Error(`${own} loads a second file, ${second.from}: a page that copies the one would lack the other, and vera-check would not say so.`);
+      const isMain = [exports?.['.']?.default, exports?.['.']?.development].includes(`./${file}`);
+      if (isMain && name.startsWith('@vera-components/') && !DRAWS_IN_PART.has(name) && imports.some((each) => each.from === '@verajs/core' && each.names.some(({ imported }) => imported === 'html')))
+        (packages[name].draws ??= { tag: `vera-${name.split('/')[1]}`, files: [] }).files.push(own);
       if (isLoaded) packages[name].files[own] = [...new Set(imports.filter((each) => !each.dynamic && !/^\.{0,2}\//.test(each.from)).map((each) => each.from))].sort();
     }
     /** One that is a method of what another returns (`on`) is not called by an imported name. */

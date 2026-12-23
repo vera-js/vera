@@ -277,6 +277,44 @@ test('the build knows every public package: its version, what its bundles import
   assert.deepEqual(known['@verajs/router'].calls.router, { argument: 0, options: ['animate', 'base'] });
 });
 
+/** Every name a page of select or date-picker needs, each at its own bundle. */
+const all = { imports: Object.fromEntries(Object.entries(KNOWN).flatMap(([name, { files }]) => Object.keys(files).filter((file) => file.endsWith('.min.js')).map((file) => {
+  const short = name.split('/')[1];
+  const entry = file.slice(0, -'.min.js'.length).replace(new RegExp(`^vera-?(?:${short})?-?`), '');
+  return [entry ? `${name}/${entry}` : name, `${CDN}/${name}/dist/${file}`];
+}))) };
+const WIRE = "import { wire } from '@verajs/core';\nimport { renderer } from '@verajs/renderer';\n";
+const inline = (text) => `<script type="module">\n${text}</script>`;
+
+test('a component imported above wire(), with its tag already in the page, is a warning at the import', () => {
+  const card = "import { html, init } from '@verajs/core';\ncustomElements.define('x-card', class extends HTMLElement { connectedCallback() { init(this, () => () => html`hi`); } });";
+  for (const [what, files, tag, file, line] of [
+    ['a component of ours', { 'index.html': mapped(all, `<vera-select></vera-select>${inline(`${WIRE}import '@vera-components/select';\nwire([renderer]);`)}`) }, 'vera-select', 'index.html', 6],
+    ['one another brings', { 'index.html': mapped(all, `<vera-calendar></vera-calendar>${inline(`import '@vera-components/date-picker';\n${WIRE}wire([renderer]);`)}`) }, 'vera-calendar', 'index.html', 4],
+    ["the app's own, in a module of a module", { 'index.html': mapped(all, `<X-Card></X-Card>${load('main.js')}`), 'main.js': `${WIRE}import './parts.js';\nwire([renderer]);`, 'parts.js': "\nimport './card.js';", 'card.js': card }, 'x-card', 'parts.js', 2],
+    ['in a script before the one that wires', { 'index.html': mapped(all, `<x-card></x-card>${load('card.js')}${inline(`${WIRE}wire([renderer]);`)}`), 'card.js': card }, 'x-card', 'card.js', 1],
+  ]) {
+    const { problems, status, notRead } = json(files);
+    assert.deepEqual([problems.map((each) => [each.code, each.level, each.subject, each.file, each.line]), notRead, status], [[['check-wire-order', 'warning', tag, file, line]], [], 0], what);
+  }
+});
+
+test('a component that draws in time, or needs no renderer, is not reported', () => {
+  const page = (body, text, rest = {}) => ({ 'index.html': mapped(all, body + inline(text)), 'wire.js': `${WIRE}wire([renderer]);`, ...rest });
+  const select = `${WIRE}import '@vera-components/select';\nwire([renderer]);`;
+  const TAG = '<vera-select></vera-select>';
+  for (const [what, files] of Object.entries({
+    'the wiring in a module of its own, first': page(TAG, "import './wire.js';\nimport '@vera-components/select';"),
+    'await import() after wire': page(TAG, `${WIRE}wire([renderer]);\nawait import('@vera-components/select');`),
+    'a tag that is not in the page': page('', select),
+    'a tag in a template': page(`<template>${TAG}</template>`, select),
+    'a tag the server drew': page('<vera-select><template shadowrootmode="open"></template></vera-select>', select),
+    'a component with no template of core\'s': page('<vera-button></vera-button><vera-input></vera-input>', `${WIRE}import '@vera-components/button';\nimport '@vera-components/input';\nwire([renderer]);`),
+    'a module before it that loads something later': page(TAG, "import './early.js';\nimport '@vera-components/select';\nimport './wire.js';", { 'early.js': "await import('./wire.js');" }),
+    'an async module': { ...page(TAG, select), 'index.html': mapped(all, TAG + inline(select).replace('<script ', '<script async ')) },
+  })) assert.deepEqual(json(files).problems, [], what);
+});
+
 test('a map this cannot see is said, not guessed at', () => {
   for (const [page, why] of [
     [mapped('{ "imports": { "@verajs/core": "{{ core_url }}" } }', load('a.js')), 'a server fills in its import map'],
@@ -344,9 +382,9 @@ test('it reads and does nothing else: no code of the app\'s runs, and nothing is
 
 test('every code the checks raise has its sentence, and every sentence is raised', async () => {
   const { PROSE } = await import('../packages/check/src/diagnostics.ts');
-  const source = ['checks', 'pages', 'run'].map((name) => readFileSync(join(PACKAGE, `src/${name}.ts`), 'utf8')).join('\n');
+  const source = ['checks', 'order', 'pages', 'run'].map((name) => readFileSync(join(PACKAGE, `src/${name}.ts`), 'utf8')).join('\n');
   const raised = [...new Set([...source.matchAll(/code: '([a-z-]+)'/g)].map(([, code]) => code))];
-  assert.ok(raised.length >= 7, `CONTROL: ${raised}`);
+  assert.ok(raised.length >= 8, `CONTROL: ${raised}`);
   assert.deepEqual(raised.sort(), Object.keys(PROSE).sort());
 });
 
