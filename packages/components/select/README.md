@@ -22,6 +22,10 @@ Buildless-first: options can be authored in plain HTML — `<option>`, `<optgrou
 element children on engines without the customizable-select relaxation. `selected` seeds the
 value and the form-reset default. HTML seeds, the `.options` property wins.
 
+An option may have an empty value, as "None" often does, and `select.value = ''` chooses it. Where no option has it, `''` chooses
+nothing until one that has it comes; `null` always chooses nothing. As in a native select, `required` asks for another where the
+empty one is the first.
+
 ```html
 <vera-select name="flavor">
   <optgroup label="Classics"><option value="vanilla" selected>Vanilla</option></optgroup>

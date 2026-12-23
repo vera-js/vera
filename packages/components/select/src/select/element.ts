@@ -161,7 +161,9 @@ type Internal = {
   /** Over the trigger while open, where a transform makes the engine place the list without it; made at the first open. */
   standIn: StandIn | undefined;
   /** What `selected` attributes declared — form reset restores THIS, not emptiness. */
-  defaults: import('@verajs/hooks/selectable').SelectOption[];
+  defaults: (string | import('@verajs/hooks/selectable').SelectOption)[];
+  /** `''` was asked for and no option has that value: nothing is chosen until one that has it comes. */
+  blank: boolean;
 };
 
 /**
@@ -260,16 +262,20 @@ const internal = (element: VeraSelect): Internal => {
       standIn: undefined,
       frame: 0,
       defaults: [],
+      blank: false,
     };
     INTERNAL.set(element, entry);
   }
   return entry;
 };
 
+const isBlank = ({ value }: SelectOption): boolean => value === '';
+
 /**
  * Resolve value entries to options: a string finds its option by value — first in the current
  * selection (keeping a cached label the options list no longer carries), then in the options —
- * and an unknown string becomes a placeholder whose label is itself. A full option passes
+ * and an unknown string becomes a placeholder whose label is itself, but for `''`, which is then
+ * no option's: as in a native `<select>`, it is the option with that value or nothing. A full option passes
  * through, adopting its own label into the cache.
  */
 const resolveSelection = (
@@ -282,6 +288,7 @@ const resolveSelection = (
   const seen = new Set<string>();
   const resolved: SelectOption[] = [];
   for (const entry of raw) {
+    if (entry === '' && !current.some(isBlank) && !options.some(isBlank)) continue;
     const option =
       typeof entry !== 'string'
         ? entry
@@ -339,6 +346,19 @@ const upgradeProperty = (element: HTMLElement, key: string) => {
   }
 };
 
+const optionsOf = (element: VeraSelect): SelectOption[] => {
+  const { select, pending } = internal(element);
+  return select?.state.options ?? pending.options;
+};
+/** After new options: a `''` that waited for its option is chosen, and one that is chosen may be the first now, or no more. */
+const blankAgain = (element: VeraSelect): void => {
+  const { blank, select } = internal(element);
+  const [chosen] = select?.state.value ?? [];
+  if (chosen === undefined) {
+    if (blank) element.value = '';
+  } else if (isBlank(chosen)) reflectForm(element, select!.state.value);
+};
+
 /** Form participation, where the platform provides it. Multi submits repeated entries. */
 const reflectForm = (element: VeraSelect, value: SelectOption[]) => {
   const { internals } = internal(element);
@@ -363,7 +383,8 @@ const reflectForm = (element: VeraSelect, value: SelectOption[]) => {
       (((element as { _$r$?: ShadowRoot })._$r$ ?? element.shadowRoot ?? element).querySelector?.(
         '[part="trigger"]'
       ) as HTMLElement | null) ?? undefined;
-    if (element.hasAttribute('required') && value.length === 0)
+    /** An empty first option is a native select's placeholder: choosing it is choosing nothing. */
+    if (element.hasAttribute('required') && (value.length === 0 || (!element.hasAttribute('multi') && isBlank(value[0]) && optionsOf(element)[0]?.value === '')))
       internals.setValidity(
         { valueMissing: true },
         element.getAttribute('required-message') ?? 'Please select an option.',
@@ -485,8 +506,7 @@ export class VeraSelect extends HTMLElement {
   ];
 
   get options(): SelectOption[] {
-    const { select, pending } = internal(this);
-    return [...(select?.state.options ?? pending.options)];
+    return [...optionsOf(this)];
   }
   set options(next: SelectOption[]) {
     const entry = internal(this);
@@ -504,12 +524,14 @@ export class VeraSelect extends HTMLElement {
      * there) and what the dropdown holds now (an option it created, or markup it re-parsed, differs
      * there — and a set then resets them, as it always did).
      */
-    if (sameShown(snapshot, entry.shownOptions) && sameShown(snapshot, (entry.select?.state.options ?? entry.pending.options).map(shown)))
+    if (sameShown(snapshot, entry.shownOptions) && sameShown(snapshot, optionsOf(this).map(shown)))
       return;
     entry.shownOptions = snapshot;
     warnDuplicates(options);
-    if (entry.select) entry.select.setOptions(options);
-    else entry.pending.options = options;
+    if (entry.select) {
+      entry.select.setOptions(options);
+      blankAgain(this);
+    } else entry.pending.options = options;
   }
 
   /**
@@ -517,6 +539,8 @@ export class VeraSelect extends HTMLElement {
    * empty), a string[] in multi. `selectedOptions` carries the objects, exactly like native
    * <select>. Internally the controller keeps full options: that store IS the label cache, which
    * is how a remote-mode selection keeps its label after the option leaves the filtered list.
+   * `''` is the option whose value it is, where there is one or once there is, and else nothing;
+   * `null`, `undefined` and `[]` are always nothing.
    */
   get value(): string | string[] {
     /** Through selectedOptions, so the pre-connect pending world resolves identically (a getter
@@ -527,12 +551,13 @@ export class VeraSelect extends HTMLElement {
   set value(next: string | string[] | SelectOption[] | null | undefined) {
     const entry = internal(this);
     const raw: (string | SelectOption)[] =
-      next == null || next === '' ? [] : Array.isArray(next) ? [...next] : [next];
+      next == null ? [] : Array.isArray(next) ? [...next] : [next];
     /** Single mode holds ONE: a multi-shaped array in single mode keeps its first entry, the
      *  same invariant every pick path already maintains. */
     const bounded = this.hasAttribute('multi') ? raw : raw.slice(0, 1);
     if (entry.select) {
       const resolved = resolveSelection(bounded, entry.select.state.options, entry.select.state.value);
+      entry.blank = bounded[0] === '' && resolved.length === 0;
       /** The same selection, in the same order, is no change — see `set options`. */
       const current = entry.select.state.value;
       const labels = resolved.map((option) => `${option.value}\u0000${option.label}`);
@@ -591,7 +616,7 @@ export class VeraSelect extends HTMLElement {
 
   formResetCallback() {
     /** Reset means DEFAULTS — what `selected` attributes declared — not emptiness (native parity). */
-    this.value = [...internal(this).defaults];
+    this.value = [...internal(this).defaults] as SelectOption[];
   }
 
   /** Fieldset-inherited and form-level disabling arrives here, not as an attribute. */
@@ -770,7 +795,8 @@ export class VeraSelect extends HTMLElement {
         entry0.pending.options = parsed.options;
         entry0.htmlSourced = true;
         entry0.defaults = parsed.selected;
-        if (!entry0.pending.value.length) entry0.pending.value = [...parsed.selected];
+        /** A `''` with no option of its own claims nothing here. */
+        if (parsed.selected.length && !resolveSelection(entry0.pending.value, parsed.options, []).length) entry0.pending.value = [...parsed.selected];
         warnDuplicates(parsed.options);
         /**
          * Light mode renders into the element but does not clear it — the authored options would
@@ -885,6 +911,7 @@ export class VeraSelect extends HTMLElement {
           this.dispatchEvent(toggleEvent('toggle', next === 'open' ? 'closed' : 'open', next, false));
         },
         onChange: (selectedOptions) => {
+          entry.blank = false;
           reflectForm(this, selectedOptions);
           syncStates(this);
           /** input then change, the platform's order; input carries no detail and is composed, change is not, exactly like native. */
@@ -928,11 +955,13 @@ export class VeraSelect extends HTMLElement {
          * the reset default when the markup declared none.
          */
         const valueAttribute = this.getAttribute('value');
-        if (valueAttribute && !entry.pending.value.length && !entry.defaults.length) {
+        if (valueAttribute !== null && !entry.pending.value.length && !entry.defaults.length) {
           entry.pending.value = [valueAttribute];
-          entry.defaults = resolveSelection([valueAttribute], select.state.options, []);
+          /** `''` itself: its option may come later, and a reset after that chooses it. */
+          entry.defaults = valueAttribute === '' ? [''] : resolveSelection([valueAttribute], select.state.options, []);
         }
         select.state.value = resolveSelection(entry.pending.value, select.state.options, select.state.value);
+        entry.blank = entry.pending.value[0] === '' && select.state.value.length === 0;
         entry.pending.value = [];
         reflectForm(this, select.state.value);
       }
@@ -951,6 +980,7 @@ export class VeraSelect extends HTMLElement {
           if (parsed) {
             select.setOptions(parsed.options);
             entry.defaults = parsed.selected;
+            blankAgain(this);
           }
         });
         /**
