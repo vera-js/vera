@@ -13,8 +13,10 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { folderConnector } from 'veracms/connect/node';
 import { publish } from 'veracms/publish';
+import { readBody } from '@veracms/core';
+import { serializeHtml } from '@veracms/html';
 import { modulesOf } from '../../examples/components/page.mjs';
-import { componentsFor } from './pages.js';
+import { componentsFor, homePage } from './pages.js';
 import { placesOf } from './places.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -108,13 +110,15 @@ Object.assign(built, {
 /** Named for what it is imported as, since two packages may each have an `index.js`. */
 const file = (specifier) => `${specifier.replace('@', '').replaceAll('/', '-')}.js`;
 const imports = Object.fromEntries(Object.keys(built).map((name) => [name, `/vera/${file(name)}`]));
+const templates = componentsFor({ place: (address) => places.get(address), demos, component, usedIn });
+const head = `<meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/assets/docs.css"><script type="importmap">${JSON.stringify({ imports })}</script><script type="module" src="/assets/page.js"></script>`;
 const answer = await publish(folderConnector(library), {
   role: 'owner',
   confirm: 'always',
   folder: library,
   pages: {
-    components: componentsFor({ place: (address) => places.get(address), demos, component, usedIn }),
-    head: `<meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/assets/docs.css"><script type="importmap">${JSON.stringify({ imports })}</script><script type="module" src="/assets/page.js"></script>`,
+    components: templates,
+    head,
   },
 });
 if (answer.status !== 'done') {
@@ -132,6 +136,10 @@ if (answer.status !== 'done') {
     if (beside) throw new Error(`${name} imports ${beside}, which the site does not serve`);
     await cp(path, join(out, 'vera', file(name)));
   }
+  /** A publish leaves the site's `/` to the site: its own entry, drawn as the other pages are. */
+  const { title, summary, demo } = Object.fromEntries([.../^---\n([\s\S]*?)\n---\n/.exec(await readFile(join(here, 'content/_index.md'), 'utf8'))[1].matchAll(/^([\w-]+): (.*)$/gm)].map(([, key, value]) => [key, value]));
+  const body = serializeHtml(readBody((await json(join(out, '_manifests/body/index.json'))).root), { trust: 'trusted' });
+  await writeFile(join(out, 'index.html'), homePage({ entry: { address: '/', title, data: { summary, demo } }, body, head, url: (await json(join(here, 'vera.json'))).url, draw: templates.docs }));
   await writeFile(join(out, '.vera-docs'), '');
   console.log(`${errors.size} errors, ${known.size} components: the site is in ${resolve(out)}`);
 }

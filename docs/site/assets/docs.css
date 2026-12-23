@@ -80,3 +80,6 @@ p.next { text-align: end; }
 .search small { display: block; color: var(--quiet); }
 .source { margin-block: 0.5rem 1.5rem; }
 .source summary { cursor: pointer; color: var(--quiet); font-size: 0.875rem; }
+.cards { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.cards h2 { margin: 0; font-size: 1rem; }
+.cards a { text-decoration: none; }

@@ -71,7 +71,7 @@ const search = `<vera-command-palette shortcut="mod+k" filter="none" empty-label
 const shellWith = (usedIn) => ({ entry, site, headings, main }) => {
   const title = entry.title ?? entry.address;
   const page = `<a class="skip" href="#main">Skip to the page</a>
-<header class="top"><a class="brand" href="/docs">Vera</a><span>Docs</span><button class="find" type="button" commandfor="find" command="show-modal">Search <kbd>Ctrl K</kbd></button></header>
+<header class="top"><a class="brand" href="/">Vera</a><a href="/docs">Docs</a><button class="find" type="button" commandfor="find" command="show-modal">Search <kbd>Ctrl K</kbd></button></header>
 <div class="columns">
 <nav class="menu" aria-label="Docs">${menu(site.menu, entry.address)}</nav>
 <main id="main" tabindex="-1">
@@ -87,6 +87,14 @@ ${search}`;
   /** `page.js` loads these, and nothing else. */
   return `${page}<script type="application/json" id="uses">${JSON.stringify(usedIn(page))}</script>`;
 };
+
+/** A section's own pages, each a card that is one link. */
+const cards = (pages) =>
+  pages.length === 0
+    ? ''
+    : `<ul class="cards">${pages
+        .map((page) => `<li data-vera-card><h2 data-vera-part="title"><a data-vera-part="link" href="${escaped(encodeURI(page.address))}">${escaped(page.title)}</a></h2>${page.summary ? `<p data-vera-part="description">${escaped(page.summary)}</p>` : ''}</li>`)
+        .join('')}</ul>`;
 
 /** An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. */
 const live = ({ markup, title, wires = [] }) =>
@@ -140,7 +148,8 @@ return {
   docs: ({ entry, body: words }) => {
     const { body, headings } = withIds(words);
     const demo = entry.data.demo ? live({ markup: demos[entry.data.demo], title: `${entry.title}, running` }) : '';
-    return shell({ entry, site: place(entry.address), headings, main: `${demo}${body}` });
+    const site = place(entry.address);
+    return shell({ entry, site, headings, main: `${demo}${body}${cards(site.children)}` });
   },
 
   component: ({ entry, body: words }) => {
@@ -178,4 +187,33 @@ ${reference('Theme tokens', 'ref-tokens', element.cssProperties ?? [])}`
     });
   },
 };
+};
+
+/**
+ * The site's first page as a whole file, with the head Vera CMS writes for the others.
+ *
+ * @param {{ entry: any, body: string, head: string, url: string, draw: (page: { entry: any, body: string }) => string }} page
+ */
+export const homePage = ({ entry, body, head, url, draw }) => {
+  const [title, summary] = [entry.title, entry.data.summary].map(escaped);
+  return `<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<link rel="canonical" href="${escaped(url)}/">
+<meta name="description" content="${summary}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${summary}">
+<meta property="og:url" content="${escaped(url)}/">
+<meta name="twitter:card" content="summary">
+${head}
+</head>
+<body>
+${draw({ entry, body })}
+</body>
+</html>
+`;
 };

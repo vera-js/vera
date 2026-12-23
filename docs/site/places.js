@@ -9,7 +9,7 @@ const front = (text, name) => new RegExp(`^${name}: (.+)$`, 'm').exec(text.split
 
 /**
  * @param {string} library The library's folder
- * @returns {Promise<Map<string, { menu: any[], trail: any[], previous: any, next: any }>>} By address
+ * @returns {Promise<Map<string, { menu: any[], trail: any[], previous: any, next: any, children: any[] }>>} By address; `children` are the pages of a section
  */
 export const placesOf = async (library) => {
   const pages = globSync('content/**/*.md', { cwd: library })
@@ -17,7 +17,7 @@ export const placesOf = async (library) => {
       const path = file.split(sep).join('/');
       const text = readFileSync(`${library}/${path}`, 'utf8');
       const address = path.replace(/^content/, '').replace(/(\/_index)?\.md$/, '') || '/';
-      return { address, title: front(text, 'title') ?? address, position: Number(front(text, 'position') ?? Infinity), public: front(text, 'status') === 'published', children: [] };
+      return { address, title: front(text, 'title') ?? address, summary: front(text, 'summary') ?? '', position: Number(front(text, 'position') ?? Infinity), public: front(text, 'status') === 'published', children: [] };
     })
     .filter((page) => page.public);
   const at = new Map(pages.map((page) => [page.address, page]));
@@ -45,9 +45,9 @@ export const placesOf = async (library) => {
       for (let up = parentOf(page); up; up = parentOf(up)) trail.unshift(up);
       /** The errors are too many for a menu: their own first page lists them. */
       const menu = tops.map((each) => (each.address === '/e' ? { ...each, children: [] } : each));
-      places.set(page.address, { menu, trail, previous: order[i - 1] ?? null, next: order[i + 1] ?? null });
+      places.set(page.address, { menu, trail, previous: order[i - 1] ?? null, next: order[i + 1] ?? null, children: page.address === '/e' ? [] : page.children });
     });
   }
-  places.set('/', { menu: tops, trail: [], previous: null, next: null });
+  places.set('/', { menu: tops, trail: [], previous: null, next: null, children: [] });
   return places;
 };

@@ -1,22 +1,16 @@
 /** What every page of the docs runs: the components it is made of, and those its examples show. */
-import { createStore, html, init, wire } from '@verajs/core';
+import { createStore, define, html, wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/copy-button';
 
 wire([renderer, styles]);
 
-customElements.define(
-  'click-counter',
-  class extends HTMLElement {
-    connectedCallback() {
-      init({ host: this, shadow: 'open' }, () => {
-        const state = createStore({ count: 0 });
-        return () => html`<button @click=${() => state.count++}>Pressed: ${state.count}</button>`;
-      });
-    }
-  },
-);
+define({ tag: 'click-counter', shadow: 'open' }, () => {
+  const state = createStore({ count: 0 });
+
+  return () => html`<button @click=${() => state.count++}>Pressed: ${state.count}</button>`;
+});
 
 /** The shortcut is `mod+k`: Command on Apple's keyboards. */
 if (/Mac|iP(?:hone|ad|od)/.test(navigator.platform)) for (const key of document.querySelectorAll('.find kbd')) key.textContent = '⌘ K';
