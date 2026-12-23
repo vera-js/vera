@@ -402,7 +402,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     hide();
     if (waiting) connect();
   };
-  const dismiss = lightDismiss(host, stop);
+  /** An Escape comes with its event, and where the engine has no `CloseWatcher` it comes here before the input hears the key. A press outside keeps the text. */
+  const dismiss = lightDismiss(host, (key) => {
+    if (key !== undefined) dropTail();
+    stop();
+  });
 
   /** Said when it changes, once typing rests: the count, or that there is none, or that more is coming. */
   const say = (): void => {
