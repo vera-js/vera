@@ -13,6 +13,7 @@ import { motionHost } from '../../packages/motion/dist/development/vera-motion-h
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 import { keyframes } from '../../packages/motion/dist/development/vera-motion-keyframes.js';
 import { playback } from '../../packages/motion/dist/development/vera-motion-playback.js';
+import { OPEN, gatedBy } from '../fixtures/motion-when-texts.mjs';
 
 /** The element's own painted offset, across: moving sideways never moves it over the trigger line. */
 const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
@@ -65,6 +66,16 @@ const trace = async (el, ms) => {
 };
 
 describe('multi-step plays and loops in a real engine', () => {
+  it('a `when` left open is refused, and neither element of a list with it is marked or at rest', async () => {
+    for (const when of OPEN) {
+      const value = gatedBy(when, 0.4).replace("'0.4, 1'", "'0.4, 0.9, 0.4'");
+      const pair = [mount(value), mount(value)], plain = mount(HOP);
+      await until(() => plain.hasAttribute('data-vm-motion'), `CONTROL: ${when}: a list after them starts`, 3000);
+      for (const el of pair) expect([el.hasAttribute('data-vm-motion'), getComputedStyle(el).filter], when).to.deep.equal([false, 'none']);
+      host.replaceChildren();
+    }
+  });
+
   it('a list that ends where it began goes there and back', async () => {
     const el = mount(HOP);
     await until(() => across(el) > 50, 'the middle of the list to be painted', 3000);

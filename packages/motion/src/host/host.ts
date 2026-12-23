@@ -125,10 +125,11 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
    */
   const name = `vm${contentHash(driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
   if (!delivery.written.has(name)) {
-    delivery.written.add(name);
-    if (__DEV__) delivery.texts!.set(name, textOf(driver, compiled));
     driver.rules(delivery, name, compiled, (parent, selector, declarations) =>
       writeRule(parent, selector, declarations, settings.allowUrls === true), settings.allowUrls === true);
+    /** Written once its rules are: a rule that throws would leave the next element of the name marked, at rest for good. */
+    delivery.written.add(name);
+    if (__DEV__) delivery.texts!.set(name, textOf(driver, compiled));
   } else if (__DEV__ && collides(delivery.texts!, name, textOf(driver, compiled), element)) return;
   element.setAttribute('data-vm-motion', name);
   driver.start(element, compiled, lineOf(parsed) ?? 100, seams);

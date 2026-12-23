@@ -16,6 +16,7 @@ import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { isProduction, load } from './dist.mjs';
 import { objectOf, presetLines, presetObject, presetTexts } from './motion-presets.mjs';
+import { CLOSED, gatedBy } from './fixtures/motion-when-texts.mjs';
 
 let count = 0;
 /** One page: the globals the bundles read, a recording trigger, and fresh bundles. */
@@ -327,6 +328,62 @@ test('a parent that carries only `stagger` is a setting: no refusal, unmarked, a
     assert.equal(refusals.length, 1, `exactly one refusal, the bare value's: ${seen}`);
     assert.match(refusals[0], /<p>/, `CONTROL: the value with neither keyframes nor stagger is still refused by name: ${refusals[0]}`);
   }
+});
+
+/** jsdom refuses an open selector and one with a comment, so what an engine takes is the browser file's to say. */
+test('a `when` that closes what it opens is taken, with brackets and quotes held as text', async () => {
+  const taken = CLOSED.filter((when) => !when.includes('/*'));
+  assert.equal(taken.length, 12);
+  const p = await page(taken.map(() => '<p></p>').join(''));
+  const all = [...p.doc.querySelectorAll('p')];
+  all.forEach((element, i) => element.setAttribute('data-vd-motion', gatedBy(taken[i], 0)));
+  p.kernel.wireDirectives([p.motionHost, p.intersection]);
+  const sheet = p.rules().join('\n');
+  all.forEach((element, i) => {
+    assert.match(element.getAttribute('data-vm-motion') ?? '', /^vm/, `${taken[i]} is taken`);
+    assert.ok(sheet.includes(element.getAttribute('data-vm-motion')), `${taken[i]} has its rules`);
+  });
+});
+
+test('a `when` of 100,000 characters is refused by its length, before anything reads through it', async () => {
+  for (const piece of ['/*', '"', '(', '\\']) {
+    const p = await page('<p></p>');
+    const element = p.doc.querySelector('p');
+    element.setAttribute('data-vd-motion', gatedBy(piece.repeat(100_000 / piece.length), 0));
+    const from = performance.now();
+    await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection]));
+    const took = performance.now() - from;
+    assert.equal(element.hasAttribute('data-vm-motion'), false, piece);
+    assert.ok(took < 500, `${piece}: ${took.toFixed(0)} ms`);
+  }
+});
+
+test('a rule that throws leaves no element marked without its rules: the next of the value writes them', async () => {
+  const p = await page(`<p data-vd-motion="${FADE}"></p><p data-vd-motion="${FADE}"></p>`);
+  const [first, second] = p.doc.querySelectorAll('p');
+  /** The sheet as it is made: its second rule throws, once, as an engine does at a rule it cannot read. */
+  const make = p.doc.createElement.bind(p.doc);
+  let calls = 0;
+  p.doc.createElement = (name, ...rest) => {
+    const element = make(name, ...rest);
+    if (name !== 'style') return element;
+    const read = Object.getOwnPropertyDescriptor(p.dom.window.HTMLStyleElement.prototype, 'sheet').get;
+    Object.defineProperty(element, 'sheet', { get() {
+      const sheet = read.call(element);
+      if (sheet && !Object.hasOwn(sheet, 'insertRule')) {
+        const insert = sheet.insertRule.bind(sheet);
+        sheet.insertRule = (text, at) => { if (++calls === 2) throw new Error('planted'); return insert(text, at); };
+      }
+      return sheet;
+    } });
+    return element;
+  };
+  await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection]));
+  assert.ok(calls > 2, 'CONTROL: the planted throw came, and rules after it');
+  assert.equal(first.hasAttribute('data-vm-motion'), false, 'the first is left alone');
+  const name = second.getAttribute('data-vm-motion');
+  assert.ok(name, 'the second is marked');
+  assert.ok(p.rules().some((rule) => rule.includes(`"${name}"`) && rule.includes('[data-vm-on]')), 'and has the rule that plays it');
 });
 
 test('reduced motion outranks every rule of every motion, the ones written after its block too', async () => {

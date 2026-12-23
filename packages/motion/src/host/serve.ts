@@ -174,8 +174,8 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
         if (lists) {
           const delivery = deliveryIn(root);
           if (!delivery.written.has(lists.name)) {
-            delivery.written.add(lists.name);
             lists.rules(delivery);
+            delivery.written.add(lists.name);
           }
           element.setAttribute('data-vm-motion', lists.name);
           rendered++;
@@ -219,8 +219,8 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
       const name = `vm${contentHash(driver.shape + (allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
       const delivery = deliveryIn(root);
       if (!delivery.written.has(name)) {
-        delivery.written.add(name);
         driver.rules(delivery, name, compiled, (parent, selector, list) => writeRule(parent, selector, list, allowUrls), allowUrls);
+        delivery.written.add(name);
       }
       /** Marked, not armed: the client's driver arms it a frame after it starts, as on a page the server never saw. */
       element.setAttribute('data-vm-motion', name);

@@ -16,6 +16,7 @@ import { motionHost, enableMotion } from '../../packages/motion/dist/development
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
 import { renderHostMotion } from '../../packages/motion/dist/development/vera-motion-host-ssr.js';
+import { OPEN, CLOSED, gatedBy } from '../fixtures/motion-when-texts.mjs';
 
 const FADE = "{ keyframes: { opacity: '0, 1' }, play: 0.2 }";
 const filterOf = (el) => getComputedStyle(el).filter;
@@ -88,6 +89,50 @@ describe('the lean motion host in a real engine', () => {
       }
     } finally {
       motionHost({});
+    }
+  });
+
+  /** `querySelector` closes these itself and takes them; inside a rule each swallows what follows, and `insertRule` throws. */
+  it('a `when` left open is refused and named, on the page and by the server pass, and every element of it is left alone', async () => {
+    const said = [];
+    const { warn, error } = console;
+    console.warn = console.error = (...args) => { said.push(args.map(String).join(' ')); };
+    const refusals = () => said.splice(0).filter((line) => line.includes('motion-setting-selector')).length;
+    try {
+      mount(0, host, gatedBy(':has(.a)', 0.4));
+      const first = mount(0);
+      await until(() => first.hasAttribute('data-vm-motion'), 'CONTROL: the element after a refused one to start', 3000);
+      /** One in development and none in production, which prints nothing: whichever this build is, an open one reads the same. */
+      const each = refusals();
+      for (const when of OPEN) {
+        expect(document.createDocumentFragment().querySelector(when), `CONTROL: the engine takes ${when}`).to.equal(null);
+        const pair = [0, 1].map(() => mount(0, host, gatedBy(when, 0.4)));
+        const plain = mount(0);
+        await until(() => plain.hasAttribute('data-vm-motion'), `CONTROL: ${when}: a plain element after them starts`, 3000);
+        for (const element of pair) expect([element.hasAttribute('data-vm-motion'), filterOf(element)], when).to.deep.equal([false, 'none']);
+        expect(refusals(), `${when}: named once an element`).to.equal(each * 2);
+
+        const page = document.implementation.createHTMLDocument('');
+        page.body.append(...pair.map((element) => page.importNode(element)), page.importNode(plain));
+        for (const element of page.body.children) for (const { name } of [...element.attributes]) if (name.startsWith('data-vm-')) element.removeAttribute(name);
+        const { rendered, problems } = renderHostMotion(page, { wire: [motionHost, intersection] });
+        expect([rendered, problems.filter(({ code }) => code === 'motion-setting-selector').length], `${when}, served`).to.deep.equal([1, each * 2]);
+        said.length = 0;
+        host.replaceChildren();
+      }
+    } finally {
+      console.warn = warn;
+      console.error = error;
+    }
+  });
+
+  it('a `when` that closes what it opens is taken, with brackets, quotes and comments held as text', async () => {
+    for (const when of CLOSED) {
+      expect(document.createDocumentFragment().querySelector(when), `CONTROL: the engine takes ${when}`).to.equal(null);
+      const el = mount(0, host, gatedBy(when, 0.4));
+      await until(() => el.hasAttribute('data-vm-armed'), `${when} to start`, 3000);
+      await until(() => filterOf(el) === 'opacity(0.4)', `${when}: at its start, its gate matching nothing`, 3000);
+      host.replaceChildren();
     }
   });
 

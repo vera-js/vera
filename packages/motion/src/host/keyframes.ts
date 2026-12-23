@@ -538,8 +538,8 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   if (!made || !delivery) return;
   const { compiled, name, loop } = made;
   if (!delivery.written.has(name)) {
-    delivery.written.add(name);
     made.rules(delivery);
+    delivery.written.add(name);
   }
   element.setAttribute('data-vm-motion', name);
   const state: Live = {
