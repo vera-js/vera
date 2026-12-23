@@ -67,7 +67,7 @@ document.body.innerHTML = `
 - **Find and replace** is a plugin too, in an entry of its own: install `@codemirror/search`, then
   `editor.plugins = [{ name: 'search', extensions: async () => (await import('@vera-components/markdown-editor/search')).search() }]`. Ctrl or Cmd with F
   opens its panel, F3 goes to the next match, Escape closes it. The browser's own find sees only the lines on screen. For a button of your own
-  (a phone has no Ctrl), `openSearch(editor)` from the same entry. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
+  (a phone has no Ctrl), `openSearch(editor)` from the same entry; false where the live editor or the plugin is not there. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
   the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
 - **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), a new row by Tab, rich text pasted
   as Markdown. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.

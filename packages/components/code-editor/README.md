@@ -39,7 +39,7 @@ document.body.innerHTML = `
 - **Find and replace** is a plugin too, in an entry of its own: install `@codemirror/search`, then
   `editor.plugins = [{ name: 'search', extensions: async () => (await import('@vera-components/code-editor/search')).search() }]`. Ctrl or Cmd with F
   opens its panel, F3 goes to the next match, Escape closes it. The browser's own find sees only the lines on screen. For a button of your own
-  (a phone has no Ctrl), `openSearch(editor)` from the same entry. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
+  (a phone has no Ctrl), `openSearch(editor)` from the same entry; false where the live editor or the plugin is not there. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
   the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
 - **Tab leaves the editor.** With `tab-indents` Tab and Shift+Tab indent, and Escape lets the next Tab leave: say so beside the editor, and name
   that text in the textarea's `aria-describedby`.

@@ -34,14 +34,14 @@ const { createFieldEditor } = await import(at('../packages/field-editor/src/inde
 for (const name of ['code-editor', 'markdown-editor']) {
   const { openSearch, search } = await import(at(`../packages/components/${name}/src/search/search.ts`));
 
-  const open = (text, options, attributes = {}) => {
+  const open = (text, options, attributes = {}, extensions = search(options)) => {
     document.body.innerHTML = '<form><div id="host"><textarea name="t"></textarea></div></form>';
     const host = document.querySelector('#host');
     const field = document.querySelector('textarea');
     field.value = text;
     for (const [key, value] of Object.entries(attributes)) field.setAttribute(key, value);
     const no = () => false;
-    const live = createFieldEditor({ field, label: 'Text', language: [], onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, extensions: search(options) });
+    const live = createFieldEditor({ field, label: 'Text', language: [], onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, extensions });
     live.view.dom.setAttribute('data-vera-part', 'editor');
     const heard = [];
     for (const type of ['input', 'change', 'submit']) document.querySelector('form').addEventListener(type, ({ target }) => heard.push([type, target]));
@@ -63,6 +63,9 @@ for (const name of ['code-editor', 'markdown-editor']) {
     assert.equal(document.activeElement, part('search'), 'asked again');
     live.release();
     assert.equal(openSearch(host), false);
+    /** CodeMirror would open a panel of its own, whose events the page's form hears. */
+    const without = open('one', {}, {}, []);
+    assert.deepEqual([openSearch(without.host), without.part('search')], [false, null], 'without the plugin');
   });
 
   test(`${name}: replace all writes the textarea and tells the page once; what is typed in the panel is told to nobody`, () => {
