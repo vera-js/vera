@@ -190,6 +190,7 @@ const WHEN = {
   'ssr-timeout': { '': 'When the page was still waiting for an element to be defined', waitingOn: 'When it was waiting for something else' },
   'unknown-action': { '': 'When other actions are registered', known: 'When no action is registered' },
   'unknown-directive': { '': 'When a directive loader is wired', declined: 'When no directive loader is wired' },
+  'wire-directive-value': { '': 'When it is a directive of the kernel', kernel: 'When it is any other' },
 };
 const whenOf = (code, without) => {
   const when = WHEN[code]?.[without.join()];

@@ -10,5 +10,5 @@
  * carry no kernel of their own). A page that also loads `@verajs/directives/core` runs two kernels, which the second
  * one to boot says in development (`kernel-twice`): load one or the other.
  */
-export * from '@verajs/directives/core';
+export { deactivate, namespace, observe, strict, trust, wireDirectives } from '@verajs/directives/core';
 export * from './root-entry.js';

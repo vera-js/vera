@@ -77,6 +77,7 @@ test('the codes with another wording, and the parameter each turns on', () => {
       'ssr-timeout without waitingOn',
       'unknown-action without known',
       'unknown-directive without declined',
+      'wire-directive-value without kernel',
     ],
     'a new one needs its two headings in scripts/error-pages.mjs (WHEN), and its line here',
   );

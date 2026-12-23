@@ -1095,6 +1095,9 @@ export const namespace = (name: string): void => {
   attrsDirty = true;
 };
 
+/** Whether this copy runs `data-vd-<name>`. Not public: `core-entry.ts` answers the engine with it. */
+export const holds = (name: string): boolean => !NS && wired.has(name);
+
 /**
  * Watch a Document or ShadowRoot, activating what is in it now and what arrives later.
  *

@@ -90,12 +90,13 @@ const adoptCore = (registry: Map<string, unknown[]>) => {
  * outcomes are recorded, because the registry is append-only and "loading…" would be a stale
  * entry the moment it stopped being true.
  *
- * `undiscoverable` memoizes the refusals (declined, failed, or loaded-nothing) so a page of a
+ * `undiscoverable` memoizes the refusals (declined, failed, or loaded-nothing: `false`), and the names another kernel on
+ * the page runs (`true`, never reported), so a page of a
  * hundred unknown badges asks once — the same one-attempt-per-page-load posture the autoloader
  * takes with URLs.
  */
 const loadingNames = new Map<string, Array<{ el: Element; attr: string }>>();
-const undiscoverable = new Set<string>();
+const undiscoverable = new Map<string, boolean>();
 
 const loaderChain = (): LoaderFn[] =>
   ((core().inserts?.get('loader') as LoaderFn[] | undefined) ?? []);
@@ -104,14 +105,46 @@ const loaderChain = (): LoaderFn[] =>
 const refuseUnknown = (el: Element, attr: string, suffix: string): void =>
   reject(el, attr, 'unknown-directive', [suffix, loaderChain().length ? 'y' : '']);
 
+/**
+ * **Whether another kernel on the page runs this name** (`@verajs/directives/core`, wired with motion, say): each reads
+ * `data-vd-*` and knows only its own names, so this engine reported every element the other one was running. Asked of the
+ * document, by an event the holder cancels (`core-entry.ts`). Always `false` where there is no document to ask.
+ */
+const heldElsewhere = (suffix: string): boolean =>
+  typeof document !== 'undefined' && document.dispatchEvent?.(new CustomEvent('vera-holds', { detail: suffix, cancelable: true })) === false;
+
+/** The page has loaded, so its scripts have wired what they wire; if it already had, the next task, which `settled()` outwaits. */
+const pageLoaded = (): Promise<unknown> =>
+  new Promise((resolve) => {
+    if (document.readyState === 'complete') setTimeout(resolve, 0);
+    else document.defaultView!.addEventListener('load', resolve, { once: true });
+  });
+
+/** Notes the name's outcome, and says whether it is a refusal to report. A kernel may have been wired since it was first met. */
+const refusable = (suffix: string): boolean => {
+  const held = heldElsewhere(suffix);
+  undiscoverable.set(suffix, held);
+  return !held;
+};
+
 const discover = (el: Element, attr: string, suffix: string): void => {
-  if (undiscoverable.has(suffix)) {
-    refuseUnknown(el, attr, suffix);
+  const held = undiscoverable.get(suffix);
+  if (held !== undefined) {
+    if (!held) refuseUnknown(el, attr, suffix);
     return;
   }
   const queued = loadingNames.get(suffix);
   if (queued) {
     queued.push({ el, attr });
+    return;
+  }
+
+  /**
+   * Before the loaders, or they would fetch a module for a directive that is already running. Where this engine reads the
+   * page before the other kernel is wired they still do, and the answer is asked for again before anything is reported.
+   */
+  if (heldElsewhere(suffix)) {
+    undiscoverable.set(suffix, true);
     return;
   }
 
@@ -133,23 +166,21 @@ const discover = (el: Element, attr: string, suffix: string): void => {
     }
   }
 
-  if (!claim) {
-    undiscoverable.add(suffix);
-    refuseUnknown(el, attr, suffix);
-    return;
-  }
+  /** Nothing claimed it: held until the page has loaded, since the script that wires it may come after this one. */
+  const declined = !claim;
 
   const waiting: Array<{ el: Element; attr: string }> = [{ el, attr }];
   loadingNames.set(suffix, waiting);
-  Promise.resolve(claim).then(
+  Promise.resolve(claim ?? pageLoaded()).then(
     () => {
       loadingNames.delete(suffix);
       const hit = directiveFor(suffix);
       if (!hit) {
-        undiscoverable.add(suffix);
-        for (const entry of waiting) {
-          reject(entry.el, entry.attr, 'loader-loaded-nothing', [suffix]);
-        }
+        if (refusable(suffix))
+          for (const entry of waiting) {
+            if (declined) refuseUnknown(entry.el, entry.attr, suffix);
+            else reject(entry.el, entry.attr, 'loader-loaded-nothing', [suffix]);
+          }
         return;
       }
       for (const entry of waiting) {
@@ -164,7 +195,7 @@ const discover = (el: Element, attr: string, suffix: string): void => {
     },
     (error) => {
       loadingNames.delete(suffix);
-      undiscoverable.add(suffix);
+      if (!refusable(suffix)) return;
       /**
        * ONE report per failure, here — the asker owns the elements and the registry. The address is asked of the
        * LOADER that claimed (`url`, which @verajs/autoloader's directiveLoader carries), never parsed out of a
@@ -247,7 +278,7 @@ const register = (d: Directive): void => {
     if (!d || (typeof d.name !== 'string' && typeof (d.name as { match?: unknown })?.match !== 'function'))
       throw new Error(misuse('wireDirectives', 'wire-directive-name', __DEV__ && PROSE['wire-directive-name']!()));
     if (!VALUE_CLASSES.has(d.value))
-      throw new Error(misuse('wireDirectives', 'wire-directive-value', __DEV__ && PROSE['wire-directive-value']!(String(d.value))));
+      throw new Error(misuse('wireDirectives', 'wire-directive-value', __DEV__ && PROSE['wire-directive-value']!(String(d.value), ...('init' in d ? [String(d.name)] : []))));
   }
   if (typeof d.name === 'string') byName.set(d.name, held);
   else families.push({ match: d.name.match, directive: held });

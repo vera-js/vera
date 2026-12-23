@@ -252,6 +252,13 @@ into it, and a browser evaluates a module once per URL. A second kernel on one p
 modular files, or two copies of the package) shares nothing with the first; development warns about it once, at the
 later kernel's first wiring (`kernel-twice`), and production carries none of that check.
 
+**The kernel beside the full engine** (`@verajs/directives/core` with motion, and `@verajs/directives`): both read
+`data-vd-*`, and each runs only the names wired into it. The engine asks the page before it reports a name it does not
+know, so one the kernel runs is not an `unknown-directive`; a name nobody runs is reported once the page has loaded.
+Wire the kernel first: read the other way round, a `directiveLoader` is asked to fetch the kernel's names too. Two cases
+are still reported although the directive runs: a kernel wired after the page has loaded, and one that cannot answer (a
+release before this one, or the kernel inside `@verajs/motion/starter` and `starter-lite`).
+
 **A widget that bundles its own kernel takes a namespace.** `namespace('acme')`, called before wiring, makes that copy
 read `data-acme-vd-*` instead of `data-vd-*`, so it and the page's kernel never activate each other's elements:
 

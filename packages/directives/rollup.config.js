@@ -27,9 +27,10 @@ export default [
    * `vera-directives-core` — the kernel alone: find, wire, watch, rebuild, tear down, and nothing
    * else. No grammar, no expression tier, no packs, and nothing external: it imports only its own
    * types, so it is standalone in every mode by construction. Packs never bundle it; the page imports
-   * it once and wires packs into it, which is what keeps one kernel per page.
+   * it once and wires packs into it, which is what keeps one kernel per page. Its entry also answers the engine; motion's
+   * starters inline `kernel.ts` itself (`paths` in tsconfig.json) and do not.
    */
-  defaultRollupConfig(`${pkg.filename}-core`, [], /^_[a-z]/, { input: 'src/kernel.ts' }),
+  defaultRollupConfig(`${pkg.filename}-core`, [], /^_[a-z]/, { input: 'src/core-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-interactions`, [], /^_[a-z]/, { input: 'src/interactions.ts' }),
   defaultRollupConfig(`${pkg.filename}-remote`, [], /^_[a-z]/, { input: 'src/remote.ts' }),
   defaultRollupConfig(`${pkg.filename}-query`, [], /^_[a-z]/, { input: 'src/query.ts' }),

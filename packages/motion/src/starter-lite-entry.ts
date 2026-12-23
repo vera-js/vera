@@ -9,7 +9,7 @@
  * The kernel is inside this file, as in the starter: wire every other pack through THIS file's `wireDirectives`, and do
  * not also load `@verajs/directives/core` (two kernels, `kernel-twice` in development).
  */
-export * from '@verajs/directives/core';
+export { deactivate, namespace, observe, strict, trust, wireDirectives } from '@verajs/directives/core';
 export { motionLite } from './host/lite.js';
 export type { MotionBundle } from './host/bundle.js';
 export { enableMotion } from './host/host.js';

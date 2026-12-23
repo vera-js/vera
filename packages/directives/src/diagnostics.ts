@@ -77,9 +77,11 @@ export const PROSE: Record<string, Prose> = {
     'a directive needs a `name` string or a { match } family.',
     "Name it: { name: 'tooltip', … }, or match a family: { name: { match: (attr) => …, pattern: 'tip-*' }, … }.",
   ],
-  'wire-directive-value': (given) => [
+  'wire-directive-value': (given: string, kernel?: string) => [
     `\`value\` must be literal | expression | object | none — got ${given}.`,
-    "It says what apply() receives: 'literal' the attribute's text, 'object' a parsed { … }, 'expression' its evaluated value, 'none' nothing.",
+    kernel
+      ? `"${kernel}" has an \`init\`, so it is a directive of @verajs/directives/core, as motion's are: wire it with that entry's wireDirectives.`
+      : "It says what apply() receives: 'literal' the attribute's text, 'object' a parsed { … }, 'expression' its evaluated value, 'none' nothing.",
   ],
   'prose-duplicate': (code) => [
     `"${code}" already has its text — this engine's own, or a pack registered earlier — so this registration's is ignored.`,
