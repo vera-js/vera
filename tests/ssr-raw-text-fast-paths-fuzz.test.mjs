@@ -19,7 +19,7 @@ import { extendSeeds } from './fuzz-seeds.mjs';
 const { closedRawText } = await import(new URL('../packages/ssr/dist/vera/escaping.js', import.meta.url));
 
 /** 1146854909: a rotated seed's find (2026-11-26), the oracle's, not the server's — see `blockBefore`. */
-const SEEDS = extendSeeds([1, 7, 42, 2026, 31337, 1146854909, 1903715759]);
+const SEEDS = extendSeeds([1, 7, 42, 2026, 31337, 1146854909, 1903715759, 1660987477]);
 const CASES_PER_SEED = 3000;
 
 const lcg = (seed) => () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000);
@@ -317,11 +317,17 @@ const escapeCuts = { refused: 0, served: 0 };
  * cannot stand in (a quote opens a value only after `=`, and these statics put quotes in names and unquoted values), and
  * the server's own `scanTag` would be the code under test reading itself.
  */
-const parser = new JSDOM('<!doctype html><body></body>').window.document;
-const blockBefore = (html) => {
-  const host = parser.createElement('div');
+const withoutScripts = new JSDOM('<!doctype html><body></body>').window.document;
+/**
+ * **A browser's own reading.** `<noscript>` holds text where scripts run and markup where they do not, so one page has two
+ * readings, and jsdom reads the first only when it may run scripts. None runs here: markup set by `innerHTML` never does.
+ */
+const withScripts = new JSDOM('<!doctype html><body></body>', { runScripts: 'dangerously' }).window.document;
+const READERS = [withScripts, withoutScripts];
+const blockBefore = (html, reader = withoutScripts) => {
+  const host = reader.createElement('div');
   host.innerHTML = html;
-  const walker = parser.createTreeWalker(host, 4 /* SHOW_TEXT */);
+  const walker = reader.createTreeWalker(host, 4 /* SHOW_TEXT */);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
     const at = node.data.indexOf(MARK);
     if (at === -1) continue;
@@ -330,11 +336,27 @@ const blockBefore = (html) => {
   }
   return null;
 };
+/** A value that ends the script it is in and opens an element, wherever its `<` is written as it is. */
+const HOSTILE = '</script></noscript></svg><img id=hit>';
+const opened = (html) =>
+  READERS.filter((reader) => {
+    const host = reader.createElement('div');
+    host.innerHTML = html;
+    return host.querySelector('#hit') !== null;
+  }).length;
+/**
+ * A value the server serves in a script is in one in at least one reading, with no raw `<` before it in either, and a
+ * hostile one opens no element in either. **At least one, and not both**: `<svg></noscript>` ends the noscript where scripts
+ * run and is ignored where they do not, so a script after it is HTML's in the first and the SVG's in the second (rotated
+ * seed 1660987477 case 243), and `<noscript><script>` is a script only in the second.
+ */
 const servedWithoutEscape = (text, cut, label) => {
   const strings = Object.assign([text.slice(0, cut), text.slice(cut)], { raw: [text.slice(0, cut), text.slice(cut)] });
   let html;
+  let hostile;
   try {
     html = serializeTemplate({ _$litType$: 1, strings, values: [MARK] });
+    hostile = serializeTemplate({ _$litType$: 1, strings, values: [HOSTILE] });
   } catch (error) {
     assert.match(String(error?.message), /\((?:ssr-[a-z-]+|tag-hole|script-hole)\)/, `refused, by a code (${label})`);
     escapeCuts.refused++;
@@ -342,9 +364,10 @@ const servedWithoutEscape = (text, cut, label) => {
   }
   const at = html.indexOf(MARK);
   if (at === -1) return;
-  const before = blockBefore(html);
-  assert.notEqual(before, null, `a value served in script text has its script (${label}): ${html}`);
-  assert.equal(before.includes('<'), false, `served in a script, with no raw < before it in the block (${label}): ${html}`);
+  const blocks = READERS.map((reader) => blockBefore(html, reader)).filter((block) => block !== null);
+  assert.notEqual(blocks.length, 0, `a value served in script text has its script (${label}): ${html}`);
+  for (const block of blocks) assert.equal(block.includes('<'), false, `served in a script, with no raw < before it in the block (${label}): ${html}`);
+  assert.equal(opened(hostile), 0, `a hostile value opens no element (${label}): ${hostile}`);
   escapeCuts.served++;
 };
 test('the block a value is read in is the spec parser\'s: a quoted `>` stays in the start tag; a raw `<` in the block is seen (CONTROL)', () => {
@@ -354,6 +377,18 @@ test('the block a value is read in is the spec parser\'s: a quoted `>` stays in 
   assert.equal(blockBefore(raw).includes('<'), true, 'a raw `<` before the value is in the block');
   assert.equal(blockBefore('<p>VALUEMARK</p>'), null, 'a value in plain text is in no script');
   assert.equal(blockBefore('<svg><script>VALUEMARK</script></svg>'), null, "an SVG script's content is markup, not a script block");
+});
+test('a page has two readings: `<noscript>` is text with scripts and markup without, and a raw hostile value opens an element (CONTROL)', () => {
+  const page = '<noscript><p><svg></noscript><script type="application/json">VALUEMARK</script>';
+  assert.deepEqual(READERS.map((reader) => blockBefore(page, reader)), ['', null], "HTML's script with scripts, the SVG's without");
+  assert.deepEqual(READERS.map((reader) => blockBefore('<noscript><script>VALUEMARK</script></noscript>', reader)), [null, '']);
+  assert.equal(opened(page.replace(MARK, HOSTILE)), 2, 'written raw, it opens an element in both');
+});
+test('a script after `<svg></noscript>` is served escaped, whichever way the page is read (rotated seed 1660987477 case 243)', () => {
+  const text = '<noscript><p><svg></noscript><script type="application/json"><!-- <script type=application/json>';
+  const before = escapeCuts.served;
+  servedWithoutEscape(text, text.length, 'the found case, cut down');
+  assert.equal(escapeCuts.served, before + 1, 'CONTROL: it is served and not refused');
 });
 test('the found case: the server serves the value in a script, and the spec parser puts it there too', () => {
   const text = '<script</mi><script <!-- type="application/json" encoding="a>b"</math>';
