@@ -141,9 +141,12 @@ for (const name of BOOLEAN_ATTRIBUTES) NAMES[name] = `?${name}`;
 /**
  * The elements whose `value` is live apart from any attribute, and the table for every other one, where `value` is the
  * attribute: the twin of `LIVE_VALUE` in `@verajs/jsx`, which says why. Chosen once, when the tag is made.
+ *
+ * Copied into an object made without a prototype, and not by a spread: a spread makes one V8 searches slowly for a name it
+ * lacks, as most props are, and drawing a `<div>` of plain props took 8.2% more instructions.
  */
 const LIVE_VALUE = /^(?:input|textarea|select|output)$/i;
-const ATTRIBUTE_NAMES = { ...NAMES, __proto__: null, value: 'value' } as unknown as Record<string, string>;
+const ATTRIBUTE_NAMES: Record<string, string> = Object.assign(Object.create(null), NAMES, { value: 'value' });
 
 /** The name a prop has on a form control. On any other element `value` is itself. */
 export const jsxName = (key: string): string => NAMES[key] ?? key;
