@@ -180,7 +180,7 @@ const productionSkips = async (ctx, next) => {
   return undefined;
 };
 /** The components whose rows run in it too: the `.min` bundles are what people install. All of a component's files, none left out. */
-export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'kbd', 'listbox', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
+export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'kbd', 'listbox', 'look-layer-app-css', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
 export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js', 'tests/browser/check-draws.test.js', ...PRODUCTION_COMPONENTS.flatMap((name) => [`tests/browser/${name}.test.js`, `tests/browser/${name}-*.test.js`])];
 const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
 /**

@@ -64,6 +64,8 @@ const page = async (css, body, served) => {
   document.body.append(frame);
   await loaded;
   const doc = frame.contentDocument;
+  /** The last line of the frame's script: every sheet is adopted by then, also one whose component marks nothing (the tooltip's). */
+  await until(() => doc.documentElement.hasAttribute('data-loaded'), `${ON}: the frame's components are loaded`, 15000);
   const missing = () => served.filter((selector) => doc.querySelector(selector) === null);
   await until(() => missing().length === 0, () => `${ON}: served, but ${missing()}`, 15000);
   return doc;
@@ -122,7 +124,8 @@ const FORCED = [
   ],
   [
     'vera-command-palette: a disabled command is not struck through',
-    '<vera-command-palette><dialog aria-label="Commands"><input type="search" placeholder="Type a command"><ul><li><button type="button" value="a">A</button></li><li><button type="button" id="off" aria-disabled="true">B</button></li></ul></dialog></vera-command-palette>',
+    /** Open: a palette marks its commands at the first opening. */
+    '<vera-command-palette><dialog open aria-label="Commands"><input type="search" placeholder="Type a command"><ul><li><button type="button" value="a">A</button></li><li><button type="button" id="off" aria-disabled="true">B</button></li></ul></dialog></vera-command-palette>',
     '#off[data-vera-command-palette="option"]',
     "vera-command-palette [aria-disabled='true'] { text-decoration: none }",
     ['#off', null],

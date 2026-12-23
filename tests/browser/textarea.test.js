@@ -62,7 +62,7 @@ describe('textarea: the sheet', () => {
     await new Promise((resolve, reject) => ((link.onload = resolve), (link.onerror = reject)));
     try {
       await frame();
-      expect([...document.styleSheets].some((sheet) => sheet.ownerNode === link && sheet.cssRules.length > 10), 'CONTROL: the file loaded with its rules').to.equal(true);
+      expect([...document.styleSheets].some((sheet) => sheet.ownerNode === link && [...sheet.cssRules].flatMap((rule) => [...(rule.cssRules ?? [])]).length > 10), 'CONTROL: the file loaded with its rules').to.equal(true);
       expect(read()).to.deep.equal(before);
     } finally {
       link.remove();

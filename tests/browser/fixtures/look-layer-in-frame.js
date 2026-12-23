@@ -14,3 +14,4 @@ await import('../../../packages/components/tabs/dist/development/vera-tabs.js');
 await import('../../../packages/components/toast/dist/development/vera-toast.js');
 await import('../../../packages/components/tooltip/dist/development/vera-tooltip.js');
 await import('../../../packages/components/tree/dist/development/vera-tree.js');
+document.documentElement.setAttribute('data-loaded', '');

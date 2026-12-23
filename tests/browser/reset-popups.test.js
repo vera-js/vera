@@ -11,7 +11,8 @@ import { frames, until } from './until.js';
 const RULES =
   '*,::before,::after,::backdrop{box-sizing:border-box;margin:0;padding:0;border:0 solid}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}' +
   'ol,ul,menu{list-style:none}button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}';
-const RESETS = { 'in a layer, the order stated': `@layer base,vera;@layer base{${RULES}}`, 'in a layer': `@layer base{${RULES}}`, 'in no layer': '*{margin:0;padding:0}' };
+/** The order names the page's own layer too, `page`: one it left out would come after `vera`, and the page's own look over ours. */
+const RESETS = { 'in a layer, the order stated': `@layer base,page,vera;@layer base{${RULES}}`, 'in a layer': `@layer base{${RULES}}`, 'in no layer': '*{margin:0;padding:0}' };
 
 /** On each axis, where a dialog lies in the window: in the middle, at an edge, or so far from the start. Not its margins: they change with what is written in it. */
 const lies = (from, to, room) => (Math.abs(from - (room - to)) <= 2 ? 'middle' : from < 1 ? 'start' : room - to < 1 ? 'end' : String(Math.round(from)));
