@@ -446,6 +446,10 @@ export const compile = (
       const united = def?.unit && /^-?[\d.]+$/.test(v.trim()) ? v.trim() + def.unit : v;
       return def?.fn ? `${def.fn}(${united})` : united;
     };
+    /** A value the engine cannot read is dropped from the rule without a word, so development asks it. The rule is written either way. */
+    if (__DEV__ && typeof CSS !== 'undefined') {
+      for (const f of frames) if (!CSS.supports(css, wrap(f.value))) problem('motion-invalid-css', [key, f.value]);
+    }
     const shaped = frames.length > 2 ? linearFor(frames) : null;
     if (frames.length > 2 && !shaped) continue;
     if (key === 'translate-z' || key === 'rotate-x' || key === 'rotate-y') depth = true;

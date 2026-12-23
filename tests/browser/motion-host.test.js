@@ -250,4 +250,24 @@ describe('the lean motion host in a real engine', () => {
     await frames(3);
     expect(all(), 'reduced: all closed at once').to.deep.equal(['opacity(0)', 'opacity(0)', 'opacity(0)']);
   });
+
+  /** The engine is the judge of what CSS takes; the values below it reads are the CONTROL, so a report on every value fails. */
+  it('development names a keyframe value the engine cannot read, bare or positioned, and none it can', async () => {
+    const said = [];
+    const { warn, error } = console;
+    console.warn = console.error = (...args) => { said.push(args.map(String).join(' ')); };
+    try {
+      const good = mount(0, host, `{ keyframes: { color: 'red, oklch(0.7 0.1 200)', 'translate-y': '40, calc(1px + 2vh)', opacity: '0, 1', '--mine': 'any, thing', width: 'var(--w, 10px), 20px', blur: '4px, 0px' }, play: 0.2 }`);
+      await until(() => good.hasAttribute('data-vm-motion'), 'the readable values to start', 3000);
+      expect(said.filter((line) => line.includes('motion-invalid-css')), 'CONTROL').to.deep.equal([]);
+      const bare = mount(0, host, `{ keyframes: { color: 'rgb(255 0 zz), red' }, play: 0.2 }`);
+      const placed = mount(0, host, `{ keyframes: { 'background-color': '0% red, 50% blue, 100% rgb(0 0 qq)', opacity: '0, 1' }, play: 0.2 }`);
+      await until(() => bare.hasAttribute('data-vm-motion') && placed.hasAttribute('data-vm-motion'), 'both to start', 3000);
+      const named = said.filter((line) => line.includes('motion-invalid-css'));
+      expect(named.map((line) => /"([^"]+)"/.exec(line)?.[1])).to.deep.equal(['rgb(255 0 zz)', 'rgb(0 0 qq)']);
+    } finally {
+      console.warn = warn;
+      console.error = error;
+    }
+  });
 });

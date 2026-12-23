@@ -346,6 +346,10 @@ export const PROSE: Record<string, Prose> = {
     `${key} was read before its activation batch finished.`,
     'This should be unreachable — please report the value that did this.',
   ],
+  'motion-invalid-css': (key, value) => [
+    `${key}: this browser cannot read "${value}", so it drops that value and the element does not move through it.`,
+    `Write a value CSS takes for ${key}, and check that ${key} is a CSS property or one of motion's own keys.`,
+  ],
   'motion-ssr-needs-layout': () => [
     'a keyframe placed in px or vh needs the page\'s layout, which a server does not have, so this element is not served: it ' +
     'shows its own CSS until the script runs, then jumps to its first frame.',
