@@ -88,7 +88,7 @@ for (const [name, id, over, down, mark, order, told] of [
   });
 
 for (const dir of ['ltr', 'rtl'])
-  /** A row for each drag: a second press at one place soon after the first is a double click, and WebKit drags nothing then. */
+  /** A row for each drag: with both in one row WebKit 27 on Windows marked nothing at the second, four runs of four. Not a double click: its `detail` is 1 there. */
   for (const [words, into, ...rest] of [
     ["from its last label's start on is after that item", 8, 'b2 "after"', 'b[b1 b2 a] d[d1] e', 'a b null pointer'],
     ['over the indent before its last label is after the branch', -10, 'b "after"', 'b[b1 b2] a d[d1] e', 'a null d pointer'],
