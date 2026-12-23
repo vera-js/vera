@@ -133,7 +133,10 @@ test('one that fails says so and may be tried again; one that is canceled is tol
   assert.deepEqual([linesIn(one), one.asked.length, one.host.querySelector('progress').hasAttribute('value')], [['waiting: Uploading a.png'], 2, false]);
   one.asked[1].resolve('/a');
   await turn();
-  assert.equal(one.field.value, '![a](/a)');
+  assert.equal(show(one), '![a](/a)^');
+  type(one, '!');
+  undo(one.view);
+  assert.equal(one.field.value, '![a](/a)', 'what is typed behind it at once is another step');
   paste(one, [file('b.png')]);
   press(one, 'Cancel b.png');
   assert.deepEqual([linesIn(one), one.asked[2].signal.aborted], [[], true]);
@@ -197,6 +200,8 @@ test('the page\'s own files go in by uploadFiles, and an editor that goes away s
   one.asked[1].resolve('/b');
   await turn();
   assert.equal(one.field.value, 'ab ![a](/a) cd ![b](/b)');
+  undo(one.view);
+  assert.equal(one.field.value, 'ab ![a](/a) cd');
   uploadFiles(one.host, [file()]);
   one.box.remove();
   await turn();

@@ -75,7 +75,6 @@ const SENDER = ViewPlugin.define((view) => {
 
   const placeOf = (sent: Sent): Placed | undefined => view.state.field(PLACES).find((each) => each.sent === sent);
   const put = (sent: Sent, address: string): boolean => {
-    liveIn(host)?.adopt();
     const { state } = view;
     const place = placeOf(sent);
     if (place === undefined || state.readOnly || address === '') return false;
