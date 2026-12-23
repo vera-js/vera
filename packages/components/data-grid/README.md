@@ -122,6 +122,7 @@ focus of its cell, as any lone field does.
   stays checked, and your form still sends it; "select all" is of the rows that show.
 - **Rows that come while something is typed are searched too.** A cell whose text changed is not looked at until the next letter, so a row does not go
   as you edit it. A value a script writes needs an `input` event on the field; a form's reset is followed.
+- **Enter in the field sends no form.** The rows are narrowed by then, and a browser would send a form around the grid.
 - **Nothing found**: your element marked `data-vera-part="empty"`, served `hidden`, is shown: a row of one cell across all, or anything beside the table.
 - **What is said**, a second after the last letter: `count-label` on the element ("{count} rows found"; `count-label-one` and the rest where a language counts in
   forms) or `empty-label` ("No rows found"). Empty says nothing.

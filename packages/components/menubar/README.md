@@ -33,11 +33,13 @@ document.querySelector('vera-menubar').addEventListener('menuaction', (event) =>
   starts with it (its own words: a shown `<kbd>` is left out). Enter, Space and Down open on the first item, Up on the last.
 - **Keys in a menu:** Left and Right go to the next menu of the bar and open it, with focus on its item in the bar; Down goes in. Escape
   closes. A field inside a menu keeps its own arrows.
+- **A submenu** (a `<vera-menu>` among a menu's items) takes Right on its own item to go in, and Left to come back out. Right on any other
+  item, in a submenu too, goes on to the bar's next menu.
 - **A mouse** opens by a press. While a menu is open, going over another item switches to it; going over
   one with no menu closes it, and the next one with a menu opens, until the mouse leaves the bar. A touch does not.
 - **Disabled:** a `disabled` item is passed over. An `aria-disabled="true"` one takes focus and opens nothing.
 - **Right to left** swaps Left and Right.
 - **Too narrow:** the bar wraps onto a second line.
 - **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the bar; the menus keep their own.
-- **Not in this version:** submenus, a "More" item, a vertical bar, opening by a press that is held and let go on an item. Not tried by hand
+- **Not in this version:** a "More" item, a vertical bar, opening by a press that is held and let go on an item. Not tried by hand
   yet: Safari with VoiceOver, where another library's menu bar has an open fault.
