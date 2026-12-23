@@ -6,6 +6,9 @@
  *
  *   node scripts/patterns-gate.mjs
  */
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { canonicalCwd } from './fs-path.mjs';
 import { heavyBatch } from './heavy-batch.mjs';
 import { scopeOf } from './patterns-scope.mjs';
@@ -27,6 +30,9 @@ const run = shared ? versions() : ids;
 console.log(`patterns gate: ${run.length > 0 ? run.join(', ') : 'no version changed, so no browser runs'}`);
 const cool = heavyBatch('patterns gate', { pause: false });
 const SUITES = ['patterns', 'patterns-scope', 'package-dirs', 'docs-site', 'us-spelling', 'no-private-pointers'].map((name) => `tests/${name}.test.mjs`);
+/** A step's own output is shown only when it is red, so the pictures' names come back by a file. */
+const list = join(tmpdir(), `vera-pattern-pictures-${process.pid}.txt`);
+process.env.VERA_PICTURES_LIST = list;
 const steps = [['rules', 'node', ['scripts/test-batch.mjs', '--light', 'node', '--conditions', 'development', '--test', ...SUITES]]];
 if (run.length > 0) {
   for (const engine of ['chromium', 'firefox', 'webkit'])
@@ -36,5 +42,8 @@ if (run.length > 0) {
 const failed = runSteps(steps, { cool });
 const took = performance.now() - begun;
 console.log(`patterns gate: ${duration(took)}, aimed at ${duration(AIM_MS)}, red past ${duration(LIMIT_MS)}${took > AIM_MS ? ': OVER ITS AIM' : ''}`);
-if (run.length > 0) console.log('look at the pictures before the push: their folder is the newest vera-patterns-* under the temporary folder');
+if (existsSync(list)) {
+  console.log(`the pictures were NOT LOOKED AT by this run; look at each before the push:\n${readFileSync(list, 'utf8')}`);
+  rmSync(list);
+}
 process.exit(failed > 0 || took > LIMIT_MS ? 1 : 0);
