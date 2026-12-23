@@ -19,7 +19,7 @@ export const TIERS = {
           "the client and the server refuse exactly the same templates": "[development] core's wording and core's development-only check; lite refuses every name hole, in every build, as `tier-hole-position`",
           "a refused template is refused on its second render too — nothing half-built is cached": "[development] refused by lite's documented rule (`tier-hole-position`)",
           "hydration refuses it cleanly: the error escapes, and no bounds are left in the container": "[development] refused by lite's documented rule (`tier-hole-position`)",
-          "production renders every row without throwing — the check is development-only": "[production] refused by lite's documented rule (`tier-hole-position`)"
+          "production renders every row without throwing but the marked ones — the check is development-only": "[production] refused by lite's documented rule (`tier-hole-position`)"
         }
       },
       "attribute-value-sinks": {
@@ -336,7 +336,7 @@ export const TIERS = {
           "the client and the server refuse exactly the same templates": "[development] core's wording and core's development-only check; static refuses name holes in every build (`static-hole`)",
           "a refused template is refused on its second render too — nothing half-built is cached": "[development] refused by static's documented rule (`static-hole`)",
           "hydration refuses it cleanly: the error escapes, and no bounds are left in the container": "[development] refused by static's documented rule (`static-hole`)",
-          "production renders every row without throwing — the check is development-only": "[production] refused by static's documented rule (`static-hole`)"
+          "production renders every row without throwing but the marked ones — the check is development-only": "[production] refused by static's documented rule (`static-hole`)"
         }
       },
       "attribute-value-sinks": {
