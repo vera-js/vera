@@ -17,8 +17,7 @@ export const serveFound = <T extends object>(
   let release: (() => void) | null = null;
   const track = (): void => {
     const now = find();
-    const before = found === null ? null : Object.values(found);
-    if (before !== null && Object.values(now).every((part, i) => part === before[i])) return;
+    if (found !== null && (Object.keys(now) as (keyof T)[]).every((name) => now[name] === found![name])) return;
     release?.();
     found = now;
     release = serve(now);
