@@ -37,7 +37,10 @@ export interface TreeHost extends HTMLElement {
   expand(item: Element, open?: boolean): boolean;
   movable: string | null;
   acceptsFiles: string | null;
-  /** Moves items into a branch, or to the top level for null: in front of `before`, an item directly there, or to the end; answers whether they moved. */
+  /**
+   * Moves items into a branch, or to the top level for null: in front of `before`, an item directly there, or to the end for null; answers whether they
+   * moved. With no `before` it is the branch that is meant: they go to its end, and one that is in it already stays where it is.
+   */
   moveInto(items: Iterable<Element>, to: Element | null, before?: Element | null): boolean;
   /** Gives the tree a drag that began outside it, in its `dragstart`; answers whether the tree took it. */
   takeDrag(event: DragEvent, data: unknown, may?: (to: Element | null, before: Element | null) => boolean): boolean;
@@ -67,9 +70,9 @@ export const options = {
       wired.toggle(item, open, 'script');
       return expanded(item) === open;
     },
-    moveInto(this: TreeHost, items: Iterable<Element>, to: Element | null, before: Element | null = null): boolean {
+    moveInto(this: TreeHost, items: Iterable<Element>, to: Element | null, before?: Element | null): boolean {
       const wired = (this as Marked)[WIRED];
-      return wired !== undefined && moveItems(wired, [...items], { to, before, placed: before !== null }, 'script');
+      return wired !== undefined && moveItems(wired, [...items], { to, before: before ?? null, stays: before === undefined, placed: !!before }, 'script');
     },
     takeDrag(this: TreeHost, event: DragEvent, data: unknown, may: (to: Element | null, before: Element | null) => boolean = () => true): boolean {
       return (this as Marked)[WIRED]?.takeDrag?.(event, data, may) ?? false;

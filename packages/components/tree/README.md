@@ -142,7 +142,7 @@ went). `name` is what the item was left with in the first two, else `null`.
 - An item you remove or move, or the element going, closes the field and keeps nothing. A label you render again meanwhile is written as it is then.
 
 **Move.** `tree.moveInto(items, branch, before)` puts items, in the order you give, into a branch, or at the top level for `null`: in front of `before`, an item directly there, or at the end
-where you leave it out or give `null`. It answers whether they moved: `false` where the order would come out the same, or where `before` is not directly there. Where `before` is itself one of
+for `null`. Leave `before` out where only the branch matters ("Move to…"): they go to its end, and one that is in it already stays where it is. It answers whether they moved: `false` where the order would come out the same, or where `before` is not directly there. Where `before` is itself one of
 the items, the next one that stays is meant. Put it in a menu or a toolbar ("Move to…"): it is the way that needs no drag, and the one to count on for touch. With `movable` on the host:
 
 - **A drag** of a label moves its item, and with it the other selected items that can be seen. On an item that is no branch it goes into the branch that holds it. A
@@ -227,8 +227,7 @@ const actions = {
   file: (item) => add(item, false),
   folder: (item) => add(item, true),
   rename: (item) => item && tree.rename(item),
-  /** One that is there already keeps its place. */
-  top: (item) => item?.parentElement.closest('li') && tree.moveInto([item], null),
+  top: (item) => item && tree.moveInto([item], null),
   delete: (item) => item?.remove(),
 };
 /** The item as the menu is chosen from: the focus that comes back when it closes is another `focusin`. */

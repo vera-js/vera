@@ -62,7 +62,7 @@ export const treeSurface = {
       description: 'filter(text): number. Shows the items whose label holds the text, in the tree\'s language and whatever the case, the branches around them, open, and all the items of a branch that matches; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0.',
     },
     { name: 'expand', description: 'expand(item, open = true): boolean. Opens or closes a branch, and fires treetoggle where that changed it; answers whether it is as asked. Opening an empty lazy branch fires treeload.' },
-    { name: 'moveInto', description: 'moveInto(items, to, before = null): boolean. Moves items into the branch `to`, or to the top level for null, in front of `before`, an item directly in it, or to its end for null; answers whether they moved. Not into themselves, nor where the order would be the same.' },
+    { name: 'moveInto', description: 'moveInto(items, to, before?): boolean. Moves items into the branch `to`, or to the top level for null, in front of `before`, an item directly in it, or to its end for null; with no `before`, to its end, and one that is in it already stays; answers whether they moved. Not into themselves, nor where the order would be the same.' },
     { name: 'takeDrag', description: 'takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the tree: the drag marks and opens branches as the tree\'s own does, and its drop fires treedrop. may(to, before) answers whether a branch may take it, at that place. False without movable, and for a drag that began in the tree.' },
     { name: 'rename', description: 'rename(item): boolean. Opens a field in the place of a shown item\'s label; answers whether it is open.' },
   ],

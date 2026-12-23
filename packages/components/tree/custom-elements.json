@@ -144,7 +144,7 @@
             {
               "kind": "method",
               "name": "moveInto",
-              "description": "moveInto(items, to, before = null): boolean. Moves items into the branch `to`, or to the top level for null, in front of `before`, an item directly in it, or to its end for null; answers whether they moved. Not into themselves, nor where the order would be the same."
+              "description": "moveInto(items, to, before?): boolean. Moves items into the branch `to`, or to the top level for null, in front of `before`, an item directly in it, or to its end for null; with no `before`, to its end, and one that is in it already stays; answers whether they moved. Not into themselves, nor where the order would be the same."
             },
             {
               "kind": "method",

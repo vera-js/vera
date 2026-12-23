@@ -95,14 +95,16 @@ test('moveInto with before: in front of it, in a branch and at the top, in the o
   assert.deepEqual(said, []);
 });
 
-test('moveInto: with before one of the items, the next that stays is meant and told; null, or nothing, is the end, also for one that is in the branch', async () => {
+test('moveInto: with before one of the items, the next that stays is meant and told; null is the end, also for one that is in the branch, and left out it stays there', async () => {
   await mount('');
   assert.equal(move(['a', 'b'], null, 'a'), false, 'in front of d, where they are');
   assert.equal(move(['b', 'a'], null, 'a'), true);
   assert.deepEqual([shape(), log[1]], ['b[b1 b2[c1] b3] a d[d1] z[] e', 'treemove b+a null d script']);
   assert.equal(move(['a'], null, null), true);
   assert.deepEqual([shape(), log[3]], ['b[b1 b2[c1] b3] d[d1] z[] e a', 'treemove a null null script']);
-  assert.equal(el.moveInto([byId('b1')], byId('b')), true);
+  assert.equal(el.moveInto([byId('b1')], byId('b')), false, 'left out');
+  assert.equal(log.length, 4, 'and nothing is told');
+  assert.equal(move(['b1'], 'b', null), true);
   assert.equal(shape(), 'b[b2[c1] b3 b1] d[d1] z[] e a');
   assert.equal(move(['z', 'e', 'a'], null, 'e'), false, 'all to the end, where they are');
 });
