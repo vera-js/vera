@@ -321,6 +321,43 @@ test('the control with the tab stop removed, another takes it; one added is no s
   drop(el);
 });
 
+test('nothing in it can take focus as a child changes: the stop waits, and with the stop gone each control is one again, until the next focus', async () => {
+  /** jsdom has no checkVisibility: stubbed on the controls, as an engine answers for a toolbar with display: none. */
+  const hide = (el, hidden) => {
+    for (const item of el.querySelectorAll('button,input')) item.checkVisibility = () => !hidden;
+  };
+  const el = await mount();
+  byId(el, 'italic').focus();
+  byId(el, 'italic').blur();
+  hide(el, true);
+  const before = said.length;
+  byId(el, 'left').replaceChildren('Start');
+  await settle();
+  assert.deepEqual(stops(el), ['italic'], 'hidden, a label replaced: the same stop');
+  assert.equal(said.length, before, 'and nothing is said of a toolbar that is only hidden');
+  byId(el, 'italic').remove();
+  await settle();
+  assert.equal(el.querySelectorAll('[tabindex]').length, 0, 'the stop removed too: as served');
+  hide(el, false);
+  byId(el, 'left').focus();
+  assert.deepEqual(stops(el), ['left'], 'shown, the control focus lands on is the one stop');
+  drop(el);
+});
+
+test('all disabled, a child changed, then the stop enabled: it is still the stop (CONTROL: with none disabled)', async () => {
+  for (const off of [false, true]) {
+    const el = await mount();
+    byId(el, 'italic').focus();
+    byId(el, 'italic').blur();
+    for (const item of el.querySelectorAll('button,input')) item.disabled = off;
+    byId(el, 'left').replaceChildren('Start');
+    await settle();
+    byId(el, 'italic').disabled = false;
+    assert.deepEqual(stops(el), ['italic'], off ? 'all disabled' : 'CONTROL');
+    drop(el);
+  }
+});
+
 test('in a shadow root, focus already inside starts the tab stop when the setup runs again (CONTROL: the same in the document)', async () => {
   for (const shadow of [false, true]) {
     const holder = doc.createElement('div');

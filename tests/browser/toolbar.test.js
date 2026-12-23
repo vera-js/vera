@@ -213,3 +213,45 @@ it('focus that arrived before setup (a served button the user focused first): Ri
   await sendKeys({ press: 'Tab' });
   expect(document.activeElement, `${ON}: one stop, Tab left`).to.equal(holder.querySelector('.after'));
 });
+
+/** Used, left, hidden, changed while hidden by `change`, and shown again; then a real Tab from before it. */
+const enterAfterHidden = async (change) => {
+  const el = await mount();
+  const before = el.parentElement.querySelector('.before');
+  before.focus();
+  await sendKeys({ press: 'Tab' });
+  await sendKeys({ press: 'ArrowRight' });
+  expect(focusedId(), `${ON}: CONTROL, used`).to.equal('italic');
+  before.focus();
+  el.style.display = 'none';
+  expect(el.querySelector('#bold').checkVisibility(), `${ON}: CONTROL, hidden`).to.equal(false);
+  change(el);
+  await frame();
+  el.style.display = '';
+  await sendKeys({ press: 'Tab' });
+  return el;
+};
+const stops = (el) => [...el.querySelectorAll('[tabindex="0"]')].map(({ id }) => id);
+
+it('used, hidden, a label replaced while hidden, shown: Tab enters on the control last used, the one stop', async () => {
+  const el = await enterAfterHidden((toolbar) => toolbar.querySelector('#go').replaceChildren('Start'));
+  expect([focusedId(), stops(el)], ON).to.deep.equal(['italic', ['italic']]);
+});
+
+it('used, hidden, the control last used removed while hidden, shown: Tab enters on one that is left, the one stop, and the next Tab leaves', async () => {
+  const el = await enterAfterHidden((toolbar) => toolbar.querySelector('#italic').remove());
+  expect([focusedId(), stops(el)], ON).to.deep.equal(['bold', ['bold']]);
+  await sendKeys({ press: 'Tab' });
+  expect(focusedId(), ON).to.equal('after');
+});
+
+it('the control last used removed from a toolbar that is shown: Tab still enters', async () => {
+  const el = await mount();
+  el.querySelector('#italic').focus();
+  el.parentElement.querySelector('.before').focus();
+  expect(stops(el), `${ON}: CONTROL`).to.deep.equal(['italic']);
+  el.querySelector('#italic').remove();
+  await frame();
+  await sendKeys({ press: 'Tab' });
+  expect([focusedId(), stops(el)], ON).to.deep.equal(['bold', ['bold']]);
+});

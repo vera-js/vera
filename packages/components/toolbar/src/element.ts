@@ -158,8 +158,19 @@ export const setup = (host: ToolbarHost) => {
         if (!separator.hasAttribute('aria-orientation') || lent.isOurs(separator, 'aria-orientation'))
           lent.write(separator, 'aria-orientation', vertical ? 'horizontal' : 'vertical');
       }
-      /** The stop may have been removed, which leaves every other control out of the Tab order; and one added is a stop of its own until this. */
-      if (roving !== null) return roving.refresh();
+      if (roving !== null) {
+        const list = items();
+        /** The stop may have been removed, which leaves every other control out of the Tab order; and one added is a stop of its own until this. */
+        if (list.some((item) => !skip(item))) return roving.refresh();
+        /**
+         * None can take it now, as in a toolbar that is hidden or all disabled, and nothing tells when that ends: the stop waits where
+         * it is. With it gone too, each control is a stop of its own again, as before the first focus, and the next focus starts the group anew.
+         */
+        if (list.some((item) => item.getAttribute('tabindex') === '0')) return;
+        roving.release();
+        roving = null;
+        host.addEventListener('focusin', onFirstFocus);
+      }
       for (const control of host.querySelectorAll(ROLES)) {
         if (control.matches(NATIVE)) continue;
         const owner = control.parentElement?.closest(OWNED);
