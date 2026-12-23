@@ -1014,8 +1014,6 @@ it('moved to another window, undo goes on there', async () => {
   await until(() => host.getAttribute('data-vera-state') === 'live' && editorOf(host) !== null && editorOf(host) !== before, 'the editor there', 5000);
   expect([host.format('undo'), field.value], ON).to.deep.equal([true, '<p>one</p>']);
   expect(host.querySelectorAll('[data-vera-part="editor"]').length, `${ON}: no empty box is left of the one before`).to.equal(1);
-  /** Its frame goes with the box and tells it nothing: the editor's timer after a focus (20 ms) would throw in the next row, on WebKit. */
-  host.remove();
 });
 
 it('a script writes while the editor has focus: the next key keeps both, and undo takes one back at a time', async () => {
