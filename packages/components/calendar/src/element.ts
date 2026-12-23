@@ -29,6 +29,8 @@ export interface CalendarHost extends HTMLElement {
   selection: string | null;
   /** Not null: each row begins with its week's number. */
   weekNumbers: string | null;
+  /** How many months are shown, 1 to 12; `month` is the first of them. */
+  months: string | null;
   unavailable: ((date: string) => boolean) | null;
   isDisabled: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
@@ -38,7 +40,7 @@ export interface CalendarHost extends HTMLElement {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers'],
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months'],
   props: { unavailable: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
@@ -83,6 +85,8 @@ const parseMonth = (value: string | null): number | null => {
   const first = parseDay(`${value}-01`);
   return first === null ? null : monthOf(first);
 };
+/** How many months are shown at once. */
+const countOf = ({ months }: CalendarHost): number => (months !== null && /^([1-9]|1[0-2])$/.test(months) ? +months : 1);
 /** The reader's own date, by the reader's clock and zone. */
 const readersToday = (): number => {
   const now = new Date();
@@ -131,6 +135,7 @@ const warn = (host: CalendarHost): void => {
   if (host.month && parseMonth(host.month) === null) console.warn(diagnostic('calendar', subject, 'calendar-bad-month', __DEV__ && PROSE['calendar-bad-month'](String(host.month))));
   if (host.firstDay !== null && !DAYS.includes(host.firstDay))
     console.warn(diagnostic('calendar', subject, 'calendar-bad-first-day', __DEV__ && PROSE['calendar-bad-first-day'](String(host.firstDay))));
+  if (host.months !== null && host.months !== '1' && countOf(host) === 1) console.warn(diagnostic('calendar', subject, 'calendar-bad-months', __DEV__ && PROSE['calendar-bad-months'](String(host.months))));
   const low = parseDay(host.min);
   const high = parseDay(host.max);
   if (low !== null && high !== null && low > high)
@@ -162,10 +167,15 @@ export const setup = (host: CalendarHost) => {
   const at = signal(
     month === null
       ? (chosen ?? clamp(parseDay(host.today) ?? readersToday(), lowest(), highest()))
-      : chosen !== null && monthOf(chosen) === month
+      : chosen !== null && monthOf(chosen) >= month && monthOf(chosen) < month + countOf(host)
         ? chosen
         : monthStart(month),
   );
+  /** The first month shown, where there are several. Read through `leading`, which holds the tab stop's month within them. */
+  const lead = signal(month ?? Math.min(monthOf(at.value), monthOf(highest()) - countOf(host) + 1));
+  const leading = (day: number): number => clamp(lead.value, monthOf(day) - countOf(host) + 1, Math.min(monthOf(day), monthOf(LAST_DAY) - countOf(host) + 1));
+  /** The last month that may come first: months past `max` are shown only when there are too few before it. */
+  const ending = (): number => Math.max(monthOf(lowest()), monthOf(highest()) - countOf(host) + 1);
   /** Over a server's markup the first render must match it, so the reader's today is marked just after. */
   const matching = signal(server || host.firstElementChild !== null);
 
@@ -189,16 +199,27 @@ export const setup = (host: CalendarHost) => {
 
   /** The host's own window, so a listener's `instanceof` reads its realm's classes. */
   const own = (): Window & typeof globalThis => host.ownerDocument.defaultView as Window & typeof globalThis;
-  const show = (day: number): void => {
+  const show = (day: number, first = leading(day)): void => {
     at.value = day;
+    lead.value = first;
     over.value = null;
-    host.month = isoOf(day).slice(0, 7);
+    host.month = isoOf(monthStart(first)).slice(0, 7);
   };
   /** A move of the user's: the app hears of a new month, to load what it shows there. */
-  const move = (day: number): void => {
-    const before = monthOf(at.value);
-    show(day);
-    if (monthOf(day) !== before) host.dispatchEvent(new (own().CustomEvent)('calendarmonth', { detail: { month: isoOf(day).slice(0, 7) } satisfies CalendarMonthDetail, bubbles: true }));
+  const move = (day: number, first = leading(day)): void => {
+    const before = leading(at.value);
+    show(day, first);
+    if (first !== before) host.dispatchEvent(new (own().CustomEvent)('calendarmonth', { detail: { month: host.month! } satisfies CalendarMonthDetail, bubbles: true }));
+  };
+  /** The day that holds the tab stop when `first` comes first: the one that does, or its date in the nearest month shown. */
+  const within = (first: number): number => dayIn(clamp(monthOf(at.value), first, first + countOf(host) - 1), dateOf(at.value));
+  /** The buttons: the months shown move by one, and none past `min` or `max` is reached. */
+  const turn = (by: number): void => {
+    const before = leading(at.value);
+    const first = monthOf(lowest());
+    if (by < 0 ? before <= first : before >= ending()) return;
+    const next = clamp(before + by, first, ending());
+    move(within(next), next);
   };
   /** Days stop at the ends of the months that hold `min` and `max`, so every day shown can be reached. */
   const step = (days: number): void => move(clamp(at.value + days, monthStart(monthOf(lowest())), dayIn(monthOf(highest()), 31)));
@@ -284,8 +305,8 @@ export const setup = (host: CalendarHost) => {
       return;
     }
     const part = (event.target as Element).closest('button')?.getAttribute('data-vera-part');
-    if (part === 'previous') page(-1);
-    else if (part === 'next') page(1);
+    if (part === 'previous') turn(-1);
+    else if (part === 'next') turn(1);
   };
   /**
    * The heading is live, so a month turned by a button is said once. Not while a day has focus: there the day itself is
@@ -325,9 +346,11 @@ export const setup = (host: CalendarHost) => {
     effect(
       () => {
         const asked = parseMonth(host.month);
+        /** Read, so that a change of `months` shows `month` first again. */
+        countOf(host);
         if (asked === null) return;
         untrack(() => {
-          if (asked !== monthOf(at.value)) show(dayIn(asked, dateOf(at.value)));
+          if (asked !== leading(at.value)) show(within(asked), asked);
         });
       },
       { priority: 26 },
@@ -390,10 +413,10 @@ export const setup = (host: CalendarHost) => {
     const disabled = host.isDisabled;
     const unavailable = host.unavailable;
     const start = weekStart(week);
-    const shown = monthOf(stop);
-    const first = monthStart(shown);
-    const last = dayIn(shown, 31);
-    const title = heading.format(first * MS);
+    const shown = leading(stop);
+    const count = countOf(host);
+    /** Several months are one title, "December 2026 – January 2027", as the engine writes the language's own. */
+    const title = count === 1 ? heading.format(monthStart(shown) * MS) : heading.formatRange(monthStart(shown) * MS, monthStart(shown + count - 1) * MS);
 
     const names: unknown[] = [];
     const weekName = host.weekNumbers === null ? null : (said.names ??= new Intl.DisplayNames(said.language, { type: 'dateTimeField' })).of('weekOfYear');
@@ -401,36 +424,52 @@ export const setup = (host: CalendarHost) => {
     /** Day 3, 1970-01-04, was a Sunday. */
     for (let i = 0; i < 7; i++) names.push(html`<th scope="col" data-vera-part="weekday">${weekday.format((3 + start + i) * MS)}</th>`);
 
-    /** Six rows whatever the month, so turning a page never moves what is under the calendar. */
-    const rows: unknown[] = [];
-    let day = first - ((weekdayOf(first) - start + 7) % 7);
-    for (let row = 0; row < 6; row++) {
-      const empty = day > last;
-      const cells: unknown[] = [];
-      if (weekName !== null) {
-        /** The row's Thursday is in the ISO week most of the row is in, whatever day the row begins on. */
-        const number = empty ? '' : digits.format(isoWeek(day + ((4 - start + 7) % 7)));
-        cells.push(html`<th scope="row" data-vera-part=${empty ? null : 'week'} aria-label=${empty ? null : `${weekName} ${number}`}>${number}</th>`);
-      }
-      /** One template for a day and for an empty cell: two would replace the node, and the focus in it, at each new month. */
-      for (let i = 0; i < 7; i++, day++) {
-        const inside = day >= first && day <= last;
-        if (range) {
-          const covered = inside && ends.length === 2 && day >= ends[0]! && day <= ends[1]!;
-          const place = !covered ? null : `${pending === null ? '' : 'preview '}${day === ends[0] ? 'start' : ''}${day === ends[0] && day === ends[1] ? ' ' : ''}${day === ends[1] ? 'end' : ''}${day > ends[0]! && day < ends[1]! ? 'middle' : ''}`;
-          cells.push(
-            html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} data-range=${place} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${pending === null ? (covered ? 'true' : null) : inside && day === pending ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
-          );
-          continue;
+    const rowsOf = (month: number): unknown[] => {
+      const first = monthStart(month);
+      const last = dayIn(month, 31);
+      /** Six rows whatever the month, so turning a page never moves what is under the calendar. */
+      const rows: unknown[] = [];
+      let day = first - ((weekdayOf(first) - start + 7) % 7);
+      for (let row = 0; row < 6; row++) {
+        const empty = day > last;
+        const cells: unknown[] = [];
+        if (weekName !== null) {
+          /** The row's Thursday is in the ISO week most of the row is in, whatever day the row begins on. */
+          const number = empty ? '' : digits.format(isoWeek(day + ((4 - start + 7) % 7)));
+          cells.push(html`<th scope="row" data-vera-part=${empty ? null : 'week'} aria-label=${empty ? null : `${weekName} ${number}`}>${number}</th>`);
         }
-        cells.push(
-          html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${inside && chosen.includes(day) ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
-        );
+        /** One template for a day and for an empty cell: two would replace the node, and the focus in it, at each new month. */
+        for (let i = 0; i < 7; i++, day++) {
+          const inside = day >= first && day <= last;
+          if (range) {
+            const covered = inside && ends.length === 2 && day >= ends[0]! && day <= ends[1]!;
+            const place = !covered ? null : `${pending === null ? '' : 'preview '}${day === ends[0] ? 'start' : ''}${day === ends[0] && day === ends[1] ? ' ' : ''}${day === ends[1] ? 'end' : ''}${day > ends[0]! && day < ends[1]! ? 'middle' : ''}`;
+            cells.push(
+              html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} data-range=${place} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${pending === null ? (covered ? 'true' : null) : inside && day === pending ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
+            );
+            continue;
+          }
+          cells.push(
+            html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${inside && chosen.includes(day) ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
+          );
+        }
+        rows.push(html`<tr aria-hidden=${empty ? 'true' : null}>${cells}</tr>`);
       }
-      rows.push(html`<tr aria-hidden=${empty ? 'true' : null}>${cells}</tr>`);
-    }
+      return rows;
+    };
+    /** One table of several has its own month over it. */
+    const tables = (): unknown => {
+      const all: unknown[] = [];
+      for (let month = shown; month < shown + count; month++) {
+        const title = heading.format(monthStart(month) * MS);
+        all.push(html`<table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><caption data-vera-part="caption">${title}</caption><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(month)}</tbody></table>`);
+      }
+      return html`<div data-vera-part="months">${all}</div>`;
+    };
 
     /** The two glyphs are mirrored characters: right to left, the text layout turns them. */
-    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= monthOf(high) ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rows}</tbody></table>`;
+    if (count > 1)
+      return html`<div data-vera-part="header" data-several><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div>${tables()}`;
+    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(shown)}</tbody></table>`;
   };
 };

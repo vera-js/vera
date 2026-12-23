@@ -59,6 +59,9 @@ if (SCENARIO === 'ssr') {
     element.weekNumbers = '';
     flush();
     out.states['with week numbers'] = parts();
+    element.months = '2';
+    flush();
+    out.states['with two months'] = parts();
     /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }

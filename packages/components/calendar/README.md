@@ -31,6 +31,10 @@ with spaces between. Either is submitted as that one string.
 <vera-calendar selection="range" name="stay" value="2026-12-07/2026-12-12"></vera-calendar>
 ```
 
+**Several months.** `months="2"` shows that many side by side, up to 12, and they wrap where there is no room. `month` is the
+first of them. The buttons move them all by one; the keys walk from one month into the next, and the months follow only when
+the day leaves them. It is still one tab stop.
+
 **Week numbers.** `week-numbers` begins each row with its ISO 8601 number: weeks from Monday, week 1 the one with the year's
 first Thursday. Where the page's week begins on another day, a row has the number its Thursday is in. A screen reader hears
 the engine's own word for it, "week 51".
@@ -78,5 +82,5 @@ the browser, just after hydration. If the server's and the browser's language da
 date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, and a range's days
 `data-range` (`start`, `middle`, `end`; `preview` beside them until it is made).
 
-**Not yet:** more than one month, month and year menus, other calendars. No
+**Not yet:** month and year menus, other calendars. No
 screen reader has been tried.

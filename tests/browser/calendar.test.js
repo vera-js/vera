@@ -141,6 +141,27 @@ describe('vera-calendar', () => {
     expect(style('2026-12-10').textDecorationLine, ON).to.equal('none');
   });
 
+  it('several months: side by side or wrapped, the buttons on the names\' line, focus kept across them, axe finds nothing', async () => {
+    const host = await mount('<vera-calendar aria-label="Trip" value="2026-12-31" months="2" week-numbers></vera-calendar>');
+    const box = (node) => node.getBoundingClientRect();
+    const [first, second] = [...host.querySelectorAll('table')];
+    expect(Math.abs(box(first).top - box(second).top) < 1, `${ON}: side by side`).to.equal(true);
+    const next = box($('[data-vera-part="next"]'));
+    const name = box(second.caption);
+    expect(next.top >= name.top - 1 && next.bottom <= name.bottom + 1, `${ON}: the button is on the name's line`).to.equal(true);
+    expect(document.elementFromPoint((next.left + next.right) / 2, (next.top + next.bottom) / 2) === $('[data-vera-part="next"]'), `${ON}: and nothing lies over it`).to.equal(true);
+    expect(await violations(), ON).to.deep.equal([]);
+    cell('2026-12-31').focus();
+    await press('ArrowRight');
+    expect(focused(), ON).to.equal('2027-01-01');
+    await press('PageDown');
+    expect(focused(), ON).to.equal('2027-02-01');
+    fixture.style.inlineSize = `${box(first).width + 10}px`;
+    await settle();
+    const [one, two] = [...host.querySelectorAll('table')];
+    expect(box(two).top >= box(one).bottom, `${ON}: no room, so one under the other`).to.equal(true);
+  });
+
   it('server markup is adopted: the same nodes, nothing said, and the reader\'s today added after', async () => {
     const now = new Date();
     const pad = (number) => String(number).padStart(2, '0');

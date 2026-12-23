@@ -16,6 +16,7 @@ export const calendarDemo = {
     { title: 'The week starts on Monday', markup: '<vera-calendar aria-label="Week" month="2027-02" first-day="mon"></vera-calendar>' },
     { title: 'A range', note: 'Press two days, in either order.', markup: '<vera-calendar aria-label="Stay" selection="range" value="2026-12-09/2026-12-14"></vera-calendar>' },
     { title: 'Several dates', markup: '<vera-calendar aria-label="Days off" selection="multiple" value="2026-12-09 2026-12-14 2026-12-24"></vera-calendar>' },
+    { title: 'Two months', note: 'The buttons move both by one. The keys cross from one to the other.', markup: '<vera-calendar aria-label="Trip" selection="range" value="2026-12-28/2027-01-03" months="2"></vera-calendar>' },
     { title: 'Week numbers', markup: '<vera-calendar aria-label="Sprint" month="2026-12" first-day="mon" week-numbers></vera-calendar>' },
     {
       title: 'Arabic, right to left',

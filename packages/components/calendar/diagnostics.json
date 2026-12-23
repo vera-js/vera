@@ -27,6 +27,14 @@
       "fix": "Write YYYY-MM, such as 2026-12."
     },
     {
+      "code": "calendar-bad-months",
+      "params": [
+        "value"
+      ],
+      "message": "has a months that is none ({value}), so one month is shown.",
+      "fix": "Write a whole number from 1 to 12."
+    },
+    {
       "code": "calendar-bad-selection",
       "params": [
         "value"

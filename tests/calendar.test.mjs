@@ -511,6 +511,70 @@ test('a range a page refuses stays open for another end; a script\'s write and a
   }
 });
 
+const captions = () => $$('caption').map((node) => node.textContent);
+
+test('several months: one tab stop, the buttons move them by one, the keys cross them (CONTROL: one month has no caption)', async () => {
+  let el = await fresh('<vera-calendar value="2026-12-30"></vera-calendar>');
+  assert.deepEqual([$$('table').length, captions(), $$('[data-vera-part="months"]').length], [1, [], 0], 'CONTROL');
+  el = await fresh('<vera-calendar value="2026-12-30" months="2"></vera-calendar>');
+  const turned = [];
+  el.addEventListener('calendarmonth', (event) => turned.push(event.detail.month));
+  assert.deepEqual(captions(), ['December 2026', 'January 2027']);
+  assert.match($('[data-vera-part="heading"]').textContent, /^December 2026\s–\sJanuary 2027$/);
+  assert.equal(days().length, 62);
+  assert.equal(new Set(days().map((node) => node.getAttribute('data-date'))).size, 62, 'no day twice');
+  assert.equal(stop(), '2026-12-30');
+  cell('2026-12-30').focus();
+  press('ArrowRight');
+  press('ArrowRight');
+  assert.deepEqual([stop(), document.activeElement.getAttribute('data-date'), captions(), turned], ['2027-01-01', '2027-01-01', ['December 2026', 'January 2027'], []], 'into the second month: nothing turns');
+  press('PageDown');
+  assert.deepEqual([stop(), captions(), turned, el.month], ['2027-02-01', ['January 2027', 'February 2027'], ['2027-01'], '2027-01'], 'past it: they follow by one');
+  assert.equal(document.activeElement.getAttribute('data-date'), '2027-02-01');
+  click($('[data-vera-part="previous"]'));
+  assert.deepEqual([stop(), captions(), turned], ['2027-01-01', ['December 2026', 'January 2027'], ['2027-01', '2026-12']], 'the button moves them, and the stop stays in sight');
+  click($('[data-vera-part="next"]'));
+  assert.equal(stop(), '2027-01-01', 'still shown, so it stays');
+});
+
+test('several months stop at min and max, follow a script, and a bad number is one month', async () => {
+  let el = await fresh('<vera-calendar value="2027-02-10" min="2026-12-07" max="2027-02-20" months="2"></vera-calendar>');
+  assert.deepEqual(captions(), ['January 2027', 'February 2027'], 'none past max while there are enough before it');
+  assert.equal($('[data-vera-part="next"]').getAttribute('aria-disabled'), 'true');
+  click($('[data-vera-part="next"]'));
+  assert.deepEqual(captions(), ['January 2027', 'February 2027']);
+  click($('[data-vera-part="previous"]'));
+  click($('[data-vera-part="previous"]'));
+  assert.deepEqual(captions(), ['December 2026', 'January 2027']);
+  assert.equal($('[data-vera-part="previous"]').getAttribute('aria-disabled'), 'true');
+  el.value = '2027-01-05';
+  await settle();
+  assert.deepEqual([captions(), stop()], [['December 2026', 'January 2027'], '2027-01-05'], 'a value in sight turns nothing');
+  el.month = '2026-11';
+  await settle();
+  assert.deepEqual([captions(), stop()], [['November 2026', 'December 2026'], '2026-12-05']);
+  el.setAttribute('months', '1');
+  await settle();
+  assert.deepEqual([$('[data-vera-part="heading"]').textContent, stop(), captions()], ['November 2026', '2026-11-05', []], 'fewer: the first of them stays');
+  el = await fresh('<vera-calendar month="2026-12" months="3" value="2027-02-01"></vera-calendar>');
+  assert.deepEqual([captions().length, stop()], [3, '2027-02-01'], 'the chosen day has the stop wherever it is shown');
+  await fresh('<vera-calendar month="9999-12" months="2"></vera-calendar>');
+  assert.deepEqual([captions(), stop()], [['November 9999', 'December 9999'], '9999-12-01'], 'none after the last there is');
+  for (const bad of ['0', '13', '2.5', 'two']) {
+    await fresh(`<vera-calendar month="2026-12" months="${bad}"></vera-calendar>`);
+    assert.equal($$('table').length, 1, bad);
+    if (!isProduction) assert.deepEqual(codes(), ['calendar-bad-months'], bad);
+  }
+});
+
+test('a range covers the end of one month and the start of the next', async () => {
+  const el = await fresh('<vera-calendar month="2026-12" months="2" selection="range"></vera-calendar>');
+  click(cell('2026-12-30'));
+  click(cell('2027-01-02'));
+  assert.equal(el.value, '2026-12-30/2027-01-02');
+  assert.deepEqual(ranged(), ['30 start', '31 middle', '01 middle', '02 end']);
+});
+
 /** Each row's number, and the first and last date beside it. */
 const weeks = () =>
   $$('tbody tr:not([aria-hidden])').map((row) => {

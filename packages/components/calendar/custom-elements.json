@@ -30,8 +30,12 @@
               "description": "Observed. The last date that can be chosen."
             },
             {
+              "name": "months",
+              "description": "Observed. How many months are shown side by side, 1 to 12. Default 1. They wrap where there is no room."
+            },
+            {
               "name": "month",
-              "description": "Observed. The month shown, YYYY-MM. Absent: the value's, else today's, held within min and max."
+              "description": "Observed. The month shown, the first of several, YYYY-MM. Absent: the value's, else today's, held within min and max."
             },
             {
               "name": "today",
@@ -141,6 +145,14 @@
             },
             {
               "kind": "field",
+              "name": "months",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The months attribute's value."
+            },
+            {
+              "kind": "field",
               "name": "weekNumbers",
               "type": {
                 "text": "string | null"
@@ -191,7 +203,7 @@
               "type": {
                 "text": "CustomEvent<{ month: string }>"
               },
-              "description": "After the user moved to another month, YYYY-MM, bubbling: load what the app shows there."
+              "description": "After the user moved to another month, YYYY-MM, the first of several, bubbling: load what the app shows there."
             }
           ],
           "slots": [],
@@ -215,6 +227,14 @@
             {
               "name": "grid",
               "description": "The table, role=\"grid\", named by the month it shows."
+            },
+            {
+              "name": "months",
+              "description": "Around the tables of several months. With months."
+            },
+            {
+              "name": "caption",
+              "description": "The name over one of several months, its table's <caption>."
             },
             {
               "name": "weekday",

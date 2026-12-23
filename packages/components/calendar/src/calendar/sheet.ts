@@ -23,6 +23,12 @@ export const LOOK =
   `${buttons()}{${SIDE};border:0;background:none;color:inherit;font:inherit;border-radius:${RADIUS};cursor:pointer;touch-action:manipulation}` +
   `${buttons(':hover')}{background:${HOVER}}` +
   `${buttons(':is([aria-disabled="true"],:disabled)')}{opacity:.4;background:none;cursor:default}` +
+  /** Several months: each has its name over it, and the two buttons stand on that line, at its ends. The one title is for the ear. */
+  `${part('header', '[data-several]')}{block-size:max(24px,2.25em);margin-block-end:calc(-1 * max(24px,2.25em))}` +
+  `${part('header', '[data-several]')} :where([data-vera-part="heading"]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
+  `${part('header', '[data-several]')} :where(button){position:relative}` +
+  `${part('months')}{display:flex;flex-wrap:wrap;gap:8px 24px}` +
+  `${part('caption')}{font-weight:600;line-height:max(24px,2.25em)}` +
   `${part('grid')}{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}` +
   `${part('weekday')}{font-size:.8em;font-weight:400;color:${FG_MUTED};padding:4px 0}` +
   `${part('week')}{${SIDE};font-size:.8em;font-weight:400;color:${FG_MUTED};text-align:center;border-inline-end:1px solid}` +
