@@ -1,5 +1,6 @@
 export * from './after-motion.js';
 export * from './after-paint.js';
+export * from './before-trigger.js';
 export * from './begins-alone.js';
 export * from './borrow.js';
 export * from './checkable-input.js';

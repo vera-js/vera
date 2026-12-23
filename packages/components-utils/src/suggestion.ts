@@ -46,7 +46,7 @@ export const revealIn = (list: HTMLElement, node: HTMLElement): void => {
 };
 
 /** An `<option>`'s row. Text only, never markup. `mark` is the component's own attribute, which its rules are keyed on. */
-export const optionNode = (doc: Document, mark: string, id: string, { value, label, disabled }: Suggestion): HTMLElement => {
+export const optionNode = (doc: Document, mark: string, id: string, { value, label, disabled }: Pick<Suggestion, 'value' | 'label' | 'disabled'>): HTMLElement => {
   const node = doc.createElement('div');
   node.id = id;
   node.setAttribute('role', 'option');

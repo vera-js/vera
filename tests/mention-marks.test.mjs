@@ -2,9 +2,11 @@
  * **`mentionsIn`**, the scan the mention marks are drawn from: a trigger where one may begin (the start, a space, an opening
  * bracket or quote), and a known name after it, with the punctuation that ends the word left off. Read from source: it has no DOM.
  */
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+registerHooks({ resolve: (specifier, context, next) => next(specifier === '@verajs/components-utils' ? new URL('../packages/components-utils/src/before-trigger.ts', import.meta.url).href : specifier, context) });
 const { mentionsIn } = await import('../packages/components/mention-input/src/mention-input/query.ts');
 
 const NAMES = new Set(['@\nann', '@\nann.lee', '#\nbug', '@@\nteam']);
