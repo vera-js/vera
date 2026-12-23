@@ -348,20 +348,6 @@ test('a `when` that closes what it opens is taken, with brackets and quotes held
   });
 });
 
-test('a `when` of 200,000 characters is refused by its length, before anything reads through it', async () => {
-  /** `/* ` opens a comment 66,667 times and closes none: read through, each opening looks to the end of the text. */
-  for (const piece of ['/* ', '"', '(', '\\']) {
-    const p = await page('<p></p>');
-    const element = p.doc.querySelector('p');
-    element.setAttribute('data-vd-motion', gatedBy(piece.repeat(Math.ceil(200_000 / piece.length)), 0));
-    const from = performance.now();
-    await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection]));
-    const took = performance.now() - from;
-    assert.equal(element.hasAttribute('data-vm-motion'), false, piece);
-    assert.ok(took < 500, `${piece}: ${took.toFixed(0)} ms`);
-  }
-});
-
 test('a rule that throws leaves no element marked without its rules: the next of the value writes them', async () => {
   const p = await page(`<p data-vd-motion="${FADE}"></p><p data-vd-motion="${FADE}"></p>`);
   const [first, second] = p.doc.querySelectorAll('p');

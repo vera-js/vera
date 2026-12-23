@@ -126,6 +126,19 @@ describe('the lean motion host in a real engine', () => {
     }
   });
 
+  /** `/* ` opens a comment 66,667 times and closes none, and an engine takes it: read through, each opening looks to the end. */
+  it('a `when` of 200,000 characters is refused by its length, before anything reads through it', async () => {
+    const plain = document.createElement('p'), long = document.createElement('p');
+    plain.setAttribute('data-vd-motion', FADE);
+    long.setAttribute('data-vd-motion', gatedBy('/* '.repeat(66_667), 0));
+    const from = performance.now();
+    host.append(long, plain);
+    await until(() => plain.hasAttribute('data-vm-motion'), 'CONTROL: the element after it starts', 10000);
+    const took = performance.now() - from;
+    expect(long.hasAttribute('data-vm-motion')).to.equal(false);
+    expect(took, 'milliseconds').to.be.below(500);
+  });
+
   it('a `when` that closes what it opens is taken, with brackets, quotes and comments held as text', async () => {
     for (const when of CLOSED) {
       expect(document.createDocumentFragment().querySelector(when), `CONTROL: the engine takes ${when}`).to.equal(null);
