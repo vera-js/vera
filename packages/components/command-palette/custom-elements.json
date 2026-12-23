@@ -35,7 +35,7 @@
             },
             {
               "name": "empty-label",
-              "description": "Said when nothing holds the text. Default \"No results\"."
+              "description": "Said when nothing holds the text; not while nothing is typed. Default \"No results\"."
             },
             {
               "name": "loading-label",
