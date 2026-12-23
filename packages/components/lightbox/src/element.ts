@@ -45,9 +45,9 @@ export const options = {
 } as const;
 
 const MARK = 'data-vera-lightbox';
-/** The page's own actions for the bar: a template, so they are inert and whole in server markup, cloned at the first opening. */
 /** The bar's own buttons by their parts, and their words where the element gives none. */
 const BUTTONS = { close: 'Close', previous: 'Previous', next: 'Next', zoom: 'Zoom' };
+/** The page's own actions for the bar: a template, so they are inert and whole in server markup, cloned at the first opening. */
 const ACTIONS = ':scope>template[data-vera-part="actions"]';
 /** On an action link: its `href` is the shown picture's, a Download link most often. */
 const FOLLOWS = '[data-vera-href="picture"]';
