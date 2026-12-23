@@ -1,5 +1,6 @@
-import { diagnostic, errorOnce, hasWarned, misuse, SHARED, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, errorOnce, hasWarned, misuse, SHARED, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
+import { INIT } from '../options.js';
 import { inserts } from '@verajs/inserts';
 import type { InitInsert } from '@verajs/inserts';
 import { currentInstance, MINE, tracking } from '../store/store.js';
@@ -452,9 +453,6 @@ export const retireElement = (element: ComponentElement) => {
   element._$x$ = true;
 };
 
-/** Development: the option keys that are core's own. The unknown-key warning lists the same four. */
-const isOwnKey = (key: string): boolean => key === 'host' || key === 'shadow' || key === 'foreignNodes' || key === 'persist';
-
 /**
  * Development: the option keys the wired `'init'` hooks claim (`$keys` on the hook function — never on its descriptor,
  * which `chain()` does not reach), each with the module that claims it. Two modules claiming one key, or a module
@@ -470,7 +468,7 @@ const claims = (): Map<string, string> => {
   for (const hook of hooks ?? []) {
     const { $keys, $module } = hook as { $keys?: string[]; $module?: string };
     for (const key of $keys ?? []) {
-      const other = isOwnKey(key) ? 'core' : optionKeys.get(key);
+      const other = Object.hasOwn(INIT.keys, key) ? 'core' : optionKeys.get(key);
       if (other !== undefined)
         warnOnce('core', 'init()', 'option-claimed-twice', __DEV__ && (() => PROSE['option-claimed-twice'](key, other, $module ?? 'a module')), key);
       optionKeys.set(key, $module ?? 'a module');
@@ -492,10 +490,7 @@ const checkOptions = (element: ComponentElement, options: InitOptions | undefine
   if (ownForeign === undefined && foreign !== undefined && !validForeign(foreign))
     warnOnce('core', 'renderer({ foreignNodes })', 'foreign-nodes-option', __DEV__ && (() => PROSE['foreign-nodes-option'](shown(foreign))));
   if (options) {
-    const keys = claims();
-    for (const key in options)
-      if (!isOwnKey(key) && !keys.has(key))
-        console.warn(diagnostic('core', 'init()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, ['foreignNodes', 'host', 'persist', 'shadow', ...keys.keys()].sort().join(', '))));
+    warnUnknownOptions('core', 'init()', options, { keys: { ...INIT.keys, ...Object.fromEntries(claims()) } });
     if (ownShadow !== undefined && !validShadow(ownShadow))
       console.warn(diagnostic('core', `<${element.localName}>`, 'shadow-option', __DEV__ && PROSE['shadow-option'](shown(ownShadow), platformRefuses(ownShadow))));
     if (ownForeign !== undefined && !validForeign(ownForeign))

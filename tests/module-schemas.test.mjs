@@ -110,6 +110,19 @@ const motionHosts = {
   motionLite: () => load('motion/starter-lite', `?copy=${copies++}`),
   motionHost: () => load('motion/host', `?copy=${copies++}`),
 };
+/** Core and the renderer in the page there is now; `component` puts one on it whose `init` takes these options. */
+const freshCore = async () => {
+  const copy = `?copy=${copies++}`;
+  const { init, wire } = await load('core', copy);
+  wire([(await load('renderer', copy)).renderer]);
+  return {
+    component: (options, setup = () => () => 'a') => {
+      const tag = `x-schema-${copies++}`;
+      customElements.define(tag, class extends HTMLElement { connectedCallback() { init({ ...options, host: this }, setup); } });
+      return window.document.body.appendChild(window.document.createElement(tag));
+    },
+  };
+};
 /** A few turns, for what a stand-in's answer sets going. */
 const turns = () => new Promise((r) => setTimeout(r, 20));
 
@@ -129,7 +142,6 @@ test('the check names a stale file and a missing one, and is content with the co
  * listed here until its package has a table, so a new list typed by hand is red, and so is an entry left behind.
  */
 const TYPED_BY_HAND = [
-  'packages/core/src/modules/init.ts',
 ];
 test('no unknown-option warning keeps a list of its own, but for the calls named here', () => {
   const files = packageFiles('src/**/*.ts').filter((file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes('SHARED.unknownOption('));
@@ -151,6 +163,7 @@ const callers = async () => {
   const { sequence } = await load('motion/sequence');
   const { tween } = await load('motion/tween');
   const { renderHostMotion, renderMotion } = await load('motion/ssr');
+  const { component } = await freshCore();
   return {
     renderer,
     slots,
@@ -162,6 +175,7 @@ const callers = async () => {
     tween: (options) => tween(0, 1, options),
     renderMotion: (options) => renderMotion(window.document, options),
     renderHostMotion: (options) => renderHostMotion(window.document, options),
+    init: (options) => component(options),
     initRouter: (options) => { methods = initRouter(element, options); },
     addRoutes: (options) => methods.addRoutes([options]),
     router,
@@ -242,6 +256,19 @@ const DEFAULTS = {
     window.document.body.innerHTML = `<i data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, scroll: '100%, 0%' }"></i>`;
     assert.equal(renderMotion(window.document, { diagnostics: false, ...options }).rendered, 1, 'CONTROL: it was served');
     return window.document.querySelector('i > style') !== null;
+  },
+  'init.persist': async (options) => {
+    openPage();
+    const { component } = await freshCore();
+    let setups = 0;
+    const element = component(options, () => { setups++; return () => 'a'; });
+    await turns();
+    assert.equal(setups, 1, 'CONTROL: it was set up');
+    element.remove();
+    await turns();
+    window.document.body.append(element);
+    await turns();
+    return setups === 2;
   },
   'initRouter.focusView': async (options) => {
     const { initRouter, element, view } = await freshRouter();

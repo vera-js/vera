@@ -1,0 +1,51 @@
+{
+  "package": "@verajs/core",
+  "calls": [
+    {
+      "call": "init",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "foreignNodes",
+          "kind": [
+            "string"
+          ],
+          "values": [
+            "drop",
+            "preserve"
+          ],
+          "description": "What a new template does with nodes it did not render. Left out, the app's renderer() setting, else 'drop'."
+        },
+        {
+          "name": "host",
+          "kind": [
+            "element"
+          ],
+          "required": true,
+          "description": "The component: this, in connectedCallback."
+        },
+        {
+          "name": "persist",
+          "kind": [
+            "number"
+          ],
+          "default": 0,
+          "description": "Seconds a removed component is kept paused before it is torn down."
+        },
+        {
+          "name": "shadow",
+          "kind": [
+            "string",
+            "boolean",
+            "object"
+          ],
+          "values": [
+            "open",
+            "closed"
+          ],
+          "description": "The component's root: a mode, a ShadowRootInit, or false for light DOM. Left out, the app's renderer() setting, else light DOM."
+        }
+      ]
+    }
+  ]
+}
