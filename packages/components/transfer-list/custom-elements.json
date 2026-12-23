@@ -72,7 +72,7 @@
             },
             {
               "name": "handle",
-              "description": "The default entry's handle, there where the list is inside a <vera-sortable-list>."
+              "description": "The default entry's handle, there where a custom element is around the list, such as <vera-sortable-list>."
             },
             {
               "name": "remove",

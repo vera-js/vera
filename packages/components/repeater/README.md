@@ -18,7 +18,7 @@ document.body.innerHTML = `
       <template>
         <li><fieldset><legend>Item <span data-vera-part="number"></span></legend>
           <label for="{id}">Name</label> <input id="{id}" name="items[0][name]">
-          <button name="do" value="remove" formnovalidate data-vera-part="remove">Remove</button></fieldset></li>
+          <button name="do" value="remove:0" formnovalidate data-vera-part="remove">Remove</button></fieldset></li>
       </template>
       <button name="do" value="add" formnovalidate data-vera-part="add">Add an item</button>
       <button type="button" data-vera-part="undo" hidden>Undo</button>
@@ -29,7 +29,7 @@ document.body.innerHTML = `
 
 - **With no script** the buttons submit, with their `name` and `value`, and your server answers with the changed form. Enter in a field
   presses the form's first submit button, so put your own send button, or a hidden one, before the rows. With the script these buttons
-  submit nothing. A `value` that ends in an index (`remove:0`) follows its row.
+  submit nothing. A `value` that ends in an index (`remove:0`) follows its row, in the `<template>` too.
 - **The rows** are the children of the first `<ul>` or `<ol>` that is a child of the element, or of your `data-vera-part="rows"`. They are moved
   and never made again, so a chosen file, half-typed text and a component in a row stay.
 - **A new row** is the first element of your `<template>`. `{id}` in its attributes becomes an id of its own, once.

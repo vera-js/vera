@@ -31,10 +31,10 @@ document.querySelector('vera-menubar').addEventListener('menuaction', (event) =>
   The `menubar` and `menuitem` roles come with the script, so nobody is told of arrow keys that are not there.
 - **Keys on the bar:** one Tab stop. Left and Right go along it and around, Home and End to its ends, a letter to the next item that
   starts with it (its own words: a shown `<kbd>` is left out). Enter, Space and Down open on the first item, Up on the last.
-- **Keys in a menu:** Left and Right go to the next menu of the bar and open it, with focus on its item in the bar; Down goes in. Escape
-  closes. A field inside a menu keeps its own arrows.
+- **Keys in a menu:** Left and Right go to the bar's next item and open its menu, with focus on the item; Down goes in. An item with no menu, or an
+  `aria-disabled` one, gets the focus and the open menu closes. Escape closes. A field inside a menu keeps its own arrows.
 - **A submenu** (a `<vera-menu>` among a menu's items) takes Right on its own item to go in, and Left to come back out. Right on any other
-  item, in a submenu too, goes on to the bar's next menu.
+  item, in a submenu too, goes on to the bar's next item.
 - **A mouse** opens by a press. While a menu is open, going over another item switches to it; going over
   one with no menu closes it, and the next one with a menu opens, until the mouse leaves the bar. A touch does not.
 - **Disabled:** a `disabled` item is passed over. An `aria-disabled="true"` one takes focus and opens nothing.

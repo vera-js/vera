@@ -30,7 +30,7 @@ drops the marks. An editable `<div>` would be another thing than a field. With n
 space. An address (`a@b.c`) does not open it, and neither does an arrow or a press into an old mention. Suggestions are found by any part
 of the value or the label, case and marks aside, the first 100 of them.
 
-**Keys.** After the bare `@` no row is active, so Enter is a new line and Tab leaves the field. From the first letter the first row is
+**Keys.** After the bare `@` no row is active, so Enter is a new line and Tab leaves the field (a row the arrows choose there is taken by Enter alone). From the first letter the first row is
 active: Enter or Tab takes it, and the arrows go to another. Shift+Tab always leaves. Escape closes the list, and it stays closed for that word.
 
 **Where Enter sends** (a chat), ask `event.defaultPrevented` first: the list takes its keys on their way down, so your own listener on the field

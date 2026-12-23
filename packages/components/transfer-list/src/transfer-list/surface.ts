@@ -29,7 +29,7 @@ export const transferListSurface = {
     { name: 'chosen', description: 'Your <ul> or <ol> for the entries. Leave it empty.' },
     { name: 'entry', description: 'Your <template> holding the <li> an entry is made from. Optional.' },
     { name: 'label', description: "Where an entry's name goes." },
-    { name: 'handle', description: "The default entry's handle, there where the list is inside a <vera-sortable-list>." },
+    { name: 'handle', description: "The default entry's handle, there where a custom element is around the list, such as <vera-sortable-list>." },
     { name: 'remove', description: "An entry's <button> that unticks its row." },
     { name: 'search', description: 'Your <input type="search">: rows whose name does not hold it are hidden, case and accents aside. Optional.' },
     { name: 'search-chosen', description: 'Your <input type="search"> over the chosen: entries whose name does not hold it are hidden, keep their place and are still submitted. Optional.' },

@@ -25,8 +25,8 @@ After a drag the lengths beside the bar are in `px`, and the shares have the sam
 `border-box`, so its bounds and its size are the whole box's, padding and all.
 A bar moves the two panes beside it and stops where either is at a bound.
 
-**Collapsing.** `data-vera-collapsible` on a pane allows it: by Enter on the bar beside it, or by dragging past half its minimum (with none, to its last 12 pixels). Its value is what is left, such as
-`"48px"`; with none it is nothing. `data-vera-collapsed` on the pane is the state, yours to write too, so a button of your own toggles it. A pane with nothing left is out of reach of
+**Collapsing.** `data-vera-collapsible` on a pane allows it: by Enter on the bar beside it, or by dragging past half its minimum (with none, to its last 12 pixels). Its value is what is left, in `px`, `em` or `rem`, such as
+`"48px"`; with none, or any other value, it is nothing. `data-vera-collapsed` on the pane is the state, yours to write too, so a button of your own toggles it. A pane with nothing left is out of reach of
 Tab and of screen readers, and where the browser has `hidden="until-found"` find-in-page opens it. It comes back at the size it had.
 A terminal or an editor in it measures itself again by the event or by a `ResizeObserver`.
 

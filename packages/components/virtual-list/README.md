@@ -24,7 +24,7 @@ files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
 nothing but a rule, and leaves searching the page, printing and selecting as they are. This is for lists beyond that.
 
 **The contract** is three things. Give the element a height (`block-size`, `max-block-size`, or a place in a layout that has one): it
-is the scroller. Put one empty `<ul>` or `<ol>` directly in it. On `virtualrange`, render an `<li data-index>` for each row from
+is the scroller. Put one empty `<ul>` or `<ol>` directly in it. On `virtualrange` (it does not bubble: listen on the element), render an `<li data-index>` for each row from
 `start` up to `end`, in order, and one more for `keep` where that is not -1: the row with focus, which would lose it if it went.
 Render by key (the row's own id), so a row that stays is the same element. The example above makes every row anew, which is fine for text alone.
 

@@ -46,7 +46,7 @@ same press moves it here and submits nothing. A number field for each item's pla
 
 **Events**, on the element, bubbling, one pair for each move and never while an item is held. `beforesortablechange` comes before the
 DOM changes and can be canceled; `sortablechange` after. Both carry `{ item, from, to, reason }`: the indexes
-count every `<li>` from 0, and `reason` is `'pointer'` or `'keyboard'` (a screen reader's press is the second). A list inside an item
+count every `<li>` from 0, but one marked `data-vera-part="empty"`, and `reason` is `'pointer'` or `'keyboard'` (a screen reader's press is the second). A list inside an item
 fires its own, which bubble here too: look at `event.target`.
 
 **A framework that renders the list** must move its data, not have its nodes moved under it. Cancel the first event:
