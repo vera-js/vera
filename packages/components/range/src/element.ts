@@ -43,8 +43,8 @@ const HEARD = ['type', 'value', 'min', 'max', 'step', 'list', 'variant', 'scale'
  * silence is not told the `aria-valuetext` of the old value.
  */
 const EVENTS = ['input', 'change', 'focusin'];
-/** What ends a drag, and a key's press. */
-const LET_GO = ['pointerup', 'keyup'];
+/** What ends a drag, and a key's press; a touch the browser takes for a scroll ends in a `pointercancel`. */
+const LET_GO = ['pointerup', 'pointercancel', 'keyup'];
 
 /** `formatRange` is in every engine the look is for, and in TypeScript's library from ES2023, one above this repo's. */
 interface NumberTexts extends Intl.NumberFormat {

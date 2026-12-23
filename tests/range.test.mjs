@@ -411,7 +411,7 @@ test('a thumb held at the other is told by one change once it is let go, where t
     advance();
     return heard.splice(0);
   };
-  for (const type of ['pointerup', 'keyup']) {
+  for (const type of ['pointerup', 'pointercancel', 'keyup']) {
     move(low, '95');
     assert.deepEqual(letGo(type), [[true, '80']], type);
     assert.deepEqual(letGo(type), [], 'once');
