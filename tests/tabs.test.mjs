@@ -285,6 +285,41 @@ test('no slot="tabs" child: said once, and the panels are left as written (CONTR
   drop(el);
 });
 
+test('a list that comes after the host is served, with the value waiting for it, and nothing is said; one put in its place is served, the old one let go', async () => {
+  const el = doc.createElement('vera-tabs');
+  el.setAttribute('value', 'b');
+  const holder = doc.createElement('div');
+  holder.append(el);
+  doc.body.append(holder);
+  el.innerHTML = PANELS;
+  flush();
+  assert.equal(tabsOf(el).length, 0, 'CONTROL: no list yet');
+  el.insertAdjacentHTML('afterbegin', TABS);
+  await settle();
+  assert.deepEqual(said.splice(0), [], 'a list within a task of the host: nothing said');
+  assert.deepEqual(shown(el), ['Pb'], 'the value chose its tab');
+  const log = heard(el);
+  const old = el.querySelector('[slot="tabs"]');
+  const next = old.cloneNode(false);
+  for (const name of ['role', 'data-vera-part', 'data-vera-tabs', 'aria-orientation']) next.removeAttribute(name);
+  next.innerHTML = '<button type="button" value="a">A2</button><button type="button" value="b">B2</button>';
+  old.replaceWith(next);
+  await settle();
+  assert.deepEqual([next.getAttribute('role'), tabsOf(el).map((tab) => tab.textContent), shown(el)], ['tablist', ['A2', 'B2'], ['Pb']], 'the new list is wired, and B stays');
+  assert.deepEqual(tabsOf(el).map((tab) => tab.getAttribute('tabindex')), ['-1', '0'], 'its tab stop is on B');
+  assert.deepEqual(log, [], 'nothing was chosen');
+  old.children[0].click();
+  assert.deepEqual([log, shown(el)], [[], ['Pb']], 'a press in the old list chooses nothing');
+  tabsOf(el)[0].click();
+  assert.deepEqual([log.map(([type, value]) => `${type} ${value}`), shown(el)], [['beforetabchange a', 'tabchange a'], ['Pa']], 'one in the new list does');
+  next.remove();
+  await settle();
+  assert.deepEqual(shown(el), ['Pa'], 'with the list gone the panels stay as they are');
+  holder.remove();
+  await settle();
+  assert.deepEqual(said.splice(0), []);
+});
+
 test('more tabs than panels by order: said once, however often the tabs change', async () => {
   said.length = 0;
   const el = await mount('<div slot="tabs"><button type="button">One</button><button type="button">Two</button></div><div>P1</div>');

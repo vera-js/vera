@@ -59,23 +59,28 @@ export const setup = (host: TabsHost) => {
   let win = host.ownerDocument.defaultView ?? globalThis;
   effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
 
-  const list = host.querySelector(':scope > [slot="tabs"]');
-  if (list === null) {
-    if (__DEV__) console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-no-list', __DEV__ && PROSE['tabs-no-list']()));
-    return;
-  }
+  /** The list in the host now: one a renderer appends after the host, or puts in another's place, is taken when it comes. */
+  let list: Element | null = null;
+  /** Takes the list that is there. True where it is another one. */
+  const take = (): boolean => {
+    const now = host.querySelector(':scope > [slot="tabs"]');
+    if (now === list) return false;
+    list = now;
+    now?.setAttribute('role', 'tablist');
+    now?.setAttribute('data-vera-part', 'tablist');
+    now?.setAttribute('data-vera-tabs', '');
+    return true;
+  };
+  take();
   const id = nextId('vt');
   /** Counted, not a tab's place: one put before the others would take an id already given. */
   let minted = 0;
-  list.setAttribute('role', 'tablist');
-  list.setAttribute('data-vera-part', 'tablist');
-  list.setAttribute('data-vera-tabs', '');
 
   /** Each development warning once per element: `apply` runs at every change to the tabs. True the first time. */
   const said = new Set<string>();
   const first = (code: string): boolean => !said.has(code) && !!said.add(code);
 
-  const tabs = (): Element[] => [...list.children];
+  const tabs = (): Element[] => (list === null ? [] : [...list.children]);
   /** The panels, paired with `all` by key, else by order over the host's other children that are not headings. */
   const panels = (all: Element[]): (Element | null)[] => {
     /** One pass over the host's children: each by its key and by its id (the first holder of each wins, as in order). */
@@ -134,6 +139,8 @@ export const setup = (host: TabsHost) => {
   /** The roles, ids and wiring, and which panel shows: run at setup, on every change to the tabs, and on a selection. */
   const apply = () => {
     findable = host.findable;
+    /** No tabs to pair: the panels stay as they are, and a `value` waits. */
+    if (list === null) return;
     const all = tabs();
     const paired = panels(all);
     const live = (tab: Element | undefined): boolean => tab !== undefined && (tab as HTMLButtonElement).disabled !== true;
@@ -213,7 +220,7 @@ export const setup = (host: TabsHost) => {
 
   /** Scrolls the list's own box alone: `scrollIntoView` would scroll the page too. */
   const reveal = (tab: Element): void => {
-    if (list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) return;
+    if (list === null || list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) return;
     const [at, box] = [tab.getBoundingClientRect(), list.getBoundingClientRect()];
     scrollWhole(list, 'scrollLeft', at.left < box.left ? at.left - box.left : Math.max(0, at.right - box.right));
     scrollWhole(list, 'scrollTop', at.top < box.top ? at.top - box.top : Math.max(0, at.bottom - box.bottom));
@@ -231,12 +238,8 @@ export const setup = (host: TabsHost) => {
     }
   });
 
-  /** The listeners, the observer and the tab stop, undone on removal and set again on a move (core's effect rule). */
-  effect(() => {
-    win = host.ownerDocument.defaultView ?? globalThis;
-    /** `findable` changed since the panels were hidden: hidden again, the new way. */
-    if (host.findable !== findable) apply();
-    const vertical = host.orientation === 'vertical';
+  /** One list's listeners and its tab stop. */
+  const wire = (list: Element, vertical: boolean): (() => void) => {
     if (vertical) list.setAttribute('aria-orientation', 'vertical');
     else list.removeAttribute('aria-orientation');
     const roving = rovingFocus(list, {
@@ -268,12 +271,23 @@ export const setup = (host: TabsHost) => {
       if (tab == null || tab.parentElement !== list || off(tab)) return;
       choose(keyOf(tab, tabs().indexOf(tab)), (event as MouseEvent).detail === 0 ? 'keyboard' : 'pointer');
     };
-    /** Find-in-page reached a hidden panel: its tab is chosen (the browser has already shown it). */
-    const onMatch = (event: Event) => {
-      const all = tabs();
-      const index = panels(all).findIndex((panel) => panel !== null && panel.contains(event.target as Node));
-      if (index >= 0) choose(keyOf(all[index], index), 'find');
+    list.addEventListener('click', onClick);
+    list.addEventListener('focusout', onFocusOut);
+    return () => {
+      home = undefined;
+      list.removeEventListener('click', onClick);
+      list.removeEventListener('focusout', onFocusOut);
+      roving.release();
     };
+  };
+
+  /** The listeners, the observer and the tab stop, undone on removal and set again on a move (core's effect rule). */
+  effect(() => {
+    win = host.ownerDocument.defaultView ?? globalThis;
+    /** `findable` changed since the panels were hidden: hidden again, the new way. Or the list did, while the host was out of the page. */
+    if (take() || host.findable !== findable) apply();
+    const vertical = host.orientation === 'vertical';
+    let unwire = list === null ? undefined : wire(list, vertical);
     /**
      * Tabs added, removed, renamed or disabled later: the wiring is applied again; a disabled selected tab hands over.
      * What changes inside a tab (a count in its label, a disabled control in it) is not the tabs' change: only children
@@ -284,24 +298,42 @@ export const setup = (host: TabsHost) => {
         type === 'childList' ? target === list || target === host : (target as Node).parentNode === list;
       if (!records.some(counts)) return;
       const [before, node, waiting] = [current, selected, asked];
+      const other = take();
+      if (other) unwire?.();
       apply();
+      if (other) {
+        unwire = list === null ? undefined : wire(list, vertical);
+        observer.disconnect();
+        watch();
+      }
       /** Not where the selected tab only has another place, nor where a `value` written before has found its tab. */
       if (before !== null && current !== null && current !== before && selected !== node && asked === waiting)
         host.dispatchEvent(new win.CustomEvent('tabchange', { detail: { value: current, previous: before, reason: 'disabled' }, bubbles: true }));
     });
-    list.addEventListener('click', onClick);
-    list.addEventListener('focusout', onFocusOut);
+    const watch = (): void => {
+      if (list !== null) observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'value'] });
+      /** The panels are the host's children, and may come after their tabs, as the list may come after the host. */
+      observer.observe(host, { childList: true });
+    };
+    watch();
+    /** Find-in-page reached a hidden panel: its tab is chosen (the browser has already shown it). */
+    const onMatch = (event: Event) => {
+      const all = tabs();
+      const index = panels(all).findIndex((panel) => panel !== null && panel.contains(event.target as Node));
+      if (index >= 0) choose(keyOf(all[index], index), 'find');
+    };
     host.addEventListener('beforematch', onMatch);
-    observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'value'] });
-    /** The panels are the host's children, and may come after their tabs. */
-    observer.observe(host, { childList: true });
+    /** Development: a task later, so a framework that appends the list after the host has run. */
+    const timer = __DEV__
+      ? win.setTimeout(() => {
+          if (list === null && first('tabs-no-list')) console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-no-list', __DEV__ && PROSE['tabs-no-list']()));
+        }, 0)
+      : 0;
     return () => {
-      home = undefined;
+      if (__DEV__) win.clearTimeout(timer);
       observer.disconnect();
-      list.removeEventListener('click', onClick);
-      list.removeEventListener('focusout', onFocusOut);
       host.removeEventListener('beforematch', onMatch);
-      roving.release();
+      unwire?.();
     };
   });
 };

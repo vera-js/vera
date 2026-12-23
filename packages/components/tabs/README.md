@@ -37,6 +37,9 @@ the host. Writing `value` (the attribute or the property) selects that tab and f
 disabled later, the next enabled tab takes over and `tabchange` says `reason: 'disabled'`. A natively `disabled` tab
 is skipped by the arrows; an `aria-disabled="true"` tab stays reachable and cannot be chosen.
 
+**Added later.** The list, its tabs and the panels may come after the element, and the page may put another list in the
+first one's place: the selected `value` stays selected where the new list has it.
+
 **Find in page.** Inactive panels are `hidden="until-found"` where the engine has it, so the browser's find reaches
 their text, reveals the panel, and the element selects its tab (`reason: 'find'`, not cancelable: the browser has
 already shown it). `findable="false"` hides them fully, written with the markup or later. A page rule giving hidden elements `display: none` blocks
