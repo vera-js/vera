@@ -8,10 +8,8 @@
  * prose has been folded away. Studio's user is the author, so "production" there is not the
  * end-user context that justifies dropping the words.
  *
- * Placeholders come from the entry functions' own parameter names — calling
- * `(key) => [\`"${key}" was not declared…\`]` with the string `{key}` yields
- * `"{key}" was not declared…`, so the published sentence documents its own interpolation without a
- * second format to keep in step.
+ * `scripts/diagnostic-entries.mjs` turns a table into entries: how a placeholder is written, and which other wordings a
+ * code has.
  *
  * `--check` is what makes it trustworthy. A generated artifact that is committed drifts the moment
  * nothing verifies it, and this repo has been bitten exactly there before.
@@ -22,6 +20,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { registerHooks } from 'node:module';
+import { entriesOf } from './diagnostic-entries.mjs';
 
 /**
  * **Package sources import each other as `./x.js`** (the TypeScript convention for what the build emits), and Node's
@@ -69,20 +68,6 @@ const { DOCS } = await import('../packages/shared-utils/src/diagnostic.ts');
  */
 const { DEFAULT_PAYLOADS, TYPE } = await import('../packages/directives/src/payload-defaults.ts');
 
-/** The parameter names, so a published sentence carries `{key}` where the console carries a value. */
-const paramsOf = (fn) => {
-  const source = fn.toString();
-  const head = source.slice(source.indexOf('(') + 1, source.indexOf(')'));
-  return head.split(',').map((p) => p.split(':')[0].trim().replace(/\?$/, '')).filter(Boolean);
-};
-
-/** A table as published entries — every package's the same way, so a docs page reads one shape. */
-const entriesOf = (table) =>
-  Object.keys(table).sort().map((code) => {
-    const params = paramsOf(table[code]);
-    const [message, fix] = table[code](...params.map((p) => `{${p}}`));
-    return { code, params, message, ...(fix ? { fix } : {}) };
-  });
 const entries = entriesOf(PROSE);
 
 /**
