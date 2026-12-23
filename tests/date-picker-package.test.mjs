@@ -66,6 +66,9 @@ if (SCENARIO === 'ssr') {
       holder.innerHTML = `<${TAG}${attributes}><input type="date" aria-label="Departure">${markup}</${TAG}>`;
       document.body.append(holder);
       await settle();
+      const event = new dom.window.Event('beforetoggle', { cancelable: true });
+      event.newState = 'open';
+      holder.querySelector('[data-vera-part="popup"]').dispatchEvent(event);
       /** The calendar's parts are its own. */
       for (const calendar of holder.querySelectorAll('vera-calendar')) calendar.replaceChildren();
       return parts(holder);
