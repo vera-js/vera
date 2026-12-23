@@ -322,4 +322,12 @@ for (const name of ['code-editor', 'markdown-editor']) {
     live.release();
     assert.deepEqual(none(), [false, false, [], false, false, false]);
   });
+
+  test(`${name}: a list an assistant wrote: no \`insert\` takes the words out, a fraction is cut, and what is no number is left out`, () => {
+    const { host, field } = open('one two');
+    setSuggestions(host, [{ id: '1', from: 0.5, to: 4.5 }, { id: '2', from: NaN, to: 5, insert: 'x' }, { id: '3', from: 5, to: undefined, insert: 'x' }]);
+    assert.deepEqual(suggestionsOf(host).map(({ id, from, to, insert }) => [id, from, to, insert]), [['1', 0, 4, '']]);
+    assert.equal(acceptSuggestion(host), true);
+    assert.equal(field.value, 'two');
+  });
 }

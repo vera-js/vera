@@ -13,15 +13,15 @@ import { asHeld, DANGER, SUCCESS } from '@verajs/components-utils';
 import { changesBetween, mergeOf } from './merge.js';
 import type { TextEdit, TextRange } from './merge.js';
 import { createNote, tell } from './note.js';
-import { viewIn } from './view-in.js';
+import { placesIn, viewIn } from './view-in.js';
 
 export type Suggestion = {
   /** Its own in its list. */
   id: string;
   from: number;
   to: number;
-  /** What would be in the place of the words, as text. */
-  insert: string;
+  /** What would be in the place of the words, as text; left out, they are taken out. */
+  insert?: string | undefined;
   /** Why, as text. */
   note?: string | undefined;
   /** Who suggests it, as text. */
@@ -36,7 +36,7 @@ export type SuggestionWords = { accept: string; refuse: string; removed: string;
 export type SuggestionsOptions = { words?: Partial<SuggestionWords> | undefined };
 
 type Told = { accepted: readonly string[]; refused: readonly string[]; gone: readonly string[]; back: readonly string[] };
-type Held = Omit<Suggestion, 'from' | 'to'>;
+type Held = Omit<Suggestion, 'from' | 'to'> & { insert: string };
 type Placed = TextRange & { held: Held };
 type State = {
   /** In the text's order, none over another. */
@@ -272,9 +272,9 @@ const put = (view: EditorView, list: readonly Suggestion[], counted: string): vo
   const now = view.state.doc.toString();
   const changes = ChangeSet.of(changesBetween(counted, now), counted.length);
   const kept: Placed[] = [];
-  for (const { id, from, to, insert, note, by } of list) {
-    const start = Math.max(0, Math.min(from, counted.length));
-    const placed = follow({ held: { id, insert: asHeld(insert), note, by }, from: start, to: Math.max(start, Math.min(to, counted.length)) }, changes);
+  for (const { id, insert = '', note, by, ...given } of list) {
+    const read = placesIn(given, counted.length);
+    const placed = read && follow({ held: { id, insert: asHeld(insert), note, by }, ...read }, changes);
     if (placed === null || now.slice(placed.from, placed.to) === placed.held.insert) continue;
     /** Two over the same words cannot both be accepted: the first is kept. */
     const meets = (other: Placed): boolean =>

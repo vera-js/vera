@@ -12,7 +12,7 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { asHeld, DANGER, WARNING } from '@verajs/components-utils';
 import { changesBetween } from './merge.js';
 import { createNote, tell } from './note.js';
-import { viewIn } from './view-in.js';
+import { placesIn, viewIn } from './view-in.js';
 
 /** What the page can do about a mark, by a button beside its note. */
 export type MarkAction = { name: string; label: string };
@@ -189,11 +189,11 @@ export const setMarks = (editor: Element, source: string, list: readonly Mark[],
   const now = view.state.doc.toString();
   const counted = read === undefined ? (editor.querySelector('textarea')?.value ?? now) : asHeld(read);
   const changes = ChangeSet.of(changesBetween(counted, now), counted.length);
-  const placed = list.flatMap(({ from, to, id, kind, note, actions }): Placed[] => {
-    const start = Math.max(0, Math.min(from, counted.length));
-    const end = Math.max(start, Math.min(to, counted.length));
-    const at = { from: changes.mapPos(start, 1), to: changes.mapPos(end, -1) };
-    if (at.from >= at.to || view.state.sliceDoc(at.from, at.to) !== counted.slice(start, end)) return [];
+  const placed = list.flatMap(({ id, kind, note, actions, ...given }): Placed[] => {
+    const read = placesIn(given, counted.length);
+    if (read === null) return [];
+    const at = { from: changes.mapPos(read.from, 1), to: changes.mapPos(read.to, -1) };
+    if (at.from >= at.to || view.state.sliceDoc(at.from, at.to) !== counted.slice(read.from, read.to)) return [];
     return [{ held: { source, id, kind, note, actions }, ...at }];
   });
   view.dispatch({ effects: [give.of({ source, marks: placed }), NOTE.show.of(null)] });

@@ -99,6 +99,8 @@ for (const name of ['code-editor', 'markdown-editor']) {
     assert.deepEqual(words(host, 'a'), [['4', 'zero']]);
     setMarks(host, 'a', [mark('5', -4, 3), mark('6', 7, 7), mark('7', 900, 999)]);
     assert.deepEqual(words(host, 'a'), [['5', 'new']], 'places outside the text, and none');
+    setMarks(host, 'a', [mark('8', 0.9, 3.7), mark('9', NaN, 3), mark('10', 0, undefined)]);
+    assert.deepEqual(words(host, 'a'), [['8', 'new']], 'a fraction is cut, and what is no number is left out');
   });
 
   test(`${name}: one extension given to two editors tells each page its own current mark (CONTROL: and not again where it is the same)`, () => {
