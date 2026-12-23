@@ -291,9 +291,11 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils, field-editor) are
    * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it. In a
    * published package (no `"private": true`) so is any private workspace package: npm has no such package, so naming one
-   * would make it uninstallable.
+   * would make it uninstallable. One that takes `html` from core draws, and what it draws is on the page only with a renderer, which
+   * the page wires: so its source needs one, though none of it imports it.
    */
   const imported = new Set();
+  if (sources.some(([, text]) => /\bimport\s*\{[^}]*\bhtml\b[^}]*\}\s*from\s*['"]@verajs\/core['"]/.test(code(text)))) imported.add('@verajs/renderer');
   for (const [, text] of sources)
     for (const match of code(text).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](@(?:verajs|vera-components|codemirror|lezer)\/[a-z0-9-]+|prosemirror-[a-z-]+)/g))
       /** Its own lazy entry, by the name an app's bundler reads. */
@@ -303,7 +305,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const peers = Object.keys(manifest.peerDependencies ?? {});
   const dependencies = Object.keys(manifest.dependencies ?? {});
   for (const peer of peers)
-    if ((FRAMEWORK_PEER.test(peer) || COMPONENT_PEER.test(peer)) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/`);
+    if ((FRAMEWORK_PEER.test(peer) || COMPONENT_PEER.test(peer)) && !imported.has(peer)) say('unimported-peer', `peer ${peer} is not imported by src/${peer === '@verajs/renderer' ? ', which takes no html from core' : ''}`);
   for (const dependency of dependencies)
     if (dependency === HOOKS && !imported.has(dependency)) say('unimported-dependency', `dependency ${dependency} is not imported by src/`);
   /**
@@ -314,7 +316,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
     for (const dependency of [...dependencies, ...peers])
       if (regs.private?.has(dependency)) say('private-dependency', `${dependency} is private (not on npm), so a published package cannot name it as a dependency or a peer: inline it, or publish it first`);
   for (const specifier of imported)
-    if (!peers.includes(specifier) && !dependencies.includes(specifier)) say('undeclared-import', `src/ imports ${specifier}, which is neither a peer nor a dependency`);
+    if (!peers.includes(specifier) && !dependencies.includes(specifier)) say('undeclared-import', `src/ ${specifier === '@verajs/renderer' ? 'draws, or imports' : 'imports'} ${specifier}, which is neither a peer nor a dependency`);
 
   /** Its own suite, and the README recipe the docs suite runs (d7, 2026-11-20). */
   const suite = `${name}-package.test.mjs`;
@@ -628,6 +630,8 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     /** d7's attack on the scaffold (2026-11-20). */
     ['a <slot> in the element', withFiles({ 'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nexport const setup = () => () => html`<slot></slot>`;" }), registered],
     ['a peer src/ never imports', withManifest({ peerDependencies: { '@verajs/core': '^0.4.1', '@verajs/styles': '^0.4.0' } }), registered],
+    ['one that draws, with no renderer as a peer', withFiles({ 'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nimport { effect, html } from '@verajs/core';\nexport const setup = () => selectable;" }), registered],
+    ['one that draws nothing, with one', withManifest({ peerDependencies: { '@verajs/core': '^0.4.1', '@verajs/renderer': '^0.3.6' } }), registered],
     ['an import with no peer', withFiles({ 'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nimport { css } from '@verajs/styles';\nexport const setup = () => selectable;" }), registered],
     ['a type-only import with no peer', withFiles({ 'src/element.ts': "import { selectable } from '@verajs/hooks/selectable';\nimport type { Css } from '@verajs/styles';\nexport const setup = () => selectable;" }), registered],
     ['a hook import with no dependency', withManifest({ dependencies: undefined }), registered],
