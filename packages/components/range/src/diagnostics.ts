@@ -15,9 +15,13 @@ export const PROSE: Record<string, Prose> = {
     'holds an <input type="range"> with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader says a number of nothing.',
     'Give it a <label for>, wrap it in a <label>, or write aria-label="Volume" on it.',
   ],
-  'range-one-input': () => [
-    'holds more than one <input type="range">, and only the first is served: one slider with two thumbs is not built yet. The others stay as the browser draws them.',
-    'Put each slider in its own <vera-range>.',
+  'range-third-input': () => [
+    'holds more than two <input type="range">, and only the first two are served, as the low and the high end of one slider. The others stay as the browser draws them.',
+    'Put each slider, of one thumb or of two, in its own <vera-range>.',
+  ],
+  'range-two-scales': () => [
+    'holds two <input type="range"> whose min or max differ, so the same place on the one track is a different number for each thumb.',
+    'Give both the same min and max; the thumbs already stop at each other.',
   ],
   'range-live-value': () => [
     'has its value text inside a live region (aria-live, role="status", role="alert", role="log" or <output>), so a screen reader speaks every step twice: the slider already says it.',

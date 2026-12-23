@@ -2,7 +2,7 @@
 
 `<vera-range>`: your own `<input type="range">`, drawn with a fill, ticks and a value text. Yours stays the control and
 the form field, so keys, touch, submit, reset and what a screen reader adjusts are the platform's, and it works before
-the script runs. One thumb; two are not built yet.
+the script runs. One thumb, or [two](#two-thumbs) on one track.
 
 <!-- recipe -->
 ```js
@@ -25,12 +25,53 @@ volume.dispatchEvent(new Event('input'));
 
 There is no default render: a slider the script made would be no slider before the script runs. Write the `<input
 type="range">` inside the element, anywhere but in another custom element (it is that element's), and name it with a `<label>` or `aria-label`. In development a host with
-none warns `range-no-control`, one with no name `range-no-name`, and one with a second slider `range-one-input` (only the
-first is served).
+none warns `range-no-control`, one with no name `range-no-name`, and one with a third slider `range-third-input` (only the
+first two are served).
 
-`min`, `max`, `step` and `value` are never written. What is written onto your input: marks (`data-vera-range`,
-`data-vera-variant`, `data-vera-orientation`, the host's `data-vera-look`), private custom properties in its `style`, and
-`aria-valuetext` when you ask for a unit. All of it comes off when the element leaves.
+`min`, `max` and `step` are never written, and `value` only to keep [two thumbs](#two-thumbs) in order. What is written
+onto your input: marks (`data-vera-range`, `data-vera-variant`, `data-vera-orientation`, the host's `data-vera-look`),
+private custom properties in its `style`, and `aria-valuetext` when you ask for a unit. All of it comes off when the
+element leaves.
+
+## Two thumbs
+
+Write two sliders: the first is the low end, the second the high.
+
+```html
+<fieldset>
+  <legend>Price</legend>
+  <vera-range>
+    <span data-vera-part="value"></span>
+    <input type="range" name="from" aria-label="Lowest price" min="0" max="500" value="80">
+    <input type="range" name="to" aria-label="Highest price" min="0" max="500" value="300">
+  </vera-range>
+</fieldset>
+```
+
+- Before the script runs they are two working sliders, one after the other. Then the second is laid over the first: one
+  track, with the fill between the thumbs. Neither is moved in the page, so each keeps its label, its name in the form
+  and its place in the Tab order. The focus ring is on the thumb the keys move.
+- A press on the track moves the thumb nearer to it. Two thumbs on one value each have the side they can move toward; at
+  an end of the track, only one can move, and it has the whole track. A disabled one keeps its half: a press there does
+  nothing.
+- **Neither passes the other.** Moved past it, by pointer, by key or by a script that dispatches `input`, a thumb stops at the
+  other's value. That is written in the `input` (or `change`) event, in a capture listener on `<vera-range>`: listeners on
+  the input, and any above that hear it bubble, read the value it stopped at. Only a capture listener above the element
+  runs earlier and can read the value past it. A thumb held against the other fires `input` with the same value.
+- **Values in the wrong order trade places**, in silence: the page was served with 300 before 80, a reset put that back, or
+  a limit moved. A script that moves both writes both, then dispatches one `input`.
+- Give both the same `min` and `max`. Different ones are not supported, and development warns `range-two-scales`. `step` may
+  differ: each stops at its own last step before the other.
+- The value part shows both, as the language writes a range (`Intl.NumberFormat`'s `formatRange`): "80–300", or "20–80%"
+  with a unit, and one number when they are equal. Each input's `aria-valuetext` is its own value.
+- A screen reader is told each slider's own `min` and `max`, and the value it stopped at. The other thumb is not said as a
+  limit: for a native slider the limits are `min` and `max`, ARIA asks authors not to write `aria-valuemin` or
+  `aria-valuemax` on one, and `min` and `max` are yours. So name the two for what they are ("Lowest price", "Highest price").
+- The ticks are one `<datalist>`'s, the first input's or else the second's. `origin` does nothing.
+- The element is a positioned block then (`display: block`, upright `inline-block`), and the second slider is placed on the
+  first with CSS anchor positioning. A browser without it shows two sliders, one after the other, as `data-vera-look="none"`
+  does; they still stop at each other. Give no `position` to an element around only one of the inputs, or the second
+  cannot find the first.
 
 ## Following the value
 
@@ -76,7 +117,7 @@ shown is never an old one, even after a page translator has wrapped it.
 | `variant` | `brand` (default), `neutral` |
 | `scale` | `sm`, `md` (default), `lg` |
 | `orientation` | `vertical` is upright, and up is more; absent, across |
-| `origin` | a number on the slider's scale where the fill starts, such as `0` on -50 to 50; absent, `min` |
+| `origin` | a number on the slider's scale where the fill starts, such as `0` on -50 to 50; absent, `min`; not with two thumbs |
 
 Ticks are the `<option>`s of the input's own `<datalist>` (`list="…"`): one per option that is a number on the scale. Their
 labels are not shown: the ticks are one gradient on the input, with no element per tick to hold a word. For a few named

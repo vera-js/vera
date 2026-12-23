@@ -28,10 +28,16 @@
       "fix": "Give it a <label for>, wrap it in a <label>, or write aria-label=\"Volume\" on it."
     },
     {
-      "code": "range-one-input",
+      "code": "range-third-input",
       "params": [],
-      "message": "holds more than one <input type=\"range\">, and only the first is served: one slider with two thumbs is not built yet. The others stay as the browser draws them.",
-      "fix": "Put each slider in its own <vera-range>."
+      "message": "holds more than two <input type=\"range\">, and only the first two are served, as the low and the high end of one slider. The others stay as the browser draws them.",
+      "fix": "Put each slider, of one thumb or of two, in its own <vera-range>."
+    },
+    {
+      "code": "range-two-scales",
+      "params": [],
+      "message": "holds two <input type=\"range\"> whose min or max differ, so the same place on the one track is a different number for each thumb.",
+      "fix": "Give both the same min and max; the thumbs already stop at each other."
     },
     {
       "code": "range-value-in-label",

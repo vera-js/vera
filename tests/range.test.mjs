@@ -1,7 +1,7 @@
 /**
  * **<vera-range> in jsdom, through the built bundle, both builds**: the marks on the author's input and their release, the
  * fill's two ends, every way the value is followed and the one way it is not, the value text's language and unit,
- * `aria-valuetext`, the ticks, and the development warnings. Timers run on a clock the rows advance. jsdom is the
+ * `aria-valuetext`, the ticks, two thumbs kept in order, and the development warnings. Timers run on a clock the rows advance. jsdom is the
  * regression net: it does not snap a value to its step, nor correct one when `min` or `max` changes, so those, paint, keys
  * and the accessibility tree are the browser rows'.
  */
@@ -346,10 +346,140 @@ test("one tick for each of the datalist's options on the scale, in order; follow
   assert.equal(ticks(), '');
 });
 
-test('development warns for no slider, no name, a second slider, a value text in a live region and one in a label; every well-formed spelling is silent', async () => {
+/** Two sliders, the low end and the high, with what each has beside its name. */
+const two = (low, high, host = '') => `<vera-range${host}>${VALUE}<input type="range" aria-label="Lowest"${low}><input type="range" aria-label="Highest"${high}></vera-range>`;
+const ends = () => [...document.querySelectorAll('input')].map((el) => el.value);
+const move = (el, value, type = 'input') => {
+  el.value = value;
+  el.dispatchEvent(new Event(type, { bubbles: true }));
+};
+
+test('two sliders are one: each is marked with its end, both have the fill between the thumbs, and all of it is given back (CONTROL: one slider has none of it)', async () => {
+  await fresh(`<vera-range>${slider()}</vera-range>`);
+  assert.deepEqual(Object.keys(attrs($('vera-range'))), [], 'CONTROL');
+  assert.equal($('input').hasAttribute('data-vera-range-end'), false, 'CONTROL');
+  assert.equal($('input').style.getPropertyValue('--_vera-range-cut'), '', 'CONTROL');
+  await fresh(two(' value="20"', ' value="80"', ' scale="lg" variant="neutral" unit="percent"'));
+  const host = $('vera-range');
+  const [low, high] = document.querySelectorAll('input');
+  assert.equal(host.hasAttribute('data-vera-range-pair'), true);
+  for (const [el, end] of [[low, 'low'], [high, 'high']]) {
+    assert.deepEqual(['data-vera-range', 'data-vera-range-end', 'data-vera-variant'].map((name) => el.getAttribute(name)), ['lg', end, 'neutral']);
+    assert.deepEqual(fill(el), ['0.2', '0.8']);
+    assert.equal(el.style.getPropertyValue('--_vera-range-cut'), '0.5');
+  }
+  host.remove();
+  await settle();
+  assert.deepEqual([low, high].map(attrs), [
+    { type: 'range', 'aria-label': 'Lowest', value: '20' },
+    { type: 'range', 'aria-label': 'Highest', value: '80' },
+  ]);
+  assert.deepEqual(Object.keys(attrs(host)).sort(), ['scale', 'unit', 'variant']);
+});
+
+test('neither thumb passes the other: a page listener on the input or above it reads the value it stopped at, in input and in change', async () => {
+  await fresh(two(' value="20"', ' value="80"'));
+  const [low, high] = document.querySelectorAll('input');
+  const heard = [];
+  const early = [];
+  const outside = (event) => early.push(event.target.value);
+  const above = (event) => heard.push(event.target.value);
+  for (const el of [low, high]) for (const type of ['input', 'change']) el.addEventListener(type, () => heard.push(el.value));
+  document.addEventListener('input', outside, true);
+  document.addEventListener('input', above);
+  try {
+    move(low, '95');
+    assert.deepEqual([ends(), heard.splice(0), early.splice(0)], [['80', '80'], ['80', '80'], ['95']], 'low; and the documented exception, a capture listener above');
+    move(low, '30');
+    assert.deepEqual([ends(), heard.splice(0)], [['30', '80'], ['30', '30']], 'CONTROL: one that passes nothing is left');
+    move(high, '10', 'change');
+    assert.deepEqual([ends(), heard.splice(0)], [['30', '30'], ['30']], 'high');
+    assert.deepEqual([fill(low), fill(high)], [['0.3', '0.3'], ['0.3', '0.3']]);
+  } finally {
+    document.removeEventListener('input', outside, true);
+    document.removeEventListener('input', above);
+  }
+});
+
+test('values in the wrong order with nobody to say which moved trade places: as served, at a reset, at focus', async () => {
+  await fresh(`<form>${two(' value="80"', ' value="20"')}</form>`);
+  const [low, high] = document.querySelectorAll('input');
+  assert.deepEqual(ends(), ['20', '80'], 'as served');
+  assert.deepEqual([low, high].map((el) => el.getAttribute('value')), ['80', '20'], 'the attributes are as written');
+  move(low, '50');
+  advance();
+  $('form').reset();
+  assert.deepEqual(ends(), ['80', '20'], 'CONTROL: the reset put them back');
+  advance();
+  assert.deepEqual([ends(), fill(low), text()], [['20', '80'], ['0.2', '0.8'], new Intl.NumberFormat().formatRange(20, 80)], 'a reset');
+  low.value = '90';
+  low.focus();
+  assert.deepEqual(ends(), ['80', '90'], 'focus');
+});
+
+test('of two thumbs at one end of the track, the one that can move has all of it', async () => {
+  const cut = async (low, high) => {
+    await fresh(two(` value="${low}"`, ` value="${high}"`));
+    return [...document.querySelectorAll('input')].map((el) => el.style.getPropertyValue('--_vera-range-cut'));
+  };
+  assert.deepEqual(await cut(0, 0), ['-1', '-1'], 'the high end');
+  assert.deepEqual(await cut(100, 100), ['2', '2'], 'the low end');
+  assert.deepEqual(await cut(50, 50), ['0.5', '0.5'], 'CONTROL: elsewhere each has its side');
+  assert.deepEqual(await cut(0, 100), ['0.5', '0.5'], 'CONTROL');
+});
+
+test('the value text is both, as the language writes a range, and one number when they are equal; each aria-valuetext is its own', async () => {
+  const percent = new Intl.NumberFormat('de', { style: 'unit', unit: 'percent' });
+  assert.notEqual(percent.formatRange(50, 50), percent.format(50), 'CONTROL: a range of one number is written as about that number');
+  await fresh(two(' value="20"', ' value="80"', ' lang="de" unit="percent"'));
+  const [low, high] = document.querySelectorAll('input');
+  const spoken = () => [low, high].map((el) => el.getAttribute('aria-valuetext'));
+  assert.deepEqual([text(), spoken()], [percent.formatRange(20, 80), [percent.format(20), percent.format(80)]]);
+  move(low, '99');
+  assert.deepEqual([text(), spoken()], [percent.format(80), [percent.format(80), percent.format(80)]]);
+  $('vera-range').removeAttribute('unit');
+  await settle();
+  assert.deepEqual(spoken(), [null, null]);
+  await fresh(two(' value="20"', ' value="80" aria-valuetext="eighty"', ' lang="de" unit="percent"'));
+  assert.deepEqual([...document.querySelectorAll('input')].map((el) => el.getAttribute('aria-valuetext')), [percent.format(20), 'eighty'], "the author's own is left");
+});
+
+test('with the look off, on the element or on one input, nothing is laid over anything, and they still stop at each other', async () => {
+  for (const [host, high] of [[' data-vera-look="none"', ''], ['', ' data-vera-look="none"']]) {
+    await fresh(two(' value="20"', ` value="80"${high}`, host));
+    assert.equal(document.querySelectorAll('[data-vera-range-end],[data-vera-range-pair]').length, 0);
+    move($('input'), '95');
+    assert.deepEqual(ends(), ['80', '80']);
+  }
+});
+
+test('a second slider added later is served and one removed is given back; the one left is a slider of one thumb', async () => {
+  await fresh(`<vera-range>${VALUE}${slider(' value="20"')}</vera-range>`);
+  const host = $('vera-range');
+  host.insertAdjacentHTML('beforeend', slider(' value="80"'));
+  await settle();
+  const [low, high] = document.querySelectorAll('input');
+  assert.deepEqual([low, high].map((el) => el.getAttribute('data-vera-range-end')), ['low', 'high']);
+  low.remove();
+  await settle();
+  assert.deepEqual(attrs(low), { type: 'range', 'aria-label': 'Volume', value: '20' }, 'given back');
+  assert.deepEqual([high.hasAttribute('data-vera-range-end'), host.hasAttribute('data-vera-range-pair'), high.style.getPropertyValue('--_vera-range-cut')], [false, false, '']);
+  assert.deepEqual([fill(high), text()], [['-1', '0.8'], number(undefined, 80)], 'the one left fills from min');
+});
+
+test("the ticks are one list's on both sliders: the first's, or else the second's", async () => {
+  await fresh(`${two(' value="20"', ' value="80" list="l"')}<datalist id="l"><option value="50"></option></datalist>`);
+  const drawn = [...document.querySelectorAll('input')].map((el) => el.style.getPropertyValue('--_vera-range-ticks'));
+  assert.match(drawn[0], /0\.5\*/);
+  assert.equal(drawn[0], drawn[1]);
+});
+
+test('development warns for no slider, no name, a third slider, two with different limits, a value text in a live region and one in a label; every well-formed spelling is silent', async () => {
   await fresh(
     '<vera-range></vera-range><vera-range><input type="range"></vera-range>' +
-      `<vera-range>${slider()}${slider()}</vera-range>` +
+      `<vera-range>${slider()}${slider()}${slider()}</vera-range>` +
+      `<vera-range>${slider(' max="50" value="10"')}${slider()}</vera-range>` +
+      `<vera-range>${slider(' min="0" max="100" step="5"')}${slider()}</vera-range>` +
       `<vera-range><output data-vera-part="value"></output>${slider()}</vera-range>` +
       '<vera-range><label for="r1">For</label><input type="range" id="r1"></vera-range>' +
       '<vera-range><label>Wrapped <input type="range"></label></vera-range>' +
@@ -359,11 +489,11 @@ test('development warns for no slider, no name, a second slider, a value text in
   );
   assert.deepEqual(warned, [], 'not before the task a field around it would label it in');
   advance();
-  assert.deepEqual(codes(), isProduction ? [] : ['range-no-control', 'range-no-name', 'range-one-input', 'range-live-value', 'range-value-in-label'], warned.join(' | '));
+  assert.deepEqual(codes(), isProduction ? [] : ['range-no-control', 'range-no-name', 'range-third-input', 'range-two-scales', 'range-live-value', 'range-value-in-label'], warned.join(' | '));
   for (const line of warned) assert.match(line, /^\[vera\] /);
   assert.deepEqual(
     [...document.querySelectorAll('vera-range')[2].children].map((el) => el.hasAttribute('data-vera-range')),
-    [true, false],
-    'the second slider is left as written',
+    [true, true, false],
+    'the third slider is left as written',
   );
 });

@@ -6,7 +6,7 @@ import type { ComponentDemo } from '@verajs/shared-types';
  * in the same change).
  */
 export const rangeDemo = {
-  ask: 'Does the fill end under the middle of the thumb at every value, both ends included? Are the thumb and the focus ring clear? Do the ticks stand where the thumb stops? On a phone, does a vertical swipe over a slider still scroll the page?',
+  ask: 'Does the fill end under the middle of the thumb at every value, both ends included? Are the thumb and the focus ring clear? Do the ticks stand where the thumb stops? On a phone, does a vertical swipe over a slider still scroll the page? With two thumbs: does each move from everywhere on the track, also when both stand on one value, and is the ring on the one the keys move?',
   states: [
     {
       title: 'A slider with its value',
@@ -28,6 +28,19 @@ export const rangeDemo = {
       title: 'A fill from the middle',
       note: 'origin="0" on a scale from -50 to 50',
       markup: '<vera-range origin="0"><input type="range" aria-label="Balance" min="-50" max="50" value="-20"></vera-range>',
+    },
+    {
+      title: 'Two thumbs',
+      note: 'two inputs of yours, the low end first; push one against the other',
+      markup:
+        '<vera-range unit="percent"><span data-vera-part="value"></span> <input type="range" name="from" aria-label="Lowest" value="20"> <input type="range" name="to" aria-label="Highest" value="80"></vera-range>',
+    },
+    {
+      title: 'Two thumbs, upright and right to left',
+      note: 'the first pair at one value, at the top end',
+      markup:
+        '<vera-range orientation="vertical"><input type="range" aria-label="Lowest" value="100"><input type="range" aria-label="Highest" value="100"></vera-range> ' +
+        '<div dir="rtl"><vera-range><input type="range" aria-label="Lowest" value="30"><input type="range" aria-label="Highest" value="60"></vera-range></div>',
     },
     {
       title: 'Scales and variant',

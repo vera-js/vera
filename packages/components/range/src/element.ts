@@ -4,15 +4,20 @@
  *
  * The slider is the author's own `<input type="range">`, read where it is and never made, moved or copied, so it stays the
  * control and the form participant: keys, touch, submit, reset, `<fieldset disabled>` and what a screen reader adjusts
- * are the platform's, and it works before the script runs. Its `min`, `max`, `step` and `value` are never written. The
+ * are the platform's, and it works before the script runs. Its `min`, `max` and `step` are never written. The
  * element writes marks, which the look keys on, and what CSS cannot know: the fill's two ends and the ticks as private
  * properties, the text of a `data-vera-part="value"`, and `aria-valuetext` when a unit is asked.
+ *
+ * **Two of them are one slider with two thumbs**: the first is the low end, the second the high, each still its own control.
+ * The look lays the second over the first and gives each the half of the track nearer its thumb, so every press, drag and
+ * touch is the engine's own on the right one. The element does what no attribute can ask of the engine: it keeps the two
+ * values in order, the one time it writes a `value`.
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, holdsMarkup, labelName, languageOf, ownNodes } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { FROM, LOOK, SHEET, TICKS, TO, tickStops } from './range/sheet.js';
+import { CUT, END, FROM, LOOK, PAIR, SHEET, TICKS, TO, tickStops } from './range/sheet.js';
 
 /**
  * The tag, handed to core's `define` by `register.ts`. No declared attribute: each would be a reactive prop every
@@ -33,21 +38,32 @@ const HEARD = ['type', 'value', 'min', 'max', 'step', 'list', 'variant', 'scale'
 
 /**
  * When the value is read again. `input` and `change` are the user's, or a script's own after it wrote the value; heard in
- * capture, so one that does not bubble is enough. `focusin`, so a screen reader landing on a slider a script moved in
+ * capture on the host, so one that does not bubble is enough, and so a thumb that passed the other is put back before any
+ * listener on the input, or one above it that hears it bubble, reads the value. `focusin`, so a screen reader landing on a slider a script moved in
  * silence is not told the `aria-valuetext` of the old value.
  */
 const EVENTS = ['input', 'change', 'focusin'];
 
+/** `formatRange` is in every engine the look is for, and in TypeScript's library from ES2023, one above this repo's. */
+interface NumberTexts extends Intl.NumberFormat {
+  formatRange(start: number, end: number): string;
+}
+
 /** What the element serves now. */
 type Served = {
+  /** The slider; of two, the low end. */
   control: HTMLInputElement | null;
+  /** The high end, where the author wrote a second. */
+  high: HTMLInputElement | null;
   value: Element | null;
   release: (() => void) | undefined;
   /** `aria-valuetext` is ours to write: a unit is asked, and the author wrote none. */
   speaks: boolean;
+  /** The same for the high end's. */
+  speaksHigh: boolean;
   /** The last text's formatter, and the language and unit it was made for. */
   key: string | undefined;
-  format: Intl.NumberFormat | undefined;
+  format: NumberTexts | undefined;
   timer: number | undefined;
   /** Development: `range-value-markup` was said for this host. Never set in production. */
   saidMarkup?: boolean;
@@ -64,27 +80,37 @@ const writes = (node: Element, name: string, value: string): (() => void) => {
   };
 };
 
+/** Takes off a slider what is written on it at each read. */
+const clear = (control: HTMLInputElement, speaks: boolean): void => {
+  if (speaks) control.removeAttribute('aria-valuetext');
+  for (const property of [FROM, TO, TICKS, CUT]) control.style.removeProperty(property);
+  if (control.style.length === 0) control.removeAttribute('style');
+};
+
 /** The marks the look keys on, from the host's attributes; released, with everything else written, to what the author wrote. */
 const marking = (host: Element, served: Served): (() => void) => {
-  const { control, value, speaks } = served;
+  const { control, high, value, speaks, speaksHigh } = served;
   const releases: (() => void)[] = [];
   const look = host.getAttribute('data-vera-look');
-  for (const node of [control, value]) {
+  for (const node of [control, high, value]) {
     if (node === null) continue;
-    releases.push(writes(node, 'data-vera-range', node === control ? (host.getAttribute('scale') ?? '') : ''));
+    releases.push(writes(node, 'data-vera-range', node === value ? '' : (host.getAttribute('scale') ?? '')));
     if (look !== null && !node.hasAttribute('data-vera-look')) releases.push(writes(node, 'data-vera-look', look));
   }
   if (control !== null)
     for (const name of ['variant', 'orientation']) {
       const set = host.getAttribute(name);
-      if (set !== null) releases.push(writes(control, `data-vera-${name}`, set));
+      if (set === null) continue;
+      releases.push(writes(control, `data-vera-${name}`, set));
+      if (high !== null) releases.push(writes(high, `data-vera-${name}`, set));
     }
+  /** One track is ours to draw, so a slider without our look keeps its own, and the two stay one after the other. */
+  if (control !== null && high !== null && control.getAttribute('data-vera-look') !== 'none' && high.getAttribute('data-vera-look') !== 'none')
+    releases.push(writes(host, PAIR, ''), writes(control, END, 'low'), writes(high, END, 'high'));
   return () => {
     for (const release of releases) release();
-    if (control === null) return;
-    if (speaks) control.removeAttribute('aria-valuetext');
-    for (const name of [FROM, TO, TICKS]) control.style.removeProperty(name);
-    if (control.style.length === 0) control.removeAttribute('style');
+    if (control !== null) clear(control, speaks);
+    if (high !== null) clear(high, speaksHigh);
   };
 };
 
@@ -92,14 +118,14 @@ const marking = (host: Element, served: Served): (() => void) => {
 const DIGITS = { maximumFractionDigits: 12 };
 
 /** The text's formatter. A unit Intl does not know gives a plain number, and development says so (once: the formatter is kept). */
-const formatter = (host: Element, language: string | undefined, unit: string): Intl.NumberFormat => {
+const formatter = (host: Element, language: string | undefined, unit: string): NumberTexts => {
   if (unit !== '')
     try {
-      return new Intl.NumberFormat(language, { ...DIGITS, style: 'unit', unit });
+      return new Intl.NumberFormat(language, { ...DIGITS, style: 'unit', unit }) as NumberTexts;
     } catch {
       if (__DEV__) console.warn(diagnostic('range', `<${host.localName}>`, 'range-bad-unit', __DEV__ && PROSE['range-bad-unit'](unit)));
     }
-  return new Intl.NumberFormat(language, DIGITS);
+  return new Intl.NumberFormat(language, DIGITS) as NumberTexts;
 };
 
 /** An attribute as the platform reads a number from it (`min="10px"` is 10); `fallback` when it is none. */
@@ -129,18 +155,58 @@ const writeText = (part: Element, text: string): void => {
   } else if (part.textContent !== text) part.textContent = text;
 };
 
-/** **The value, read and shown**: the fill's two ends, the value text, and the spoken one, all from one read. */
-const show = (host: Element, served: Served): void => {
-  const { control, value, speaks } = served;
+/** The fill's two ends, on a slider. */
+const fill = (control: HTMLInputElement, from: number, to: number): void => {
+  control.style.setProperty(FROM, String(from));
+  control.style.setProperty(TO, String(to));
+};
+
+const crossed = (low: HTMLInputElement, high: HTMLInputElement): boolean => Number(low.value) > Number(high.value);
+
+/**
+ * **The two values, kept in order.** A thumb that was moved past the other stops at the other's value. Where nothing says
+ * which one moved (the page was served that way, a reset, a new limit), the two values trade places, so none is lost.
+ */
+const order = (low: HTMLInputElement, high: HTMLInputElement, moved?: HTMLInputElement): void => {
+  if (!crossed(low, high)) return;
+  if (moved === undefined) {
+    const { value } = low;
+    low.value = high.value;
+    high.value = value;
+  } else moved.value = (moved === low ? high : low).value;
+  /** The engine rounds what is written to the input's own steps, which may be past the other again: then the step before. */
+  const last = moved ?? high;
+  if (last.step.toLowerCase() === 'any' || !crossed(low, high)) return;
+  if (last === low) low.stepDown();
+  else high.stepUp();
+};
+
+/**
+ * **The value, read and shown**: the fill's two ends, the value text, and the spoken one, all from one read.
+ *
+ * @param moved Which of two thumbs an event says was moved
+ */
+const show = (host: Element, served: Served, moved?: HTMLInputElement): void => {
+  const { control, high, value, speaks, speaksHigh } = served;
   if (control === null) return;
+  if (high !== null) /*@__NOINLINE__*/ order(control, high, moved);
   const number = Number(control.value);
   const at = shareOf(control, number);
-  const origin = shareOf(control, numberOf(host.getAttribute('origin'), numberOf(control.min, 0)));
-  /** At an end, the origin goes past it, so the fill reaches the track's own end and not the center of a thumb standing there. */
-  const start = origin <= 0 ? -1 : origin >= 1 ? 2 : origin;
-  control.style.setProperty(FROM, String(Math.min(start, at)));
-  control.style.setProperty(TO, String(Math.max(start, at)));
-  if (value === null && !speaks) return;
+  if (high === null) {
+    const origin = shareOf(control, numberOf(host.getAttribute('origin'), numberOf(control.min, 0)));
+    /** At an end, the origin goes past it, so the fill reaches the track's own end and not the center of a thumb standing there. */
+    const start = origin <= 0 ? -1 : origin >= 1 ? 2 : origin;
+    fill(control, Math.min(start, at), Math.max(start, at));
+  } else {
+    const end = shareOf(high, Number(high.value));
+    fill(control, at, end);
+    fill(high, at, end);
+    /** Both at one end: the one that can still move has the whole track, or a press on the wrong half of the thumb would do nothing. */
+    const cut = String(at !== end ? (at + end) / 2 : at <= 0 ? -1 : at >= 1 ? 2 : at);
+    control.style.setProperty(CUT, cut);
+    high.style.setProperty(CUT, cut);
+  }
+  if (value === null && !speaks && !speaksHigh) return;
   const unit = host.getAttribute('unit') ?? '';
   const language = languageOf(value ?? control);
   const key = `${language ?? ''}|${unit}`;
@@ -148,7 +214,9 @@ const show = (host: Element, served: Served): void => {
     served.format = formatter(host, language, unit);
     served.key = key;
   }
-  const text = served.format.format(number);
+  const spoken = served.format.format(number);
+  /** Both ends in the language's own way of writing a range. Of two equal numbers that way is "about 5", so those are the one number. */
+  const text = high === null || Number(high.value) === number ? spoken : served.format.formatRange(number, Number(high.value));
   if (value !== null) {
     /** Development: said here, before the write that removes them, and once a host: a page translator wraps the text again after each write. */
     if (__DEV__ && !served.saidMarkup && holdsMarkup(value) && value.textContent !== text) {
@@ -157,13 +225,14 @@ const show = (host: Element, served: Served): void => {
     }
     writeText(value, text);
   }
-  if (speaks) control.setAttribute('aria-valuetext', text);
+  if (speaks) control.setAttribute('aria-valuetext', spoken);
+  if (speaksHigh && high !== null) high.setAttribute('aria-valuetext', served.format.format(Number(high.value)));
 };
 
-/** The ticks: one per option of the input's `<datalist>` that is a number on its scale. The author wrote each, so nothing caps them. */
-const ticks = (control: HTMLInputElement): void => {
+/** The ticks: one per option of the `<datalist>` that is a number on the input's scale. The author wrote each, so nothing caps them. */
+const ticks = (control: HTMLInputElement, list: HTMLDataListElement | null): void => {
   const at: number[] = [];
-  for (const option of control.list?.options ?? []) {
+  for (const option of list?.options ?? []) {
     const share = shareOf(control, numberOf(option.value, NaN));
     if (share >= 0 && share <= 1) at.push(share);
   }
@@ -177,29 +246,37 @@ const LIVE = '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],
 /** Development: the warnings this host calls for. Each code is named literally at its call. */
 const warn = (host: Element, served: Served): void => {
   const subject = `<${host.localName}>`;
-  if (served.control === null) console.warn(diagnostic('range', subject, 'range-no-control', __DEV__ && PROSE['range-no-control']()));
-  else if (labelName(served.control) === '') console.warn(diagnostic('range', subject, 'range-no-name', __DEV__ && PROSE['range-no-name']()));
-  if (ownNodes(host, 'input[type="range"]').length > 1) console.warn(diagnostic('range', subject, 'range-one-input', __DEV__ && PROSE['range-one-input']()));
+  const { control, high } = served;
+  if (control === null) console.warn(diagnostic('range', subject, 'range-no-control', __DEV__ && PROSE['range-no-control']()));
+  else if (labelName(control) === '' || (high !== null && labelName(high) === '')) console.warn(diagnostic('range', subject, 'range-no-name', __DEV__ && PROSE['range-no-name']()));
+  if (ownNodes(host, 'input[type="range"]').length > 2) console.warn(diagnostic('range', subject, 'range-third-input', __DEV__ && PROSE['range-third-input']()));
+  if (control !== null && high !== null && (numberOf(control.min, 0) !== numberOf(high.min, 0) || numberOf(control.max, 100) !== numberOf(high.max, 100)))
+    console.warn(diagnostic('range', subject, 'range-two-scales', __DEV__ && PROSE['range-two-scales']()));
   if (served.value?.closest(LIVE)) console.warn(diagnostic('range', subject, 'range-live-value', __DEV__ && PROSE['range-live-value']()));
   if (served.value?.closest('label')) console.warn(diagnostic('range', subject, 'range-value-in-label', __DEV__ && PROSE['range-value-in-label']()));
 };
 
 /**
- * **The input and its value text, kept true while connected**: one observer of the host (an input or a text a framework
- * swaps is served and the old one is as written; an attribute is followed in the microtask after it is written, before
+ * **The input, or the two, and the value text, kept true while connected**: one observer of the host (an input or a text
+ * a framework swaps is served and the old one is as written; an attribute is followed in the microtask after it is written, before
  * the page can paint), the events, a reset and the page's restore. Returns the release.
  */
 const tracking = (host: HTMLElement, served: Served): (() => void) | undefined => {
   const win = host.ownerDocument.defaultView;
   if (win === null) return undefined;
   const refresh = (again: boolean): void => {
-    const control = ownNodes<HTMLInputElement>(host, 'input[type="range"]')[0] ?? null;
+    const controls = ownNodes<HTMLInputElement>(host, 'input[type="range"]');
+    const control = controls[0] ?? null;
+    const high = controls[1] ?? null;
     const value = ownNodes(host, '[data-vera-part="value"]')[0] ?? null;
-    if (again || control !== served.control || value !== served.value) {
+    if (again || control !== served.control || high !== served.high || value !== served.value) {
       served.release?.();
       served.control = control;
+      served.high = high;
       served.value = value;
-      served.speaks = control !== null && (host.getAttribute('unit') ?? '') !== '' && !control.hasAttribute('aria-valuetext');
+      const unit = (host.getAttribute('unit') ?? '') !== '';
+      served.speaks = unit && control !== null && !control.hasAttribute('aria-valuetext');
+      served.speaksHigh = unit && high !== null && !high.hasAttribute('aria-valuetext');
       served.release = marking(host, served);
       /** Development: a task later, so a `<vera-field>` around it, which labels the input in its own effect, has run. */
       if (__DEV__) {
@@ -207,19 +284,28 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
         served.timer = win.setTimeout(() => warn(host, served), 0);
       }
     }
-    if (control !== null) ticks(control);
+    if (control !== null) {
+      /** One track, so either's list is the ticks of both, each of which draws its half of the track. */
+      const list = control.list ?? high?.list ?? null;
+      ticks(control, list);
+      if (high !== null) ticks(high, list);
+    }
     show(host, served);
   };
   const reread = (): void => show(host, served);
   const onEvent = (event: Event): void => {
-    if (event.target === served.control) reread();
+    const { control, high } = served;
+    const at = event.target === control ? control : event.target === high ? high : null;
+    /** Focus moves no thumb. */
+    if (at !== null) show(host, served, event.type === 'focusin' ? undefined : at);
   };
   /**
    * A reset writes the values after its event, so the read waits a task. The form is matched at the event, on the root,
    * which hears every form's: the input may join another form while connected.
    */
   const onReset = (event: Event): void => {
-    if (served.control !== null && event.target === served.control.form) win.setTimeout(reread, 0);
+    const { control, high } = served;
+    if (control !== null && (event.target === control.form || event.target === high?.form)) win.setTimeout(reread, 0);
   };
   const root = host.getRootNode();
   const observer = new win.MutationObserver((records) => refresh(records.some((record) => record.type === 'attributes' && record.target === host)));
@@ -237,14 +323,14 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
     if (__DEV__) win.clearTimeout(served.timer);
     served.release?.();
     served.release = undefined;
-    served.control = served.value = null;
+    served.control = served.high = served.value = null;
   };
 };
 
 /** The setup: no render (the children are the author's). One effect, before paint, adopts the look into the host's root and follows the input. */
 export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
-  const served: Served = { control: null, value: null, release: undefined, speaks: false, key: undefined, format: undefined, timer: undefined };
+  const served: Served = { control: null, high: null, value: null, release: undefined, speaks: false, speaksHigh: false, key: undefined, format: undefined, timer: undefined };
   effect(
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
