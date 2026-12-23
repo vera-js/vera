@@ -40,6 +40,20 @@ const mount = async (inner = FORM, attributes = '', tag = 'vera-dialog') => {
 };
 const dialogOf = (el) => el.querySelector(':scope > dialog');
 const modal = (el) => dialogOf(el).matches(':modal');
+/** The tag of the element's own copy, made while the engine says that it has no `closedby`. */
+const withoutClosedby = async () => {
+  const tag = 'x-dialog-no-closedby';
+  if (customElements.get(tag) !== undefined) return tag;
+  const proto = HTMLDialogElement.prototype;
+  const own = Object.getOwnPropertyDescriptor(proto, 'closedBy');
+  delete proto.closedBy;
+  try {
+    (await import('../../packages/components/dialog/dist/development/vera-dialog-element.js?no-closedby')).defineAs(tag);
+  } finally {
+    if (own !== undefined) Object.defineProperty(proto, 'closedBy', own);
+  }
+  return tag;
+};
 const center = (node) => {
   const rect = node.getBoundingClientRect();
   return [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)];
@@ -147,19 +161,7 @@ it('an alertdialog never closes on a press outside, even with dismiss="outside" 
 
 for (const has of [true, false])
   it(`dismiss="none"${has ? '' : ', in an engine with no closedby'}: Escape, twice too, and a press outside leave it open; the page, a form and an invoker close it, and with the attribute off Escape does (CONTROL: Escape closes one without it)`, async () => {
-    let tag = 'vera-dialog';
-    if (!has) {
-      /** The element's own copy, made while the engine says that it has none. */
-      const proto = HTMLDialogElement.prototype;
-      const own = Object.getOwnPropertyDescriptor(proto, 'closedBy');
-      delete proto.closedBy;
-      try {
-        const copy = await import('../../packages/components/dialog/dist/development/vera-dialog-element.js?no-closedby');
-        copy.defineAs((tag = 'x-dialog-no-closedby'));
-      } finally {
-        if (own !== undefined) Object.defineProperty(proto, 'closedBy', own);
-      }
-    }
+    const tag = has ? 'vera-dialog' : await withoutClosedby();
     const el = await mount(FORM, 'dismiss="none"', tag);
     const dialog = dialogOf(el);
     if (!has) expect(dialog.hasAttribute('closedby'), `${ON}: CONTROL: the platform is asked for nothing`).to.equal(false);
@@ -204,19 +206,19 @@ for (const has of [true, false])
     }
   });
 
-/** `without`: the window has no CloseWatcher as the dialog opens, as in an engine with none. */
-for (const without of [false, true])
-  describe(`dismiss="ask"${without ? ', in an engine with no CloseWatcher' : ''}`, () => {
+/** The window has no CloseWatcher as the dialog opens, or the element's copy knows no `closedby`, as Chromium 126 to 133 have the one without the other. */
+for (const without of ['', 'CloseWatcher', 'closedby'])
+  describe(`dismiss="ask"${without && `, in an engine with no ${without}`}`, () => {
     const own = Object.getOwnPropertyDescriptor(window, 'CloseWatcher');
     beforeEach(() => {
-      if (without) delete window.CloseWatcher;
+      if (without === 'CloseWatcher') delete window.CloseWatcher;
     });
     afterEach(() => {
       if (own !== undefined) Object.defineProperty(window, 'CloseWatcher', own);
     });
     /** Opened by the page with no press before it, as after a load. `answer` is told of each try, and true lets it close. */
     const opened = async (attributes, answer = () => false, inner = FORM) => {
-      const el = await mount(inner, attributes);
+      const el = await mount(inner, attributes, without === 'closedby' ? await withoutClosedby() : undefined);
       const asked = [];
       dialogOf(el).addEventListener('cancel', (event) => {
         if (event.target !== dialogOf(el)) return;
@@ -304,6 +306,34 @@ for (const without of [false, true])
       await sendKeys({ press: 'Escape' });
       expect(asked.length, `${ON}: and nothing is asked of a closed one`).to.equal(1);
     });
+
+    for (const pressed of [true, false])
+      for (const by of ['showModal()', 'confirm()'])
+        it(`a question the page opens as it is asked, by ${by}, ${pressed ? 'with a press on the page between' : 'with none'}: Escape closes it alone, asked once for each try`, async () => {
+          const { confirm } = await import('../../packages/components/dialog/dist/development/vera-dialog-confirm.js');
+          const made = await opened('dismiss="ask"', () => false, '<dialog aria-label="D"><button autofocus>Stay</button><dialog aria-label="Sure"><button>Leave</button></dialog></dialog>');
+          const { el, asked, dialog } = made;
+          const own = dialog.querySelector('dialog');
+          let question = null;
+          dialog.addEventListener('cancel', (event) => {
+            if (event.target !== dialog) return;
+            if (by === 'confirm()') confirm({ title: 'Leave?' });
+            else own.showModal();
+          });
+          const shown = () => (question = by === 'confirm()' ? [...document.querySelectorAll('dialog:modal')].find((each) => each !== dialog) : own.open ? own : undefined) !== undefined;
+          for (let i = 1; i <= 3; i++) {
+            if (pressed) await sendMouse({ type: 'click', position: center(dialog.querySelector('button')) });
+            await sendKeys({ press: 'Escape' });
+            await until(() => asked.length === i && shown(), `${ON}: question ${i}`, 2000);
+            await frame();
+            if (pressed) await sendMouse({ type: 'click', position: [Math.round(question.getBoundingClientRect().left + 4), Math.round(question.getBoundingClientRect().top + 4)] });
+            await sendKeys({ press: 'Escape' });
+            await until(() => !shown(), `${ON}: question ${i} closed`, 2000);
+            await frame();
+            await frame();
+            expect([asked.length, shown(), dialog.open, modal(el)], `${ON}: after question ${i}`).to.deep.equal([i, false, true, true]);
+          }
+        });
   });
 
 it('dismiss="none" with no button in it: development says so once it opens (CONTROL: not with one)', async () => {

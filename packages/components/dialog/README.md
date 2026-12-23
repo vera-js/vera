@@ -58,7 +58,7 @@ Canceling `cancel` is not enough for that, by the rule above. Your script's `clo
 which you may cancel). So it must have a button that ends it; development says so where it has none. Where the engine has `closedby`, the element sets `closedby="none"`, and gives back what you had there.
 
 **One that asks each time:** `dismiss="ask"`, read at each opening. Every try to leave, by Escape or by a press and release outside, fires one `cancel` on the `<dialog>` that you may cancel, the second in a row too: cancel it to stay, and say
-or ask what you like; not canceled, it closes. An app that holds `open` in its own state cancels always, and changes its state. Where the browser has `CloseWatcher`, a phone's back is asked the same way (not tried by hand on a phone yet);
+or ask what you like; not canceled, it closes. An app that holds `open` in its own state cancels always, and changes its state. Where the browser has `CloseWatcher` and `closedby`, a phone's back is asked the same way (not tried by hand on a phone yet);
 elsewhere it may leave the page. An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is not asked by a press outside, and beside the page
 (`nonmodal`) Escape asks each time without it.
 
