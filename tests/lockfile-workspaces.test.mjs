@@ -21,6 +21,19 @@ test('the floor: the workspace packages are read', () => {
   assert.ok(workspaces.length >= 15, `only ${workspaces.length} workspace packages found`);
 });
 
+test('an optional peer that is no workspace is a dev dependency of the root: npm installs an optional peer for nobody, and the types and rows that use it need it', () => {
+  const { devDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const manifests = workspaces.map((dir) => JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')));
+  const ours = new Set(manifests.map(({ name }) => name));
+  const peers = manifests.flatMap(({ name, peerDependenciesMeta = {} }) =>
+    Object.keys(peerDependenciesMeta)
+      .filter((peer) => peerDependenciesMeta[peer].optional && !ours.has(peer))
+      .map((peer) => [name, peer]),
+  );
+  assert.ok(peers.length >= 4, `only ${peers.length} optional peers found`);
+  for (const [name, peer] of peers) assert.ok(devDependencies[peer], `${name}'s optional peer ${peer} is not in the root's devDependencies`);
+});
+
 for (const dir of workspaces)
   test(`${dir}: the lockfile's entry matches its manifest, and it is linked`, () => {
     const manifest = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));

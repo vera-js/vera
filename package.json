@@ -216,6 +216,7 @@
     "happy-dom": "^21.0.4",
     "jsdom": "^25.0.1",
     "lit-html": "^3.3.3",
+    "prosemirror-inputrules": "^1.7.0",
     "rollup": "^4.62.4",
     "rollup-plugin-dts": "^6.5.1",
     "tslib": "^2.8.1",
