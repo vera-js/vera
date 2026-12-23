@@ -44,7 +44,8 @@ document.body.innerHTML = `
   list counts on, an item leaves its list only past the list's end, never the item it is in, and anything else goes past a whole list. A heading goes alone, without what is under it. Alt with an arrow moves lines, whatever they are.
 - **`aria-pressed`** on a button that has it follows the caret's line. Bold over two lines is not seen. In a code block only `code` is on, and only
   `code`, `indent`, `outdent` and the two moves do something. `tick` is on where the task is done.
-- **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link and Ctrl+Shift+X for strikethrough; the Command key on Apple platforms.
+- **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link, Ctrl+Shift+X for strikethrough, and Ctrl+Alt+1 to 6 for a heading of that level, Ctrl+Alt+0 for plain text; on Apple platforms Command, and
+  Option for Alt. On a Windows layout where Ctrl+Alt with a digit types a sign, as AltGr does, the sign is typed.
 - **Tables** are drawn as tables while the caret is not in them. A press in a cell, or the caret coming in, shows the text. One in a quote or a list stays text.
 - **Tasks** have a checkbox in the place of `[ ]`, but where the caret is on it. A press ticks it: the text is changed, in one undo step, and the textarea fires its `input`. By
   key it is the `tick` command. In a read-only text the box is disabled.
@@ -72,8 +73,8 @@ document.body.innerHTML = `
   was made from (left out, the text as it is now). What was typed since stays. It answers `{ taken: true }`, or, where the person changed the same line since,
   `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is (an empty place where the person took the lines out). It waits for an input method to finish, fires
   no `input`, and is one undo step; with `undo: false` the person's undo leaves it. Where the live editor cannot load, a text made from another one is not taken.
-- **Plugins:** `editor.plugins = [{ name: 'mark', commands: { mark: (state) => change }, keys: { 'Mod-Shift-h': 'mark' }, paste: (data, state) => change }]`.
-  `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
+- **Plugins:** `editor.plugins = [{ name: 'mark', commands: { mark: (state) => change }, keys: { 'Mod-Shift-h': 'mark', 'Mod-Alt-t': 'table 3' }, paste: (data, state) => change }]`.
+  A key runs a command by its name, with a value after a space. `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
   editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
 - **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:

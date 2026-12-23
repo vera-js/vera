@@ -25,7 +25,7 @@ export type MarkdownPlugin = {
   name: string;
   /** By the name a button's `data-format` has. */
   commands?: Record<string, (state: MarkdownState, value?: string) => MarkdownChange | null>;
-  /** A command's name by its keys: `Mod-Shift-e`. `Mod` is Meta on Apple platforms and Control elsewhere. */
+  /** A command's name by its keys, with its value after a space: `{ 'Mod-Shift-e': 'mark', 'Mod-Alt-t': 'table 3' }`. `Mod` is Meta on Apple platforms and Control elsewhere. */
   keys?: Record<string, string>;
   paste?: (data: DataTransfer, state: MarkdownState) => MarkdownChange | null;
   /** CodeMirror extensions, asked once, as the live editor loads: it may import them then. One that throws leaves the textarea. */
@@ -125,7 +125,9 @@ export const options = {
   },
 } as const;
 
+/** A command by its keys, and after a space its value. */
 const KEYS: Record<string, string> = { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-k': 'link', 'Mod-Shift-x': 'strike' };
+for (let level = 0; level <= 6; level++) KEYS[`Mod-Alt-${level}`] = `heading ${level}`;
 
 /** The first textarea in the host that is not a nested editor's. */
 const fieldOf = (host: Element): HTMLTextAreaElement | null => {
@@ -142,10 +144,16 @@ const buttonOf = (host: Element, event: Event): HTMLElement | null => {
   return null;
 };
 
-/** `Mod-Shift-x` as the event has it, or '' with no Mod. AltGr, which is Control and Alt, is never Mod. */
+/**
+ * `Mod-Shift-x` or `Mod-Alt-2` as the event has it, or '' with no Mod. AltGr is Control and Alt on Windows: where the two type a sign of the layout's
+ * (`²`, `{`), it is typed. On Apple platforms Option turns every key into a sign, so there the key's place says which it is.
+ */
 const keysOf = (event: KeyboardEvent, apple: boolean): string => {
-  if (event.altKey || (apple ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey)) return '';
-  return `Mod-${event.shiftKey ? 'Shift-' : ''}${letterOf(event)}`;
+  if (apple ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return '';
+  const shift = event.shiftKey ? 'Shift-' : '';
+  if (!event.altKey) return `Mod-${shift}${letterOf(event)}`;
+  const key = apple ? /^(?:Key|Digit)(.)$/.exec(event.code)?.[1] : event.getModifierState('AltGraph') ? undefined : /^[a-z\d]$/i.exec(event.key)?.[0];
+  return key === undefined ? '' : `Mod-Alt-${shift}${key.toLowerCase()}`;
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
@@ -264,7 +272,8 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
       if (name === undefined) return;
       /** Taken even where there is nothing to do: Mod-B is a panel of some browsers. */
       event.preventDefault();
-      format(name);
+      const [command, value] = name.split(' ');
+      format(command!, value);
     } else if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const change = live.entered();
       if (change !== null && live.apply(change)) event.preventDefault();

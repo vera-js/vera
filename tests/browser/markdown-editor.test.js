@@ -239,6 +239,30 @@ it('a shortcut is found by its place where the layout has another letter, and ne
   expect([send({ key: 'и', code: 'KeyB' }), send({ key: 'и', code: 'KeyQ' }), send({ key: 'b', code: 'KeyB', altKey: true })], ON).to.deep.equal(['**one**', 'one', 'one']);
 });
 
+it('Ctrl+Alt with a digit makes a heading of that level, with 0 plain text, and a plugin\'s key has a value; a sign that AltGr types is typed (CONTROL: the digit alone)', async () => {
+  const made = await place('Title', '', '', (host) => (host.plugins = [{ name: 'own', keys: { 'Mod-Alt-t': 'table 3' } }]));
+  const { view, field } = made;
+  const apple = MOD === 'Meta';
+  select(view, 2);
+  const key = (init) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: !apple, metaKey: apple, altKey: true, ...init });
+    view.contentDOM.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  /** Option makes another sign of each key there. */
+  const digit = (n) => key({ key: apple ? '¡' : String(n), code: `Digit${n}` });
+  expect([digit(3), field.value], ON).to.deep.equal([true, '### Title']);
+  expect([digit(1), field.value], ON).to.deep.equal([true, '# Title']);
+  expect([digit(0), field.value], ON).to.deep.equal([true, 'Title']);
+  if (!apple) {
+    expect([key({ key: '²', code: 'Digit2' }), field.value], `${ON}: AltGr's sign`).to.deep.equal([false, 'Title']);
+    expect([key({ key: '2', code: 'Digit2', modifierAltGraph: true }), field.value], `${ON}: AltGr itself`).to.deep.equal([false, 'Title']);
+  }
+  expect([key({ key: '2', code: 'Digit2', ctrlKey: false, metaKey: false, altKey: false }), field.value], 'CONTROL').to.deep.equal([false, 'Title']);
+  expect(key({ key: apple ? '†' : 't', code: 'KeyT' }), `${ON}: a plugin's`).to.equal(true);
+  expect(field.value.includes('| --- | --- | --- |'), `${ON}: a table of three columns`).to.equal(true);
+});
+
 it('an address pasted over words is their link, pasted files are offered, and a plugin goes first', async () => {
   const { host, field, view } = await place('one two');
   const paste = (fill) => {
