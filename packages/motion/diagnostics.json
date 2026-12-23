@@ -213,8 +213,17 @@
     {
       "code": "motion-inexpressible",
       "params": [],
-      "message": "this value has no CSS spelling: two eases that would both write one property (inside filter, one transform longhand, or a transform with skew, perspective, two rotations or scale beside scale-x/scale-y), stops that misalign only inside a width band, or a third-party discrete hold.",
-      "fix": "Give those properties one ease, or align the stops, and CSS carries it."
+      "message": "this value has no CSS spelling: two eases that would both write one property (inside filter, one transform longhand, or a transform with skew, perspective, two rotations or scale beside scale-x/scale-y), or a third-party discrete hold.",
+      "fix": "Give those properties one ease, and CSS carries it."
+    },
+    {
+      "code": "motion-invalid-css",
+      "params": [
+        "key",
+        "value"
+      ],
+      "message": "{key}: this browser cannot read \"{value}\", so it drops that value and the element does not move through it.",
+      "fix": "Write a value CSS takes for {key}, and check that {key} is a CSS property or one of motion's own keys."
     },
     {
       "code": "motion-key-other-driver",
@@ -239,6 +248,22 @@
       "fix": "Wire the driver beside it: wireDirectives([motion, kinetics]), or [motionHost, {module}, kinetics]."
     },
     {
+      "code": "motion-loop-value",
+      "params": [
+        "text"
+      ],
+      "message": "loop: '{text}' is not a repeat, so this element plays once.",
+      "fix": "Write a whole number or infinite, then alternate, then gap and its seconds, in that order: 'infinite alternate gap 0.5'."
+    },
+    {
+      "code": "motion-loop-with",
+      "params": [
+        "key"
+      ],
+      "message": "\"loop\" cannot run beside {key}, so this element plays without it.",
+      "fix": "Take out one of the two: a loop repeats a timed play, which {key} is not."
+    },
+    {
       "code": "motion-mixed-units",
       "params": [
         "where",
@@ -253,6 +278,14 @@
         "point"
       ],
       "message": "a wired module threw in {point}; the rest of the chain still ran."
+    },
+    {
+      "code": "motion-needs-keyframes",
+      "params": [
+        "key"
+      ],
+      "message": "\"{key}\" has steps a transition cannot pass through, so this element plays without them.",
+      "fix": "Wire @verajs/motion/keyframes in the same call as the host (@verajs/motion/kinetics plays them too)."
     },
     {
       "code": "motion-needs-kinetics",
@@ -776,6 +809,12 @@
       "fix": "Import renderHostMotion from {entry} to serve them with the rest."
     },
     {
+      "code": "motion-ssr-needs-layout",
+      "params": [],
+      "message": "a keyframe placed in px or vh needs the page's layout, which a server does not have, so this element is not served: it shows its own CSS until the script runs, then jumps to its first frame.",
+      "fix": "Place its keyframes in %, or give the element its first frame in your own CSS."
+    },
+    {
       "code": "motion-ssr-no-host",
       "params": [],
       "message": "motion: renderHostMotion was given no lean host in its wire, so it served nothing.",
@@ -785,7 +824,7 @@
       "code": "motion-ssr-not-a-page",
       "params": [],
       "message": "renderMotion takes the rendered page as a full document, and this one has no <head> — the server DOM's global document is not the page (a render returns a string), and an XML document has none.",
-      "fix": "Parse the rendered HTML into a document first — new JSDOM(html).window.document — and pass that."
+      "fix": "Parse the rendered page into a document first — parsePage(html) from @verajs/ssr, or new JSDOM(html).window.document for a page it declines — and pass that."
     },
     {
       "code": "motion-ssr-served-twice",
@@ -864,8 +903,8 @@
         "when",
         "blind"
       ],
-      "message": "when: \"{when}\" uses {blind}, which this library cannot be told about — it re-reads a selector when an attribute changes, and that state is not an attribute.",
-      "fix": "Use CSS for it. This element animates on scroll instead."
+      "message": "when: \"{when}\" uses {blind}, which only CSS sees, and this element is driven by script, which re-reads a selector when an attribute changes. It animates on scroll instead.",
+      "fix": "Give it a timed play from a start to an end (play: 0.3, two values a key, no run-once), which gates in CSS. :visited can gate nothing: browsers let it change colors alone."
     },
     {
       "code": "split-bad-mode",
