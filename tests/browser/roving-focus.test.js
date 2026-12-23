@@ -131,6 +131,24 @@ describe('rovingFocus in a real engine', () => {
     expect(doc.activeElement === group.children[1]).to.equal(true);
   });
 
+  it('all disabled at a refresh(), Tab passes the group over; its fieldset enabled with nothing told, Tab enters, and the next Tab leaves', async () => {
+    mount(TOOLBAR.replace('<div role', '<fieldset><div role').replace('</div>', '</div></fieldset>'));
+    const group = fixture.querySelector('#g');
+    const fieldset = fixture.querySelector('fieldset');
+    const roving = rovingFocus(group, { items: () => [...group.children], orientation: 'horizontal' });
+    fieldset.disabled = true;
+    roving.refresh();
+    fixture.querySelector('#before').focus();
+    await sendKeys({ press: 'Tab' });
+    expect(focused()).to.equal('after', 'CONTROL: disabled, no stop in the group');
+    fieldset.disabled = false;
+    fixture.querySelector('#before').focus();
+    await sendKeys({ press: 'Tab' });
+    expect(focused()).to.equal('a', 'a way in');
+    await sendKeys({ press: 'Tab' });
+    expect(focused()).to.equal('after', 'and one stop only');
+  });
+
   it('axe finds nothing on a wired toolbar', async () => {
     mount(TOOLBAR);
     const group = fixture.querySelector('#g');
