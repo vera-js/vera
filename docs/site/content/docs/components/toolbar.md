@@ -53,10 +53,27 @@ In a `radiogroup`, checking one clears the others. The arrow keys only move, so 
 
 Leave `toggles` out if your framework writes these attributes itself.
 
+## Keep it on one row
+
+When there is no room, the row wraps. To keep it on one row, add a button marked `more` at the end. The controls that don't fit go behind it.
+
+```html
+<vera-toolbar aria-label="Formatting">
+  <button type="button">Bold</button>
+  <button type="button">Italic</button>
+  <hr>
+  <button type="button">Undo</button>
+  <button type="button" data-vera-part="more" hidden>More</button>
+</vera-toolbar>
+```
+
+- Write the button `hidden`. It shows only while something doesn't fit.
+- A press shows every control, on as many rows as they need. Another press or Escape goes back to one row.
+- The controls stay where you wrote them. While they are out of sight, Tab and the arrow keys skip them.
+- A `radiogroup` is never cut in two.
+
+A toolbar that stands upright doesn't use the button.
+
 ## Stand it upright
 
 `orientation="vertical"` makes it a column. Up and Down then move between the controls.
-
-## Know what it can't do
-
-When there is no room, the row wraps. It doesn't move controls into a "More" menu.

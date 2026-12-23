@@ -55,6 +55,8 @@ With `activation="manual"`, the arrow keys only move, and Enter or Space opens t
 
 A tab with `disabled` is skipped by the arrow keys. One with `aria-disabled="true"` can be reached but not opened.
 
+If you remove the tab that shows, or set `disabled` on it, the first tab that can be opened takes its place. `tabchange` then has `disabled` as its `reason`.
+
 ## Hide panels from the browser's search
 
 Find in page looks inside every panel, and opens the one with the match, in browsers that support it. To keep hidden panels out of it, add `findable="false"`.

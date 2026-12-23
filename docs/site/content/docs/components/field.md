@@ -36,7 +36,7 @@ Put a label, your control and your messages inside `<vera-field>`. It connects t
 <small data-vera-part="error"></small>
 ```
 
-For an error that your server found, write `data-when="server"`. It shows at once, and stays until the first edit.
+For an error that your server found, write `data-when="server"`. It shows at once, and stays until the first edit. You can add and remove it as you render. Keep it directly inside the field, or next to the control.
 
 ## Count the characters
 

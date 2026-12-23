@@ -31,6 +31,16 @@ The input holds the value, in the form `14:30`. Listen for its `change`.
 document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
 ```
 
+## Offer the time it is
+
+`now-label="Now"` puts a row with that word first. It writes the time on the person's own clock when they choose it.
+
+```html
+<vera-time-picker now-label="Now"><label>Left at <input type="time" name="left"></label></vera-time-picker>
+```
+
+If `step` refuses that minute, it writes the nearest time in the list. Outside `min` and `max` the row shows, but can't be chosen. It doesn't show beside times of your own.
+
 ## Offer your own times
 
 Point the input's `list` at a `<datalist>`. A `disabled` option shows, but can't be chosen.

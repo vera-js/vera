@@ -72,3 +72,9 @@ editor.plugins = [typing()];
 ## Know when the plain field stays
 
 If the editor would lose part of the text, such as a video, it leaves the HTML in the textarea and hides the buttons. `data-vera-state` on the element is then `kept`. It is `live` when the editor is running, and `failed` when it could not load. Add `lossy` to open such a text all the same, without the part it can't hold.
+
+The same happens if your code later sets the textarea's value to such a text.
+
+## Change the text from your code
+
+Set the textarea's `value`. The editor shows it at the next letter that is typed, when the focus comes or goes, when a command runs, or when the form is sent. What people typed meanwhile is kept.

@@ -3,7 +3,7 @@ title: Calendar
 entry-id: veracalend
 entry-type: component
 status: published
-summary: A month that is always in view, for choosing one day.
+summary: A month that is always in view, for choosing a day, a range or several days.
 package: calendar
 ---
 ## Write it
@@ -26,6 +26,18 @@ document.querySelector('vera-calendar').addEventListener('change', (event) => co
 
 Setting `value` in your code sends no event.
 
+## Choose a range, or several days
+
+`selection="range"` takes a first and a last day. `selection="multiple"` adds a day at each press, and a second press on a day takes it out.
+
+```html
+<vera-calendar aria-label="Stay" selection="range" name="stay" value="2026-12-07/2026-12-12"></vera-calendar>
+```
+
+- A range's `value` is its two days with a slash between them. Several days have spaces between them. The form sends that text as it is.
+- The two days can be pressed in either order. Nothing changes until the second press, and `change` comes then.
+- A range never covers a day that can't be chosen. A press past such a day starts a new range there.
+
 ## Block some days
 
 `min` and `max` are the first and last day people can choose. For other days, set `unavailable` to a function that gets each date as text.
@@ -38,12 +50,33 @@ Keep the function quick, because it runs each time the calendar is drawn. Set a 
 
 These limits stop a press, not your code. A `value` outside them is still shown and sent, so check it on your server.
 
+## Show several months
+
+`months` shows up to 12 months side by side. They wrap where there is no room.
+
+```html
+<vera-calendar aria-label="Stay" selection="range" months="2" month="2026-12"></vera-calendar>
+```
+
+`month` is the first of them, and the buttons move them all by one. To load data for the days in view, listen for `calendarmonth`. It comes when someone moves to another month, with the first one in `detail.month`.
+
+## Go to a month or year far away
+
+`month-menus` puts a list of months and a list of years in place of the title. Use it for a birthday, for example.
+
+```html
+<vera-calendar aria-label="Date of birth" month-menus min="1920-01-01" max="2026-12-31"></vera-calendar>
+```
+
+The years go from `min` to `max`, so give both. Without `min` they go a hundred years back, and without `max` ten years on.
+
 ## Use it from the keyboard
 
 - The arrow keys move by a day or a week.
 - Home and End go to the start and end of the week.
 - Page Up and Page Down move by a month, and with Shift by a year.
 - Enter or Space chooses the day.
+- Escape gives up a range that has only its first day.
 
 ## Start the week on Monday
 
@@ -53,10 +86,14 @@ These limits stop a press, not your code. A `value` outside them is still shown 
 <vera-calendar aria-label="Week" month="2027-02" first-day="mon"></vera-calendar>
 ```
 
+## Show week numbers
+
+`week-numbers` begins each row with its number. These are ISO 8601 weeks: they start on Monday, and week 1 is the one with the year's first Thursday.
+
 ## Use another language
 
 Everything follows `lang` except the names of two buttons. Set those with `previous-label` and `next-label`.
 
 ## Know the limits
 
-It shows one month and picks one day. It has no `required`.
+It has no `required`, and it shows the Gregorian calendar only.

@@ -39,6 +39,32 @@ dialog.toggleAttribute('open', true);
 
 When someone closes it, `open` is removed for you. Listen for `close` on the `<dialog>` to know.
 
+In a template, write `?open=${isOpen}`. In JSX, write `open={isOpen ? '' : null}`. A closed dialog must have no `open` at all: the value `false` opens it too.
+
+## Ask a yes or no question
+
+`confirm` opens a dialog of its own and answers with a promise. It is true for the confirm button, and false for everything else that closes the dialog.
+
+```js
+import '@vera-components/dialog';
+import { confirm } from '@vera-components/dialog/confirm';
+
+const sure = await confirm({
+  title: 'Delete this file?',
+  body: 'It cannot be restored.',
+  confirmLabel: 'Delete',
+  danger: true,
+});
+if (sure) remove();
+```
+
+- `title` and `body` are plain text, never HTML.
+- The buttons say "OK" and "Cancel". `confirmLabel` and `cancelLabel` change that.
+- `danger` is for what can't be undone. The focus starts on the cancel button, and a press outside doesn't close the dialog.
+- `signal` takes an `AbortSignal`. When you abort it, the dialog closes and the answer is false.
+
+For a list, a field or a third answer, write a dialog of your own.
+
 ## Ask before closing
 
 Escape and a press outside send `cancel` first. Stop it to keep the dialog open.

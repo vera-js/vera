@@ -66,4 +66,26 @@ Add `opener="context"`, and mark the area `slot="target"`. Shift+F10 opens it fr
 </vera-menu>
 ```
 
-A menu can't hold another menu inside it yet.
+## Put a menu inside a menu
+
+Write a `<vera-menu>` among the items. Its trigger is an item of the outer menu.
+
+```html
+<vera-menu>
+  <button slot="trigger">File</button>
+  <div slot="menu">
+    <button value="copy">Copy</button>
+    <vera-menu>
+      <button slot="trigger">Share</button>
+      <div slot="menu">
+        <button value="mail">By mail</button>
+        <button value="link">Copy a link</button>
+      </div>
+    </vera-menu>
+  </div>
+</vera-menu>
+```
+
+- The right arrow key goes in, and the left one or Escape comes back. A press goes in too, and so does a mouse that rests on the item.
+- A choice in the inner menu sends `menuaction` to the outer one as well, so one listener hears them all. Then every menu closes.
+- It opens beside its item. `data-placement="block-end"` on the inner `slot="menu"` box opens it under the item.

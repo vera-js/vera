@@ -56,6 +56,29 @@ To read the order, use `new FormData(form).getAll('cols')`.
 
 Write these inside `<vera-transfer-list>`. The buttons are `hidden` until the script shows them. "Add all" adds only the rows that the search shows.
 
+To search the chosen entries as well, add a second field.
+
+```html
+<label>Find in the chosen <input type="search" data-vera-part="search-chosen"></label>
+```
+
+An entry that this search hides keeps its place, and the form still sends it.
+
+## Limit how many can be chosen
+
+`max` is the most that people can choose. A note marked `limit` shows while no more can be chosen.
+
+```html
+<vera-transfer-list max="3" limit-message="Three at most. Remove one first.">
+  …
+  <p data-vera-part="limit" hidden>You have chosen three. Remove one to choose another.</p>
+</vera-transfer-list>
+```
+
+- At the limit, the other checkboxes can still be reached. A press on one does nothing, and a screen reader hears `limit-message`.
+- "Add all" stops at the limit.
+- What your page starts with is kept, even if it is more than `max`. Check the number on your server too.
+
 ## Say that nothing is chosen
 
 Mark a note `data-vera-part="empty"`. It hides when something is chosen.

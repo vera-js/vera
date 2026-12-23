@@ -54,4 +54,4 @@ Use `aria-disabled="true"` on its button. People can still reach it and learn th
 
 ## Know what it can't do
 
-A menu can't hold another menu, and the bar can't stand upright. When it is too narrow, it wraps onto a second line.
+The bar can't stand upright. When it is too narrow, it wraps onto a second line.

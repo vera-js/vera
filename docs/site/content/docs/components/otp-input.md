@@ -53,6 +53,24 @@ Add `autosubmit`, and the form is sent as soon as the code is complete.
 
 A page that moves on by itself can surprise people, so this is off unless you ask for it.
 
+## Hide the code
+
+`masked` shows a dot for each character. Add a button marked `reveal`, so that people can check what they typed.
+
+```html
+<label for="code">Code</label>
+<vera-otp-input masked>
+  <input id="code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
+  <button type="button" data-vera-part="reveal" hidden>Show code</button>
+</vera-otp-input>
+```
+
+- Use `<label for>` here. A `<label>` around everything would take in the button's words.
+- The button's words stay the same. `aria-pressed` on it is `true` while the code shows.
+- This only stops someone who looks at the screen. The code can still be copied, and a screen reader can read it out.
+
+Most one-time codes don't need it, and a code that people can see is easier to check.
+
 ## Let people paste
 
 A pasted "123-456" becomes "123456". With `inputmode="numeric"` only digits are kept, and otherwise letters and digits. What people type is not changed.

@@ -44,6 +44,19 @@ A double click brings back the sizes that the page started with.
 
 `splitviewresize` comes once after each change. Save `detail.sizes` and `detail.collapsed`, and write them in the page the next time you send it.
 
+## Follow a drag
+
+`splitviewresizing` comes while a bar is dragged, at most once a frame. Use it to redraw a chart or a canvas as its pane changes.
+
+```js
+view.addEventListener('splitviewresizing', ({ detail }) => preview(detail.sizes));
+view.addEventListener('splitviewresize', ({ detail }) => save(detail.sizes, detail.collapsed));
+```
+
+- `detail` is the same in both events.
+- Keys and a double click send only `splitviewresize`, so listen to both.
+- Don't set `sizes` while the bar is dragged.
+
 ## Stack the panes
 
 Write `orientation="vertical"`. `disabled` keeps every bar where it is.
