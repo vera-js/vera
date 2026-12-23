@@ -157,6 +157,7 @@ export const playback = (element: Element): Playback => {
         for (;;) {
           /** After what this task wrote has been heard (`reverse` on a list). */
           await undefined;
+          /** Not yet so in the one frame after a gate opens on a held loop, before `./keyframes` has put it back: read then, it waits for `play`. */
           if (element.getAttribute(HELD) === 'start') return;
           const left: Promise<unknown>[] = framesOf(element);
           for (const animation of animationsOf(element)) if (!isEnded(animation)) left.push(animation.finished);
