@@ -9,7 +9,9 @@ import { defaultKeymap, history, historyField, historyKeymap, isolateHistory, re
 import { Annotation, ChangeSet, Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
-import { tellField, writeField } from '@verajs/components-utils';
+import { asHeld, receiveInField, tellField, writeField } from '@verajs/components-utils';
+import type { Received, ReceiveOptions } from '@verajs/components-utils';
+import { changesBetween, mergeOf } from './merge.js';
 
 /** The text, and the selection in it. */
 export type TextState = { text: string; from: number; to: number };
@@ -42,6 +44,8 @@ export type FieldEditor = {
   apply: (change: TextChange) => boolean;
   /** A text from outside: an undo step of its own, or none where `arrival` says it is another document. */
   set: (text: string, arrival?: boolean) => void;
+  /** A text from outside, put beside what was typed since the one it was made from. Waits for a composition's end. */
+  receive: (text: string, options?: ReceiveOptions) => Promise<Received>;
   /** Reads the textarea's own attributes again. */
   follow: () => void;
   /** Takes a value the page wrote on the textarea since our last write. */
@@ -59,38 +63,6 @@ type Kept = { text: string; undone: unknown; selection: EditorSelection };
 
 /** A change that came from the textarea: it is there already. */
 const fromField = Annotation.define<boolean>();
-
-/**
- * The smallest replacement that makes `now` of `before`, so a caret outside it stays, with one more for each letter around it that only became a capital
- * (a page that writes in capitals), so what is typed between those stays there. It is one: of two far edits it holds the text between them too, and what
- * is typed there meanwhile comes after both.
- */
-const difference = (before: string, now: string): { from: number; to: number; insert: string }[] => {
-  /** How far two texts are the same from the start, and then from the end. */
-  const ends = (one: string, other: string): [number, number] => {
-    const most = Math.min(one.length, other.length);
-    let head = 0;
-    while (head < most && one.charCodeAt(head) === other.charCodeAt(head)) head++;
-    let tail = 0;
-    while (tail < most - head && one.charCodeAt(one.length - 1 - tail) === other.charCodeAt(other.length - 1 - tail)) tail++;
-    return [head, tail];
-  };
-  const [from, end] = ends(before, now);
-  const was = before.slice(from, before.length - end);
-  const is = now.slice(from, now.length - end);
-  const [low, lowIs] = [was.toLowerCase(), is.toLowerCase()];
-  /** Not in a long text, where each piece is one more to keep, nor where a letter's other case is two. */
-  if (Math.max(was.length, is.length) > 1000 || low.length !== was.length || lowIs.length !== is.length) return [{ from, to: from + was.length, insert: is }];
-  const [head, tail] = ends(low, lowIs);
-  const pieces: { from: number; to: number; insert: string }[] = [];
-  const letters = (first: number, last: number, shift: number): void => {
-    for (let at = first; at < last; at++) if (was[at] !== is[at + shift]) pieces.push({ from: from + at, to: from + at + 1, insert: is[at + shift] });
-  };
-  letters(0, head, 0);
-  if (head + tail < Math.max(was.length, is.length)) pieces.push({ from: from + head, to: from + was.length - tail, insert: is.slice(head, is.length - tail) });
-  letters(was.length - tail, was.length, is.length - was.length);
-  return pieces;
-};
 
 /**
  * The editor's own colors are for a light page: on a dark one its caret, its focus line and its placeholder were not to be seen. These follow the
@@ -114,6 +86,7 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
   let pending: ChangeSet | null = null;
   /** They are another document: no undo step. */
   let arrived = false;
+  let released = false;
   /** A composition's end is waited for. */
   let waiting = false;
   /** The text when focus last came or went: `change` is told where it differs. */
@@ -162,13 +135,15 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
     written = field.value;
   };
 
+  /** Nobody wrote in it yet: what comes now is the text itself, fetched after the editor was there, and taking it back would leave an empty page. */
+  const untouched = (text: string): boolean => text === '' && undoDepth(view.state) === 0 && redoDepth(view.state) === 0;
+
   /** What the page wrote since our last write is kept beside what is typed, not under it. */
   const take = (): void => {
     const { value } = field;
     if (value === written) return;
-    /** The text itself, fetched after the editor was there: taking it back would leave an empty page. */
-    if (written === '' && pending === null && undoDepth(view.state) === 0 && redoDepth(view.state) === 0) arrived = true;
-    const theirs = ChangeSet.of(difference(written, value), written.length);
+    if (pending === null && untouched(written)) arrived = true;
+    const theirs = ChangeSet.of(changesBetween(written, value), written.length);
     pending = pending === null ? theirs : pending.compose(theirs);
     /** What a script wrote is no change of the user's; one of theirs before it is still to be told. */
     if (changedSince === written) changedSince = value;
@@ -275,12 +250,33 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
       if (arrival && pending !== null) arrived = true;
       settle();
     },
+    async receive(given, { from: base, undo = true } = {}) {
+      /** One that ends may still tell its last change, as `settleSoon` has it. */
+      while (view.composing) await new Promise((resolve) => setTimeout(resolve, 100));
+      if (released) return receiveInField(field, given, { from: base ?? written });
+      live.adopt();
+      const now = written;
+      const merged = mergeOf(base === undefined ? now : asHeld(base), now, asHeld(given));
+      if ('clashes' in merged) return { taken: false, now, clashes: merged.clashes };
+      if (merged.edits.length === 0) return { taken: true };
+      const changes = ChangeSet.of(merged.edits, now.length);
+      writeField(field, changes.apply(view.state.doc).toString());
+      if (changedSince === written) changedSince = field.value;
+      written = field.value;
+      view.dispatch({
+        changes,
+        filter: false,
+        annotations: [fromField.of(true), undo && !untouched(now) ? isolateHistory.of('full') : Transaction.addToHistory.of(false)],
+      });
+      return { taken: true };
+    },
     follow: () => view.dispatch({ effects: rights.reconfigure(rightsOf()) }),
     adopt() {
       take();
       settle();
     },
     release() {
+      released = true;
       const { main } = view.state.selection;
       const { from, to } = pending === null ? main : main.map(pending);
       /** Else its steps are of another text. */

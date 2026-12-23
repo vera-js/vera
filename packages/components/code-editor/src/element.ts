@@ -7,7 +7,8 @@
  */
 import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
-import { afterPaint, composing, serveFound, swapField } from '@verajs/components-utils';
+import { afterPaint, composing, receiveInField, serveFound, swapField } from '@verajs/components-utils';
+import type { Received, ReceiveOptions } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { CodeProblem, Live, Shown } from './live/live.js';
@@ -28,6 +29,7 @@ export type CodeEditor = HTMLElement & {
   select: (from: number, to?: number) => boolean;
   reveal: (at: number) => boolean;
   ready: () => Promise<boolean>;
+  receive: (text: string, options?: ReceiveOptions) => Promise<Received>;
   setProblems: (list: readonly CodeProblem[]) => void;
   setPlugins: (list: CodePlugin[]) => void;
 };
@@ -43,8 +45,9 @@ const current = (host: CodeHost): Live | null => {
 const WAKE = '_$veraCodeWake$';
 const PROBLEMS = '_$veraCodeProblems$';
 export interface CodeHost extends HTMLElement {
+  ready(): Promise<boolean>;
   plugins?: CodePlugin[];
-  [CONTROLS]?: { ready: () => Promise<boolean>; live: () => Live | null; replug: () => void };
+  [CONTROLS]?: { ready: () => Promise<boolean>; live: () => Live | null; replug: () => void; receive: (text: string, options?: ReceiveOptions) => Promise<Received> };
   /** Wires it now, where it waits for the first paint to pass. */
   [WAKE]?: () => void;
   [PROBLEMS]?: readonly CodeProblem[];
@@ -76,6 +79,11 @@ export const options = {
       const live = current(this);
       live?.reveal(at);
       return live !== null;
+    },
+    /** Puts in a whole text from outside, beside what was typed since the one it was made from. Where both changed one line it writes nothing, and says where. */
+    async receive(this: CodeHost, text: string, options?: ReceiveOptions): Promise<Received> {
+      await this.ready();
+      return this[CONTROLS]?.receive(text, options) ?? { taken: false, now: '', clashes: [] };
     },
     /** Puts these plugins in place of those before, in the open editor too: a language picked on the page needs no new element. */
     setPlugins(this: CodeHost, list: CodePlugin[]): void {
@@ -151,7 +159,7 @@ const serve = (host: CodeHost, field: HTMLTextAreaElement): (() => void) => {
       if (__DEV__) console.warn(diagnostic('code-editor', `<${host.localName}>`, 'code-editor-no-live', __DEV__ && PROSE['code-editor-no-live'](String(error))));
     },
   });
-  host[CONTROLS] = { ready: swap.load, live: () => swap.live, replug };
+  host[CONTROLS] = { ready: swap.load, live: () => swap.live, replug, receive: async (text, options) => swap.live?.receive(text, options) ?? receiveInField(field, text, options) };
   return () => {
     host[CONTROLS] = undefined;
     swap.release();

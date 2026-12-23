@@ -58,6 +58,7 @@ if (SCENARIO === 'ssr') {
     await Promise.resolve();
     out.there = await element.ready();
     out.textarea = element.querySelector('textarea').getAttribute('aria-hidden');
+    out.received = [await element.receive('a text'), await element.receive('another', { from: 'an older one' }), element.querySelector('textarea').value];
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/markdown-editor');
     const element = document.createElement(TAG);
@@ -100,8 +101,9 @@ if (SCENARIO === 'ssr') {
   });
 
   test('where the live editor cannot load the textarea stays, and development says markdown-editor-no-live once', () => {
-    const { there, textarea, said } = run('no-live');
+    const { there, textarea, received, said } = run('no-live');
     assert.deepEqual([there, textarea], [false, null]);
+    assert.deepEqual(received, [{ taken: true }, { taken: false, now: 'a text', clashes: [{ from: 0, to: 6 }] }, 'a text'], 'receive writes it, but no text made from another one');
     assert.deepEqual(said.filter((line) => !line.includes('markdown-editor-no-live')), []);
     assert.equal(said.length, isProduction ? 0 : 1);
     if (!isProduction) assert.match(said[0], /of a plugin/);

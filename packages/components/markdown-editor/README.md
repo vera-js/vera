@@ -35,7 +35,7 @@ document.body.innerHTML = `
 - **Where it cannot load** the textarea stays as a plain one, the `data-format` buttons are hidden, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
 - **The textarea is written before the page hears of a change**, so read it, and listen to its `input` and `change`, as before. A value your script
   writes on it is taken in at the next letter, when focus comes or goes, when a command runs or the form is submitted: what was typed and what the
-  script wrote are both kept, and each is an undo step of its own. Where a script changed two places at once, a
+  script wrote are both kept, and each is an undo step of its own. Where a script changed two places of one line at once, a
   letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
   Line breaks come back as `\n`, whatever the text had: a textarea holds them so. What the textarea's own undo knew is gone once the editor is in its place.
 - **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link`, `heading` (`value` is the
@@ -62,6 +62,10 @@ document.body.innerHTML = `
 - **Events:** `beforeformat`, cancelable, with `{ name, value, change }`. For the text itself listen to the textarea's `input`.
 - **`format(name, value)` and `insert(text, at)`** do the same from a script, once the live editor is there: `await editor.ready()` first, which loads it and is
   false where the textarea stays.
+- **A whole text from outside,** such as another writer's, or one a server or an assistant made: `await editor.receive(text, { from })`, where `from` is the text it
+  was made from (left out, the text as it is now). What was typed since stays. It answers `{ taken: true }`, or, where the person changed the same line since,
+  `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is. It waits for an input method to finish, fires
+  no `input`, and is one undo step; with `undo: false` the person's undo leaves it. Where the live editor cannot load, a text made from another one is not taken.
 - **Plugins:** `editor.plugins = [{ name: 'mark', commands: { mark: (state) => change }, keys: { 'Mod-Shift-h': 'mark' }, paste: (data, state) => change }]`.
   `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the

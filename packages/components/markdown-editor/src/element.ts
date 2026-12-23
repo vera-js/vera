@@ -8,7 +8,8 @@
  */
 import type { Extension } from '@codemirror/state';
 import { effect, isServer } from '@verajs/core';
-import { afterPaint, borrow, composing, letterOf, platformOf, serveFound } from '@verajs/components-utils';
+import { afterPaint, borrow, composing, letterOf, platformOf, receiveInField, serveFound } from '@verajs/components-utils';
+import type { Received, ReceiveOptions } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from './markdown-editor/commands.js';
@@ -50,9 +51,11 @@ const WAKE = '_$veraMarkdownWake$';
 export type Controls = {
   format: (name: string, value?: string) => boolean;
   insert: (text: string, at?: number) => boolean;
+  receive: (text: string, options?: ReceiveOptions) => Promise<Received>;
   ready: () => Promise<boolean>;
 };
 export interface MarkdownHost extends HTMLElement {
+  ready(): Promise<boolean>;
   plugins?: MarkdownPlugin[];
   [CONTROLS]?: Controls;
   /** Wires it now, where it waits for the first paint to pass. */
@@ -76,6 +79,11 @@ export const options = {
     /** Puts `text` in at `at`, or over the selection. False where the editor takes none, or is not there yet. */
     insert(this: MarkdownHost, text: string, at?: number): boolean {
       return this[CONTROLS]?.insert(text, at) ?? false;
+    },
+    /** Puts in a whole text from outside, beside what was typed since the one it was made from. Where both changed one line it writes nothing, and says where. */
+    async receive(this: MarkdownHost, text: string, options?: ReceiveOptions): Promise<Received> {
+      await this.ready();
+      return this[CONTROLS]?.receive(text, options) ?? { taken: false, now: '', clashes: [] };
     },
   },
 } as const;
@@ -277,6 +285,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
       const [from, to] = at === undefined ? [state.from, state.to] : [Math.min(at, state.text.length), Math.min(at, state.text.length)];
       return text !== '' && live.apply({ from, to, insert: text, select: [from + text.length, from + text.length] });
     },
+    receive: async (text, options) => swap.live?.receive(text, options) ?? receiveInField(field, text, options),
   });
   host.addEventListener('mousedown', onMouseDown);
   host.addEventListener('click', onClick);

@@ -532,3 +532,16 @@ it('find: Ctrl or Cmd with F opens the panel, typing there is told to nobody, En
   await sendKeys({ type: '1' });
   expect([field.value, heard], `${ON}: CONTROL`).to.deep.equal(['one two 1', ['input']]);
 });
+
+it('receive while the user types: both are kept, the caret stays at the typed word, and one changed line is handed back', async () => {
+  const base = 'one\ntwo\nthree';
+  const { host, field, view } = await place(base);
+  view.focus();
+  view.dispatch({ selection: { anchor: 3 } });
+  await sendKeys({ type: ' typed' });
+  expect(await host.receive('one\nTWO\nthree and more', { from: base }), ON).to.deep.equal({ taken: true });
+  await sendKeys({ type: '!' });
+  expect(field.value, ON).to.equal('one typed!\nTWO\nthree and more');
+  const answer = await host.receive('ONE\ntwo\nthree', { from: base });
+  expect([answer.taken, answer.clashes[0], field.value], ON).to.deep.equal([false, { from: 0, to: 10 }, 'one typed!\nTWO\nthree and more']);
+});

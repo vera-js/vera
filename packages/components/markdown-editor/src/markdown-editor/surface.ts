@@ -22,6 +22,7 @@ export const markdownEditorSurface = {
   methods: [
     { name: 'ready', description: 'ready() loads the live editor. A promise of true once it is in the textarea\'s place, false where the textarea stays.' },
     { name: 'format', description: 'format(name, value?) runs a command as a press on its button does. False where it had nothing to do or the live editor is not there yet, which it then loads.' },
+    { name: 'receive', description: 'receive(text, { from, undo }?) puts in a whole text from outside, beside what was typed since `from`, the text it was made from. A promise of { taken: true }, or of { taken: false, now, clashes } where both changed one line, and then nothing is written.' },
     { name: 'insert', description: 'insert(text, at?) puts text in at a place, or over the selection. False where the editor takes none or is not there yet.' },
   ],
   slots: [],

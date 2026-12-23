@@ -21,7 +21,7 @@ document.body.innerHTML = `
 - **The textarea stays the form's.** The form, the label, validation, reset and restore are its own, and with no script it is a textarea. It is
   written before the page hears of a change, so read it, and listen to its `input` and `change`, as before. A value your script writes on it is
   taken in at the next letter, when focus comes or goes, or when the form is submitted: what was typed and what the script wrote are both kept, and
-  each is an undo step of its own. Where a script changed two places at once, a
+  each is an undo step of its own. Where a script changed two places of one line at once, a
   letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
   Line breaks come back as `\n`, whatever the text had: a textarea holds them so. Undo
   goes on where the element moves to another window, or is taken out and put back, with the same text. A text that arrives in an empty editor nobody has written in, such as one
@@ -42,6 +42,10 @@ document.body.innerHTML = `
   opens its panel, F3 goes to the next match, Escape closes it. The browser's own find sees only the lines on screen. For a button of your own
   (a phone has no Ctrl), `openSearch(editor)` from the same entry; false where the live editor or the plugin is not there. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
   the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
+- **A whole text from outside,** such as another writer's, or one a server or an assistant made: `await editor.receive(text, { from })`, where `from` is the text it
+  was made from (left out, the text as it is now). What was typed since stays. It answers `{ taken: true }`, or, where the person changed the same line since,
+  `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is. It waits for an input method to finish, fires
+  no `input`, and is one undo step; with `undo: false` the person's undo leaves it. Where the live editor cannot load, a text made from another one is not taken.
 - **Tab leaves the editor.** With `tab-indents` Tab and Shift+Tab indent, and Escape lets the next Tab leave: say so beside the editor, and name
   that text in the textarea's `aria-describedby`.
 - **Line numbers** are on; `no-line-numbers` leaves them out. `folding` folds parts of the code, `wrap` breaks long lines. Each can change while it is open.

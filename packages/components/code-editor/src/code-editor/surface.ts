@@ -22,6 +22,7 @@ export const codeEditorSurface = {
     { name: 'setProblems', description: 'setProblems(list) marks { from, to, severity, message } in the text, in place of those before. Kept until the live editor is there. A from that is no number is the start, a to that is none is from.' },
     { name: 'setPlugins', description: 'setPlugins(list) puts these plugins in place of those before, in the open editor too. Where their extensions fail, those before stay.' },
     { name: 'select', description: 'select(from, to = from) selects, or puts the cursor at a place, and scrolls there. Focus stays where it is. False before the live editor is there.' },
+    { name: 'receive', description: 'receive(text, { from, undo }?) puts in a whole text from outside, beside what was typed since `from`, the text it was made from. A promise of { taken: true }, or of { taken: false, now, clashes } where both changed one line, and then nothing is written.' },
     { name: 'reveal', description: 'reveal(at) scrolls a place to the middle. The selection and the focus stay. False before the live editor is there.' },
   ],
   slots: [],

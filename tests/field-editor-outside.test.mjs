@@ -144,6 +144,65 @@ for (const kind of Object.keys(LIVES)) {
     assert.deepEqual(texts, ['Xhello world', 'Xhello', 'hello', 'Xhello', 'Xhello world']);
   });
 
+  test(`${kind}: receive puts two far edits in with the caret between them in its place, tells no input, and is one undo step`, async () => {
+    const { field, told } = open(kind, 'one\ntwo\nthree');
+    live.view.dispatch({ selection: { anchor: 6 } });
+    assert.deepEqual(await live.receive('ONE\r\ntwo\r\nthree!'), { taken: true });
+    assert.deepEqual([field.value, doc(), live.view.state.selection.main.head, told.input], ['ONE\ntwo\nthree!', 'ONE\ntwo\nthree!', 6, 0]);
+    type(6, '-');
+    assert.deepEqual([undo(live.view), field.value], [true, 'ONE\ntwo\nthree!'], 'the letter');
+    assert.deepEqual([undo(live.view), field.value], [true, 'one\ntwo\nthree'], 'both edits');
+    assert.deepEqual([redo(live.view), field.value], [true, 'ONE\ntwo\nthree!']);
+  });
+
+  test(`${kind}: receive keeps what was typed since the text it was made from, and writes nothing where both changed one line`, async () => {
+    const base = 'one\ntwo\nthree';
+    const { field } = open(kind, base);
+    type(3, ' typed');
+    assert.deepEqual(await live.receive('one\ntwo\nthree more', { from: base }), { taken: true });
+    assert.equal(field.value, 'one typed\ntwo\nthree more');
+    /** The page's own write, not taken in yet, is part of the text as it is. */
+    field.value = 'one typed\ntwo by the page\nthree more';
+    const now = field.value;
+    assert.deepEqual(await live.receive('ONE\ntwo\nthree', { from: base }), { taken: false, now, clashes: [{ from: 0, to: 9 }] });
+    assert.deepEqual([field.value, doc()], [now, now]);
+    assert.deepEqual(await live.receive('ONE\ntwo by the page\nthree more', { from: now }), { taken: true }, 'CONTROL: made from the text as it is');
+    assert.equal(field.value, 'ONE\ntwo by the page\nthree more');
+  });
+
+  test(`${kind}: with undo: false the person's undo takes back their own words and leaves the received ones`, async () => {
+    const { field } = open(kind, 'one\ntwo');
+    type(3, ' typed');
+    await live.receive('one typed\ntwo more', { undo: false });
+    assert.deepEqual([undo(live.view), field.value, undo(live.view)], [true, 'one\ntwo more', false]);
+  });
+
+  test(`${kind}: receive goes past a maxlength and a plugin's filter, as a value a script writes does, and into an empty editor as no undo step`, async () => {
+    const { field } = open(kind, '', EditorState.changeFilter.of(() => false));
+    field.maxLength = 3;
+    live.follow();
+    assert.deepEqual(await live.receive('fetched'), { taken: true });
+    assert.deepEqual([field.value, doc(), undo(live.view)], ['fetched', 'fetched', false]);
+  });
+
+  test(`${kind}: receive waits for a composition's end, and for one released meanwhile it is the textarea that takes it`, async () => {
+    const { field } = open(kind, 'one\ntwo');
+    let composing = true;
+    Object.defineProperty(live.view, 'composing', { configurable: true, get: () => composing });
+    let answer;
+    const asked = live.receive('one\ntwo more').then((got) => (answer = got));
+    await pause(150);
+    assert.deepEqual([answer, field.value], [undefined, 'one\ntwo'], 'CONTROL: still composing');
+    composing = false;
+    await asked;
+    assert.deepEqual([answer, field.value], [{ taken: true }, 'one\ntwo more']);
+    composing = true;
+    const late = live.receive('another', { from: 'an older one' });
+    live.release();
+    composing = false;
+    assert.deepEqual([await late, field.value], [{ taken: false, now: 'one\ntwo more', clashes: [{ from: 0, to: 12 }] }, 'one\ntwo more']);
+  });
+
   test(`${kind}: a composition is not broken by it: the textarea has both at each change, the editor after its end`, async () => {
     const { field, told } = open(kind, 'hello');
     let composing = true;
