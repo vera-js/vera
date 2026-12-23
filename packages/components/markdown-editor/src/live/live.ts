@@ -97,7 +97,7 @@ export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live =>
     marks: () => {
       const { state } = editor;
       if (known.text !== state.text) known = { text: state.text, fences: fencesOf(state.text) };
-      return marksAt(state, known.fences);
+      return /*@__NOINLINE__*/ marksAt(state, known.fences);
     },
     entered: () => entered(editor.state),
     linked: (pasted: string) => pastedLink(editor.state, pasted),

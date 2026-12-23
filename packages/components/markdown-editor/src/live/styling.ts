@@ -197,7 +197,7 @@ const plugin = ViewPlugin.fromClass(
       const { state } = view;
       /** Without focus there is no caret to show them for. */
       const shown = state.facet(symbolsShown);
-      const signs = shown === 'always' ? [] : shown === 'never' ? unseenSigns(state, this.signs) : hiddenSigns(this.signs, view.hasFocus ? state.selection.ranges : []);
+      const signs = shown === 'always' ? [] : shown === 'never' ? unseenSigns(state, this.signs) : /*@__NOINLINE__*/ hiddenSigns(this.signs, view.hasFocus ? state.selection.ranges : []);
       const key = signs.map(({ from, to }) => `${from}-${to}`).join();
       if (key === this.key && key !== '') return;
       this.key = key;

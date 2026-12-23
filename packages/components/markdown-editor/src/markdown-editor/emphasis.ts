@@ -82,7 +82,7 @@ const read = (text: string, parse: Parse): Reading => {
       const kind = NODE[name];
       if (kind !== undefined) {
         for (let at = a; at < b; at++) bits[at] |= BIT[kind];
-        const inner = innerOf(node);
+        const inner = /*@__NOINLINE__*/ innerOf(node);
         stretches[kind].push({ from: a, to: b, inner: [inner[0] - AHEAD.length, inner[1] - AHEAD.length] });
         return;
       }
@@ -235,7 +235,7 @@ const startsBlock = (text: string, next: string): boolean => {
 
 /** Whether `next` reads as `before` does, but for `bit`, which is where `runs` say. */
 const reads = (text: string, before: Reading, next: string, parse: Parse, bit: number, runs: Range[], own: Stretch[]): boolean => {
-  if (startsBlock(text, next)) return false;
+  if (/*@__NOINLINE__*/ startsBlock(text, next)) return false;
   const now = read(next, parse);
   if (now.structure !== before.structure) return false;
   let j = 0;

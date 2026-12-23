@@ -99,7 +99,7 @@ export const contentOf = (state: EditorState, table: Table): Content => {
     .split('|')
     .map((each) => each.trim())
     .map((each) => (each.endsWith(':') ? (each.startsWith(':') ? 'center' : 'right') : each.startsWith(':') ? 'left' : ''));
-  return (table.content = { aligned, rows: [header, ...node.getChildren('TableRow')].map((row) => cellsOf(state, row, table.from)) });
+  return (table.content = { aligned, rows: [header, ...node.getChildren('TableRow')].map((row) => /*@__NOINLINE__*/ cellsOf(state, row, table.from)) });
 };
 
 class Drawn extends WidgetType {
