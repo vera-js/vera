@@ -924,9 +924,9 @@ const compile = (strings: unknown, depth: number): Plan | null => {
     /**
      * `onClick=${fn}` — the React-shaped event binding, named as the client names it: a client concern, dropped like `@`.
      * So is a binding of a name the tag wrote before (the first wins, as in HTML): either writes nothing, its name and
-     * static value cut with it. A spread's keys are runtime data.
+     * static value cut with it. A spread in the tag changes neither: the parser dropped the later one before any key was read.
      */
-    if (first && (isEventName(tagState.attrRaw) || (!dynamicTag && prior === 1))) {
+    if (first && (isEventName(tagState.attrRaw) || prior === 1)) {
       const before = beforeBinding(part.slice(0, tagState.nameAt - shift).replace(/ $/, ''));
       record(before);
       if (prior === 1) {
@@ -1098,7 +1098,8 @@ const compile = (strings: unknown, depth: number): Plan | null => {
     if (suffix !== '') group.sole = false;
     group.suffix = forDoubleQuotes(suffix, group.quote);
     group.decodedSuffix = decodeSchemeReferences(suffix);
-    parts[i + 1] = next.slice(closed && group.quote ? end + 1 : end);
+    /** With a space before a name written straight after the quote: a nullish value writes nothing, and `<p lang="${null}"id="b">` was served as a `<pid="b">`. */
+    parts[i + 1] = closed && group.quote ? afterValue(next, end + 1, group.quote) : next.slice(end);
   }
 
   /**
@@ -1110,13 +1111,17 @@ const compile = (strings: unknown, depth: number): Plan | null => {
    * one tag, a static between them, a quoted static holding the name or a `>`). Each such static is removed here, from
    * the static after the binding up to the tag's end, as `readTag` reads it: once per template, nothing per render, and
    * only bytes the parser would discard when the binding does write. A static BEFORE a binding of its name is the
-   * other order, which the binding's `strip` already handles; a spread's keys are runtime data and are not seen here.
+   * other order, which the binding's `strip` already handles. A static after a spread or a ref is read for the names bound
+   * before it; the spread's own keys are runtime data, and win by where they are written (`writtenFirst`, below).
    */
   for (let i = 0, element = -1, bound: string[] = [], quiet = 0, quietPast: string[] | undefined; i < kinds.length; i++) {
     const kind = kinds[i];
     /** An `onClick=${fn}` writes nothing, but its name is the tag's first `onclick` (Brian, 2026-12-10). */
     const event = onEvents === undefined ? undefined : onEvents.get(i);
-    if (kind !== ATTRIBUTE && kind !== BOOLEAN && event === undefined) continue;
+    if (kind !== ATTRIBUTE && kind !== BOOLEAN && event === undefined) {
+      if (elementPositions[i] && elements[i] === element && mayRepeat(parts[i + 1]!, bound)) parts[i + 1] = withoutNames(parts[i + 1]!, bound, owners[i]!, quiet, quietPast);
+      continue;
+    }
     /** An attribute's earlier holes sit inside its value: only after its last one does the next static continue the tag. */
     if (kind === ATTRIBUTE && groups[i]!.last !== i) continue;
     if (elements[i] !== element) {
@@ -1138,6 +1143,7 @@ const compile = (strings: unknown, depth: number): Plan | null => {
     }
     if (mayRepeat(parts[i + 1]!, bound)) parts[i + 1] = withoutNames(parts[i + 1]!, bound, owners[i]!, quiet, quietPast);
   }
+  if (edits) for (let i = 0; i < kinds.length; i++) if (elementPositions[i] && kinds[i] === TEXT && owners[i] !== '') i = writtenFirst(parts, elementPositions, owners, elements, i);
 
   /**
    * **A template ends where it began.** The client parses every template on its own, so whatever one leaves open — a
@@ -1237,6 +1243,48 @@ const compile = (strings: unknown, depth: number): Plan | null => {
   };
   return filed(strings, depth, plan);
 };
+
+/**
+ * **The attributes a tag writes after a spread are served before it.** The client's parse of the template sets every
+ * written attribute, and a spread commits after that, so its keys win wherever it stands: `<p ${spread({ title: null })}
+ * title="b">` has no title. A spread is folded into the tag as written so far (`foldSpread`), so an attribute still to
+ * come outlived a key that took it away. The order of a tag's attributes is nothing to a parser but for two of one name,
+ * where the first wins, and the written ones keep theirs. A ref looks the same here, so its tag is written this way too.
+ *
+ * `at` is the tag's first element position; every static after it, up to the tag's `>`, holds whole attributes by now.
+ * A `<` in a value goes as `&#60;`, the same to a parser: an edit finds its tag by the last `<` written (`valueLtsEscaped`,
+ * which reads only what stood before a hole). One in a NAME has no other spelling, and no spread's key may hold one
+ * (`UNSAFE_ATTRIBUTE_NAME`), so that attribute stays where it is.
+ *
+ * Each element position is left with a space before it: a spread's first key is written against what precedes it, and
+ * `<p ${spread({})}${spread({ lang })}>` was served as a `<plang="…">`. Once per template; answers the tag's last hole.
+ */
+const writtenFirst = (parts: string[], elementPositions: readonly boolean[], owners: readonly string[], elements: readonly number[], at: number): number => {
+  let moved = '';
+  let k = at;
+  do {
+    k++;
+    const part = parts[k]!;
+    /** No static goes on from a hole with a name: one after a quote was given a space (`afterValue`), any other is refused. */
+    const tag = '<' + part;
+    const spans: number[] = [];
+    readTag(tag, 0, spans);
+    let kept = '';
+    for (let a = 0; a < spans.length; a += 6) {
+      const name = tag.slice(spans[a + 1], spans[a + 2]);
+      const rest = tag.slice(spans[a + 2], spans[a + 5]);
+      if (name.includes('<')) kept += ` ${name}${rest}`;
+      else moved += `${name}${rest.replaceAll('<', '&#60;')} `;
+    }
+    if (spans.length > 0) parts[k] = kept + tag.slice(spans[spans.length - 1]);
+    if (elementPositions[k] && owners[k] !== '' && elements[k] === elements[at]) parts[k] = spaced(parts[k]!);
+  } while (k < owners.length && owners[k] !== '' && elements[k] === elements[at]);
+  parts[at] = spaced(parts[at]!) + moved;
+  return k - 1;
+};
+
+/** `text` with whitespace at its end: its own, or a space. */
+const spaced = (text: string): string => (text !== '' && isSpace(text[text.length - 1])) ? text : text + ' ';
 
 /**
  * **Where each open tag starts, when the last `<` is not it** (2026-11-23). An edit to the open tag being built (a name

@@ -22,10 +22,7 @@ const { spread } = await load('renderer/spread');
 const renderInto = await hydrating();
 
 const VALUES = [['true', true], ['false', false], ['0', 0], ["''", ''], ["'x'", 'x'], ['null', null], ['undefined', undefined]];
-/**
- * What is written in the tag: the binding alone, and beside an `open` of the author's. A spread BEFORE an attribute written
- * after it is not asked: the server keeps that attribute for every key a spread takes away, not for `open` alone.
- */
+/** What is written in the tag: the binding alone, and beside an `open` of the author's. */
 const BINDINGS = {
   '.open': '.open=${v}',
   '!open': '!open=${v}',
@@ -41,7 +38,7 @@ const BESIDE = {
 const PANELS = { details: '<summary>s</summary>text', dialog: 'text' };
 const CASES = Object.entries(PANELS).flatMap(([name, content]) =>
   Object.entries(BINDINGS).flatMap(([spelling, binding]) =>
-    Object.entries(BESIDE).filter(([where]) => !(binding.includes('spread') && where === 'before a written open')).flatMap(([where, put]) =>
+    Object.entries(BESIDE).flatMap(([where, put]) =>
       VALUES.map(([what, value]) => ({ name, value, what, label: `${name}, ${spelling}, ${where}, ${what}`, source: `(v) => html\`<p>a</p><${name} ${put(binding)}>${content}</${name}>\`` })))));
 const text = (value) => (value === undefined ? 'undefined' : JSON.stringify(value));
 
