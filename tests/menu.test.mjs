@@ -520,3 +520,14 @@ test("a menu among the items is a submenu: its trigger is an item, and its items
   assert.deepEqual([list.hasAttribute('data-placement'), trigger.hasAttribute('aria-haspopup')], [false, false], 'given back when the submenu goes');
   drop(el);
 });
+
+test('a menu whose items are all disabled opens with the tab stops it had, in both builds: development only says so', async () => {
+  const el = await mount('<button slot="trigger">Actions</button><div slot="menu"><button disabled value="a">A</button><button disabled value="b">B</button></div>');
+  const stops = () => ['a', 'b'].map((value) => item(el, value).getAttribute('tabindex'));
+  const before = stops();
+  assert.equal(before.every((stop) => stop !== null), true, 'CONTROL: the menu wrote them');
+  menuOf(el).dispatchEvent(Object.assign(new Event('toggle'), { oldState: 'closed', newState: 'open' }));
+  assert.deepEqual(stops(), before);
+  said.splice(0);
+  drop(el);
+});
