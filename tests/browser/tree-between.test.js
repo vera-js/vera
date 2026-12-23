@@ -88,13 +88,15 @@ for (const [name, id, over, down, mark, order, told] of [
   });
 
 for (const dir of ['ltr', 'rtl'])
-  it(`${dir}: at the end of a branch, from its last label's start on is after that item, and over the indent before it after the branch`, async () => {
-    await mount('movable="between"', dir);
-    await dropped('a', point('b2', 32, 8), 'b2 "after"', 'b[b1 b2 a] d[d1] e', 'a b null pointer');
-    holder.remove();
-    await mount('movable="between"', dir);
-    await dropped('a', point('b2', 32, -10), 'b "after"', 'b[b1 b2] a d[d1] e', 'a null d pointer');
-  });
+  /** A row for each drag: a second press at one place soon after the first is a double click, and WebKit drags nothing then. */
+  for (const [words, into, ...rest] of [
+    ["from its last label's start on is after that item", 8, 'b2 "after"', 'b[b1 b2 a] d[d1] e', 'a b null pointer'],
+    ['over the indent before its last label is after the branch', -10, 'b "after"', 'b[b1 b2] a d[d1] e', 'a null d pointer'],
+  ])
+    it(`${dir}: at the end of a branch, ${words}`, async () => {
+      await mount('movable="between"', dir);
+      await dropped('a', point('b2', 32, into), ...rest);
+    });
 
 it('a drag to where the item is already has no mark and moves nothing; the same drag a row further does (CONTROL)', async () => {
   await mount();

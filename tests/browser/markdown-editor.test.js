@@ -508,6 +508,8 @@ it('moved to another window, undo goes on there', async () => {
   expect(there.state.doc.toString(), ON).to.equal('one two');
   undo(there);
   expect(field.value, ON).to.equal('one');
+  /** Before its frame goes: Chromium tells of a ResizeObserver loop at each frame while CodeMirror's observes an element in one that is gone. */
+  host.remove();
 });
 
 it('find: Ctrl or Cmd with F opens the panel, typing there is told to nobody, Enter goes to a match, and Escape gives the focus back', async () => {

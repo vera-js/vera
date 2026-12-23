@@ -231,6 +231,8 @@ it('moved to another window, undo goes on there', async () => {
   expect(there.state.doc.toString(), ON).to.equal('one two');
   undo(there);
   expect(field.value, ON).to.equal('one');
+  /** Before its frame goes: Chromium tells of a ResizeObserver loop at each frame while CodeMirror's observes an element in one that is gone. */
+  host.remove();
 });
 
 it('selection, select and reveal: a place far down is brought into view, and the focus stays where it was', async () => {
@@ -246,7 +248,8 @@ it('selection, select and reveal: a place far down is brought into view, and the
     return box !== null && box.top >= top - 1 && box.bottom <= bottom + 1;
   };
   const far = text.indexOf('line 300');
-  expect([host.selection, seen(far)], `${ON}: CONTROL`).to.deep.equal([{ from: 0, to: 0 }, false]);
+  /** A value from a script puts a textarea's caret at its end, and the editor takes the caret with the text. */
+  expect([host.selection, seen(far)], `${ON}: CONTROL`).to.deep.equal([{ from: text.length, to: text.length }, false]);
   expect(host.select(far, far + 8), ON).to.equal(true);
   await until(() => seen(far), 'the selected line in view', 3000);
   expect(host.selection, ON).to.deep.equal({ from: far, to: far + 8 });
