@@ -180,6 +180,12 @@ describe('playback', () => {
       const at = across(el);
       await until(() => Math.abs(across(el) - at) > 5, 'play to run it', 2000);
     };
+    /** Held at its start no run is under way, so `finished` settles at once. */
+    const noRun = async (el) => {
+      let settled = false;
+      playback(el).finished.then(() => { settled = true; });
+      await until(() => settled, 'finished, with no run to wait for', 300);
+    };
     /** Below the first screen, so scrolling to the top takes it out through the bottom. */
     const below = async () => {
       host.style.cssText = 'padding-top: 150vh; height: 400vh';
@@ -207,7 +213,11 @@ describe('playback', () => {
       await until(() => !el.hasAttribute('data-vm-on') && !el.hasAttribute('data-vm-back'), 'it to have gone back', 3000);
       await back(el);
       expect(await still(el, 'on its return')).to.be.below(1);
+      await noRun(el);
       await runs(el);
+      let settled = false;
+      playback(el).finished.then(() => { settled = true; });
+      expect(await ever(() => settled, 150), 'a new run, with a finished of its own').to.equal(false);
     });
 
     it('back before it has gone all the way, it goes on to its start and rests there', async () => {
@@ -286,6 +296,7 @@ describe('playback', () => {
       host.className = 'open';
       await until(() => state(el) === 'paused', 'the new animation held', 1000);
       expect(await still(el, 'the gate open again')).to.be.below(1);
+      await noRun(el);
       await runs(el);
       window.scrollTo(0, innerHeight * 1.5);
       await until(() => state(el) === 'paused', 'the pause off screen', 3000);
@@ -314,7 +325,20 @@ describe('playback', () => {
       await emulateMedia({ reducedMotion: 'no-preference' });
       await until(() => state(el) === 'paused', 'the new animation held', 1000);
       expect(await still(el, 'motion allowed again')).to.be.below(1);
+      await noRun(el);
       await runs(el);
+    });
+
+    it('play under reduced motion lets it go: it runs when motion is allowed again', async () => {
+      const el = await mount(LOOP);
+      await until(() => across(el) > 20, 'CONTROL: it moves', 3000);
+      playback(el).pause();
+      await emulateMedia({ reducedMotion: 'reduce' });
+      await until(() => el.getAnimations().length === 0, 'the loop gone', 1000);
+      playback(el).play();
+      expect(el.getAnimations().length, 'nothing runs under reduced motion').to.equal(0);
+      await emulateMedia({ reducedMotion: 'no-preference' });
+      await until(() => across(el) > 20 && state(el) === 'running', 'it to run', 3000);
     });
 
     it('seek holds it in its place, and a new value starts afresh', async () => {

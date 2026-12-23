@@ -34,7 +34,7 @@ export type Playback = {
   rate: number;
   /** Settles when nothing is left to play, or the element is gone; at once with no motion or under reduced motion. It never
    *  rejects. An endless loop settles when it is stopped. A way back turned round before it is done is still the same run,
-   *  so it settles at the end of that; read it again for the next one. */
+   *  so it settles at the end of that; read it again for the next one. A loop held at its start has no run: at once. */
   readonly finished: Promise<void>;
 };
 
@@ -76,7 +76,8 @@ const isList = (animation: Animation): boolean => 'animationName' in animation;
 const isEnded = (animation: Animation): boolean => animation.playState === 'finished';
 
 /** The caller holds this element: `./keyframes` then starts a loop for nothing but `play`. Written whether or not an
- *  animation is there now, since a gate or reduced motion may bring one later. */
+ *  animation is there now, since a gate or reduced motion may bring one later. `./keyframes` makes it `start` where it
+ *  rests a held loop at its start: no run is under way there. */
 const HELD = 'data-vm-held';
 
 /** The animations at the start of a play: the ones there are, or, for a transition that has ended or runs back, a new one. */
@@ -115,7 +116,8 @@ export const playback = (element: Element): Playback => {
       return made;
     },
     pause() {
-      if (isPlayed(element)) element.setAttribute(HELD, '');
+      /** Written again as it is on one already held: `./keyframes` hears that too (a second pause on the way back). */
+      if (isPlayed(element)) element.setAttribute(HELD, element.getAttribute(HELD) ?? '');
       for (const animation of animationsOf(element)) if (!isEnded(animation)) animation.pause();
       return made;
     },
@@ -155,6 +157,7 @@ export const playback = (element: Element): Playback => {
         for (;;) {
           /** After what this task wrote has been heard (`reverse` on a list). */
           await undefined;
+          if (element.getAttribute(HELD) === 'start') return;
           const left: Promise<unknown>[] = framesOf(element);
           for (const animation of animationsOf(element)) if (!isEnded(animation)) left.push(animation.finished);
           if (!left.length) return;

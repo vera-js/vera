@@ -45,7 +45,8 @@ const BACK = 'data-vm-back';
 /**
  * **A loop `./playback` holds**: written by `pause` and `seek`, taken away by `play` alone, or with the value. It is the
  * truth about the element and not about one animation, so it outlives a gate that closes, reduced motion and a way back:
- * whatever would start the loop again leaves it still (`stay`).
+ * whatever would start the loop again leaves it still (`stay`). Its value is `start` where this module put the loop at its
+ * start: no run is under way there, so `finished` has nothing to wait for.
  */
 const HELD = 'data-vm-held';
 
@@ -296,6 +297,13 @@ const settle = (element: Element, state: Live): void => {
   state.paused = state.away;
 };
 
+/** Still, at its start, until `./playback` plays it. */
+const hold = (element: Element, animation: Animation): void => {
+  animation.pause();
+  animation.currentTime = 0;
+  element.setAttribute(HELD, 'start');
+};
+
 /** Undo what `leave` made of an animation: forward, with its repeats. */
 const repeat = (animation: Animation, { loop }: Live): void => {
   animation.onfinish = null;
@@ -340,8 +348,7 @@ const leave = (element: HTMLElement, state: Live): void => {
       /** Back on the screen meanwhile, and held: it stays at the start it has reached, whole again for `play`. */
       if (state.on) {
         repeat(animation, state);
-        animation.pause();
-        animation.currentTime = 0;
+        hold(element, animation);
       }
       element.removeAttribute(BACK);
     };
@@ -373,9 +380,7 @@ const enter = (element: Element, state: Live): void => {
 const stay = (element: Element, state: Live): void => {
   if (element.hasAttribute(BACK)) return;
   const animation = animationOf(element, state);
-  if (animation?.playState !== 'running') return;
-  animation.pause();
-  animation.currentTime = 0;
+  if (animation?.playState === 'running') hold(element, animation);
 };
 
 /** Bring an element in line with the play driver's mark and `./playback`'s. */

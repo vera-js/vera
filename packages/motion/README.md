@@ -114,7 +114,8 @@ button.addEventListener('click', () => {
 **A loop you pause, or `seek`, stays held until you call `play()`.** One you pause before it has started comes into view
 at its start, and waits. Scrolled out through the bottom it goes back to its
 start and rests there when it returns; a `when` gate that closes and opens again, and reduced motion turned on and off, leave
-it at its start too. A new `data-vd-motion` value starts afresh, not held.
+it at its start too. Held at its start no run is under way, so `finished` settles at once; `play()` starts a new one.
+Called under reduced motion, `play()` lets the loop go, and it runs once motion is allowed again. A new `data-vd-motion` value starts afresh, not held.
 
 ## A number over time
 
