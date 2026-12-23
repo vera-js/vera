@@ -451,12 +451,18 @@ const connect = (options: KineticsOptions) => (seams: MotionKernelSeams): void =
 };
 
 /**
- * **`scroll` — bare, or `scroll({ inertia, breakpoints, … })`.** Wired bare it takes the defaults; called with options
+ * **`kinetics` — bare, or `kinetics({ inertia, breakpoints, … })`.** Wired bare it takes the defaults; called with options
  * it answers the connector. The kernel calls a connector with its seams, which carry the `_$seams$` mark.
+ * The two calls are typed apart, as `motionHost`'s are (`host.ts` MotionHost), so a strict project wires either.
  */
-export const kinetics = (options: KineticsOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
+export const kinetics = ((options: KineticsOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
   if ((options as MotionKernelSeams)._$seams$) return connect({})(options as MotionKernelSeams);
   return connect(options as KineticsOptions);
+}) as MotionKineticsModule;
+
+type MotionKineticsModule = {
+  (options?: KineticsOptions): (seams: MotionKernelSeams) => void;
+  (seams: MotionKernelSeams): void;
 };
 
 export { MOTION_ATTR };
