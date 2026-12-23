@@ -1,0 +1,49 @@
+{
+  "name": "@verajs/check",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads a folder that uses VeraJS and names the mistakes it finds, without running any of it.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/check"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "type": "module",
+  "bin": {
+    "vera-check": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "@babel/parser": "^7.29.0 || ^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@babel/parser": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "command": "tsc -p tsconfig.json",
+      "clean": "if-file-deleted",
+      "files": [
+        "src/**/*.ts",
+        "tsconfig.json",
+        "../tsconfig/base.json"
+      ],
+      "output": [
+        "dist/**"
+      ]
+    }
+  }
+}

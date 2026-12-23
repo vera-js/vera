@@ -10,6 +10,9 @@ export type Report = {
   notRead: { file: string; line: number; why: string }[];
 };
 
+/** Files named before the rest are counted. The JSON names them all. */
+const NAMED = 5;
+const listed = (places: string[]): string => places.slice(0, NAMED).join(', ') + (places.length > NAMED ? ` and ${places.length - NAMED} more` : '');
 const many = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 /**
@@ -32,11 +35,13 @@ export const printed = (report: Report): string => {
   const order = (a: Problem, b: Problem): number => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || a.column - b.column);
   const errors = problems.filter(({ level }) => level === 'error').length;
   const why = unanswered(report);
+  /** By reason, since one missing parser is the reason for every module. */
+  const unread = [...Map.groupBy(notRead, (each) => each.why)].map(([reason, files]) => `${listed(files.map(at))} (${reason})`).join('; ');
   const files = [read.pages && many(read.pages, 'page'), read.modules && many(read.modules, 'module'), read.lockfile].filter(Boolean);
   return [
     ...[...problems].sort(order).map((p) => `${at(p)}  ${p.level === 'warning' ? 'warning: ' : ''}${p.message} ${p.fix} (${p.code})`),
     `${many(errors, 'error')}, ${many(problems.length - errors, 'warning')}. Read: ${files.join(', ') || 'nothing'}.` +
-      (notRead.length ? ` Not read: ${notRead.map((n) => `${at(n)} (${n.why})`).join(', ')}.` : '') +
+      (notRead.length ? ` Not read: ${unread}.` : '') +
       (why ? ` No answer: ${why}.` : ''),
   ].join('\n');
 };

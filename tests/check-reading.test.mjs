@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 /** One window for every page: a window a page kept them all in memory until the test ended. */
 const parser = new (new JSDOM('').window.DOMParser)();
 /** What a parser holds, a template's content included, as `tagsOf` lists it. */
-const parsed = (page) => {
+const parsed = (page, document = parser.parseFromString(page, 'text/html')) => {
   const found = [];
   const walk = (node, inert) => {
     for (const element of node.children) {
@@ -27,7 +27,7 @@ const parsed = (page) => {
       if (name === 'template') walk(element.content, true);
     }
   };
-  walk(parser.parseFromString(page, 'text/html'), false);
+  walk(document, false);
   return found;
 };
 const scanned = (page) =>
@@ -101,6 +101,14 @@ test('a quote that never closes takes the rest of the page, as in a parser', () 
   const page = '<x-z></x-z><x-a b="c d> <script src=x></script><x-b></x-b>';
   assert.deepEqual(scanned(page), parsed(page));
   assert.deepEqual(scanned(page).map(({ name }) => name), ['x-z']);
+});
+
+test('a noscript is text, as it is where scripts run', () => {
+  const page = '<noscript><x-a></x-a><script src="a"></script></noscript><x-b></x-b>';
+  const want = parsed(page, new JSDOM(page, { runScripts: 'dangerously' }).window.document);
+  assert.notDeepEqual(want, parsed(page), 'CONTROL: with scripts off it reads otherwise');
+  assert.deepEqual(scanned(page), want);
+  assert.deepEqual(want.map(({ name }) => name), ['x-b']);
 });
 
 test('a page cut short ends the list, and does not hang', () => {

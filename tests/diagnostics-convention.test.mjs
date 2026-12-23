@@ -15,7 +15,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { relative as relativeNative } from 'node:path';
+import { dirname, join, relative as relativeNative } from 'node:path';
 import { walkFiles, readIfPresent as readRaw } from './walk.mjs';
 import { fsPath, posix } from '../scripts/fs-path.mjs';
 
@@ -43,6 +43,18 @@ sources.push(
  * `@verajs/directives` speaks `[vera]` like everything else, which closed that carve-out.)
  */
 const PREFIX_OF = () => '[vera]';
+
+/**
+ * **What a package's command prints is its answer, in a terminal, and not a diagnostic in somebody's page.** Found by the
+ * `bin` of the package.json beside it, never by a list of names; one built to `dist` is read at its source.
+ */
+const COMMANDS = new Set(
+  walkFiles(root, /^package\.json$/, { ignore: ['node_modules', 'dist'] }).flatMap((file) => {
+    const { bin = {} } = JSON.parse(readFileSync(file, 'utf8'));
+    return (typeof bin === 'string' ? [bin] : Object.values(bin)).map((path) =>
+      posix(join(relative(root, dirname(file)), path)).replace(/\/dist\/(.+)\.js$/, '/src/$1.ts'));
+  })
+);
 
 /**
  * The call and its first template literal, which is where a prefix would be. Multi-line calls are
@@ -106,6 +118,13 @@ const argumentsOf = (text, start) => {
   return '';
 };
 
+/** The printed messages of one file that lack the prefix, by its path under `packages`. */
+const unprefixedIn = (where, text) =>
+  COMMANDS.has(where) ? [] : [...text.matchAll(CONSOLE_CALL)]
+    .map((match) => match[2] ?? match[3] ?? match[4] ?? '')
+    .filter((message) => !message.startsWith(PREFIX_OF(where)))
+    .map((message) => `${where}: ${JSON.stringify(message.slice(0, 60))}`);
+
 test('every console.warn and console.error is prefixed [vera]', () => {
   assert.ok(sources.length > 15, `expected to find the sources, found ${sources.length}`);
   const problems = [];
@@ -113,11 +132,7 @@ test('every console.warn and console.error is prefixed [vera]', () => {
     const text = readIfPresent(file);
     /** Gone between the walk and the read. */
     if (text === null) continue;
-    for (const match of text.matchAll(CONSOLE_CALL)) {
-      const message = match[2] ?? match[3] ?? match[4] ?? '';
-      if (!message.startsWith(PREFIX_OF(file)))
-        problems.push(`${relative(root, file)}: ${JSON.stringify(message.slice(0, 60))}`);
-    }
+    problems.push(...unprefixedIn(relative(root, file), text));
   }
   assert.deepEqual(problems, [], `diagnostics a user cannot filter for:\n  ${problems.join('\n  ')}`);
 });
@@ -270,21 +285,21 @@ test('the prefix reaches the built artifacts', () => {
  * The profiler's single `console.log` is the exception and is deliberate: that entry is built for
  * development only, and printing a report is what it is for.
  */
-test('no diagnostic uses a console method outside warn and error', () => {
-  const ALLOWED = new Set(['warn', 'error']);
-  /** `[file, method]` pairs that are deliberate, each with the reason. */
-  const EXCEPTIONS = new Map([['renderer/src/profiler.ts', 'log — a development-only entry printing its report']]);
+const ALLOWED = new Set(['warn', 'error']);
+/** `[file, method]` pairs that are deliberate, each with the reason. */
+const EXCEPTIONS = new Map([['renderer/src/profiler.ts', 'log — a development-only entry printing its report']]);
+/** The calls of any other method in one file, by its path under `packages`. */
+const otherMethodsIn = (where, text) =>
+  COMMANDS.has(where) ? [] : [...text.matchAll(/console\.(\w+)\(/g)]
+    .filter(([, method]) => !ALLOWED.has(method) && !EXCEPTIONS.get(where)?.startsWith(method))
+    .map(([, method]) => `${where}: console.${method}()`);
 
+test('no diagnostic uses a console method outside warn and error', () => {
   const found = [];
   for (const file of sources) {
     const text = readIfPresent(file);
     if (text === null) continue;
-    const where = relative(root, file);
-    for (const [, method] of text.matchAll(/console\.(\w+)\(/g)) {
-      if (ALLOWED.has(method)) continue;
-      if (EXCEPTIONS.get(where)?.startsWith(method)) continue;
-      found.push(`${where}: console.${method}()`);
-    }
+    found.push(...otherMethodsIn(relative(root, file), text));
   }
 
   assert.deepEqual(
@@ -293,6 +308,17 @@ test('no diagnostic uses a console method outside warn and error', () => {
     `a diagnostic here would be unfilterable and unchecked — the prefix rule reads only warn and ` +
       `error, and production drops only log:\n  ${found.join('\n  ')}`
   );
+});
+
+test("a package's command may print its answer, and the same lines anywhere else are named", () => {
+  const command = 'check/src/cli.ts';
+  const text = readIfPresent(join(root, command));
+  assert.deepEqual([unprefixedIn(command, text), otherMethodsIn(command, text)], [[], []]);
+  const beside = 'check/src/run.ts';
+  assert.ok(unprefixedIn(beside, text).length > 0, 'CONTROL: its error line, in a file that is no command');
+  assert.deepEqual(otherMethodsIn(beside, text), [`${beside}: console.log()`, `${beside}: console.log()`], 'CONTROL: and its two answers');
+  const missing = [...COMMANDS].filter((where) => readIfPresent(join(root, where)) === null);
+  assert.deepEqual(missing, [], 'every command was found at its source');
 });
 
 /* ── D29 (2026-11-12): no hand-written once-flags ─────────────────────────────────────────────────────────────────── */

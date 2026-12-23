@@ -1,0 +1,17 @@
+{
+  "extends": "@verajs/tsconfig/base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    /** Node 22 runs all of it (`engines`), so tsc only removes the types. */
+    "target": "ES2024",
+    "lib": ["ESNext", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    /** A command: nothing imports it, so it ships neither declarations nor maps. */
+    "declaration": false,
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}
