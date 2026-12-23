@@ -1,0 +1,62 @@
+{
+  "package": "@verajs/renderer",
+  "calls": [
+    {
+      "call": "renderer",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "allowRefresh",
+          "kind": [
+            "function"
+          ],
+          "description": "What allowRefresh() returns, for a bound refresh's target."
+        },
+        {
+          "name": "foreignNodes",
+          "kind": [
+            "string"
+          ],
+          "values": [
+            "drop",
+            "preserve"
+          ],
+          "default": "drop",
+          "description": "What a template change does to nodes placed in a shadow component by hand."
+        },
+        {
+          "name": "shadow",
+          "kind": [
+            "string",
+            "boolean",
+            "object"
+          ],
+          "values": [
+            "open",
+            "closed"
+          ],
+          "default": false,
+          "description": "The root of a component that names none; false is light DOM."
+        }
+      ]
+    },
+    {
+      "call": "slots",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "observeSlots",
+          "kind": [
+            "string"
+          ],
+          "values": [
+            "lazy",
+            "eager"
+          ],
+          "default": "lazy",
+          "description": "When a light component's children are watched: once a slot renders, or from its first render."
+        }
+      ]
+    }
+  ]
+}

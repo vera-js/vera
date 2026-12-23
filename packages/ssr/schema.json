@@ -1,0 +1,151 @@
+{
+  "package": "@verajs/ssr",
+  "calls": [
+    {
+      "call": "renderToString",
+      "argument": 1,
+      "keys": [
+        {
+          "name": "tag",
+          "kind": [
+            "string"
+          ],
+          "description": "Which element to render, when the module defines several."
+        },
+        {
+          "name": "attributes",
+          "kind": [
+            "object",
+            "string"
+          ],
+          "description": "The element's attributes, by name or as markup."
+        },
+        {
+          "name": "props",
+          "kind": [
+            "object"
+          ],
+          "description": "Properties set on the element before it renders."
+        },
+        {
+          "name": "children",
+          "kind": [
+            "string"
+          ],
+          "description": "The element's children, as markup."
+        },
+        {
+          "name": "seen",
+          "kind": [
+            "object"
+          ],
+          "description": "A Set the renders of one page share, so a style is served once."
+        },
+        {
+          "name": "base",
+          "kind": [
+            "url",
+            "string"
+          ],
+          "description": "The directory the module must be inside."
+        },
+        {
+          "name": "location",
+          "kind": [
+            "url",
+            "string"
+          ],
+          "description": "The address the page is rendered at."
+        },
+        {
+          "name": "static",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Skip reactivity; a component that writes to a store as it renders is refused."
+        },
+        {
+          "name": "timeout",
+          "kind": [
+            "number"
+          ],
+          "description": "For renderToStringAsync: the longest wait for what a component starts, in milliseconds."
+        }
+      ]
+    },
+    {
+      "call": "renderToStringAsync",
+      "argument": 1,
+      "keys": [
+        {
+          "name": "tag",
+          "kind": [
+            "string"
+          ],
+          "description": "Which element to render, when the module defines several."
+        },
+        {
+          "name": "attributes",
+          "kind": [
+            "object",
+            "string"
+          ],
+          "description": "The element's attributes, by name or as markup."
+        },
+        {
+          "name": "props",
+          "kind": [
+            "object"
+          ],
+          "description": "Properties set on the element before it renders."
+        },
+        {
+          "name": "children",
+          "kind": [
+            "string"
+          ],
+          "description": "The element's children, as markup."
+        },
+        {
+          "name": "seen",
+          "kind": [
+            "object"
+          ],
+          "description": "A Set the renders of one page share, so a style is served once."
+        },
+        {
+          "name": "base",
+          "kind": [
+            "url",
+            "string"
+          ],
+          "description": "The directory the module must be inside."
+        },
+        {
+          "name": "location",
+          "kind": [
+            "url",
+            "string"
+          ],
+          "description": "The address the page is rendered at."
+        },
+        {
+          "name": "static",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Skip reactivity; a component that writes to a store as it renders is refused."
+        },
+        {
+          "name": "timeout",
+          "kind": [
+            "number"
+          ],
+          "description": "For renderToStringAsync: the longest wait for what a component starts, in milliseconds."
+        }
+      ]
+    }
+  ]
+}

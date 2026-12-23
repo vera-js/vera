@@ -16,6 +16,15 @@
  * `profiler.ts`. Type-only, so it was erased and never a runtime cycle — but it is the shape this
  * file's position in the graph exists to make impossible.
  */
+import type { RefreshGate } from '@verajs/shared-utils';
+
+/** What `renderer({ … })` accepts: the app's defaults for its components' roots, and the gate a bound refresh needs. */
+export type RendererOptions = { shadow?: 'open' | 'closed' | false | ShadowRootInit; foreignNodes?: 'preserve' | 'drop'; allowRefresh?: RefreshGate };
+
+/** When a light component's children are first observed (`observeSlots`). */
+export type ObserveSlots = 'lazy' | 'eager';
+/** What `slots({ … })` accepts. */
+export type SlotsOptions = { observeSlots?: ObserveSlots };
 
 /**
  * What a template tag (`html`, `svg`, `mathml`) produces — the compiled shape every renderer entry

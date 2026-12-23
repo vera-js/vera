@@ -6,6 +6,7 @@
 import type { OptionTable } from '@verajs/shared-types';
 
 type Options = { root: HTMLElement | string; quiet?: boolean; each?: string[]; done?: () => void };
+type Worded = { when?: 'lazy' | 'eager' | false };
 
 const root = { kind: ['element', 'string'], required: true, description: 'Where.' } as const;
 const quiet = { kind: ['boolean'], default: false, description: 'Say nothing.' } as const;
@@ -31,3 +32,14 @@ const call = { call: 'start', argument: 0 } as const;
 ({ ...call, keys: { root, quiet: { kind: ['boolean'], required: true, description: '' }, each, done } }) as const satisfies OptionTable<Options>;
 // @ts-expect-error a default of another type
 ({ ...call, keys: { root, quiet: { kind: ['boolean'], default: 'no', description: '' }, each, done } }) as const satisfies OptionTable<Options>;
+
+/** CONTROL: an option limited to a few words lists them. */
+({ ...call, keys: { when: { kind: ['boolean', 'string'], values: ['eager', 'lazy'], default: 'lazy', description: '' } } }) as const satisfies OptionTable<Worded>;
+// @ts-expect-error a word is left out
+({ ...call, keys: { when: { kind: ['boolean', 'string'], values: ['eager'], description: '' } } }) as const satisfies OptionTable<Worded>;
+// @ts-expect-error the words are not listed
+({ ...call, keys: { when: { kind: ['boolean', 'string'], description: '' } } }) as const satisfies OptionTable<Worded>;
+// @ts-expect-error a default that is none of the words
+({ ...call, keys: { when: { kind: ['boolean', 'string'], values: ['eager', 'lazy'], default: 'soon', description: '' } } }) as const satisfies OptionTable<Worded>;
+// @ts-expect-error words for an option that takes any string
+({ ...call, keys: { root: { ...root, values: ['a'] }, quiet, each, done } }) as const satisfies OptionTable<Options>;

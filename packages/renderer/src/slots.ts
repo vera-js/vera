@@ -14,7 +14,9 @@
  * fallback. What the page's template later does inside a unit is seen by a `MutationObserver` and re-distributed —
  * synchronously after every component render (core's `'render'` insert), and at the latest by the next microtask.
  */
-import { diagnostic, isCustomElementName, SHARED, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, isCustomElementName, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
+import type { SlotsOptions } from './types.js';
+import { SLOTS } from './options.js';
 import { PROSE } from './slots-diagnostics.js';
 import { elements } from './elements.js';
 import { PROTOCOL } from './kinds.js';
@@ -1546,8 +1548,6 @@ const parts = [slotDiscovery, serve];
 /** What `wire` hands a connector: the registry (told apart from options by its `get`) and `wire` itself. */
 type Registry = { get(name: never): unknown };
 type Wire = (item: never) => void;
-type ObserveSlots = 'lazy' | 'eager';
-type SlotsOptions = { observeSlots?: ObserveSlots };
 type SlotsConnector = (registry: Registry, wire: Wire) => void;
 /** Two call signatures: as `wire` calls it (bare), and as an app calls it (with options) — both a module to `wire`. */
 type SlotsModule = { (options?: SlotsOptions): SlotsConnector; (registry: Registry, wire: Wire): void };
@@ -1573,7 +1573,7 @@ export const slots = ((given?: SlotsOptions | Registry, w?: (item: unknown) => v
   }
   const options = given as SlotsOptions | undefined;
   if (__DEV__) {
-    for (const key in options) if (key !== 'observeSlots') console.warn(diagnostic('slots', 'slots()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'observeSlots')));
+    warnUnknownOptions('slots', 'slots()', options, SLOTS);
     checkObserve('slots()', options?.observeSlots);
   }
   const observe = options?.observeSlots;

@@ -1,5 +1,6 @@
 /**
- * **Each package's options as data**: `packages/<name>/schema.json`, written from the tables in its `src/options.ts`.
+ * **Each package's options as data**: `packages/<name>/schema.json`, written from the tables in its `src/options.ts`
+ * (or `options.ts`, for a package that ships every file under `src`).
  *
  * An agent, an editor or a checker reads what a call takes without running it. The tables are the ones development's
  * unknown-option warnings read, and `OptionTable` (shared-types) holds them to the option types, so the file says what
@@ -12,34 +13,36 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { packageFiles } from './packages.mjs';
 
+const SOURCES = ['src/options.ts', 'options.ts'];
 /** Imported from source: Node strips the types, and a table module imports types only. */
 export const schemaOf = async (directory) => {
-  const tables = Object.entries(await import(new URL(`../${directory}/src/options.ts`, import.meta.url).href));
+  const file = `${directory}/${SOURCES.find((source) => existsSync(new URL(`../${directory}/${source}`, import.meta.url)))}`;
+  const tables = Object.entries(await import(new URL(`../${file}`, import.meta.url).href));
   const stray = tables.find(([, table]) => typeof table?.call !== 'string' || typeof table.keys !== 'object');
-  if (stray) throw new Error(`${directory}/src/options.ts exports ${stray[0]}, which is not an option table.`);
+  if (stray) throw new Error(`${file} exports ${stray[0]}, which is not an option table.`);
   const calls = tables
     .map(([, { keys, ...call }]) => ({ ...call, keys: Object.entries(keys).map(([name, key]) => ({ name, ...key })) }))
     .sort((a, b) => (a.call < b.call ? -1 : 1));
-  if (calls.length === 0) throw new Error(`${directory}/src/options.ts has no table.`);
+  if (calls.length === 0) throw new Error(`${file} has no table.`);
   const { name } = JSON.parse(readFileSync(new URL(`../${directory}/package.json`, import.meta.url), 'utf8'));
   return { package: name, calls };
 };
 
 const directoriesWith = (file) => packageFiles(file).map((path) => path.slice(0, -file.length - 1));
-export const withTables = () => directoriesWith('src/options.ts');
+export const withTables = () => SOURCES.flatMap(directoriesWith).sort();
 
 /** What is wrong with the committed files, one line each; `read` is given so a test can plant a stale one. */
 export const problemsIn = async (read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : undefined)) => {
   const problems = [];
   const directories = withTables();
-  if (directories.length === 0) problems.push('no package has a src/options.ts: nothing was checked');
+  if (directories.length === 0) problems.push('no package has an options.ts: nothing was checked');
   for (const directory of directories) {
     const current = read(new URL(`../${directory}/schema.json`, import.meta.url));
     if (current === undefined) problems.push(`${directory}/schema.json is missing`);
     else if (current !== textOf(await schemaOf(directory))) problems.push(`${directory}/schema.json is stale`);
   }
   for (const directory of directoriesWith('schema.json'))
-    if (!directories.includes(directory)) problems.push(`${directory}/schema.json has no src/options.ts behind it`);
+    if (!directories.includes(directory)) problems.push(`${directory}/schema.json has no options.ts behind it`);
   return problems;
 };
 export const textOf = (schema) => `${JSON.stringify(schema, null, 2)}\n`;

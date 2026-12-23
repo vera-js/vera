@@ -48,6 +48,7 @@ import {
   SHARED,
   tagShape,
   warnOnce,
+  warnUnknownOptions,
   attributeValueKind,
   eventKey,
   eventNameGuess,
@@ -55,7 +56,8 @@ import {
 import { PROSE } from './renderer-diagnostics.js';
 import type { RefreshGate, Untracked, PropertyHost } from '@verajs/shared-utils';
 
-import type { InstanceHook, TemplateResult } from './types.js';
+import type { InstanceHook, RendererOptions, TemplateResult } from './types.js';
+import { RENDERER } from './options.js';
 import { PROTOCOL, IGNORED, CHILD, SOLE, ATTR, PROPERTY, BOOLEAN, EVENT, REF, SELECT_REF, ADOPT, LIVE, SELECT, LIVE_CUSTOM, REFUSED, SELECT_INDEX, RAW_STYLE, RAW_JSON, RAW_ENCODED, REFRESH, EMPTY, TEXT, TEMPLATE, LIST, NODE } from './kinds.js';
 
 export type { TemplateResult } from './types.js';
@@ -2114,7 +2116,7 @@ type Registry = { get(name: never): unknown; $S?: unknown; $F?: unknown; $A?: Re
  * the previous `on: 'render' | undefined` did: that matched neither a descriptor nor a connector, so `wire([renderer])`
  * stopped compiling in a consumer's project (tests/consumer, 2026-10-10).
  */
-type RendererModule = ((options?: { shadow?: 'open' | 'closed' | false | ShadowRootInit; foreignNodes?: 'preserve' | 'drop'; allowRefresh?: RefreshGate }) => readonly [RendererModule, (registry: Registry) => void]) & {
+type RendererModule = ((options?: RendererOptions) => readonly [RendererModule, (registry: Registry) => void]) & {
   readonly on: 'render';
   fn: never;
   priority: number;
@@ -2148,10 +2150,7 @@ export const renderer = Object.assign(
       console.warn(diagnostic('renderer', 'renderer()', 'renderer-options', __DEV__ && PROSE['renderer-options'](typeof given === 'string' ? `'${given}'` : String(given))));
       return [renderer];
     }
-    if (__DEV__)
-      for (const key in given as object)
-        if (key !== 'shadow' && key !== 'foreignNodes' && key !== 'allowRefresh')
-          console.warn(diagnostic('renderer', 'renderer()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'allowRefresh, foreignNodes, shadow')));
+    if (__DEV__) warnUnknownOptions('renderer', 'renderer()', given, RENDERER);
     const shadow = (given as { shadow?: unknown } | undefined)?.shadow;
     const foreignNodes = (given as { foreignNodes?: unknown } | undefined)?.foreignNodes;
     const refresh = (given as { allowRefresh?: unknown } | undefined)?.allowRefresh;

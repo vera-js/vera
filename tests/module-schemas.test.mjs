@@ -6,18 +6,21 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { distUrl, isProduction, load } from './dist.mjs';
 import { packageFiles } from '../scripts/packages.mjs';
 import { problemsIn, schemaOf, textOf, withTables } from '../scripts/sync-schemas.mjs';
+
+/** `@verajs/ssr` brings a DOM of its own: `tests/ssr-schema.test.mjs`. */
+const inBrowser = () => withTables().filter((directory) => directory !== 'packages/ssr');
 
 /** A page of its own for each copy of a module, so an earlier copy's listeners hear nothing. */
 let window;
 let transitions = 0;
 const openPage = () => {
   ({ window } = new JSDOM('<!doctype html><body><div><main></main></div></body>', { url: 'http://localhost/', pretendToBeVisual: true }));
-  for (const k of ['window', 'document', 'location', 'history', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'PopStateEvent', 'MouseEvent', 'KeyboardEvent', 'Element', 'DocumentFragment', 'Text', 'Comment', 'MutationObserver', 'CSSStyleSheet', 'customElements']) globalThis[k] = window[k];
+  for (const k of ['window', 'document', 'location', 'history', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'PopStateEvent', 'MouseEvent', 'KeyboardEvent', 'Element', 'DocumentFragment', 'Text', 'Comment', 'MutationObserver', 'CSSStyleSheet', 'ShadowRoot', 'customElements']) globalThis[k] = window[k];
   globalThis.requestAnimationFrame = window.requestAnimationFrame.bind(window);
   globalThis.cancelAnimationFrame = window.cancelAnimationFrame.bind(window);
   window.scrollTo = () => {};
@@ -63,6 +66,30 @@ const freshDirectives = async () => {
   };
   return { ...module, wireAll };
 };
+/**
+ * The renderer's defaults are its core's, so these cases share one page and one wiring: `wire` sets a default, and only a
+ * later `wire` replaces it. Each case therefore asks for the key left out BEFORE anything has set it.
+ */
+let rendererPage;
+const onRendererPage = async () => {
+  if (!rendererPage) {
+    openPage();
+    const core = await load('core');
+    rendererPage = { window, core, ...(await load('renderer')), ...(await load('renderer/slots')) };
+    core.wire([rendererPage.renderer, rendererPage.slots]);
+  }
+  ({ window } = rendererPage);
+  globalThis.document = window.document;
+  let tags = 0;
+  const mount = (options, draw) => {
+    const tag = `x-schema-${copies++}-${tags++}`;
+    window.customElements.define(tag, class extends window.HTMLElement { connectedCallback() { rendererPage.core.init({ host: this, ...options }, () => draw); } });
+    const element = window.document.body.appendChild(window.document.createElement(tag));
+    rendererPage.core.flush();
+    return element;
+  };
+  return { ...rendererPage, mount };
+};
 /** A few turns, for what a stand-in's answer sets going. */
 const turns = () => new Promise((r) => setTimeout(r, 20));
 
@@ -84,8 +111,6 @@ test('the check names a stale file and a missing one, and is content with the co
 const TYPED_BY_HAND = [
   'packages/core/src/modules/init.ts',
   'packages/motion/src/host/kinetics.ts',
-  'packages/renderer/src/renderer.ts',
-  'packages/renderer/src/slots.ts',
 ];
 test('no unknown-option warning keeps a list of its own, but for the calls named here', () => {
   const files = packageFiles('src/**/*.ts').filter((file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes('SHARED.unknownOption('));
@@ -98,7 +123,11 @@ const callers = async () => {
   let methods;
   const { autoloader, directiveLoader } = await load('autoloader');
   const { interactions, remote, sensors } = await load('directives');
+  const { renderer } = await load('renderer');
+  const { slots } = await load('renderer/slots');
   return {
+    renderer,
+    slots,
     initRouter: (options) => { methods = initRouter(element, options); },
     addRoutes: (options) => methods.addRoutes([options]),
     router,
@@ -115,12 +144,12 @@ const connect = (pack) => pack({ seam: () => ({ push: (connector) => connector({
 /** A value of each kind, and of the one option that takes a function only its own module makes. */
 const { allowRefresh } = await load('directives/allow-refresh');
 const gate = allowRefresh(true);
-const VALUE = { element: () => window.document.querySelector('main'), string: () => 'a', boolean: () => false, function: () => () => {}, array: () => [], object: () => ({}), allowRefresh: () => gate };
+const VALUE = { element: () => window.document.querySelector('main'), string: () => 'a', boolean: () => false, function: () => () => {}, array: () => [], object: () => ({}), allowRefresh: () => gate, shadow: () => 'open', foreignNodes: () => 'drop', observeSlots: () => 'lazy' };
 
 test('each listed key is taken in silence, and a made-up one is named with exactly the list', { skip: isProduction }, async () => {
   const run = await callers();
   const calls = [];
-  for (const directory of withTables()) calls.push(...(await schemaOf(directory)).calls);
+  for (const directory of inBrowser()) calls.push(...(await schemaOf(directory)).calls);
   /** `addRoutes` is a method of what `initRouter` returns, so a call that is `on` another comes after it. */
   calls.sort((a, b) => Number(a.on !== undefined) - Number(b.on !== undefined));
   assert.deepEqual(calls.map(({ call }) => call).sort(), Object.keys(run).sort());
@@ -175,6 +204,31 @@ const DEFAULTS = {
     const { directiveLoader } = await load('autoloader');
     return new URL(directiveLoader(import.meta.url, 'directives', options).url('glow')).pathname.endsWith('/glow.js');
   },
+  'renderer.shadow': async (options) => {
+    const { core, renderer, mount } = await onRendererPage();
+    core.wire([renderer(options)]);
+    return mount({}, () => core.html`<p></p>`).shadowRoot !== null;
+  },
+  'renderer.foreignNodes': async (options) => {
+    const { core, renderer, mount } = await onRendererPage();
+    core.wire([renderer(options)]);
+    const other = core.signal(false);
+    const { shadowRoot } = mount({ shadow: 'open' }, () => (other.value ? core.html`<b></b>` : core.html`<p></p>`));
+    shadowRoot.append(window.document.createElement('i'));
+    await said(() => { other.value = true; core.flush(); });
+    assert.ok(shadowRoot.querySelector('b'), 'CONTROL: the template changed');
+    return shadowRoot.querySelector('i') !== null;
+  },
+  'slots.observeSlots': async (options) => {
+    const { core, slots, mount } = await onRendererPage();
+    core.wire([slots(options)]);
+    const element = mount({ shadow: false }, () => core.html`<main></main>`);
+    await turns();
+    const child = element.appendChild(window.document.createElement('b'));
+    core.flush();
+    await turns();
+    return child.parentNode === element;
+  },
   'interactions.allowUrls': async (options) => {
     const { interactions, wireAll } = await freshDirectives();
     let body;
@@ -209,23 +263,25 @@ const DEFAULTS = {
 };
 test('every stated default is what leaving the key out does, and has its case here', async () => {
   const stated = [];
-  for (const directory of withTables())
+  for (const directory of inBrowser())
     for (const { call, keys } of (await schemaOf(directory)).calls)
-      for (const { name, default: value } of keys) if (value !== undefined) stated.push([`${call}.${name}`, name, value]);
+      for (const { name, values, default: value } of keys)
+        if (value !== undefined) stated.push([`${call}.${name}`, name, value, values?.find((word) => word !== value) ?? (typeof value === 'boolean' ? !value : `${value}x`)]);
   assert.deepEqual(stated.map(([id]) => id).sort(), Object.keys(DEFAULTS).sort());
-  for (const [id, name, value] of stated) {
+  for (const [id, name, value, opposite] of stated) {
     const run = DEFAULTS[id];
     const left = await run({});
     assert.equal(left, await run({ [name]: value }), `${id}: left out, it does what ${value} does`);
-    const opposite = typeof value === 'boolean' ? !value : `${value}x`;
     assert.notEqual(left, await run({ [name]: opposite }), `${id}: and not what ${opposite} does`);
   }
 });
 
 test('production carries no table', { skip: !isProduction }, async () => {
-  for (const directory of withTables()) {
+  for (const directory of inBrowser()) {
     const name = directory.slice('packages/'.length);
-    const text = readFileSync(new URL(distUrl(name)), 'utf8');
+    /** Every bundle the package ships, its other entries included. */
+    const folder = new URL('.', distUrl(name));
+    const text = readdirSync(folder).filter((file) => /\.m?js$/.test(file)).map((file) => readFileSync(new URL(file, folder), 'utf8')).join('\n');
     const keys = (await schemaOf(directory)).calls.flatMap((call) => call.keys);
     assert.deepEqual(keys.filter(({ description }) => text.includes(description)), [], name);
     assert.ok(keys.some((key) => text.includes(key.name)), `CONTROL: ${name}'s bundle was read`);

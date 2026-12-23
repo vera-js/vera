@@ -145,7 +145,7 @@ export type ComponentDemo = {
 };
 
 /** What an option's value may be, as a word a reader of `schema.json` knows. */
-export type OptionKind = 'string' | 'number' | 'boolean' | 'function' | 'element' | 'shadow-root' | 'array' | 'object';
+export type OptionKind = 'string' | 'number' | 'boolean' | 'function' | 'element' | 'shadow-root' | 'url' | 'array' | 'object';
 type KindOf<V> = V extends string
   ? 'string'
   : V extends number
@@ -158,9 +158,13 @@ type KindOf<V> = V extends string
           ? 'element'
           : V extends ShadowRoot
             ? 'shadow-root'
-            : V extends readonly unknown[]
-              ? 'array'
-              : 'object';
+            : V extends URL
+              ? 'url'
+              : V extends readonly unknown[]
+                ? 'array'
+                : 'object';
+/** The words a string option is limited to; never, for one that takes any string. */
+type WordsOf<V, Word = Extract<V, string>> = string extends Word ? never : Word;
 /** Every order of a union's members, each member once, so a list can be held to hold ALL of them. */
 type EachOnce<U, One = U> = [U] extends [never] ? readonly [] : One extends U ? readonly [One, ...EachOnce<Exclude<U, One>>] : never;
 
@@ -169,7 +173,7 @@ type EachOnce<U, One = U> = [U] extends [never] ? readonly [] : One extends U ? 
  * `as const satisfies OptionTable<TheOptionType>` (`satisfies` for the reason {@link ComponentSurface} gives). Development's
  * unknown-option warning reads the names from it, and `scripts/sync-schemas.mjs` publishes it as the package's `schema.json`.
  *
- * Held to the option type, so none of it can drift: a key missing or made up, a kind left out or not allowed, and
+ * Held to the option type, so none of it can drift: a key missing or made up, a kind or a word left out or not allowed, and
  * `required` where the type says otherwise each fail to compile. A `default` cannot be read from a type: each one
  * stated has a row in `tests/module-schemas.test.mjs`.
  */
@@ -189,6 +193,7 @@ export type OptionTable<Options> = {
       readonly of?: string;
       /** One sentence. */
       readonly description: string;
-    } & (undefined extends Options[K] ? { readonly required?: never } : { readonly required: true });
+    } & ([WordsOf<Options[K]>] extends [never] ? { readonly values?: never } : { readonly values: EachOnce<WordsOf<Options[K]>> }) &
+      (undefined extends Options[K] ? { readonly required?: never } : { readonly required: true });
   };
 };
