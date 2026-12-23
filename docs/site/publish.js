@@ -58,8 +58,15 @@ const built = {
   '@verajs/styles': 'packages/styles/dist/vera-styles.min.js',
   '@verajs/hooks/announce': 'packages/hooks/dist/vera-hooks-announce.min.js',
   '@verajs/hooks/roving-focus': 'packages/hooks/dist/vera-hooks-roving-focus.min.js',
-  ...Object.fromEntries(['copy-button', 'tabs', 'toc', ...known.keys()].map((name) => [`@vera-components/${name}`, `packages/components/${name}/dist/vera-${name}.min.js`])),
+  ...Object.fromEntries(['command-palette', 'copy-button', 'tabs', 'toc', ...known.keys()].map((name) => [`@vera-components/${name}`, `packages/components/${name}/dist/vera-${name}.min.js`])),
 };
+/** What the search reads the site with: Vera CMS's own files, as it is installed. */
+const installed = (name, path) => fileURLToPath(new URL(path, import.meta.resolve(name)));
+Object.assign(built, {
+  'veracms/read': installed('veracms/read', './veracms-read.min.js'),
+  '@veracms/core': installed('@veracms/core', '../veracms-core.min.js'),
+  '@veracms/query/run': installed('@veracms/query/run', '../veracms-query-run.min.js'),
+});
 const file = (path) => path.slice(path.lastIndexOf('/') + 1);
 const imports = Object.fromEntries(Object.entries(built).map(([name, path]) => [name, `/vera/${file(path)}`]));
 const answer = await publish(folderConnector(library), {
@@ -80,7 +87,7 @@ if (answer.status !== 'done') {
   await cp(join(library, '_manifests'), join(out, '_manifests'), { recursive: true });
   await cp(join(here, 'assets'), join(out, 'assets'), { recursive: true });
   await mkdir(join(out, 'vera'));
-  for (const path of Object.values(built)) await cp(join(process.env.VERA_BUILT ?? root, path), join(out, 'vera', file(path)));
+  for (const path of Object.values(built)) await cp(resolve(process.env.VERA_BUILT ?? root, path), join(out, 'vera', file(path)));
   await writeFile(join(out, '.vera-docs'), '');
   console.log(`${errors.size} errors, ${known.size} components: the site is in ${resolve(out)}`);
 }

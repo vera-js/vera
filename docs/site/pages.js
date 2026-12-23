@@ -59,6 +59,10 @@ const withCopy = (body) => {
   });
 };
 
+/** The box `search.js` fills: with no text, the pages of the menu are not listed again. */
+const search = `<vera-command-palette shortcut="mod+k" filter="none" empty-label="Nothing found"><dialog id="find" class="search" aria-label="Search the docs" closedby="any">
+<input type="search" placeholder="Search the docs"><ul></ul><p data-vera-part="empty" hidden>Nothing found.</p></dialog></vera-command-palette>`;
+
 /**
  * The shell every page shares.
  *
@@ -67,7 +71,7 @@ const withCopy = (body) => {
 const shell = ({ entry, site, headings, main }) => {
   const title = entry.title ?? entry.address;
   return `<a class="skip" href="#main">Skip to the page</a>
-<header class="top"><a class="brand" href="/docs">Vera</a><span>Docs</span></header>
+<header class="top"><a class="brand" href="/docs">Vera</a><span>Docs</span><button class="find" type="button" commandfor="find" command="show-modal">Search <kbd>Ctrl K</kbd></button></header>
 <div class="columns">
 <nav class="menu" aria-label="Docs">${menu(site.menu, entry.address)}</nav>
 <main id="main" tabindex="-1">
@@ -78,7 +82,8 @@ ${withCopy(main)}
 ${neighbors(site)}
 </main>
 ${onThisPage(headings)}
-</div>`;
+</div>
+${search}`;
 };
 
 const live = (markup, name) => `<div class="demo" role="group" aria-label="${escaped(name)}">${markup}</div>`;

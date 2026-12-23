@@ -71,3 +71,9 @@ p.next { text-align: end; }
 @media (min-width: 72rem) { .columns { grid-template-columns: 13rem minmax(0, 1fr) 13rem; } }
 @media (max-width: 71.99rem) { .toc { display: none; } }
 @media (max-width: 51.99rem) { .menu { order: 2; border-block-start: 1px solid var(--line); padding-block-start: 1rem; } }
+
+.find { margin-inline-start: auto; display: flex; gap: 0.6rem; align-items: center; font: inherit; font-size: 0.875rem; padding: 0.35rem 0.75rem; color: var(--quiet); background: var(--wash); border: 1px solid var(--line); border-radius: 0.5rem; cursor: pointer; }
+.find:hover { color: var(--ink); }
+.find kbd { font: inherit; font-size: 0.75rem; opacity: 0.8; }
+.search { width: min(38rem, calc(100vw - 2rem)); margin-block-start: 12vh; }
+.search small { display: block; color: var(--quiet); }
