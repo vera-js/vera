@@ -203,6 +203,33 @@ export const kineticFrames = (parsed: Record<string, string>): boolean =>
   Object.entries(object(parsed['keyframes'] ?? '{}') ?? {}).some(entryOnly);
 const entryOnly = ([key, value]: [string, string]): boolean => kineticOnly(key, value);
 
+/** Two commas or more: a value that may hold three stops. */
+const MANY = /,[^,]*,/;
+const quiet = (): void => {};
+
+/**
+ * **The keys of a played value whose stops a transition cannot pass through**, which kinetics plays. A transition runs
+ * from the first value to the last: a list that ends where it began (`'0, -20, 0'`), or whose values have no leading number
+ * to shape a curve by (three colors), has nothing to run, and two keys that write one CSS property (`translate-y` and
+ * `scale`) share one curve, so the second key's own would be lost. Read only with kinetics wired, and by the development
+ * report.
+ */
+export const shapesLost = (parsed: Record<string, string>): string[] => {
+  const frameMap = object(parsed['keyframes'] ?? '{}') ?? {};
+  const lost: string[] = [];
+  const curves = new Map<string, string | null>();
+  for (const key in frameMap) {
+    const value = frameMap[key]!;
+    if (kineticOnly(key, value)) continue;
+    const frames = MANY.test(value) ? stops(value, key, quiet) : null;
+    const curve = frames && frames.length > 2 ? linearFor(frames) : null;
+    const css = PROPS[key]?.css ?? key;
+    if ((frames && frames.length > 2 && !curve) || (curves.has(css) && curves.get(css) !== curve)) lost.push(key);
+    else curves.set(css, curve);
+  }
+  return lost;
+};
+
 /** Top-level keys this tier reads. Development only: anything else is named, never silently read as something. */
 const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective', 'hold']);
 
@@ -421,6 +448,7 @@ export const compile = (
     if (__DEV__) problem('motion-parse-failed', ['a keyframes key appears twice']);
     return null;
   }
+  if (__DEV__ && !scrub) for (const key of shapesLost(parsed)) problem('motion-needs-kinetics', [`${key}: ${unquote(frameMap[key]!)}`]);
   /** Members per CSS property: several keys can compose one (`translate-y` and `scale` are both `transform`). */
   const slots = new Map<string, { at: number; base: string; on: string; timing: string | null }[]>();
   let depth = false;

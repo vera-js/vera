@@ -133,6 +133,10 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   (two `filter` functions, `translate-x` beside `translate-y`, or a transform with skew, perspective, two rotations or
   `scale` beside `scale-x`/`scale-y`) can't split, so they run linear, and the curve they lost is reported
   (`motion-ease-misaligned`).
+- **A played list a transition cannot pass through needs `./kinetics`**: one that ends where it began (`'0, -20, 0'`), three
+  or more values with no leading number (colors), and two keys that write one property on different stops (`translate-y`
+  beside `scale`). With kinetics wired it plays them as written; without it development names each
+  (`motion-needs-kinetics`).
 - **A preset is also a key:** `{ preset: 'fade-up', keyframes: { opacity: '0% 0.5, 100% 1' } }` is the preset with
   what you wrote laid over it, keyframes property by property, so it compiles exactly as the value written out in full.
 - **`play: 'scroll'` scrubs instead of playing**: `./scroll` plays it as CSS, `./pointer` when it has a `pointer`

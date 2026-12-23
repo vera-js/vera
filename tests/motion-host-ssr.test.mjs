@@ -479,3 +479,24 @@ test(':visited gates nothing, so it is refused', async () => {
   assert.deepEqual([report.rendered, report.skipped], [0, 1]);
   if (!isProduction) assert.deepEqual(report.problems.map(({ code }) => code), ['motion-setting-selector']);
 });
+
+/**
+ * **A list a transition cannot pass through goes to kinetics when it is wired**, and is named in development when it is
+ * not: there and back, colors through a middle one, and two keys of one property on different stops. CONTROL: a shaped
+ * list on its own property, and two keys of one property on the same stops, stay the lean host's.
+ */
+test('a played list a transition cannot carry is kinetics\' when wired, and named when it is not', async () => {
+  const LOST = [`{ opacity: '1, 0, 1' }`, `{ color: 'red, blue, green' }`, `{ 'translate-y': '0, -20, 10', scale: '1, 2' }`];
+  const KEPT = [`{ opacity: '0, 1, 0.5' }`, `{ 'translate-y': '0, 10, 20', scale: '1, 2, 3' }`, `{ 'translate-y': '0, 10', scale: '1, 2' }`];
+  for (const [frames, lost] of [...LOST.map((f) => [f, true]), ...KEPT.map((f) => [f, false])]) {
+    const markup = `<!doctype html><head></head><body><div data-vd-motion="{ keyframes: ${frames}, play: 0.6 }"></div></body>`;
+    const dom = new JSDOM(markup, { url: 'http://localhost/' });
+    const b = await scrollBundles(dom);
+    b.full(dom.window.document, { wire: [b.motionHost, b.intersection, b.scroll, b.kinetics] });
+    const sheets = [...dom.window.document.querySelectorAll('style')].map((style) => style.dataset.vmSheet);
+    assert.deepEqual(sheets, [lost ? 'motion' : 'host'], frames);
+    const { report } = await server(markup.slice(markup.indexOf('<div'), markup.indexOf('</body>')));
+    const named = report.problems.filter(({ code }) => code === 'motion-needs-kinetics').length;
+    assert.equal(named, lost && !isProduction ? 1 : 0, `${frames}, no kinetics`);
+  }
+});
