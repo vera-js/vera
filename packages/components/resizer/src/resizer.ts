@@ -7,7 +7,7 @@
  * reads. The bounds are the target's own CSS, and what the engine made of a size is read after it was written.
  */
 import { dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, shutsAt, words } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
+import { quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 
 /** What moved it: a drag or a double click, a key, or find-in-page. */
@@ -217,6 +217,17 @@ const onDouble = (event: Event): void => {
   tell(bar, target, hold(bar, target), 'pointer');
 };
 
+/**
+ * Pixels an arrow moves the bar, and with Shift: split-view's, or the page's own two in `data-vera-steps`, on the bar or around it. Read at the key, so a page may
+ * change them.
+ */
+const stepOf = (bar: HTMLElement, far: boolean): number => {
+  const written = bar.closest('[data-vera-steps]')?.getAttribute('data-vera-steps');
+  const steps = /^\s*([1-9]\d*)\s+([1-9]\d*)\s*$/.exec(written ?? '');
+  if (__DEV__ && steps === null && written != null) warnOnce('resizer', bar.id === '' ? `<${bar.localName}>` : `#${bar.id}`, 'resizer-steps', __DEV__ && PROSE['resizer-steps'](quoted(written)), bar);
+  return Number(steps?.[far ? 2 : 1] ?? (far ? RESIZE_FAR : RESIZE_STEP));
+};
+
 const onKey = (event: KeyboardEvent): void => {
   const bar = barOf(event);
   if (bar === null || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -239,7 +250,7 @@ const onKey = (event: KeyboardEvent): void => {
   event.preventDefault();
   if (isCollapsed(target)) return;
   const held = hold(bar, target);
-  const size = key === 'Home' ? held.min : key === 'End' ? held.max : held.from + step * held.side * (event.shiftKey ? RESIZE_FAR : RESIZE_STEP);
+  const size = key === 'Home' ? held.min : key === 'End' ? held.max : held.from + step * held.side * /*@__NOINLINE__*/ stepOf(bar, event.shiftKey);
   if (size === Infinity) return;
   write(held, size);
   settle(bar, held, 'keyboard', true);

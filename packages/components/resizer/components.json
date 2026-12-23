@@ -34,6 +34,11 @@
           "description": "Present: a drag past half the minimum collapses the element too. Enter collapses it with or without this."
         },
         {
+          "name": "data-vera-steps",
+          "on": "the bar, or anything around it",
+          "description": "Two whole numbers, \"16 64\": the pixels an arrow moves the bar, and with Shift. Default 10 and 50."
+        },
+        {
           "name": "data-value-text",
           "on": "the bar",
           "description": "How the size is said, with {count}. Default \"{count} pixels\". Add -one, -few, -other and so on for the plural forms of the language."

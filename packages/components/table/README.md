@@ -228,7 +228,7 @@ root.innerHTML = `
 **In the document** `import '@vera-components/table/resize'` is enough, beside the table's own; its `adopt(root)` is for a shadow root. Its
 look comes with the script, not with `table.css`: a handle shows once the script has run, and moves nothing as it does.
 
-The handle is a line at the end of its header. Drag it, or use its keys: the arrows change the width by 10 pixels, with Shift by 50;
+The handle is a line at the end of its header. Drag it, or use its keys: the arrows change the width by 10 pixels, with Shift by 50 (a resizer's `data-vera-steps` is not read here);
 Home and End go to the narrowest and the widest; Escape in a drag puts it back. **A double click or Enter gives every column back to your CSS**, where the
 browser fits them to what is in them. `aria-disabled="true"` turns a handle off.
 

@@ -30,7 +30,7 @@ A bar moves the two panes beside it and stops where either is at a bound.
 Tab and of screen readers, and where the browser has `hidden="until-found"` find-in-page opens it. It comes back at the size it had.
 A terminal or an editor in it measures itself again by the event or by a `ResizeObserver`.
 
-**Keys on a bar:** the arrows move it 10 pixels, with Shift 50, following the writing direction. Home and End go as far as the bounds let it. Enter brings back a collapsed pane beside the bar, else collapses
+**Keys on a bar:** the arrows move it 10 pixels, with Shift 50, following the writing direction (a resizer's `data-vera-steps` is not read here). Home and End go as far as the bounds let it. Enter brings back a collapsed pane beside the bar, else collapses
 the one before it, or after it where only that one may; with Shift it asks the one after it first. The last open pane stays open.
 In a drag, Escape puts it back. A double click gives back the `sizes` the view was served with, and opens a collapsed pane beside the bar.
 
