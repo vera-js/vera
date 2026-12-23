@@ -2256,6 +2256,15 @@ from another machine, or after that is undone, has a variable changed.
 - **Chromium's `:lang()` takes one bare name.** `:lang(en, fr)` and `:lang("fr")`, both in the specification, are a `SyntaxError` there; Firefox and
   WebKit take them (Chromium 159, Firefox 159, WebKit 27.2, Playwright, macOS, 2026-12-23). Consequence: the server's DOM knows them for selectors, and
   `tests/browser/selector-grammar.test.js` holds the difference, so it goes red the day Chromium takes them.
+- **Firefox gives a popup that stands at a fallback of its place no later style.** A plain page: a `popover` placed by `anchor()` insets or by `position-area`,
+  with `position-try-fallbacks: flip-block, flip-inline` and an outline under `:focus-visible`. Where it flipped above its button and was focused, `:focus-visible` matched and the
+  computed outline stayed `none`, two frames later too; a new sheet with a color for it changed nothing. Where it did not need the fallback, or had none, both came
+  at once, and in Chromium 159 and WebKit 27 always (Playwright, headless, Firefox 159, Windows 11, 2026-12-23; what is painted was not looked at). Consequence: a
+  look that a popup takes on itself while it is open may be missing there. `tests/browser/look-layer-demos.test.js` reads marked popups with no fallback in Firefox.
+- **WebKit computes no new style for what is in a `display: none` box when a sheet changes.** A chip in a hidden `<div>` had its padding of 12 px with its sheet, without it, and
+  under a reset of 0, a frame later too; shown, it had 0 at once. Chromium 159 and Firefox 159 answered 0 in both (Playwright, headless, WebKit 27, Windows 11,
+  2026-12-23). Consequence: a test that swaps sheets shows the box, reads a style, hides it and then reads (`tests/browser/look-layer-demos.test.js`; its control had
+  found the reset to change nothing).
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

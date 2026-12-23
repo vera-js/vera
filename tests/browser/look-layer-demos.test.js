@@ -53,6 +53,11 @@ const sheetOf = (text) => {
 
 /** Without it a changed value would start a transition, and read as the old one. What it covers is read without it. */
 const STILL = '*,::before,::after,::backdrop{transition:none!important;animation:none!important}';
+/**
+ * Firefox 159 keeps the computed style of a popup that stands at a fallback of its place: one focused at its opening has no outline, and a sheet put in changes
+ * nothing on it, until much else changes. So there the marked popups have no fallback, in every reading alike.
+ */
+const HELD = ON.startsWith('Firefox') ? '[data-vera-crossed]{position-try-fallbacks:none!important}' : '';
 const MOVES = /^(?:-webkit-)?(?:transition|animation)/;
 const named = (node) => `<${node.localName}${[...node.attributes].filter(({ name }) => /^data-vera|^role$/.test(name)).map(({ name, value }) => ` ${name}="${value}"`).join('')}>`;
 
@@ -118,7 +123,11 @@ const PINNED = '*{font-size:16px!important;line-height:16px!important;appearance
 const taken = (css) => {
   const now = [...document.adoptedStyleSheets];
   const read = (sheets) => {
+    /** Shown while the sheets change and hidden to be read: WebKit 27 gives what is under a hidden box its styles from before the change, a frame later too. */
+    box.style.display = '';
     document.adoptedStyleSheets = [...sheets, sheetOf(PINNED)];
+    void getComputedStyle(box.lastElementChild ?? box).color;
+    box.style.display = 'none';
     return [...box.querySelectorAll('*')].flatMap((node) => {
       const style = getComputedStyle(node);
       return TAKEN.map((property) => [node, property, style.getPropertyValue(property)]);
@@ -126,7 +135,6 @@ const taken = (css) => {
   };
   const reset = document.createElement('style');
   reset.textContent = css;
-  box.style.display = 'none';
   try {
     const [ours, none] = [read(now), read(now.filter((sheet) => halves(sheet) === null))];
     document.head.prepend(reset);
@@ -149,6 +157,7 @@ const show = async (markup, adopts = null) => {
   box = document.body.appendChild(document.createElement('div'));
   const root = adopts === null ? document : box.attachShadow({ mode: 'open' });
   for (const adopt of adopts ?? []) adopt(root);
+  if (!root.adoptedStyleSheets.includes(sheetOf(HELD))) root.adoptedStyleSheets.push(sheetOf(HELD));
   (adopts === null ? box : root).innerHTML = markup;
   flush();
   await frames(2);
