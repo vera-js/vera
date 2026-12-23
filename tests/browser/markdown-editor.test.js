@@ -10,6 +10,7 @@ import { EditorView } from '@codemirror/view';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/markdown-editor/dist/development/vera-markdown-editor.js';
 import { ON } from './engine.js';
+import { ODD } from './odd-texts.js';
 import { until } from './until.js';
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control';
@@ -461,4 +462,23 @@ it('a script writes while the editor has focus: the next key keeps both, undo ta
 it('insert() of a text with Windows line breaks leaves the caret at its end', async () => {
   const { host, field, view } = await place('z');
   expect([host.insert('a\r\nb\r\nc', 0), field.value, view.state.selection.main.from], ON).to.deep.equal([true, 'a\nb\ncz', 5]);
+});
+
+it('odd files are left as the textarea holds them, opened, after a letter, and after a script\'s write and a letter', async function () {
+  this.timeout(30000);
+  let read = 0;
+  for (const [name, text] of Object.entries(ODD)) {
+    const { field, view } = await place(text);
+    const held = field.value;
+    expect(view.state.doc.toString() === held, `${ON}, ${name}: opened`).to.equal(true);
+    const type = (at, insert) => view.dispatch({ changes: { from: at, insert }, userEvent: 'input.type' });
+    type(held.length, 'X');
+    expect(field.value === `${held}X`, `${ON}, ${name}: a letter`).to.equal(true);
+    field.value = `${text}X by the page`;
+    type(0, 'Y');
+    await Promise.resolve();
+    expect([field.value, view.state.doc.toString()].every((each) => each === `Y${held}X by the page`), `${ON}, ${name}: a script and a letter`).to.equal(true);
+    read++;
+  }
+  expect(read, `${ON}: CONTROL`).to.equal(39);
 });

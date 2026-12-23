@@ -23,6 +23,7 @@ document.body.innerHTML = `
   taken in at the next letter, when focus comes or goes, or when the form is submitted: what was typed and what the script wrote are both kept, and
   each is an undo step of its own. Where a script changed two places at once, a
   letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
+  Line breaks come back as `\n`, whatever the text had: a textarea holds them so.
 - **The live editor** takes its place to the eye. It is CodeMirror 6, in an entry of its own, `@vera-components/code-editor/live`, which the element
   imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then nothing of the element's is in
   the page's first paint: it watches the textarea from two frames on. `await editor.ready()` starts it at once and loads it, and is

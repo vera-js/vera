@@ -6,6 +6,7 @@ import { registerHooks } from 'node:module';
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { ODD } from './browser/odd-texts.js';
 
 const at = (path) => new URL(path, import.meta.url).href;
 const SOURCES = { '@verajs/components-utils': at('../packages/components-utils/src/index.ts'), '@verajs/field-editor': at('../packages/field-editor/src/index.ts'), '@verajs/shared-utils': at('../packages/shared-utils/src/index.ts') };
@@ -190,5 +191,31 @@ for (const kind of Object.keys(LIVES)) {
     live = undefined;
     await settled();
     assert.deepEqual([field.value, field.selectionStart], ['by the page: helloX', 19]);
+  });
+
+  test(`${kind}: odd files are left as the textarea holds them, opened, after a letter, and after a script's write and a letter`, async () => {
+    const texts = Object.entries(ODD);
+    assert.equal(texts.length, 39, 'CONTROL');
+    for (const [index, [name, text]] of texts.entries()) {
+      const { field } = open(kind, text);
+      const held = field.value;
+      assert.equal(doc(), held, `${name}: opened`);
+      live.adopt();
+      assert.equal(field.value, held, `${name}: untouched`);
+      type(held.length, 'X');
+      assert.deepEqual([field.value, doc()], [`${held}X`, `${held}X`], `${name}: a letter`);
+      field.value = `${text}X by the page`;
+      type(0, 'Y');
+      await settled();
+      assert.deepEqual([field.value, doc()], [`Y${held}X by the page`, `Y${held}X by the page`], `${name}: a script and a letter`);
+      const [nextName, next] = texts[(index + 1) % texts.length];
+      field.value = next;
+      const other = field.value;
+      type(0, 'Z');
+      await settled();
+      assert.deepEqual([field.value, doc()], [`Z${other}`, `Z${other}`], `${name}, then ${nextName}`);
+      live.release();
+      live = undefined;
+    }
   });
 }
