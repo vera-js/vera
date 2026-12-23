@@ -134,8 +134,9 @@ test('`every` on a page without the module asks once, and development names what
   }
 });
 
+/** A `null` body is a 204, which has no type either. */
 const answerOf = (url, body, type = 'text/html') =>
-  Object.defineProperties(new Response(body, { headers: { 'content-type': type } }), { url: { value: String(url) }, type: { value: 'basic' } });
+  Object.defineProperties(new Response(body, body === null ? { status: 204 } : { headers: { 'content-type': type } }), { url: { value: String(url) }, type: { value: 'basic' } });
 const leave = async (clock) => {
   doc.body.textContent = '';
   await turns();
@@ -224,6 +225,42 @@ row('the first call waits; a tick that brings the same body leaves the region al
   await at.pass(1000);
   assert.equal(at.asked.length, 4, 'and starts the rhythm again');
   await at.answer('<input id="typed" value="new">');
+});
+
+row('a tick whose answer is refused for its type writes nothing and polls on; the last good body is still the one compared with', page("every: '1s 5s', status: 'state'").replace('n: 0', "n: 0, state: 'new'"), async (at) => {
+  await at.pass(1000);
+  await at.answer('<i id="kept"></i>');
+  const kept = $('#kept');
+  const before = refused().length;
+  await at.pass(5000);
+  await at.answer('not markup', 'text/plain');
+  assert.deepEqual(refused().slice(before), ['fetch-not-html']);
+  assert.equal($('#kept'), kept, 'nothing is written');
+  assert.equal(stateOf($('#page')).state, 'error', 'as a failed answer');
+  assert.equal(at.timers().length, 1, 'it polls on');
+  await at.pass(5000);
+  await at.answer('<i id="kept"></i>');
+  assert.equal(at.asked.length, 3, 'CONTROL: it asked again');
+  assert.equal($('#kept'), kept, 'the body it has: left alone');
+  assert.equal(stateOf($('#page')).state, 'idle');
+  await at.pass(5000);
+  await at.answer('<i id="next"></i>');
+  assert.ok($('#next'), 'another body is applied');
+});
+
+row('a tick answered 204 keeps what is there and polls on', page("every: '1s 5s'"), async (at) => {
+  await at.pass(1000);
+  await at.answer('<i id="kept"></i>');
+  const kept = $('#kept');
+  const before = refused().length;
+  await at.pass(5000);
+  await at.answer(null);
+  assert.deepEqual(refused().slice(before), []);
+  assert.equal($('#kept'), kept);
+  await at.pass(5000);
+  await at.answer('<i id="next"></i>');
+  assert.equal(at.asked.length, 3, 'CONTROL: it asked again');
+  assert.ok($('#next'), 'another body is applied');
 });
 
 row("a click's answer is always applied, the same body or not", page("every: '1s 5s'"), async (at) => {
