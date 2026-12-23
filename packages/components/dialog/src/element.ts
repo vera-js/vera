@@ -134,6 +134,27 @@ const unlock = (doc: Document): void => {
   }
 };
 
+/** On a dialog whose events are said by hand. */
+const SAYS = '_$veraDialogSays$';
+type Said = HTMLDialogElement & { [SAYS]?: boolean };
+const say = (dialog: HTMLDialogElement, type: 'beforetoggle' | 'toggle', newState: 'open' | 'closed'): void => {
+  const { Event } = dialog.ownerDocument.defaultView as Window & typeof globalThis;
+  dialog.dispatchEvent(Object.assign(new Event(type), { oldState: newState === 'open' ? 'closed' : 'open', newState }));
+};
+/**
+ * Opens it as a modal. Before Chromium 132, Firefox 133 and Safari 26 a `<dialog>` fired neither `beforetoggle` nor `toggle`, and all that is done at an opening
+ * is done by them: where the platform's own has not put it among the open ones, both are said here, and `toggle` at its close too (`onClose`).
+ */
+const showModal = (dialog: Said): void => {
+  dialog.showModal();
+  if (!dialog.open || (dialog.ownerDocument.documentElement as Locked)[OPEN]?.has(dialog)) return;
+  dialog[SAYS] = true;
+  say(dialog, 'beforetoggle', 'open');
+  dialog.ownerDocument.defaultView?.setTimeout(() => {
+    if (dialog.open) say(dialog, 'toggle', 'open');
+  }, 0);
+};
+
 const dialogOf = (host: Element): HTMLDialogElement | null => host.querySelector<HTMLDialogElement>(':scope > dialog');
 
 export const setup = (host: DialogHost) => {
@@ -246,7 +267,7 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     const asked = !beside || wanted !== echoed;
     if (asked && wanted && !dialog.open) {
       if (beside) dialog.show();
-      else dialog.showModal();
+      else showModal(dialog);
       /** A `beforetoggle` listener canceled the open: the host's `open` goes, once, so it never sits on a closed dialog. */
       if (!dialog.open) host.removeAttribute('open');
     } else if (asked && !wanted && dialog.open) dialog.close();
@@ -266,7 +287,7 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
       const onTrigger = (event: MouseEvent) => {
         /** An engine that knows no `commandfor` takes it for a plain button, which submits a form around it. */
         event.preventDefault();
-        if (!dialog.open) dialog.showModal();
+        if (!dialog.open) showModal(dialog);
       };
       trigger.addEventListener('click', onTrigger);
       return () => trigger.removeEventListener('click', onTrigger);
@@ -450,6 +471,7 @@ const onToggle = (event: Event) => {
 const onClose = (event: Event) => {
   const dialog = ours(event);
   if (dialog === null || dialog.open) return;
+  if ((dialog as Said)[SAYS]) say(dialog, 'toggle', 'closed');
   const host = dialog.parentElement!;
   const doc = dialog.ownerDocument;
   unlock(doc);

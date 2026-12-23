@@ -16,14 +16,15 @@ const PRESS = ['pointerdown', 'pointerup'] as const;
 const hear = (dialog: HTMLDialogElement): (() => void) => {
   const realm = dialog.ownerDocument.defaultView as Realm;
   const roots = [realm, dialog.getRootNode()];
-  /** With no `closedby` (Chromium 126 to 133) the platform's own watcher for the dialog is alive under ours, and closes it: the key is taken there instead. */
-  const Watcher = 'closedBy' in dialog ? realm.CloseWatcher : undefined;
+  /** With no `closedby` (Chromium 132 and 133, and any engine with no `CloseWatcher`) the platform's own watcher for the dialog is alive under ours, and closes it: the key is taken there instead. */
+  const known = 'closedBy' in dialog;
+  const Watcher = known ? realm.CloseWatcher : undefined;
   let watcher: Watcher | undefined;
   /** Something over it was closed in this task. */
   let closed = false;
   /** A press began outside it. */
   let pressed = false;
-  /** The dialog's own, given back as it closes. An engine that does not know the attribute does nothing with it. */
+  /** The dialog's own, given back as it closes. */
   const had = dialog.getAttribute('closedby');
 
   /**
@@ -64,7 +65,7 @@ const hear = (dialog: HTMLDialogElement): (() => void) => {
     if (both && dialog.open && dialog.getAttribute('role') !== 'alertdialog') ask(dialog);
   };
 
-  dialog.setAttribute('closedby', 'none');
+  if (known) dialog.setAttribute('closedby', 'none');
   if (Watcher === undefined) realm.addEventListener('keydown', onEscape);
   else {
     for (const root of roots) for (const type of OVER) root.addEventListener(type, onOver, true);
@@ -73,8 +74,8 @@ const hear = (dialog: HTMLDialogElement): (() => void) => {
   for (const type of PRESS) dialog.addEventListener(type, onPress);
   return () => {
     watcher?.destroy();
-    if (had === null) dialog.removeAttribute('closedby');
-    else dialog.setAttribute('closedby', had);
+    if (known && had === null) dialog.removeAttribute('closedby');
+    else if (known) dialog.setAttribute('closedby', had!);
     realm.removeEventListener('keydown', onEscape);
     for (const root of roots) for (const type of OVER) root.removeEventListener(type, onOver, true);
     for (const type of PRESS) dialog.removeEventListener(type, onPress);

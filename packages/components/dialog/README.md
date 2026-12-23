@@ -131,7 +131,8 @@ Every name is in `custom-elements.json`.
 `--vera-radius`, `--vera-surface`, `--vera-fg` and the rest its `custom-elements.json` lists), so one `:root` block
 restyles every component on the page. Dark mode follows the page: with `color-scheme: light dark` on `:root` the
 defaults switch with the system, and with no `color-scheme` they are the light ones. The look's floor is the engines
-with CSS `light-dark()` (Chromium 123, Firefox 120, Safari 17.5); the behavior works below it.
+with CSS `light-dark()` (Chromium 123, Firefox 120, Safari 17.5); the behavior works below it. Before Chromium 132, Firefox 133 and Safari 26 a `<dialog>` fires no `beforetoggle` and no `toggle`: the element says them itself where it opens one,
+by its trigger or the host's `open`; its `beforetoggle` comes right after the dialog is open, so nothing can cancel it. Open one through the element there: a script's own `showModal()` neither locks the page nor writes the host's `open`.
 
 ## A question from script
 

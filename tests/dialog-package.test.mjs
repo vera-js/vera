@@ -37,6 +37,7 @@ if (SCENARIO === 'ssr') {
     const { matches } = proto;
     const say = (dialog, type, fields) => dialog.dispatchEvent(Object.assign(new dom.window.Event(type), fields));
     Object.assign(proto, {
+      closedBy: null,
       matches(selector) {
         return selector === ':modal' ? this.open : matches.call(this, selector);
       },

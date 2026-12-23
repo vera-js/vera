@@ -1,7 +1,7 @@
 /**
  * **<vera-dialog dismiss="ask"> in real engines, through the `./ask` entry**: the rows, for three files, each its own page. What the entry rests on is read
  * once, at an opening or an import, so each file takes its part of the platform away before it imports the entry: nothing
- * (dialog-ask), `CloseWatcher` (dialog-ask-no-watcher), `closedby` (dialog-ask-no-closedby: Chromium 126 to 133 have the one without the other).
+ * (dialog-ask), `CloseWatcher` (dialog-ask-no-watcher), `closedby` (dialog-ask-no-closedby: Chromium 132 and 133 have the one without the other; the entry then writes no `closedby`, so the platform's own part for the dialog is alive).
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
@@ -47,6 +47,7 @@ export const rows = (without) =>
       el.setAttribute('open', '');
       await until(() => modal(el), 'it is open', 2000);
       await frame();
+      if (attributes !== '') expect(dialogOf(el).getAttribute('closedby'), `${ON}: CONTROL: what the platform is told`).to.equal(without === 'closedby' ? null : 'none');
       return { el, asked, dialog: dialogOf(el) };
     };
 
