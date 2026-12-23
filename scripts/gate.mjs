@@ -64,13 +64,13 @@ const steps = [
    *  a static page: drift means it shows states or components the source no longer has. */
   ['components page', 'node', ['scripts/build-components-page.mjs', '--check']],
   /**
-   * Every component's surface contract: each custom-elements.json must match its declared surfaces
-   * (every `surface.ts` under `src/`), for every package that declares `customElements` — a component API change
+   * Every component's surface contract: each custom-elements.json, or components.json where there is no element, must match its declared surfaces
+   * (every `surface.ts` under `src/`), for every package that names one — a component API change
    * without its manifest diff refuses here, which is what makes the manifest a gate rather than a
    * promise. The runtime half (rendered DOM matches the declaration) lives in each component's
    * surface suite (tests/select-surface.test.mjs).
    */
-  ['custom-elements manifests', 'node', ['scripts/generate-cem.mjs', '--check']],
+  ['component manifests', 'node', ['scripts/generate-cem.mjs', '--check']],
   ['node (development)', 'npm', ['test']],
   ['node (production)', 'npm', ['run', 'test:prod']],
   /** The NODE builds — what Node and Vite load through a `node` export condition (minified, __DEV__ true): jsx's

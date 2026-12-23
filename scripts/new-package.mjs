@@ -7,7 +7,8 @@
  *
  * An **attribute** package is a component with no element: a `data-vera-*` attribute on markup the author writes
  * (`<textarea data-vera-textarea>`), carrying a look and, where it needs one, delegated behavior: no tag and
- * no manifest. Its `package.json` says so (`"vera": { "kind": "attribute" }`), and its surface is an `AttributeSurface`;
+ * no custom-elements manifest. Its `package.json` says so (`"vera": { "kind": "attribute" }`), and its surface is an `AttributeSurface`,
+ * which `scripts/generate-cem.mjs` writes to `components.json`;
  * its `.` entry adopts its sheet once into the document on import (its one side effect) and exports `adopt(root)` for a
  * shadow root. It joins the same registries as a component, its README recipe included.
  *
@@ -107,9 +108,9 @@ export const scaffold = (kind, name, versions, description) => {
     exports,
     sideEffects: shelved ? [exports['.'].development, exports['.'].default, ...(attribute ? [sheetFile] : [])] : false,
     ...(component ? { peerDependencies: peers } : {}),
-    files: component ? ['dist', 'custom-elements.json'] : ['dist'],
+    files: ['dist', component ? 'custom-elements.json' : 'components.json'],
     ...(component ? { customElements: 'custom-elements.json' } : {}),
-    ...(attribute ? { vera: { kind: 'attribute' } } : {}),
+    ...(attribute ? { vera: { kind: 'attribute', surface: 'components.json' } } : {}),
     scripts: { build: 'wireit' },
     wireit: {
       build: { dependencies: ['build:development', 'build:production', 'build:types', ...(attribute ? ['build:css'] : [])] },
@@ -559,7 +560,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [kind, name, description] = process.argv.slice(2);
   const versionOf = (key) => JSON.parse(readFileSync(`${ROOT}packages/${key}/package.json`, 'utf8')).version;
   const versions = { core: versionOf('core'), renderer: versionOf('renderer') };
-  const { component, dir, own, testFile, written, edits } = scaffold(kind, name, versions, description);
+  const { dir, own, testFile, written, edits } = scaffold(kind, name, versions, description);
   if (existsSync(ROOT + dir)) throw new Error(`${dir} already exists`);
   if (existsSync(ROOT + testFile)) throw new Error(`${testFile} already exists`);
 
@@ -584,7 +585,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    * The manifest is generated, never written by hand: the same command the gate's `--check` runs, on this package. It
    * runs BEFORE the registry edits, so a refusal leaves the package's own files and touches no shared file.
    */
-  if (component) {
+  if (kind !== 'hook') {
     const cem = spawnSync(process.execPath, [`${ROOT}scripts/generate-cem.mjs`, dir], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 });
     const why = cem.error?.code === 'ETIMEDOUT' ? 'it did not finish within 60 s' : cem.stderr;
     if (cem.error || cem.status !== 0)

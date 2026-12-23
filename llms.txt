@@ -32,6 +32,7 @@ lit's own output rather than asserting it. VeraJS ships its own renderer and nee
 >   `rich-text-editor`, `scheduler`, `select`, `separator`, `signature-pad`, `skeleton`, `sortable-list`, `spinner`,
 >   `split-view`, `stat`, `steps`, `switch`, `table`, `tabs`, `tag-input`, `textarea`, `time-picker`, `timeline`,
 >   `toast`, `toc`, `toolbar`, `tooltip`, `tour`, `transfer-list`, `tree` and `virtual-list`.
+>   Each ships its public names as data: `custom-elements.json`, or `components.json` for one with no element (`package.json` names it: `customElements` or `vera.surface`).
 > - Select's hooks were published as `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`, which `@verajs/hooks` (one
 >   package, an entry per hook) replaces since select 0.2.0.
 > - `@verajs/renderer` is browser-confirmed fastest-or-tied against lit-html on the benchmark's

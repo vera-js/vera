@@ -50,10 +50,12 @@
     "@verajs/hooks": "^0.2.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "components.json"
   ],
   "vera": {
     "kind": "attribute",
+    "surface": "components.json",
     "installs": [
       "./resize",
       "./move"

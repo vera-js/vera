@@ -1,15 +1,16 @@
 /**
- * **Every component's `custom-elements.json`, generated from its declared surfaces**: the ecosystem-standard Custom
- * Elements Manifest, which editors and docs tooling read. One script for every package, so a second component cannot
- * drift from the first.
+ * **Every component's names as a file beside it, generated from its declared surfaces.** For one with an element it is
+ * `custom-elements.json`, the ecosystem-standard Custom Elements Manifest, which editors and docs tooling read. One with no
+ * element (`"vera": { "kind": "attribute" }`) has `components.json`, in a shape of our own (`namesOf`): each entry of the
+ * standard's is read as a tag. One script for every package, so a second component cannot drift from the first.
  *
- *   node scripts/generate-cem.mjs                       → every package whose package.json declares `customElements`
+ *   node scripts/generate-cem.mjs                       → every package whose package.json names one: `customElements`, or `vera.surface`
  *   node scripts/generate-cem.mjs packages/components/x → that package only
  *   … --check                                           → refuse, naming the package, when a committed file is stale
  *
- * A package's surfaces are the objects with a string `tag` exported by its `src/**\/surface.ts` files (`as const
- * satisfies ComponentSurface`, from `@verajs/shared-types`). A package that declares `customElements` and has no surface,
- * or a surface with an empty description, is refused rather than skipped: skipping is a manifest declared and never
+ * A package's surfaces are the objects exported by its `src/**\/surface.ts` files (`as const satisfies ComponentSurface`
+ * or, with no `tag`, `AttributeSurface`, from `@verajs/shared-types`). A package that names a manifest and has no surface of
+ * its kind, or a surface with an empty description, is refused rather than skipped: skipping is a manifest declared and never
  * generated. With `--check` it refuses when the committed file disagrees with the declarations, so any surface change
  * is a visible diff in review and a silent one fails the gate.
  *
@@ -59,6 +60,18 @@ const moduleOf = (path, surface) => ({
 });
 
 /**
+ * The names of a package with no element, to be read by a tool. `schemaVersion` rises when a field changes or goes; a new one does not raise it.
+ * `entries` is what can be imported, `components` the surfaces as they are written (`AttributeSurface`), each with its `name`: the attribute
+ * that marks it.
+ */
+const namesOf = (pkg, surfaces) => ({
+  schemaVersion: 1,
+  package: pkg.name,
+  entries: Object.keys(pkg.exports),
+  components: surfaces.map((surface) => ({ name: surface.attributes[0].name, ...surface })),
+});
+
+/**
  * A package's manifest text and where it goes, from its package.json and its surface files.
  *
  * @param {string} dir The package's directory, relative to the root with `/` (`packages/components/select`)
@@ -67,6 +80,8 @@ const moduleOf = (path, surface) => ({
  */
 const manifestOf = async (dir) => {
   const pkg = JSON.parse(readFileSync(`${ROOT}${dir}/package.json`, 'utf8'));
+  const file = fileOf(pkg);
+  const declares = pkg.customElements === undefined ? 'vera.surface' : 'customElements';
   /** With `/` on every platform (`globSync` answers `\` on Windows), so a message names the file the same way everywhere. */
   const files = globSync('src/**/surface.ts', { cwd: `${ROOT}${dir}` })
     .map(posix)
@@ -77,33 +92,35 @@ const manifestOf = async (dir) => {
    * --check agree on.
    */
   const surfaces = new Set();
-  for (const file of files) {
-    const exports = await import(pathToFileURL(`${ROOT}${dir}/${file}`).href);
+  for (const source of files) {
+    const exports = await import(pathToFileURL(`${ROOT}${dir}/${source}`).href);
     for (const value of Object.values(exports))
-      if (value && typeof value === 'object' && typeof value.tag === 'string') {
+      if (value && typeof value === 'object' && (declares === 'customElements' ? typeof value.tag === 'string' : value.tag === undefined && value.attributes?.length > 0)) {
         if (typeof value.description !== 'string' || value.description.trim() === '')
-          throw new Error(`${dir}/${file}: <${value.tag}> has an empty description; write what it is before its manifest is generated`);
+          throw new Error(`${dir}/${source}: ${value.tag === undefined ? value.attributes[0].name : `<${value.tag}>`} has an empty description; write what it is before its manifest is generated`);
         surfaces.add(value);
       }
   }
   if (surfaces.size === 0)
-    throw new Error(`${dir} declares customElements but exports no surface from src/**/surface.ts; declare one, or stop declaring the manifest`);
-  const manifest = {
-    schemaVersion: '1.0.0',
-    readme: '',
-    modules: [...surfaces].map((surface) => moduleOf(`dist/development/${pkg.filename}.js`, surface)),
-  };
-  return { target: `${dir}/${pkg.customElements}`, text: `${JSON.stringify(manifest, null, 2)}\n`, count: surfaces.size };
+    throw new Error(`${dir} declares ${declares} but exports no surface from src/**/surface.ts; declare one, or stop declaring the manifest`);
+  const manifest =
+    declares === 'vera.surface'
+      ? namesOf(pkg, [...surfaces])
+      : { schemaVersion: '1.0.0', readme: '', modules: [...surfaces].map((surface) => moduleOf(`dist/development/${pkg.filename}.js`, surface)) };
+  return { target: `${dir}/${file}`, text: `${JSON.stringify(manifest, null, 2)}\n`, count: surfaces.size };
 };
+
+/** The file a package.json names, or undefined. */
+const fileOf = ({ customElements, vera }) => customElements ?? vera?.surface;
 
 const check = process.argv.includes('--check');
 const given = process.argv.slice(2).filter((arg) => arg !== '--check');
 const dirs = given.length
   ? given
-  : packageDirs().filter((dir) => JSON.parse(readFileSync(`${ROOT}${dir}/package.json`, 'utf8')).customElements);
+  : packageDirs().filter((dir) => fileOf(JSON.parse(readFileSync(`${ROOT}${dir}/package.json`, 'utf8'))));
 /** The floor: a walk that found no component would check nothing and say so cleanly. */
-if (dirs.length === 0) throw new Error('no package declares customElements: the walk is broken, not the manifests');
-process.stdout.write(`custom-elements manifests for: ${dirs.join(', ')}\n`);
+if (dirs.length === 0) throw new Error('no package names a manifest: the walk is broken, not the manifests');
+process.stdout.write(`manifests for: ${dirs.join(', ')}\n`);
 
 const stale = [];
 for (const dir of dirs) {
@@ -123,10 +140,10 @@ for (const dir of dirs) {
 }
 if (stale.length) {
   process.stderr.write(
-    `custom-elements.json is out of date with the declared surfaces in: ${stale.join(', ')}. A surface changed without ` +
-      `its manifest; run \`node scripts/generate-cem.mjs ${stale.join(' ')}\` and commit the diff (which is the review ` +
+    `A manifest is out of date with the declared surfaces in: ${stale.join(', ')}. A surface changed without ` +
+      `it; run \`node scripts/generate-cem.mjs ${stale.join(' ')}\` and commit the diff (which is the review ` +
       'artifact for the API change).\n'
   );
   process.exit(1);
 }
-if (check) process.stdout.write('every custom-elements.json matches its declared surfaces.\n');
+if (check) process.stdout.write('every manifest matches its declared surfaces.\n');

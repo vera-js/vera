@@ -21,7 +21,7 @@
  *   registers nothing;
  * - no entry re-exports another package's API, directly or in two steps (R5);
  * - an attribute (`"vera": { "kind": "attribute" }`, under `packages/components`) is a component with no element: one `.`
- *   entry, its side effect adopting the sheet, `adopt(root)` exported, its surface (`AttributeSurface`), and no tag, manifest or register.ts. Another
+ *   entry, its side effect adopting the sheet, `adopt(root)` exported, its surface (`AttributeSurface`) and the `components.json` made of it, and no tag, manifest or register.ts. Another
  *   entry that installs itself the same way (table's `./resize`) is declared: `"installs": ["./resize"]` beside the kind.
  *
  * The rules are one pure function, so the suite proves itself on synthetic packages, each missing exactly one thing
@@ -264,6 +264,8 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
     const surfaces = Object.keys(files).filter((file) => typeof files[file] === 'string' && /^src\/(?:.+\/)?surface\.ts$/.test(file));
     /** A surface with a tag is an element's: the manifest and the demo check would take it for one. */
     const elementFiles = Object.keys(files).filter((file) => file === 'src/register.ts' || (surfaces.includes(file) && /^\s*tag:|[{,]\s*tag:/m.test(code(files[file]))));
+    if (manifest.vera.surface !== 'components.json' || !(manifest.files ?? []).includes('components.json'))
+      say('attribute-names', 'vera.surface does not name components.json, or files does not ship it: the names scripts/generate-cem.mjs writes for a tool to read');
     if (surfaces.length === 0) say('attribute-surface', 'no src/<name>/surface.ts declares the names a page can depend on (AttributeSurface)');
     if (extra.length > 0 || manifest.customElements !== undefined || elementFiles.length > 0)
       say('attribute-element', `an attribute has no element, yet it has ${[...extra.map((entry) => `exports['${entry}']`), ...(manifest.customElements !== undefined ? ['customElements'] : []), ...elementFiles].join(', ')}`);
@@ -530,7 +532,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   assert.deepEqual(problemsOf(good, registered), [], 'CONTROL: the complete plant passes');
   const sheetAttribute = {
     dir,
-    manifest: { name: own, version: '0.1.0', private: true, scripts: { build: 'wireit' }, vera: { kind: 'attribute' }, exports: { '.': good.manifest.exports['.'], './zz-plant.css': './dist/vera-zz-plant.css' }, sideEffects: [dev, min, './dist/vera-zz-plant.css'], files: ['dist'] },
+    manifest: { name: own, version: '0.1.0', private: true, scripts: { build: 'wireit' }, vera: { kind: 'attribute', surface: 'components.json' }, exports: { '.': good.manifest.exports['.'], './zz-plant.css': './dist/vera-zz-plant.css' }, sideEffects: [dev, min, './dist/vera-zz-plant.css'], files: ['dist', 'components.json'] },
     files: {
       LICENSE: true, 'README.md': '<!-- recipe -->',
       'src/index.ts': "import { adoptOwnSheet } from '@verajs/components-utils';\nimport { LOOK, SHEET } from './sheet.js';\nexport const adopt = (root) => adoptOwnSheet(root, SHEET, LOOK);\nif (typeof document !== 'undefined') adopt(document);",
@@ -546,7 +548,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   const withPart = (manifest = {}, files = {}) =>
     withAttribute(
       {
-        vera: { kind: 'attribute', installs: ['./part'] },
+        vera: { kind: 'attribute', surface: 'components.json', installs: ['./part'] },
         exports: { ...sheetAttribute.manifest.exports, './part': { types: './dist/development/vera-zz-plant-part.d.ts', development: partDev, default: partMin } },
         sideEffects: [...sheetAttribute.manifest.sideEffects, partDev, partMin],
         ...manifest,
@@ -652,13 +654,15 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['an import inside a comment', withFiles({ 'src/diagnostics.ts': "// import { css } from '@verajs/styles';" }), registered, 0],
     /** An attribute: the mark is the only way to be one, and it has no element. */
     ['an attribute with a ./element entry', withAttribute({ exports: { ...sheetAttribute.manifest.exports, './element': good.manifest.exports['./element'] } }), registered],
-    ['a second installing entry, undeclared', withPart({ vera: { kind: 'attribute' }, sideEffects: sheetAttribute.manifest.sideEffects }), registered],
+    ['a second installing entry, undeclared', withPart({ vera: { kind: 'attribute', surface: 'components.json' }, sideEffects: sheetAttribute.manifest.sideEffects }), registered],
     ['an installing entry whose builds are not side effects', withPart({ sideEffects: sheetAttribute.manifest.sideEffects }), registered],
     ['an installing entry with no adopt', withPart({}, { 'src/part.ts': 'export const other = 1;' }), registered],
-    ['an installing entry named twice', withPart({ vera: { kind: 'attribute', installs: ['./part', './part'] } }), registered],
+    ['an installing entry named twice', withPart({ vera: { kind: 'attribute', surface: 'components.json', installs: ['./part', './part'] } }), registered],
     ['an attribute with no sheet file export', withAttribute({ exports: { '.': good.manifest.exports['.'] } }), registered],
     ['an attribute whose sheet file is not a side effect', withAttribute({ sideEffects: [dev, min] }), registered],
     ['an attribute with a register.ts', withAttribute({}, { 'src/register.ts': "if (!customElements.get('vera-zz-plant')) define(options, setup);\nelse warn('defined-twice');" }), registered],
+    ['an attribute that does not name its components.json', withAttribute({ vera: { kind: 'attribute' } }), registered],
+    ['an attribute that does not ship it', withAttribute({ files: ['dist'] }), registered],
     ['an attribute with no surface', withAttribute({}, { 'src/zz-plant/surface.ts': undefined }), registered],
     ['an attribute whose surface has a tag', withAttribute({}, { 'src/zz-plant/surface.ts': "export const zzPlantSurface = { tag: 'vera-zz-plant' } as const;" }), registered],
     ['an attribute naming a customElements manifest', withAttribute({ customElements: 'custom-elements.json' }), registered],
@@ -709,7 +713,7 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
     assert.deepEqual(problemsOf({ dir, manifest, files: gap }, registered).map(codeOf), [{ component: 'no-surface', attribute: 'attribute-surface' }[kind]], 'PLANT: the surface removed');
     if (kind === 'attribute') {
       const { vera, ...unmarked } = manifest;
-      assert.deepEqual(vera, { kind: 'attribute' }, 'CONTROL: the attribute is marked');
+      assert.deepEqual(vera, { kind: 'attribute', surface: 'components.json' }, 'CONTROL: the attribute is marked');
       assert.ok(problemsOf({ dir, manifest: unmarked, files }, registered).map(codeOf).includes('no-register'), 'PLANT: unmarked, it is held as a component, which has no register.ts');
     }
   }

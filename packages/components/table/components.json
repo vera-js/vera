@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "package": "@vera-components/table",
+  "entries": [
+    ".",
+    "./resize",
+    "./move",
+    "./table.css"
+  ],
+  "components": [
+    {
+      "name": "data-vera-table",
+      "description": "A look for your own <table>, sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their details, and, by entries of their own, columns resized by a handle and columns moved.",
+      "attributes": [
+        {
+          "name": "data-vera-table",
+          "on": "the <table>",
+          "description": "Marks the table. Name it by its <caption>."
+        },
+        {
+          "name": "data-vera-table-scroll",
+          "on": "a <div> around one table",
+          "description": "Scrolls the table. While it overflows, Tab reaches it, by the name of its table."
+        },
+        {
+          "name": "data-zebra",
+          "on": "the table",
+          "description": "Present: a stripe on every other row that shows."
+        },
+        {
+          "name": "data-density",
+          "on": "the table",
+          "values": [
+            "compact",
+            "comfortable"
+          ],
+          "description": "Less or more room in each cell."
+        },
+        {
+          "name": "data-borders",
+          "on": "the table",
+          "values": [
+            "all",
+            "none"
+          ],
+          "description": "Every line, or none; a line under each row without it."
+        },
+        {
+          "name": "data-sticky",
+          "on": "the table",
+          "values": [
+            "header",
+            "column"
+          ],
+          "description": "The <thead>, the first cell of each row, or both, separated by a space, stay in view."
+        },
+        {
+          "name": "data-stacked",
+          "on": "the table",
+          "description": "Present: in a wrapper narrower than 30em each row is a block, one cell a line under its column's name."
+        },
+        {
+          "name": "data-label",
+          "on": "a body cell of a stacked table",
+          "description": "Its column's name, drawn over it. Written from the headers; serve it, with the roles, to have the table stacked at the first paint."
+        },
+        {
+          "name": "abbr",
+          "on": "a <th>",
+          "description": "The column's short name, for a stacked cell and for what is said when the column moves. Its text without it."
+        },
+        {
+          "name": "data-numeric",
+          "on": "a <th>, and each cell under it",
+          "description": "Present: at the end of the cell, in digits of one width."
+        },
+        {
+          "name": "aria-sort",
+          "on": "a <th>",
+          "values": [
+            "ascending",
+            "descending"
+          ],
+          "description": "How the column is sorted. Written at each sort; serve it on the column the server sorted by."
+        },
+        {
+          "name": "data-sort",
+          "on": "the table",
+          "values": [
+            "manual"
+          ],
+          "description": "A press on a sort button fires beforetablesort and moves nothing: your server or your framework sorts."
+        },
+        {
+          "name": "data-sort-value",
+          "on": "a body cell",
+          "description": "What the cell is sorted by, before the value of its <data> or <time>, and its text."
+        },
+        {
+          "name": "aria-expanded",
+          "on": "the expand button",
+          "values": [
+            "true",
+            "false"
+          ],
+          "description": "Whether the row's details show. Serve it; it is written from the detail row's hidden from then on."
+        },
+        {
+          "name": "data-value-text",
+          "on": "a resize handle",
+          "description": "How a column's width is said, with {count}. Default \"{count} pixels\". Add -one, -few, -other and so on for the plural forms of the language."
+        },
+        {
+          "name": "data-movable",
+          "on": "a <th>",
+          "description": "Present, with the ./move entry: the column can be dragged by its header, and moved by Shift and an arrow."
+        },
+        {
+          "name": "data-moved-message",
+          "on": "the table",
+          "description": "What is said when a column has moved. Default \"{column}, column {place} of {count}\"; empty says nothing."
+        },
+        {
+          "name": "data-vera-label",
+          "on": "a movable <th>",
+          "description": "The column's name in that message, where it has no abbr."
+        },
+        {
+          "name": "data-vera-look",
+          "on": "the table, or anything around it",
+          "values": [
+            "none"
+          ],
+          "description": "Drops the look and keeps the behavior."
+        }
+      ],
+      "functions": [
+        {
+          "name": "adopt",
+          "description": "Adopts the look into a shadow root and listens there, once. The document has both from the import."
+        },
+        {
+          "name": "sort",
+          "description": "sort(header, direction): sorts by that header's column, from a script. Answers whether it did, and fires nothing."
+        },
+        {
+          "name": "expand",
+          "description": "expand(row, open): shows or hides a row's details. Answers whether it has any, and fires nothing."
+        },
+        {
+          "name": "syncSelection",
+          "description": "syncSelection(table): puts the header's checkbox in step after a script added, removed, hid or checked rows."
+        },
+        {
+          "name": "syncStacked",
+          "description": "syncStacked(table): writes a stacked table's roles and labels after a script added it, its rows or a header."
+        },
+        {
+          "name": "adopt",
+          "entry": "./resize",
+          "description": "The same for the resize handles, for a shadow root that has some."
+        },
+        {
+          "name": "adopt",
+          "entry": "./move",
+          "description": "The same for movable headers, for a shadow root that has some."
+        },
+        {
+          "name": "moveColumn",
+          "entry": "./move",
+          "description": "moveColumn(header, to): moves a column to a place among the cells of its row, from 0. Answers whether it did, and fires nothing."
+        },
+        {
+          "name": "sayColumn",
+          "entry": "./move",
+          "description": "sayColumn(header): says a column's name and place, once a framework has moved it."
+        }
+      ],
+      "events": [
+        {
+          "name": "beforetablesort",
+          "detail": "{ header: HTMLTableCellElement, direction: 'ascending' | 'descending' }",
+          "description": "On the table, bubbling and cancelable, at a press on a sort button. Canceled, nothing moves."
+        },
+        {
+          "name": "tablesort",
+          "detail": "{ header: HTMLTableCellElement, direction: 'ascending' | 'descending' }",
+          "description": "On the table, bubbling, once the rows are in place."
+        },
+        {
+          "name": "tableselect",
+          "detail": "{ selected: HTMLInputElement[] }",
+          "description": "On the table, bubbling, after the user changes the row checkboxes: every checked one, those of hidden rows too."
+        },
+        {
+          "name": "beforetableexpand",
+          "detail": "{ row: HTMLTableRowElement, open: boolean }",
+          "description": "On the table, bubbling and cancelable, at a press on an expand button."
+        },
+        {
+          "name": "tableexpand",
+          "detail": "{ row: HTMLTableRowElement, open: boolean }",
+          "description": "On the table, bubbling, once the details show or are hidden."
+        },
+        {
+          "name": "beforetableresize",
+          "detail": "{ header: HTMLTableCellElement, width: number, widths: number[] }",
+          "description": "With ./resize: on the table, bubbling and cancelable, after a drag, a key or a double click. Canceled, the columns go back."
+        },
+        {
+          "name": "tableresize",
+          "detail": "{ header: HTMLTableCellElement, width: number, widths: number[] }",
+          "description": "With ./resize: on the table, bubbling, once the widths stand. widths is every column that shows, to save and serve; empty where they went back to your CSS."
+        },
+        {
+          "name": "beforetablecolumnmove",
+          "detail": "{ header: HTMLTableCellElement, from: number, to: number }",
+          "description": "With ./move: on the table, bubbling and cancelable, before the cells move."
+        },
+        {
+          "name": "tablecolumnmove",
+          "detail": "{ header: HTMLTableCellElement, from: number, to: number }",
+          "description": "With ./move: on the table, bubbling, once the cells are in place."
+        }
+      ],
+      "parts": [
+        {
+          "name": "sort",
+          "description": "A <button> or a link in a <th> of the <thead>: a press sorts by its column."
+        },
+        {
+          "name": "all-check",
+          "description": "The header's checkbox: checked when every row is, mixed when some are, and pressing it checks or clears the rows that show."
+        },
+        {
+          "name": "row-check",
+          "description": "A row's own checkbox, with a name of its own."
+        },
+        {
+          "name": "expand",
+          "description": "A button in a row that shows and hides the row's details. Its plus or minus is drawn."
+        },
+        {
+          "name": "detail",
+          "description": "A <tr> right after its row, holding its details. It stays with its row when the table is sorted."
+        },
+        {
+          "name": "empty",
+          "description": "A <tr> that says there is nothing to show. It is not sorted."
+        },
+        {
+          "name": "resize",
+          "description": "With ./resize: the handle in a header, a role=\"separator\" with tabindex=\"0\", aria-orientation=\"vertical\" and a name."
+        }
+      ],
+      "states": [
+        {
+          "on": "the header being dragged",
+          "attribute": "data-vera-lifted",
+          "values": [
+            ""
+          ]
+        },
+        {
+          "on": "the header whose place it would take",
+          "attribute": "data-vera-drop",
+          "values": [
+            "left",
+            "right"
+          ]
+        }
+      ],
+      "tokens": [
+        "--vera-accent",
+        "--vera-border",
+        "--vera-fg",
+        "--vera-fg-muted",
+        "--vera-focus",
+        "--vera-hover",
+        "--vera-surface"
+      ]
+    }
+  ]
+}

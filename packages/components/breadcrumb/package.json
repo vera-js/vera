@@ -33,10 +33,12 @@
     "./dist/vera-breadcrumb.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "components.json"
   ],
   "vera": {
-    "kind": "attribute"
+    "kind": "attribute",
+    "surface": "components.json"
   },
   "scripts": {
     "build": "wireit"

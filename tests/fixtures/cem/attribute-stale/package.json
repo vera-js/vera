@@ -1,0 +1,6 @@
+{
+  "name": "vera-cem-fixture",
+  "type": "module",
+  "exports": { ".": "./index.js" },
+  "vera": { "kind": "attribute", "surface": "components.json" }
+}

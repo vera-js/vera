@@ -111,7 +111,8 @@ export type ComponentSurface = {
  * "attribute" }`), declared `as const satisfies AttributeSurface` for the reason {@link ComponentSurface} gives. Every name a
  * page can depend on is here, and `tests/attribute-surfaces.test.mjs` holds it to the source both ways.
  *
- * It has no `tag`, which is how the two are told apart: nothing is registered, so there is no manifest to generate.
+ * It has no `tag`, which is how the two are told apart: nothing is registered, so its names go to a `components.json` of our own shape, and not to the
+ * `custom-elements.json` whose every entry is read as a tag.
  */
 export type AttributeSurface = {
   /** One paragraph: what it is, and what the page writes. */

@@ -36,10 +36,12 @@
     "@verajs/hooks": "^0.2.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "components.json"
   ],
   "vera": {
-    "kind": "attribute"
+    "kind": "attribute",
+    "surface": "components.json"
   },
   "scripts": {
     "build": "wireit"
