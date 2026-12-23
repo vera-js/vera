@@ -1,0 +1,14 @@
+<vera-file-browser></vera-file-browser>
+<script type="module">
+  const folders = {
+    '': [
+      { path: 'Notes/', name: 'Notes', folder: true },
+      { path: 'Pictures/', name: 'Pictures', folder: true },
+      { path: 'README.md', name: 'README.md', folder: false, size: 4300, date: '2026-06-01' },
+    ],
+    'Notes/': [{ path: 'Notes/ideas.md', name: 'ideas.md', folder: false, size: 1200, date: '2026-05-18' }],
+    'Pictures/': [{ path: 'Pictures/harbor.jpg', name: 'harbor.jpg', folder: false, size: 482000, date: '2026-04-02' }],
+  };
+  await customElements.whenDefined('vera-file-browser');
+  document.querySelector('.demo vera-file-browser').source = { list: async (folder) => folders[folder] ?? [] };
+</script>

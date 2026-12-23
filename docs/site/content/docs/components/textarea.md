@@ -12,7 +12,7 @@ Add `data-vera-textarea` to your own `<textarea>`. There is no element to wrap a
 
 ```html
 <label for="notes">Notes</label>
-<textarea id="notes" name="notes" rows="4" data-vera-textarea data-vera-autosize></textarea>
+<textarea id="notes" name="notes" rows="4" data-vera-textarea data-vera-autosize style="width: 100%"></textarea>
 ```
 
 It stays your form's field, so validation, reset and autofill work as usual.

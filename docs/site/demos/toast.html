@@ -1,0 +1,6 @@
+<button type="button">Save the draft</button>
+<vera-toast label="Notifications"></vera-toast>
+<script type="module">
+  import { toast } from '@vera-components/toast';
+  document.querySelector('.demo button').addEventListener('click', () => toast('Draft saved', { variant: 'success' }));
+</script>

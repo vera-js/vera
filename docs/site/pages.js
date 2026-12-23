@@ -59,7 +59,7 @@ const withCopy = (body) => {
   });
 };
 
-/** The box `search.js` fills: with no text, the pages of the menu are not listed again. */
+/** Without its shortcut on the palette's own page, whose example answers to it. The box `search.js` fills: with no text, the pages of the menu are not listed again. */
 const search = `<vera-command-palette shortcut="mod+k" filter="none" empty-label="Nothing found"><dialog id="find" class="search" aria-label="Search the docs" closedby="any">
 <input type="search" placeholder="Search the docs"><ul></ul><p data-vera-part="empty" hidden>Nothing found.</p></dialog></vera-command-palette>`;
 
@@ -83,7 +83,7 @@ ${neighbors(site)}
 </main>
 ${onThisPage(headings)}
 </div>
-${search}`;
+${main.includes('<vera-command-palette') ? search.replace(' shortcut="mod+k"', '') : search}`;
   /** `page.js` loads these, and nothing else. */
   return `${page}<script type="application/json" id="uses">${JSON.stringify(usedIn(page))}</script>`;
 };
@@ -138,6 +138,17 @@ ${
 };
 
 /**
+ * The markup of a named example; a name with no file is an error, not an empty box.
+ *
+ * @param {Record<string, string>} demos
+ * @param {string} name A file of `demos/`
+ */
+const demoOf = (demos, name) => {
+  if (demos[name] === undefined) throw new Error(`demos/${name}.html is not there`);
+  return demos[name];
+};
+
+/**
  * The templates, given what only the repository knows.
  *
  * @param {{ place: (address: string) => any, demos: Record<string, string>, component: (name: string) => any, usedIn: (markup: string) => string[] }} known
@@ -147,7 +158,7 @@ const shell = shellWith(usedIn);
 return {
   docs: ({ entry, body: words }) => {
     const { body, headings } = withIds(words);
-    const demo = entry.data.demo ? live({ markup: demos[entry.data.demo], title: `${entry.title}, running` }) : '';
+    const demo = entry.data.demo ? live({ markup: demoOf(demos, entry.data.demo), title: `${entry.title}, running` }) : '';
     const site = place(entry.address);
     return shell({ entry, site, headings, main: `${demo}${body}${cards(site.children)}` });
   },
@@ -156,7 +167,8 @@ return {
     const { body, headings } = withIds(words);
     const known = component(entry.data.package);
     const { states, element } = known;
-    const [first, ...others] = states.filter(({ framed }) => !framed);
+    /** A page's own demo stands for the package's: a toast's states would fill the corners of the page they are shown on. */
+    const [first, ...others] = entry.data.demo ? [{ markup: demoOf(demos, entry.data.demo), title: `${entry.title}, running` }] : states.filter(({ framed }) => !framed);
     const sections = [{ depth: 2, text: 'Install', id: 'install' }, ...headings];
     if (others.length) sections.push({ depth: 2, text: 'More examples', id: 'examples' });
     if (element) sections.push({ depth: 2, text: 'Reference', id: 'reference' });

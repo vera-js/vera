@@ -5,7 +5,6 @@ entry-type: component
 status: published
 summary: A window over the page that asks for one thing.
 package: dialog
-demo: dialog
 ---
 ## Write it
 

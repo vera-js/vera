@@ -43,7 +43,8 @@ main > h3 { margin: 2rem 0 0.5rem; }
 dialog h2 { margin: 0 0 1rem; font-size: 1.2rem; }
 .summary { margin: 0 0 1.75rem; font-size: 1.15rem; color: var(--quiet); }
 
-.demo { padding: 2.5rem 1.5rem; margin-block: 1rem; border: 1px solid var(--line); border-radius: 0.625rem; background: var(--wash); display: grid; place-items: center; }
+/* A block, as the page around a component is: one that fills its parent must have a width to fill. */
+.demo { padding: 1.5rem; margin-block: 1rem; border: 1px solid var(--line); border-radius: 0.625rem; background: var(--wash); }
 .code { position: relative; margin-block: 1rem; }
 .code pre { margin: 0; padding: 1rem 5rem 1rem 1rem; overflow-x: auto; background: var(--wash); border: 1px solid var(--line); border-radius: 0.625rem; line-height: 1.55; }
 .code > button { position: absolute; inset-block-start: 0.5rem; inset-inline-end: 0.5rem; font-size: 0.75rem; }

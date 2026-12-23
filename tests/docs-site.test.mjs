@@ -70,7 +70,7 @@ test('every page has a title, an id of its own, and is published', () => {
     ids.set(data['entry-id'], file);
     assert.equal(data.status, 'published', file);
     if (file !== 'content/_index.md') assert.ok(data.summary, `${file} has no summary`);
-    if (data.demo) assert.ok(data.package || existsSync(`${SITE}demos/${data.demo}.html`), `${file}: demos/${data.demo}.html is not there`);
+    if (data.demo) assert.ok(existsSync(`${SITE}demos/${data.demo}.html`), `${file}: demos/${data.demo}.html is not there`);
   }
 });
 

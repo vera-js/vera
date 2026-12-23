@@ -5,6 +5,7 @@ entry-type: component
 status: published
 summary: A short message that appears at the edge of the screen and then goes away.
 package: toast
+demo: toast
 ---
 ## Write it
 
