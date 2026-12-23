@@ -32,7 +32,7 @@ main { min-width: 0; max-width: 46rem; outline: 0; }
 .trail a { color: var(--quiet); }
 .toc { font-size: 0.875rem; }
 .toc p { margin: 0 0 0.5rem; font-weight: 600; }
-.toc a { display: block; padding: 0.2rem 0; color: var(--quiet); text-decoration: none; }
+.toc a { padding-block: 0.2rem; color: var(--quiet); text-decoration: none; }
 .toc a[aria-current] { color: var(--vera-accent); }
 
 h1 { font-size: 2.25rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0.5rem 0; text-wrap: balance; }
