@@ -1148,7 +1148,6 @@ const listening = new WeakMap<Node, Set<string>>();
 /** Event types any wired on-* family member has requested (grown by activation scans). */
 const wantedTypes = new Set<string>();
 
-const KEYED = new Set(['keydown', 'keyup']);
 const keySuffix = (key: string) =>
   key === ' ' ? 'space' : key.length === 1 ? key.toLowerCase() : key.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 
@@ -1178,7 +1177,7 @@ const dispatch = (root: Node, event: Event) => {
     /** Guarded operand first — `on-keydown-enter` beats a bare `on-keydown` (design §6). */
     let raw: string | null = null;
     let attr = '';
-    if (KEYED.has(type)) {
+    if (type === 'keydown' || type === 'keyup') {
       attr = `${PREFIX}on-${type}-${keySuffix((event as KeyboardEvent).key ?? '')}`;
       raw = el.getAttribute(attr);
     }
