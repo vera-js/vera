@@ -26,18 +26,20 @@ export type Sign = { at: number; typed: string; insert: string };
 /** U+202F, a narrow space no line breaks at. */
 const THIN = '\u202F';
 /**
- * By language, or language and region, which wins. One that is not here has the English ones. Held against the Unicode locale data (CLDR), and as print has it where
- * that differs: Swiss, Danish and Arabic, and the inner French ones.
+ * By language, or language and region, which wins. One that is not here has the English ones. From Unicode's locale data (CLDR, delimiters.json), but as print
+ * has them for Swiss languages, Danish and Arabic, for es-ES (as the Spanish academy advises), and for a quote in a quote in French, Bulgarian and Lithuanian.
  */
 const QUOTES: readonly (readonly [languages: string, quotes: TypographyQuotes | false])[] = [
-  ['de cs sk sl is bg et hr lt', ['„', '“', '‚', '‘']],
-  ['de-CH de-LI fr-CH it-CH rm fa', ['«', '»', '‹', '›']],
+  ['de cs sk sl is bg et hr lb lt mk', ['„', '“', '‚', '‘']],
+  ['de-CH de-LI fr-CH it-CH rm fa hy', ['«', '»', '‹', '›']],
   ['fr', [`«${THIN}`, `${THIN}»`, '“', '”']],
-  ['ca it pt-PT el ar', ['«', '»', '“', '”']],
+  ['ca eu it pt-PT es-ES el ar', ['«', '»', '“', '”']],
   ['no nb nn', ['«', '»', '‘', '’']],
   ['sv fi da', ['”', '”', '’', '’']],
   ['pl ro', ['„', '”', '«', '»']],
   ['sr', ['„', '”', '’', '’']],
+  ['bs', ['„', '”', '‘', '’']],
+  ['ka', ['„', '“', '«', '»']],
   ['hu', ['„', '”', '»', '«']],
   ['ru uk be', ['«', '»', '„', '“']],
   /** In Hebrew the two signs are also letters' marks, as in צה"ל; Chinese and Japanese have brackets of their own on their keyboards. */

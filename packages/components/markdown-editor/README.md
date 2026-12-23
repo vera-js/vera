@@ -175,14 +175,16 @@ document.body.innerHTML = `
     | Language | Quotes, and in a quote |
     | --- | --- |
     | English, Spanish, Dutch, Portuguese and any other | “ ” ‘ ’ |
-    | German, Czech, Slovak, Slovenian, Croatian, Bulgarian, Estonian, Lithuanian, Icelandic | „ “ ‚ ‘ |
-    | Swiss German, French and Italian, Liechtenstein, Romansh, Persian | « » ‹ › |
+    | German, Czech, Slovak, Slovenian, Croatian, Bulgarian, Macedonian, Estonian, Lithuanian, Luxembourgish, Icelandic | „ “ ‚ ‘ |
+    | Swiss German, French and Italian, Liechtenstein, Romansh, Persian, Armenian | « » ‹ › |
     | French, with a narrow no-break space inside | « » “ ” |
-    | Catalan, Italian, European Portuguese, Greek, Arabic | « » “ ” |
+    | Spanish in Spain (`es-ES`), Catalan, Basque, Italian, European Portuguese, Greek, Arabic | « » “ ” |
     | Norwegian | « » ‘ ’ |
     | Swedish, Finnish, Danish | ” ” ’ ’ |
     | Polish, Romanian | „ ” « » |
     | Serbian | „ ” ’ ’ |
+    | Bosnian | „ ” ‘ ’ |
+    | Georgian | „ “ « » |
     | Hungarian | „ ” » « |
     | Russian, Ukrainian, Belarusian | « » „ “ |
     | Hebrew, Yiddish | as typed |
@@ -193,6 +195,8 @@ document.body.innerHTML = `
   - **Backspace** right after gives back what was typed, and it stays so. Undo does the same. Only typing is changed: no paste, no text of a script's, nothing with several carets or while an input method composes.
   - **Your own:** `typography({ quotes: ['«', '»', '‹', '›'], dashes: ['—', '—'], ellipsis: '…', apostrophe: '’', replace: { '->': '→', '(c)': '©' } })`. Each of the first four is off with `false`. A space in a quote is written with it.
     With `quotes: false` a `'` inside a word is still an apostrophe.
+  - **Not known to it:** `'tis` at the start gets an opening quote, and a sign that later text makes a part of an address stays changed. A backtick with no other half may begin code, so nothing changes after it to the
+    end of its paragraph (and the menu of `./suggest` stays closed there).
   - Not tried by hand: a phone, whose keyboard may write these signs itself, and an input method.
 - **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:
   `editor.plugins = [{ name: 'marks', extensions: async () => (await import('@vera-components/markdown-editor/marks')).marks() }]`. From the same entry:
