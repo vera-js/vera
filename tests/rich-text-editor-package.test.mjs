@@ -66,6 +66,22 @@ if (SCENARIO === 'ssr') {
     out.state = element.getAttribute('data-vera-state');
     out.note = element.querySelector('textarea').getAttribute('aria-description');
     out.hidden = [...element.querySelectorAll('[data-format]')].every((button) => button.hidden);
+  } else if (SCENARIO === 'refused') {
+    await load('vera-components/rich-text-editor');
+    const refused = async (then) => {
+      const element = await placed(TAG, '<p>a</p>');
+      await element.ready();
+      const field = element.querySelector('textarea');
+      field.value = '<p>a</p><video></video>';
+      element.format('bold');
+      then(element);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return [field.value, field.getAttribute('aria-hidden'), element.getAttribute('data-vera-state'), element.querySelector('[data-vera-part="editor"]') !== null];
+    };
+    out.there = await refused(() => {});
+    out.said = said.splice(0);
+    out.away = await refused((element) => element.remove());
+    out.after = said;
   } else if (SCENARIO === 'marks') {
     await load('vera-components/rich-text-editor');
     const marks = (node) => [node.getAttribute('data-vera-rich-text-editor'), node.getAttribute('data-vera-state'), node.querySelector('[role="toolbar"]')?.getAttribute('data-vera-part') ?? null];
@@ -197,6 +213,16 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said.filter((line) => !line.includes('rich-text-editor-kept')), []);
     assert.equal(said.length, isProduction ? 0 : 1);
     if (!isProduction) assert.match(said[0], /<video>/);
+  });
+
+  test('a text a script writes later that the editor would lose part of: the textarea takes its place back, and an element gone meanwhile is not written on', () => {
+    const { there, said, away, after } = run('refused');
+    const page = '<p>a</p><video></video>';
+    assert.deepEqual(there, [page, null, 'kept', false]);
+    assert.equal(said.length, isProduction ? 0 : 1);
+    if (!isProduction) assert.match(said[0], /rich-text-editor-kept/);
+    assert.deepEqual(away, [page, null, null, false]);
+    assert.deepEqual(after, []);
   });
 
   /**

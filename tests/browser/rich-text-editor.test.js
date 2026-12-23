@@ -983,3 +983,32 @@ it('moved to another window, undo goes on there', async () => {
   await until(() => host.getAttribute('data-vera-state') === 'live' && editorOf(host) !== null && editorOf(host) !== before, 'the editor there', 5000);
   expect([host.format('undo'), field.value], ON).to.deep.equal([true, '<p>one</p>']);
 });
+
+it('a script writes while the editor has focus: the next key keeps both, and undo takes one back at a time', async () => {
+  const { host, field } = place('<p>one two</p>');
+  await settled(host);
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
+  caretAfter(host, 'one');
+  await frame();
+  field.value = '<p>one two three</p>';
+  await sendKeys({ press: 'X' });
+  await until(() => editorOf(host).textContent === 'oneX two three', 'both', 3000);
+  expect([field.value, inputs], ON).to.deep.equal(['<p>oneX two three</p>', 1]);
+  await sendKeys({ press: `${MOD}+z` });
+  expect(field.value, `${ON}: the script's goes`).to.equal('<p>oneX two</p>');
+  await sendKeys({ press: `${MOD}+z` });
+  expect(field.value, `${ON}: then the letter`).to.equal('<p>one two</p>');
+});
+
+it('a text from a script that the editor would lose part of: the textarea takes its place back with it, and the focus', async () => {
+  const { host, field } = place('<p>one</p>');
+  await settled(host);
+  caretAfter(host, 'one');
+  await frame();
+  const page = '<p>one</p><video src="data:,"></video>';
+  field.value = page;
+  await sendKeys({ press: 'X' });
+  await until(() => host.getAttribute('data-vera-state') === 'kept', 'kept', 3000);
+  expect([field.value, editorOf(host), document.activeElement === field], ON).to.deep.equal([page, null, true]);
+});

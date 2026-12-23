@@ -21,8 +21,9 @@ import { tools } from './tools.js';
 import { linking } from './linking.js';
 import { keyTable } from './key-table.js';
 import { uploading } from './image.js';
+import { pageChange, past, putIn, type PageChange } from './page-change.js';
 import { schemaOf } from './schema.js';
-import { valueOf } from './value.js';
+import { isKept, valueOf } from './value.js';
 
 export { isKept } from './value.js';
 /** A block's move, for another entry (the List View) to import by `./live`'s name, so the page loads one copy of the engine. */
@@ -44,6 +45,8 @@ export type LiveOptions = {
   before: (name: string, value: string | undefined) => boolean;
   /** After each transaction: the toolbar reads what is on. */
   onMove: () => void;
+  /** The page wrote a text the editor would lose part of: the textarea is to be the field again. Told once. */
+  refuse?: (error: unknown) => void;
   /** The element's borrow helpers, for the floating toolbar's writes on the page's nodes. */
   lend: Lend;
   /** The page's upload for an image file pasted or dropped, read when one comes: null where the page has none. */
@@ -81,10 +84,7 @@ export type Live = LiveField & {
 const KEPT = Symbol();
 type Kept = { text: string; state: EditorState; plugins: readonly RichTextPlugin[]; made: ReturnType<typeof schemaOf> };
 
-/** A transaction that came from the textarea, which is not written back to it. */
-const FROM_FIELD = 'vera-from-field';
-
-export const createLive = ({ field: textarea, host, label, plugins: given, lossy, prompt, before, onMove, lend, upload = () => null, remember = () => null }: LiveOptions): Live => {
+export const createLive = ({ field: textarea, host, label, plugins: given, lossy, prompt, before, onMove, refuse = () => {}, lend, upload = () => null, remember = () => null }: LiveOptions): Live => {
   const field: HTMLTextAreaElement & { [KEPT]?: Kept } = textarea;
   const doc = field.ownerDocument;
   const plugins = [...FEATURES, ...given];
@@ -145,6 +145,51 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     return attributes;
   };
 
+  /** The page's change that the editor has not taken in yet, on its document as it is now: `written` is that document with it. */
+  let held: PageChange | null = null;
+  /** The textarea holds a text that is not to be written over. */
+  let refused = false;
+  /** A composition's end is waited for. */
+  let waiting = false;
+  /** What the page wrote since our last write is kept beside what is typed, not under it. */
+  const take = (): void => {
+    if (refused || field.value === written) return;
+    let now;
+    try {
+      now = value.read(field.value);
+    } catch (error) {
+      if (!isKept(error)) throw error;
+      refused = true;
+      /** Not in the middle of the engine's own work. */
+      queueMicrotask(() => refuse(error));
+      return;
+    }
+    /** What a script wrote is no change of the user's; one of theirs before it is still to be told. */
+    if (changedSince === written) changedSince = field.value;
+    written = field.value;
+    held = pageChange(view.state.doc, now);
+  };
+  /** `state` with the page's change as an undo step of its own: a second, empty transaction ends it. */
+  const taken = (state: EditorState, change: PageChange): EditorState => {
+    held = null;
+    const next = state.apply(closeHistory(putIn(state, change)));
+    return next.apply(closeHistory(next.tr));
+  };
+  /** Not while a composition runs: a change from outside would end it. Its last change may come after it, so its end is waited out too. */
+  const settle = (): void => {
+    if (held === null || waiting) return;
+    if (!view.composing) {
+      view.updateState(taken(view.state, held));
+      return onMove();
+    }
+    waiting = true;
+    const wait = (): void => {
+      waiting = held !== null && view.composing;
+      setTimeout(waiting ? wait : settle, 100);
+    };
+    wait();
+  };
+
   const write = (text: string): void => {
     /** Not by `field.value`: React would ignore the `input` after it. */
     writeField(field, text);
@@ -184,21 +229,29 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     handleDOMEvents: {
       focus: () => {
         live.adopt();
-        changedSince = field.value;
         return false;
       },
       blur: () => {
         /** The textarea's own `change`, at the moment it would fire. */
-        if (changedSince !== field.value) tellField(field, 'change');
-        changedSince = field.value;
+        const changed = changedSince !== written;
+        changedSince = written;
+        if (changed) tellField(field, 'change');
+        live.adopt();
         return false;
       },
     },
     dispatchTransaction(tr: Transaction) {
-      view.updateState(view.state.apply(tr));
-      if (tr.docChanged && tr.getMeta(FROM_FIELD) !== true) {
-        write(value.write(view.state.doc));
+      if (tr.docChanged) take();
+      if (refused) return;
+      const { state, transactions } = view.state.applyTransaction(tr);
+      if (held !== null) for (const each of transactions) held = past(held, each.mapping);
+      view.updateState(held === null || view.composing ? state : taken(state, held));
+      if (tr.docChanged) {
+        write(value.write(held === null ? view.state.doc : putIn(view.state, held).doc));
         tellField(field, 'input');
+        /** The page may have written another value as it heard. */
+        take();
+        settle();
       }
       /** A hover or a redraw changes nothing a button says. */
       if (tr.docChanged || tr.selectionSet || tr.storedMarksSet) onMove();
@@ -214,24 +267,24 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
       focus: () => view.focus(),
     },
     set(text) {
-      write(text);
-      /** What a script wrote is no change of the user's. */
+      writeField(field, text);
+      take();
       changedSince = written;
-      const read = value.read(text);
-      if (read.eq(view.state.doc)) return;
-      view.dispatch(closeHistory(view.state.tr.replaceWith(0, view.state.doc.content.size, read.content)).setMeta(FROM_FIELD, true));
+      settle();
     },
     follow: () => {
       view.setProps({ attributes: attributesOf });
       redraw(view);
     },
     adopt() {
-      if (field.value !== written) live.set(field.value);
+      take();
+      settle();
     },
     release: () => {
       floats.release();
       /** Undo's plugin alone: the others hold this window. */
-      if (written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made };
+      if (held === null && written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made };
+      held = null;
       view.destroy();
     },
     format: (name, value) => {

@@ -6,7 +6,7 @@ import { borrow, borrowStyle, swapField } from '@verajs/components-utils';
 import type { Swap } from '@verajs/components-utils';
 import type { Live, LiveOptions } from '../live/live.js';
 
-type Given = Omit<LiveOptions, 'field' | 'host' | 'label' | 'lend'> & {
+type Given = Omit<LiveOptions, 'field' | 'host' | 'label' | 'lend' | 'refuse'> & {
   /** Once it is in the textarea's place. */
   made: (live: Live) => void;
   /** Development says why it did not load; a kept text is told apart by the element. */
@@ -16,17 +16,27 @@ type Given = Omit<LiveOptions, 'field' | 'host' | 'label' | 'lend'> & {
 export const swapping = (field: HTMLTextAreaElement, host: HTMLElement, { made, failed, ...given }: Given): Swap<Live> => {
   /** Set once the module is in: a load that failed before it can tell no kept text. */
   let isKept: ((error: unknown) => boolean) | null = null;
-  return swapField<Live>(host, field, {
+  /** Later, by a text the page wrote: as at the load, the textarea is the field, and focus stays where it was. */
+  const refuse = (error: unknown): void => {
+    /** Released since: the textarea has its place back, and the host is no more this editor's to write on. */
+    if (swap.live === null) return;
+    const focused = swap.live.view.dom.contains((field.getRootNode() as Document | ShadowRoot).activeElement);
+    swap.release();
+    failed(error, true);
+    if (focused) field.focus();
+  };
+  const swap = swapField<Live>(host, field, {
     failed: (error) => failed(error, isKept?.(error) === true),
     create: async () => {
       const loaded = await import('@vera-components/rich-text-editor/live');
       isKept = loaded.isKept;
       /** The element's own borrow helpers, which it carries already: the lazy bundle does not carry a second copy. */
-      return (label) => loaded.createLive({ ...given, field, host, label, lend: { borrow, borrowStyle } });
+      return (label) => loaded.createLive({ ...given, field, host, label, refuse, lend: { borrow, borrowStyle } });
     },
     made: (live) => {
       made(live);
       return () => undefined;
     },
   });
+  return swap;
 };

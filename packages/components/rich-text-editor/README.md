@@ -40,11 +40,12 @@ document.body.innerHTML = `
 - **A text the editor would lose part of stays in the textarea.** At the load, the textarea's HTML is read by the schema. Where an element no
   plugin reads, any text, the spacing of a `<pre>`, or the value of an `href`, `src` or `alt` would not come back, the host is `kept`, and
   development lists what. Other attributes (`class`, `style`, `id`) are not counted: a paste from a word processor sheds them by design. `lossy`
-  on the host opens such a text all the same. **Not yet:** a value your script writes on the textarea after the editor is live is not checked
-  this way.
+  on the host opens such a text all the same. A value your script writes later is read the same way: where it would lose part of it, the editor
+  gives the textarea its place back, with your script's text in it, and the host is `kept`. A letter typed at that very moment is lost.
 - **The textarea is written before the page hears of a change**, block by block, so read it, and listen to its `input` and `change`, as before.
-  An empty document is an empty value. A value your script writes on it is taken in when the editor is focused, a command runs or the form is
-  submitted. Undo goes on where the element moves to another window, or is taken out and put back, with the same text and the same plugins.
+  An empty document is an empty value. A value your script writes on it is taken in at the next letter, when focus comes or goes, when a command
+  runs or the form is submitted: what was typed and what the script wrote are both kept, and each is an undo step of its own. Where a script changed
+  two places at once, what is typed between them comes after both. Undo goes on where the element moves to another window, or is taken out and put back, with the same text and the same plugins.
 - **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
   (`value` is the address; with none the whole link at the caret goes, a bold word inside it too), `link-edit` (the whole link at the caret
   chosen, for the page's own address field to change; a new address keeps the link's `rel` and new tab), `link-rel` (`value` is one of `nofollow`,

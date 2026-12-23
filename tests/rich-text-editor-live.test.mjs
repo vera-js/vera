@@ -654,3 +654,260 @@ test('undo goes on in the next editor over the same textarea, as after a move to
   assert.deepEqual([live.format('undo'), field.value], [false, ''], 'cleared for the next entry, the last one stays gone');
   live.release();
 });
+
+/** `text` typed at `at`, in place of what is there to `to`. */
+const typeIn = (live, at, text, to = at) => {
+  const { tr } = viewOf(live).state;
+  tr.insertText(text, at, to);
+  viewOf(live).dispatch(tr.setSelection(TextSelection.create(tr.doc, at + text.length)));
+};
+const htmlOf = (live) => [...viewOf(live).dom.children].map((block) => block.textContent).join('|');
+/** A live editor over `html` that counts what the textarea is told. */
+const told = (html, given) => {
+  const field = fieldOf(html);
+  const heard = { input: 0, change: 0 };
+  field.addEventListener('input', () => heard.input++);
+  field.addEventListener('change', () => heard.change++);
+  return { field, heard, live: make(field, given) };
+};
+
+test('what the page wrote and the letter typed after it are both kept, told once as input (CONTROL: a letter alone)', () => {
+  const { field, heard, live } = told('<p>hello</p>');
+  typeIn(live, 6, '!');
+  assert.deepEqual([field.value, heard.input], ['<p>hello!</p>', 1], 'CONTROL');
+  field.value = '<p>hello! by the page</p><p>more</p>';
+  typeIn(live, 1, 'X');
+  assert.deepEqual([field.value, htmlOf(live), heard.input], ['<p>Xhello! by the page</p>\n<p>more</p>', 'Xhello! by the page|more', 2]);
+  assert.equal(viewOf(live).state.selection.from, 2, 'the caret is after the letter');
+  for (const [page, at, want] of [
+    ['<p>other</p>', 3, 'otherZ'],
+    ['<h2>hello</h2>', 3, 'helloZ'],
+    ['<p>one</p><p>hello</p>', 6, 'one|helloZ'],
+    ['', 3, 'Z'],
+  ]) {
+    live.set('<p>hello</p>');
+    field.value = page;
+    typeIn(live, at, 'Z');
+    assert.deepEqual([htmlOf(live), field.value.replace(/<\/(p|h2)>\n?(?=<)/g, '|').replace(/<[^>]*>/g, '')], [want, want], page);
+  }
+  live.release();
+});
+
+test("undo takes back the page's change and the letter one at a time, and redo brings each back", () => {
+  const { field, live } = told('<p>hello</p>');
+  field.value = '<p>hello world</p>';
+  typeIn(live, 1, 'X');
+  const texts = [htmlOf(live)];
+  for (const name of ['undo', 'undo', 'redo', 'redo']) {
+    assert.equal(live.format(name), true);
+    texts.push(htmlOf(live));
+    assert.equal(field.value, `<p>${htmlOf(live)}</p>`);
+  }
+  assert.deepEqual(texts, ['Xhello world', 'Xhello', 'hello', 'Xhello', 'Xhello world']);
+  live.release();
+});
+
+test('a composition is not broken by it: the textarea has both at each change, the editor after its end', async () => {
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const { field, heard, live } = told('<p>hello</p>');
+  let composing = true;
+  Object.defineProperty(viewOf(live), 'composing', { configurable: true, get: () => composing });
+  field.value = '<p>hello world</p>';
+  typeIn(live, 1, 'k');
+  assert.deepEqual([field.value, htmlOf(live)], ['<p>khello world</p>', 'khello']);
+  typeIn(live, 1, 'ka', 2);
+  assert.deepEqual([field.value, htmlOf(live)], ['<p>kahello world</p>', 'kahello'], 'the second change');
+  field.value = '<p>kahello world, again</p>';
+  typeIn(live, 1, 'か', 3);
+  await pause(250);
+  assert.deepEqual([field.value, htmlOf(live)], ['<p>かhello world, again</p>', 'かhello'], 'CONTROL: still composing');
+  composing = false;
+  await pause(300);
+  assert.deepEqual([field.value, htmlOf(live), heard.input], ['<p>かhello world, again</p>', 'かhello world, again', 3]);
+  live.release();
+});
+
+test('a composition inside what the page replaced comes after it, whole', async () => {
+  const { field, live } = told('<p>hello</p>');
+  let composing = true;
+  Object.defineProperty(viewOf(live), 'composing', { configurable: true, get: () => composing });
+  field.value = '<p>other</p>';
+  typeIn(live, 3, 'k');
+  typeIn(live, 4, 'a');
+  assert.equal(field.value, '<p>otherka</p>');
+  composing = false;
+  live.adopt();
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.deepEqual([htmlOf(live), viewOf(live).state.selection.from], ['otherka', 8]);
+  live.release();
+});
+
+test('a page that rewrites the value in its own input listener: all in capitals, and a letter refused', () => {
+  const one = told('<p>ab</p>');
+  one.field.addEventListener('input', () => (one.field.value = one.field.value.replace(/>[^<]*/g, (text) => text.toUpperCase())));
+  typeIn(one.live, 2, 'x');
+  typeIn(one.live, 3, 'y');
+  typeIn(one.live, 4, 'z');
+  assert.deepEqual([htmlOf(one.live), one.field.value, viewOf(one.live).state.selection.from, one.heard.input], ['AXYZB', '<p>AXYZB</p>', 5, 3]);
+  one.live.release();
+  const two = told('<p>ab</p>');
+  two.field.addEventListener('input', () => (two.field.value = two.field.value.replace(/\d/g, '')));
+  typeIn(two.live, 2, '1');
+  typeIn(two.live, 2, 'x');
+  typeIn(two.live, 3, '2');
+  assert.deepEqual([htmlOf(two.live), two.field.value, two.heard.input], ['axb', '<p>axb</p>', 3]);
+  two.live.release();
+});
+
+test('a text of the page that the editor would lose part of is not written over: it is refused once, and nothing more is written', async () => {
+  const refusals = [];
+  const { field, heard, live } = told('<p>hello</p>', { refuse: (error) => refusals.push(isKept(error)) });
+  const page = '<p>hello</p><video src="a.mp4"></video>';
+  field.value = page;
+  typeIn(live, 1, 'X');
+  typeIn(live, 1, 'Y');
+  live.adopt();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual([field.value, heard.input, refusals], [page, 0, [true]]);
+  live.release();
+  assert.equal(field.value, page);
+});
+
+test("change is told for the person's own words, not for the page's", () => {
+  const { field, heard, live } = told('<p>hello</p>');
+  const leave = () => viewOf(live).dom.dispatchEvent(new win.Event('blur'));
+  field.value = '<p>by the page</p>';
+  leave();
+  assert.deepEqual([heard.change, htmlOf(live)], [0, 'by the page'], 'seen as focus leaves');
+  typeIn(live, 1, 'X');
+  field.value = '<p>Xby the page, again</p>';
+  leave();
+  assert.deepEqual([heard.change, htmlOf(live)], [1, 'Xby the page, again'], 'CONTROL: the letter is');
+  leave();
+  assert.equal(heard.change, 1);
+  live.release();
+});
+
+/** A document of the schema's own kinds, by its own rules. */
+const documentOf = (schema, random) => {
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const attributesOf = (type) => Object.fromEntries(Object.entries(type.spec.attrs ?? {}).flatMap(([name, spec]) => (name === 'level' ? [[name, pick([2, 3])]] : Object.hasOwn(spec, 'default') ? [] : [[name, 'x.png']])));
+  const make = (type, depth) => {
+    const content = [];
+    let match = type.contentMatch;
+    for (let i = 0; i < 4; i++) {
+      if (match.validEnd && random() < 0.3) break;
+      const edges = Array.from({ length: match.edgeCount }, (_, at) => match.edge(at)).filter(({ type: to }) => depth < 4 || to.isTextblock || to.isInline || to.isLeaf);
+      if (edges.length === 0) break;
+      const edge = pick(edges);
+      const marks = edge.type.isInline && type.allowsMarkType(schema.marks.strong ?? Object.values(schema.marks)[0]) && random() < 0.3 ? [(schema.marks.strong ?? Object.values(schema.marks)[0]).create()] : [];
+      content.push(edge.type.isText ? schema.text(pick(['a', 'b', 'ab', 'one two']), marks) : make(edge.type, depth + 1));
+      match = edge.next;
+    }
+    return type.createAndFill(attributesOf(type), content);
+  };
+  for (;;) {
+    const made = make(schema.topNodeType, 0);
+    /** What its own rules refuse (an address the check would not pass) is no document. */
+    if (made !== null) return made;
+  }
+};
+
+test("what is put in is the page's document, whatever it changed: every kind of block, in both orders (CONTROL: every kind is there)", async () => {
+  const { EditorState } = await import('prosemirror-state');
+  const { DOMParser: Reader } = await import('prosemirror-model');
+  const { pageChange, putIn } = await import(new URL('live/page-change.ts', SRC).href);
+  const { FEATURES } = await import(new URL('live/features.ts', SRC).href);
+  const { schema } = schemaOf(FEATURES);
+  const read = (html) => {
+    const root = win.document.createElement('div');
+    root.innerHTML = html;
+    return Reader.fromSchema(schema).parse(root);
+  };
+  const same = (a, b, what) => {
+    const change = pageChange(a, b);
+    if (change === null) return assert.equal(a.eq(b), true, `${what}: no change`);
+    const made = putIn(EditorState.create({ doc: a, schema }), change).doc;
+    assert.equal(made.eq(b), true, `${what}\nfrom ${a}\nto   ${b}\nmade ${made}`);
+  };
+  for (const [a, b] of [
+    ['<ul><li><p>a</p></li><li><p>b</p></li></ul>', '<ul><li><p>a</p></li></ul><p>b</p>'],
+    ['<ul><li><p>a</p></li><li><p>b</p></li></ul>', '<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul>'],
+    ['<p>a</p><p>b</p><p>c</p>', '<blockquote><p>a</p><p>b</p></blockquote><p>c</p>'],
+    ['<p>a</p><p>b</p><p>c</p>', '<p>a</p><blockquote><p>b</p></blockquote><p>c</p>'],
+    ['<h2>a</h2><p>a</p>', '<p>a</p><h2>a</h2>'],
+    ['<p>a</p><p>a</p><p>a</p>', '<p>a</p>'],
+    ['<ol><li><p>a</p></li></ol>', '<ul><li><p>a</p></li></ul>'],
+    ['<p>hello</p>', ''],
+  ]) {
+    same(read(a), read(b), `${a} to ${b}`);
+    same(read(b), read(a), `${b} to ${a}`);
+  }
+  let seed = 20261223;
+  /** mulberry32 */
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const documents = Array.from({ length: 60 }, () => documentOf(schema, random));
+  const kinds = new Set();
+  for (const each of documents) each.descendants((node) => void kinds.add(node.type.name));
+  assert.deepEqual(Object.keys(schema.nodes).filter((name) => name !== 'doc' && !kinds.has(name)), [], 'CONTROL');
+  let pairs = 0;
+  for (const a of documents)
+    for (const b of documents) {
+      if (a === b) continue;
+      same(a, b, `pair ${pairs}`);
+      pairs++;
+    }
+  assert.equal(pairs, 3540);
+
+  /** One edit of a document, somewhere in it: a node taken out, twice, before its neighbor, in a quote or a list, out of what it is in, or cut in two. */
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const edited = (doc) => {
+    const json = doc.toJSON();
+    const lists = [];
+    const walk = (node) => {
+      if (!Array.isArray(node.content)) return;
+      lists.push(node.content);
+      node.content.forEach(walk);
+    };
+    walk(json);
+    const list = pick(lists);
+    const at = Math.floor(random() * list.length);
+    const node = list[at];
+    const copy = structuredClone(node);
+    pick([
+      () => list.splice(at, 1),
+      () => list.splice(at, 0, copy),
+      () => at > 0 && list.splice(at - 1, 2, node, list[at - 1]),
+      () => list.splice(at, 1, { type: 'quote', content: [node] }),
+      () => list.splice(at, 1, { type: 'bullet_list', content: [{ type: 'list_item', content: [node] }] }),
+      () => node.content !== undefined && list.splice(at, 1, ...node.content),
+      () => node.content?.length > 1 && list.splice(at, 1, { ...node, content: node.content.slice(0, 1) }, { ...node, content: node.content.slice(1) }),
+    ])();
+    try {
+      const made = schema.nodeFromJSON(json);
+      made.check();
+      return made.eq(doc) ? null : made;
+    } catch {
+      return null;
+    }
+  };
+  let edits = 0;
+  let deep = 0;
+  while (edits < 3000) {
+    const a = pick(documents);
+    let b = edited(a);
+    if (b !== null && random() < 0.5) b = edited(b) ?? b;
+    if (b === null || b.eq(a)) continue;
+    const start = a.content.findDiffStart(b.content);
+    if (a.resolve(start).depth !== a.resolve(a.content.findDiffEnd(b.content).a).depth) deep++;
+    same(a, b, `edit ${edits}`);
+    same(b, a, `edit ${edits}, back`);
+    edits++;
+  }
+  assert.ok(deep > 300, `CONTROL: ${deep} edits begin and end at different depths`);
+});
