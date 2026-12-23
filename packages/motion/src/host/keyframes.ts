@@ -271,7 +271,7 @@ const settle = (element: Element, state: Live): void => {
 
 /**
  * **Left through the bottom: play back to the start**, from wherever it was. An endless animation cannot run backwards,
- * so the animation becomes one iteration, set to the same place in it, and that is played at a rate of −1. The
+ * so the animation becomes one iteration, set to the same place in it, and that is played at a negative rate. The
  * attribute keeps the animation on the element until it is done.
  */
 const leave = (element: HTMLElement, state: Live): void => {
@@ -287,7 +287,8 @@ const leave = (element: HTMLElement, state: Live): void => {
   animation.currentTime = at;
   state.paused = false;
   const back = (): void => {
-    animation.playbackRate = -1;
+    /** At the page's own rate, if `./playback` set one. */
+    animation.playbackRate = -Math.abs(animation.playbackRate);
     animation.onfinish = () => {
       if (!state.on) element.removeAttribute(BACK);
     };
@@ -308,7 +309,7 @@ const enter = (element: Element, state: Live): void => {
     animation.onfinish = null;
     const { loop } = state;
     if (loop) animation.effect!.updateTiming({ iterations: loop.count === 'infinite' ? Infinity : +loop.count, direction: loop.alternate ? 'alternate' : 'normal' });
-    animation.playbackRate = 1;
+    animation.playbackRate = Math.abs(animation.playbackRate);
     animation.play();
   }
   element.removeAttribute(BACK);

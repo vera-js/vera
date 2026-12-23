@@ -49,11 +49,33 @@ for the lean host's elements).
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
 | `./keyframes` | <!--size:motion-keyframes.gzip.bytes-->0 B<!--/size:motion-keyframes.gzip.bytes--> | opt-in: played lists of three stops or more (`'0, -20, 0'`), and `loop`, as a CSS animation |
 | `./tween` | <!--size:motion-tween.gzip.bytes-->0 B<!--/size:motion-tween.gzip.bytes--> | a number over time, for a counter, a canvas or a chart: no element, no kernel (see [A number over time](#a-number-over-time)) |
+| `./playback` | <!--size:motion-playback.gzip.bytes-->0 B<!--/size:motion-playback.gzip.bytes--> | play, pause, reverse and seek an element's motion from script (see [Playing from script](#playing-from-script)) |
 | `./starter` | <!--size:motion-starter.gzip.bytes-->9 151 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 | `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->6 557 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
+
+## Playing from script
+
+`playback(element)` drives a played element's motion, `./keyframes`' lists and loops included:
+
+```js
+import { playback } from '@verajs/motion/playback';
+
+const card = playback(document.querySelector('.card'));
+card.pause();
+card.seek(0.5);              // half way, held there
+card.rate = 2;
+await card.play().finished;  // or card.reverse()
+```
+
+It controls the browser's own animations and creates none, so two calls for one element drive the one play. It answers
+from the frame after the element's motion starts. `finished` settles when nothing is left to play or the element is gone,
+and never rejects; **an endless loop has no end, so its `finished` waits until something stops the loop**. Every call does
+nothing, and `finished` settles at once, on an element with no motion, on a scroll or pointer scrub, on one that kinetics
+runs frame by frame, and under reduced motion. Scrolling still plays an element as before: one you held goes back when it
+leaves through the bottom.
 
 ## A number over time
 
@@ -255,7 +277,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   leaves through the bottom. A `when` gate that closes puts it back at its start at once, with no way back. Under
   reduced motion it does not run: the element rests at its end, or at `hold: 'start'`. It is left out, and named, beside
   `run-once`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). WCAG 2.2.2 asks for a way to
-  stop anything that moves for more than five seconds beside other content: give an endless loop one, a `when` gate for example.
+  stop anything that moves for more than five seconds beside other content: give an endless loop one, a `when` gate or
+  `./playback`'s `pause()`.
 - **A stagger can be edited live**: changing a parent's `stagger`, or taking it away, starts its children again with the new
   offsets. A `stagger` added to a parent that had none reaches a child when that child next starts.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page

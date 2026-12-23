@@ -1734,7 +1734,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection, scroll, kinetics]);
   it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), `./keyframes`
   (played lists a transition cannot pass through, `'0, -20, 0'`, and `loop: 'infinite alternate gap 0.5'`: a count or
   `infinite`, then `alternate`, then `gap` and seconds; wire it in the host's call), `./tween` (`await tween(0, 100, { duration, ease,
-  onUpdate, signal })`: a number over time, no element; true at the end, false when aborted), and for scroll elements `./paint`
+  onUpdate, signal })`: a number over time, no element; true at the end, false when aborted), `./playback`
+  (`playback(element)`: `play`, `pause`, `reverse`, `seek(0–1)`, `rate`, `finished`), and for scroll elements `./paint`
   (colors), `./path` (`offset-path`), `./sequence` (an image sequence on a canvas) and `./split` (`data-vd-split`).
 - **`./starter` is a reveal page in one file:** the kernel and the whole motion bundle (`@verajs/motion`) built
   together, with the kernel's whole API; `./starter-lite` is the kernel and `motionLite` (`./host`, `./intersection` and

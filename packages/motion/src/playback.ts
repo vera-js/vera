@@ -1,0 +1,142 @@
+/**
+ * **`playback(element)` — play, pause, reverse and seek an element's motion from script.**
+ *
+ * ```js
+ * import { playback } from '@verajs/motion/playback';
+ * const card = playback(document.querySelector('.card'));
+ * card.pause();
+ * card.seek(0.5);
+ * await card.play().finished;
+ * ```
+ *
+ * **It creates no animation.** A played element is a CSS transition or a CSS animation whose state is one attribute
+ * (`data-vm-on`), so playing and reversing write that attribute, and pausing and seeking go to the browser's own
+ * animation of it (`getAnimations`). It holds no state but the rate, so any number of calls drive the one play. It
+ * answers from the frame after an element's motion starts. An element with no motion, one scrubbed by scroll or a pointer, one that kinetics runs frame by
+ * frame, and every element under reduced motion have no animation to answer, so each call does nothing.
+ */
+
+export type Playback = {
+  /** Play to the end, from where it is; from the start when it is at its end. */
+  play(): Playback;
+  /** Hold it where it is. */
+  pause(): Playback;
+  /** Play back to the start, from where it is. */
+  reverse(): Playback;
+  /** Go to a place in the play, from 0 to 1, and hold there. In an endless loop, a place in one pass. */
+  seek(progress: number): Playback;
+  /** How fast it plays: 1 as written, 2 twice as fast. A number above 0. */
+  rate: number;
+  /** Settles when nothing is left to play, or the element is gone; at once with no motion. It never rejects. An endless
+   *  loop settles when it is stopped. */
+  readonly finished: Promise<void>;
+};
+
+const ON = 'data-vm-on';
+
+/** Each element's one playback, so two calls answer one object and one rate. */
+const known = new WeakMap<Element, Playback>();
+
+/**
+ * The motion's own animations on `element`, on the page's clock: its CSS animations by their name, which begins with the
+ * element's rule name, and its transitions, which are all the motion's (the rule names the only properties that have one).
+ */
+const animationsOf = (element: Element): Animation[] => {
+  const name = element.getAttribute('data-vm-motion');
+  if (name === null) return [];
+  return element.getAnimations().filter((animation) => animation.timeline === element.ownerDocument.timeline &&
+    ((animation as CSSAnimation).animationName?.startsWith(name) ?? 'transitionProperty' in animation));
+};
+
+/** Set the played state and answer what it started; a transition begins only when the attribute changes. */
+const turn = (element: Element, on: boolean): Animation[] => {
+  element.toggleAttribute(ON, on);
+  return animationsOf(element);
+};
+
+/** Whether the play driver runs this element: it marks what it starts, and nothing is written on any other. */
+const isPlayed = (element: Element): boolean => element.hasAttribute('data-vm-armed') || element.hasAttribute(ON);
+
+const isList = (animation: Animation): boolean => 'animationName' in animation;
+const isEnded = (animation: Animation): boolean => animation.playState === 'finished';
+
+/** The animations at the start of a play: the ones there are, or, for a transition that has ended or runs back, a new one. */
+const begin = (element: Element): Animation[] => {
+  const now = animationsOf(element);
+  if (now.some(isList)) return now;
+  for (const animation of turn(element, false)) animation.finish();
+  return turn(element, true);
+};
+
+export const playback = (element: Element): Playback => {
+  const held = known.get(element);
+  if (held) return held;
+  let rate = 1;
+  const go = (animations: readonly Animation[]): void => {
+    for (const animation of animations) {
+      animation.playbackRate = Math.sign(animation.playbackRate) * rate;
+      if (animation.playState === 'paused') animation.play();
+    }
+  };
+  const made: Playback = {
+    play() {
+      if (!isPlayed(element)) return made;
+      const was = element.hasAttribute(ON);
+      const now = turn(element, true);
+      /** At its end: a list is still there, finished; a transition is gone. */
+      if (was && now.every(isEnded)) {
+        const again = begin(element);
+        for (const animation of again) {
+          animation.currentTime = 0;
+          animation.play();
+        }
+        go(again);
+      } else go(now);
+      return made;
+    },
+    pause() {
+      for (const animation of animationsOf(element)) if (!isEnded(animation)) animation.pause();
+      return made;
+    },
+    reverse() {
+      if (!element.hasAttribute(ON)) return made;
+      /** `./keyframes` plays a list back when it hears the attribute go, a moment from now; its own mark keeps the animation
+       *  on the element until then. */
+      if (animationsOf(element).some(isList)) element.setAttribute('data-vm-back', '');
+      go(turn(element, false).filter((animation) => !isList(animation)));
+      return made;
+    },
+    seek(progress) {
+      if (!isPlayed(element)) return made;
+      const place = Math.min(1, Math.max(0, progress));
+      for (const animation of begin(element)) {
+        const { delay = 0, duration, iterations } = animation.effect!.getComputedTiming();
+        animation.pause();
+        animation.currentTime = delay + (duration as number) * (iterations === Infinity ? 1 : iterations!) * place;
+      }
+      return made;
+    },
+    get rate() {
+      return rate;
+    },
+    set rate(next) {
+      if (!(next > 0 && next < Infinity)) return;
+      rate = next;
+      for (const animation of animationsOf(element)) animation.playbackRate = Math.sign(animation.playbackRate) * rate;
+    },
+    get finished() {
+      /** A turn-round ends one transition and begins another, so what is left is asked again until nothing is. */
+      return (async () => {
+        for (;;) {
+          /** After what this task wrote has been heard (`reverse` on a list). */
+          await undefined;
+          const left = animationsOf(element).filter((animation) => !isEnded(animation));
+          if (!left.length) return;
+          await Promise.allSettled(left.map((animation) => animation.finished));
+        }
+      })();
+    },
+  };
+  known.set(element, made);
+  return made;
+};

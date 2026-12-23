@@ -135,6 +135,11 @@
       "types": "./dist/development/vera-motion-tween.d.ts",
       "development": "./dist/development/vera-motion-tween.js",
       "default": "./dist/vera-motion-tween.min.js"
+    },
+    "./playback": {
+      "types": "./dist/development/vera-motion-playback.d.ts",
+      "development": "./dist/development/vera-motion-playback.js",
+      "default": "./dist/vera-motion-playback.min.js"
     }
   },
   "files": [

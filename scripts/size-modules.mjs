@@ -79,6 +79,7 @@ export const MODULES = [
   { pkg: 'motion-stagger', dir: 'motion', dist: 'packages/motion/dist/vera-motion-stagger.min.js', what: 'staggered children for the lean host' },
   { pkg: 'motion-keyframes', dir: 'motion', dist: 'packages/motion/dist/vera-motion-keyframes.min.js', what: 'multi-step plays and loops for the lean host' },
   { pkg: 'motion-tween', dir: 'motion', dist: 'packages/motion/dist/vera-motion-tween.min.js', what: 'a number over time' },
+  { pkg: 'motion-playback', dir: 'motion', dist: 'packages/motion/dist/vera-motion-playback.min.js', what: 'an element\'s motion from script' },
   /** The components that are public, by directory; a package joins when it is published (`tests/package-structure.test.mjs`). */
   { pkg: 'components/select', dist: 'packages/components/select/dist/vera-select.min.js', what: '`<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable' },
   { pkg: 'select-elements', dir: 'components/select', dist: 'packages/components/select/dist/vera-select-elements.min.js', what: 'the select class without registering it — for a page that defines its own tag; its own file, which imports what select\'s does' },

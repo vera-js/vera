@@ -20,7 +20,15 @@ test('a signal aborted before it begins: nothing is given, and it answers false'
 
 test('an onUpdate that throws: false, no rejection, and the error is reported as uncaught', async () => {
   const thrown = new Error('planted');
-  const reported = new Promise((resolve) => { process.once('uncaughtException', resolve); });
-  assert.equal(await tween(0, 5, { onUpdate() { throw thrown; } }), false);
-  assert.equal(await reported, thrown);
+  /** The report is a throw in a task of its own; it is caught here before the test runner's own handler can see it. */
+  const { setTimeout: real } = globalThis;
+  const tasks = [];
+  globalThis.setTimeout = (task) => { tasks.push(task); };
+  try {
+    assert.equal(await tween(0, 5, { onUpdate() { throw thrown; } }), false);
+  } finally {
+    globalThis.setTimeout = real;
+  }
+  assert.equal(tasks.length, 1);
+  assert.throws(tasks[0], thrown);
 });

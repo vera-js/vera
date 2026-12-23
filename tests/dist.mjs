@@ -270,6 +270,7 @@ export const ENTRY = {
   'motion/stagger': ['motion', 'vera-motion-stagger'],
   'motion/keyframes': ['motion', 'vera-motion-keyframes'],
   'motion/tween': ['motion', 'vera-motion-tween'],
+  'motion/playback': ['motion', 'vera-motion-playback'],
   'directives/remote': ['directives', 'vera-directives-remote'],
   'directives/query': ['directives', 'vera-directives-query'],
   'directives/sensors': ['directives', 'vera-directives-sensors'],

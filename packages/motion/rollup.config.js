@@ -21,6 +21,7 @@ import pkg from './package.json' with { type: 'json' };
  * - `vera-motion-presets`, `-springs`, `-stagger` — the lean host's opt-in vocabulary modules.
  * - `vera-motion-keyframes` — `./keyframes`: multi-step plays and `loop` for the lean host, as a CSS animation.
  * - `vera-motion-tween` — `./tween`: a number over time; no element, no kernel.
+ * - `vera-motion-playback` — `./playback`: play, pause, reverse and seek an element's motion from script.
  * - `vera-motion` — the package root: the whole motion bundle (the host, the play-once, scroll and pointer drivers, the
  *   presets, and `motion`, which wires the five), no kernel.
  * - `vera-motion-starter` — `./starter`: the reveal page in one file, the directives kernel INLINED with the root's bundle;
@@ -50,6 +51,7 @@ export default [
   defaultRollupConfig(`${pkg.filename}-stagger`, [], /^_[a-z]/, { input: 'src/stagger-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-keyframes`, [], /^_[a-z]/, { input: 'src/keyframes-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-tween`, [], /^_[a-z]/, { input: 'src/tween-entry.ts' }),
+  defaultRollupConfig(`${pkg.filename}-playback`, [], /^_[a-z]/, { input: 'src/playback-entry.ts' }),
   defaultRollupConfig(pkg.filename, [], /^_[a-z]/, { input: 'src/root-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-starter`, [], /^_[a-z]/, { input: 'src/starter-entry.ts' }),
   defaultRollupConfig(`${pkg.filename}-starter-lite`, [], /^_[a-z]/, { input: 'src/starter-lite-entry.ts' }),

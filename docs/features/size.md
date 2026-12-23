@@ -180,6 +180,7 @@ describing the bytes honestly.)*
 | `@verajs/motion/stagger` | 519 B | staggered children for the lean host |
 | `@verajs/motion/keyframes` | 0 B | multi-step plays and loops for the lean host |
 | `@verajs/motion/tween` | 0 B | a number over time |
+| `@verajs/motion/playback` | 0 B | an element's motion from script |
 | `@vera-components/select` | 12 034 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
 | `@vera-components/select/elements` | 11 967 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
