@@ -125,6 +125,27 @@ test('a loop that cannot be read, or sits beside run-once, plays once and is nam
   }
 });
 
+test('a loop beside `play: 0` is left out and named, whichever the count, and the page default counts too', async () => {
+  for (const [value, options] of [["play: 0, loop: 2", {}], ["play: 0, loop: 'infinite'", {}], ["play: 0, loop: 'infinite gap 0.5'", {}], ["loop: 'infinite'", { play: 0 }]]) {
+    const { text, said, name } = await played(`{ ${value}, keyframes: { opacity: '0, 1' } }`, options);
+    assert.ok(name && text.includes('animation-duration: 0s'), `${value}: its one play takes no time: ${text}`);
+    assert.doesNotMatch(text, /animation-iteration-count/, value);
+    assert.equal(said.filter((w) => w.includes('motion-loop-with') && w.includes('play: 0')).length, isProduction ? 0 : 1, `${value}: ${said}`);
+  }
+  const { said, text } = await played(`{ play: 0, keyframes: { translate-y: '0, -20, 0' } }`);
+  assert.match(text, /animation-duration: 0s/, 'CONTROL: a list with no loop takes no time either');
+  assert.deepEqual(said, [], 'and is no mistake');
+});
+
+test('a server leaves the loop out beside `play: 0` as the client does', async () => {
+  const p = await page(div(`{ play: 0, loop: 'infinite gap 0.5', keyframes: { opacity: '0, 1' } }`));
+  const { renderHostMotion } = await load('motion/host-ssr', p.key);
+  const report = renderHostMotion(p.doc, { wire: [p.motionHost, p.intersection, p.keyframes] });
+  assert.equal(report.rendered, 1, 'CONTROL: it is served');
+  assert.doesNotMatch(p.doc.querySelector('style[data-vm-sheet="host"]').textContent, /animation-iteration-count/);
+  assert.deepEqual(report.problems, isProduction ? [] : [{ code: 'motion-loop-with', args: ['play: 0'] }]);
+});
+
 test('without the module, a loop and a list with steps are named once each and the element plays what it can', { skip: isProduction }, async () => {
   const p = await page(div(`{ play: 1, loop: 'infinite', keyframes: { opacity: '0, 1' } }`) + div(HOP, 'b'));
   const said = await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection]));

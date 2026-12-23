@@ -319,7 +319,7 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   A loop starts where the play would, pauses while neither it nor its parent is on the screen (a `position: fixed` element
   never pauses), and plays back to its start when it leaves through the bottom. A `when` gate that closes puts it back at its start at once, with no way back. Under
   reduced motion it does not run: the element rests at its end, or at `hold: 'start'`. It is left out, and named, beside
-  `run-once`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). Give a loop [a way to pause it](#a-loops-pause-button).
+  `run-once` or `play: 0`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). Give a loop [a way to pause it](#a-loops-pause-button).
 - **A stagger can be edited live**: changing a parent's `stagger`, or taking it away, starts its children again with the new
   offsets. A `stagger` added to a parent that had none reaches a child when that child next starts.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page

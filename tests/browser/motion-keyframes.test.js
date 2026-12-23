@@ -12,6 +12,7 @@ import { wireDirectives } from '../../packages/directives/dist/development/vera-
 import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 import { keyframes } from '../../packages/motion/dist/development/vera-motion-keyframes.js';
+import { playback } from '../../packages/motion/dist/development/vera-motion-playback.js';
 
 /** The element's own painted offset, across: moving sideways never moves it over the trigger line. */
 const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
@@ -222,6 +223,85 @@ describe('multi-step plays and loops in a real engine', () => {
     await until(() => el.getAnimations().length === 0, 'the gate shut', 1000);
     host.className = 'open';
     await until(() => across(el) > 5 && across(el) < 95, 'it to play again', 1000);
+  });
+
+  /**
+   * **Motion turned off during a loop**: it shows the rest it would have had with motion off from the start, wherever it was,
+   * and `finished` settles. Allowed again, it runs from its first pass if it is still on.
+   */
+  const off = () => emulateMedia({ reducedMotion: 'reduce' });
+  const on = () => emulateMedia({ reducedMotion: 'no-preference' });
+  /** Whether `finished`, read now, has settled: a box, since a settled promise cannot be asked. */
+  const settling = (el) => {
+    const box = { done: false };
+    playback(el).finished.then(() => { box.done = true; });
+    return box;
+  };
+  for (const [where, value, rest] of [
+    ['in a pass', "{ play: 1, ease: 'linear', loop: 3, keyframes: { translate-x: '0, 100' } }", 100],
+    ['in a gap', "{ play: 0.2, ease: 'linear', loop: 'infinite gap 2', keyframes: { translate-x: '0, 60' } }", 60],
+    ["in a pass, with hold: 'start'", "{ play: 1, ease: 'linear', hold: 'start', loop: 'infinite', keyframes: { translate-x: '0, 100' } }", 0],
+  ]) {
+    it(`motion turned off during a loop, ${where}: its rest at once, finished settles, and it starts afresh when allowed`, async () => {
+      const el = mount(value);
+      await until(() => across(el) > 5, 'it to run', 3000);
+      if (where === 'in a gap') await until(() => across(el) === 60, 'the gap', 1000);
+      const finished = settling(el);
+      await frames(3);
+      expect(finished.done, 'CONTROL: pending while it runs').to.equal(false);
+      await off();
+      await until(() => el.getAnimations().length === 0, 'nothing to run', 1000);
+      expect(across(el), 'its rest').to.equal(rest);
+      await until(() => finished.done, 'finished to settle', 1000);
+      await on();
+      await until(() => el.getAnimations()[0]?.playState === 'running', 'it to run again', 1000);
+      expect(el.getAnimations()[0].effect.getComputedTiming().currentIteration, 'from its first pass').to.equal(0);
+    });
+  }
+
+  it('motion turned off while a loop is paused out of view: finished settles, and allowed again it waits there from its start', async () => {
+    const el = mount("{ play: 1, ease: 'linear', loop: 3, keyframes: { translate-x: '0, 100' } }");
+    await until(() => across(el) > 40, 'it to run', 3000);
+    window.scrollTo(0, 2 * innerHeight);
+    await until(() => el.getAnimations()[0].playState === 'paused', 'the pause', 3000);
+    const finished = settling(el);
+    expect(await ever(() => finished.done, 300), 'CONTROL: pending while it is paused').to.equal(false);
+    await off();
+    await until(() => finished.done && el.getAnimations().length === 0, 'finished to settle', 1000);
+    expect(across(el), 'its rest').to.equal(100);
+    await on();
+    await until(() => el.getAnimations()[0]?.playState === 'paused', 'it to wait out of view', 1000);
+    expect(across(el), 'at its beginning').to.be.below(20);
+    into(el);
+    await until(() => across(el) > 40, 'it to run when it is seen', 3000);
+  });
+
+  for (const count of ['2', "'2 alternate'"]) {
+    it(`a loop of ${count} that has run its count stays at its rest when motion is turned off and on again`, async () => {
+      const el = mount(`{ play: 0.3, ease: 'linear', loop: ${count}, keyframes: { translate-x: '0, 100' } }`);
+      await until(() => el.getAnimations()[0]?.playState === 'finished', 'its count', 4000);
+      const rest = count === '2' ? 100 : 0;
+      expect(across(el), 'CONTROL: where its last pass ended').to.equal(rest);
+      const events = [];
+      el.addEventListener('animationstart', () => events.push('start'));
+      await off();
+      await until(() => el.getAnimations().length === 0, 'CONTROL: the animation gone', 1000);
+      await on();
+      expect(await ever(() => Math.abs(across(el) - rest) > 0.5, 500), 'nothing runs').to.equal(false);
+      expect(events.length > 0, 'CONTROL: the rules did bring a new animation').to.equal(true);
+    });
+  }
+
+  it('a loop beside `play: 0` is left out: the element is at its end at once and nothing runs', async () => {
+    for (const loop of ['2', "'infinite'", "'infinite gap 0.5'"]) {
+      const el = mount(`{ play: 0, loop: ${loop}, keyframes: { translate-x: '0, 100' } }`);
+      into(el);
+      await until(() => el.hasAttribute('data-vm-on'), 'it to start', 3000);
+      await until(() => across(el) === 100, `${loop}: its end`, 500);
+      expect(await ever(() => across(el) !== 100 || el.getAnimations().some((a) => a.playState === 'running'), 700), loop).to.equal(false);
+      host.textContent = '';
+      window.scrollTo(0, 0);
+    }
   });
 
   it('reduced motion: a loop shows its end and nothing runs, for every motion on the page', async () => {

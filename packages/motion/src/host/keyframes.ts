@@ -138,10 +138,10 @@ const prepare = (parsed: Parsed, settings: MotionHostOptions, words: MotionVocab
   let loop: MotionLoop | null = null;
   if (parsed['loop'] !== undefined) {
     loop = loopOf(parsed['loop']);
-    /** `run-once` is one play and a loop is many, so the loop is the one left out. */
+    /** `run-once` is one play and a loop is many, and a play of no time has nothing to repeat: the loop is the one left out. */
     if (__DEV__ && !loop) problem('motion-loop-value', [unquote(parsed['loop'])]);
-    if (loop && compiled.once) {
-      if (__DEV__) problem('motion-loop-with', ['run-once']);
+    if (loop && (compiled.once || !compiled.play)) {
+      if (__DEV__) problem('motion-loop-with', [compiled.once ? 'run-once' : 'play: 0']);
       loop = null;
     }
   }
@@ -453,21 +453,26 @@ const began = ({ target, currentTarget }: Event): void => {
 };
 
 /**
- * **A list that has played stays played when motion is allowed again.** Reduced motion takes its animation away, and the
- * rules bring a new one afterwards, from the beginning: it is put at its end at once, before a paint. The elements whose
- * last animation ran to its end, which a new start (a gate, a return) takes out again; held only while they are live.
+ * **A list that has played, or a loop that has run its count, stays so when motion is allowed again.** Reduced motion takes
+ * its animation away, and the rules bring a new one afterwards, from the beginning: it is put at its end at once, before a
+ * paint. The elements whose last animation ran to its end, which a new start (a gate, a return) takes out again; held only
+ * while they are live. A loop the caller holds is at its start by then (`stay`), so it is none of them.
  */
 const played = new Set<Element>();
 let less: MediaQueryList | null = null;
 const allowed = ({ matches }: MediaQueryListEvent): void => {
-  if (!matches) for (const element of played) animationOf(element, live.get(element)!)?.finish();
+  if (matches) return;
+  for (const element of played) {
+    const state = live.get(element)!;
+    if (!state.held) animationOf(element, state)?.finish();
+  }
 };
 const ran = ({ type, target, currentTarget, animationName }: AnimationEvent): void => {
   const element = target as Element;
   const state = target === currentTarget && live.get(element);
   if (!state || animationName !== state.name) return;
-  /** The end of a way back is no played list. */
-  if (type !== 'animationend' || !state.on) return void played.delete(element);
+  /** The end of a way back is no end of a play. */
+  if (type !== 'animationend' || !state.on || state.held) return void played.delete(element);
   played.add(element);
   if (!less && typeof matchMedia === 'function') {
     less = matchMedia('(prefers-reduced-motion: reduce)');
@@ -533,7 +538,7 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   watchMarks(element);
   if (loop) element.addEventListener('animationstart', began);
   const unwatch = loop ? watchBoxes(element) : undefined;
-  if (!loop) for (const type of RUNS) (element as HTMLElement).addEventListener(type, ran);
+  for (const type of RUNS) (element as HTMLElement).addEventListener(type, ran);
   driver.start(element, compiled, lineOf(parsed) ?? 100, seams);
   return () => {
     live.delete(element);
