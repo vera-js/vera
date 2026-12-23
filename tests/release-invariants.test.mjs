@@ -201,39 +201,33 @@ const ON_NPM_CLAIMS = [
 
 /**
  * The components' scope has its own sentence, because a first publish is made by hand and npm attests only what CI
- * publishes. Same rule as above, by whole name: every name in it carries a release tag and is publishable here. The
- * hooks' old names (`@vera-hooks/listbox`, `@vera-hooks/light-dismiss`) were renamed to `@verajs/hooks` entries
- * (2026-12-12): they carry tags and are no package here, so the sentence names them only as history, after the claim.
+ * publishes. A component is on npm when it carries a release tag AND is publishable here: a tag outlives a rename (the
+ * hooks' old names, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`, were renamed to `@verajs/hooks` entries on
+ * 2026-12-12: they carry tags and are no package here). Both files
+ * say how many there are, and `llms.txt` names each one, so a component missing from the list is red as an extra one is.
  */
-const BY_HAND_CLAIMS = [
-  ['llms.txt', /> - (`@vera-components\/[\s\S]*?) (?:is|are) on npm too/],
-  ['README.md', /are live\.\n> (`@vera-components\/[\s\S]*?) (?:is|are) on npm too/],
+const COMPONENTS_CLAIMS = [
+  ['llms.txt', />\s- The (\d+) components are on npm too[^:]*:([^.]*)\./],
+  ['README.md', /The (\d+) components are on npm too/],
 ];
 
-const problemsIn = (listed, released, publishable) => [
-  ...listed.filter((name) => !released.has(name)).map((name) => `${name}: no release tag, so never published`),
-  ...listed.filter((name) => !publishable.has(name)).map((name) => `${name}: not a publishable package here any more`),
-];
+const onNpm = (released, publishable) => [...publishable].filter((name) => released.has(name)).sort();
 
-test('llms.txt and README.md name only published packages of the components scope', () => {
+test('llms.txt and README.md name exactly the published packages of the components scope', () => {
   const tags = execFileSync('git', ['tag', '--list', '@vera-components/*', '@vera-hooks/*'], { cwd: root, encoding: 'utf8' });
   const released = new Set([...tags.matchAll(/^(@[a-z-]+\/[a-z-]+)@/gm)].map((m) => m[1]));
-  const publishable = new Set(
-    packageDirs()
-      .map((dir) => JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')))
-      .filter((json) => json.private !== true)
-      .map((json) => json.name)
-  );
+  const publishable = new Set(manifests.map(({ json }) => json).filter((json) => json.private !== true && json.name.startsWith('@vera-components/')).map((json) => json.name));
   assert.ok(released.has('@vera-hooks/light-dismiss'), `CONTROL: the tags were read (found ${released.size})`);
-  /** A renamed package keeps its tags: `@vera-hooks/listbox` was released and is no package here, so it is refused. */
-  for (const planted of ['@vera-hooks/listbox', '@vera-components/not-there', '@vera-components/field'])
-    assert.ok(problemsIn([planted], released, publishable).length >= 1, `PLANT: ${planted} is refused`);
-  for (const [file, pattern] of BY_HAND_CLAIMS) {
-    const claim = pattern.exec(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+  assert.ok(publishable.has('@vera-components/select'), `CONTROL: the manifests were read (found ${publishable.size})`);
+  assert.deepEqual(onNpm(new Set(['tagged', 'renamed']), new Set(['tagged', 'untagged'])), ['tagged'], 'PLANT: a name with no tag and a name with no package are both refused');
+  const there = onNpm(released, publishable);
+  for (const [file, pattern] of COMPONENTS_CLAIMS) {
+    const claim = pattern.exec(read(file));
     assert.ok(claim, `the components sentence in ${file} has changed shape`);
-    const listed = [...claim[1].matchAll(/`(@[a-z-]+\/[a-z-]+)`/g)].map((m) => m[1]);
-    assert.ok(listed.length >= 1, `only found ${listed.length} package names in ${file}'s sentence`);
-    assert.deepEqual(problemsIn(listed, released, publishable), [], `${file} says these are on npm`);
+    assert.equal(Number(claim[1]), there.length, `${file} says how many components are on npm`);
+    if (claim[2] === undefined) continue;
+    const listed = [...claim[2].matchAll(/`([a-z-]+)`/g)].map((m) => `@vera-components/${m[1]}`);
+    assert.deepEqual(listed.sort(), there, `${file} names the components that are on npm`);
   }
 });
 
