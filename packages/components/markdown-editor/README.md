@@ -123,6 +123,15 @@ document.body.innerHTML = `
   with `aria-current="location"`. A press goes to the heading. An empty one says "Empty heading" and carries `data-empty`; `outline(nav, { empty })` gives the words. The look is yours, and the nav is given back when the editor goes.
   - Its commands `section-up` and `section-down`, for buttons of yours, take the heading the caret is under, with all that is under it, past its neighbor of the same level. Among those under the same heading
     only, and one in a quote or a list has no section.
+- **The rows and columns of a table** are commands by a plugin in an entry of its own: `import { tableTools } from '@vera-components/markdown-editor/tables'`, then `editor.plugins = [tableTools()]`, and buttons of yours in the
+  element, `<button type="button" data-format="row-after">`. They work on the table the caret is in, in a quote and a list too, and on every row or column a selection goes over.
+  - `row-before`, `row-after`, `column-before` and `column-after` add one, with the caret in it. `row-delete`, `column-delete`, `row-up`, `row-down`, `column-left` and `column-right` do as they say. The header stays the first row:
+    it does not move, nothing goes over it, and `row-delete` leaves it. The last column stays too. `table-delete` takes the whole table.
+  - `align-left`, `align-center` and `align-right` align the column; the same again takes the alignment away. `table-tidy` lines all the columns up, with a bar at both sides. Chinese, Japanese, Korean and emoji count as two
+    letters wide.
+  - No other command lines anything up: a cell keeps its spaces, and a table with no bars at its sides stays so. A line gets one there only where it needs it: beside an empty cell, for a single column, or where its first cell begins
+    as a list or a heading does. A row with too few cells is filled up as far as a move needs. A cell past the header's last is of no column.
+  - `aria-pressed` on an alignment's button follows the caret, and so does `aria-disabled` on any of these: write it on the button, and it is `true` where the command has nothing to do.
 - **A paste with formatting,** from a web page, Word or Google Docs, becomes Markdown with a plugin in an entry of its own: `import { richPaste } from '@vera-components/markdown-editor/paste'`,
   then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept; colors, fonts and pictures that come as data are
   not. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of

@@ -84,6 +84,7 @@ export const ENTRY = {
   'vera-components/markdown-editor/pictures': ['components/markdown-editor', 'vera-markdown-editor-pictures'],
   'vera-components/markdown-editor/uploads': ['components/markdown-editor', 'vera-markdown-editor-uploads'],
   'vera-components/markdown-editor/suggestions': ['components/markdown-editor', 'vera-markdown-editor-suggestions'],
+  'vera-components/markdown-editor/tables': ['components/markdown-editor', 'vera-markdown-editor-tables'],
   'vera-components/rich-text-editor': ['components/rich-text-editor', 'vera-rich-text-editor'],
   'vera-components/rich-text-editor/element': ['components/rich-text-editor', 'vera-rich-text-editor-element'],
   'vera-components/rich-text-editor/live': ['components/rich-text-editor', 'vera-rich-text-editor-live'],

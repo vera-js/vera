@@ -79,6 +79,11 @@
       "types": "./dist/development/vera-markdown-editor-suggest.d.ts",
       "development": "./dist/development/vera-markdown-editor-suggest.js",
       "default": "./dist/vera-markdown-editor-suggest.min.js"
+    },
+    "./tables": {
+      "types": "./dist/development/vera-markdown-editor-tables.d.ts",
+      "development": "./dist/development/vera-markdown-editor-tables.js",
+      "default": "./dist/vera-markdown-editor-tables.min.js"
     }
   },
   "sideEffects": [

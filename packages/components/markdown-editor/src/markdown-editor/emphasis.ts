@@ -27,13 +27,13 @@ const LINK = /^(?:Link|Image)$/;
 const LINK_PART = /^(?:LinkMark|URL|LinkTitle|LinkLabel)$/;
 const STYLE_MARK = /^(?:EmphasisMark|StrikethroughMark)$/;
 /** What a line may not come to start with: it would be a list, a heading, a quote or a fence. */
-const BLOCK = /^[ \t]*(?:#{1,6}(?:[ \t]|$)|[-+*](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|`{3}|~{3}|[-=*_ \t]+$|<)/;
+export const BLOCK = /^[ \t]*(?:#{1,6}(?:[ \t]|$)|[-+*](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|`{3}|~{3}|[-=*_ \t]+$|<)/;
 
 const LETTER = /[\p{L}\p{N}]/u;
 const IN_WORD = /[\p{L}\p{N}\p{M}'’]/u;
 
 /** A character as the reader sees it: a letter with its accents, a whole emoji. */
-const SEGMENTER = /*@__PURE__*/ new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+export const SEGMENTER = /*@__PURE__*/ new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 /** Tries for one line, and for one press: past them the text stays as it is. */
 const LINE_TRIES = 200;

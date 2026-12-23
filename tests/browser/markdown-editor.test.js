@@ -361,6 +361,31 @@ it('outline: a press on a heading brings it to the top of what is seen, with the
   }
 });
 
+it('tables: a press on a button edits the table the caret is in, with focus and the caret in the cell, its buttons say what they can do, and one undo takes it back', async () => {
+  const { tableTools } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-tables.js');
+  const text = '| a | b |\n| --- | --- |\n| one | 2 |';
+  const { host, field, view } = await place(text, '', '', (editor) => {
+    editor.plugins = [tableTools()];
+    editor.insertAdjacentHTML('afterbegin', '<button data-format="row-down" aria-disabled="true">Down</button><button data-format="row-after" aria-disabled="true">Row</button><button data-format="align-right" aria-pressed="false">Right</button>');
+  });
+  const [down, add, right] = host.querySelectorAll('button');
+  select(view, text.indexOf('ne'));
+  await until(() => add.getAttribute('aria-disabled') === 'false', `${ON}: it can add a row`, 3000);
+  expect(down.getAttribute('aria-disabled'), `${ON}: the last row`).to.equal('true');
+  await press(add);
+  const more = `${text}\n|     |     |`;
+  expect([field.value, host.selection.from, view.hasFocus], ON).to.deep.equal([more, text.length + 3, true]);
+  expect(host.querySelector('[data-vera-part="table"]'), `${ON}: its text stays in sight`).to.equal(null);
+  await sendKeys({ type: 'x' });
+  expect(field.value, ON).to.equal(`${text}\n| x    |     |`);
+  await press(right);
+  await until(() => right.getAttribute('aria-pressed') === 'true', `${ON}: aligned`, 3000);
+  expect(field.value.split('\n')[1], ON).to.equal('| --: | --- |');
+  await sendKeys({ press: 'ControlOrMeta+z' });
+  expect(field.value.split('\n')[1], `${ON}: one undo`).to.equal('| --- | --- |');
+  await until(() => right.getAttribute('aria-pressed') === 'false', `${ON}: and its button`, 3000);
+});
+
 it('richPaste: formatting becomes Markdown, in one undo step, and runs nothing; plain words are the browser\'s own paste (CONTROL)', async () => {
   const { richPaste } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-paste.js');
   const made = await place('one ', '', '', (host) => (host.plugins = [richPaste()]));

@@ -135,6 +135,22 @@ editor.plugins = [suggest({
 })];
 before.replaceWith(editor);`,
     },
+    {
+      title: 'Buttons for the table the caret is in',
+      note: 'Put the caret in a cell and press them. A button with nothing to do there says so.',
+      markup: `<div role="group" aria-label="Table">${[
+        ['row-after', 'Add row'], ['row-delete', 'Delete row'], ['row-up', 'Row up'], ['row-down', 'Row down'],
+        ['column-after', 'Add column'], ['column-delete', 'Delete column'], ['column-left', 'Column left'], ['column-right', 'Column right'],
+        ['table-tidy', 'Line up'], ['table-delete', 'Delete table'],
+      ].map(([name, label]) => button(name, label, ' aria-disabled="true"')).join(' ')} ${button('align-right', 'Align right', ' aria-pressed="false" aria-disabled="true"')}</div> <textarea aria-label="Text" rows="8" cols="50">| Tea | Cups |\n| --- | --- |\n| Green | 12 |\n| Black | 3 |\n\nWords after it.</textarea>`,
+      script: `import { tableTools } from '@vera-components/markdown-editor/tables';
+
+// The plugins are there before the element is in the page.
+const editor = document.createElement('vera-markdown-editor');
+editor.plugins = [tableTools()];
+editor.append(...root.childNodes);
+root.append(editor);`,
+    },
   ],
   interactive: [
     { part: 'picture', how: 'In the editor with pictures, once it is there.' },

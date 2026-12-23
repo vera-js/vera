@@ -42,4 +42,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-uploads`, external, mangle, { input: 'src/uploads/uploads.ts', alwaysExternal: external }),
   /** `./suggest`: a menu at the caret, by signs of the page's. */
   defaultRollupConfig(`${pkg.filename}-suggest`, external, mangle, { input: 'src/suggest/suggest.ts', alwaysExternal: external }),
+  /** `./tables`: commands for the rows and columns of the table the caret is in. */
+  defaultRollupConfig(`${pkg.filename}-tables`, external, mangle, { input: 'src/tables/tables.ts', alwaysExternal: external }),
 ];

@@ -11,9 +11,9 @@ import type { SyntaxNode } from '@lezer/common';
 import { borrow, borrowStyle, composing, isPopoverOpen, scrollerOf, shownOf } from '@verajs/components-utils';
 import type { MarkdownPlugin } from '../element.js';
 import { isOpenable, readAddress } from '../markdown-editor/address.js';
+import { editorOf } from '../markdown-editor/editor-of.js';
+import type { Editor } from '../markdown-editor/editor-of.js';
 
-/** The element, by the one method that is asked here. */
-type Editor = HTMLElement & { format: (name: string, value?: string) => boolean };
 type Link = { from: number; to: number; address: string };
 
 /** Between the link and the card, and between the card and the window's edge. */
@@ -30,12 +30,6 @@ const linkIn = (state: EditorState, inner: (at: number, side: -1 | 1) => SyntaxN
       const address = node.getChild('URL');
       return address === null ? null : { from: node.from, to: node.to, address: readAddress(state.sliceDoc(address.from, address.to)) };
     }
-  return null;
-};
-
-/** The editor around a view: a tag of the page's own has the same methods. */
-const editorOf = (view: EditorView): Editor | null => {
-  for (let node = view.dom.parentElement; node !== null; node = node.parentElement) if (typeof (node as Partial<Editor>).format === 'function') return node as Editor;
   return null;
 };
 

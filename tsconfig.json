@@ -80,6 +80,9 @@
       "@vera-components/*/link-card": [
         "./packages/components/*/src/link-card/link-card.ts"
       ],
+      "@vera-components/*/tables": [
+        "./packages/components/*/src/tables/tables.ts"
+      ],
       "@vera-components/*/paste": [
         "./packages/components/*/src/paste/paste.ts"
       ],
