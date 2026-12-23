@@ -566,7 +566,7 @@ const staggered = async (body = '') => {
   await settled();
   const [u, v] = ['u', 'v'].map((id) => p.doc.getElementById(id));
   return {
-    u, v, settled,
+    u, v, settled, enter: p.enter,
     /** The way a script writes a list: each item in the page first, then its value. */
     append: (parent = u) => {
       const li = parent.appendChild(p.doc.createElement('li'));
@@ -630,6 +630,24 @@ test('STAGGER: an item taken out and put back under its parent keeps its place; 
   p.append();
   await p.settled();
   assert.deepEqual(p.offsets(), ['0', '1.6', '2.4', '3.2'], 'the place it left stays empty, as for any item removed');
+});
+
+test('STAGGER: a group that has played starts again with the waits it had, by a new value or by coming back', async () => {
+  const p = await staggered(ITEM.repeat(3));
+  const items = [...p.u.children];
+  const on = () => items.map((item) => item.hasAttribute('data-vm-on'));
+  for (const item of items) p.enter(item, true);
+  assert.deepEqual(on(), [true, true, true], 'CONTROL: it played');
+  /** Out through the bottom and in again: the last in left first, and the way in is the one it had. */
+  for (const item of items) p.enter(item, false, 900);
+  assert.deepEqual(on(), [false, false, false], 'CONTROL: it left');
+  assert.deepEqual(items.map((item) => item.style.getPropertyValue('--vm-sb')), ['1.6', '0.8', '0']);
+  for (const item of items) p.enter(item, true);
+  assert.deepEqual([on(), p.offsets()], [[true, true, true], ['0', '0.8', '1.6']]);
+  for (const item of items) item.setAttribute('data-vd-motion', PLAYED.replace('0, 1', '0.5, 1'));
+  await p.settled();
+  for (const item of items) p.enter(item, true);
+  assert.deepEqual([on(), p.offsets(), p.span()], [[true, true, true], ['0', '0.8', '1.6'], '1.6']);
 });
 
 test('STAGGER: an item whose offset the page wrote away is given one again', async () => {
