@@ -1,5 +1,25 @@
 # @verajs/static
 
+## 0.1.4
+
+### Patch Changes
+
+- 641edd4: A bound value no longer reaches a `<meta>`'s instruction. An `http-equiv` makes a `<meta>` an instruction to the browser,
+  and its `content` is then the instruction: a refresh's `0;url=…` navigates with no click. A bound `http-equiv`
+  (`.httpEquiv`) is refused, and so is a bound `content` on a `<meta>` whose tag has an `http-equiv`, written before or after
+  it, in any case. The renderer and `spread` ignore the binding, `@verajs/lite` and `@verajs/static` do not write it, and
+  `@verajs/ssr` never serves it, from a template or a spread; development names it `meta-instruction`. The directives pack
+  already refuses the same. `@verajs/lite` refuses a little more, to stay small: any `.`/`!` binding on a `<meta>`, any bound
+  attribute on one with an `http-equiv`, and a bound `http-equiv` on any element; its bundle is a few bytes smaller, not larger. `<meta name="description" content=${…}>` still binds, and an instruction written in the template
+  is the author's own. What this takes away: a refresh target computed in a template. Redirect from the server, or navigate
+  from code.
+- 7d37d42: A value in an attribute whose name starts with `=` (tag soup such as `<p =x=${value}>`) is now refused with a code,
+  `static-hole` in static and `tier-hole-position` in lite, as other unplaceable holes are. Until now every browser
+  threw an uncoded `InvalidCharacterError` there: browsers do not accept such a name back through `setAttribute`.
+- 366a890: A template that holds a `<meta>` renders. Static looked for a `<template>`'s content on every element, and a `<meta>`'s
+  `content` is a string, so any template with a `<meta>` in it threw. A `<form>` with a control named `content` was misread
+  the same way, and refused a value in that control.
+
 ## 0.1.3
 
 ### Patch Changes

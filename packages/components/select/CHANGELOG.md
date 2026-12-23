@@ -1,5 +1,29 @@
 # @vera-components/select
 
+## 0.2.0
+
+### Minor Changes
+
+- 6d25e10: Select's hooks come from `@verajs/hooks`, the one package the hooks became (an entry per hook): `@vera-components/select` depends on `@verajs/hooks` in place of `@vera-hooks/listbox`, and its files import `@verajs/hooks/selectable` (the listbox hook, renamed for what it does), which imports `@verajs/hooks/light-dismiss`. The combobox trigger the hook held is select's own now; what select does and its API are unchanged. Under a bundler nothing changes for the app: npm installs the new dependency. **What it breaks:** a page that loads select from a CDN through an import map must map `@verajs/hooks/selectable` and `@verajs/hooks/light-dismiss` (the files `dist/vera-hooks-selectable.min.js` and `dist/vera-hooks-light-dismiss.min.js` of `@verajs/hooks`) where it mapped `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`.
+- f3f3017: Every select's shadow root adopts one shared stylesheet, where each root parsed its own copy of the rules: on Playwright's WebKit (Windows), 200 closed selects mount in 78 ms where they took 205, and Chromium and Firefox are faster too. What it breaks: `VeraSelect.styles` is now `{ cssText, styleSheet }` (the shape `@verajs/styles` takes) instead of a string, so code that read it as a string, such as `VeraSelect.styles.includes(…)`, reads `VeraSelect.styles.cssText` instead. Passing it on to `applyStyles` or a `styles` option works as before.
+
+### Patch Changes
+
+- f4bc0e6: Under `@verajs/hot` in development, the entry evaluated again (a Vite re-run) defines `<vera-select>` again and hot swaps the live elements to the new code, where it used to warn `defined-twice` and keep the old code: the registration guard now tells a tag hot manages (its class carries `Symbol.for('vera.hot')`) from a real second copy of the package, which still warns and stands down. Production bundles are unchanged.
+- 6e1c7b0: The bundle carries the popover's updated stand-in, which a press-opened popover uses to read before it writes. The stand-in now notes the shadow roots its trigger crosses only after the previous open's listeners are removed. Nothing select does changes.
+- a07d5c1: `<vera-select>`'s `create` and `filter` events are typed, like its `change`: a TSX `onCreate` or `onFilter` reads `e.detail` with no cast (with this release's `@verajs/jsx`). They are typed on the element only (`'~events'`), so neither name is claimed for the rest of your app, and `addEventListener('create', …)` still gives a plain `Event`. Types only; no shipped byte changes.
+- 80ad11e: `<vera-select hidden>` is hidden. The host's `display` came from an author-origin rule in both modes (`:host` in the shadow root, a scoped rule in light DOM), which outranks the browser's own `[hidden] { display: none }`, so a hidden select stayed on the page. The root rule is now keyed so that a hidden host has no author `display` at all and the browser's rule hides it, whether `hidden` is set before or after the first render; `hidden="until-found"` keeps its block box, as the browser intends.
+- bd9e1f3: Home and End show the first and last option even when it is already the active one. Scrolled to the end of an open list with nothing chosen, Home made no change to the active row (the first option already was), so the list stayed at the end and the active option was out of view; End after scrolling back to the top was the same.
+- b4e8045: A select of more than 200 options draws only the rows in view, from a `./window` entry it loads itself as its options pass 200; the list keeps its full height, the row you were reading stays put as rows above it change size, a search starts its results at the top, and a scroll made just after opening (a drag to the end, a wheel turn, an arrow key) is kept rather than undone by the open placing the chosen row, and a list that goes long while open stays where it was read. On a 1,500-option select (Playwright's Chromium, Firefox and WebKit, Windows), opening falls from 75–179 ms to 13–22 ms (264 → 17 ms for a list of fonts), and a search keystroke is up to 105 ms faster. A jump far down the list draws the rows it arrives at: a few milliseconds more on Chromium and Firefox than when every row was already drawn, and on WebKit a drag to the end lands a frame later (type-ahead there is faster). A select of 200 options or fewer draws as before. Every page that loads select carries 338 more bytes (gzip) for the switch; the long-list code (2.8 KB) loads only when a list is long. Where `./window` cannot load, every row is drawn and `select-window-failed` is said once. `select/fonts`: a font whose face does not load is dimmed and marked `data-font="failed"`, so a reader does not pick a font they never saw; `--vera-select-font-failed-opacity` sets the dimming. Rows coming into view are read before any preview font is set, so a list of fonts lays out once per batch rather than once a row (16 forced layouts to 1 after a jump far down, on Chromium).
+- 9905c86: A key that moves to an option out of view shows the whole option. WebKit and Chromium keep a scroll to whole pixels, so the option could stay cut by up to a pixel at the edge of the list.
+- Updated dependencies [1b71a77]
+- Updated dependencies [cecf761]
+- Updated dependencies [641edd4]
+- Updated dependencies [a49f7fd]
+- Updated dependencies [f286176]
+  - @verajs/renderer@0.3.6
+  - @verajs/core@0.5.3
+
 ## 0.1.1
 
 ### Patch Changes

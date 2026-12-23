@@ -1,0 +1,62 @@
+# @verajs/directives
+
+## 0.2.0
+
+### Minor Changes
+
+- 12cf2ee: **Breaking:** a `data-vd-stream` over a WebSocket patches state only by default. A page whose socket pushes markup
+  today stops swapping it: each markup message is refused (`stream-socket-markup`) and the target keeps its content. To
+  keep swapping it, wire the pack with `remote({ socketMarkup: true })`, once, for a page whose ws endpoint is its own end
+  to end. Pushed markup runs with the page's authority, and nothing on a WebSocket names the origin that answered its
+  handshake, which is why it is opt-in. JSON patches over a socket, and everything over an EventSource (each of its
+  messages names its origin), are unchanged.
+
+### Patch Changes
+
+- fae895c: A bound `allow` keeps everyday features (`fullscreen`, `autoplay`, …) but drops each device feature (camera, microphone, geolocation, display-capture, usb, serial, hid, bluetooth, midi, speaker-selection, xr-spatial-tracking and the motion and light sensors) and each credential or privacy feature (payment, publickey-credentials-get/-create, identity-credentials-get, otp-credentials, clipboard-read, storage-access, local-fonts, idle-detection, window-management) unless the same `<iframe>` names it in a markup-written `data-vd-allow-devices`; each drop is reported (`bind-allow-dropped`). A value with nothing dropped is written as given. `attributionsrc` joins the refused bind targets.
+- 71d8508: A directive stops when its element leaves an element passed to `activate(element)` for a place in the same tree that nothing
+  activated, and starts again when it is moved back. It kept running there before, and removing it later did not stop it. One
+  added to such an element and moved out in the same task is not set up. This is only in a tree that is not itself active, such as
+  a shadow root the page never activated: the document is active from the start, and moves in it still restart nothing.
+- 0a4b81c: The kernel (`@verajs/directives/core`) starts a directive only in a tree it observes. An element moved into a document the
+  kernel does not observe (an iframe's), and then written, unmarked, reordered or added to in the same task, was started there
+  and never destroyed. So was a live one whose old parent was removed in the task that moved it.
+- cb2b165: A directive wired after a root is active (a pack loaded on demand) follows its attribute. It was set up on elements added
+  later, but a new value written to one, or its removal, was not seen until something else widened the observer. Wiring
+  `untrusted` late no longer drops the changes made earlier in the same task.
+- fae895c: A light-DOM component inside an observed root is no longer observed a second time, and an element's directives are scanned once. Activation in light DOM is faster (one mutation record per change instead of several), with the same results.
+- 56c315f: A directive moves with its element. Moved into another tree (the document and a shadow root, two shadow roots, another
+  document), it is torn down and set up again there, once, so it reads the scope it now lives in; before, it kept running
+  against the tree it had left. A reorder or re-append within the same tree restarts nothing. The kernel
+  (`@verajs/directives/core`) does the same, except for an element whose old parent left the document in the same task:
+  the old tree can't be read then, so the kernel leaves it running, where the engine restarts it.
+- cd815cd: A directive is set up only in a root the engine serves. An element whose attribute was written, whose `data-vd-untrusted`
+  was lifted, which was reordered or which was added, and which in the same task left for a root that is not activated (or
+  left the page), was set up there and never torn down. It is now torn down if it was live and set up nowhere until an
+  activated root holds it. An element added and removed in one task is no longer set up and torn down again: its `setup`
+  does not run.
+- b4d8b86: The remote pack judges an answer by the address that answered, not the one asked: a same-origin address that redirects
+  to another site is that site's answer (its markup is refused; its JSON only if its origin is allowed), and a stream's
+  messages are judged by the origin they came from (a refused origin ends the stream, `status` `error`). With
+  `remote({ headers })`, every redirect is refused (`fetch-redirect-refused`), so the page's header values never reach
+  the redirect's target; `remote({ redirects: true })` follows them again. A test that mocks `fetch` with
+  `new Response(html)` must give it a `url` and a `basic` type, or serve the file.
+- 0798cab: A camelCase key in `data-vd-style` (`backgroundColor`) styles nothing, in the browser or in server-rendered markup,
+  since a style key is a CSS property name as `setProperty` takes it (`'background-color'`). Development now warns,
+  naming the key and its dashed spelling (`style-camel-key`); production is unchanged.
+- 81b477c: `data-vd-style` refuses a value that can make the browser fetch: `url(`, `src(`, `image-set(`, `image(`, `cross-fade(`, `element(` and any backslash (an escape can spell `url(`). The property is removed rather than left at its old value, and the refusal names it (`style-url-refused`). A page whose own values load images lifts the refusal where the pack is wired, `wireDirectives([interactions({ allowUrls: true })])`; markup cannot. `interactions` is still wired bare as before.
+- fae895c: `data-vd-untrusted` can now hold in `@verajs/directives` as it does in `@verajs/directives/core`: wire the new `untrusted` pack (`import { untrusted } from '@verajs/directives/untrusted'`; `wireDirectives([untrusted, …])`) and nothing on or under the marker activates, server-renders or runs a delegated handler, including across shadow hosts, and a marker added to a live region tears it down. The pack is opt-in so a page that marks nothing pays nothing; development warns (`untrusted-not-wired`) when a marker is met with the pack not wired. In `@verajs/directives/core`, a link (`<a>`, `<area>`) at the top of a shadow root under a marked host is refused too; before, its URL's `host` stopped the climb to the marker.
+- 5ac70a6: `watch` no longer stops a legitimate watch after ten changes from outside. Its cap counts only its own cascade: a
+  firing woken while a watch's write is running belongs to that write's cascade, and a firing woken from outside starts a
+  fresh one (a watch fed by another watch's write on every keystroke starts each keystroke at one); ten firings in one
+  cascade run, the eleventh is refused with `watch-loop`. Before,
+  a body that read nothing, `{ q: { page: 1 } }`, was refused from the eleventh change on.
+  
+  `persist` takes a comma list, `data-vd-persist="theme, cart.items"`: a repeated entry counts once, a dotted entry
+  restores through its root, and an entry overlapping another in the same list is refused as `persist-overlap` while the
+  rest wire. An entry is stored only once the visitor changes it from its declared default, so a site that changes its
+  default still reaches a visitor who never chose; before, the first visit stored the default.
+- 9198fe2: A quoted value in a diagnostic or a thrown message shows every character it holds. `JSON.stringify` escaped the controls below U+0020 but left DEL and the controls U+0080–U+009F, the zero-width and directional marks, the line and paragraph separators, the embedding, override and isolate controls, the invisible operators, the byte-order mark, the characters that render blank or join unseen (the soft hyphen, the grapheme joiner, the Hangul fillers, the Khmer inherent vowels, the Mongolian vowel separator) and the tag characters U+E0000–U+E007F raw, so a crafted name (`"report\u202Egpj.exe"`) could display as a different one in a terminal, a log or a page, and a tag run could carry a hidden string after a visible one. Each is now written as `\uXXXX`, a tag as both halves of its surrogate pair; ordinary text, accented and CJK included, is unchanged.
+- 9babbdf: `data-vd-css`: scoped CSS written in markup. `@verajs/styles/css` takes an element's `data-vd-css` text, scopes it to that element with `@scope`, sanitizes and hashes it, and delivers it once per tree as an adopted sheet; `@verajs/styles/css-served` takes rules a server, build step or editor already scoped (a `<style data-vera-css="<hash>">` and the hash in the attribute) and only delivers them, with no pipeline. Both entries share one record per tree, run the pipeline once per distinct text, remove the rules a frame after their last element leaves, and restyle an element moved into another tree there. In the directives engine, a directive's own write-back of its attribute no longer restarts it, at no extra read or lookup.
+- Updated dependencies [a49f7fd]
+  - @verajs/core@0.5.3

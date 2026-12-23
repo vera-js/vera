@@ -34,7 +34,7 @@
     "./dist/vera-file-browser.min.js"
   ],
   "peerDependencies": {
-    "@verajs/core": "^0.5.2",
+    "@verajs/core": "^0.5.3",
     "@vera-components/breadcrumb": "^0.1.0",
     "@vera-components/listbox": "^0.1.0",
     "@vera-components/menu": "^0.1.0",

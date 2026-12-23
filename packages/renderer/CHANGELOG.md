@@ -1,5 +1,24 @@
 # @verajs/renderer
 
+## 0.3.6
+
+### Patch Changes
+
+- 1b71a77: A name written twice in one tag, a static among them: the first one wins, as in HTML (compared by ASCII case, so `onClick` is `onclick`). A binding written after a static of its name (`class="a" class=${x}`) or `onClick=${fn}` after a static `onclick="…"` no longer applies, and a static after a binding of its name is dropped, on the client and the server alike. Before this, the binding replaced the static on the client while a later static stayed, so a template could render differently from how it is written. Two bindings of one name still both write, in order, so the last wins, as before; development now names it (`duplicate-binding`). Development names each dropped attribute (`duplicate-attribute`); lite renders no differently and names the same repeats. Put a static part and a value in one attribute instead: `class="a ${x}"`.
+- cecf761: In development, lite refuses a binding inside an SVG or MathML `<title>` or `<style>` beside an element there (`foreign-raw-text`), as core's renderer does: lite used to render a template core refuses. Both now run one shared check. In development the check no longer refuses a binding after a self-closed `<style/>` or `<title/>` inside SVG, which the browser reads as an empty element. Production bundles are unchanged.
+- 641edd4: A bound value no longer reaches a `<meta>`'s instruction. An `http-equiv` makes a `<meta>` an instruction to the browser,
+  and its `content` is then the instruction: a refresh's `0;url=…` navigates with no click. A bound `http-equiv`
+  (`.httpEquiv`) is refused, and so is a bound `content` on a `<meta>` whose tag has an `http-equiv`, written before or after
+  it, in any case. The renderer and `spread` ignore the binding, `@verajs/lite` and `@verajs/static` do not write it, and
+  `@verajs/ssr` never serves it, from a template or a spread; development names it `meta-instruction`. The directives pack
+  already refuses the same. `@verajs/lite` refuses a little more, to stay small: any `.`/`!` binding on a `<meta>`, any bound
+  attribute on one with an `http-equiv`, and a bound `http-equiv` on any element; its bundle is a few bytes smaller, not larger. `<meta name="description" content=${…}>` still binds, and an instruction written in the template
+  is the author's own. What this takes away: a refresh target computed in a template. Redirect from the server, or navigate
+  from code.
+- f286176: A binding whose attribute name starts with `=` (`<p =x=${v}>`) is refused in both builds (`attribute-name-refused`), where its value used to be dropped with no word: the HTML parser accepts such a name and no browser can set it. Written after a static attribute (`<p title="t" =x=${v}>`), it used to put the renderer's internal marker into the page as an attribute value. A name holding a quote (`<p a"b=${v}>`) is now read as the parser reads it and binds its value, as `@verajs/lite` does. In development, a hole inside such a name (`<p a"${v}">`, `<p ="${v}">`, `<p ='${v}'>`) is refused as a name expression, as the server refuses it; production drops it, as it drops every hole in a name.
+- Updated dependencies [a49f7fd]
+  - @verajs/core@0.5.3
+
 ## 0.3.5
 
 ### Patch Changes

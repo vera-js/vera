@@ -54,24 +54,22 @@ document.body.innerHTML = `
 
 The same page from a CDN, no build. Select imports five packages by name (core, three of the
 renderer's modules, `@verajs/hooks/selectable`) and that hook imports `@verajs/hooks/light-dismiss`, so the
-import map names every one of them, plus the renderer and styles the page wires. Select 0.1.1 loads its hooks by the names
-they were published under, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`; the next select loads them from
-`@verajs/hooks`.
+import map names every one of them, plus the renderer and styles the page wires. Select 0.1.1 and older load their
+hooks by other names, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`: a page moving from one changes both lines.
 
 ```html
-<!-- select 0.1.1: the hooks by the names they were published under -->
 <script type="importmap">
 { "imports": {
-    "@verajs/core":              "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.2/dist/vera.min.js",
-    "@verajs/renderer":          "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer.min.js",
-    "@verajs/renderer/spread":   "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-spread.min.js",
-    "@verajs/renderer/keyed":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-keyed.min.js",
-    "@verajs/renderer/slots":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer-slots.min.js",
-    "@verajs/styles":            "https://cdn.jsdelivr.net/npm/@verajs/styles@0.2.0/dist/vera-styles.min.js",
-    "@vera-hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@vera-hooks/light-dismiss@0.1.1/dist/vera-light-dismiss.min.js",
-    "@vera-hooks/listbox":       "https://cdn.jsdelivr.net/npm/@vera-hooks/listbox@0.1.1/dist/vera-listbox.min.js",
-    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select.min.js",
-    "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.1.1/dist/vera-select-window.min.js"
+    "@verajs/core":              "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.3/dist/vera.min.js",
+    "@verajs/renderer":          "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer.min.js",
+    "@verajs/renderer/spread":   "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer-spread.min.js",
+    "@verajs/renderer/keyed":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer-keyed.min.js",
+    "@verajs/renderer/slots":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer-slots.min.js",
+    "@verajs/styles":            "https://cdn.jsdelivr.net/npm/@verajs/styles@0.2.1/dist/vera-styles.min.js",
+    "@verajs/hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.0/dist/vera-hooks-light-dismiss.min.js",
+    "@verajs/hooks/selectable":  "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.0/dist/vera-hooks-selectable.min.js",
+    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.0/dist/vera-select.min.js",
+    "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.0/dist/vera-select-window.min.js"
 } }
 </script>
 

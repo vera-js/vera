@@ -22,7 +22,7 @@ lit's own output rather than asserting it. VeraJS ships its own renderer and nee
 >   `inserts`, `styles`, `store`, `jsx`, `ssr`, `lite`, `static`, `directives` and `hooks` — every release CI made has a GitHub
 >   Actions provenance attestation (`npm audit signatures`); the first versions, published by hand, have none.
 > - `@vera-components/select` is on npm too, by the same rule; its hooks were published as `@vera-hooks/listbox` and
->   `@vera-hooks/light-dismiss`, which `@verajs/hooks` (one package, an entry per hook) replaces from select's next release on.
+>   `@vera-hooks/light-dismiss`, which `@verajs/hooks` (one package, an entry per hook) replaces since select 0.2.0.
 > - `@verajs/renderer` is browser-confirmed fastest-or-tied against lit-html on the benchmark's
 >   eight operations; prefer it.
 > - Render scheduling: every queued render and effect runs in ONE flush, a microtask (Lit/Vue
@@ -1777,7 +1777,7 @@ For CodePen, a demo, or a self-hosted multi-file app. Copy this shape; it works 
 
 **On this map a compile error names its position and its code** — `app.jsx:1:15 — https://verajs.dev/e/jsx-tag-mismatch` —
 because the `.min.js` compiler a page fetches carries no sentences: every page that compiles would pay for them.
-While developing, map `@verajs/jsx` to `https://cdn.jsdelivr.net/npm/@verajs/jsx@0.4.1/dist/development/vera-jsx-standalone.js`
+While developing, map `@verajs/jsx` to `https://cdn.jsdelivr.net/npm/@verajs/jsx@0.4.2/dist/development/vera-jsx-standalone.js`
 instead — the same loader, with a compiler that says the whole sentence and its fix, and warns about what compiles but
 is probably a mistake (a controlled `value` with nothing keeping it in step).
 
@@ -1789,9 +1789,9 @@ is probably a mistake (a controlled `value` with nothing keeping it in step).
      relative imports (`./frame.jsx`, `./util.js`) load too, compiled as needed. -->
 <script type="importmap">
 { "imports": {
-    "@verajs/core":     "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.2/dist/vera.min.js",
-    "@verajs/renderer": "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.5/dist/vera-renderer.min.js",
-    "@verajs/jsx":      "https://cdn.jsdelivr.net/npm/@verajs/jsx@0.4.1/dist/vera-jsx-standalone.min.js"
+    "@verajs/core":     "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.3/dist/vera.min.js",
+    "@verajs/renderer": "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer.min.js",
+    "@verajs/jsx":      "https://cdn.jsdelivr.net/npm/@verajs/jsx@0.4.2/dist/vera-jsx-standalone.min.js"
 } }
 </script>
 

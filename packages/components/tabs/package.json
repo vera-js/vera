@@ -34,7 +34,7 @@
     "./dist/vera-tabs.min.js"
   ],
   "peerDependencies": {
-    "@verajs/core": "^0.5.2"
+    "@verajs/core": "^0.5.3"
   },
   "dependencies": {
     "@verajs/hooks": "^0.2.0"

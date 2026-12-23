@@ -1,5 +1,38 @@
 # @verajs/ssr
 
+## 0.3.13
+
+### Patch Changes
+
+- 1b71a77: A name written twice in one tag, a static among them: the first one wins, as in HTML (compared by ASCII case, so `onClick` is `onclick`). A binding written after a static of its name (`class="a" class=${x}`) or `onClick=${fn}` after a static `onclick="…"` no longer applies, and a static after a binding of its name is dropped, on the client and the server alike. Before this, the binding replaced the static on the client while a later static stayed, so a template could render differently from how it is written. Two bindings of one name still both write, in order, so the last wins, as before; development now names it (`duplicate-binding`). Development names each dropped attribute (`duplicate-attribute`); lite renders no differently and names the same repeats. Put a static part and a value in one attribute instead: `class="a ${x}"`.
+- 641edd4: A bound value no longer reaches a `<meta>`'s instruction. An `http-equiv` makes a `<meta>` an instruction to the browser,
+  and its `content` is then the instruction: a refresh's `0;url=…` navigates with no click. A bound `http-equiv`
+  (`.httpEquiv`) is refused, and so is a bound `content` on a `<meta>` whose tag has an `http-equiv`, written before or after
+  it, in any case. The renderer and `spread` ignore the binding, `@verajs/lite` and `@verajs/static` do not write it, and
+  `@verajs/ssr` never serves it, from a template or a spread; development names it `meta-instruction`. The directives pack
+  already refuses the same. `@verajs/lite` refuses a little more, to stay small: any `.`/`!` binding on a `<meta>`, any bound
+  attribute on one with an `http-equiv`, and a bound `http-equiv` on any element; its bundle is a few bytes smaller, not larger. `<meta name="description" content=${…}>` still binds, and an instruction written in the template
+  is the author's own. What this takes away: a refresh target computed in a template. Redirect from the server, or navigate
+  from code.
+- 9198fe2: A quoted value in a diagnostic or a thrown message shows every character it holds. `JSON.stringify` escaped the controls below U+0020 but left DEL and the controls U+0080–U+009F, the zero-width and directional marks, the line and paragraph separators, the embedding, override and isolate controls, the invisible operators, the byte-order mark, the characters that render blank or join unseen (the soft hyphen, the grapheme joiner, the Hangul fillers, the Khmer inherent vowels, the Mongolian vowel separator) and the tag characters U+E0000–U+E007F raw, so a crafted name (`"report\u202Egpj.exe"`) could display as a different one in a terminal, a log or a page, and a tag run could carry a hidden string after a visible one. Each is now written as `\uXXXX`, a tag as both halves of its surrogate pair; ordinary text, accented and CJK included, is unchanged.
+- f286176: The server refuses attribute names it cannot place, as the renderer refuses them. A binding whose name starts with `=` (`<p =x=${v}>`) is refused (`attribute-name-refused`): before, the server served `=x="v"`, which the browser's parser keeps as an attribute no client can bind. A hole inside a name that holds a quote is now refused as a name expression, as every hole in a name is: `<p ="${v}">`, `<p ='${v}'>` and `<p a"${v}">`, which the server used to serve with the value dropped, and `<p ${k}"x">`.
+- 8e320ad: The server's scan reads one more end-tag shape inside SVG or MathML content conservatively: where the browser may keep
+  the foreign element open, the values that follow are escaped for either reading.
+- d4b0e20: An end tag inside `<svg>` or `<math>` that closes nothing opened there (`<div><math></div><my-comp>`) may close an
+  HTML element around it, and the server, which does not track HTML elements, cannot tell. A component after it is left
+  for the client to render, as before, and the server now says so: `ssr-markup-foreign-end`, once per component and once
+  for the page.
+- 29acc8d: An attribute whose `=` follows more than one whitespace character (`<p title  ="${value}">`, or the `=` on the next line) is served with its value, as the renderer binds it. It was served empty.
+- 0798cab: A style method takes the CSS name as written, as a browser does: `setProperty`, `getPropertyValue`,
+  `getPropertyPriority` and `removeProperty` lower-case a name in ASCII and keep a custom property's name verbatim, where
+  a property access (`style.backgroundColor`) stays camel-cased. The server set `background-color` for
+  `setProperty('backgroundColor', …)`, which a browser ignores, and `-c-o-l-o-r` for `setProperty('COLOR', …)`, which a
+  browser sets as `color`.
+- Updated dependencies [a49f7fd]
+- Updated dependencies [9babbdf]
+  - @verajs/core@0.5.3
+  - @verajs/styles@0.2.1
+
 ## 0.3.12
 
 ### Patch Changes

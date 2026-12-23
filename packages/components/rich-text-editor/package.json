@@ -59,7 +59,7 @@
     "./dist/vera-rich-text-editor.min.js"
   ],
   "peerDependencies": {
-    "@verajs/core": "^0.5.1",
+    "@verajs/core": "^0.5.3",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.3",
     "prosemirror-inputrules": "^1.7.0",

@@ -39,7 +39,7 @@
     "./dist/vera-switch.min.js"
   ],
   "peerDependencies": {
-    "@verajs/core": "^0.5.2"
+    "@verajs/core": "^0.5.3"
   },
   "files": [
     "dist",

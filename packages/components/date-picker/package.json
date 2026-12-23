@@ -34,7 +34,7 @@
     "./dist/vera-date-picker.min.js"
   ],
   "peerDependencies": {
-    "@verajs/core": "^0.5.1",
+    "@verajs/core": "^0.5.3",
     "@vera-components/calendar": "^0.1.0"
   },
   "files": [

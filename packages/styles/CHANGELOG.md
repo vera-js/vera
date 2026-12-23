@@ -1,5 +1,12 @@
 # @verajs/styles
 
+## 0.2.1
+
+### Patch Changes
+
+- a49f7fd: A component moved in one step into another shadow root, or out of one, keeps its look. Its light-DOM styles (and the sheets Vera's own components adopt) stayed with the first root, so the moved component was drawn unstyled. No effect re-runs and nothing is set up again. The same holds for a component paused by `persist` and put back in another root.
+- 9babbdf: `data-vd-css`: scoped CSS written in markup. `@verajs/styles/css` takes an element's `data-vd-css` text, scopes it to that element with `@scope`, sanitizes and hashes it, and delivers it once per tree as an adopted sheet; `@verajs/styles/css-served` takes rules a server, build step or editor already scoped (a `<style data-vera-css="<hash>">` and the hash in the attribute) and only delivers them, with no pipeline. Both entries share one record per tree, run the pipeline once per distinct text, remove the rules a frame after their last element leaves, and restyle an element moved into another tree there. In the directives engine, a directive's own write-back of its attribute no longer restarts it, at no extra read or lookup.
+
 ## 0.2.0
 
 ### Minor Changes
