@@ -97,12 +97,16 @@ const cards = (pages) =>
         .map((page) => `<li data-vera-card><h2 data-vera-part="title"><a data-vera-part="link" href="${escaped(encodeURI(page.address))}">${escaped(page.title)}</a></h2>${page.summary ? `<p data-vera-part="description">${escaped(page.summary)}</p>` : ''}</li>`)
         .join('')}</ul>`;
 
-/** An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. */
-const live = ({ markup, title, wires = [] }) =>
-  `<div class="demo" role="group" aria-label="${escaped(title)}"${wires.length ? ` data-wires="${escaped(wires.map(({ from, name }) => `${from}#${name}`).join(' '))}"` : ''}>${markup}</div>`;
+/**
+ * An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. `script`: the lines of
+ * a module that has the example's box as `root`; it waits for `page.js`, so the wiring and the components are there.
+ */
+const live = ({ markup, title, wires = [], script }, id = 'live-1') =>
+  `<div class="demo"${script ? ` id="${id}"` : ''} role="group" aria-label="${escaped(title)}"${wires.length ? ` data-wires="${escaped(wires.map(({ from, name }) => `${from}#${name}`).join(' '))}"` : ''}>${markup}</div>${script ? `<script type="module">await import('/assets/page.js');\nconst root = document.getElementById('${id}');\n${script.replace(/<\/(?=script)/gi, '<\\/')}</script>` : ''}`;
 const pre = (code) => `<pre><code>${escaped(code)}</code></pre>`;
-/** What an author writes to have an example: the modules it wires, then its markup. */
-const source = ({ markup, wires = [] }) => pre([...wires.map(({ from, name }) => `import { ${name} } from '${from}'; // wire([${name}])`), markup].join('\n'));
+/** What an author writes to have an example: the modules it wires, its markup, then its script. */
+const source = ({ markup, wires = [], script }) =>
+  pre([...wires.map(({ from, name }) => `import { ${name} } from '${from}'; // wire([${name}])`), markup, ...(script ? [`\n// root: the element around the markup above\n${script}`] : [])].join('\n'));
 
 /** Rows of name and description; a kind of thing the component has none of is not shown. */
 const reference = (title, id, rows, code = (name) => name) =>
@@ -183,7 +187,7 @@ ${body}
 ${
   others.length
     ? `<h2 id="examples">More examples</h2>${others
-        .map((state) => `<h3>${escaped(state.title)}</h3>${state.note ? `<p>${prose(state.note)}</p>` : ''}${live(state)}<details class="source"><summary>Code</summary>${source(state)}</details>`)
+        .map((state, i) => `<h3>${escaped(state.title)}</h3>${state.note ? `<p>${prose(state.note)}</p>` : ''}${live(state, `live-${i + 2}`)}<details class="source"><summary>Code</summary>${source(state)}</details>`)
         .join('')}`
     : ''
 }

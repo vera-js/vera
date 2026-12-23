@@ -30,4 +30,6 @@ Then open `http://localhost:8000/docs/`. Vera CMS is installed in this folder on
 - `package` in the front matter is the folder's name under `packages/components/`.
 - **Install** is written from the package itself: what its bundle imports decides whether the page says to wire a renderer.
 - `demo` in the front matter names a file of `demos/` to show in place of the package's own examples.
+- A state in `demo.ts` may have a `script` beside its `markup`: the lines of a module that has the example's box as `root`.
+  It runs once the page's wiring and components are there, and **Code** shows it under the markup.
 - A package with no element (`"vera": { "kind": "attribute" }`) has no `demo.ts`. Its page's first `html` example is the one that runs.
