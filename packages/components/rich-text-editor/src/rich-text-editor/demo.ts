@@ -38,8 +38,8 @@ export const richTextEditorDemo = {
     },
     {
       /** Without lossy this one stays a textarea and says so in development: a warning, which no state of the page may give. */
-      title: 'lossy opens a text the editor would lose part of (here a video)',
-      markup: `<label for="rte-four">Lossy</label> <vera-rich-text-editor lossy load="eager">${BAR}<textarea id="rte-four" rows="4" cols="60"><p>A video:</p><video src="https://example.com/v.mp4"></video></textarea></vera-rich-text-editor>`,
+      title: 'lossy opens a text the editor would lose part of (here a handler, which could run)',
+      markup: `<label for="rte-four">Lossy</label> <vera-rich-text-editor lossy load="eager">${BAR}<textarea id="rte-four" rows="4" cols="60"><p onclick="track(this)">A paragraph with a handler.</p></textarea></vera-rich-text-editor>`,
     },
   ],
   interactive: [
