@@ -470,6 +470,28 @@ const shown = (el) => until(() => dialogOf(el).open && el.hasAttribute('open') &
 const gone = (el, what = 'closed') => until(() => !dialogOf(el).open && !el.hasAttribute('open') && trigger(el).getAttribute('aria-expanded') === 'false', `${ON}: ${what}`, 2000);
 const focused = (el, selector) => document.activeElement === el.querySelector(selector);
 
+/** Tailwind's reset is in a layer, an older one in none. */
+for (const [name, css] of [['in no layer', '*{margin:0;padding:0}'], ['in a layer', '@layer base{*,::backdrop{box-sizing:border-box;margin:0;padding:0;border:0 solid}}']])
+  for (const attributes of ['', 'data-vera-look="none"', 'nonmodal', 'placement="end"', 'placement="bottom"'])
+    it(`a page's reset ${name} moves no open dialog: ${attributes || 'centered'}`, async () => {
+      const el = await mount('<dialog style="inline-size:200px;block-size:100px"><p>Text</p></dialog>', attributes);
+      el.toggleAttribute('open', true);
+      await until(() => dialogOf(el).open, `${ON}: open`, 2000);
+      dialogOf(el).style.transition = 'none';
+      await frame();
+      const place = () => center(dialogOf(el));
+      const before = place();
+      const reset = made[made.push(document.head.appendChild(document.createElement('style'))) - 1];
+      reset.textContent = css;
+      const plain = made[made.push(document.body.appendChild(document.createElement('p'))) - 1];
+      expect(getComputedStyle(plain).marginTop, `${ON}: CONTROL, the reset is there`).to.equal('0px');
+      expect(place(), ON).to.deep.equal(before);
+      if (!attributes.startsWith('placement')) {
+        const { clientWidth } = document.documentElement;
+        expect([Math.abs(before[0] - clientWidth / 2) < 10, Math.abs(before[1] - innerHeight / 2) < 2], `${ON}: in the middle`).to.deep.equal([true, true]);
+      }
+    });
+
 it('nonmodal: beside a page that is in use, not locked for a moment (CONTROL: the modal locks it)', async () => {
   const marked = [];
   const observer = new MutationObserver(() => marked.push(locked()));
