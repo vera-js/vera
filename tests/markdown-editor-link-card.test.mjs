@@ -6,6 +6,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { extendSeeds } from './fuzz-seeds.mjs';
 import { popovers } from './popovers.mjs';
 
 const SOURCES = { '@verajs/components-utils': 'components-utils', '@verajs/field-editor': 'field-editor', '@verajs/shared-utils': 'shared-utils' };
@@ -29,6 +30,8 @@ popovers(win);
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 const { linkCard } = await import(new URL('link-card/link-card.ts', SRC).href);
+const { isOpenable, readAddress, written } = await import(new URL('markdown-editor/address.ts', SRC).href);
+const { markdownLanguage } = await import('@codemirror/lang-markdown');
 
 const CARD = '<div data-vera-part="link-card" hidden=""><a data-vera-part="link-address">Address</a><input data-vera-part="link-input" aria-label="Address"></div>';
 /** Two frames: one places the card, and the first may be asked for in the other's microtask. */
@@ -84,6 +87,53 @@ test('an address that would run something is shown and does not open', async () 
     if (href === undefined) assert.equal(it.anchor.getAttribute('href'), null, address);
     else assert.deepEqual([it.isOpen(), it.input.value, it.anchor.getAttribute('href')], [true, address, href], address);
     it.done();
+  }
+});
+
+/** What a renderer makes of a link's address, by CommonMark's own rules (2.4, 2.5 and 6.3), with every named sign the platform knows. */
+const rendered = (text) => {
+  const inner = text.startsWith('<') ? text.slice(1, -1) : text;
+  const sign = win.document.createElement('textarea');
+  let out = '';
+  for (let i = 0; i < inner.length; i++) {
+    const entity = /^&(?:#[xX][0-9a-fA-F]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]*);/.exec(inner.slice(i))?.[0];
+    if (inner[i] === '\\' && '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'.includes(inner[i + 1] ?? 'none')) out += inner[++i];
+    else if (entity !== undefined) {
+      sign.innerHTML = entity;
+      out += sign.value;
+      i += entity.length - 1;
+    } else out += inner[i];
+  }
+  return out;
+};
+const PIECES = ['\\', '&', '&copy;', '&#58;', '&#x3A;', '&amp;', '&colon;', '&not a', ';', '#', '(', ')', '<', '>', ' ', '_', '*', '[', ']', '"', 'a', '1', '/', ':', '?a=1', 'é'];
+
+test('an address is written so that a renderer, and the card, read back what was typed', () => {
+  assert.equal(rendered(String.raw`<https://x.y/?a=1&copy;2\_\b&#58;>`), 'https://x.y/?a=1©2_\\b:', 'CONTROL: the reading does read signs');
+  let signs = 0;
+  for (const seed of extendSeeds([1, 2, 3])) {
+    let state = seed;
+    const next = (n) => (state = (state * 48271) % 2147483647) % n;
+    for (let i = 0; i < 500; i++) {
+      const address = `/${Array.from({ length: 1 + next(6) }, () => PIECES[next(PIECES.length)]).join('')}x`;
+      const text = written(address);
+      const meant = address.replace(/</g, '%3C').replace(/>/g, '%3E');
+      assert.equal(rendered(text), meant, `seed ${seed}: ${JSON.stringify(address)} as ${text}`);
+      assert.equal(readAddress(text), meant, `seed ${seed}: read back from ${text}`);
+      const link = markdownLanguage.parser.parse(`[w](${text})`).topNode.firstChild.firstChild;
+      const url = link.getChild('URL');
+      assert.deepEqual([link.name, url.from, url.to], ['Link', 4, 4 + text.length], `seed ${seed}: the editor's own reading of ${text}`);
+      if (text !== address) signs++;
+    }
+  }
+  assert.ok(signs > 500, `CONTROL: ${signs} had something to write another way`);
+});
+
+test('a scheme spelled with signs opens nothing: typed it is an address of this site, and in the text it is read first', () => {
+  for (const typed of ['javascript&#58;alert(1)', 'javascript&#x3a;x', 'javascript&colon;x']) assert.equal(rendered(written(typed)), typed);
+  for (const text of ['javascript&#58;x', 'javascript&#x3A;x', String.raw`javascript\:x`, '&#106;avascript:x']) {
+    assert.equal(rendered(text), 'javascript:x', `CONTROL: a renderer runs ${text}`);
+    assert.equal(isOpenable(readAddress(text)), false, text);
   }
 });
 

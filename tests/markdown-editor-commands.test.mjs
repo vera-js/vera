@@ -38,6 +38,7 @@ const CASES = [
   ['link', 'https://x.y/(z', '[wo|rds](https://a.b)', '[wo|rds](<https://x.y/(z>)', null],
   ['link', '/a b', 'see [[this]]', 'see [[[this]]](</a b>)', null],
   ['link', 'https://x.y', '|', '[[[https://x.y]]](https://x.y)', null],
+  ['link', '/?a&copy;', '|', '[[[/?a\\&copy;]]](/?a&amp;copy;)', null],
   ['heading', '2', 'ti|tle', '## ti|tle'],
   ['heading', '3', '# ti|tle', '### ti|tle', 'ti|tle'],
   ['heading', '2', '|', '## |'],

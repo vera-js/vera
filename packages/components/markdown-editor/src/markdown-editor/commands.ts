@@ -150,7 +150,7 @@ const link = (state: MarkdownState, value = ''): MarkdownChange | null => {
   const [a, b] = partsOf(state)[0]?.slice(1) as [number, number] | undefined ?? (from === to ? wordAt(text, at, line) : [at, at]);
   const words = text.slice(a, b);
   if (address !== '') {
-    const shown = words === '' ? address.replace(/[\\[\]*_`<]/g, '\\$&') : words;
+    const shown = words === '' ? address.replace(/&(?=#?\w+;)|[\\[\]*_`<]/g, '\\$&') : words;
     return { from: a, to: b, insert: `[${shown}](${written(address)})`, select: from === to && words !== '' ? [from + 1, from + 1] : [a + 1, a + 1 + shown.length] };
   }
   if (words === '') return { from: a, to: a, insert: '[](url)', select: [a + 1, a + 1] };

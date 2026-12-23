@@ -6,5 +6,26 @@ export const isOpenable = (address: string): boolean => {
   return scheme === undefined || ['http', 'https', 'mailto', 'tel'].includes(scheme.toLowerCase());
 };
 
-/** As a link's address: one with a bracket, an angle or a space in it is written so that it ends where it ends. */
-export const written = (address: string): string => (/[()<>\s]/.test(address) ? `<${address.replace(/</g, '%3C').replace(/>/g, '%3E')}>` : address);
+/**
+ * An address as Markdown reads it back: `&copy;` and a backslash are signs there too, and would send the link elsewhere. One with a parenthesis or a
+ * space in it stands in angle brackets, so it ends where it ends, and an angle of its own is percent-encoded. A line break is left out, as a browser does.
+ */
+export const written = (address: string): string => {
+  const text = address
+    .replace(/[\t\n\r]/g, '')
+    .replace(/\\/g, '\\\\')
+    .replace(/&(?=#?\w+;)/g, '&amp;')
+    .replace(/</g, '%3C')
+    .replace(/>/g, '%3E');
+  return /[()\s]/.test(text) ? `<${text}>` : text;
+};
+
+const pointOf = (digits: string): string => {
+  const code = Number(`${/^x/i.test(digits) ? '0' : ''}${digits}`);
+  return code === 0 || code > 0x10ffff ? '\ufffd' : String.fromCodePoint(code);
+};
+/** The other way: the address a link in the text goes to. Of the names of signs only `&amp;` is read: another stays as it stands, and opens nothing by it. */
+export const readAddress = (text: string): string =>
+  text
+    .replace(/^<([^]*)>$/, '$1')
+    .replace(/\\([!-/:-@[-`{-~])|&(?:amp|#(\d{1,7}|x[\da-f]{1,6}));/gi, (_, sign?: string, digits?: string) => sign ?? (digits === undefined ? '&' : pointOf(digits)));

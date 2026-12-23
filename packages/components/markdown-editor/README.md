@@ -36,7 +36,7 @@ document.body.innerHTML = `
   letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
   Line breaks come back as `\n`, whatever the text had: a textarea holds them so. What the textarea's own undo knew is gone once the editor is in its place.
 - **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link` (with an address as its `value`, the link at
-  the caret goes there from now on, or the words become a link to it; an address that would run something is refused), `heading` (`value` is the
+  the caret goes there from now on, or the words become a link to it, written so that Markdown reads back what was given; an address that would run something is refused), `heading` (`value` is the
   level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `tick` (the box of a task), `quote`, `divider`, `table`
   (`value` is how many columns), `indent`, `outdent`, `move-up` and `move-down`. A second press takes
   a format off, and what was selected stays selected. `heading`, the lists and `quote` leave front

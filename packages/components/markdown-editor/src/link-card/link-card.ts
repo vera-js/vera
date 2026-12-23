@@ -10,7 +10,7 @@ import type { EditorView, PluginValue, ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { borrow, borrowStyle, composing, isPopoverOpen, scrollerOf, shownOf } from '@verajs/components-utils';
 import type { MarkdownPlugin } from '../element.js';
-import { isOpenable } from '../markdown-editor/address.js';
+import { isOpenable, readAddress } from '../markdown-editor/address.js';
 
 /** The element, by the one method that is asked here. */
 type Editor = HTMLElement & { format: (name: string, value?: string) => boolean };
@@ -19,8 +19,6 @@ type Link = { from: number; to: number; address: string };
 /** Between the link and the card, and between the card and the window's edge. */
 const GAP = 4;
 
-/** An address as it is meant: with no angle brackets around it, and a backslash before a sign taken off. */
-const read = (written: string): string => written.replace(/^<([^]*)>$/, '$1').replace(/\\([!-/:-@[-`{-~])/g, '$1');
 const shortOf = (address: string): string => address.replace(/^https?:\/\/(?:www\.)?|^mailto:|^tel:/i, '').replace(/\/$/, '');
 
 /** The link that holds the selection, from the editor's own reading; none where its address is written elsewhere in the text (`[words][1]`). */
@@ -30,7 +28,7 @@ const linkIn = (state: EditorState, inner: (at: number, side: -1 | 1) => SyntaxN
     for (let node: SyntaxNode | null = inner(from, side); node !== null; node = node.parent) {
       if (node.name !== 'Link' || node.from > from || node.to < to) continue;
       const address = node.getChild('URL');
-      return address === null ? null : { from: node.from, to: node.to, address: read(state.sliceDoc(address.from, address.to)) };
+      return address === null ? null : { from: node.from, to: node.to, address: readAddress(state.sliceDoc(address.from, address.to)) };
     }
   return null;
 };

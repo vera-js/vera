@@ -5,6 +5,7 @@
  *
  * What the signs would be read as is escaped, and only that: `snake_case` and `2 * 3` stay as they look.
  */
+import { written } from '../markdown-editor/address.js';
 import { fencesOf, lineAt } from '../markdown-editor/lines.js';
 import { spansOf } from '../markdown-editor/inline.js';
 import type { MarkdownChange, MarkdownPlugin, MarkdownState } from '../element.js';
@@ -46,7 +47,6 @@ const marksIn = (node: Element, marks: string): string => {
 };
 
 const ADDRESS = /^(?:https?:|mailto:|tel:)/i;
-const written = (address: string): string => (/[()<>\s]/.test(address) ? `<${address.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/\s/g, '%20')}>` : address);
 
 /** An address in the words is left as it is; of the rest, what would be read as a sign gets a backslash. */
 const escaped = (text: string): string =>
