@@ -138,7 +138,14 @@ const NAMES = {
   ref: '&ref',
 } as unknown as Record<string, string>;
 for (const name of BOOLEAN_ATTRIBUTES) NAMES[name] = `?${name}`;
+/**
+ * The elements whose `value` is live apart from any attribute, and the table for every other one, where `value` is the
+ * attribute: the twin of `LIVE_VALUE` in `@verajs/jsx`, which says why. Chosen once, when the tag is made.
+ */
+const LIVE_VALUE = /^(?:input|textarea|select|output)$/i;
+const ATTRIBUTE_NAMES = { ...NAMES, __proto__: null, value: 'value' } as unknown as Record<string, string>;
 
+/** The name a prop has on a form control. On any other element `value` is itself. */
 export const jsxName = (key: string): string => NAMES[key] ?? key;
 
 /**
@@ -254,7 +261,7 @@ export const tag = (strings: TemplateStringsArray, ...values: unknown[]): Tag =>
         /** The compiler refuses an object `style` at build time; written into the attribute it reads "[object Object]". */
         if (__DEV__ && name === 'style' && props[name] !== null && typeof props[name] === 'object')
           throw new TypeError(misuse('tag', 'style-object', __DEV__ && SHARED.styleObject('style: `color:${c}`')));
-        mapped[(custom ? componentName : jsxName)(name)] = props[name];
+        mapped[custom ? componentName(name) : (names[name] ?? name)] = props[name];
       }
     /**
      * A void element has no content and no end tag: `</br>` is read as a SECOND `<br>`, and a child anchor strays. So
@@ -271,6 +278,7 @@ export const tag = (strings: TemplateStringsArray, ...values: unknown[]): Tag =>
    * cost 77 B to carry and which a tag essentially never names (Brian, 2026-10-01).
    */
   const custom = text.includes('-');
+  const names = LIVE_VALUE.test(text) ? NAMES : ATTRIBUTE_NAMES;
   self[STATIC] = text;
   return self;
 };

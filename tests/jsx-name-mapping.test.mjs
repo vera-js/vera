@@ -2,7 +2,7 @@
  * The JSX name table exists twice, and the two must agree.
  *
  * `@verajs/jsx` maps React's names when it compiles a written element — `className` to `class`,
- * `value` to `!value` (controlled: compared with the control's live state), a bound boolean to `?attr`. `@verajs/renderer/tag` has to apply the same
+ * `value` on a form control to `!value` (controlled: compared with the control's live state), a bound boolean to `?attr`. `@verajs/renderer/tag` has to apply the same
  * mapping at runtime, because a tag used in JSX arrives as a *component call* and the compiler
  * passes component props through raw.
  *
@@ -85,14 +85,15 @@ test('onClick passes through because spread, not this table, is its home', async
  */
 test('the compiler emits, for a written element, what the runtime answers for a component', async () => {
   const { transformJsx } = await load('jsx');
-  /** The emitted attribute name for `<div NAME={x}>`, read back out of the template. */
-  const compiled = (name) => {
-    const out = transformJsx(`const t = <div ${name}={x}/>;`, 'p.jsx', { inject: false });
-    return /<div\s+([^=]*)=/.exec(out)?.[1] ?? out;
+  /** The emitted attribute name for `<input NAME={x}>`, read back out of the template. */
+  const compiled = (name, element = 'input') => {
+    const out = transformJsx(`const t = <${element} ${name}={x}/>;`, 'p.jsx', { inject: false });
+    return /<\w+\s+([^=]*)=/.exec(out)?.[1] ?? out;
   };
   for (const [from, to] of Object.entries(NAME_MAP)) assert.equal(compiled(from), to, `compiler: ${from}`);
   for (const name of BOOLEAN_ATTRIBUTES) assert.equal(compiled(name), `?${name}`, `compiler: ${name}`);
   assert.equal(compiled('value'), '!value');
+  assert.equal(compiled('value', 'div'), 'value', 'the attribute, where nothing is live (tests/jsx-value-attribute)');
   assert.equal(compiled('checked'), '!checked');
   assert.equal(compiled('defaultValue'), 'value');
   assert.equal(compiled('defaultChecked'), '?checked');

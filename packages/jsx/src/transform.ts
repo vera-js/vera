@@ -17,6 +17,7 @@ import type { ImportSite, JsxAttribute, JsxChild, JsxNode, JsxRoot, VeraJsxOptio
  *   onClick={f}                    -> @click=${f}
  *   className / htmlFor           -> class / for
  *   value / checked               -> !value / !checked   (controlled: compared with the control's LIVE state)
+ *   value, not on a control       -> value=${…}   (the attribute: `LIVE_VALUE` names the controls)
  *   defaultValue / defaultChecked -> value="…" / ?checked=${…}
  *   disabled / hidden / …         -> ?bool=${…}, a literal too ("" true, "false" false); bare stays static
  *   dangerouslySetInnerHTML={{__html: x}} -> .innerHTML=${x}
@@ -40,6 +41,15 @@ export const BOOLEAN_ATTRIBUTES = new Set([
   'disabled', 'hidden', 'readonly', 'required', 'open', 'selected', 'multiple',
   'autofocus', 'autoplay', 'controls', 'loop', 'muted', 'playsinline', 'inert', 'reversed',
 ]);
+
+/**
+ * The elements whose `value` is live, apart from any attribute: a person changes the first three, and an `<output>` has
+ * no `value` attribute at all. On every other native element the property answers the attribute, or a default when there
+ * is none ('' on an `<option>` with no text yet, 0 on a `<progress>`): compared with that default, a value equal to it was
+ * never written, and the server, which serves the property of form controls only, dropped it from the rest. So there
+ * `value` is the attribute, as in React: null and undefined take it away. `@verajs/renderer/tag` holds the runtime twin.
+ */
+const LIVE_VALUE = new Set(['input', 'textarea', 'select', 'output']);
 
 export const NAME_MAP = { className: 'class', htmlFor: 'for' };
 
@@ -955,7 +965,7 @@ export const transformJsx = (code: string, fileName = 'module.jsx', options: Ver
       tpl.expr(bound ? expression! : JSON.stringify(attribute.kind === 'none' ? true : literal));
       return;
     }
-    if (name === 'value' || name === 'checked') {
+    if (name === 'checked' || (name === 'value' && LIVE_VALUE.has(node.tag))) {
       /**
        * **Controlled, as React's are: `!`, compared with the control's LIVE state every render.** `.value` compared with
        * the last value RENDERED, so a value that went 'x' → '' within one frame — typing, then a submit handler resetting
