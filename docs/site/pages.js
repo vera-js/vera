@@ -171,12 +171,12 @@ return {
   component: ({ entry, body: words }) => {
     const { body, headings } = withIds(words);
     const known = component(entry.data.package);
-    const { states, element } = known;
+    const { states, names } = known;
     /** A page's own demo stands for the package's: a toast's states would fill the corners of the page they are shown on. */
     const [first, ...others] = entry.data.demo ? [{ markup: demoOf(demos, entry.data.demo), title: `${entry.title}, running` }] : states.filter(({ framed }) => !framed);
     const sections = [{ depth: 2, text: 'Install', id: 'install' }, ...headings];
     if (others.length) sections.push({ depth: 2, text: 'More examples', id: 'examples' });
-    if (element) sections.push({ depth: 2, text: 'Reference', id: 'reference' });
+    if (names) sections.push({ depth: 2, text: 'Reference', id: 'reference' });
     return shell({
       entry,
       site: place(entry.address),
@@ -192,13 +192,15 @@ ${
     : ''
 }
 ${
-  element
+  names
     ? `<h2 id="reference">Reference</h2>
-${reference('Attributes', 'ref-attributes', element.attributes ?? [])}
-${reference('Slots', 'ref-slots', element.slots ?? [])}
-${reference('Events', 'ref-events', element.events ?? [])}
-${reference('Parts', 'ref-parts', element.cssParts ?? [], (part) => `data-vera-part="${part}"`)}
-${reference('Theme tokens', 'ref-tokens', element.cssProperties ?? [])}`
+${reference('Attributes', 'ref-attributes', names.attributes ?? [])}
+${reference('Slots', 'ref-slots', names.slots ?? [])}
+${reference('Events', 'ref-events', names.events ?? [])}
+${reference('Parts', 'ref-parts', names.cssParts ?? [], (part) => `data-vera-part="${part}"`)}
+${reference('Set for you', 'ref-states', names.states ?? [])}
+${reference('Functions', 'ref-functions', names.functions ?? [])}
+${reference('Theme tokens', 'ref-tokens', names.cssProperties ?? [])}`
     : ''
 }`,
     });

@@ -59,6 +59,16 @@ const addressOf = (specifier, path) => {
   return `https://cdn.jsdelivr.net/npm/${name}@${version}/${inside}`;
 };
 
+/** What a package with no element declares (`surface.ts`), in the shape a manifest has, with the node each attribute goes on and the words it knows. */
+const namesOf = ({ attributes, functions, events, parts, states, tokens }) => ({
+  attributes: attributes.map(({ name, on, values, description }) => ({ name, description: `On ${on}. ${description}${values ? ` Values: ${values.map((value) => `\`${value}\``).join(', ')}.` : ''}` })),
+  functions: functions.map(({ name, entry, description }) => ({ name: entry ? `${name} (${entry})` : name, description })),
+  events,
+  cssParts: parts,
+  states: states.map(({ on, attribute, values }) => ({ name: attribute, description: `On ${on}${values.some(Boolean) ? `: ${values.filter(Boolean).map((value) => `\`${value}\``).join(', ')}` : ''}.` })),
+  cssProperties: tokens.map((name) => ({ name })),
+});
+
 const known = new Map();
 /** Each tag's package, and the packages that are attributes on the author's own markup and have no tag. */
 const tags = new Map();
@@ -81,7 +91,10 @@ for (const file of globSync('content/docs/components/*.md', { cwd: here })) {
   const example = /^```html\n([\s\S]*?)^```$/m.exec(words)?.[1];
   const states = existsSync(demo) ? Object.values(await import(demo))[0].states : [{ title: name, markup: example }];
   if (!states[0]?.markup) throw new Error(`${file}: ${name} has no demo.ts, and the page no html example to show`);
-  known.set(folder, { name, states, element: declarations.find(({ customElement }) => customElement), wired, map, hasCore: Object.hasOwn(map, '@verajs/core') });
+  const element = declarations.find(({ customElement }) => customElement);
+  const surface = join(at, 'src', folder, 'surface.ts');
+  const names = element ?? (existsSync(surface) ? namesOf(Object.values(await import(surface))[0]) : undefined);
+  known.set(folder, { name, states, element, names, wired, map, hasCore: Object.hasOwn(map, '@verajs/core') });
 }
 /** The components the pages themselves are made of. */
 const FRAME = ['command-palette', 'copy-button', 'tabs', 'toc'];
@@ -95,7 +108,8 @@ const usedIn = (markup) => [
 ];
 
 const places = await placesOf(library);
-const wires = [...known.values()].flatMap(({ states }) => states.flatMap((state) => (state.wires ?? []).map(({ from }) => from)));
+/** What the examples import beside their components: the modules they wire, and those their scripts name. */
+const wires = [...known.values()].flatMap(({ states }) => states.flatMap(({ wires = [], script = '' }) => [...wires.map(({ from }) => from), ...[...script.matchAll(/\b(?:from|import)\s*\(?\s*['"](@[^'"]+)['"]/g)].map(([, from]) => from)]));
 /** Each name a page imports, and the built file it is. */
 const built = Object.fromEntries(
   Object.entries(modulesOf(builds, [...WIRED, ...[...FRAME, ...known.keys()].map((name) => `@vera-components/${name}`), ...wires])).map(([name, path]) => [name, join(builds, path)]),
