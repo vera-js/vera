@@ -12,6 +12,7 @@ export const timePickerSurface = {
   attributes: [
     { name: 'interval', description: 'Minutes between two times, counted from the input\'s min. 30 where it is absent or not a positive number. Whole minutes.' },
     { name: 'hour-cycle', description: '"h23" or "h12": how the list writes the hour. Absent: as the browser\'s language does.' },
+    { name: 'now-label', description: 'The word on a first row that writes the reader\'s own time when it is chosen. Absent: no such row. Not shown beside a <datalist> of yours, and aria-disabled while now is outside min and max.' },
     { name: 'trigger-label', description: 'What the button and the list are called, before the input\'s own label. Default "Choose time". Read at connect and at each opening.' },
     { name: 'data-vera-look', description: '"none" on the host: no look. The placement stays, and the engine\'s own picker button stays hidden where it can be.' },
   ],

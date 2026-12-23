@@ -14,6 +14,7 @@ export const timePickerDemo = {
       note: 'The input judges what is typed; the list offers nothing it would refuse.',
       markup: '<form><vera-time-picker interval="15"><label>Visit <input type="time" name="visit" min="08:00" max="18:00" step="900" required></label></vera-time-picker> <button>Send</button></form>',
     },
+    { title: 'With now', note: 'The first row writes the time it is when you choose it.', markup: '<vera-time-picker now-label="Now"><label>Left at <input type="time" name="left"></label></vera-time-picker>' },
     { title: 'Past midnight', note: 'min is later than max.', markup: '<vera-time-picker><label>Night shift <input type="time" name="shift" min="22:00" max="04:00" value="23:40"></label></vera-time-picker>' },
     {
       title: 'Your own slots, one taken',

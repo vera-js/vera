@@ -28,6 +28,10 @@ attribute as the platform does. A `min` later than `max` passes midnight, as it 
 A time that the input's own `step` refuses is left out. Seconds are not offered, so a value with seconds is none of the
 times, and stays until somebody chooses. With no time to offer, the list does not open.
 
+**Now.** `now-label="Now"` puts a row with that word first. It writes the reader's own time, by their clock, read when it is
+chosen: the minute, or the nearest time in the list where `step` refuses that minute. Outside `min` and `max` it is shown and cannot be chosen.
+It is not shown beside slots of your own.
+
 **Your own slots** are a `<datalist>`, as the platform has them. The input's `list` attribute is off while the element serves
 it, so there are not two lists, and comes back when the element goes:
 
@@ -77,5 +81,5 @@ keeps it, beside ours. A tap on the input is left to the engine, and our button 
 
 **`./element`** registers nothing: `defineAs('my-time-picker')` registers it under your tag.
 
-**Not in this version:** seconds, columns, a clock face, durations, a range, time zones, "now". **Not tested:** any screen reader,
+**Not in this version:** seconds, columns, a clock face, durations, a range, time zones. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

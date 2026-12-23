@@ -344,6 +344,73 @@ test('the list attribute is given back when the element goes, and not over one t
   assert.equal(field.getAttribute('list'), 'mine');
 });
 
+/** The reader's clock, stopped at a time of today; put back by the answer. */
+const clockAt = (hours, minutes) => {
+  const RealDate = Date;
+  globalThis.Date = class extends RealDate {
+    constructor(...args) {
+      if (args.length > 0) super(...args);
+      else super(2026, 11, 16, hours, minutes, 41);
+    }
+  };
+  return () => {
+    globalThis.Date = RealDate;
+  };
+};
+
+test('now-label puts a first row that writes the reader\'s own time, read when it is chosen (CONTROL: without it the first row is a time)', async () => {
+  await fresh(PICKER(' value="09:00"'));
+  await click(trigger());
+  assert.equal(texts()[0], spoken('00:00'), 'CONTROL');
+  let back = clockAt(14, 7);
+  try {
+    await fresh(PICKER(' value="09:00"', ' now-label="<i>Now</i>"'));
+    const log = heard();
+    await click(trigger());
+    assert.deepEqual([texts()[0], texts()[1], focused()], ['<i>Now</i>', spoken('00:00'), spoken('09:00')], 'a word, never markup; the input\'s own time has the focus');
+    back();
+    back = clockAt(14, 9);
+    await click(items()[0]);
+    assert.deepEqual([input().value, isOpen(), log], ['14:09', false, ['input input', 'change input']], 'two minutes after the opening');
+    await fresh(PICKER('', ' now-label="Now"'));
+    await click(trigger());
+    assert.deepEqual([focused(), items()[0].getAttribute('aria-selected')], ['Now', 'false'], 'no time yet: it has the focus, and is no selection');
+    await press('Enter');
+    assert.equal(input().value, '14:09');
+    await fresh(PICKER(' value="13:58"', ' now-label="Now"'));
+    await click(trigger());
+    assert.equal(focused(), spoken('14:00'), 'never the nearest to a time that is typed');
+  } finally {
+    back();
+  }
+});
+
+test('now keeps to step, min and max, and stays out of the author\'s own slots', async () => {
+  const back = clockAt(14, 9);
+  try {
+    await fresh(PICKER(' step="900" min="08:00"', ' now-label="Now" interval="15"'));
+    await click(trigger());
+    await click(items()[0]);
+    assert.deepEqual([input().value, input().validity.stepMismatch], ['14:15', false], 'the nearest quarter');
+    await fresh(PICKER(' min="15:00" max="18:00"', ' now-label="Now"'));
+    await click(trigger());
+    assert.equal(items()[0].getAttribute('aria-disabled'), 'true');
+    await click(items()[0]);
+    assert.deepEqual([input().value, isOpen()], ['', true], 'not open yet');
+    await fresh(PICKER(' min="14:08:30" max="14:08:40"', ' now-label="Now"'));
+    await click(trigger());
+    assert.deepEqual([isOpen(), items().length], [false, 0], 'no whole minute between the limits: now alone does not open it');
+    await fresh(PICKER(' min="14:08" max="14:10"', ' now-label="Now"'));
+    await click(trigger());
+    assert.deepEqual([isOpen(), items().length], [true, 2], 'CONTROL');
+    await fresh(PICKER(' list="s"', ' now-label="Now"', '<datalist id="s"><option value="09:15"></option></datalist>'));
+    await click(trigger());
+    assert.deepEqual(texts(), [spoken('09:15')]);
+  } finally {
+    back();
+  }
+});
+
 test('what is typed while it is open is followed, and a reset', async () => {
   await fresh(`<form>${PICKER(' value="09:00"')}</form>`);
   const selected = () => items().find((each) => each.getAttribute('aria-selected') === 'true')?.textContent;

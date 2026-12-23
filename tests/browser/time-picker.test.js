@@ -91,6 +91,23 @@ describe('vera-time-picker', () => {
     expect(p.active() === p.trigger, ON).to.equal(true);
   });
 
+  it('now, pressed for real, is a time the platform takes, and focus is on the button', async () => {
+    const p = await mount('<vera-time-picker now-label="Now"><label>Start <input type="time" required></label></vera-time-picker>');
+    const minutes = () => new Date().getHours() * 60 + new Date().getMinutes();
+    await press(p.trigger);
+    await until(() => p.isOpen(), `${ON}: open`, 2000);
+    const row = p.popup.querySelector('[role="option"]');
+    expect(row.textContent, ON).to.equal('Now');
+    const before = minutes();
+    await press(row);
+    await until(() => !p.isOpen(), `${ON}: closed`, 2000);
+    const [hours, rest] = p.input.value.split(':').map(Number);
+    /** A minute may turn meanwhile, and midnight pass. */
+    expect((hours * 60 + rest - before + 1440) % 1440 <= 1, `${ON}: ${p.input.value}`).to.equal(true);
+    expect(p.input.validity.valid, ON).to.equal(true);
+    await until(() => p.active() === p.trigger, `${ON}: focus is back on the button`, 2000);
+  });
+
   it('a second press on the button closes it and it stays closed', async () => {
     const p = await mount(PICKER());
     await press(p.trigger);

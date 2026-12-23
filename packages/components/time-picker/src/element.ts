@@ -20,7 +20,7 @@ import { inRange, intervalOf, minutesOf, nearestOf, passesMidnight, timeOf, time
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-time-picker', ownsChildren: true } as const;
 
-/** A time that is offered: as the input takes it, in minutes, and what the reader sees. */
+/** A time that is offered: as the input takes it, in minutes, and what the reader sees. The one for now has no time until it is chosen. */
 type Slot = { time: string; at: number; label: string; taken: boolean };
 
 const MARK = 'data-vera-time-picker';
@@ -30,6 +30,11 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   let slots: Slot[] = [];
+  /**
+   * The reader's own time by their clock, read when it is asked: the minute, or the nearest time offered where `step` refuses
+   * that minute. Null outside `min` and `max`.
+   */
+  let present: () => string | null = () => null;
   let items: HTMLElement[] = [];
   /** What the list was last made from. */
   let madeFrom = '';
@@ -92,13 +97,25 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
             const words = (option.getAttribute('label') ?? option.textContent ?? '').trim();
             return [{ time: option.value, at, label: words === '' || words === option.value ? spoken(at) : words, taken: option.disabled }];
           });
-    return all.filter(kept);
+    const offered = all.filter(kept);
+    const word = host.getAttribute('now-label');
+    /** Beside the author's own slots there is no now: it would offer a time that is none of them. Nor alone: with no time to offer the list stays closed. */
+    if (!word || from !== null || offered.length === 0) return offered;
+    present = () => {
+      const clock = new Date();
+      const at = clock.getHours() * 60 + clock.getMinutes();
+      if (!inRange(at, min, max)) return null;
+      const time = timeOf(at);
+      return kept({ time, at, label: '', taken: false }) ? time : (offered[nearestOf(offered.map((slot) => slot.at), at, passesMidnight(min, max))]?.time ?? null);
+    };
+    /** Endlessly far, so it is never the nearest to the input's own time. */
+    return [{ time: '', at: Infinity, label: word, taken: present() === null }, ...offered];
   };
 
   /** Says which time is the input's. A value with seconds is none of them. */
   const select = () => {
     items.forEach((item, index) => {
-      const chosen = String(slots[index]!.time === input.value);
+      const chosen = String(input.value !== '' && slots[index]!.time === input.value);
       if (item.getAttribute('aria-selected') !== chosen) item.setAttribute('aria-selected', chosen);
     });
   };
@@ -112,7 +129,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
       edited = true;
       if (from !== null) watcher.observe(from, { subtree: true, childList: true, characterData: true, attributes: true });
     } else if (watcher.takeRecords().length > 0) edited = true;
-    const source = JSON.stringify([input.min, input.max, input.step, input.getAttribute('value'), host.getAttribute('interval'), host.getAttribute('hour-cycle')]);
+    const source = JSON.stringify([input.min, input.max, input.step, input.getAttribute('value'), host.getAttribute('interval'), host.getAttribute('hour-cycle'), host.getAttribute('now-label')]);
     if (edited || source !== madeFrom) {
       madeFrom = source;
       edited = false;
@@ -139,7 +156,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
   const focus = (value: string) => {
     const at = minutesOf(value);
     const exact = slots.findIndex(({ time }) => time === value);
-    const near = at === null ? 0 : nearestOf(slots.map((slot) => slot.at), at, passesMidnight(minutesOf(input.min), minutesOf(input.max)));
+    const near = at === null ? 0 : Math.max(0, nearestOf(slots.map((slot) => slot.at), at, passesMidnight(minutesOf(input.min), minutesOf(input.max))));
     const item = items[exact >= 0 ? exact : near];
     if (item === undefined) return;
     const { popup } = picker;
@@ -184,9 +201,12 @@ const serve = (host: HTMLElement, input: HTMLInputElement) => {
   const choose = (item: HTMLElement, event: Event) => {
     const slot = slots[items.indexOf(item)]!;
     if (slot.taken || picker.off()) return;
+    /** Asked again: the list may have been open for a while. */
+    const time = slot.time || present();
+    if (time === null) return;
     /** First, so a focus the page moves in its `change` listener stays. */
     picker.close('chosen', event);
-    if (input.value !== slot.time) picker.write(slot.time, ['input', 'change']);
+    if (input.value !== time) picker.write(time, ['input', 'change']);
   };
   const onClick = (event: Event) => {
     /** In a label around the element a press on a time is the label's too, and would go on to the input. */
@@ -269,7 +289,7 @@ export const setup = (host: HTMLElement) => {
         if (served !== null && records.every(({ target }) => served!.mine(target))) return;
         track();
       });
-      observer.observe(host, { childList: true, subtree: true, attributeFilter: ['type', 'value', 'min', 'max', 'step', 'list', 'label', 'disabled', 'readonly', 'interval', 'hour-cycle'] });
+      observer.observe(host, { childList: true, subtree: true, attributeFilter: ['type', 'value', 'min', 'max', 'step', 'list', 'label', 'disabled', 'readonly', 'interval', 'hour-cycle', 'now-label'] });
       let timer = 0;
       /** Development: a task later, so a framework that appends the input after the host has run. */
       if (__DEV__)

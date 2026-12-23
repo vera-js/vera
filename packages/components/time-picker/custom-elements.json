@@ -22,6 +22,10 @@
               "description": "\"h23\" or \"h12\": how the list writes the hour. Absent: as the browser's language does."
             },
             {
+              "name": "now-label",
+              "description": "The word on a first row that writes the reader's own time when it is chosen. Absent: no such row. Not shown beside a <datalist> of yours, and aria-disabled while now is outside min and max."
+            },
+            {
               "name": "trigger-label",
               "description": "What the button and the list are called, before the input's own label. Default \"Choose time\". Read at connect and at each opening."
             },
