@@ -18,10 +18,18 @@ customElements.define(
   },
 );
 
+/** The shortcut is `mod+k`: Command on Apple's keyboards. */
+if (/Mac|iP(?:hone|ad|od)/.test(navigator.platform)) for (const key of document.querySelectorAll('.find kbd')) key.textContent = '⌘ K';
+
 /** The search is asked for before it is used, and loaded with the first page that can search. */
 const palette = document.querySelector('vera-command-palette');
 palette?.querySelector('input').addEventListener('focus', () => import('/assets/search.js').then(({ searchIn }) => searchIn(palette)), { once: true });
 
-/** Only the components this page holds are loaded. */
-const names = new Set([...document.querySelectorAll('*')].map(({ localName }) => localName).filter((name) => name.startsWith('vera-')));
-await Promise.all([...names].map((name) => import(`@vera-components/${name.slice(5)}`)));
+/** What an example wires of its own comes before its component. */
+for (const { dataset } of document.querySelectorAll('[data-wires]'))
+  for (const each of dataset.wires.split(' ')) {
+    const [from, name] = each.split('#');
+    wire([(await import(from))[name]]);
+  }
+/** Only the components this page holds are loaded; the build wrote which. */
+await Promise.all(JSON.parse(document.querySelector('#uses').textContent).map((name) => import(`@vera-components/${name}`)));

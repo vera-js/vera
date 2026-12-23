@@ -68,9 +68,9 @@ const search = `<vera-command-palette shortcut="mod+k" filter="none" empty-label
  *
  * @param {{ entry: any, site: any, headings: any[], main: string }} page
  */
-const shell = ({ entry, site, headings, main }) => {
+const shellWith = (usedIn) => ({ entry, site, headings, main }) => {
   const title = entry.title ?? entry.address;
-  return `<a class="skip" href="#main">Skip to the page</a>
+  const page = `<a class="skip" href="#main">Skip to the page</a>
 <header class="top"><a class="brand" href="/docs">Vera</a><span>Docs</span><button class="find" type="button" commandfor="find" command="show-modal">Search <kbd>Ctrl K</kbd></button></header>
 <div class="columns">
 <nav class="menu" aria-label="Docs">${menu(site.menu, entry.address)}</nav>
@@ -84,9 +84,16 @@ ${neighbors(site)}
 ${onThisPage(headings)}
 </div>
 ${search}`;
+  /** `page.js` loads these, and nothing else. */
+  return `${page}<script type="application/json" id="uses">${JSON.stringify(usedIn(page))}</script>`;
 };
 
-const live = (markup, name) => `<div class="demo" role="group" aria-label="${escaped(name)}">${markup}</div>`;
+/** An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. */
+const live = ({ markup, title, wires = [] }) =>
+  `<div class="demo" role="group" aria-label="${escaped(title)}"${wires.length ? ` data-wires="${escaped(wires.map(({ from, name }) => `${from}#${name}`).join(' '))}"` : ''}>${markup}</div>`;
+const pre = (code) => `<pre><code>${escaped(code)}</code></pre>`;
+/** What an author writes to have an example: the modules it wires, then its markup. */
+const source = ({ markup, wires = [] }) => pre([...wires.map(({ from, name }) => `import { ${name} } from '${from}'; // wire([${name}])`), markup].join('\n'));
 
 /** Rows of name and description; a kind of thing the component has none of is not shown. */
 const reference = (title, id, rows, code = (name) => name) =>
@@ -98,48 +105,77 @@ const reference = (title, id, rows, code = (name) => name) =>
         .map(({ name, description }) => `<tr><th scope="row"><code>${escaped(code(name))}</code></th><td>${prose(description ?? '')}</td></tr>`)
         .join('')}</tbody></table></div>`;
 
-const install = (name) => `<vera-tabs>
+const MODULE = { '@verajs/renderer': 'renderer', '@verajs/styles': 'styles' };
+/**
+ * How to have the component, with npm and without. **One that draws is imported after the wiring has run**: an `import`
+ * runs before every line of its own module, so the wiring goes in a module of its own, or the component is asked for later.
+ */
+const install = ({ name, wired, map, hasCore }) => {
+  const wiring = `import { wire } from '@verajs/core';\n${wired.map((from) => `import { ${MODULE[from]} } from '${from}';\n`).join('')}\nwire([${wired.map((from) => MODULE[from]).join(', ')}]);`;
+  const npm = `npm install ${[name, ...(hasCore ? ['@verajs/core'] : []), ...wired].join(' ')}`;
+  const inPage = (wired.length ? `${wiring}\nawait import('${name}');` : `import '${name}';`).replace(/^(?=.)/gm, '  ');
+  return `<vera-tabs>
 <div slot="tabs"><button type="button" value="npm">npm</button><button type="button" value="page">No build step</button></div>
-<section data-value="npm"><pre><code>${escaped(`npm install ${name} @verajs/core @verajs/renderer @verajs/styles`)}</code></pre>
-<p>Then, once in your app:</p><pre><code>${escaped(
-  `import { wire } from '@verajs/core';\nimport { renderer } from '@verajs/renderer';\nimport { styles } from '@verajs/styles';\nimport '${name}';\n\nwire([renderer, styles]);`,
-)}</code></pre></section>
-<section data-value="page" hidden><p>Name each module in the page's import map, then use the same imports.</p><pre><code>${escaped(
-  `<script type="importmap">\n  {\n    "imports": {\n      "@verajs/core": "https://cdn.jsdelivr.net/npm/@verajs/core/dist/vera.min.js",\n      "@verajs/renderer": "https://cdn.jsdelivr.net/npm/@verajs/renderer/dist/vera-renderer.min.js",\n      "@verajs/styles": "https://cdn.jsdelivr.net/npm/@verajs/styles/dist/vera-styles.min.js",\n      "${name}": "https://cdn.jsdelivr.net/npm/${name}/dist/vera-${name.split('/')[1]}.min.js"\n    }\n  }\n</script>`,
-)}</code></pre></section>
+<section data-value="npm">${pre(npm)}
+${
+  wired.length
+    ? `<p>Wire the renderer once, in a file of its own such as <code>wire.js</code>:</p>${pre(wiring)}
+<p>Import that file first, then the component:</p>${pre(`import './wire.js';\nimport '${name}';`)}`
+    : `<p>Then, once in your app:</p>${pre(`import '${name}';`)}`
+}</section>
+<section data-value="page" hidden><p>Put both scripts in the page.</p>${pre(
+    `<script type="importmap">\n${JSON.stringify({ imports: map }, null, 2).replace(/^/gm, '  ')}\n</script>\n\n<script type="module">\n${inPage}\n</script>`,
+  )}</section>
 </vera-tabs>`;
+};
 
 /**
  * The templates, given what only the repository knows.
  *
- * @param {{ place: (address: string) => any, demos: Record<string, string>, component: (name: string) => any }} known
+ * @param {{ place: (address: string) => any, demos: Record<string, string>, component: (name: string) => any, usedIn: (markup: string) => string[] }} known
  */
-export const componentsFor = ({ place, demos, component }) => ({
+export const componentsFor = ({ place, demos, component, usedIn }) => {
+const shell = shellWith(usedIn);
+return {
   docs: ({ entry, body: words }) => {
     const { body, headings } = withIds(words);
-    return shell({ entry, site: place(entry.address), headings, main: `${entry.data.demo ? live(demos[entry.data.demo], `${entry.title}, running`) : ''}${body}` });
+    const demo = entry.data.demo ? live({ markup: demos[entry.data.demo], title: `${entry.title}, running` }) : '';
+    return shell({ entry, site: place(entry.address), headings, main: `${demo}${body}` });
   },
 
   component: ({ entry, body: words }) => {
     const { body, headings } = withIds(words);
-    const { name, states, element } = component(entry.data.package);
+    const known = component(entry.data.package);
+    const { states, element } = known;
     const [first, ...others] = states.filter(({ framed }) => !framed);
-    const sections = [{ depth: 2, text: 'Install', id: 'install' }, ...headings, { depth: 2, text: 'More examples', id: 'examples' }, { depth: 2, text: 'Reference', id: 'reference' }];
+    const sections = [{ depth: 2, text: 'Install', id: 'install' }, ...headings];
+    if (others.length) sections.push({ depth: 2, text: 'More examples', id: 'examples' });
+    if (element) sections.push({ depth: 2, text: 'Reference', id: 'reference' });
     return shell({
       entry,
       site: place(entry.address),
       headings: sections,
-      main: `${live(first.markup, first.title)}
-<h2 id="install">Install</h2>${install(name)}
+      main: `${live(first)}
+<h2 id="install">Install</h2>${install(known)}
 ${body}
-<h2 id="examples">More examples</h2>
-${others.map(({ title, markup }) => `<h3>${escaped(title)}</h3>${live(markup, title)}`).join('')}
-<h2 id="reference">Reference</h2>
+${
+  others.length
+    ? `<h2 id="examples">More examples</h2>${others
+        .map((state) => `<h3>${escaped(state.title)}</h3>${state.note ? `<p>${prose(state.note)}</p>` : ''}${live(state)}<details class="source"><summary>Code</summary>${source(state)}</details>`)
+        .join('')}`
+    : ''
+}
+${
+  element
+    ? `<h2 id="reference">Reference</h2>
 ${reference('Attributes', 'ref-attributes', element.attributes ?? [])}
 ${reference('Slots', 'ref-slots', element.slots ?? [])}
 ${reference('Events', 'ref-events', element.events ?? [])}
 ${reference('Parts', 'ref-parts', element.cssParts ?? [], (part) => `data-vera-part="${part}"`)}
-${reference('Theme tokens', 'ref-tokens', element.cssProperties ?? [])}`,
+${reference('Theme tokens', 'ref-tokens', element.cssProperties ?? [])}`
+    : ''
+}`,
     });
   },
-});
+};
+};

@@ -18,8 +18,15 @@ A component's page needs only its words. Its examples come from the component's 
 
 ```sh
 npm run build
+(cd docs/site && npm install)
 node docs/site/publish.js my-site
 python3 -m http.server --directory my-site
 ```
 
-Then open `http://localhost:8000/docs/`. It needs `veracms`, which is not among this repository's dependencies yet.
+Then open `http://localhost:8000/docs/`. Vera CMS is installed in this folder only: a root install never brings it.
+
+## Write a component's page
+
+- `package` in the front matter is the folder's name under `packages/components/`.
+- **Install** is written from the package itself: what its bundle imports decides whether the page says to wire a renderer.
+- A package with no element (`"vera": { "kind": "attribute" }`) has no `demo.ts`. Its page's first `html` example is the one that runs.

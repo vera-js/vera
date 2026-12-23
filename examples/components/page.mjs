@@ -60,6 +60,32 @@ const resolver = (root, dirs) => (specifier) => {
   return path;
 };
 
+/**
+ * **Every module that loading `specifiers` leads to**, by name, each with its production file as a path from the repo root:
+ * what an import map has to hold. It follows each bundle's own bare imports. The docs site builds its map with it too.
+ */
+export const modulesOf = (root, specifiers) => {
+  const dirs = packageDirs(root);
+  const resolve = resolver(root, dirs);
+  const modules = {};
+  const queue = [...specifiers];
+  while (queue.length > 0) {
+    const specifier = queue.shift();
+    if (modules[specifier]) continue;
+    if (!dirs.has(specifier.split('/', 2).join('/'))) {
+      const { path, needs } = installed(root, specifier);
+      modules[specifier] = path;
+      queue.push(...needs);
+      continue;
+    }
+    const path = resolve(specifier);
+    if (path === null) throw new Error(`${specifier} is imported and not exported`);
+    modules[specifier] = path;
+    for (const [, next] of readFileSync(join(root, path), 'utf8').matchAll(IMPORTED)) queue.push(next);
+  }
+  return modules;
+};
+
 /** A component's source module that exports one value (`demo.ts`, `surface.ts`), read by Node with its types stripped. */
 const sourceValue = async (dir, file) =>
   existsSync(join(dir, file)) ? Object.values(await import(pathToFileURL(join(dir, file)).href))[0] : null;
@@ -163,24 +189,10 @@ export const componentsPage = async (root) => {
   /** Each tag's package, from the surfaces: the page and every frame import packages, not tags. */
   const packageOf = Object.fromEntries(demos.filter(({ surface }) => surface?.tag).map(({ name, surface }) => [surface.tag, name]));
   const packages = [...new Set(demos.map(({ name }) => name))];
-  const imports = {};
   /** Every module a state wires is mapped too: no import of a component's main entry leads to it. */
   const wired = demos.flatMap(({ demo }) => demo.states.flatMap((state) => (state.wires ?? []).map(({ from }) => from)));
-  const queue = ['@verajs/core', '@verajs/renderer', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@verajs/styles', ...packages.map((name) => `@vera-components/${name}`), ...wired];
-  while (queue.length > 0) {
-    const specifier = queue.shift();
-    if (imports[specifier]) continue;
-    if (!dirs.has(specifier.split('/', 2).join('/'))) {
-      const { path, needs } = installed(root, specifier);
-      imports[specifier] = `/${path}`;
-      queue.push(...needs);
-      continue;
-    }
-    const path = resolve(specifier);
-    if (path === null) throw new Error(`${specifier} is imported and not exported`);
-    imports[specifier] = `/${path}`;
-    for (const [, next] of readFileSync(join(root, path), 'utf8').matchAll(IMPORTED)) queue.push(next);
-  }
+  const modules = modulesOf(root, ['@verajs/core', '@verajs/renderer', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@verajs/styles', ...packages.map((name) => `@vera-components/${name}`), ...wired]);
+  const imports = Object.fromEntries(Object.entries(modules).map(([name, path]) => [name, `/${path}`]));
   /** A component's pre-upgrade sheet, where it ships one, so a state looks right before its script runs. */
   const sheets = packages
     .map((name) => resolve(`@vera-components/${name}/preupgrade.css`))

@@ -55,10 +55,11 @@ dialog h2 { margin: 0 0 1rem; font-size: 1.2rem; }
 .names { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
 
 .table { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
-th, td { text-align: start; vertical-align: top; padding: 0.6rem 1rem 0.6rem 0; border-block-end: 1px solid var(--line); }
-thead th { font-size: 0.8125rem; color: var(--quiet); }
-tbody th { white-space: nowrap; font-weight: 400; }
+/* The reference tables only: a table in an example has its component's look, or the browser's. */
+.table table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.table :is(th, td) { text-align: start; vertical-align: top; padding: 0.6rem 1rem 0.6rem 0; border-block-end: 1px solid var(--line); }
+.table thead th { font-size: 0.8125rem; color: var(--quiet); }
+.table tbody th { white-space: nowrap; font-weight: 400; }
 
 .neighbors { display: flex; justify-content: space-between; gap: 1rem; margin-block-start: 4rem; padding-block-start: 1rem; border-block-start: 1px solid var(--line); color: var(--quiet); font-size: 0.875rem; }
 p.next { text-align: end; }
@@ -77,3 +78,5 @@ p.next { text-align: end; }
 .find kbd { font: inherit; font-size: 0.75rem; opacity: 0.8; }
 .search { width: min(38rem, calc(100vw - 2rem)); margin-block-start: 12vh; }
 .search small { display: block; color: var(--quiet); }
+.source { margin-block: 0.5rem 1.5rem; }
+.source summary { cursor: pointer; color: var(--quiet); font-size: 0.875rem; }

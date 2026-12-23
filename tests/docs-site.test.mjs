@@ -22,7 +22,7 @@ const withoutCode = (words) => words.replace(/^```[\s\S]*?^```$/gm, '');
 const idOf = (heading) => heading.replace(/`/g, '').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
 const headingsOf = ({ words, data }) => [
   ...[...withoutCode(words).matchAll(/^#{2,3} (.+)$/gm)].map(([, heading]) => idOf(heading)),
-  ...(data.package ? ['install', 'examples', 'reference'] : []),
+  ...(data.package ? ['install', ...(existsSync(`${ROOT}packages/components/${data.package}/custom-elements.json`) ? ['examples', 'reference'] : [])] : []),
 ];
 
 /** @returns {string[]} What is wrong with the links of `page`, given every page. */
@@ -61,7 +61,7 @@ const undeclared = (html, declared) => {
 const examplesOf = ({ words }) => [...words.matchAll(/^```(?:html|js|jsx|ts|tsx)\n([\s\S]*?)^```$/gm)].map(([, code]) => code);
 
 test('every page has a title, an id of its own, and is published', () => {
-  assert.ok(pages.length >= 6, `CONTROL: ${pages.length} pages are read`);
+  assert.ok(pages.length >= 50, `CONTROL: ${pages.length} pages are read`);
   const ids = new Map();
   for (const { file, data } of pages) {
     assert.ok(data.title, `${file} has no title`);
@@ -82,10 +82,17 @@ test('every link leads to a page, and to a heading that is on it', () => {
 
 test('a component page is about a package that is here, and its examples write only attributes it declares', () => {
   const components = pages.filter(({ data }) => data['entry-type'] === 'component');
-  assert.ok(components.length >= 1, 'CONTROL');
+  assert.ok(components.length >= 30, `CONTROL: ${components.length} component pages are read`);
   const wrong = [];
   for (const page of components) {
     const folder = `${ROOT}packages/components/${page.data.package}/`;
+    assert.ok(existsSync(`${folder}package.json`), `${page.file}: there is no package ${page.data.package}`);
+    /** A package with no element is an attribute on the author's own markup. The page's first example is the one that runs. */
+    if (JSON.parse(readFileSync(`${folder}package.json`, 'utf8')).vera?.kind === 'attribute') {
+      const shown = /^```html\n([\s\S]*?)^```$/m.exec(page.words)?.[1] ?? '';
+      if (!shown.includes(`data-vera-${page.data.package}`)) wrong.push(`${page.file}: its first html example has no data-vera-${page.data.package}`);
+      continue;
+    }
     for (const needed of ['custom-elements.json', `src/${page.data.package}/demo.ts`]) assert.ok(existsSync(folder + needed), `${page.file}: ${page.data.package} has no ${needed}`);
     const declared = declaredBy(page.data.package);
     for (const code of examplesOf(page)) wrong.push(...undeclared(code, declared).map((each) => `${page.file}: ${each}`));

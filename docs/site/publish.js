@@ -13,11 +13,14 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { folderConnector } from 'veracms/connect/node';
 import { publish } from 'veracms/publish';
+import { modulesOf } from '../../examples/components/page.mjs';
 import { componentsFor } from './pages.js';
 import { placesOf } from './places.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const root = fileURLToPath(new URL('../../', import.meta.url));
+/** The tree the built files are read from: this one, or another of the same commit that is built already. */
+const builds = process.env.VERA_BUILT ? resolve(process.env.VERA_BUILT) : root;
 const out = process.argv[2];
 if (!out) throw new Error('name the folder to build into: node docs/site/publish.js <folder>');
 if (existsSync(out) && readdirSync(out).length && !existsSync(join(out, '.vera-docs'))) throw new Error(`${out} holds something else; name a new folder`);
@@ -39,27 +42,62 @@ for (const [code, { message, fix }] of errors)
   await writeFile(join(library, `content/e/${code}.md`), `---\ntitle: ${code}\nstatus: published\n---\n## What happened\n\n${plain(message)}\n${fix ? `\n## What to do\n\n${plain(fix)}\n` : ''}`);
 
 const demos = Object.fromEntries(globSync('demos/*.html', { cwd: here }).map((file) => [file.replace(/^demos.|\.html$/g, ''), readFileSync(join(here, file), 'utf8').trim()]));
+/** What every page is drawn with, wired before any component loads. */
+const WIRED = ['@verajs/core', '@verajs/renderer', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@verajs/styles'];
+const manifests = new Map(globSync(['packages/*/package.json', 'packages/components/*/package.json'], { cwd: root }).map((file) => {
+  const manifest = JSON.parse(readFileSync(join(root, file), 'utf8'));
+  return [manifest.name, manifest];
+}));
+const packageOf = (specifier) => specifier.split('/', specifier.startsWith('@') ? 2 : 1).join('/');
+/** Where a CDN serves a module: ours at the version this tree has, another's at the one installed here. */
+const addressOf = (specifier, path) => {
+  const name = packageOf(specifier);
+  const inside = path.startsWith('node_modules/') ? path.slice(`node_modules/${name}/`.length) : path.slice(path.indexOf('/dist/') + 1);
+  const { version } = manifests.get(name) ?? JSON.parse(readFileSync(join(builds, 'node_modules', name, 'package.json'), 'utf8'));
+  return `https://cdn.jsdelivr.net/npm/${name}@${version}/${inside}`;
+};
+
 const known = new Map();
+/** Each tag's package, and the packages that are attributes on the author's own markup and have no tag. */
+const tags = new Map();
 for (const file of globSync('content/docs/components/*.md', { cwd: here })) {
-  const name = /^package: (\S+)$/m.exec(await readFile(join(here, file), 'utf8'))?.[1];
-  if (!name) continue;
-  const folder = join(root, 'packages/components', name);
-  const demo = Object.values(await import(join(folder, 'src', name, 'demo.ts')))[0];
-  const [{ declarations }] = (await json(join(folder, 'custom-elements.json'))).modules;
-  known.set(name, { name: (await json(join(folder, 'package.json'))).name, states: demo.states, element: declarations.find(({ customElement }) => customElement) });
+  const words = await readFile(join(here, file), 'utf8');
+  const folder = /^package: (\S+)$/m.exec(words)?.[1];
+  if (!folder) continue;
+  const at = join(root, 'packages/components', folder);
+  const name = `@vera-components/${folder}`;
+  const modules = modulesOf(builds, [name]);
+  /** One that draws with core's `html` shows nothing until a renderer is wired; the others need none. */
+  const draws = Object.values(modules).some((path) => /import\{[^}]*\bhtml\b[^}]*\}from"@verajs\/core"/.test(readFileSync(join(builds, path), 'utf8')));
+  const wired = [...(draws ? ['@verajs/renderer'] : []), ...(/^npm install .*@verajs\/styles/m.test(await readFile(join(at, 'README.md'), 'utf8')) ? ['@verajs/styles'] : [])];
+  const map = Object.fromEntries(Object.entries(modulesOf(builds, [...(draws ? ['@verajs/core'] : []), ...wired, name])).map(([specifier, path]) => [specifier, addressOf(specifier, path)]));
+  const hasManifest = existsSync(join(at, 'custom-elements.json'));
+  const declarations = hasManifest ? (await json(join(at, 'custom-elements.json'))).modules.flatMap((module) => module.declarations ?? []) : [];
+  for (const { tagName } of declarations) if (tagName) tags.set(tagName, folder);
+  const demo = join(at, 'src', folder, 'demo.ts');
+  /** With no demo of its own, a package is shown by the first example its page gives. */
+  const example = /^```html\n([\s\S]*?)^```$/m.exec(words)?.[1];
+  const states = existsSync(demo) ? Object.values(await import(demo))[0].states : [{ title: name, markup: example }];
+  if (!states[0]?.markup) throw new Error(`${file}: ${name} has no demo.ts, and the page no html example to show`);
+  known.set(folder, { name, states, element: declarations.find(({ customElement }) => customElement), wired, map, hasCore: Object.hasOwn(map, '@verajs/core') });
 }
+/** The components the pages themselves are made of. */
+const FRAME = ['command-palette', 'copy-button', 'tabs', 'toc'];
 const component = (name) => known.get(name);
+/** The component packages a piece of markup needs, by its tags and by our attributes on the author's own elements. */
+const usedIn = (markup) => [
+  ...new Set([
+    ...[...markup.matchAll(/<(vera-[a-z-]+)/g)].map(([, tag]) => tags.get(tag) ?? tag.slice(5)).filter((name) => known.has(name) || FRAME.includes(name)),
+    ...[...markup.matchAll(/<[a-z][^>]*?\sdata-vera-([a-z-]+)/g)].map(([, name]) => name).filter((name) => known.has(name) && !known.get(name).element),
+  ]),
+];
 
 const places = await placesOf(library);
+const wires = [...known.values()].flatMap(({ states }) => states.flatMap((state) => (state.wires ?? []).map(({ from }) => from)));
 /** Each name a page imports, and the built file it is. */
-const built = {
-  '@verajs/core': 'packages/core/dist/vera.min.js',
-  '@verajs/renderer': 'packages/renderer/dist/vera-renderer.min.js',
-  '@verajs/styles': 'packages/styles/dist/vera-styles.min.js',
-  '@verajs/hooks/announce': 'packages/hooks/dist/vera-hooks-announce.min.js',
-  '@verajs/hooks/roving-focus': 'packages/hooks/dist/vera-hooks-roving-focus.min.js',
-  ...Object.fromEntries(['command-palette', 'copy-button', 'tabs', 'toc', ...known.keys()].map((name) => [`@vera-components/${name}`, `packages/components/${name}/dist/vera-${name}.min.js`])),
-};
+const built = Object.fromEntries(
+  Object.entries(modulesOf(builds, [...WIRED, ...[...FRAME, ...known.keys()].map((name) => `@vera-components/${name}`), ...wires])).map(([name, path]) => [name, join(builds, path)]),
+);
 /** What the search reads the site with: Vera CMS's own files, as it is installed. */
 const installed = (name, path) => fileURLToPath(new URL(path, import.meta.resolve(name)));
 Object.assign(built, {
@@ -67,14 +105,15 @@ Object.assign(built, {
   '@veracms/core': installed('@veracms/core', '../veracms-core.min.js'),
   '@veracms/query/run': installed('@veracms/query/run', '../veracms-query-run.min.js'),
 });
-const file = (path) => path.slice(path.lastIndexOf('/') + 1);
-const imports = Object.fromEntries(Object.entries(built).map(([name, path]) => [name, `/vera/${file(path)}`]));
+/** Named for what it is imported as, since two packages may each have an `index.js`. */
+const file = (specifier) => `${specifier.replace('@', '').replaceAll('/', '-')}.js`;
+const imports = Object.fromEntries(Object.keys(built).map((name) => [name, `/vera/${file(name)}`]));
 const answer = await publish(folderConnector(library), {
   role: 'owner',
   confirm: 'always',
   folder: library,
   pages: {
-    components: componentsFor({ place: (address) => places.get(address), demos, component }),
+    components: componentsFor({ place: (address) => places.get(address), demos, component, usedIn }),
     head: `<meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/assets/docs.css"><script type="importmap">${JSON.stringify({ imports })}</script><script type="module" src="/assets/page.js"></script>`,
   },
 });
@@ -87,7 +126,12 @@ if (answer.status !== 'done') {
   await cp(join(library, '_manifests'), join(out, '_manifests'), { recursive: true });
   await cp(join(here, 'assets'), join(out, 'assets'), { recursive: true });
   await mkdir(join(out, 'vera'));
-  for (const path of Object.values(built)) await cp(resolve(process.env.VERA_BUILT ?? root, path), join(out, 'vera', file(path)));
+  for (const [name, path] of Object.entries(built)) {
+    /** Served alone, so a file that asks for one beside it would not find it. */
+    const beside = /(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/.exec(await readFile(path, 'utf8'))?.[1];
+    if (beside) throw new Error(`${name} imports ${beside}, which the site does not serve`);
+    await cp(path, join(out, 'vera', file(name)));
+  }
   await writeFile(join(out, '.vera-docs'), '');
   console.log(`${errors.size} errors, ${known.size} components: the site is in ${resolve(out)}`);
 }

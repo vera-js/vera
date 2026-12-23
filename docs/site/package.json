@@ -1,0 +1,15 @@
+{
+  "name": "@verajs/docs-site",
+  "private": true,
+  "version": "0.0.0",
+  "description": "What building the docs site needs. NOT a workspace member: a root `npm ci` must not bring Vera CMS in for contributors who only work on the packages.",
+  "type": "module",
+  "scripts": {
+    "build": "node publish.js"
+  },
+  "devDependencies": {
+    "@veracms/core": "0.2.1",
+    "@veracms/query": "0.2.1",
+    "veracms": "0.2.1"
+  }
+}
