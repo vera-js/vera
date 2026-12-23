@@ -20,6 +20,12 @@ await init;
 
 /** Packages whose bundles import what their manifests do not declare, each with its reason. Empty: every manifest declares its imports (directives' were added 2026-11-18). */
 const KNOWN_UNDECLARED = {};
+/**
+ * Packages that declare a peer no bundle of theirs imports, because the page brings it and wires them into it: motion goes
+ * into the page's own directives kernel. The peer says which kernel it works with, and is optional, since the starters and
+ * the server entries need none. It is still another package's code, so a bundle that carries it is held to `INLINES`.
+ */
+const WIRED_BY_THE_PAGE = { motion: ['@verajs/directives'] };
 
 const bundles = (dir, pattern) => (existsSync(dir) ? readdirSync(dir).filter((f) => pattern.test(f)).map((f) => join(dir, f)) : []);
 /** The `@verajs` packages a bundle imports (static and dynamic), by package name. */
@@ -31,8 +37,9 @@ const packages = packageDirs().map((path) => path.slice('packages/'.length)).map
   const dev = bundles(join(ROOT, dir, 'dist/development'), /\.js$/);
   const prod = bundles(join(ROOT, dir, 'dist'), /\.min\.js$/);
   const declared = new Set([...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {})].filter((n) => /^@(?:verajs|vera-components)\//.test(n)));
+  const optional = Object.entries(manifest.peerDependenciesMeta ?? {}).filter(([, meta]) => meta.optional === true).map(([n]) => n);
   const own = (files) => new Set(files.flatMap(veraImports).filter((n) => n !== manifest.name));
-  return { dir, name: manifest.name, declared, dev, prod, devImports: own(dev), prodImports: own(prod) };
+  return { dir, name: manifest.name, declared, optional, dev, prod, devImports: own(dev), prodImports: own(prod) };
 }).filter((p) => p.dev.length + p.prod.length > 0);
 
 test('the floor: built bundles found for the packages that build them, lite among them, none empty', () => {
@@ -55,7 +62,9 @@ for (const p of packages)
     const undeclared = [...imported].filter((n) => !p.declared.has(n));
     assert.deepEqual(undeclared.filter((n) => !known.has(n)).sort(), [], `${p.name} imports what it does not declare`);
     assert.deepEqual([...known].filter((n) => !undeclared.includes(n)).sort(), [], `${p.name}'s allowance names imports that are now declared or gone: remove them from KNOWN_UNDECLARED`);
-    assert.deepEqual([...p.declared].filter((n) => !imported.has(n)).sort(), [], `${p.name} declares what no bundle imports`);
+    const wired = WIRED_BY_THE_PAGE[p.dir] ?? [];
+    assert.deepEqual([...p.declared].filter((n) => !imported.has(n) && !wired.includes(n)).sort(), [], `${p.name} declares what no bundle imports`);
+    assert.deepEqual(wired.filter((n) => imported.has(n) || !p.optional.includes(n)), [], `${p.name}: WIRED_BY_THE_PAGE names a package that is no optional peer, or that a bundle imports: remove it`);
     assert.deepEqual([...p.prodImports].filter((n) => !p.declared.has(n) && !known.has(n)).sort(), [], `${p.name}'s production bundles import what it does not declare`);
   });
 
@@ -92,7 +101,8 @@ const EDITORS = ['components/code-editor', 'components/markdown-editor'];
 /** A package's own directory, the shared ones, and its dependencies' directories, transitively. */
 const allowedFor = (p) => {
   const allowed = new Set([p.dir, 'shared-utils', 'shared-types', ...(p.dir.startsWith('components/') || p.dir === 'field-editor' ? ['components-utils'] : []), ...(EDITORS.includes(p.dir) ? ['field-editor'] : [])]);
-  const queue = [...manifestDeps(p.dir), ...(KNOWN_UNDECLARED[p.dir] ?? []).map((n) => n.slice('@verajs/'.length))];
+  const wired = (WIRED_BY_THE_PAGE[p.dir] ?? []).map((n) => n.slice('@verajs/'.length));
+  const queue = [...manifestDeps(p.dir).filter((n) => !wired.includes(n)), ...(KNOWN_UNDECLARED[p.dir] ?? []).map((n) => n.slice('@verajs/'.length))];
   while (queue.length) {
     const dir = queue.shift();
     if (allowed.has(dir)) continue;
