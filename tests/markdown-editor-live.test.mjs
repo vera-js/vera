@@ -5,6 +5,7 @@
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const UTILS = new URL('../packages/components-utils/src/index.ts', import.meta.url).href;
@@ -130,6 +131,16 @@ test('a table is drawn while the caret is not in it, its place is the cell\'s af
   assert.equal(field.value, `more ${text}`);
   live.showSymbols('always', null);
   assert.equal(drawn(), null, 'symbols: all is text');
+});
+
+test('the README\'s focus mode, as it is written there: the line of the caret alone has its class', async () => {
+  const code = /```js\n {2}(const extensions = async[^]*?\n {2}\};)\n/.exec(readFileSync(new URL('../packages/components/markdown-editor/README.md', import.meta.url), 'utf8'))[1];
+  const extensions = await new Function('load', `${code.replace('import(', 'load(')} return extensions;`)((name) => import(name))();
+  open('one\n\ntwo', {}, undefined, extensions);
+  const lines = () => [...live.view.dom.querySelectorAll('.cm-line')].map((each) => each.classList.contains('now'));
+  assert.deepEqual(lines(), [true, false, false]);
+  live.view.dispatch({ selection: { anchor: 6 } });
+  assert.deepEqual(lines(), [false, false, true]);
 });
 
 test('a line goes the way of its own first letter; one with none goes the text\'s way, and a dir on the textarea decides for all (CONTROL: auto)', () => {

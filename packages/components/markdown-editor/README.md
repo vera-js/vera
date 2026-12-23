@@ -115,6 +115,22 @@ document.body.innerHTML = `
   A key runs a command by its name, with a value after a space. `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
   editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
+  Focus mode, the line one is in and the rest pale, is such an extension and your CSS:
+
+  ```js
+  const extensions = async () => {
+    const { EditorView, Decoration } = await import('@codemirror/view');
+    const now = Decoration.line({ class: 'now' });
+    return EditorView.decorations.compute(['selection', 'doc'], (state) => Decoration.set(now.range(state.doc.lineAt(state.selection.main.head).from)));
+  };
+  editor.plugins = [{ name: 'focus-mode', extensions }];
+  ```
+
+  ```css
+  .pale .cm-focused .cm-line:not(.now) { opacity: 0.5; } /* .pale on the editor, by a button of yours: pale text is hard to read for some */
+  ```
+
+  A sticky toolbar 48 pixels high stays clear of the caret with `EditorView.scrollMargins.of(() => ({ top: 48 }))`.
 - **A card for a link** is a plugin in an entry of its own: `import { linkCard } from '@vera-components/markdown-editor/link-card'`, then `editor.plugins = [linkCard()]`. The card is yours, in the element after the textarea:
 
   ```html
