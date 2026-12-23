@@ -339,8 +339,12 @@ describe('vera-combobox', () => {
     await sendKeys({ press: 'Enter' });
     await frame();
     expect([sent, c.input.value, c.input.validity.customError], ON).to.deep.equal([0, 'Osl', true]);
+    /** Asked during the event, as Firefox does to take its bubble away: left up, it took the presses of the rows after this one. */
+    const valid = [];
+    c.input.addEventListener('input', () => valid.push([c.input.value, c.input.validity.valid]));
     await sendKeys({ press: 'ArrowDown' });
     await sendKeys({ press: 'Enter' });
+    expect(valid, `${ON}: a choice is good as it is heard`).to.deep.equal([['Oslo', true]]);
     await sendKeys({ press: 'Enter' });
     await until(() => sent === 1, `${ON}: CONTROL, submitted`, 2000);
   });
@@ -426,14 +430,15 @@ describe('vera-combobox', () => {
     for (const type of ['pointermove', 'pointerdown', 'pointerup', 'click', 'scroll'])
       window.addEventListener(type, ({ target }) => heard.push(`${type} ${target.localName ?? 'document'} ${target.textContent?.slice(0, 12) ?? ''}`), { capture: true, signal: told.signal });
     await press(heading);
-    expect(heard.some((line) => line.startsWith('pointerdown')), `${ON}: CONTROL, the heading is pressed (heard ${heard})`).to.equal(true);
+    await until(() => heard.some((line) => line.startsWith('click')), () => `${ON}: CONTROL, the heading is pressed (heard ${heard})`, 2000);
+    expect(heard.filter((line) => line.startsWith('pointerdown')).join(), `${ON}: CONTROL, on the heading`).to.contain('North');
     expect([c.input.value, c.isOpen(), c.focused()], ON).to.deep.equal(['', true, true]);
     const [row] = c.rows();
     const [x, y] = center(row);
     const hit = document.elementFromPoint(x, y)?.textContent.slice(0, 20);
     await press(row);
+    await until(() => c.input.value === 'North 0', () => `${ON}: CONTROL, a press on a row takes it (at ${x}, ${y} was ${hit}; heard ${heard}; open ${c.isOpen()}; focus ${document.hasFocus()})`, 2000);
     told.abort();
-    expect(c.input.value, `${ON}: CONTROL, a press on a row takes it (at ${x}, ${y} was ${hit}; heard ${heard}; open ${c.isOpen()}; focus ${document.hasFocus()})`).to.equal('North 0');
   });
 
   it('axe: an open list of groups has no violation; CONTROL: a group with a role no listbox may hold has one', async () => {
@@ -479,7 +484,8 @@ describe('vera-combobox', () => {
     expect(await ever(() => c.input.value !== 'o', 300), `${ON}: after a deletion`).to.equal(false);
     await sendKeys({ press: 'Backspace' });
     await sendKeys({ type: 'sl' });
-    await sendKeys({ press: 'Home' });
+    /** Not Home: on a Mac it need not move the caret. */
+    c.input.setSelectionRange(0, 0);
     await sendKeys({ press: 'o' });
     expect(c.input.value, `${ON}: CONTROL, typed at the start`).to.equal('osl');
     expect(await ever(() => c.input.value !== 'osl', 300), `${ON}: with the caret inside`).to.equal(false);

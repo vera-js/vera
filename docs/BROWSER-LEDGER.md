@@ -2229,6 +2229,17 @@ from another machine, or after that is undone, has a variable changed.
   middle and dragged: 1 drag of 40 ended at the value it began with, by an `input` at the move, and 1 of 40 inside `<vera-range>`; Chromium
   and WebKit 0 of 40 each (Playwright, headless, Windows 11, 2026-12-23; not tried with a hand). Under a full run of the browser suite it was
   more often. Consequence: the rows that drag a thumb are repeated in Firefox (`tests/browser/range-two.test.js`).
+- **WebKit gives no focus to an invalid field whose box `content-visibility` hid until its own `invalid` event.** A plain form with no component,
+  its one required field in a `<div>` that a listener of `invalid` shows, then `requestSubmit()`: hidden by `hidden`, the field had the focus
+  after it; hidden by `content-visibility: hidden` (as `hidden="until-found"` hides) it had none, laid out before or not; with the field's box read
+  in the listener after it was shown, it had it. Chromium 159 focused it in every case (Playwright, headless, WebKit 27, Windows 11 and macOS,
+  2026-12-23). Consequence: `<vera-repeater>` reads the field's box after it opens a folded row, and calls no `focus()`, since
+  `checkValidity()` fires `invalid` too (`tests/browser/repeater-fold.test.js`).
+- **After a refused submit Firefox drops the presses under the input, unless the field is valid while its next `input` event runs.** A combobox
+  whose custom error was cleared just after that event, not during it: no pointer event at the spot under the input reached the window, for rows
+  of the page that came later, while one lower down did. Cleared during the event, every press was heard. We take it for the validation bubble,
+  which stays up; headless shows none, so that part was not seen (Playwright, headless, Firefox 159, Windows 11, 2026-12-23). Consequence: a component that
+  writes a value itself clears its custom error before that value's `input` event is over (`tests/browser/combobox.test.js`, the `strict` row).
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

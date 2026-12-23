@@ -593,7 +593,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     parked = null;
     committed = false;
     /** Before the page's listeners above hear it, so they can read where the typed text ends. */
-    if (writing) return selectTail();
+    if (writing) {
+      /** Pardoned while the event runs: Firefox asks here whether its own bubble may go, and one left up takes the presses under it. */
+      judge();
+      return selectTail();
+    }
     completed = null;
     chosen = null;
     judge();
