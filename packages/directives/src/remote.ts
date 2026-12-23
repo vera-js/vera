@@ -233,7 +233,7 @@ const fetchDirective: Directive = {
               headers: {
                 ...headers,
                 ...(read('body') !== undefined ? { 'content-type': 'application/json' } : {}),
-                /** So a server can render a fragment rather than a whole page for these. */
+                /** So a server can tell a directive's request from the app's own. Last, so nothing above replaces it. */
                 'x-vera-fetch': '1',
               },
               ...(read('body') !== undefined ? { body: JSON.stringify(deep(cfg['body'])) } : {}),
@@ -787,7 +787,9 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
       seams.reject(null, 'remote', 'origin-not-url', [JSON.stringify(entry)]);
     }
   }
-  headers = { ...(options?.headers ?? {}) };
+  /** By lower-case name: `fetch` joins two spellings of one header, so the page's `Content-Type` or `X-Vera-Fetch` spoiled the pack's own. */
+  headers = {};
+  for (const [name, value] of Object.entries(options?.headers ?? {})) headers[name.toLowerCase()] = value;
   redirectMode = options?.redirects !== true && Object.keys(headers).length ? 'manual' : 'follow';
   socketMarkup = options?.socketMarkup === true;
   seams.directive(fetchDirective);
