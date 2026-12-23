@@ -183,7 +183,7 @@ const CLAIMS = new Map([
   ['llms.txt#a9a4b2f023', 'hydration-fallback'], // An attribute is READ and written only on a difference (a wrong one is repaired, a right on
   ['llms.txt#c11efabddf', 'event-name-typo'], // Every other prop is permissive (every element accepts it), so `key` and bare props type-ch
   ['llms.txt#ecc227eaa1', 'jsx-uncontrolled'], // `onWarning` hears what compiles but is probably a mistake (`file:line:col — message (code)`; …
-  ['llms.txt#006492a483', 'router-relative-param'], // The one surprise — a relative word from a path ENDING in a param replaces it (`navigate('e
+  ['llms.txt#1a9e8d22a3', 'router-relative-param'], // The one surprise — a relative word from a path ENDING in a param replaces it (`navigate('e
   ['llms.txt#f58d360591', 'router-no-outlet'], // If the parent renders no matching outlet the route does not apply (and warns in developmen
   ['llms.txt#51b7fd8199', 'router-href-base'], // **Write hrefs relative or with the base** — a route-space `href="/users"` works when click
   ['llms.txt#52f6fe43e7', 'fetch-feed-depth'], // Keep a FEED's depth out of `data-vd-query` — an accumulating view's middle pages are DOM, 
