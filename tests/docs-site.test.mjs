@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { posix } from '../scripts/fs-path.mjs';
-import { ROOT } from '../scripts/packages.mjs';
+import { packageFiles, ROOT } from '../scripts/packages.mjs';
 
 const SITE = `${ROOT}docs/site/`;
 const front = (text) => Object.fromEntries([...(/^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '').matchAll(/^([\w-]+): (.*)$/gm)].map(([, key, value]) => [key, value]));
@@ -113,9 +113,9 @@ test('every fenced example names its language and is closed', () => {
 const errorsNamed = (text) => [...text.matchAll(/(?:https:\/\/verajs\.dev|\]\()\/e\/([a-z][a-z\d-]*)/g)].map(([, code]) => code);
 
 test('every error address written in the docs is of a code some package prints', () => {
-  const codes = new Set(globSync('packages/**/diagnostics.json', { cwd: ROOT, exclude: (name) => name === 'node_modules' || name === 'dist' }).flatMap((file) => JSON.parse(readFileSync(`${ROOT}${file}`, 'utf8')).entries.map(({ code }) => code)));
+  const codes = new Set(packageFiles('diagnostics.json').flatMap((file) => JSON.parse(readFileSync(`${ROOT}${file}`, 'utf8')).entries.map(({ code }) => code)));
   assert.ok(codes.size >= 500, `CONTROL: ${codes.size} codes are read`);
-  const files = ['llms.txt', 'README.md', ...globSync(['packages/*/README.md', 'packages/components/*/README.md', 'docs/**/*.md'], { cwd: ROOT, exclude: (name) => name === 'node_modules' })];
+  const files = ['llms.txt', 'README.md', ...packageFiles('README.md'), ...globSync('docs/**/*.md', { cwd: ROOT })];
   const named = files.flatMap((file) => errorsNamed(readFileSync(`${ROOT}${file}`, 'utf8')).map((code) => ({ file, code })));
   assert.ok(named.length >= 5, `CONTROL: ${named.length} addresses are read`);
   assert.deepEqual(named.filter(({ code }) => !codes.has(code)).map(({ file, code }) => `${file}: ${code}`), []);

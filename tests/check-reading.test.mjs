@@ -8,6 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { placeOf, tagsOf } from '../packages/check/src/html.ts';
+import { packageFiles } from '../scripts/packages.mjs';
 import { copiesOf } from '../packages/check/src/lockfile.ts';
 import { extendSeeds } from './fuzz-seeds.mjs';
 
@@ -35,7 +36,7 @@ const scanned = (page) =>
     .map(({ name, inert, attributes, text }) => ({ name, inert, attributes: Object.fromEntries(attributes), ...(name === 'script' ? { text } : {}) }));
 
 test('on every page of ours it finds what a real parser finds', () => {
-  const pages = globSync(['examples/**/*.html', 'tests/**/*.html', 'bench/**/*.html', 'packages/*/examples/**/*.html'], { cwd: root, exclude: (path) => /node_modules|dist/.test(String(path)) });
+  const pages = [...globSync(['examples/**/*.html', 'tests/**/*.html', 'bench/**/*.html'], { cwd: root, exclude: (path) => /node_modules|dist/.test(String(path)) }), ...packageFiles('examples/**/*.html')];
   assert.ok(pages.length >= 20, `CONTROL: ${pages.length} pages were read`);
   let scripts = 0;
   for (const path of pages) {

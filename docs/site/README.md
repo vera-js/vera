@@ -4,7 +4,7 @@ The pages of verajs.dev, as a Vera CMS library drawn with Vera's own components.
 
 | File | What it is |
 | --- | --- |
-| `content/` | The pages, in Markdown. A folder is a section, and its `_index.md` is the section's page |
+| `content/` | The pages, in Markdown. A folder is a section, and the `_index` file in it is the section's page |
 | `types/` | What a page holds: a section, a page, a component's page or an error's |
 | `pages.js` | The templates |
 | `publish.js` | Builds the site into a folder |

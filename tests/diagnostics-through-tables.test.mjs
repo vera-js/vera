@@ -150,6 +150,13 @@ const IMITATIONS = new Map([
  * were the old CMS package's, removed from this repository (Vera CMS is its own project).
  */
 const NAMED = new Map([]);
+/** **What a command says of itself in a terminal**, and the reasons a sentence of its table quotes. Counted per file. */
+const COMMAND = new Map([
+  /** How it was called: a second folder, no folder, and the line that prints either with the usage. */
+  ['packages/check/src/cli.ts', 3],
+  /** Why a browser ignores a map, thrown beside the JSON parser's own reasons: `check-import-map-ignored` quotes it. */
+  ['packages/check/src/import-map.ts', 5],
+]);
 /** A leading `'%s'` is the format, never the message (`tests/console-format-strings.test.mjs`): the line is after it. */
 const INLINE = /(?:throw new \w*Error|console\.(?:warn|error))\(\s*(?:'%s',\s*)?(?!'%s')[`'"]/g;
 
@@ -180,7 +187,7 @@ for (const [name, bundle] of MIGRATED) {
           return code === undefined || !(code in OWN.get(name));
         })
         .map((match) => `${file}:${text.slice(0, match.index).split('\n').length}`);
-      if ((ROUTING.get(file) ?? IMITATIONS.get(file) ?? NAMED.get(file)) === found.length) continue;
+      if ((ROUTING.get(file) ?? IMITATIONS.get(file) ?? NAMED.get(file) ?? COMMAND.get(file)) === found.length) continue;
       inline.push(...found);
     }
     assert.deepEqual(inline, [], 'a message written inline — put its text in the package table and raise it by code');

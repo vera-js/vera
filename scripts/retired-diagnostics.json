@@ -15,6 +15,21 @@
     ]
   },
   {
+    "name": "@vera-components/input",
+    "shared": false,
+    "last": "0.1.0",
+    "entries": [
+      {
+        "code": "input-host-changed",
+        "params": [
+          "name"
+        ],
+        "message": "had {name} changed after it rendered its default input, which keeps the value it was made with.",
+        "fix": "Change the input itself (it is the source of truth once rendered), or write your own <input> inside."
+      }
+    ]
+  },
+  {
     "name": "@verajs/renderer",
     "shared": false,
     "last": "0.3.0",
