@@ -53,7 +53,7 @@ test('every code in every committed diagnostics.json has exactly one page, on di
     const { status, stderr } = run('--out', dir);
     assert.equal(status, 0, stderr);
     const written = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length;
-    assert.equal(written, codes.length + 2, 'a page per code, the index and the 404');
+    assert.equal(written, codes.length + 3, 'a page per code, the index, the 404 and the redirects');
     const missing = codes.filter((code) => !existsSync(join(dir, 'e', `${code}.html`)));
     assert.deepEqual(missing, [], 'codes with no page');
   });
@@ -196,7 +196,7 @@ test('it refuses a missing --out and a folder it did not write, naming the reaso
   assert.throws(() => siteOf([]), /no diagnostic codes were read/, 'empty tables are not an empty site');
 
   inScratch((dir) => {
-    const FOREIGN = { 'notes.txt': 'mine', 'e/index.html': '<!doctype html><title>mine</title>', 'e/probe-code.html': 'mine', 'e/more.txt': 'mine', '404.html': 'mine' };
+    const FOREIGN = { 'notes.txt': 'mine', 'e/index.html': '<!doctype html><title>mine</title>', 'e/probe-code.html': 'mine', 'e/more.txt': 'mine', '404.html': 'mine', _redirects: '/ /mine 302\n' };
     for (const [path, content] of Object.entries(FOREIGN)) {
       const out = join(dir, path.replace(/\W/g, '-'));
       mkdirSync(join(out, path, '..'), { recursive: true });
@@ -207,6 +207,26 @@ test('it refuses a missing --out and a folder it did not write, naming the reaso
       assert.equal(readFileSync(join(out, path), 'utf8'), content, `${path}: it is as it was`);
     }
     refused(['--out', join(dir, 'notes-txt', 'notes.txt')], /is a file; --out names a folder/);
+  });
+});
+
+/** Cloudflare builds from `wrangler.jsonc` into a folder that starts empty, so the retired codes come from their file (the first test above). */
+test('the host is given the folder the build command writes, with its 404 page and its redirect', () => {
+  const text = readFileSync(`${root}wrangler.jsonc`, 'utf8');
+  const { assets } = JSON.parse(text.slice(text.indexOf('\n{')));
+  const [, script, folder] = /build command: node (\S+) --out (\S+)\n/.exec(text);
+  assert.equal(script, 'scripts/error-pages.mjs');
+  assert.equal(assets.directory, `./${folder}`, 'what is written is what is served');
+  assert.match(readFileSync(`${root}.gitignore`, 'utf8'), new RegExp(`^/${folder}/\\r?$`, 'm'), 'and never committed');
+  assert.match(text, /npx wrangler@\d+\.\d+\.\d+ deploy/, 'the version that deploys is pinned');
+  assert.equal(assets.not_found_handling, '404-page');
+  inScratch((dir) => {
+    assert.equal(run('--out', dir).status, 0);
+    assert.ok(existsSync(join(dir, '404.html')), 'the page not_found_handling serves');
+    const rows = readFileSync(join(dir, '_redirects'), 'utf8').trim().split('\n').map((line) => line.split(' '));
+    assert.deepEqual(rows, [['/', '/e/', '302']]);
+    assert.ok(existsSync(join(dir, rows[0][1], 'index.html')), 'and it leads to a page');
+    assert.equal(run('--out', dir).status, 0, 'its own folder is taken again');
   });
 });
 

@@ -1,0 +1,22 @@
+/**
+ * **verajs.dev's hosting**: static files on Cloudflare, with no script. Cloudflare builds this repository's `main` through its own GitHub
+ * connection, so no token is stored in GitHub. Half of the setup lives in its dashboard, under the Worker's Settings > Build:
+ *
+ *   - the Worker's name: `name` below, or the build fails
+ *   - build command: node scripts/error-pages.mjs --out site-out
+ *   - deploy command: npx wrangler@4.177.0 deploy (a pinned version, raised by hand; it is no dependency of ours)
+ *   - build variable: SKIP_DEPENDENCY_INSTALL = 1 (the script imports nothing from npm, and the workspace is large)
+ *   - branch control: `main` alone, preview builds off
+ *   - domain: verajs.dev, under Settings > Domains & Routes
+ *
+ * `tests/error-pages.test.mjs` holds this file to the script. The docs join later by writing into the same folder; a code's page stays
+ * the file `e/<code>.html`, since a folder of that name would answer the printed address with a redirect.
+ */
+{
+  "name": "verajs-dev",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "./site-out",
+    "not_found_handling": "404-page"
+  }
+}

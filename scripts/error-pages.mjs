@@ -7,8 +7,8 @@
  *
  * A site with a look of its own takes the same pages as Markdown, from `markdownOf`.
  *
- * It writes `<dir>/e/<code>.html` per code, `<dir>/e/index.html`, an index by package, and `<dir>/404.html`. `<dir>` is
- * the site's root: the links are root-absolute, so a local look needs a static server that serves `/e/<code>` from
+ * It writes `<dir>/e/<code>.html` per code, `<dir>/e/index.html`, an index by package, `<dir>/404.html`, and `<dir>/_redirects`,
+ * the host's own list. `<dir>` is the site's root (`wrangler.jsonc` names it for Cloudflare): the links are root-absolute, so a local look needs a static server that serves `/e/<code>` from
  * `<code>.html`, as static hosts do. A file per code, not a folder: Cloudflare answers the printed address from a file,
  * and sends a reader on to `/e/<code>/` where it is a folder's index (its html-handling page, read 2026-12-23).
  *
@@ -468,6 +468,10 @@ export const siteOf = (tables) => {
 };
 
 const OWN_FILE = new RegExp(`^(404|${FOLDER}/${SLUG})\\.html$`);
+/** The site's root goes to the index until the docs take that address: 302, so no browser remembers it. */
+const REDIRECTS = `/ ${BASE} 302\n`;
+/** @type {(path: string, content: string) => boolean} */
+const isOwn = (path, content) => (path === '_redirects' ? content === REDIRECTS : OWN_FILE.test(path) && content.startsWith(HEAD));
 /**
  * The first thing under `dir` this script did not write, or undefined. A link counts as foreign, so no page is written
  * through one. The top level is read first: a wrong folder is refused without walking it.
@@ -477,7 +481,7 @@ const foreignIn = (dir, under = '') => {
   for (const entry of readdirSync(join(dir, under), { withFileTypes: true })) {
     const path = under ? `${under}/${entry.name}` : entry.name;
     if (entry.isDirectory() && path === FOLDER) folders.push(path);
-    else if (!(entry.isFile() && OWN_FILE.test(path) && readFileSync(join(dir, path), 'utf8').startsWith(HEAD))) return path;
+    else if (!(entry.isFile() && isOwn(path, readFileSync(join(dir, path), 'utf8')))) return path;
   }
   for (const folder of folders) {
     const found = foreignIn(dir, folder);
@@ -503,7 +507,8 @@ const main = () => {
     mkdirSync(join(out, dirname(path)), { recursive: true });
     writeFileSync(join(out, path), html);
   }
-  console.log(`wrote ${site.size - 2} pages and their index under ${posix(join(out, FOLDER))}, and 404.html beside it`);
+  writeFileSync(join(out, '_redirects'), REDIRECTS);
+  console.log(`wrote ${site.size - 2} pages and their index under ${posix(join(out, FOLDER))}, and 404.html and _redirects beside it`);
 };
 
 if (comparable(fsPath(import.meta.url)) === comparable(process.argv[1] ?? '')) {
