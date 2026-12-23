@@ -34,8 +34,10 @@ const HANDLES: readonly (readonly [string, string])[] = [
 
 export const LOOK =
   `:where(${HOST}){display:block}` +
-  /** The box is as large as the picture: the frame's percents are of it. `clip` cuts the shade at its edge. */
-  /** Over it two fingers are the crop's, so the page's own zoom is off there; one finger scrolls the page, where the frame does not take it. */
+  /**
+   * The box is as large as the picture: the frame's percents are of it. `clip` cuts the shade at its edge. Over it two fingers are the crop's, so the page's own
+   * zoom is off there; one finger scrolls the page, where the frame does not take it.
+   */
   `${HOST} [data-vera-part="picture"]{position:relative;inline-size:fit-content;max-inline-size:100%;overflow:clip;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}` +
   `${HOST} [data-vera-part="picture"]>img:not([hidden]){display:block;max-inline-size:100%;block-size:auto}` +
   `${HOST} ${FRAME}{position:absolute;box-sizing:border-box;cursor:move;touch-action:none;left:calc(${part('left')}*1%);top:calc(${part('top')}*1%);width:calc(${part('width')}*1%);height:calc(${part('height')}*1%)}` +

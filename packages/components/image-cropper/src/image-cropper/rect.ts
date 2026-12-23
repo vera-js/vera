@@ -71,7 +71,8 @@ export const turned = (part: Crop, quarters: number, across = 100, down = 100): 
 
 /**
  * The crop after a turn, from the limits before it to those after: the same part of the picture. Under a ratio it cannot be, since the ratio is of
- * what is seen, so it keeps its middle and its share of the largest crop there can be: a turn back gives the size back.
+ * what is seen, so it keeps its middle and its share of the largest crop there can be: a turn back gives the size back, and the
+ * place too unless the crop met an edge on the way.
  */
 export const turnedCrop = (from: Crop, quarters: number, was: Limits, limits: Limits): Crop => {
   const crop = turned(from, quarters);
