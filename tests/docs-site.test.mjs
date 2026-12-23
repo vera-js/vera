@@ -115,7 +115,7 @@ const errorsNamed = (text) => [...text.matchAll(/(?:https:\/\/verajs\.dev|\]\()\
 test('every error address written in the docs is of a code some package prints', () => {
   const codes = new Set(packageFiles('diagnostics.json').flatMap((file) => JSON.parse(readFileSync(`${ROOT}${file}`, 'utf8')).entries.map(({ code }) => code)));
   assert.ok(codes.size >= 500, `CONTROL: ${codes.size} codes are read`);
-  const files = ['llms.txt', 'README.md', ...packageFiles('README.md'), ...globSync('docs/**/*.md', { cwd: ROOT })];
+  const files = ['llms.txt', 'README.md', ...packageFiles('README.md'), ...globSync('docs/**/*.md', { cwd: ROOT, exclude: (name) => name === 'node_modules' })];
   const named = files.flatMap((file) => errorsNamed(readFileSync(`${ROOT}${file}`, 'utf8')).map((code) => ({ file, code })));
   assert.ok(named.length >= 5, `CONTROL: ${named.length} addresses are read`);
   assert.deepEqual(named.filter(({ code }) => !codes.has(code)).map(({ file, code }) => `${file}: ${code}`), []);
