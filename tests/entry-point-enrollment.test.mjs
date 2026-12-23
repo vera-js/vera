@@ -89,6 +89,7 @@ const NO_SIZE_CLAIM = {
   '@verajs/directives':
     'the root re-exports every pack and reads ~31 KB, a bundle almost nobody builds, so its entries are claimed one by one ' +
     '(scripts/size-modules.mjs says why).',
+  '@verajs/motion/internal': "the seam Vera's own tools and tests read: no page loads it, and a row would offer it beside the ones a page is chosen by",
 };
 
 const NO_RECIPE_MAPPING = {
