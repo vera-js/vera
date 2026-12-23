@@ -689,41 +689,39 @@ const focusOn: Directive = {
   },
 };
 
-/** The trap STACK — nested modals: last trap wins, teardown restores the one before (§20 minor). */
-const trapStack: Array<{ el: Element; before: HTMLElement | null }> = [];
-
 const focusTrap: Directive = {
   name: 'focus-trap',
   value: 'none',
-  docs: { summary: 'Traps Tab inside the element; teardown restores prior focus. Traps stack.', example: 'data-vd-focus-trap' },
+  docs: { summary: 'Traps Tab inside the element; teardown restores prior focus. Traps nest.', example: 'data-vd-focus-trap' },
   setup(el, ctx) {
     const items = () => focusables(el);
     if (items().length === 0) ctx.reject('focus-trap-empty');
-    const before = (el.ownerDocument.activeElement as HTMLElement) ?? null;
-    trapStack.push({ el, before });
+    /** The focused element as this tree sees it: from inside a shadow root the document names only its host. */
+    const focused = () => (el.getRootNode() as Document | ShadowRoot).activeElement ?? el.ownerDocument.activeElement;
+    const before = focused() as HTMLElement | null;
     const onKey = (event: Event) => {
       const key = (event as KeyboardEvent).key;
-      if (key !== 'Tab') return;
+      /**
+       * A Tab already taken is left alone: the trap inside this one handles it first, on its way up, and moving again from
+       * where it put the focus skipped an item and left the inner trap. It needs no record of the traps, so it holds for
+       * the traps of two copies of this pack too.
+       */
+      if (key !== 'Tab' || event.defaultPrevented) return;
       const list = items();
       if (list.length === 0) return;
-      const active = el.ownerDocument.activeElement;
-      const at = list.indexOf(active as HTMLElement);
+      /** -1 where the focus is on the trap itself or on nothing in the list: the next is then the first. */
+      const at = list.indexOf(focused() as HTMLElement);
       const next = (event as KeyboardEvent).shiftKey
         ? at <= 0 ? list[list.length - 1] : list[at - 1]
-        : at === list.length - 1 ? list[0] : list[Math.max(at, 0) + 1];
+        : list[(at + 1) % list.length];
       event.preventDefault();
       next.focus();
     };
     el.addEventListener('keydown', onKey);
     return () => {
       el.removeEventListener('keydown', onKey);
-      const idx = trapStack.findIndex((t) => t.el === el);
-      if (idx !== -1) {
-        const [popped] = trapStack.splice(idx, 1);
-        /** Prefer a marked return target, else the element focused before the trap. */
-        const marked = popped.before?.closest?.('[data-vd-focus-return]') ?? null;
-        ((marked as HTMLElement) ?? popped.before)?.focus?.();
-      }
+      /** Prefer a marked return target, else the element focused before the trap. */
+      (before?.closest?.<HTMLElement>('[data-vd-focus-return]') ?? before)?.focus?.();
     };
   },
 };
@@ -737,8 +735,25 @@ const focusReturn: Directive = {
 
 /* ── page-level helpers ──────────────────────────────────────────────────────────────────── */
 
-/** How many live elements are holding each document class — the `scroll-lock` discipline. */
-const docClassHolders = new Map<string, number>();
+/**
+ * **What the directives of this page hold on its document**, kept ON the document under one key (declared for life, like
+ * `vera.uid`): a page may load two copies of this pack, and each popped-out window is a document of its own. Counted per
+ * copy, the last holder's copy put back the `hidden` another copy had written, and the page never scrolled again.
+ *
+ * Copies of different versions share it, so it is a contract: a field may be added, never renamed or given another
+ * meaning, and a copy leaves alone the fields it does not know.
+ */
+const PAGE = Symbol.for('vera.page');
+type PageRecord = {
+  /** How many elements hold the scroll. */
+  locks: number;
+  /** What the root carried before the first lock, put back after the last: a lock never clobbers the author's own style. */
+  saved: { overflow: string; padding: string } | null;
+  /** How many elements hold each class of the root. */
+  readonly classes: Map<string, number>;
+};
+const pageOf = (doc: Document): PageRecord =>
+  ((doc as Document & { [PAGE]?: PageRecord })[PAGE] ??= { locks: 0, saved: null, classes: new Map() });
 
 const docClass: Directive = {
   name: 'doc-class',
@@ -751,15 +766,19 @@ const docClass: Directive = {
    * toggling one name fought with last-writer-wins. The count is per NAME, so the class comes off
    * when the last holder lets go and not before.
    */
-  setup(el) {
-    const held = new Set<string>();
+  setup() {
+    /** Each class with the document it is held on: an element moved to another window lets go of the one it took. */
+    const held = new Map<string, Document>();
     const release = (name: string) => {
-      if (!held.delete(name)) return;
-      const left = (docClassHolders.get(name) ?? 1) - 1;
-      if (left > 0) docClassHolders.set(name, left);
+      const doc = held.get(name);
+      if (!doc) return;
+      held.delete(name);
+      const { classes } = pageOf(doc);
+      const left = (classes.get(name) ?? 1) - 1;
+      if (left > 0) classes.set(name, left);
       else {
-        docClassHolders.delete(name);
-        el.ownerDocument.documentElement.classList.remove(name);
+        classes.delete(name);
+        doc.documentElement.classList.remove(name);
       }
     };
     return {
@@ -769,57 +788,57 @@ const docClass: Directive = {
           return;
         }
         const entries = value as Record<string, unknown>;
-        const root = element.ownerDocument.documentElement;
+        const doc = element.ownerDocument;
         for (const name of Object.keys(entries)) {
           const wanted = !!context.eval(entries[name]);
           if (wanted && !held.has(name)) {
-            held.add(name);
-            docClassHolders.set(name, (docClassHolders.get(name) ?? 0) + 1);
-            root.classList.add(name);
+            const { classes } = pageOf(doc);
+            held.set(name, doc);
+            classes.set(name, (classes.get(name) ?? 0) + 1);
+            doc.documentElement.classList.add(name);
           } else if (!wanted) {
             release(name);
           }
         }
       },
       teardown: () => {
-        for (const name of [...held]) release(name);
+        for (const name of [...held.keys()]) release(name);
       },
     };
   },
 };
-
-/** Ref-counted — two open drawers must not fight over one overflow style. */
-let locks = 0;
-/** What the page's root carried before the first lock, restored after the last — a lock must
- *  never clobber an author's own inline overflow. */
-let lockSaved: { overflow: string; padding: string } | null = null;
 
 const scrollLock: Directive = {
   name: 'scroll-lock',
   value: 'expression',
   docs: { summary: 'Locks page scroll while the expression is truthy, compensating the vanished scrollbar. Locks stack.', example: 'data-vd-scroll-lock="open"' },
   setup(el) {
-    let holding = false;
+    /** The document whose scroll this element holds, or null. */
+    let held: Document | null = null;
     const set = (on: boolean) => {
-      if (on === holding) return;
-      holding = on;
-      locks += on ? 1 : -1;
-      const root = el.ownerDocument.documentElement;
-      if (on && locks === 1) {
+      if (on === (held !== null)) return;
+      const doc = held ?? el.ownerDocument;
+      held = on ? doc : null;
+      const page = pageOf(doc);
+      const root = doc.documentElement;
+      /** Counted, so two open drawers do not fight over one style. */
+      page.locks += on ? 1 : -1;
+      if (on && page.locks === 1) {
         /**
          * SCROLLBAR COMPENSATION — the half everyone forgets, measured by the twin engine
          * shipping it first: hiding overflow removes the scrollbar and the whole page shifts
          * sideways on open. padding-right sized to the vanished bar holds the layout still;
          * zero on overlay-scrollbar platforms, where there is nothing to compensate.
          */
-        const bar = (el.ownerDocument.defaultView?.innerWidth ?? root.clientWidth) - root.clientWidth;
-        lockSaved = { overflow: root.style.overflow, padding: root.style.paddingRight };
+        const bar = (doc.defaultView?.innerWidth ?? root.clientWidth) - root.clientWidth;
+        page.saved = { overflow: root.style.overflow, padding: root.style.paddingRight };
         root.style.overflow = 'hidden';
         if (bar > 0) root.style.paddingRight = `${bar}px`;
-      } else if (!on && locks === 0 && lockSaved) {
-        root.style.overflow = lockSaved.overflow;
-        root.style.paddingRight = lockSaved.padding;
-        lockSaved = null;
+      } else if (!on && page.locks === 0 && page.saved) {
+        /** An overflow the page wrote while it was locked is the page's word, and stays. */
+        if (root.style.overflow === 'hidden') root.style.overflow = page.saved.overflow;
+        root.style.paddingRight = page.saved.padding;
+        page.saved = null;
       }
     };
     return {
