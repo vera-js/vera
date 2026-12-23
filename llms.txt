@@ -1998,8 +1998,8 @@ Rules an assistant must not guess around:
   advanced integration.
 - `parsePage(html)` parses a whole rendered page (explicit `<head>`, `</head>`, `<body>` required) into `{ head, body,
   createElement, querySelector, querySelectorAll, toString }` for a post-render pass such as motion's `renderMotion`;
-  `String(page)` gives it back byte for byte except what was edited (serialized as `innerHTML` gives it) and line
-  breaks (LF). A page it will not guess at throws `ssr-page-declined` (use jsdom for those).
+  `String(page)` gives it back byte for byte except what was edited (what was edited is serialized as
+  `innerHTML` gives it) and line breaks (LF). A page it will not guess at throws `ssr-page-declined` (use jsdom for those).
 - Full semantics, limits and the measured out-of-scope list: `packages/ssr/README.md`.
 
 ---

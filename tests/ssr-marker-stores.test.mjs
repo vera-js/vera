@@ -26,6 +26,7 @@ const KNOWN = new Map([
   ['parent._entries.splice(where === \'beforebegin\' ? index : index + 1, 0, storeMarkup(parent, `${markup}`));', [1, 'insertAdjacentHTML outside: storeMarkup']],
   ['parent._entries.splice(parent._entries.indexOf(this), 1, storeMarkup(parent, `${markup}`));', [1, 'outerHTML: storeMarkup']],
   ['if (this._content === undefined) this._raw = storeMarkup(this, markup === null ? \'\' : `${markup}`);', [1, 'template innerHTML: storeMarkup']],
+  ['element._entries = parsed;', [1, 'parsedPart: a whole page\'s head or body, in no render, so no render\'s end is owed a strip']],
   // moves or copies from a holder, recording the target when the holder is recorded
   ['this._entries.splice(at, replace, ...incoming);', [1, '_place: a recorded fragment or shadow root records this container']],
   ['if (typeof entry === \'string\') to._entries.push(entry);', [1, 'cloneEntries: a recorded source records its copy']],

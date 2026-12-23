@@ -675,9 +675,9 @@ const served = String(page);                    // the page back
 ```
 
 - **What comes back unchanged:** the doctype, the `<html>`, `<head>` and `<body>` tags with their attributes, and the
-  comments and whitespace between them, byte for byte; a head or body nothing edited, byte for byte too. An edited
-  head or body is serialized as `innerHTML` gives it (an entity such as `&copy;` comes back as its character). Line
-  breaks come back as LF, as a browser's parser reads them.
+  comments and whitespace between them, byte for byte; a head or body nothing edited, byte for byte too. In an
+  edited one, what was edited is serialized as `innerHTML` gives it, and each text, comment and tag beside the edit
+  keeps its own bytes (`&copy;` stays `&copy;`). Line breaks come back as LF, as a browser's parser reads them.
 - **What it refuses**, throwing `ssr-page-declined` with the reason: a page without an explicit `<head>`, `</head>` and
   `<body>`, a second one of them, content between the parts that a browser would move elsewhere, and markup this
   parser will not guess at. A browser infers missing tags and moves stray content; this does not guess. Parse

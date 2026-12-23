@@ -9,13 +9,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { wire } from '@verajs/core';
 import { parsePage } from '@verajs/ssr';
+import { namedReferences } from '@verajs/ssr/named-references';
 import { load } from './dist.mjs';
 
 const { renderMotion } = await load('motion/ssr');
 const { renderHostMotion } = await load('motion/host-ssr');
 const { motionHost } = await load('motion/host');
 const { intersection } = await load('motion/intersection');
+
+/** The HTML Standard's whole table of names, as a page's own server would wire it: jsdom decodes every one of them. */
+wire([namedReferences]);
 
 const KEPT_WHOLE = new Set(['template', 'svg', 'math']);
 /** A node as data: what a parser decided, in a form two DOMs can be compared in. */
@@ -28,15 +33,18 @@ const shape = (node) => {
 };
 const trees = (doc) => ({ head: [...doc.head.childNodes].map(shape), body: [...doc.body.childNodes].map(shape) });
 /**
- * jsdom's parse with scripting ON, as an engine parses a served page (a `<noscript>`'s content is then text, as here).
+ * jsdom's parse, read as an engine with scripting ON parses a served page: a `<noscript>`'s content is then one text
+ * (HTML Standard, the "in head" and "in body" insertion modes). jsdom turns that flag on only with
+ * `runScripts: 'dangerously'`, which would run the corpus's scripts, so its noscript elements are put back to their text.
  * **One documented difference is taken out:** the spec's after-body mode appends whitespace that follows `</body>` to
  * the body, where `parsePage` keeps it outside (and `toString` writes it back where it was); only that whitespace, by
- * its exact length, is trimmed from jsdom's last body text.
+ * its exact length once its line breaks are LF, is trimmed from jsdom's last body text.
  */
 const realTrees = (html) => {
-  const doc = new JSDOM(html, { runScripts: 'outside-only' }).window.document;
+  const doc = new JSDOM(html).window.document;
+  for (const element of doc.querySelectorAll('noscript')) element.textContent = element.innerHTML;
   const close = html.search(/<\/body[\t\n\f\r ]*>/i);
-  const trailing = close < 0 ? '' : html.slice(close).replace(/<[^>]*>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const trailing = close < 0 ? '' : html.slice(close).replace(/<[^>]*>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n?/g, '\n');
   const last = doc.body.lastChild;
   if (trailing && last?.nodeType === 3 && last.data.endsWith(trailing)) {
     last.data = last.data.slice(0, -trailing.length);
@@ -146,12 +154,15 @@ test('an edit lands where it was made, and nothing else moves', () => {
   assert.equal(parsed.nodeType, 9);
 });
 
-test('an edited interior is serialized; the one nobody edited keeps its own bytes', () => {
+test('an edit rewrites what it touched: the texts beside it, and the interior nobody edited, keep their own bytes', () => {
   const html = page('<title>&copy; A</title>', '<p>&mdash; x</p>');
   const parsed = parsePage(html);
   assert.equal(String(parsed), html, 'CONTROL: unedited, the entities come back as written');
   parsed.querySelector('p').setAttribute('id', 'x');
-  assert.equal(String(parsed), page('<title>&copy; A</title>', '<p id="x">\u2014 x</p>'));
+  assert.equal(String(parsed), page('<title>&copy; A</title>', '<p id="x">&mdash; x</p>'));
+  assert.equal(parsed.querySelector('p').textContent, '\u2014 x', 'the text itself reads decoded');
+  parsed.querySelector('p').textContent = '\u2014 y';
+  assert.equal(String(parsed), page('<title>&copy; A</title>', '<p id="x">\u2014 y</p>'), 'a text that is written is serialized');
 });
 
 test("a registered component's tag in the page constructs nothing; createElement does (CONTROL)", () => {
@@ -171,12 +182,23 @@ test("a registered component's tag in the page constructs nothing; createElement
 });
 
 test('two parses share nothing, and the global document is untouched', () => {
-  const before = globalThis.document.head.childNodes.length;
-  const a = parsePage(page('<title>a</title>', '<p>a</p>'));
-  const b = parsePage(page('<title>b</title>', '<p>b</p>'));
-  a.head.appendChild(a.createElement('meta'));
-  assert.equal(String(b), page('<title>b</title>', '<p>b</p>'));
-  assert.equal(globalThis.document.head.childNodes.length, before);
+  /** The server's own `document.head` holds no nodes: it takes appended styles into the render. So its calls are counted. */
+  const { head } = globalThis.document;
+  const real = head.appendChild;
+  let taken = 0;
+  head.appendChild = (node) => (taken++, node);
+  try {
+    const a = parsePage(page('<title>a</title>', '<p>a</p>'));
+    const b = parsePage(page('<title>b</title>', '<p>b</p>'));
+    a.head.appendChild(a.createElement('style'));
+    assert.equal(String(a), page('<title>a</title><style></style>', '<p>a</p>'), 'CONTROL: the edit is in its own page');
+    assert.equal(String(b), page('<title>b</title>', '<p>b</p>'));
+    assert.equal(taken, 0);
+    globalThis.document.head.appendChild(a.createElement('style'));
+    assert.equal(taken, 1, 'CONTROL: a style given to the global head is counted');
+  } finally {
+    head.appendChild = real;
+  }
 });
 
 test("motion's server pass takes the parsed page: the element is marked and the sheet lands in its head", () => {
@@ -202,7 +224,8 @@ test("the lean host's server pass takes the parsed page, converges on its own ou
   assert.equal(report.rendered, 2, `CONTROL: both elements are served, ${JSON.stringify(report.problems)}`);
   const once = String(first);
   assert.match(once, /<style data-vm-sheet="host">[^<]*opacity/);
-  assert.equal(once.match(/data-vm-motion="vm[0-9a-z]{14}"/g)?.length, 2);
+  /** In the tags only: the sheet's selectors write the same words. */
+  assert.equal(once.match(/<p [^>]*data-vm-motion="vm[0-9a-z]{14}"/g)?.length, 2);
 
   const again = parsePage(once);
   assert.equal(renderHostMotion(again, { wire }).rendered, 2);
@@ -253,6 +276,8 @@ test('5,000 comments with something stray after them are declined promptly, wher
   }
   assert.ok(slowest < 1000, `each is declined within a second (${slowest.toFixed(1)} ms)`);
   const PLANT = /^(?:\s|<!--(?:>|->|[\s\S]*?--!?>))*$/;
-  const doubled = [16, 22].map((n) => time(() => PLANT.test(`${'<!--a-->'.repeat(n)}x`)));
-  assert.ok(doubled[1] > doubled[0] * 8, `PLANT: six more comments cost the pattern far more (${doubled.map((ms) => ms.toFixed(2))} ms)`);
+  /** Once unmeasured first: an engine reads a new pattern slowly before it compiles it, which flattered the longer one. */
+  PLANT.test(`${'<!--a-->'.repeat(16)}x`);
+  const grown = [14, 22].map((n) => time(() => PLANT.test(`${'<!--a-->'.repeat(n)}x`)));
+  assert.ok(grown[1] > grown[0] * 8, `PLANT: eight more comments cost the pattern far more (${grown.map((ms) => ms.toFixed(2))} ms)`);
 });

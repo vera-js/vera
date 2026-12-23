@@ -2781,8 +2781,25 @@ const build = (name: string, namespaceURI: string = HTML_NS): ElementShim => {
   const Element = namespaceURI === HTML_NS ? (name === 'template' ? templateElement() : interfaceFor(name, ElementShim)) : ElementShim;
   return new Element(name, namespaceURI, MADE);
 };
-/** The parser's element factory, for `parsePage` (page.ts): a parsed tag constructs no component, as in `parseChunks`. */
-export const buildParsed = build;
+/**
+ * A `<head>` or `<body>` holding a whole page's parsed `markup`, for `parsePage` (page.ts), or null when the parser
+ * declines it. As in `parseChunks`, a parsed tag constructs no component; unlike there, the parse need not reproduce its
+ * bytes, which the page keeps. No instance marker to record: the page belongs to no render, whose end would strip it.
+ */
+export const parsedPart = (name: 'head' | 'body', markup: string): ElementShim | null => {
+  const element = createElement(name);
+  if (markup === '') return element;
+  const parsed = parseFragment(markup, {
+    element: (tag: string, namespaceURI?: string) => build(tag, namespaceURI),
+    text: (data: string) => new TextShim(data),
+    comment: (data: string) => new CommentShim(data),
+  });
+  if (!parsed) return null;
+  for (const node of parsed) if (typeof node !== 'string') node._parent = element;
+  element._entries = parsed;
+  element._parsed = true;
+  return element;
+};
 
 /**
  * **A settled render's write to the document's `<html>` or `<body>` is refused** (2026-11-25), as `document.title`'s

@@ -7,16 +7,16 @@
  * **What it promises.** Everything outside the head's and the body's interiors (the doctype, the `<html>`, `<head>`
  * and `<body>` tags with their attributes, comments and whitespace between them) is kept byte for byte, and so is an
  * interior nothing edited: it is given back from its own bytes while its tree still serializes as it did when parsed.
- * An edited interior is serialized, as `innerHTML` would give it (`&copy;` comes back as the character). Line breaks are normalized first (CRLF and CR to LF), as every engine's
- * parser does, so the string comes back with LF line breaks.
+ * An edited interior is serialized: each text, comment and tag nobody edited keeps its own bytes there too. Line
+ * breaks are normalized first (CRLF and CR to LF), as every engine's parser does, so the string comes back with LF line
+ * breaks.
  *
  * **What it refuses, loudly.** A page without an explicit `<head>`, `</head>` and `<body>`, a second one of them,
  * content between the parts that a browser would move, or an interior this parser declines throws `ssr-page-declined`
  * naming the reason. A browser infers the missing tags and moves the stray content; guessing at either would build a
  * tree no browser builds, which is the one thing this DOM exists not to do (CODE-PRINCIPLES: when in doubt, reject).
  */
-import { CommentShim, TextShim, buildParsed, createElement, pageCollection } from './nodes.js';
-import { parseFragment } from './parse.js';
+import { createElement, pageCollection, parsedPart } from './nodes.js';
 import type { ElementShim } from './nodes.js';
 import { rawTextCloserAt, RAW_TEXT_TAGS, TEXT_ONLY_TAGS } from './tokenizer.js';
 import { RAW_TEXT_ELEMENTS, asciiLower, commentEnd } from './escaping.js';
@@ -119,17 +119,8 @@ const splitAt = (html: string): { at: Record<Part, [number, number]>; comments: 
  * outright is a refusal, not a silent string.
  */
 const part = (name: 'head' | 'body', markup: string): ElementShim => {
-  const element = createElement(name);
-  if (markup === '') return element;
-  const parsed = parseFragment(markup, {
-    element: (tag: string, namespaceURI?: string) => buildParsed(tag, namespaceURI),
-    text: (data: string) => new TextShim(data),
-    comment: (data: string) => new CommentShim(data),
-  });
-  if (!parsed) throw declined(`the <${name}>'s markup is more than this parser will guess at`);
-  for (const node of parsed) if (typeof node !== 'string') node._parent = element;
-  element._entries = parsed;
-  element._parsed = true;
+  const element = parsedPart(name, markup);
+  if (!element) throw declined(`the <${name}>'s markup is more than this parser will guess at`);
   return element;
 };
 
