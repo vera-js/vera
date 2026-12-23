@@ -117,3 +117,56 @@ test('one that fails is its text, and is not asked for again as one types; one t
   assert.deepEqual([again.querySelector('img'), again.textContent], [null, '![b](/c)']);
   assert.deepEqual([room.firstChild.getAttribute('width'), room.firstChild.getAttribute('height')], ['40', '30']);
 });
+
+/** The addresses asked for: each picture the document makes with an address on it. */
+const askedFor = (t) => {
+  const asked = [];
+  const { set, get } = Object.getOwnPropertyDescriptor(win.HTMLImageElement.prototype, 'src');
+  Object.defineProperty(win.HTMLImageElement.prototype, 'src', { configurable: true, get, set(value) { asked.push(value); set.call(this, value); } });
+  t.after(() => Object.defineProperty(win.HTMLImageElement.prototype, 'src', { configurable: true, get, set }));
+  return asked;
+};
+const type = (view, at, text) => {
+  for (const letter of text) {
+    view.dispatch({ changes: { from: at, insert: letter }, selection: { anchor: at + 1 }, userEvent: 'input.type' });
+    at++;
+  }
+};
+
+test('an address typed letter by letter is asked for once, when typing rests or the caret leaves, and the picture before stays meanwhile', async (t) => {
+  const asked = askedFor(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const real = win.setTimeout;
+  win.setTimeout = globalThis.setTimeout;
+  t.after(() => (win.setTimeout = real));
+  const one = await open('x\n\n![](/a) z');
+  one.view.focus();
+  t.mock.timers.tick(20);
+  one.put(9);
+  assert.equal(one.seen(), 'x\n\n![](/a){/a} z', 'CONTROL');
+  asked.length = 0;
+  type(one.view, 9, 'bcdef');
+  assert.deepEqual([one.seen(), asked], ['x\n\n![](/abcdef){/a} z', []]);
+  t.mock.timers.tick(599);
+  assert.deepEqual(asked, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual([one.seen(), asked], ['x\n\n![](/abcdef){/abcdef} z', ['/abcdef']]);
+  type(one.view, 14, 'gh');
+  one.put(0);
+  assert.deepEqual([one.seen(), asked], ['x\n\n{/abcdefgh} z', ['/abcdef', '/abcdefgh']], 'left before it rested');
+});
+
+test('one that failed is asked for again once its text was gone into and left', async (t) => {
+  const asked = askedFor(t);
+  const one = await open('![](/a) z');
+  one.drawn()[0].firstChild.dispatchEvent(new win.Event('error'));
+  one.put(9);
+  one.view.dispatch({ changes: { from: 9, insert: 'y' } });
+  assert.deepEqual([one.drawn()[0].dataset.state, asked], ['failed', ['/a']], 'CONTROL: not by what is typed elsewhere');
+  one.view.focus();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  one.put(3);
+  assert.deepEqual([one.drawn()[0].textContent, asked.length], ['', 1], 'its text is in sight already');
+  one.put(9);
+  assert.deepEqual([one.seen(), asked], ['{/a} zy', ['/a', '/a']]);
+});

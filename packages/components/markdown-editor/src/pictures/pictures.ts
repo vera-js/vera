@@ -5,7 +5,7 @@
  * What an address in the text means to the page, and whether it is loaded at all, is the page's to say.
  */
 import { syntaxTree } from '@codemirror/language';
-import { RangeSet } from '@codemirror/state';
+import { RangeSet, StateEffect } from '@codemirror/state';
 import type { Extension, Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
@@ -18,30 +18,36 @@ export type PictureOptions = {
   address?: ((written: string) => string | null) | undefined;
 };
 type Picture = { from: number; to: number; text: string; src: string; alt: string; title: string };
-/** What a picture turned out to be, by its address: drawn again it has its room at once, and one that failed is not asked for at each letter. */
+/** What a picture turned out to be, by its address: drawn again it has its room at once, and one that failed is not asked for again before its text was gone into and left. */
 type Known = Map<string, readonly [width: number, height: number] | null>;
 
 class Drawn extends WidgetType {
   readonly picture: Picture;
+  /** Behind its text, which is in sight. */
+  readonly isOpen: boolean;
   readonly known: Known;
-  constructor(picture: Picture, known: Known) {
+  /** Selects the picture at a place, by where its text is then. */
+  readonly press: (at: number, isOpen: boolean) => void;
+  constructor(picture: Picture, isOpen: boolean, known: Known, press: Drawn['press']) {
     super();
     this.picture = picture;
+    this.isOpen = isOpen;
     this.known = known;
+    this.press = press;
   }
-  override eq({ picture }: Drawn): boolean {
-    return picture.text === this.picture.text && picture.src === this.picture.src;
+  override eq({ picture, isOpen }: Drawn): boolean {
+    return isOpen === this.isOpen && picture.src === this.picture.src && (isOpen || picture.text === this.picture.text);
   }
   override toDOM(view: EditorView): HTMLElement {
     const { text, src, alt, title } = this.picture;
-    const { known } = this;
+    const { known, isOpen, press } = this;
     const doc = view.dom.ownerDocument;
     const box = doc.createElement('span');
     box.setAttribute('data-vera-part', 'picture');
-    /** One that cannot be shown is its text: with no words of its own there would be nothing to see, or to press. */
+    /** One that cannot be shown is its text, where that is not there already: else there would be nothing to see, or to press. */
     const fail = (): void => {
       box.setAttribute('data-state', 'failed');
-      box.textContent = text;
+      box.textContent = isOpen ? '' : text;
     };
     const size = known.get(src);
     if (size === null) fail();
@@ -68,11 +74,7 @@ class Drawn extends WidgetType {
     box.addEventListener('mousedown', (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
-      const at = view.posAtDOM(box);
-      /** Behind its text while that is in sight, and in its place when it is not. */
-      const from = view.state.sliceDoc(at, at + text.length) === text ? at : Math.max(0, at - text.length);
-      view.dispatch({ selection: { anchor: from, head: Math.min(from + text.length, view.state.doc.length) }, userEvent: 'select.pointer' });
-      view.focus();
+      press(view.posAtDOM(box), isOpen);
     });
     return box;
   }
@@ -103,37 +105,75 @@ const picturesIn = ({ state, visibleRanges }: EditorView, address: (written: str
   return found;
 };
 
+/** An address is loaded once typing in it rests this long, or its text is left: each letter would ask a server for another one. */
+const REST_MS = 600;
+const rested = StateEffect.define<null>();
+
 const drawing = ({ address = (written) => written }: PictureOptions): Extension => {
   const plugin = ViewPlugin.define(
     (view) => {
       const known: Known = new Map();
       let pictures = picturesIn(view, address);
+      /** The addresses that may be loaded. */
+      const asked = new Set(pictures.map(({ src }) => src));
+      /** What stands behind the texts in sight, by where these begin: it stays while one types in them. */
+      let behind = new Map<number, Picture>();
+      let timer = 0;
+      const win = view.dom.ownerDocument.defaultView as Window;
+      const press = (at: number, open: boolean): void => {
+        const its = pictures.find(({ from, to }) => (open ? to : from) === at);
+        if (its !== undefined) view.dispatch({ selection: { anchor: its.from, head: its.to }, userEvent: 'select.pointer' });
+        view.focus();
+      };
       const made = {
         looks: Decoration.none as DecorationSet,
         /** Those drawn in place of their text. */
         over: Decoration.none as DecorationSet,
         update: (update: ViewUpdate): void => {
           const { docChanged, viewportChanged, selectionSet, focusChanged, startState, state, transactions } = update;
+          if (docChanged) behind = new Map([...behind].map(([from, picture]) => [update.changes.mapPos(from, 1), picture]));
+          const isRested = transactions.some(({ effects }) => effects.some((effect) => effect.is(rested)));
           if (docChanged || viewportChanged || syntaxTree(state) !== syntaxTree(startState)) pictures = picturesIn(view, address);
-          else if (!selectionSet && !focusChanged && !transactions.some(({ reconfigured }) => reconfigured)) return;
-          pick();
+          else if (!isRested && !selectionSet && !focusChanged && !transactions.some(({ reconfigured }) => reconfigured)) return;
+          pick(docChanged, isRested);
         },
+        destroy: (): void => win.clearTimeout(timer),
       };
-      const pick = (): void => {
+      const pick = (isTyped: boolean, isRested: boolean): void => {
         /** With no focus there is no caret, and `symbols` keeps every sign in sight. */
         const { ranges } = view.state.selection;
         const isOpen = ({ from, to }: Picture): boolean => hostOf(view)?.hasAttribute('symbols') === true || (view.hasFocus && ranges.some((range) => range.from <= to && range.to >= from));
         const looks: Range<Decoration>[] = [];
         const over: Range<Decoration>[] = [];
+        const open = pictures.filter(isOpen);
+        for (const { src } of open) {
+          if (asked.has(src)) continue;
+          if (isRested || !isTyped) asked.add(src);
+          else {
+            win.clearTimeout(timer);
+            timer = win.setTimeout(() => view.dispatch({ effects: rested.of(null) }), REST_MS);
+          }
+        }
+        const was = behind;
+        behind = new Map();
         for (const picture of pictures) {
-          const widget = new Drawn(picture, known);
-          if (isOpen(picture)) looks.push(Decoration.widget({ widget, side: 1 }).range(picture.to));
-          else over.push(Decoration.replace({ widget }).range(picture.from, picture.to));
+          const { from, to, src } = picture;
+          if (open.includes(picture)) {
+            const its = asked.has(src) ? picture : was.get(from);
+            if (its === undefined) continue;
+            behind.set(from, its);
+            looks.push(Decoration.widget({ widget: new Drawn(its, true, known, press), side: 1 }).range(to));
+          } else {
+            asked.add(src);
+            /** Its text was gone into: a lost connection may be back. */
+            if (was.has(from) && known.get(src) === null) known.delete(src);
+            over.push(Decoration.replace({ widget: new Drawn(picture, false, known, press) }).range(from, to));
+          }
         }
         made.looks = Decoration.set(looks, true);
         made.over = Decoration.set(over, true);
       };
-      pick();
+      pick(false, false);
       return made;
     },
     { decorations: ({ looks }) => looks },
