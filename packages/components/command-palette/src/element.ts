@@ -141,7 +141,7 @@ const serve = (host: PaletteHost) => {
       else if (isNested(at)) around.push(at);
     }
     for (const group of around) groups.add(group);
-    const name = nameOf(node);
+    const name = /*@__NOINLINE__*/ nameOf(node);
     return { node, boxes, value: node.getAttribute('value') ?? name, text: `${fold(name, language)}\n${fold(node.getAttribute('data-keywords') ?? '', language)}` };
   };
 
