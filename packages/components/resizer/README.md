@@ -43,6 +43,12 @@ With no maximum a drag can push the bar out of a row that hides what overflows: 
 brings it back at the size it had; a bar inside the element it resizes does not collapse it. In a drag, Escape puts it back. A double click gives the size back to your CSS; on the bar of a collapsed element it opens it.
 `data-vera-collapsible` on the bar, split-view's word for a pane, lets a drag collapse it too: past half its minimum width (or within 12 pixels of nothing where it has none) it collapses under the hand, and dragged back out it opens. Let go collapsed, it opens later at the size it had before the drag. Without it a drag never collapses. The rule and the steps are split-view's, so both feel the same under one hand.
 
+**A key of yours.** A key you cancel is left alone, so a page can keep Enter for itself: `preventDefault()` in a `keydown` listener on the bar, or in a
+capturing one further out. A listener on the document that does not capture comes too late.
+
+**What you put in the bar** is yours: a press, a double click or a key on it does nothing here. So a line or a grip that is only drawn there needs `pointer-events: none`,
+and the press then lands on the bar.
+
 **Collapsed**, the element has `data-vera-collapsed` and `hidden`, which is `until-found` where the browser has it: find-in-page reaches its text and opens it.
 Take `hidden` off and it is open again. Serve both and it starts collapsed.
 

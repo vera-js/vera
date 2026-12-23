@@ -176,6 +176,21 @@ test('a disabled bar, a chord, a canceled key and a key on what the page put in 
   assert.equal(heard.length, 1, 'CONTROL: the same key on the bar itself');
 });
 
+test('a page keeps Enter for itself: canceled on the bar, or in capture on the document', () => {
+  for (const [name, on, capture] of [['the bar', (bar) => bar, false], ['the document', () => doc, true]]) {
+    const { target, bar, heard } = mount();
+    const refuse = (event) => event.key === 'Enter' && event.preventDefault();
+    on(bar).addEventListener('keydown', refuse, capture);
+    press(bar, 'Enter');
+    assert.deepEqual([heard, target.hasAttribute('hidden')], [[], false], name);
+    press(bar, 'ArrowRight');
+    assert.equal(heard.length, 1, `${name}: the other keys are the bar's`);
+    on(bar).removeEventListener('keydown', refuse, capture);
+    press(bar, 'Enter');
+    assert.equal(target.hasAttribute('hidden'), true, `CONTROL: ${name}, with nobody canceling`);
+  }
+});
+
 test('development says what a bar lacks, once; production says nothing', async () => {
   const said = [];
   const { warn } = console;
