@@ -101,6 +101,54 @@ test('an item\'s and a quote\'s first words come back with no <p> where they had
   for (const text of ['<ul><li>a</li><li><p>b</p></li><li></li></ul>', '<ul><li>a<ul><li>b</li></ul></li></ul>', '<blockquote>a</blockquote>', '<blockquote><strong>a</strong> b</blockquote>']) assert.equal(written(text), text);
 });
 
+test('a text that is one run of words with no tag around it comes back so, while it is one plain paragraph', () => {
+  for (const [text, edited] of [
+    ['Slow <em>bread</em>', 'Slow <em>bread!</em>'],
+    ['Slow <em class="x" id="i">bread</em>', 'Slow <em class="x" id="i">bread!</em>'],
+    ['<a href="/x">Slow</a> bread', '<a href="/x">Slow</a> bread!'],
+    ['bread', 'bread!'],
+    ['Slow <em>bread</em>\n<!-- end -->', 'Slow <em>bread!</em>\n<!-- end -->'],
+    /** CONTROL */
+    ['<p>Slow <em>bread</em></p>', '<p>Slow <em>bread!</em></p>'],
+    ['', null],
+  ]) {
+    const { view, field, live, type, done } = make(text);
+    if (edited === null) {
+      view.dispatch(view.state.tr.insertText('x'));
+      assert.equal(field.value, '<p>x</p>', 'an empty text says nothing of the next one');
+    } else {
+      type('bread', '!');
+      assert.equal(field.value, edited);
+      live.format('undo');
+      assert.equal(field.value, text);
+    }
+    done();
+  }
+});
+
+test('with a second block, or as one of another kind, that text has its tags; one plain paragraph again, it has none', () => {
+  const { view, field, live, caret, done } = make('Slow <em>bread</em>');
+  const key = (name) => view.dom.dispatchEvent(new win.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  caret('bread');
+  key('Enter');
+  assert.equal(field.value, '<p>Slow <em>bread</em></p>\n<p></p>');
+  key('Backspace');
+  assert.equal(field.value, 'Slow <em>bread</em>', 'taken away by hand');
+  key('Enter');
+  live.format('undo');
+  assert.equal(field.value, 'Slow <em>bread</em>', 'and by an undo');
+  live.format('heading', '2');
+  assert.equal(field.value, '<h2>Slow <em>bread</em></h2>');
+  live.format('undo');
+  assert.equal(field.value, 'Slow <em>bread</em>');
+  /** What a script writes says it anew. */
+  field.value = '<p>Slow <em>bread</em></p>';
+  caret('bread');
+  view.dispatch(view.state.tr.insertText('!'));
+  assert.equal(field.value, '<p>Slow <em>bread!</em></p>');
+  done();
+});
+
 test('a plugin\'s elements keep theirs with no word from it, and what its drawing writes is its own', () => {
   const note = (keeps) => ({
     name: 'note',

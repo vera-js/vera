@@ -39,7 +39,8 @@ document.body.innerHTML = `
   back, the host is `kept`, and development lists what. `lossy` on the host opens such a text all the same, without it. A value your script writes later is read the same way: where it would lose part of it, the editor
   gives the textarea its place back, with your script's text in it, and the host is `kept`. A letter typed at that very moment is lost.
 - **Your HTML keeps what the editor has no name for:** every attribute (`class`, `id`, `style`, `data-…`, `@click`), a `<b>`, `<i>` or `<del>`, an
-  item's words with no `<p>` around them, and the comments and white space between two blocks. They are in the document, so an undo brings them back
+  item's words with no `<p>` around them, a whole text that is one run of words with no tag around it (`Slow <em>bread</em>`, until it has a second
+  block), and the comments and white space between two blocks. They are in the document, so an undo brings them back
   and a moved block takes them along. Only what runs is refused, and keeps the textarea: a handler (`on…`), `srcdoc`, a script's address, a
   `data:` address (a picture's in `src`, `srcset`, `poster` and `background` is taken), `rel="opener"`. A paste brings none of them.
   - **Elements of yours no command makes** come back too: a `<span>` and `<small>`, `<sub>`, `<sup>`, `<u>`, `<mark>`, `<abbr>`, `<cite>`, `<kbd>`, `<q>`, `<time>`,

@@ -19,8 +19,11 @@ import type { Keeps, Own } from './own.js';
 
 /** The three the core cannot be without. `paragraph` is first of `block`, so it is the default block whatever a plugin adds. */
 const CORE: Record<string, NodeSpec> = {
-  /** `after` is what stands after the last block of the page's text: there is no block after it to have it as its own. */
-  doc: { content: 'block+', attrs: { after: { default: '', validate: (value: unknown) => {
+  /**
+   * `after` is what stands after the last block of the page's text: there is no block after it to have it as its own. `bare` is a text that is one run of words with
+   * no tag around it, as a field of one line holds.
+   */
+  doc: { content: 'block+', attrs: { bare: { default: false, validate: 'boolean' }, after: { default: '', validate: (value: unknown) => {
     if (typeof value !== 'string' || !isBetween(value)) throw new RangeError(misuse('after', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('what stands after the last block is comments and white space')));
   } } } },
   paragraph: { content: 'inline*', group: 'block', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },

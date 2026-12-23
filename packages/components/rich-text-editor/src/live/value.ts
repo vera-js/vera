@@ -101,12 +101,15 @@ export const valueOf = ({ schema, check, harmless, page, drawings }: Made, lossy
         const lost = lostOf(facts, refused, onlyKeptIn(raw), read);
         if (lost.length > 0) throw Object.assign(new Error(`[vera] the editor would lose ${lost.join(', ')}`), { kept: lost });
       }
-      if (after !== '') read = read.type.create({ after }, read.content);
+      /** Its one paragraph is the engine's: there is no `<p>` in the text, and there are words. */
+      const bare = read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.content.size > 0 && raw.querySelector('p') === null;
+      if (after !== '' || bare) read = read.type.create({ after, bare }, read.content);
       return read;
     },
     write: (read) => {
       /** One empty paragraph is no text: the field is as empty as it began. */
       if (read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.content.size === 0) return '';
+      const loose = read.attrs.bare === true && read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.attrs.own === null;
       let text = '';
       read.forEach((node, _offset, index) => {
         let part = written.get(node);
@@ -116,6 +119,8 @@ export const valueOf = ({ schema, check, harmless, page, drawings }: Made, lossy
           part = { before: before !== undefined && isBetween(before) ? before : undefined, html: writer.html(node) };
           written.set(node, part);
         }
+        /** While it is one plain paragraph: of two blocks each has its tags, and one of another kind says which. */
+        if (loose) part = { before: '', html: part.html.slice('<p>'.length, -'</p>'.length) };
         text += (part.before ?? (index === 0 ? '' : '\n')) + part.html;
       });
       const after = read.attrs.after as string;
