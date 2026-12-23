@@ -15,7 +15,11 @@
           "attributes": [
             {
               "name": "value",
-              "description": "Observed. The chosen date, YYYY-MM-DD, and what a form reset goes back to. Anything else is no date."
+              "description": "Observed. The chosen date, YYYY-MM-DD, and what a form reset goes back to. With selection, a range as first/last, or several dates with spaces between. Anything else is no date."
+            },
+            {
+              "name": "selection",
+              "description": "Observed. \"range\": two presses choose the days from one to the other. \"multiple\": a press adds a date or takes it out. Absent: one date."
             },
             {
               "name": "week-numbers",
@@ -146,6 +150,14 @@
                 "text": "string | null"
               },
               "description": "The form field name. A write sets the attribute, and null or undefined removes it."
+            },
+            {
+              "kind": "field",
+              "name": "selection",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The selection attribute's value."
             },
             {
               "kind": "field",
@@ -316,6 +328,17 @@
               "attribute": "aria-disabled",
               "values": [
                 "true"
+              ]
+            },
+            {
+              "on": "day",
+              "attribute": "data-range",
+              "values": [
+                "start",
+                "middle",
+                "end",
+                "start end",
+                "preview (with one of them: the range is not made yet)"
               ]
             },
             {

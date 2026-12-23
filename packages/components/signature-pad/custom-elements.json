@@ -15,7 +15,7 @@
           "attributes": [
             {
               "name": "name",
-              "description": "The name the drawing is sent under. Without it the drawing is not sent. Observed."
+              "description": "The name the drawing is sent under. Without it the drawing is not sent."
             },
             {
               "name": "value",
