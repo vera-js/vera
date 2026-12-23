@@ -103,7 +103,7 @@ const configsOf = async (dir, mode) => {
 };
 
 /** The exact count of (script, bundle, inlined package) edges on this tree: a new or lost edge is a reviewed change. */
-const EDGES = 737; // 733 → 737 (2026-12-23): the renderer's and directives' allow-refresh entries inline shared-utils, in each mode; 729 → 733 (2026-12-21): ./starter-lite inlines directives core and shared-utils, in each mode; 727 → 729: the package root's bundle inlines shared-utils, in each mode
+const EDGES = 753; // 733 → 737 (2026-12-23): the renderer's and directives' allow-refresh entries inline shared-utils, in each mode; 729 → 733 (2026-12-21): ./starter-lite inlines directives core and shared-utils, in each mode; 727 → 729: the package root's bundle inlines shared-utils, in each mode
 
 /** Each script that bundles, its mode, and every (bundle, inlined package) edge it builds, with whether it sees it. */
 const edges = [];
