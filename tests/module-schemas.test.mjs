@@ -113,9 +113,15 @@ const motionHosts = {
 /** Core and the renderer in the page there is now; `component` puts one on it whose `init` takes these options. */
 const freshCore = async () => {
   const copy = `?copy=${copies++}`;
-  const { init, wire } = await load('core', copy);
+  const { define, init, wire } = await load('core', copy);
   wire([(await load('renderer', copy)).renderer]);
   return {
+    /** The class `define` returned, and an element of it on the page where its tag is registered. */
+    defined: (options, setup = () => () => 'a') => {
+      const tag = `x-schema-${copies++}`;
+      const made = define({ ...options, tag }, setup);
+      return { made, element: customElements.get(tag) && window.document.body.appendChild(window.document.createElement(tag)) };
+    },
     component: (options, setup = () => () => 'a') => {
       const tag = `x-schema-${copies++}`;
       customElements.define(tag, class extends HTMLElement { connectedCallback() { init({ ...options, host: this }, setup); } });
@@ -163,7 +169,7 @@ const callers = async () => {
   const { sequence } = await load('motion/sequence');
   const { tween } = await load('motion/tween');
   const { renderHostMotion, renderMotion } = await load('motion/ssr');
-  const { component } = await freshCore();
+  const { component, defined } = await freshCore();
   return {
     renderer,
     slots,
@@ -176,6 +182,8 @@ const callers = async () => {
     renderMotion: (options) => renderMotion(window.document, options),
     renderHostMotion: (options) => renderHostMotion(window.document, options),
     init: (options) => component(options),
+    /** Registered whatever the case says: its options are read when an element of it connects. */
+    define: (options) => defined({ ...options, register: true }),
     initRouter: (options) => { methods = initRouter(element, options); },
     addRoutes: (options) => methods.addRoutes([options]),
     router,
@@ -226,6 +234,21 @@ test('what is not an object has no options to name: a string is not read letter 
   }
 });
 
+/** Whether a component removed and put back is a new one, and not the one that was paused. */
+const setsUpAgain = async (how, options) => {
+  openPage();
+  const core = await freshCore();
+  let setups = 0;
+  const made = core[how](options, () => { setups++; return () => 'a'; });
+  const element = made.element ?? made;
+  await turns();
+  assert.equal(setups, 1, 'CONTROL: it was set up');
+  element.remove();
+  await turns();
+  window.document.body.append(element);
+  await turns();
+  return setups === 2;
+};
 /** What each default does, asked with the key left out, with it, and with its opposite. */
 const allowsUrls = (host) => async (options) => (await rulesWith(host, options, "'background-image': 'url(a.png), url(b.png)'")).includes('url(');
 const allowsPositioning = (host) => async (options) => /z-index: 9/i.test(await rulesWith(host, options, "'z-index': '9, 9'"));
@@ -257,19 +280,11 @@ const DEFAULTS = {
     assert.equal(renderMotion(window.document, { diagnostics: false, ...options }).rendered, 1, 'CONTROL: it was served');
     return window.document.querySelector('i > style') !== null;
   },
-  'init.persist': async (options) => {
-    openPage();
-    const { component } = await freshCore();
-    let setups = 0;
-    const element = component(options, () => { setups++; return () => 'a'; });
-    await turns();
-    assert.equal(setups, 1, 'CONTROL: it was set up');
-    element.remove();
-    await turns();
-    window.document.body.append(element);
-    await turns();
-    return setups === 2;
-  },
+  'define.formAssociated': async (options) => (openPage(), (await freshCore()).defined(options).made.formAssociated === true),
+  'define.ownsChildren': async (options) => (openPage(), (await freshCore()).defined(options).made.ownsChildren === true),
+  'define.register': async (options) => (openPage(), (await freshCore()).defined(options).element !== undefined),
+  'define.persist': (options) => setsUpAgain('defined', options),
+  'init.persist': (options) => setsUpAgain('component', options),
   'initRouter.focusView': async (options) => {
     const { initRouter, element, view } = await freshRouter();
     initRouter(element, { view, handleInitial: false, ...options }).addRoutes([{ path: '/a', component: () => '<button>a</button>' }]);

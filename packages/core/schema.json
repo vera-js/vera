@@ -2,6 +2,97 @@
   "package": "@verajs/core",
   "calls": [
     {
+      "call": "define",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "tag",
+          "kind": [
+            "string"
+          ],
+          "required": true,
+          "description": "The element's name, with a hyphen in it."
+        },
+        {
+          "name": "props",
+          "kind": [
+            "object"
+          ],
+          "description": "Properties it declares, by name, each with its default."
+        },
+        {
+          "name": "attributes",
+          "kind": [
+            "array"
+          ],
+          "description": "Attributes it follows; each arrives as a prop, camel-cased."
+        },
+        {
+          "name": "methods",
+          "kind": [
+            "object"
+          ],
+          "description": "Public methods, by name; this is the element."
+        },
+        {
+          "name": "foreignNodes",
+          "kind": [
+            "string"
+          ],
+          "values": [
+            "drop",
+            "preserve"
+          ],
+          "description": "What a new template does with nodes it did not render. Left out, the app's renderer() setting, else 'drop'."
+        },
+        {
+          "name": "formAssociated",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Take part in a form, as a field of it."
+        },
+        {
+          "name": "ownsChildren",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "It renders no slot, and light slots leave its children alone."
+        },
+        {
+          "name": "persist",
+          "kind": [
+            "number"
+          ],
+          "default": 0,
+          "description": "Seconds a removed component is kept paused before it is torn down."
+        },
+        {
+          "name": "register",
+          "kind": [
+            "boolean"
+          ],
+          "default": true,
+          "description": "Register the tag; false returns the class for you to register."
+        },
+        {
+          "name": "shadow",
+          "kind": [
+            "string",
+            "boolean",
+            "object"
+          ],
+          "values": [
+            "open",
+            "closed"
+          ],
+          "description": "The component's root: a mode, a ShadowRootInit, or false for light DOM. Left out, the app's renderer() setting, else light DOM."
+        }
+      ]
+    },
+    {
       "call": "init",
       "argument": 0,
       "keys": [

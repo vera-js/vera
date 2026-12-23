@@ -16,7 +16,7 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'Node'
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { init, html, wire, flush } = await load('core');
+const { define, init, html, wire, flush } = await load('core');
 const { renderer } = await load('renderer');
 
 const seen = [];
@@ -75,6 +75,26 @@ test('a claimed key is accepted silently; an unknown key is ignored — and name
   else {
     assert.equal(loud.length, 1, loud.join('\n'));
     assert.match(loud[0], /^\[vera\].*`tnoe` is not an option.*foreignNodes, host, persist, shadow, tone/s);
+  }
+});
+
+test("define names an unknown option as its own, with its own list, and `host` is not on it", { skip: isProduction }, async () => {
+  const connect = (options) => {
+    const tag = `mo-d${n++}`;
+    define({ tag, ...options }, () => () => html`<p>ok</p>`);
+    const el = document.createElement(tag);
+    document.body.append(el);
+    flush();
+    el.remove();
+    return tag;
+  };
+  assert.deepEqual(await capture(async () => { connect({ tone: 'warm', persist: 0 }); }), [], 'CONTROL: its own key and a claimed one');
+  for (const key of ['tnoe', 'host']) {
+    let tag;
+    const said = await capture(async () => { tag = connect({ [key]: 'warm' }); });
+    assert.equal(said.length, 1, said.join('\n'));
+    assert.ok(said[0].startsWith(`[vera] core: define('${tag}') — \`${key}\` is not an option`), said[0]);
+    assert.ok(said[0].includes('tag, props, attributes, methods, foreignNodes, formAssociated, ownsChildren, persist, register, shadow, tone'), said[0]);
   }
 });
 

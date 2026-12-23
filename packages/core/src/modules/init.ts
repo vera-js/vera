@@ -1,6 +1,6 @@
 import { diagnostic, errorOnce, hasWarned, misuse, SHARED, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import { INIT } from '../options.js';
+import { DEFINE, INIT } from '../options.js';
 import { inserts } from '@verajs/inserts';
 import type { InitInsert } from '@verajs/inserts';
 import { currentInstance, MINE, tracking } from '../store/store.js';
@@ -490,7 +490,9 @@ const checkOptions = (element: ComponentElement, options: InitOptions | undefine
   if (ownForeign === undefined && foreign !== undefined && !validForeign(foreign))
     warnOnce('core', 'renderer({ foreignNodes })', 'foreign-nodes-option', __DEV__ && (() => PROSE['foreign-nodes-option'](shown(foreign))));
   if (options) {
-    warnUnknownOptions('core', 'init()', options, { keys: { ...INIT.keys, ...Object.fromEntries(claims()) } });
+    /** `define` hands on its options without the element, so a `host` written there is an unknown key like any other. */
+    const isInit = options.host === element;
+    warnUnknownOptions('core', isInit ? 'init()' : `define('${element.localName}')`, options, { keys: { ...(isInit ? INIT : DEFINE).keys, ...Object.fromEntries(claims()) } });
     if (ownShadow !== undefined && !validShadow(ownShadow))
       console.warn(diagnostic('core', `<${element.localName}>`, 'shadow-option', __DEV__ && PROSE['shadow-option'](shown(ownShadow), platformRefuses(ownShadow))));
     if (ownForeign !== undefined && !validForeign(ownForeign))
