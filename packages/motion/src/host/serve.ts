@@ -14,7 +14,9 @@
  * connectors, called with a server's seams, so the settings and vocabulary are the page's own. `motionHost(options)` sets
  * the host's settings, so each call takes the options its `wire` carries.
  */
+import { warnUnknownOptions } from '@verajs/shared-utils';
 import { contentHash } from '../contentHash.js';
+import { RENDER_HOST_MOTION } from '../options.js';
 import { holdsSheet, inert } from '../ssr.js';
 import { compile, isSetting, kindOf, loopLeftOut, read } from './compile.js';
 import { writeRule } from './deliver.js';
@@ -88,6 +90,7 @@ export type KineticsPass = (doc: Document | MotionServerPage, options: { readonl
  * (`motion-ssr-kinetics-unwired`, in both builds: the report is data), and nothing is written for them.
  */
 export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | MotionServerPage, options: RenderHostMotionOptions = {}): RenderHostMotionReport => {
+  if (__DEV__) warnUnknownOptions('motion', 'renderHostMotion()', options, RENDER_HOST_MOTION);
   const problems: { code: string; args: readonly string[] }[] = [];
   const seams = seamsFor(options.wire ?? [], problems);
   /**

@@ -8,10 +8,14 @@
  * which carry the `_$seams$` mark; an author calls it with options.
  * The two calls are typed apart, as `motionHost`'s are (`host/host.ts` MotionHost), so a strict project wires either.
  */
+import { warnUnknownOptions } from '@verajs/shared-utils';
+import { SEQUENCE } from './options.js';
 import { sequenceModule } from './sequence.js';
 import type { SequenceOptions } from './sequence.js';
 import { pack } from './host/vocabulary.js';
 import type { MotionKernelSeams } from './types.js';
+
+declare const __DEV__: boolean;
 
 const connector = (options?: SequenceOptions) => {
   const { rows, tick } = sequenceModule(options);
@@ -20,6 +24,7 @@ const connector = (options?: SequenceOptions) => {
 
 export const sequence = ((options: SequenceOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
   if ((options as MotionKernelSeams)._$seams$) return connector()(options as MotionKernelSeams);
+  if (__DEV__) warnUnknownOptions('motion', 'sequence()', options, SEQUENCE);
   return connector(options as SequenceOptions);
 }) as MotionSequence;
 

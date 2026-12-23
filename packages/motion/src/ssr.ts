@@ -20,6 +20,8 @@
  * Runs under any DOM — the vera SSR shim, or jsdom — because the parser it shares with the client
  * validates selectors through the document in scope. Node with no DOM installed is not enough.
  */
+import { warnUnknownOptions } from '@verajs/shared-utils';
+import { RENDER_MOTION } from './options.js';
 import { parseMotion, MOTION_ATTR } from './parse.js';
 
 import { generateSimple, inlineCssFor } from './generate.js';
@@ -31,6 +33,8 @@ import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from
 import type { DroppedElement, Generated, MotionServerPage, MotionServerTree, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
 import { accept } from './host/register.js';
 import type { VocabularyItem } from './host/vocabulary.js';
+
+declare const __DEV__: boolean;
 
 
 
@@ -263,7 +267,10 @@ const emitDiagnostics = (
  *
  * **It takes a `Document` or a page `parsePage` parsed** (`MotionServerPage`, typed through every helper it reaches).
  */
-export const renderMotion = (doc: Document | MotionServerPage, options: RenderMotionOptions = {}): RenderMotionReport => serveMotion(doc, options, null);
+export const renderMotion = (doc: Document | MotionServerPage, options: RenderMotionOptions = {}): RenderMotionReport => {
+  if (__DEV__) warnUnknownOptions('motion', 'renderMotion()', options, RENDER_MOTION);
+  return serveMotion(doc, options, null);
+};
 
 /**
  * **`renderMotion` with its call's tag** (`pass`, `styleIn` above): `null` for a standalone call, `'host'` for the

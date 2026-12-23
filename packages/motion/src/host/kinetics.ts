@@ -17,7 +17,7 @@
  * **Its rules are classic's, in classic's sheet** (`registry.ts`, marked `data-vm-sheet="motion"`), and the host's are in
  * its own (`"host"`): a page with both kinds of element holds two motion sheets, the cost of porting delivery as it is.
  */
-import { SHARED, diagnostic, parseValue, isObject } from '@verajs/shared-utils';
+import { parseValue, isObject, warnUnknownOptions } from '@verajs/shared-utils';
 import type { Parsed, ParsedObject } from '@verajs/shared-utils';
 import { createRegion, configurePreferences, enableMotion as forceClassic } from '../group.js';
 import { parseMotion, forgetStagger, staggerHost, MOTION_ATTR } from '../parse.js';
@@ -27,6 +27,7 @@ import { VOCABULARY } from './vocabulary.js';
 import { accept } from './register.js';
 import { kineticFrames, shapesLost } from './compile.js';
 import { regrouping } from './regroup.js';
+import { KINETICS } from '../options.js';
 import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
 import type { MotionKernelSeams, MotionKinetics, ParsedElement, Range, Region } from '../types.js';
@@ -87,8 +88,6 @@ const DEFAULTS = {
   inline: false,
 } as const;
 
-const KNOWN_OPTIONS = new Set([...Object.keys(DEFAULTS), 'onProgress']);
-
 /** The `breakpoints` option, checked the way an attribute's value is: a bad entry is dropped, not the whole map. */
 const usableBreakpoints = (
   table: Readonly<Record<string, readonly [number, number | null]>> | undefined
@@ -142,12 +141,6 @@ const resolveOptions = (options: KineticsOptions): void => {
   for (const [key, value] of Object.entries(options)) {
     if (value === undefined && key in DEFAULTS) {
       (merged as unknown as Record<string, unknown>)[key] = (DEFAULTS as Record<string, unknown>)[key];
-    }
-  }
-  for (const key of Object.keys(options)) {
-    if (!KNOWN_OPTIONS.has(key)) {
-      console.warn('%s', diagnostic('motion', 'scroll()', 'unknown-option',
-        __DEV__ && SHARED.unknownOption(key, [...KNOWN_OPTIONS].join(', '))));
     }
   }
   /** Boolean options that are not booleans invert accessibility switches silently. */
@@ -474,6 +467,7 @@ const connect = (options: KineticsOptions) => (seams: MotionKernelSeams): void =
  */
 export const kinetics = ((options: KineticsOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
   if ((options as MotionKernelSeams)._$seams$) return connect({})(options as MotionKernelSeams);
+  if (__DEV__) warnUnknownOptions('motion', 'kinetics()', options, KINETICS);
   return connect(options as KineticsOptions);
 }) as MotionKineticsModule;
 

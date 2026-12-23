@@ -1,0 +1,272 @@
+{
+  "package": "@verajs/motion",
+  "calls": [
+    {
+      "call": "kinetics",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "inertia",
+          "kind": [
+            "number"
+          ],
+          "description": "Seconds an element takes to catch up with the scroll or the pointer."
+        },
+        {
+          "name": "inertiaEase",
+          "kind": [
+            "string"
+          ],
+          "description": "The timing function of that catch-up."
+        },
+        {
+          "name": "ease",
+          "kind": [
+            "string"
+          ],
+          "description": "The timing function of the motion itself."
+        },
+        {
+          "name": "breakpoints",
+          "kind": [
+            "object"
+          ],
+          "description": "Named width ranges in pixels: { phone: [0, 500], wide: [1200, null] }."
+        },
+        {
+          "name": "disableOnTouch",
+          "kind": [
+            "boolean"
+          ],
+          "description": "Rest on a device used by touch."
+        },
+        {
+          "name": "translateZFix",
+          "kind": [
+            "boolean"
+          ],
+          "description": "Add translateZ(0) to every transform."
+        },
+        {
+          "name": "transformOrigin",
+          "kind": [
+            "string"
+          ],
+          "description": "The transform-origin of an element that names none."
+        },
+        {
+          "name": "inline",
+          "kind": [
+            "boolean"
+          ],
+          "description": "Give each element its rules in a style element of its own."
+        },
+        {
+          "name": "onProgress",
+          "kind": [
+            "function"
+          ],
+          "description": "Called each frame with the element and its progress."
+        }
+      ]
+    },
+    {
+      "call": "motion",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "play",
+          "kind": [
+            "number"
+          ],
+          "description": "Seconds a motion takes when its element names none."
+        },
+        {
+          "name": "allowUrls",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let motion values load a URL."
+        },
+        {
+          "name": "allowPositioning",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let motion values set position, inset, top, right, bottom, left and z-index."
+        }
+      ]
+    },
+    {
+      "call": "motionHost",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "play",
+          "kind": [
+            "number"
+          ],
+          "description": "Seconds a motion takes when its element names none."
+        },
+        {
+          "name": "allowUrls",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let motion values load a URL."
+        },
+        {
+          "name": "allowPositioning",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let motion values set position, inset, top, right, bottom, left and z-index."
+        }
+      ]
+    },
+    {
+      "call": "motionLite",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "play",
+          "kind": [
+            "number"
+          ],
+          "description": "Seconds a motion takes when its element names none."
+        },
+        {
+          "name": "allowUrls",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let motion values load a URL."
+        },
+        {
+          "name": "allowPositioning",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let motion values set position, inset, top, right, bottom, left and z-index."
+        }
+      ]
+    },
+    {
+      "call": "renderHostMotion",
+      "argument": 1,
+      "keys": [
+        {
+          "name": "wire",
+          "kind": [
+            "array"
+          ],
+          "description": "The array the page gives wireDirectives."
+        },
+        {
+          "name": "nonce",
+          "kind": [
+            "string"
+          ],
+          "description": "The page's CSP nonce, for the styles it writes."
+        }
+      ]
+    },
+    {
+      "call": "renderMotion",
+      "argument": 1,
+      "keys": [
+        {
+          "name": "wire",
+          "kind": [
+            "array"
+          ],
+          "description": "The array the page gives wireDirectives."
+        },
+        {
+          "name": "inline",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Give each element its rules in a style element of its own."
+        },
+        {
+          "name": "only",
+          "kind": [
+            "function"
+          ],
+          "description": "Serve only the elements it answers true for."
+        },
+        {
+          "name": "diagnostics",
+          "kind": [
+            "boolean"
+          ],
+          "description": "Log this call's problems in the browser. Left out, on unless NODE_ENV is production."
+        },
+        {
+          "name": "nonce",
+          "kind": [
+            "string"
+          ],
+          "description": "The page's CSP nonce, for the styles and the script it writes."
+        }
+      ]
+    },
+    {
+      "call": "sequence",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "allowedOrigins",
+          "kind": [
+            "array"
+          ],
+          "description": "Origins besides the page's own that frames may load from."
+        }
+      ]
+    },
+    {
+      "call": "tween",
+      "argument": 2,
+      "keys": [
+        {
+          "name": "duration",
+          "kind": [
+            "number"
+          ],
+          "default": 0.6,
+          "description": "Seconds."
+        },
+        {
+          "name": "ease",
+          "kind": [
+            "string"
+          ],
+          "description": "A CSS timing function, or spring(0.3)."
+        },
+        {
+          "name": "onUpdate",
+          "kind": [
+            "function"
+          ],
+          "required": true,
+          "description": "Called each frame with the number, and last with the end value."
+        },
+        {
+          "name": "signal",
+          "kind": [
+            "object"
+          ],
+          "description": "An AbortSignal; aborting stops it where it is."
+        }
+      ]
+    }
+  ]
+}

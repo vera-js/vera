@@ -90,6 +90,26 @@ const onRendererPage = async () => {
   };
   return { ...rendererPage, mount };
 };
+/** One played element, served by the page's own host in the same call: the rules it was given. */
+const rulesWith = async (host, options, keyframes) => {
+  openPage();
+  globalThis.IntersectionObserver = class { observe() {} unobserve() {} };
+  const { [host]: configure } = await motionHosts[host]();
+  const { renderHostMotion } = await load('motion/host-ssr', `?copy=${copies++}`);
+  const { intersection } = await load('motion/intersection', `?copy=${copies++}`);
+  window.document.body.innerHTML = `<i data-vd-motion="{ play: 1, keyframes: { opacity: '0, 1', ${keyframes} } }"></i>`;
+  /** The two bundles hold a play driver already, and a second one is refused by name. */
+  const wire = [configure(options), ...(host === 'motionHost' ? [intersection] : [])];
+  let report;
+  await said(() => { report = renderHostMotion(window.document, { wire }); });
+  assert.equal(report.rendered, 1, 'CONTROL: it was served');
+  return window.document.head.textContent;
+};
+const motionHosts = {
+  motion: () => load('motion', `?copy=${copies++}`),
+  motionLite: () => load('motion/starter-lite', `?copy=${copies++}`),
+  motionHost: () => load('motion/host', `?copy=${copies++}`),
+};
 /** A few turns, for what a stand-in's answer sets going. */
 const turns = () => new Promise((r) => setTimeout(r, 20));
 
@@ -110,7 +130,6 @@ test('the check names a stale file and a missing one, and is content with the co
  */
 const TYPED_BY_HAND = [
   'packages/core/src/modules/init.ts',
-  'packages/motion/src/host/kinetics.ts',
 ];
 test('no unknown-option warning keeps a list of its own, but for the calls named here', () => {
   const files = packageFiles('src/**/*.ts').filter((file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes('SHARED.unknownOption('));
@@ -125,9 +144,24 @@ const callers = async () => {
   const { interactions, remote, sensors } = await load('directives');
   const { renderer } = await load('renderer');
   const { slots } = await load('renderer/slots');
+  const { motion } = await motionHosts.motion();
+  const { motionLite } = await motionHosts.motionLite();
+  const { motionHost } = await motionHosts.motionHost();
+  const { kinetics } = await load('motion/kinetics');
+  const { sequence } = await load('motion/sequence');
+  const { tween } = await load('motion/tween');
+  const { renderHostMotion, renderMotion } = await load('motion/ssr');
   return {
     renderer,
     slots,
+    motion,
+    motionLite,
+    motionHost,
+    kinetics,
+    sequence,
+    tween: (options) => tween(0, 1, options),
+    renderMotion: (options) => renderMotion(window.document, options),
+    renderHostMotion: (options) => renderHostMotion(window.document, options),
     initRouter: (options) => { methods = initRouter(element, options); },
     addRoutes: (options) => methods.addRoutes([options]),
     router,
@@ -144,7 +178,7 @@ const connect = (pack) => pack({ seam: () => ({ push: (connector) => connector({
 /** A value of each kind, and of the one option that takes a function only its own module makes. */
 const { allowRefresh } = await load('directives/allow-refresh');
 const gate = allowRefresh(true);
-const VALUE = { element: () => window.document.querySelector('main'), string: () => 'a', boolean: () => false, function: () => () => {}, array: () => [], object: () => ({}), allowRefresh: () => gate, shadow: () => 'open', foreignNodes: () => 'drop', observeSlots: () => 'lazy' };
+const VALUE = { element: () => window.document.querySelector('main'), string: () => 'a', boolean: () => false, number: () => 1, function: () => () => {}, array: () => [], object: () => ({}), allowRefresh: () => gate, shadow: () => 'open', foreignNodes: () => 'drop', observeSlots: () => 'lazy', signal: () => new AbortController().signal, /** No time: there are no animations to ask here. */ duration: () => 0 };
 
 test('each listed key is taken in silence, and a made-up one is named with exactly the list', { skip: isProduction }, async () => {
   const run = await callers();
@@ -177,7 +211,36 @@ test('what is not an object has no options to name: a string is not read letter 
 });
 
 /** What each default does, asked with the key left out, with it, and with its opposite. */
+const allowsUrls = (host) => async (options) => (await rulesWith(host, options, "'background-image': 'url(a.png), url(b.png)'")).includes('url(');
+const allowsPositioning = (host) => async (options) => /z-index: 9/i.test(await rulesWith(host, options, "'z-index': '9, 9'"));
 const DEFAULTS = {
+  'motion.allowUrls': allowsUrls('motion'),
+  'motion.allowPositioning': allowsPositioning('motion'),
+  'motionLite.allowUrls': allowsUrls('motionLite'),
+  'motionLite.allowPositioning': allowsPositioning('motionLite'),
+  'motionHost.allowUrls': allowsUrls('motionHost'),
+  'motionHost.allowPositioning': allowsPositioning('motionHost'),
+  'tween.duration': async (options) => {
+    openPage();
+    globalThis.matchMedia = window.matchMedia;
+    /** What it asks the engine for: a server's DOM has no animations. */
+    let asked;
+    globalThis.KeyframeEffect = class { constructor(target, frames, timing) { asked = timing.duration; } getComputedTiming() { return { progress: 0 }; } };
+    globalThis.Animation = class {};
+    const { tween } = await load('motion/tween', `?copy=${copies++}`);
+    const stop = new AbortController();
+    const done = tween(0, 1, { onUpdate() {}, signal: stop.signal, ...options });
+    stop.abort();
+    assert.equal(await done, false, 'CONTROL: it had begun, and was stopped');
+    return asked;
+  },
+  'renderMotion.inline': async (options) => {
+    openPage();
+    const { renderMotion } = await load('motion/ssr', `?copy=${copies++}`);
+    window.document.body.innerHTML = `<i data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, scroll: '100%, 0%' }"></i>`;
+    assert.equal(renderMotion(window.document, { diagnostics: false, ...options }).rendered, 1, 'CONTROL: it was served');
+    return window.document.querySelector('i > style') !== null;
+  },
   'initRouter.focusView': async (options) => {
     const { initRouter, element, view } = await freshRouter();
     initRouter(element, { view, handleInitial: false, ...options }).addRoutes([{ path: '/a', component: () => '<button>a</button>' }]);
@@ -293,7 +356,7 @@ test('every stated default is what leaving the key out does, and has its case he
   for (const directory of inBrowser())
     for (const { call, keys } of (await schemaOf(directory)).calls)
       for (const { name, values, default: value } of keys)
-        if (value !== undefined) stated.push([`${call}.${name}`, name, value, values?.find((word) => word !== value) ?? (typeof value === 'boolean' ? !value : `${value}x`)]);
+        if (value !== undefined) stated.push([`${call}.${name}`, name, value, values?.find((word) => word !== value) ?? (typeof value === 'boolean' ? !value : typeof value === 'number' ? value + 1 : `${value}x`)]);
   assert.deepEqual(stated.map(([id]) => id).sort(), Object.keys(DEFAULTS).sort());
   for (const [id, name, value, opposite] of stated) {
     const run = DEFAULTS[id];

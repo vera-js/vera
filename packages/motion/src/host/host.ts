@@ -18,8 +18,9 @@
  * The kernel owns trust: `data-vd-untrusted` and strict mode decide whether this directive runs at all, the same
  * as for every directive, so there is no motion-specific perimeter.
  */
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
+import { MOTION_HOST } from '../options.js';
 import { contentHash } from '../contentHash.js';
 import { compile, isSetting, kindOf, lineOf, loopLeftOut, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
@@ -238,6 +239,8 @@ const started = (driver: MotionDriver | MotionKinetics): void => {
  */
 export const motionHost = ((options: MotionHostOptions | MotionKernelSeams = {}): ((seams: MotionKernelSeams) => void) | void => {
   if ((options as MotionKernelSeams)._$seams$) return connect(options as MotionKernelSeams);
+  /** Not named as motionHost()'s: motion() and motionLite() hand theirs on to it. */
+  if (__DEV__) warnUnknownOptions('motion', 'host options', options, MOTION_HOST);
   settings = options as MotionHostOptions;
   return connect;
 }) as MotionHost;

@@ -10,8 +10,9 @@
  * `KeyframeEffect` that has no target and never plays, and each frame asks it how far along the curve that moment is. So
  * it takes every word the `ease` of a motion value takes, `spring(0.3)` too, and carries no solver.
  */
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { TWEEN } from './options.js';
 import { DEFAULT_EASE } from './host/compile.js';
 import { spring } from './host/springs.js';
 
@@ -51,8 +52,10 @@ const curve = (seconds: number, ease: string): ((ms: number) => number) => {
  * unawaited. Under reduced motion, with no duration, or where there are no frames (a server), `onUpdate` gets `to`
  * once and that is all.
  */
-export const tween = (from: number, to: number, { duration = 0.6, ease = DEFAULT_EASE, onUpdate, signal }: TweenOptions): Promise<boolean> =>
-  new Promise((resolve) => {
+export const tween = (from: number, to: number, options: TweenOptions): Promise<boolean> => {
+  if (__DEV__) warnUnknownOptions('motion', 'tween()', options, TWEEN);
+  const { duration = 0.6, ease = DEFAULT_EASE, onUpdate, signal } = options;
+  return new Promise((resolve) => {
     let frame = 0;
     const end = (whole: boolean): void => {
       signal?.removeEventListener('abort', stop);
@@ -93,3 +96,4 @@ export const tween = (from: number, to: number, { duration = 0.6, ease = DEFAULT
     signal?.addEventListener('abort', stop);
     frame = requestAnimationFrame(step);
   });
+};
