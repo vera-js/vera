@@ -1,0 +1,9 @@
+<!doctype html>
+<title>a refresh whose content the URL names</title>
+<script>
+  /* Written while the page is parsed, so the browser reads it as it reads a refresh in served markup. */
+  const meta = document.createElement('meta');
+  meta.httpEquiv = 'refresh';
+  meta.setAttribute('content', new URLSearchParams(location.search).get('content'));
+  document.write('<base href="/tests/browser/refresh-base/">' + meta.outerHTML);
+</script>
