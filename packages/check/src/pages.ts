@@ -1,7 +1,7 @@
 import type { Found, Module } from './checks.js';
 import { joined, readImportMap, resolveIn, type ImportMap } from './import-map.js';
 import { veraIn, type Bundle } from './known.js';
-import { NO_RENDERER, drawsAt, takes, wireOrder, type Loaded } from './order.js';
+import { NO_RENDERER, couldWire, drawsAt, takes, wireOrder, type Loaded } from './order.js';
 
 /** A page as the import-map check reads it. */
 export type Page = {
@@ -126,13 +126,15 @@ const followed = (page: Page, map: ImportMap, site: Site, at: number): { unnamed
 
 /**
  * **Core puts nothing on a page until a renderer is wired**, and says so only in development. Here nothing the page loads could
- * wire one: none imports `wire`, nor anything of a renderer's or of a tier with its own.
+ * wire one: none imports `wire`, or each that does gives it other modules alone, and none imports anything of a renderer's or of a
+ * tier with its own.
  */
 const noRenderer = (page: Page, modules: Module[]): Found[] => {
-  if (modules.some(({ source }) => takes(source, 'wire') || source.imports.some(({ from }) => /^@verajs\/(?:renderer|lite|static|jsx)(?:\/|$)/.test(from)))) return [];
+  if (modules.some(({ source }) => couldWire(source) || source.imports.some(({ from }) => /^@verajs\/(?:renderer|lite|static|jsx)(?:\/|$)/.test(from)))) return [];
+  const missing = modules.some(({ source }) => takes(source, 'wire')) ? 'gives `wire` a renderer' : 'imports `wire`';
   for (const { file, source } of modules) {
     const at = drawsAt(source);
-    if (at !== undefined) return [{ code: 'check-no-renderer', level: 'warning', file, at, subject: 'wire', args: [page.file] }];
+    if (at !== undefined) return [{ code: 'check-no-renderer', level: 'warning', file, at, subject: 'wire', args: [page.file, missing] }];
   }
   return [];
 };
@@ -162,6 +164,7 @@ export const importMaps = (pages: Page[], site: Site): Found[] =>
     const cores = coresIn(map, site.bundles);
     const two: Found[] = cores.length > 1 ? [{ code: 'check-two-cores', level: 'warning', file: page.file, at, subject: '@verajs/core', args: ['in this import map', cores.join(', ')] }] : [];
     const { unnamed, roots, modules } = followed(page, map, site, at);
-    /** A name with no address ends the page's scripts, so their order says nothing until it is mended. */
-    return [...two, ...unnamed, ...(modules ? noRenderer(page, modules) : []), ...(unnamed.length > 0 || page.open || page.unordered ? [] : wireOrder(page.file, roots, page.tags))];
+    /** A name with no address ends the page's scripts, so their order says nothing until it is mended; nor does it where no renderer is wired. */
+    const undrawn = modules ? noRenderer(page, modules) : [];
+    return [...two, ...unnamed, ...undrawn, ...(unnamed.length > 0 || undrawn.length > 0 || page.open || page.unordered ? [] : wireOrder(page.file, roots, page.tags))];
   });

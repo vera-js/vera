@@ -12,6 +12,16 @@ const WIRES_NOTHING = /^(?:@verajs\/(?:core|inserts|store|router|styles|directiv
 /** Whether a module takes this name from core, or all of core. */
 export const takes = (source: Source, name: string): boolean =>
   source.imports.some(({ from, names }) => /^@verajs\/(?:core|inserts)$/.test(from) && names.some(({ imported }) => imported === name || imported === '*'));
+/** `@verajs/directives/remote` is of `@verajs/directives`. */
+const packageOf = (from: string): string => from.split('/').slice(0, 2).join('/');
+/**
+ * Whether a module that takes `wire` could give it a renderer. It could not where it only calls it, each time with an array of names
+ * imported from packages of ours that hold none: a name of the app's own may be a renderer the app wrote.
+ */
+export const couldWire = (source: Source): boolean =>
+  takes(source, 'wire') &&
+  !(source.imports.every(({ from, names }) => names.every(({ imported, onlyCalled }) => !(imported === '*' || imported === 'wire') || (from === '@verajs/core' && imported === 'wire' && onlyCalled) || !/^@verajs\/(?:core|inserts)$/.test(from))) &&
+    source.calls.every(({ from, name, list }) => from !== '@verajs/core' || name !== 'wire' || list?.every((each) => NO_RENDERER.test(packageOf(each.from)))));
 /** Where a module sets up a component whose template is core's `html`, which only a renderer puts on the page. */
 export const drawsAt = (source: Source): number | undefined =>
   takes(source, 'html') ? source.calls.find(({ from, name }) => from === '@verajs/core' && (name === 'init' || name === 'define'))?.at : undefined;

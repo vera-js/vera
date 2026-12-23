@@ -195,6 +195,35 @@ test('a page whose component draws with core, where nothing it loads wires a ren
   assert.deepEqual([problems.map(({ code, file, line, message }) => [code, file, line, message]), status],
     [[['check-no-renderer', 'card.js', 3, 'This component draws with `html`, and nothing index.html loads imports `wire`, so nothing puts it on the page.']], 0]);
   assert.deepEqual(json({ 'index.html': page(), 'card.js': "import { define, html } from '@verajs/core';\ndefine({ tag: 'x-card' }, () => () => html`hi`);" }).problems.map(({ code, line }) => [code, line]), [['check-no-renderer', 2]], 'define draws the same way');
+  /** Wired, with something else alone: nothing here is a renderer. */
+  const others = { ...imports, '@verajs/router': `${CDN}/@verajs/router/dist/vera-router.min.js`, '@verajs/store': `${CDN}/@verajs/store/dist/vera-store.min.js` };
+  const wired = (text) => json({ 'index.html': mapped({ imports: others }, inline(text) + load('card.js')), 'card.js': card }).problems;
+  for (const text of [
+    "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]);",
+    "import { wire as add } from '@verajs/core'; import { router } from '@verajs/router'; import { store as kept } from '@verajs/store'; add([router, kept]); add(([router]));",
+    "import { wire } from '@verajs/core'; wire([]);",
+  ]) assert.deepEqual(wired(text).map(({ code, file, line, message }) => [code, file, line, message]),
+    [['check-no-renderer', 'card.js', 3, 'This component draws with `html`, and nothing index.html loads gives `wire` a renderer, so nothing puts it on the page.']], text);
+  assert.deepEqual(json({ 'index.html': mapped({ imports: others }, '<x-card></x-card>' + load('main.js')), 'main.js': "import './card.js';\nimport { wire } from '@verajs/core';\nimport { router } from '@verajs/router';\nwire([router]);", 'card.js': card }).problems.map(({ code }) => code), ['check-no-renderer'], 'its order is not reported as well');
+  /** A folder each of one site, so one run reads them all; the first is the control. */
+  const quiet = [
+    ['CONTROL', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]);"],
+    ['a call', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router({})]);"],
+    ['a name of the module', "import { wire } from '@verajs/core'; const own = {}; wire([own]);"],
+    ['a name of the app, which may be a renderer', "import { wire } from '@verajs/core'; import { own } from './own.js'; wire([own]);", { 'own.js': 'export const own = {};' }],
+    ['a spread', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router, ...more]);"],
+    ['a list', "import { wire } from '@verajs/core'; wire(list);"],
+    ['one of two calls', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]); wire(list);"],
+    ['a member of a namespace', "import { wire } from '@verajs/core'; import * as all from '@verajs/router'; wire([all]);"],
+    ['wire passed on', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]); start(wire);"],
+    ['wire exported', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]); export { wire };"],
+    ['wire declared again', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; const start = (wire) => wire([router]);"],
+    ['core whole', "import * as core from '@verajs/core'; import { router } from '@verajs/router'; core.wire([router]);"],
+    ['core whole beside it', "import { wire } from '@verajs/core'; import * as core from '@verajs/core'; import { router } from '@verajs/router'; wire([router]); start(core);"],
+    ['another module that could', "import './more.js'; import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]);", { 'more.js': "import { wire } from '@verajs/core'; export const go = (list) => wire(list);" }],
+  ];
+  const site = Object.fromEntries(quiet.flatMap(([what, text, files]) => Object.entries({ 'index.html': mapped({ imports: others }, inline(text) + load('card.js')), 'card.js': card, ...files }).map(([file, each]) => [`${what}/${file}`, each])));
+  assert.deepEqual(json(site).problems.map(({ code, file }) => [code, file]), [['check-no-renderer', 'CONTROL/card.js']]);
   /** Each could wire one, or was not read: nothing is said. */
   for (const [what, files] of Object.entries({
     'it is wired': { 'index.html': page(inline("import { wire } from '@verajs/core'; import { renderer } from '@verajs/renderer'; wire([renderer]);")) },

@@ -7,10 +7,12 @@ export type Import = {
   /** `import('…')`: run when the line is, where a static one runs before the module. */
   dynamic: boolean;
   /** `*` for a whole namespace, `default` for the default. None for a re-export, or an import for its effect alone. */
-  names: { imported: string; local: string }[];
+  names: Name[];
 };
-/** `init(this, { mode: 'open' })`, by what it was imported as and from where. */
-export type Call = { from: string; name: string; at: number; args: (Options | undefined)[] };
+/** `onlyCalled`: the file does nothing with it but call it, so its calls are all there is. */
+export type Name = { imported: string; local: string; onlyCalled: boolean };
+/** `init(this, { mode: 'open' })`, by what it was imported as and from where. `list`: where the first argument is an array of imported names alone, what each is. */
+export type Call = { from: string; name: string; at: number; args: (Options | undefined)[]; list: { from: string; name: string }[] | undefined };
 /** An object literal passed to a call. `open`: it also holds a spread or a computed key, which cannot be read. */
 export type Options = { at: number; open: boolean; keys: { name: string; at: number }[] };
 /** Reads one module's text, or throws what the parser throws. */
@@ -65,17 +67,20 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
   const called: { callee: Node; node: Node }[] = [];
   /** **Every name declared in the file, in any scope**: a call of one that is also an import may be either, so it is not read. */
   const declared = new Set<string>();
+  /** How often each name is written outside an import, and how often as what is called. */
+  const written = new Map<string, number>();
   const rest: unknown[] = [root];
   while (rest.length > 0) {
     const node = rest.pop();
     if (Array.isArray(node)) rest.push(...node);
     if (!isNode(node)) continue;
+    if (node.type === 'Identifier') written.set(nameOf(node), (written.get(nameOf(node)) ?? 0) + 1);
     const source = textOf(node['source']);
     if (node.type === 'ImportDeclaration' && source !== undefined) {
       if (node['importKind'] === 'type' || node['importKind'] === 'typeof') continue;
       const names = (node['specifiers'] as Node[])
         .filter((each) => each['importKind'] !== 'type' && each['importKind'] !== 'typeof')
-        .map((each) => ({ imported: each.type === 'ImportNamespaceSpecifier' ? '*' : each.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(each['imported']), local: nameOf(each['local']) }));
+        .map((each) => ({ imported: each.type === 'ImportNamespaceSpecifier' ? '*' : each.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(each['imported']), local: nameOf(each['local']), onlyCalled: false }));
       imports.push({ from: source, at: node.start, dynamic: false, names });
       continue;
     }
@@ -105,13 +110,24 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
 
   const known = new Map<string, { from: string; imported: string }>();
   for (const { from, names } of imports) for (const { imported, local } of names) if (!declared.has(local)) known.set(local, { from, imported });
+  for (const { names } of imports) for (const name of names) name.onlyCalled = written.get(name.local) === called.filter(({ callee }) => callee.type === 'Identifier' && nameOf(callee) === name.local).length;
+  const listOf = (node: unknown): Call['list'] => {
+    if (!isNode(node) || node.type !== 'ArrayExpression') return undefined;
+    const list: Call['list'] = [];
+    for (const each of node['elements'] as unknown[]) {
+      const origin = isNode(each) && each.type === 'Identifier' ? known.get(nameOf(each)) : undefined;
+      if (!origin || origin.imported === '*') return undefined;
+      list.push({ from: origin.from, name: origin.imported });
+    }
+    return list;
+  };
   const calls: Call[] = [];
   for (const { callee, node } of called) {
     const isMember = callee.type === 'MemberExpression' && !callee['computed'];
     const origin = known.get(nameOf(isMember ? callee['object'] : callee));
     /** `core.init()` of a namespace, `init()` of a name, and never a method of what was imported. */
     if (!origin || isMember !== (origin.imported === '*')) continue;
-    calls.push({ from: origin.from, name: isMember ? nameOf(callee['property']) : origin.imported, at: node.start, args: (node['arguments'] as unknown[]).map(optionsOf) });
+    calls.push({ from: origin.from, name: isMember ? nameOf(callee['property']) : origin.imported, at: node.start, args: (node['arguments'] as unknown[]).map(optionsOf), list: listOf((node['arguments'] as unknown[])[0]) });
   }
   const inOrder = (a: { at: number }, b: { at: number }): number => a.at - b.at;
   return { imports: imports.sort(inOrder), calls: calls.sort(inOrder), open, tags };

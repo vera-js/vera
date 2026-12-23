@@ -21,9 +21,10 @@
     {
       "code": "check-no-renderer",
       "params": [
-        "page"
+        "page",
+        "missing"
       ],
-      "message": "This component draws with `html`, and nothing {page} loads imports `wire`, so nothing puts it on the page.",
+      "message": "This component draws with `html`, and nothing {page} loads {missing}, so nothing puts it on the page.",
       "fix": "Call `wire([renderer])` once, before the first component is defined: `import { renderer } from '@verajs/renderer'`."
     },
     {
