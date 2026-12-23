@@ -514,6 +514,27 @@ test('name, type, placeholder and autocomplete: the property and the attribute m
   assert.ok(part(element, 'input') === input, 'one input throughout');
 });
 
+test('null and undefined are not given: no attribute, no word, and the value attribute still says the default (CONTROL: a text is written)', async () => {
+  for (const nothing of [null, undefined]) {
+    const element = await made({ name: nothing, type: nothing, placeholder: nothing, autocomplete: nothing, value: nothing });
+    const input = part(element, 'input');
+    const none = [null, null, null, null];
+    assert.deepEqual([...read(input), input.getAttribute('value'), element.value], [...none, null, ''], `${nothing}`);
+    Object.assign(element, { name: 'e', type: 'email', placeholder: 'p', autocomplete: 'email', value: 'a' });
+    await settle();
+    assert.deepEqual([...read(input), element.value], ['e', 'email', 'p', 'email', 'a'], 'CONTROL');
+    Object.assign(element, { name: nothing, type: nothing, placeholder: nothing, autocomplete: nothing, value: nothing });
+    await settle();
+    assert.deepEqual([...read(input), element.value], [...none, ''], `${nothing}, after a text`);
+    const attributed = document.createElement('vera-input');
+    attributed.setAttribute('value', 'said');
+    attributed.value = nothing;
+    document.querySelector('form').append(attributed);
+    await settle();
+    assert.equal(attributed.value, 'said', `${nothing}, beside the attribute`);
+  }
+});
+
 test("an input the page wrote is written with none of them, nor with the host's value attribute (CONTROL: ours is)", async () => {
   const host = 'name="h" type="email" placeholder="host" autocomplete="email" value="host"';
   const ours = part(await mount(`<label>q <vera-input ${host}></vera-input></label>`), 'input');

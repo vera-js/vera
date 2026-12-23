@@ -84,6 +84,8 @@ if (SCENARIO === 'ssr') {
     await new Promise((resolve) => setTimeout(resolve, 0));
     out.text = element.value;
     out.default = input.getAttribute('value');
+    if (process.env.VERA_INPUT_UNGIVEN) element.value = undefined;
+    out.ungiven = element.value;
     if ('value' in given) element.value = given.value;
     out.again = element.value;
   } else if (SCENARIO === 'surface') {
@@ -194,6 +196,13 @@ if (SCENARIO === 'ssr') {
     assert.equal(batches, 0, 'no visible change at hydration');
     assert.deepEqual(writes, [], 'and nothing written on the input');
     assert.deepEqual(said, [], 'no hydration mismatch, no warning');
+  });
+
+  test('a value of undefined given again while hydrating leaves what was typed, once; an empty text is a write', () => {
+    const { html } = run('ssr', { VERA_INPUT_SSR_PROPS: JSON.stringify({ name: 'e' }) });
+    const base = { VERA_INPUT_SERVER_HTML: html, VERA_INPUT_TYPED: 'typed' };
+    assert.equal(run('hydrate', { ...base, VERA_INPUT_UNGIVEN: '1' }).ungiven, 'typed');
+    assert.equal(run('hydrate', { ...base, VERA_INPUT_GIVEN: JSON.stringify({ value: '' }) }).text, '', 'CONTROL');
   });
 
   test("given as properties, as JSX gives them: the server's input has them, and taking it over writes none and keeps what was typed", () => {

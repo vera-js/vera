@@ -19,7 +19,7 @@ export interface InputHost extends HTMLElement {
   _$inputKept$?: HTMLInputElement | null;
   /** A text given to `value` while there is no input for it. Undefined until one is given or the default input is drawn, null after. */
   _$inputWaiting$?: string | null;
-  /** The server's input has a default text the host has no attribute for: the page's own script is about to give it again. */
+  /** The host says no default text for the server's input: the page's own script may be about to give what the server drew, or nothing, again. */
   _$inputServed$?: boolean;
   /** While `clearable`: reads again whether the clear button shows, for a text a script wrote (it fires no `input`). */
   _$inputShow$?: (() => void) | undefined;

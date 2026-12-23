@@ -29,13 +29,16 @@ const VALUE: PropertyDescriptor = {
   get(this: InputHost): string {
     return this._$inputWaiting$ ?? inputOf(this)?.value ?? '';
   },
-  /** Null and undefined are no text (a plain input reads undefined as the word): a JSX prop with nothing in it is undefined. */
+  /**
+   * Null and undefined are no text (a plain input reads undefined as the word): a JSX prop with nothing in it is undefined. Before
+   * the first draw they are nothing given, so the `value` attribute still says the default.
+   */
   set(this: InputHost, value: unknown) {
     const text = `${value ?? ''}`;
     const input = inputOf(this);
     if (input !== null && !(isOurs(input) && this._$inputWaiting$ !== null)) {
       /** The hydrating page gives the text its server drew: the user may have typed since, so it is no write. Once. */
-      const served = this._$inputServed$ === true && input.getAttribute('value') === text;
+      const served = this._$inputServed$ === true && input.getAttribute('value') === (value ?? null);
       if (this._$inputServed$) this._$inputServed$ = false;
       if (served) return;
       this._$inputWaiting$ = text;
@@ -43,7 +46,7 @@ const VALUE: PropertyDescriptor = {
       return;
     }
     /** No input, or a server's that is not taken over yet: the first draw makes this its default text. */
-    this._$inputWaiting$ = text;
+    this._$inputWaiting$ = value === null || value === undefined ? undefined : text;
   },
   configurable: true,
   enumerable: true,
@@ -81,7 +84,7 @@ export const firstText = (host: InputHost, before: string | null): string | null
  */
 export const takeOver = (host: InputHost, input: HTMLInputElement): void => {
   for (const name of FOLLOWED) if ((host[name] ?? null) === null && input.hasAttribute(name)) host[name] = input.getAttribute(name);
-  if (typeof host._$inputWaiting$ !== 'string' && !host.hasAttribute('value') && input.hasAttribute('value')) host._$inputServed$ = true;
+  if (typeof host._$inputWaiting$ !== 'string' && !host.hasAttribute('value')) host._$inputServed$ = true;
 };
 
 /** The host's `value` attribute changed: our input's default follows, which moves its text only until the user has typed. */
