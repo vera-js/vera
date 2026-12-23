@@ -564,9 +564,9 @@ const attrPart = (element: Element, name: string, statics: string[]): Part => {
    * it takes no `.`/`!` binding at all (its properties include its code; each has an attribute form), a JSON block's too;
    * a `<base>`'s URL (`href`) chooses where every later script loads from; a `<meta>`'s instruction (`refusedMeta`).
    * Kept a CALL, never pasted in (CLAUDE.md, the one-caller rule): as this function's only caller, the minifier would
-   * substitute it here as an arrow made and invoked on every call — every attribute hole created (both checks).
+   * substitute it here as an arrow made and invoked on every call — every attribute hole created (the three checks).
    */
-  if ((property ? real === '__proto__' : /*@__NOINLINE__*/ refusedName(name)) || (local === 'script' && (check === SCRIPT_URL || property)) || (local === 'base' && check === SCRIPT_URL) || (local === 'meta' && refusedMeta(key, element.hasAttribute('http-equiv')))) return () => {};
+  if ((property ? real === '__proto__' : /*@__NOINLINE__*/ refusedName(name)) || (local === 'script' && (check === SCRIPT_URL || property)) || (local === 'base' && check === SCRIPT_URL) || (local === 'meta' && /*@__NOINLINE__*/ refusedMeta(key, element.hasAttribute('http-equiv')))) return () => {};
   /** A component's URL-named property is its own business (often an object): only a string is checked there (core's). */
   const custom = property && local.includes('-');
   const whole = statics.length === 2 && !statics[0] && !statics[1];

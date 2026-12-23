@@ -88,13 +88,14 @@ const CLAIMS = new Map([
   ['packages/core/README.md#e10620ebc8', 'define-method-ignored'], // methods: connectedCallback and constructor are core's own — development says so
   ['packages/core/README.md#4074c25222', 'define-shadows'], // methods: a platform name replaces it — development says that too
   ['packages/lite/README.md#c765eb013f', 'tier-needs-core'],
-  ['packages/static/README.md#2884403663', 'script-url'], // the item-by-item URL bullet's "Development says so in core's words (`script-url`)" — tests/tier-parity-fixes.test.mjs; the removal itself: tests/static.test.mjs' item-by-item URL row
+  ['packages/static/README.md#0e6fd7794e', 'script-url'], // the item-by-item URL bullet's "Development says so in core's words (`script-url`)" — tests/tier-parity-fixes.test.mjs; the removal itself: tests/static.test.mjs' item-by-item URL row
+  ['packages/directives/README.md#001555e7fe', 'remote-swapped-refresh'], // swapped markup's meta refresh navigates; "development warns once per element" — tests/directives-remote.test.mjs
   ['packages/renderer/README.md#f6390335c5', 'script-property'], // a <script> takes no property binding, "development names it" — tests/script-property-binding.test.mjs
   ['llms.txt#2f0218bffe', 'duplicate-attribute'], // a repeated attribute name: the first wins over a static, two bindings the last; development names each — tests/duplicate-attribute.test.mjs
   ['packages/renderer/README.md#e8167f7b50', 'duplicate-attribute'], // the same rule in the renderer's README — tests/duplicate-attribute.test.mjs
   ['packages/renderer/README.md#43c7497b77', 'duplicate-binding'], // two bindings of one name: the last wins, and development names it — tests/duplicate-attribute.test.mjs
   ['packages/ssr/README.md#a9d628f703', 'duplicate-attribute'], // the server serves the first over a static, the last of two bindings, and names each — tests/ssr-duplicate-attributes.test.mjs
-  ['packages/ssr/README.md#da3689a88b', 'script-property'], // the server serves no property on a script and "says so once, in every build" — tests/script-property-binding.test.mjs
+  ['packages/ssr/README.md#dc6c02ba43', 'script-property'], // the server serves no property on a script and "says so once, in every build" — tests/script-property-binding.test.mjs
   ['packages/inserts/README.md#9d7964ee5e', 'pinned by tests/core-flush-after-throw.test.mjs: a rethrown hook error inside a write, a sync effect, an at-once scheduler and a two-channel write each still reach the later subscriber, reported uncaught; flush() still throws it, and the chain hears an error from an at-once flush once'], // a handler that rethrows leaves the flush, never a write
   ['packages/motion/README.md#aab18f498b', 'pinned by tests/motion-host.test.mjs: a preset name, a spring and a stagger with their modules unwired are each refused, and development names the module (motion-pack-unwired)'], // Without its module, a preset name, a spring or a `stagger` is refused by name …
   ['packages/motion/README.md#1366ed08e2', 'pinned by tests/motion-host-driver-kind.test.mjs: a scroll driver\'s key on a played element reads motion-key-other-driver in development, inertia reads motion-play-with-inertia, and scroll and anchor wait for the scroll driver'], // A scroll driver's key (pin, progress, the inertia rates) on an element without play: 'scroll' is named …

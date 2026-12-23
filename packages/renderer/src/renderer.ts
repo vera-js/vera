@@ -507,7 +507,7 @@ class Template {
           kind = REFUSED;
           if (__DEV__)
             console.warn(diagnostic('renderer', `<${local}>`, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute("`.srcdoc=${…}` (in JSX, `.srcdoc={…}`; in TSX, which cannot parse the dot, spread it: `{...{ '.srcdoc': … }}`)")));
-        } else if (kind !== EVENT && local === 'meta' && refusedMeta(real, el.hasAttribute('http-equiv'))) {
+        } else if (kind !== EVENT && local === 'meta' && /*@__NOINLINE__*/ refusedMeta(real, el.hasAttribute('http-equiv'))) {
           /** A `<meta>`'s instruction (`refusedMeta`): a refresh's `content` navigates with no click. */
           kind = REFUSED;
           if (__DEV__) console.warn(diagnostic('renderer', '<meta>', 'meta-instruction', __DEV__ && SHARED.metaInstruction(written)));

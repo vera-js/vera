@@ -130,7 +130,7 @@ class Binding {
       }
     }
     /** A `<meta>`'s instruction (`refusedMeta`), as a template refuses it (9). */
-    if (local === 'meta' && (resolved === ATTR || resolved === PROPERTY || resolved === LIVE) && refusedMeta(name as string, element.hasAttribute('http-equiv'))) {
+    if (local === 'meta' && (resolved === ATTR || resolved === PROPERTY || resolved === LIVE) && /*@__NOINLINE__*/ refusedMeta(name as string, element.hasAttribute('http-equiv'))) {
       resolved = REFUSED;
       name = 9;
     }
