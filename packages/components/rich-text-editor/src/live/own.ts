@@ -16,6 +16,14 @@ export type Held = 'refused' | 'any' | 'address' | 'picture' | 'candidates' | 'a
 /** Whether the editor shows it: on every element, on a list and its items alone, or some of its declarations. */
 export type Shown = 'yes' | 'lists' | 'some';
 
+/** An attribute as the page wrote it. */
+export type Pair = readonly [name: string, value: string];
+/**
+ * **What the schema does not name of an element of the page's**, on the node or the mark it became: its attributes in their order, its tag where the drawing has
+ * another (`b` for `strong`), `bare` where a holder's first words had no `<p>` around them, and the attributes of the elements the drawing has inside, by tag.
+ */
+export type Own = { readonly tag?: string; readonly bare?: true; readonly attributes: readonly Pair[]; readonly inner?: Readonly<Record<string, readonly Pair[]>> };
+
 /** Names by spaces; one that ends in `*` is every name that begins so. The last row is every name that is in none before it. */
 export const TABLE: readonly { readonly names: string; readonly value: Held; readonly shown?: Shown }[] = [
   { names: 'on* srcdoc', value: 'refused' },

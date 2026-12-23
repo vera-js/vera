@@ -1048,3 +1048,32 @@ it('a text from a script that the editor would lose part of: the textarea takes 
   await until(() => host.getAttribute('data-vera-state') === 'kept', 'kept', 3000);
   expect([field.value, editorOf(host), document.activeElement === field], ON).to.deep.equal([page, null, true]);
 });
+
+it('writing the value makes no custom element: it is written in a document no window shows', async () => {
+  let made = 0;
+  customElements.define(
+    'x-made-by-writing',
+    class extends HTMLElement {
+      constructor() {
+        super();
+        made++;
+      }
+    }
+  );
+  const { host, field } = place('');
+  host.remove();
+  host.plugins = [{ name: 'made', elements: ['x-made-by-writing'], nodes: { made: { group: 'block', content: 'inline*', parseDOM: [{ tag: 'x-made-by-writing' }], toDOM: () => ['x-made-by-writing', 0] } } }];
+  const text = '<p>one</p>\n<x-made-by-writing>two</x-made-by-writing>';
+  field.value = text;
+  box.append(host);
+  await settled(host);
+  expect(host.getAttribute('data-vera-state'), ON).to.equal('live');
+  /** The CONTROL: the editor itself draws one of each. */
+  const drawn = made;
+  expect(drawn, `${ON}: CONTROL: drawn in the editor`).to.be.greaterThan(0);
+  caretAfter(host, 'two');
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => field.value === text.replace('two', 'twox'), 'the letter in the value', 2000);
+  expect(made, `${ON}: none made to write it`).to.equal(drawn);
+});

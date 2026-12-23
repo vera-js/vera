@@ -8,6 +8,7 @@ import { DOMParser as ProseParser, DOMSerializer } from 'prosemirror-model';
 import type { Node as ProseNode, Schema } from 'prosemirror-model';
 import type { MarkupCheck } from './markup-check.js';
 import { tagsOf } from './schema.js';
+import { writerOf } from './writer.js';
 
 export type Value = {
   /** The text as a document. Throws `kept` where the schema would lose some of it and that may not be. */
@@ -44,10 +45,9 @@ const valuesOf = (root: Element, name: string): Map<string, number> => {
 
 export const valueOf = (schema: Schema, check: MarkupCheck, harmless: ReadonlySet<string>, lossy: () => boolean, doc: Document): Value => {
   const parser = ProseParser.fromSchema(schema);
-  const serializer = DOMSerializer.fromSchema(schema);
+  const writer = writerOf(DOMSerializer.fromSchema(schema), doc);
   const known = tagsOf(schema);
   const written = new WeakMap<ProseNode, string>();
-  const box = doc.createElement('div');
 
   /**
    * What would not come back: an element no rule reads and nobody called harmless, text, a preformatted text to the space, and the values of
@@ -56,7 +56,7 @@ export const valueOf = (schema: Schema, check: MarkupCheck, harmless: ReadonlySe
    */
   const lostIn = (html: string, read: ProseNode): string[] => {
     const raw = new (doc.defaultView as Window & typeof globalThis).DOMParser().parseFromString(html, 'text/html').body;
-    box.replaceChildren(serializer.serializeFragment(read.content, { document: doc }));
+    const box = writer.tree(read.content);
     const lost = new Set<string>();
     for (const element of raw.querySelectorAll('*')) {
       const tag = element.localName;
@@ -70,7 +70,6 @@ export const valueOf = (schema: Schema, check: MarkupCheck, harmless: ReadonlySe
       const kept = valuesOf(box, name);
       for (const [value, count] of valuesOf(raw, name)) if ((kept.get(value) ?? 0) < count) lost.add(name);
     }
-    box.replaceChildren();
     return [...lost];
   };
 
@@ -90,8 +89,7 @@ export const valueOf = (schema: Schema, check: MarkupCheck, harmless: ReadonlySe
       read.forEach((node) => {
         let html = written.get(node);
         if (html === undefined) {
-          box.replaceChildren(serializer.serializeNode(node, { document: doc }));
-          html = box.innerHTML;
+          html = writer.html(node);
           written.set(node, html);
         }
         parts.push(html);
