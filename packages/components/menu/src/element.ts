@@ -125,8 +125,11 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   const lent = borrow();
   const menuStyle = borrowStyle(menu);
   const triggerStyle = trigger === null ? null : borrowStyle(trigger);
-  /** The menu this one is a submenu of. A context menu is opened from its target, never from an item. */
-  const outer = trigger === null ? null : outerOf(host);
+  /**
+   * The menu this one is a submenu of, looked for when it matters: under a tag of its own (the `./element` entry) the outer
+   * menu can be defined after this one. A context menu is opened from its target, never from an item.
+   */
+  const outer = (): StackHost | null => (trigger === null ? null : outerOf(host));
   const id = nextId('vm');
   const name = `--_vera-menu-${id}`;
   if (!menu.id) lent.write(menu, 'id', `${id}-menu`);
@@ -136,7 +139,6 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   lent.write(menu, 'tabindex', '-1');
   if (!menu.hasAttribute('popover')) lent.write(menu, 'popover', 'auto');
   lent.write(menu, 'hidden', null);
-  if (outer !== null && !menu.hasAttribute('data-placement')) lent.write(menu, 'data-placement', 'inline-end');
   const use = (anchorName: string) => menuStyle.write('--_vera-menu-anchor', anchorName);
   use(name);
 
@@ -239,7 +241,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     /** The trigger: the platform toggles the popover; the keys and the click only say where focus goes. */
     const onTriggerKey = (event: KeyboardEvent) => {
       /** On a submenu's item, Up and Down are the outer menu's. */
-      if (outer === null ? event.key === 'ArrowDown' || event.key === 'ArrowUp' : event.key === inward()) {
+      if (outer() === null ? event.key === 'ArrowDown' || event.key === 'ArrowUp' : event.key === inward()) {
         event.preventDefault();
         /** A menu a script opened is still gone into. */
         if (inert(event.currentTarget as Element) && !open()) return;
@@ -256,7 +258,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       if (inert(event.currentTarget as Element) && !open()) return event.preventDefault();
       focusOnOpen = event.detail === 0 ? 'first' : 'menu';
       /** A submenu the mouse has already opened is gone into: the platform's own action would close it. */
-      if (outer !== null && open()) {
+      if (open() && outer() !== null) {
         event.preventDefault();
         return focusAt(focusOnOpen);
       }
@@ -358,9 +360,14 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     };
 
     const onBeforeToggle = (event: Event) => {
-      if ((event as ToggleEvent).newState === 'open') markCrossed(menu);
-      /** The platform gives focus back for the first popover of a stack only: Escape in a submenu would leave it nowhere. */
-      else if (outer !== null && holdsFocus()) trigger?.focus();
+      const inside = outer() !== null;
+      if ((event as ToggleEvent).newState === 'open') {
+        if (inside && !menu.hasAttribute('data-placement')) lent.write(menu, 'data-placement', 'inline-end');
+        markCrossed(menu);
+      } else if (inside && holdsFocus()) {
+        /** The platform gives focus back for the first popover of a stack only: Escape in a submenu would leave it nowhere. */
+        trigger?.focus();
+      }
     };
 
     /** The popover opened or closed: focus by modality on open; back to the trigger when focus was inside on close. */
@@ -385,7 +392,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
         closeAll();
         return;
       }
-      if (outer !== null && event.key === outward()) {
+      if (event.key === outward() && outer() !== null) {
         event.preventDefault();
         close();
         return;
@@ -446,6 +453,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       if (!stay) closeAll();
     };
 
+    /** The menu list around this one, whoever serves it. */
+    const list = trigger === null || host.parentElement === null ? null : listOf(host.parentElement);
     host._$menuShow$ = (where) => {
       if (target !== null && !open()) place(target, 0, 0);
       /** Kept for an opening whose `toggle` has not come yet: the last call says where focus goes. */
@@ -453,19 +462,18 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       if (open()) return focusAt(where);
       if (target !== null) return show();
       /** A submenu is shown in an open menu. */
-      const list = outer?.querySelector<HTMLElement>(':scope > [slot="menu"]') ?? null;
-      if (list !== null && !isPopoverOpen(list)) outer?._$menuShow$?.('none');
+      const around = outer();
+      if (around !== null && !isPopoverOpen(list as HTMLElement)) around._$menuShow$?.('none');
       standIn.over();
       reveal();
     };
     host._$menuClose$ = close;
-    const list = outer === null ? null : listOf(host.parentElement as Element);
     const unhover =
       list === null
         ? undefined
         : /*@__NOINLINE__*/ hoverOpens(host, list, win, {
             isOpen: open,
-            opens: () => trigger !== null && !skip(trigger) && !inert(trigger),
+            opens: () => trigger !== null && !skip(trigger) && !inert(trigger) && outer() !== null,
             open: () => {
               focusOnOpen = 'none';
               standIn.over();

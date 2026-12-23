@@ -5,10 +5,12 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
-import { wire } from '@verajs/core';
+import { define, wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/menu';
+import { options, setup } from '@vera-components/menu/element';
+import '../../packages/components/menubar/dist/development/vera-menubar.js';
 import { ever, until } from './until.js';
 import { ON } from './engine.js';
 
@@ -154,6 +156,44 @@ it('an aria-disabled item opens no submenu, by key, press or mouse', async () =>
 it('show() on a submenu opens the menus around it first', async () => {
   holder.querySelector('#export').show();
   await settles('file share export', 'pdf');
+});
+
+it('a submenu set up before the menu around it is one all the same: in, beside, out, and by a resting mouse', async () => {
+  holder.innerHTML =
+    '<late-menu id="file"><button slot="trigger" value="file">File</button><div slot="menu"><button value="new">New</button>' +
+    '<vera-menu id="share"><button slot="trigger" value="share">Share</button><div slot="menu"><button value="mail">By mail</button></div></vera-menu>' +
+    '<button value="close">Close</button></div></late-menu>';
+  await until(() => item('share').hasAttribute('popovertarget'), `${ON}: the inner menu is set up`, 3000);
+  expect(item('file').hasAttribute('popovertarget'), `${ON}: CONTROL: the menu around it is not yet`).to.equal(false);
+  define({ ...options, tag: 'late-menu' }, setup);
+  await until(() => item('file').hasAttribute('popovertarget'), `${ON}: now it is`, 3000);
+  item('file').focus();
+  await press('Enter');
+  await settles('file', 'new');
+  await press('ArrowDown', 'ArrowRight');
+  await settles('file share', 'mail');
+  expect(holder.querySelector('#share > [slot="menu"]').getAttribute('data-placement'), `${ON}: beside its item`).to.equal('inline-end');
+  await press('ArrowLeft');
+  await settles('file', 'share');
+  await move(item('close'));
+  await move(item('share'));
+  await until(() => isOpen('share'), `${ON}: the resting mouse opened it`, 3000);
+});
+
+it("in a menubar: ArrowRight goes into a submenu and ArrowLeft comes out of it, and on a plain item inside ArrowRight goes on to the bar's next menu", async () => {
+  holder.innerHTML = `<vera-menubar aria-label="Document">${MARKUP}<vera-menu id="edit"><button slot="trigger" value="edit">Edit</button><div slot="menu"><button value="undo">Undo</button></div></vera-menu></vera-menubar>`;
+  await until(() => item('edit').getAttribute('role') === 'menuitem' && item('edit').hasAttribute('popovertarget'), `${ON}: the bar and its menus`, 3000);
+  item('file').focus();
+  await press('Enter');
+  await settles('file', 'new');
+  await press('ArrowDown', 'ArrowRight');
+  await settles('file share', 'mail');
+  await press('ArrowLeft');
+  await settles('file', 'share');
+  await press('ArrowRight');
+  await settles('file share', 'mail');
+  await press('ArrowRight');
+  await until(() => opened() === '' && isOpen('edit') && focused() === 'edit', () => `${ON}: the bar's next menu is open (Edit ${isOpen('edit')}, also "${opened()}", focus on ${focused()})`, 3000);
 });
 
 (ANCHORS ? it : it.skip)('it opens beside its item with the first items level, and on the other side at the window\'s edge; the arrows swap right to left', async () => {
