@@ -18,6 +18,10 @@
               "description": "Observed. The chosen date, YYYY-MM-DD, and what a form reset goes back to. Anything else is no date."
             },
             {
+              "name": "week-numbers",
+              "description": "Observed. Each row begins with its ISO 8601 week number."
+            },
+            {
               "name": "min",
               "description": "Observed. The first date that can be chosen."
             },
@@ -137,6 +141,14 @@
             },
             {
               "kind": "field",
+              "name": "weekNumbers",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The week-numbers attribute's value."
+            },
+            {
+              "kind": "field",
               "name": "unavailable",
               "type": {
                 "text": "((date: string) => boolean) | null"
@@ -207,6 +219,10 @@
             {
               "name": "weekday",
               "description": "A day's short name over its column. Not read out: each day's own name says it."
+            },
+            {
+              "name": "week",
+              "description": "A row's week number, its header, named in the page's language: week 51. With week-numbers."
             },
             {
               "name": "day",

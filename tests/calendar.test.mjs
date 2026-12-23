@@ -511,6 +511,47 @@ test('a range a page refuses stays open for another end; a script\'s write and a
   }
 });
 
+/** Each row's number, and the first and last date beside it. */
+const weeks = () =>
+  $$('tbody tr:not([aria-hidden])').map((row) => {
+    const dates = [...row.querySelectorAll('td[data-date]')].map((node) => node.getAttribute('data-date').slice(5));
+    return `${row.querySelector('th')?.textContent} ${dates[0]} ${dates.at(-1)}`;
+  });
+
+test('week numbers are ISO 8601\'s, over the ends of years (CONTROL: without the attribute there is no such cell)', async () => {
+  await fresh('<vera-calendar month="2026-12" first-day="mon"></vera-calendar>');
+  assert.equal($$('tbody th, thead td').length, 0, 'CONTROL');
+  await fresh('<vera-calendar month="2026-12" first-day="mon" week-numbers></vera-calendar>');
+  assert.deepEqual(weeks(), ['49 12-01 12-06', '50 12-07 12-13', '51 12-14 12-20', '52 12-21 12-27', '53 12-28 12-31']);
+  assert.equal($$('tbody tr').length, 6, 'and the height stays');
+  assert.equal($('thead tr').children.length, 8);
+  /** 2021-01-03 is in 2020's week 53; 2024-12-30 is in 2025's week 1; 2023-01-01 is in 2022's week 52. */
+  for (const [month, first, last] of [['2021-01', '53 01-01 01-03', '4 01-25 01-31'], ['2024-12', '48 12-01 12-01', '1 12-30 12-31'], ['2023-01', '52 01-01 01-01', '5 01-30 01-31']]) {
+    await fresh(`<vera-calendar month="${month}" first-day="mon" week-numbers></vera-calendar>`);
+    assert.deepEqual([weeks()[0], weeks().at(-1)], [first, last], month);
+  }
+  await fresh('<vera-calendar month="2026-12" first-day="sun" week-numbers></vera-calendar>');
+  assert.deepEqual(weeks(), ['49 12-01 12-05', '50 12-06 12-12', '51 12-13 12-19', '52 12-20 12-26', '53 12-27 12-31'], 'from Sunday: the number of the row\'s Thursday');
+  await fresh('<vera-calendar month="0001-01" first-day="mon" week-numbers></vera-calendar>');
+  assert.equal(weeks()[0], '1 01-01 01-07', 'the first week there is');
+});
+
+test('a week\'s number is its row\'s header, said in the page\'s language, and no stop for the keys', async () => {
+  const named = () => $('tbody th[scope="row"]').getAttribute('aria-label');
+  await fresh('<vera-calendar value="2026-12-02" first-day="mon" week-numbers></vera-calendar>');
+  assert.equal(named(), 'week 49');
+  cell('2026-12-02').focus();
+  press('Home');
+  assert.equal(stop(), '2026-11-30');
+  press('End');
+  assert.equal(stop(), '2026-12-06');
+  assert.equal($$('th[tabindex]').length, 0);
+  await fresh('<div lang="de"><vera-calendar value="2026-12-02" week-numbers></vera-calendar></div>');
+  assert.equal(named(), 'Woche 49');
+  await fresh('<div lang="ar-EG"><vera-calendar value="2026-12-02" week-numbers></vera-calendar></div>');
+  assert.equal(named(), 'الأسبوع ٤٩', 'and its digits');
+});
+
 test('several dates: each press adds or takes out, in order (CONTROL: with no selection the last press wins)', async () => {
   let el = await fresh('<vera-calendar selection="multiple" value="2026-12-10"></vera-calendar>');
   const log = events(el);

@@ -12,6 +12,7 @@ export const calendarSurface = {
   attributes: [
     { name: 'value', description: 'Observed. The chosen date, YYYY-MM-DD, and what a form reset goes back to. With selection, a range as first/last, or several dates with spaces between. Anything else is no date.' },
     { name: 'selection', description: 'Observed. "range": two presses choose the days from one to the other. "multiple": a press adds a date or takes it out. Absent: one date.' },
+    { name: 'week-numbers', description: 'Observed. Each row begins with its ISO 8601 week number.' },
     { name: 'min', description: 'Observed. The first date that can be chosen.' },
     { name: 'max', description: 'Observed. The last date that can be chosen.' },
     { name: 'month', description: "Observed. The month shown, YYYY-MM. Absent: the value's, else today's, held within min and max." },
@@ -35,6 +36,7 @@ export const calendarSurface = {
     { name: 'nextLabel', type: 'string | null', description: "The next-label attribute's value." },
     { name: 'name', type: 'string | null', description: 'The form field name. A write sets the attribute, and null or undefined removes it.' },
     { name: 'selection', type: 'string | null', description: "The selection attribute's value." },
+    { name: 'weekNumbers', type: 'string | null', description: "The week-numbers attribute's value." },
     {
       name: 'unavailable',
       type: '((date: string) => boolean) | null',
@@ -57,6 +59,7 @@ export const calendarSurface = {
     { name: 'heading', description: 'The month and year shown. A polite live region, except while a day has focus.' },
     { name: 'grid', description: 'The table, role="grid", named by the month it shows.' },
     { name: 'weekday', description: "A day's short name over its column. Not read out: each day's own name says it." },
+    { name: 'week', description: "A row's week number, its header, named in the page's language: week 51. With week-numbers." },
     { name: 'day', description: 'A day, the <td> itself, with its ISO date in data-date.' },
   ],
   states: [

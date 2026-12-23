@@ -56,6 +56,9 @@ if (SCENARIO === 'ssr') {
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
     out.states = { 'at rest': parts() };
+    element.weekNumbers = '';
+    flush();
+    out.states['with week numbers'] = parts();
     /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }

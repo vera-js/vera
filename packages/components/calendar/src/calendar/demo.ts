@@ -14,6 +14,9 @@ export const calendarDemo = {
       markup: '<vera-calendar aria-label="Delivery" name="delivery" value="2026-12-16" min="2026-12-07" max="2027-01-20" today="2026-12-10"></vera-calendar>',
     },
     { title: 'The week starts on Monday', markup: '<vera-calendar aria-label="Week" month="2027-02" first-day="mon"></vera-calendar>' },
+    { title: 'A range', note: 'Press two days, in either order.', markup: '<vera-calendar aria-label="Stay" selection="range" value="2026-12-09/2026-12-14"></vera-calendar>' },
+    { title: 'Several dates', markup: '<vera-calendar aria-label="Days off" selection="multiple" value="2026-12-09 2026-12-14 2026-12-24"></vera-calendar>' },
+    { title: 'Week numbers', markup: '<vera-calendar aria-label="Sprint" month="2026-12" first-day="mon" week-numbers></vera-calendar>' },
     {
       title: 'Arabic, right to left',
       note: 'Digits, names and the first day come from the language; Left and Right swap.',

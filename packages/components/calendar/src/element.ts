@@ -27,6 +27,8 @@ export interface CalendarHost extends HTMLElement {
   name: string | null;
   /** `range` or `multiple`; anything else is one date. */
   selection: string | null;
+  /** Not null: each row begins with its week's number. */
+  weekNumbers: string | null;
   unavailable: ((date: string) => boolean) | null;
   isDisabled: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
@@ -36,7 +38,7 @@ export interface CalendarHost extends HTMLElement {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection'],
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers'],
   props: { unavailable: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
@@ -86,6 +88,11 @@ const readersToday = (): number => {
   const now = new Date();
   return dayOf(now.getFullYear(), now.getMonth(), now.getDate());
 };
+/**
+ * The ISO 8601 number of the week a day is in: weeks begin on Monday, and week 1 holds the year's first Thursday. So a week's
+ * number is its Thursday's place in that Thursday's year.
+ */
+const isoWeek = (thursday: number): number => Math.floor((thursday - dayOf(Math.floor(monthOf(thursday) / 12), 0, 1)) / 7) + 1;
 /** The day may be chosen. */
 const selectable = (day: number, low: number, high: number, unavailable: CalendarHost['unavailable']): boolean =>
   day >= low && day <= high && !(typeof unavailable === 'function' && unavailable(isoOf(day)));
@@ -98,6 +105,8 @@ type Words = {
   spoken: Intl.DateTimeFormat;
   weekday: Intl.DateTimeFormat;
   digits: Intl.NumberFormat;
+  /** The language's own word for a week, made only for a calendar that shows them. */
+  names?: Intl.DisplayNames;
 };
 /** Gregorian and UTC whatever the language's own calendar and the reader's zone: the dates are day numbers. */
 const formatter = (language: string | undefined, parts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
@@ -366,7 +375,8 @@ export const setup = (host: CalendarHost) => {
   }
 
   return () => {
-    const { week, heading, spoken, weekday, digits } = speech();
+    const said = speech();
+    const { week, heading, spoken, weekday, digits } = said;
     const stop = at.value;
     const range = host.selection === 'range';
     const chosen = daysOf(host);
@@ -386,6 +396,8 @@ export const setup = (host: CalendarHost) => {
     const title = heading.format(first * MS);
 
     const names: unknown[] = [];
+    const weekName = host.weekNumbers === null ? null : (said.names ??= new Intl.DisplayNames(said.language, { type: 'dateTimeField' })).of('weekOfYear');
+    if (weekName !== null) names.push(html`<td></td>`);
     /** Day 3, 1970-01-04, was a Sunday. */
     for (let i = 0; i < 7; i++) names.push(html`<th scope="col" data-vera-part="weekday">${weekday.format((3 + start + i) * MS)}</th>`);
 
@@ -395,6 +407,11 @@ export const setup = (host: CalendarHost) => {
     for (let row = 0; row < 6; row++) {
       const empty = day > last;
       const cells: unknown[] = [];
+      if (weekName !== null) {
+        /** The row's Thursday is in the ISO week most of the row is in, whatever day the row begins on. */
+        const number = empty ? '' : digits.format(isoWeek(day + ((4 - start + 7) % 7)));
+        cells.push(html`<th scope="row" data-vera-part=${empty ? null : 'week'} aria-label=${empty ? null : `${weekName} ${number}`}>${number}</th>`);
+      }
       /** One template for a day and for an empty cell: two would replace the node, and the focus in it, at each new month. */
       for (let i = 0; i < 7; i++, day++) {
         const inside = day >= first && day <= last;

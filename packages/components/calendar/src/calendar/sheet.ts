@@ -25,6 +25,7 @@ export const LOOK =
   `${buttons(':is([aria-disabled="true"],:disabled)')}{opacity:.4;background:none;cursor:default}` +
   `${part('grid')}{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}` +
   `${part('weekday')}{font-size:.8em;font-weight:400;color:${FG_MUTED};padding:4px 0}` +
+  `${part('week')}{${SIDE};font-size:.8em;font-weight:400;color:${FG_MUTED};text-align:center;border-inline-end:1px solid}` +
   `${HOST} :where(td){box-sizing:border-box;${SIDE};text-align:center}` +
   `${part('day')}{border-radius:${RADIUS};cursor:pointer;user-select:none}` +
   `${part('day', '[data-weekend]')}{color:${FG_MUTED}}` +
