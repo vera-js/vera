@@ -263,10 +263,11 @@ const DEFAULTS = {
     return asked[0];
   },
   'remote.socketMarkup': async (options) => {
-    let socket;
-    globalThis.WebSocket = class { readyState = 1; constructor() { socket = this; } send() {} close() {} };
+    const made = [];
+    globalThis.WebSocket = class { readyState = 1; constructor() { made.push(this); } send() {} close() {} };
     const { interactions, remote, wireAll } = await freshDirectives();
     const body = await wireAll([interactions, remote(options)], `<div data-vd-state="{ a: 1 }"><b data-vd-text="a"></b><p id="zone" data-vd-stream="{ url: 'ws://localhost/live', into: '#zone' }"></p></div>`);
+    const [socket] = made;
     socket.onopen?.();
     await said(async () => { socket.onmessage({ data: '{"a": 2}' }); socket.onmessage({ data: '<i>new</i>' }); await turns(); });
     assert.equal(body.querySelector('b').textContent, '2', 'CONTROL: the socket delivers');

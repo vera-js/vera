@@ -11,15 +11,15 @@ import { packageDirs } from '../scripts/packages.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('ROUTE_KEYS and RouteOptions agree — the dev warning must never lie about the option set', () => {
-  /** The list was hand-extended for `load`; nothing pinned the pair until this. */
-  const keys = /const ROUTE_KEYS = \[([^\]]*)\]/.exec(read('packages/router/src/methods.ts'))[1]
-    .match(/'([a-z]+)'/gi).map((s) => s.slice(1, -1));
+test('the ADD_ROUTES table and RouteOptions agree — the dev warning must never lie about the option set', () => {
+  /** The type checker holds the table to the type; this reads both as text, so a loosened `satisfies` cannot pass. */
+  const table = /export const ADD_ROUTES = \{([\s\S]*?)\n\} as const/.exec(read('packages/router/src/options.ts'))[1];
+  const keys = [...table.matchAll(/^ {4}([a-zA-Z]+): \{ kind:/gm)].map((m) => m[1]);
   const optionsBlock = /export interface RouteOptions \{([\s\S]*?)\n\}/.exec(read('packages/router/src/types.ts'))?.[1]
     ?? /export type RouteOptions = \{([\s\S]*?)\n\};/.exec(read('packages/router/src/types.ts'))[1];
   const fields = [...optionsBlock.matchAll(/^ {2}([a-zA-Z]+)\??:/gm)].map((m) => m[1]);
   assert.deepEqual([...keys].sort(), [...fields].sort(),
-    'a route option added to the type must join ROUTE_KEYS in the same edit (and vice versa)');
+    'a route option added to the type must join ADD_ROUTES in the same edit (and vice versa)');
 });
 
 test('the sensor suffix grammar is exactly the documented set, and a typo refuses by name', async () => {

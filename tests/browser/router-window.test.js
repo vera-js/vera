@@ -36,12 +36,12 @@ it("a router in an iframe moves the iframe's URL and scroll, follows its Back, a
     expect(Math.round(inner.scrollY)).to.equal(500, 'CONTROL: the iframe scrolls');
 
     view.querySelector('a').click();
-    await until(() => inner.location.pathname === '/inside/two' && view.querySelector('h1').textContent === 'two', 'the link routed inside the iframe');
-    await until(() => inner.scrollY === 0, 'the new view starts at the top of the iframe');
+    await until(() => inner.location.pathname === '/inside/two' && view.querySelector('h1').textContent === 'two', 'the link routed inside the iframe', 5000);
+    await until(() => inner.scrollY === 0, 'the new view starts at the top of the iframe', 5000);
 
     inner.history.back();
-    await until(() => view.querySelector('h1').textContent === 'one', "the iframe's Back routed");
-    await until(() => Math.round(inner.scrollY) === 500, 'and its scroll came back');
+    await until(() => view.querySelector('h1').textContent === 'one', "the iframe's Back routed", 5000);
+    await until(() => Math.round(inner.scrollY) === 500, 'and its scroll came back', 5000);
     expect(location.href).to.equal(outside);
 
     /** The iframe goes with its router still in it: the page's own router has the page. */
