@@ -83,21 +83,26 @@ test('every published package declares zero third-party dependencies', () => {
 test('the document names every published package, and counts them right', () => {
   const doc = readFileSync(new URL('../docs/features/zero-dependencies.md', import.meta.url), 'utf8');
 
-  const missing = packages
-    .map((manifest) => manifest.name.replace('@verajs/', '')) // the other scopes are written whole in the document
+  /** The framework's by name; the components by their number, which would bury the page as a list. */
+  const framework = packages.filter((manifest) => manifest.name.startsWith('@verajs/'));
+  const components = packages.filter((manifest) => manifest.name.startsWith('@vera-components/'));
+  assert.equal(framework.length + components.length, packages.length, 'CONTROL: every published package is in one of the two scopes');
+  const missing = framework
+    .map((manifest) => manifest.name.replace('@verajs/', ''))
     .filter((short) => !doc.includes(`\`${short}\``));
   assert.deepEqual(missing, [], `published packages the document does not name: ${missing.join(', ')}`);
 
   /** The written-out number, so "eleven" cannot drift from eleven. */
   const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
     'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
-  const claimed = /All (\w+) published packages/.exec(doc);
+  const claimed = /All (\w+) `@verajs\/` packages/.exec(doc);
   assert.ok(claimed, 'the document no longer states how many published packages there are');
   assert.equal(
     claimed[1],
-    WORDS[packages.length],
-    `the document says "${claimed[1]}" published packages and there are ${packages.length}`
+    WORDS[framework.length],
+    `the document says "${claimed[1]}" published packages and there are ${framework.length}`
   );
+  assert.equal(/All (\d+) `@vera-components\/` packages/.exec(doc)?.[1], String(components.length), 'the number of components in the document');
 });
 
 /**

@@ -25,13 +25,15 @@ measured in [size.md](size.md):
 | Vue | 22 | `@babel/helper-string-parser`, `@babel/helper-validator-identifier`, `@babel/parser`, `@babel/types`, +18 more |
 <!--/size:table.deps-->
 
-**All seventeen published packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`,
-`router`, `autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `directives`, `motion`, `hooks`, `eslint-config` and
-`tsconfig` (under `@verajs/`), and `@vera-components/select`, the packages whose manifests are public. Every entry in those fields
-is first-party: `dependencies` holds `@verajs/inserts` for core (its production bundle inlines it) and `@verajs/hooks`
-for select, and `peerDependencies` hold `@verajs/core` for `renderer`, `store`, `ssr`, `directives`, `hooks` and
-select, plus `@verajs/styles` for `ssr`, `@verajs/directives` for `motion` and `@verajs/renderer` for select. `lite`
-and `static` declare none at all.
+**All sixteen `@verajs/` packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`, `router`,
+`autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `directives`, `motion`, `hooks`, `eslint-config` and `tsconfig`. What they
+name is first-party: core depends on `@verajs/inserts` (its production bundle inlines it); `renderer`, `store`, `ssr`,
+`directives` and `hooks` have `@verajs/core` as a peer, `ssr` also `@verajs/styles`, and `motion` has `@verajs/directives`.
+`lite` and `static` declare none at all.
+
+**All 82 `@vera-components/` packages** declare none either. A component names `@verajs/hooks` where it uses a hook,
+`@verajs/core` as a peer where it is a custom element, and another component where it is built from one (the date picker
+from the calendar).
 
 Verify by enumerating rather than by list, since a list is what went stale here: this said "seven"
 from before `store` and `styles` were split out of core in 0.2.0, and the command below named

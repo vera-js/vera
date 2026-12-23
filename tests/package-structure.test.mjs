@@ -151,6 +151,9 @@ const reexports = (body) => {
  * public is an accident too, or its row has outlived its reason.
  */
 const HELD = {
+  'packages/components/code-editor': 'names CodeMirror as a peer, and the zero-dependency page says no published package has a third party',
+  'packages/components/markdown-editor': 'names CodeMirror as a peer, as code-editor does',
+  'packages/components/rich-text-editor': 'names ProseMirror as a peer, and the zero-dependency page says the same of it',
 };
 
 /**
@@ -264,8 +267,6 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   if (!regs.docsImports.includes(`'${own}'`)) say('docs-imports', `tests/docs-imports.test.mjs does not resolve '${own}'`);
   if (typeof files['README.md'] === 'string' && files['README.md'].includes('<!-- recipe -->') && !regs.docsRecipes.includes(`'${own}'`))
     say('docs-recipes', `README has a recipe, and tests/docs-recipes.test.mjs PACKAGES does not map '${own}'`);
-  /** The size entries feed the public README's size table, so a package joins them when it is published, not before. */
-  if (manifest.private !== true && !regs.sizes.includes(`dist: '${dir}/dist/`)) say('size-entry', `scripts/size-modules.mjs has no entry for ${dir}/dist`);
 
   /** Sources: only register.ts registers; nothing re-exports another package. */
   const sources = Object.entries(files).filter(([file, text]) => file.startsWith('src/') && typeof text === 'string');
@@ -572,13 +573,14 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['no dist entry', good, { ...registered, dist: '' }],
     ['no docs-imports entry', good, { ...registered, docsImports: '' }],
     ['no recipes entry', good, { ...registered, docsRecipes: '' }],
-    /** A package is public, with access and a size entry, or it is held back; the good one above is held. */
+    /** A package is public, with access, or it is held back; the good one above is held. */
     ['a public package', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, held: [] }, 0],
     ['a private package nothing holds back', good, { ...registered, held: [] }],
     ['a private package, with another held back', good, { ...registered, held: ['packages/components/other'] }],
     ['a package held back that is public', withManifest({ private: undefined, publishConfig: { access: 'public' } }), registered],
     ['a public package without public access', withManifest({ private: undefined }), { ...registered, held: [] }],
-    ['a public package with no size entry', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, sizes: '', held: [] }],
+    /** The size table is the framework's; a component is not in it (`tests/entry-point-enrollment.test.mjs` says why). */
+    ['a public package with no size entry', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, sizes: '', held: [] }, 0],
     /** The type-only forms (select's own shape, 2026-11-21). */
     ['a type re-export', withFiles({ 'src/index.ts': "export type { SelectOption } from '@verajs/hooks/selectable';" }), registered],
     ['a type-star re-export', withFiles({ 'src/index.ts': "export type * from '@verajs/hooks/selectable';" }), registered],
