@@ -101,7 +101,7 @@ for (const kind of Object.keys(LIVES)) {
     await settled();
     assert.deepEqual([doc(), field.value, told.input], ['Xhello! by the page', 'Xhello! by the page', 2]);
     assert.equal(live.state.from, 1, 'the caret is after the letter');
-    for (const [page, from, want] of [['other', 2, 'otherZ'], ['', 2, 'Z'], ['a\r\nb', 0, 'Za\nb'], ['HeLlO', 2, 'HeZLlO']]) {
+    for (const [page, from, want] of [['other', 2, 'otherZ'], ['', 2, 'Z'], ['a\r\nb', 0, 'Za\nb'], ['HeLlO', 2, 'HeZLlO'], ['HEL-LO', 1, 'HZEL-LO']]) {
       live.set('hello');
       field.value = page;
       type(from, 'Z');
@@ -161,6 +161,22 @@ for (const kind of Object.keys(LIVES)) {
     type(2, '2');
     await settled();
     assert.deepEqual([doc(), refused.field.value, refused.told.input], ['axb', 'axb', 3]);
+  });
+
+  test(`${kind}: a listener that writes the value and then asks for the selection has both, and is told once a letter`, async () => {
+    const { field, told } = open(kind, 'ab');
+    const asked = [];
+    field.addEventListener('input', () => {
+      field.value = `${field.value.toUpperCase()}.`;
+      /** What the element does before it answers a place in the text. */
+      live.adopt();
+      asked.push([doc(), live.state.from]);
+    });
+    type(1, 'x');
+    type(2, 'y');
+    await settled();
+    assert.deepEqual(asked, [['AXB.', 2], ['AXYB..', 3]]);
+    assert.deepEqual([doc(), field.value, live.state.from, told.input], ['AXYB..', 'AXYB..', 3, 2]);
   });
 
   test(`${kind}: change is told for the person's own words, not for the page's`, async () => {

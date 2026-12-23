@@ -61,22 +61,34 @@ type Kept = { text: string; undone: unknown; selection: EditorSelection };
 const fromField = Annotation.define<boolean>();
 
 /**
- * The smallest replacement that makes `now` of `before`, so a caret outside it stays. Where only capitals changed it is one for
- * each of them (a page that writes in capitals), so what is typed between them stays there. Else it is one: of two far edits it holds the text
- * between them too, and what is typed there meanwhile comes after both.
+ * The smallest replacement that makes `now` of `before`, so a caret outside it stays, with one more for each letter around it that only became a capital
+ * (a page that writes in capitals), so what is typed between those stays there. It is one: of two far edits it holds the text between them too, and what
+ * is typed there meanwhile comes after both.
  */
 const difference = (before: string, now: string): { from: number; to: number; insert: string }[] => {
-  const most = Math.min(before.length, now.length);
-  let from = 0;
-  while (from < most && before.charCodeAt(from) === now.charCodeAt(from)) from++;
-  let tail = 0;
-  while (tail < most - from && before.charCodeAt(before.length - 1 - tail) === now.charCodeAt(now.length - 1 - tail)) tail++;
-  const to = before.length - tail;
-  const insert = now.slice(from, now.length - tail);
-  /** Not in a long text, where each piece is one more to keep. */
-  if (insert.length !== to - from || insert.length > 1000 || insert.toLowerCase() !== before.slice(from, to).toLowerCase()) return [{ from, to, insert }];
-  const pieces = [];
-  for (; from < to; from++) if (before.charCodeAt(from) !== now.charCodeAt(from)) pieces.push({ from, to: from + 1, insert: now[from] });
+  /** How far two texts are the same from the start, and then from the end. */
+  const ends = (one: string, other: string): [number, number] => {
+    const most = Math.min(one.length, other.length);
+    let head = 0;
+    while (head < most && one.charCodeAt(head) === other.charCodeAt(head)) head++;
+    let tail = 0;
+    while (tail < most - head && one.charCodeAt(one.length - 1 - tail) === other.charCodeAt(other.length - 1 - tail)) tail++;
+    return [head, tail];
+  };
+  const [from, end] = ends(before, now);
+  const was = before.slice(from, before.length - end);
+  const is = now.slice(from, now.length - end);
+  const [low, lowIs] = [was.toLowerCase(), is.toLowerCase()];
+  /** Not in a long text, where each piece is one more to keep, nor where a letter's other case is two. */
+  if (Math.max(was.length, is.length) > 1000 || low.length !== was.length || lowIs.length !== is.length) return [{ from, to: from + was.length, insert: is }];
+  const [head, tail] = ends(low, lowIs);
+  const pieces: { from: number; to: number; insert: string }[] = [];
+  const letters = (first: number, last: number, shift: number): void => {
+    for (let at = first; at < last; at++) if (was[at] !== is[at + shift]) pieces.push({ from: from + at, to: from + at + 1, insert: is[at + shift] });
+  };
+  letters(0, head, 0);
+  if (head + tail < Math.max(was.length, is.length)) pieces.push({ from: from + head, to: from + was.length - tail, insert: is.slice(head, is.length - tail) });
+  letters(was.length - tail, was.length, is.length - was.length);
   return pieces;
 };
 
