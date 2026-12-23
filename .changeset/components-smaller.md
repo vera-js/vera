@@ -5,6 +5,7 @@
 '@vera-components/date-picker': patch
 '@vera-components/gradient-editor': patch
 '@vera-components/image-cropper': patch
+'@vera-components/input': patch
 '@vera-components/markdown-editor': patch
 '@vera-components/notification-center': patch
 '@vera-components/popover': patch
