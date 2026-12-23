@@ -146,11 +146,10 @@ test('the check names a stale file and a missing one, and is content with the co
 });
 
 /**
- * Every unknown-option warning takes its list from a table, through `warnUnknownOptions`. A call still writing its own is
- * listed here until its package has a table, so a new list typed by hand is red, and so is an entry left behind.
+ * Every unknown-option warning takes its list from a table, through `warnUnknownOptions`. Empty: every package that names
+ * an unknown option has a table now. A new list typed by hand is red, and is named here only until its package has one.
  */
-const TYPED_BY_HAND = [
-];
+const TYPED_BY_HAND = [];
 test('no unknown-option warning keeps a list of its own, but for the calls named here', () => {
   const files = packageFiles('src/**/*.ts').filter((file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes('SHARED.unknownOption('));
   assert.deepEqual(files, [...TYPED_BY_HAND, 'packages/shared-utils/src/unknown-options.ts']);
