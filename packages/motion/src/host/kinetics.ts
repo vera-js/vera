@@ -25,6 +25,7 @@ import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem } 
 import { wireFunctions } from '../functions.js';
 import { VOCABULARY } from './vocabulary.js';
 import { accept } from './register.js';
+import { regrouping } from './regroup.js';
 import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
 import type { MotionKernelSeams, MotionKinetics, ParsedElement, Range, Region } from '../types.js';
@@ -319,6 +320,8 @@ const observeWhen = (el: Element, region: Region): void => {
 
 /* ── one element ──────────────────────────────────────────────────────────── */
 
+const joined = regrouping();
+
 /** The pack's per-element setup, unchanged: parse in the element's region, add, wire property setups, and tear down. */
 const attach = (el: Element, raw: string): (() => void) | undefined => {
   /** A split container's value is the pieces' TEMPLATE, not its own animation. */
@@ -371,7 +374,10 @@ const attach = (el: Element, raw: string): (() => void) | undefined => {
 
   /** A member joining shifts its group's indices; the refresh is a curve refill. */
   const group = staggerHost(el);
-  if (group) region.refreshGroup(group);
+  if (group) {
+    region.refreshGroup(group);
+    joined(el, group);
+  }
 
   return () => {
     if (element.runOnceRan) latched.set(el, element.timelinePosition);

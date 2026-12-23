@@ -516,3 +516,34 @@ test('a `when` gate rests when matched at load, waits to be seen once otherwise,
   assert.ok(text.includes(`:where(.open *)[data-vm-motion="${name}"]:is([data-vm-on],:not([data-vm-armed]))`),
     `the played state needs the gate AND (on, or not yet armed): ${text}`);
 });
+
+/**
+ * **A stagger parent's edit reaches the children it staggers**, and only those: a nested group keeps its own. A write of the
+ * same value changes nothing (CONTROL), so the re-read is the edit's and not any write's.
+ */
+test('editing a stagger parent gives its children the new offsets, and taking the stagger away clears them', async () => {
+  const child = "{ keyframes: { opacity: '0, 1' }, play: 0.5 }";
+  const li = `<li data-vd-motion="${child}"></li>`;
+  const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }">${li}${li}<li><ol data-vd-motion="{ stagger: 30 }">${li}${li}</ol></li></ul>`);
+  await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection, p.stagger]));
+  const u = p.doc.getElementById('u');
+  const offsets = (selector) => [...p.doc.querySelectorAll(selector)].map((el) => el.style.getPropertyValue('--vm-so'));
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const edit = async (value) => {
+    await warnings(async () => {
+      if (value === null) u.removeAttribute('data-vd-motion');
+      else u.setAttribute('data-vd-motion', value);
+      await settled();
+    });
+    return [offsets('#u > li[data-vd-motion]'), offsets('ol > li')];
+  };
+  await settled();
+  assert.deepEqual(await edit('{ stagger: 10 }'), [['0', '0.1'], ['0', '0.3']], 'CONTROL: as it started');
+  const names = () => [...p.doc.querySelectorAll('#u > li[data-vd-motion]')].map((el) => el.getAttribute('data-vm-motion'));
+  const before = names();
+  assert.deepEqual(await edit('{ stagger: 40 }'), [['0', '0.4'], ['0', '0.3']]);
+  assert.equal(u.style.getPropertyValue('--vm-sn'), '0.4', 'the group\'s span is the new one');
+  assert.deepEqual(await edit(null), [['', ''], ['0', '0.3']]);
+  assert.ok(names().every((name, i) => name && name !== before[i]), 'and each runs the motion with no delay in it');
+  assert.equal(u.style.getPropertyValue('--vm-sn'), '');
+});

@@ -150,3 +150,30 @@ test('a transition with no mirrored offset never touches --vm-sb (the guard)', a
     await scrollTo(yAt(0));
   }
 });
+
+/** Kinetics' half of a stagger parent's edit: the offsets in and back are the new step's, and gone with the stagger. */
+test('editing a live group\'s stagger gives its children the new offsets, and taking it away leaves none', async () => {
+  await scrollTo(yAt(-0.2));
+  const host = await mount(markup(transition));
+  const parent = host.firstElementChild;
+  const read = (name) => [...parent.children].map((child) => Number(child.style.getPropertyValue(name) || 0));
+  try {
+    const [first, back] = [read('--vm-so'), read('--vm-sb')];
+    assert.ok(first[2] > 0 && back[0] > 0, `CONTROL: offsets in and back, ${first} and ${back}`);
+    parent.setAttribute('data-vd-motion', `{ stagger: '${2 * parseFloat(transition.stagger)}%' }`);
+    await wait(20);
+    await settled();
+    assert.deepEqual([read('--vm-so'), read('--vm-sb')], [first.map((x) => 2 * x), back.map((x) => 2 * x)]);
+    parent.setAttribute('data-vd-motion', '{ }');
+    await wait(20);
+    await settled();
+    await scrollTo(yAt(0.3));
+    await wait(50);
+    await scrollTo(yAt(-0.2));
+    await wait(50);
+    assert.deepEqual([read('--vm-so'), read('--vm-sb')], [[0, 0, 0], [0, 0, 0]]);
+  } finally {
+    host.remove();
+    await scrollTo(yAt(0));
+  }
+});

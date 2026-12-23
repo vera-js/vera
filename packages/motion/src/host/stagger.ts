@@ -5,6 +5,7 @@
  * stagger carries neither this nor a delay declaration.
  */
 import { STAGGER_PROPERTY, STAGGER_BACK_PROPERTY, STAGGER_SPAN_PROPERTY } from './properties.js';
+import { regrouping } from './regroup.js';
 import type { MotionKernelSeams } from '../types.js';
 
 /**
@@ -30,6 +31,12 @@ const writeSpans = (): void => {
 /** The kernel's seams, held from wiring: the host's setting reader is read through them when an element starts. */
 let wired: MotionKernelSeams | null = null;
 
+/** An edited group counts its children from the start again, and drops the old group's span. */
+const joined = regrouping((parent) => {
+  counts.delete(parent);
+  (parent as HTMLElement).style.removeProperty(STAGGER_SPAN_PROPERTY);
+});
+
 /**
  * The stagger step for `element` from its nearest ancestor with a `stagger`, or null. Sets the element's offset as
  * its place among that ancestor's staggered children. A stagger in lengths is the scroll driver's, and is not read.
@@ -50,6 +57,7 @@ const step = (element: Element): number | null => {
     (element as HTMLElement).style.setProperty(STAGGER_PROPERTY, String((at * each) / 100));
     if (grown.size === 0) queueMicrotask(writeSpans);
     grown.set(node as HTMLElement, each);
+    joined(element, node);
     return each;
   }
   return null;
