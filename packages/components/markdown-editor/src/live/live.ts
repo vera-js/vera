@@ -5,7 +5,7 @@
  */
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxTree } from '@codemirror/language';
-import { Compartment } from '@codemirror/state';
+import { Compartment, Prec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
@@ -26,6 +26,19 @@ export type Live = FieldEditor & {
   stepCell: (back: boolean) => boolean;
 };
 
+/**
+ * A letter of a tag is that letter. The language's own HTML support would put `</div>` after `<div>`, which is more than was typed; it has no
+ * option for it, so these two are typed before it is asked.
+ */
+const asTyped = EditorView.inputHandler.of((view, _from, _to, text, insert) => {
+  if (view.composing || view.state.readOnly || (text !== '>' && text !== '/')) return false;
+  view.dispatch(insert());
+  return true;
+});
+/** After the plugins': one may read `->` as an arrow, or close tags. */
+const { language, support } = markdown({ base: markdownLanguage, addKeymap: false, completeHTMLTags: false, pasteURLAsLink: false });
+const MARKDOWN = [language, Prec.low([asTyped, support])];
+
 const { parser } = markdownLanguage;
 const parse = (text: string) => parser.parse(text);
 
@@ -34,7 +47,7 @@ export const createLive = ({ symbols, ...options }: LiveOptions): Live => {
   const editor = createFieldEditor({
     ...options,
     language: [
-      markdown({ base: markdownLanguage, addKeymap: false, completeHTMLTags: false, pasteURLAsLink: false }),
+      MARKDOWN,
       EditorView.lineWrapping,
       styling(),
       drawnTables(),

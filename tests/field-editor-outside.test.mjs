@@ -110,6 +110,26 @@ for (const kind of Object.keys(LIVES)) {
     }
   });
 
+  test(`${kind}: a text that arrives in an empty editor nobody wrote in is no undo step, and what is typed after it is (CONTROL: over a text, or after a letter, it is one)`, async () => {
+    const arrive = (field, text) => {
+      field.value = text;
+      live.adopt();
+    };
+    const { field, told } = open(kind, '');
+    arrive(field, 'fetched');
+    assert.deepEqual([doc(), undo(live.view), doc(), field.value, told.input], ['fetched', false, 'fetched', 'fetched', 0]);
+    type(7, '!');
+    assert.deepEqual([undo(live.view), field.value, undo(live.view)], [true, 'fetched', false]);
+    arrive(field, 'by a script');
+    assert.deepEqual([undo(live.view), field.value], [true, 'fetched'], 'CONTROL: over a text');
+    live.release();
+    const { field: next } = open(kind, '');
+    type(0, 'a');
+    undo(live.view);
+    arrive(next, 'fetched');
+    assert.deepEqual([undo(live.view), next.value], [true, ''], 'CONTROL: after a letter, taken back too');
+  });
+
   test(`${kind}: undo takes back the page's change and the letter one at a time, and redo brings each back`, async () => {
     const { field } = open(kind, 'hello');
     field.value = 'hello world';

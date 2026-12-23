@@ -21,7 +21,7 @@ globalThis.__DEV__ = true;
 
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
 const win = dom.window;
-for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range'])
+for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range', 'Window'])
   globalThis[key] = win[key];
 if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
 /** jsdom has no layout: every text is nowhere. */
@@ -35,6 +35,8 @@ const { markdown, markdownLanguage } = await import('@codemirror/lang-markdown')
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
 const { hiddenSigns, marksOf } = await import(new URL('live/styling.ts', SRC).href);
 const { contentOf, tablesOf } = await import(new URL('live/tables.ts', SRC).href);
+const { EditorView } = await import('@codemirror/view');
+const { autoCloseTags } = await import('@codemirror/lang-html');
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 
 /** What a reader sees of a text, with the caret at `at` or nowhere. */
@@ -99,7 +101,7 @@ test('a table in a quote or a list stays text (CONTROL: at the top level it is o
 let field;
 let live;
 let moves;
-const open = (text = '', attributes = {}, prepare = () => {}) => {
+const open = (text = '', attributes = {}, prepare = () => {}, extensions = []) => {
   live?.release();
   document.body.innerHTML = '<form><textarea></textarea><div></div></form>';
   field = document.querySelector('textarea');
@@ -108,7 +110,7 @@ const open = (text = '', attributes = {}, prepare = () => {}) => {
   prepare(field);
   moves = 0;
   const no = () => false;
-  live = createLive({ field, label: 'Text', symbols: false, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => moves++ });
+  live = createLive({ field, label: 'Text', symbols: false, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => moves++, extensions });
   document.querySelector('div').append(live.view.dom);
   return live;
 };
@@ -203,4 +205,27 @@ test('release gives the textarea the selection, and the view is gone', () => {
   live.release();
   live = undefined;
   assert.deepEqual([field.selectionStart, field.selectionEnd, view.dom.isConnected], [2, 6, false]);
+});
+
+test('a tag is not closed for the writer, and a page that wants it, or another reading of >, gives a plugin (CONTROL)', () => {
+  /** As the editor does with a letter: each handler is asked, in order, and with none the letter goes in. */
+  const letter = (view, text) => {
+    const { from, to } = view.state.selection.main;
+    const insert = () => view.state.update({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: 'input.type' });
+    if (!view.state.facet(EditorView.inputHandler).some((handler) => handler(view, from, to, text, insert))) view.dispatch(insert());
+  };
+  const typed = (text, extensions) => {
+    open('', {}, undefined, extensions);
+    for (const each of text) letter(live.view, each);
+    return field.value;
+  };
+  assert.equal(typed('<div>'), '<div>');
+  assert.equal(typed('<div>a</'), '<div>a</');
+  assert.equal(typed('<div>', autoCloseTags), '<div></div>', 'CONTROL');
+  const arrow = EditorView.inputHandler.of((view, from, to, text) => {
+    if (text !== '>' || view.state.sliceDoc(from - 1, from) !== '-') return false;
+    view.dispatch({ changes: { from: from - 1, to, insert: '→' }, selection: { anchor: from } });
+    return true;
+  });
+  assert.equal(typed('a ->', arrow), 'a →');
 });

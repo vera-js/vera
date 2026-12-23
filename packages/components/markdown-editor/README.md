@@ -52,7 +52,9 @@ document.body.innerHTML = `
 - **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block and goes from cell to cell in a table, until the last, and Escape lets the next Tab leave.
 - **Paste:** a web or mail address pasted over words is their link. Ctrl+Shift+V pastes as text.
 - **Focus:** a pointer press on a button leaves focus in the editor, or moves it there. A press by key moves it there too.
-- **Undo** takes each command back in one step, and goes on where the element moves to another window, or is taken out and put back, with the same text. A command that would go over `maxlength` does nothing.
+- **Undo** takes each command back in one step, and goes on where the element moves to another window, or is taken out and put back, with the same text. A command that would go over `maxlength` does nothing. A text that arrives in an empty editor nobody has written in, such as one
+  your page fetched, is no undo step.
+- **HTML tags** are typed as they are: no `</div>` is added after `<div>`. A page that wants that gives `autoCloseTags` of `@codemirror/lang-html` in a plugin's `extensions`.
 - **A press has a limit.** Bold, italic or strikethrough over a very long selection that cannot be worked out in a set number of tries and
   characters does nothing, and never half of it.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the

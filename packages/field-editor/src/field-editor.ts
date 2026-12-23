@@ -5,7 +5,7 @@
  * **The textarea stays the form's.** It is laid out but unseen, not moved or replaced, and its value is written before the page hears of any change, so a
  * submit, a reset, `required` and the page's own listeners are as they were.
  */
-import { defaultKeymap, history, historyField, historyKeymap, isolateHistory } from '@codemirror/commands';
+import { defaultKeymap, history, historyField, historyKeymap, isolateHistory, redoDepth, undoDepth } from '@codemirror/commands';
 import { Annotation, ChangeSet, Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
@@ -166,6 +166,8 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
   const take = (): void => {
     const { value } = field;
     if (value === written) return;
+    /** The text itself, fetched after the editor was there: taking it back would leave an empty page. */
+    if (written === '' && pending === null && undoDepth(view.state) === 0 && redoDepth(view.state) === 0) arrived = true;
     const theirs = ChangeSet.of(difference(written, value), written.length);
     pending = pending === null ? theirs : pending.compose(theirs);
     /** What a script wrote is no change of the user's; one of theirs before it is still to be told. */
@@ -270,7 +272,7 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
       writeField(field, text);
       take();
       changedSince = written;
-      arrived = arrival && pending !== null;
+      if (arrival && pending !== null) arrived = true;
       settle();
     },
     follow: () => view.dispatch({ effects: rights.reconfigure(rightsOf()) }),
