@@ -55,7 +55,7 @@ const serve = (host: HTMLElement): (() => void) => {
   let replacing = false;
   let submitting = 0;
   let resetting = 0;
-  /** The last reset since a submit was put on its way. */
+  /** The reset since a submit was put on its way: the last one, or the first that no listener canceled. */
   let undone: Event | undefined;
 
   const isFull = (value: string): boolean => entry !== null && entry.maxLength > 0 && value.length >= entry.maxLength;
@@ -162,7 +162,7 @@ const serve = (host: HTMLElement): (() => void) => {
    */
   const onReset = (event: Event) => {
     if (entry === null || event.target !== entry.form) return;
-    undone = event;
+    if (undone?.defaultPrevented !== false) undone = event;
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
       held = entry?.value ?? '';

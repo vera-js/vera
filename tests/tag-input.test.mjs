@@ -257,6 +257,21 @@ test('a reset the page cancels keeps the refusal, on the form or as late as the 
   done(el);
 });
 
+test('a reset canceled after one that went through leaves that one read (CONTROL: canceled alone, the refusal stays)', async () => {
+  const el = await mount();
+  const form = el.closest('form');
+  for (const [first, text] of [[false, 'css is already there'], [true, '']]) {
+    enter(el, 'css');
+    assert.equal(refusal(el), 'css is already there');
+    if (first) form.reset();
+    form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await settle();
+    assert.equal(refusal(el), text, first ? 'after one that went through' : 'CONTROL');
+  }
+  done(el);
+});
+
 test('reset brings back a served tag and takes out an added one, told once', async () => {
   const el = await mount();
   buttons(el)[0].click();

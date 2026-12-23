@@ -109,7 +109,7 @@ const serve = (host: HTMLElement): (() => void) => {
     hold();
   };
 
-  /** The task that reads a reset, while it waits. */
+  /** The task that reads the last reset, while it waits. */
   let resetting = 0;
   /** Rows for the checkboxes there are now, hidden where unchecked, and the event when a tag came or went. */
   const refresh = (reason: TagInputReason) => {
@@ -361,12 +361,14 @@ const serve = (host: HTMLElement): (() => void) => {
     if (label !== undefined && at('a[href]') === undefined && [...served.keys()].some((each) => each !== path[0] && label.contains(each))) event.preventDefault();
   };
 
-  /** A reset reaches the form before its values are back: read a task later. One the page cancels resets nothing: asked now, and again after the listeners behind this one. */
+  /**
+   * A reset reaches the form before its values are back: read a task later. One the page cancels resets nothing: asked now, and again after the
+   * listeners behind this one. Each reset keeps its own task: a canceled one after it does not undo one that went through.
+   */
   const onReset = (event: Event) => {
     if (entry === null || event.target !== entry.form || event.defaultPrevented) return;
-    win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
-      if (!event.defaultPrevented) {
+      if (live && !event.defaultPrevented) {
         refuse('');
         refresh('reset');
       }
@@ -433,7 +435,6 @@ const serve = (host: HTMLElement): (() => void) => {
   win.addEventListener('pageshow', onPageShow);
   return () => {
     live = false;
-    win.clearTimeout(resetting);
     observer.disconnect();
     if (__DEV__) win.clearTimeout(timer);
     host.removeEventListener('keydown', onKeyDown);

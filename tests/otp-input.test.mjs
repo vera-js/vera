@@ -379,6 +379,20 @@ test('a reset back to a whole code takes the submit on its way (CONTROL: the sam
   form.remove();
 });
 
+test('a reset canceled after one that went through leaves that one read (CONTROL: canceled alone, the submit goes)', async () => {
+  const { form, input } = await mount('autosubmit', `${CODE} value="654321"`);
+  for (const [first, value, sent] of [[true, '654321', 0], [false, '123456', 1]]) {
+    edit(input, '1');
+    edit(input, '123456');
+    if (first) form.reset();
+    form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await settle();
+    assert.deepEqual([input.value, form.submits], [value, sent], first ? 'after one that went through' : 'CONTROL');
+  }
+  form.remove();
+});
+
 test('a reset is read a task later, and a served full code is not told (CONTROL: the edit after it is)', async () => {
   const { form, el, input } = await mount('autosubmit', `${CODE} value="12"`);
   const log = codes(el);
