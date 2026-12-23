@@ -4,7 +4,7 @@ import { PROSE } from './diagnostics.js';
 import { routerSettings } from './state.js';
 
 import { currentBase, navigate, stripBase } from './services.js';
-import { elements, elementsData, getOrCreate, handlers, names, routers } from './state.js';
+import { elements, elementsData, getOrCreate, handlers, names, pageWindow, routers } from './state.js';
 
 /**
  * Adds a listener to an element that queries for valid links and changes the route if appropriate.
@@ -45,8 +45,8 @@ const addLinkListener = (element: HTMLElement) => {
      * `href="users"` to `/app/users` while `location.href` gives `/section/users`. Where there is
      * no `<base>` the two are identical, so this only ever corrects the case that was wrong.
      */
-    const url = new URL(href, document.baseURI);
-    if (url.origin !== window.location.origin) return;
+    const url = new URL(href, pageWindow().document.baseURI);
+    if (url.origin !== pageWindow().location.origin) return;
 
     /**
      * The browser's behavior wins for anything that is not a plain left-click on an in-page

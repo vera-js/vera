@@ -1,0 +1,97 @@
+/**
+ * **The router lives in its element's window**: a router in an iframe or a popped-out window reads and writes that window's
+ * URL, hears that window's Back button, and leaves the window its module was loaded in alone. `opener` below is that window.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { JSDOM } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+const open = (url) => new JSDOM('<!doctype html><body></body>', { url, pretendToBeVisual: true }).window;
+const opener = open('http://localhost/opener');
+for (const key of ['HTMLElement', 'CustomEvent', 'Event', 'requestAnimationFrame']) globalThis[key] = opener[key];
+globalThis.window = opener;
+globalThis.document = opener.document;
+
+const { initRouter, navigate } = await load('router');
+const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+/** A router on a new element of `win`, with the paths it routed. */
+const routerIn = (win, options = {}) => {
+  const element = win.document.body.appendChild(win.document.createElement('div'));
+  const view = element.appendChild(win.document.createElement('main'));
+  const seen = [];
+  const router = initRouter(element, { view, focusView: false, handleInitial: false, ...options });
+  router.addRoutes(['/', '/a', '/b', '/child'].map((path) => ({ path, action: () => void seen.push(path) })));
+  return { element, router, seen, close: () => (router.deleteRouter(), element.remove()) };
+};
+
+test('a router in another window writes that window\'s URL and hears its Back, and the opener is left alone', async () => {
+  const child = open('http://localhost/child');
+  const { seen, close } = routerIn(child);
+  await navigate('/a');
+  await navigate('/b');
+  assert.equal(child.location.pathname, '/b');
+  assert.equal(opener.location.pathname, '/opener');
+  child.history.back();
+  await settle();
+  assert.equal(child.location.pathname, '/a');
+  assert.deepEqual(seen, ['/a', '/b', '/a'], 'Back in its own window routed it');
+  opener.dispatchEvent(new opener.PopStateEvent('popstate', { state: null }));
+  await settle();
+  assert.deepEqual(seen, ['/a', '/b', '/a'], "the opener's Back is not this router's");
+  close();
+});
+
+test('the first route is the one its own window was opened at, base included', async () => {
+  const child = open('http://localhost/app/child');
+  child.document.head.innerHTML = '<base href="/app/">';
+  const { seen, close } = routerIn(child, { handleInitial: true });
+  await settle();
+  assert.deepEqual(seen, ['/child']);
+  await navigate('/a');
+  assert.equal(child.location.pathname, '/app/a');
+  close();
+});
+
+test('the router moves to the next window when its elements have left the last one', async () => {
+  const first = open('http://localhost/');
+  const second = open('http://localhost/');
+  const one = routerIn(first);
+  await navigate('/a');
+  one.close();
+  const two = routerIn(second);
+  await navigate('/a');
+  assert.deepEqual([first.location.pathname, second.location.pathname], ['/a', '/a'], 'the same path is a new one in the new window');
+  assert.deepEqual(two.seen, ['/a']);
+  first.dispatchEvent(new first.PopStateEvent('popstate', { state: null }));
+  await settle();
+  assert.deepEqual(two.seen, ['/a'], 'the window left behind says nothing');
+  two.close();
+});
+
+test('CONTROL: a router in the window the module was loaded in works as it did', async () => {
+  const { seen, close } = routerIn(opener);
+  await navigate('/b');
+  assert.equal(opener.location.pathname, '/b');
+  assert.deepEqual(seen, ['/b']);
+  close();
+});
+
+test('routers in two windows at once are said once in development, and follow the first', async () => {
+  const child = open('http://localhost/child');
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (...parts) => warnings.push(parts.join(' '));
+  try {
+    const one = routerIn(opener);
+    const two = routerIn(child);
+    await navigate('/a');
+    assert.deepEqual([opener.location.pathname, child.location.pathname], ['/a', '/child']);
+    one.close();
+    two.close();
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(warnings.filter((line) => line.includes('router-two-windows')).length, isProduction ? 0 : 1, warnings.join('\n'));
+});
