@@ -278,7 +278,8 @@ const fetchDirective: Directive = {
           inflight?.abort();
           const controller = new AbortController();
           inflight = controller;
-          if (status) context.set(status, 'loading');
+          /** A quiet check is not the reader's wait: an indicator would blink on every one. */
+          if (status && !tick) context.set(status, 'loading');
 
           try {
             if (cacheFor && method === 'GET') {

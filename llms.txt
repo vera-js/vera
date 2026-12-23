@@ -1582,8 +1582,8 @@ same one, a failure or the very first steps on. A tick that brings the last body
 survive); the element's own trigger's answer always is. A body whose target was missing is not tried again until it changes. A
 tick asks nothing while a request is out. It stops while the page is hidden, while `when: expr` is not true, and after `idle`
 (default `'15m'`) without input; coming back starts the rhythm again and asks at once if the first wait has passed. GET only: any
-other method is refused (`fetch-poll-method`) and still runs on its trigger. `status` reads `loading` during every tick. Without
-the module `every` does nothing, and development says so (`fetch-poll-unwired`).
+other method is refused (`fetch-poll-method`) and still runs on its trigger. A tick never writes `loading` to `status`; its
+`idle` or `error` is written. Without the module `every` does nothing, and development says so (`fetch-poll-unwired`).
 
 **sensors, the sugar tier**: `data-vd-in-view` also DISPATCHES `vera:in-view` (bubbling,
 `detail.visible`) on every transition — the trigger surface: infinite scroll is a sentinel

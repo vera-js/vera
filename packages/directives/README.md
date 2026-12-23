@@ -244,8 +244,8 @@ designed page.
   It stops while the page is hidden, while `when` is not true (`when: isOpen`, read from state), and once there has been no
   input for `idle` (`idle: '5m'`; 15 minutes if you leave it out). Coming back starts the rhythm again, and asks at once if
   the first wait has passed. It polls a GET only: any other method is refused (`fetch-poll-method`) and still runs on its
-  trigger. With `status`, the key reads `loading` during every tick; with `cache`, a tick inside the cached time gets the
-  same body, which is no news. Without the module `every` does nothing, and development says so (`fetch-poll-unwired`).
+  trigger. With `status`, a tick never writes `loading`, so an indicator does not blink; what it ends
+  with (`idle` or `error`) is written. With `cache`, a tick inside the cached time gets the same body, which is no news. Without the module `every` does nothing, and development says so (`fetch-poll-unwired`).
 
 Motion is its own package, `@verajs/motion`, built on this one: its pieces are wired into the kernel like any
 other directive, and nothing here depends on it.

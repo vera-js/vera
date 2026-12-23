@@ -248,6 +248,23 @@ row('a tick finds a request out: it asks nothing, aborts nothing and waits the s
   assert.ok($('#late'), 'and the click still gets its answer');
 });
 
+row("a tick never writes 'loading' to `status`; how it ends is written, and a click writes both", page("every: '1s 5s', status: 'state'").replace('n: 0', "n: 0, state: 'new'"), async (at) => {
+  const state = stateOf($('#page'));
+  await at.pass(1000);
+  assert.deepEqual([at.out.length, state.state], [1, 'new'], 'a tick is out');
+  await at.fail();
+  assert.equal(state.state, 'error');
+  await at.pass(5000);
+  assert.deepEqual([at.out.length, state.state], [1, 'error']);
+  await at.answer('<i></i>');
+  assert.equal(state.state, 'idle');
+  $('#ask').click();
+  await turns();
+  assert.equal(state.state, 'loading', 'CONTROL: a click says it');
+  await at.answer('<i></i>');
+  assert.equal(state.state, 'idle');
+});
+
 row('a click while a tick is out takes its place: the aborted tick is no answer, so the rhythm does not step', page("every: '1s 5s'"), async (at) => {
   await at.pass(1000);
   $('#ask').click();
