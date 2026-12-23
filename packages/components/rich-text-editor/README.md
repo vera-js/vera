@@ -42,6 +42,10 @@ document.body.innerHTML = `
   item's words with no `<p>` around them, and the comments and white space between two blocks. They are in the document, so an undo brings them back
   and a moved block takes them along. Only what runs is refused, and keeps the textarea: a handler (`on…`), `srcdoc`, a script's address, a
   `data:` address (a picture's in `src`, `srcset`, `poster` and `background` is taken), `rel="opener"`. A paste brings none of them.
+  - **Elements of yours no command makes** come back too: a `<span>` and `<small>`, `<sub>`, `<sup>`, `<u>`, `<mark>`, `<abbr>`, `<cite>`, `<kbd>`, `<q>`, `<time>`,
+    `<var>`, `<samp>`, `<dfn>`, `<ins>` and an `<a>` with no address, around words; and a `<div>`, `<section>`, `<article>`, `<aside>`, `<header>`, `<footer>`,
+    `<main>`, `<nav>` or `<address>` around blocks, which is moved as one and stays whole when a block in it is turned into another. Where the schema
+    has no place for one (a `<span>` in `<code>`, one with no words in it) the textarea is kept. A plugin that reads one of these has it first.
   - **The editor shows few of them:** `class`, `lang`, `dir`, `align`, `width`, `height`, a list's `start`, `reversed`, `type` and `value`, and of a `style`
     the colors, fonts, text, borders and padding. So no directive starts in it, no `id` is there twice, and a `hidden` block is seen where it is
     edited. A class of yours can still hide or animate a block: `[data-vera-part="editor"] .reveal { opacity: 1; animation: none }` gives it back.
@@ -175,7 +179,7 @@ editor.plugins = [{
   paste is read in a document that loads and runs nothing, with only what is allowed.
 - **What a plugin does not read is kept** on its elements too, and what its drawing writes is its own. `keeps` in a node's or a mark's spec says two
   things more: `tags`, others of its `parseDOM` it is written back with (`keeps: { tags: ['b'] }` on our `strong`), and `inner`, the elements its drawing has
-  inside whose attributes are kept (`['img', 'figcaption']` on our `figure`).
+  inside whose attributes are kept (`['img', 'figcaption']` on our `figure`). With `pageOnly: true` it is read from your HTML and never from a paste.
 - **`harmless`** names elements of the plugin's own `parseDOM`, or wrappers around them, that may go without the text being kept.
 - **`proseMirror`** takes ProseMirror's own plugins as they are. It is the line where these promises end: they are your page's code.
 
@@ -231,7 +235,7 @@ editor.plugins = [listView(document.querySelector('#blocks'))];
 ```
 
 - **The rows:** the top blocks, and one level in for the blocks a container holds (a quote's paragraphs, a list's items). A row says the
-  block's kind and its first words; an empty block's row says its kind alone and has `data-empty`. `listView(nav, { names })` names a kind in
+  block's kind (a `<div>` and its like is a "Group") and its first words; an empty block's row says its kind alone and has `data-empty`. `listView(nav, { names })` names a kind in
   your words, by node name: `{ paragraph: 'Texte' }`.
 - **A tree a screen reader reads:** `role="tree"` named by the nav's `aria-label`, each row a `treeitem` with its level and its place among
   its own; the row whose block holds the caret has `aria-selected="true"`. One Tab stop: the arrows, Home and End walk the rows.

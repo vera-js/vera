@@ -12,8 +12,8 @@ import { WORDS, isBetween, isKeepable, isShown, joined } from './own.js';
 import type { Keeps, Own, Pair } from './own.js';
 
 type Found = { readonly attributes: readonly Pair[]; readonly before?: string };
-/** Every element of the page's text, by itself. */
-export type Page = WeakMap<Element, Found>;
+/** Every element of the page's text, by itself, and those a rule has taken that is not `pageOnly`: one no plugin reads must come back as the element it was. */
+export type Page = { readonly found: WeakMap<Element, Found>; readonly taken: WeakSet<Element> };
 
 const BLANK = /^[\t\n\f\r ]*$/;
 const NONE: readonly Pair[] = [];
@@ -38,7 +38,7 @@ export const betweenOf = (body: HTMLElement): { before: ReadonlyMap<Node, string
 };
 
 /** Notes an element of the page's text; an attribute that is refused goes from it, and its name to `refused`. */
-export const noting = (page: Page, before: ReadonlyMap<Node, string>, refused: Set<string>) => (element: Element): void => {
+export const noting = ({ found }: Page, before: ReadonlyMap<Node, string>, refused: Set<string>) => (element: Element): void => {
   const attributes: Pair[] = [];
   for (const { name, value } of [...element.attributes])
     if (isKeepable(element.localName, name, value)) attributes.push([name, value]);
@@ -47,7 +47,7 @@ export const noting = (page: Page, before: ReadonlyMap<Node, string>, refused: S
       element.removeAttribute(name);
     }
   const stood = before.get(element);
-  page.set(element, stood !== undefined ? { attributes, before: stood } : attributes.length === 0 ? PLAIN : { attributes });
+  found.set(element, stood !== undefined ? { attributes, before: stood } : attributes.length === 0 ? PLAIN : { attributes });
 };
 
 const isAttributes = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -80,15 +80,11 @@ const leftOf = (attributes: readonly Pair[], drawing: readonly unknown[] | null)
   return left;
 };
 
-/** An element that begins a block of its own where it is the first in a holder: the holder's first words are not loose. */
-const BLOCK = /^(?:p|h[1-6]|ul|ol|dl|pre|hr|figure|table|blockquote|details|div|section|article|aside|header|footer|main|nav|address)$/;
-/** Whether a holder's first words have no `<p>` around them; an item always begins with a paragraph, so there any other element says the same. */
-const isBare = (holder: Element, item: boolean): boolean => {
+/** The tag of the block a holder begins with, or null where it begins with words, or with nothing. */
+const firstBlockOf = (holder: Element, blocks: ReadonlySet<string>): string | null => {
   let node = holder.firstChild;
   while (node !== null && (node.nodeType === 8 || (node.nodeType === 3 && BLANK.test((node as Text).data)))) node = node.nextSibling;
-  if (node === null || node.nodeType !== 1) return true;
-  const { localName } = node as Element;
-  return item ? localName !== 'p' : !BLOCK.test(localName);
+  return node !== null && node.nodeType === 1 && blocks.has((node as Element).localName) ? (node as Element).localName : null;
 };
 
 export type Bagging = {
@@ -96,6 +92,8 @@ export type Bagging = {
   keeps: Keeps;
   /** A holder of blocks, and whether it is one that begins with a paragraph: null for one of text, and for a mark. */
   holds: 'blocks' | 'item' | null;
+  /** The tags that the schema reads as blocks. */
+  blocks: () => ReadonlySet<string>;
   /** A block, so what stood before it is its own: between two marks it is the text's. */
   block: boolean;
   /** What would be drawn for these attributes, or null where the plugin's drawing cannot say without its content. */
@@ -103,22 +101,24 @@ export type Bagging = {
 };
 
 /** The rule, handing over what is the page's own of an element of the page's. A rule that makes nothing itself has none to hand to. */
-export const bagged = (rule: TagParseRule, { page, keeps, holds, block, drawing }: Bagging): TagParseRule => {
-  if (rule.tag === undefined || rule.ignore === true || rule.skip !== undefined || rule.closeParent === true || rule.consuming === false || rule.node !== undefined || rule.mark !== undefined) return rule;
+export const bagged = (rule: TagParseRule, { page, keeps, holds, blocks, block, drawing }: Bagging): TagParseRule => {
   const { getAttrs, attrs = null, ...rest } = rule;
+  const hands = rule.ignore !== true && rule.skip === undefined && rule.closeParent !== true && rule.consuming !== false && rule.node === undefined && rule.mark === undefined;
   const bagOf = (dom: HTMLElement, given: Attrs | null): Own | null => {
-    const found = page.get(dom);
+    const found = page.found.get(dom);
     if (found === undefined) return null;
     const { localName } = dom;
     const parts: [tag: string, attributes: readonly Pair[]][] = [];
     for (const tag of keeps.inner ?? []) {
       const part = localName === tag ? dom : dom.querySelector(tag);
-      const its = part === null ? undefined : page.get(part)?.attributes;
+      const its = part === null ? undefined : page.found.get(part)?.attributes;
       if (its !== undefined && its.length > 0) parts.push([tag, its]);
     }
     /** A picture on its own is the figure's `img`: what is on it is the picture's. */
     const root = keeps.inner?.includes(localName) === true ? NONE : found.attributes;
-    const bare = holds !== null && isBare(dom, holds === 'item');
+    /** An item always begins with a paragraph, so one that begins with another block has an empty one, which is not the page's. */
+    const first = holds === null ? null : firstBlockOf(dom, blocks());
+    const bare = holds !== null && (first === null || (holds === 'item' && first !== 'p'));
     const tag = keeps.tags?.includes(localName) === true ? localName : undefined;
     const before = block ? found.before : undefined;
     let attributes = root;
@@ -137,12 +137,29 @@ export const bagged = (rule: TagParseRule, { page, keeps, holds, block, drawing 
     if (tag === undefined && before === undefined && attributes.length === 0 && !hasInner) return bare ? BARE : null;
     return { attributes, ...(tag === undefined ? null : { tag }), ...(bare ? { bare: true } : null), ...(before === undefined ? null : { before }), ...(hasInner ? { inner } : null) };
   };
+  const { contentElement } = rule;
   return {
     ...rest,
+    /**
+     * An item of the page's that begins with a block other than a paragraph gets the empty one its kind asks for here: the engine makes none, and puts the block
+     * outside the list.
+     */
+    ...(holds === 'item' && hands && typeof contentElement !== 'string' && rule.getContent === undefined
+      ? {
+          contentElement: (dom: HTMLElement): HTMLElement => {
+            const content = typeof contentElement === 'function' ? contentElement(dom) : (contentElement ?? dom);
+            const first = page.found.has(dom) ? firstBlockOf(content, blocks()) : null;
+            if (first !== null && first !== 'p') content.prepend(content.ownerDocument.createElement('p'));
+            return content;
+          },
+        }
+      : null),
     getAttrs: (dom) => {
+      if (keeps.pageOnly === true && !page.found.has(dom)) return false;
       const given = getAttrs === undefined ? attrs : getAttrs(dom);
       if (given === false) return false;
-      const own = bagOf(dom, given);
+      if (keeps.pageOnly !== true) page.taken.add(dom);
+      const own = hands ? bagOf(dom, given) : null;
       return own === null ? given : { ...given, own };
     },
   };

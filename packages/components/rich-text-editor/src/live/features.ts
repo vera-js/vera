@@ -18,6 +18,7 @@ import { misuse } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { isSafeAddress } from './markup-check.js';
 import { image } from './image.js';
+import { isBox, pageElements } from './page-elements.js';
 
 const markOf = (state: EditorState, name: string): MarkType | undefined => state.schema.marks[name];
 const nodeOf = (state: EditorState, name: string): NodeType | undefined => state.schema.nodes[name];
@@ -116,11 +117,12 @@ const everyLink = (state: EditorState, has: (attrs: Record<string, unknown>) => 
 
 const relHas = (word: string) => (attrs: Record<string, unknown>): boolean => (attrs.rel as string | null)?.split(' ').includes(word) === true;
 
-/** The innermost ancestor of the selection's start of `name`, with its depth, or null. */
+/** The innermost ancestor of the selection's start of `name` in its box, with its depth, or null. */
 const around = (state: EditorState, name: string): { depth: number; level: unknown } | null => {
   const { $from } = state.selection;
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
+    if (isBox(node.type)) return null;
     if (node.type.name === name) return { depth, level: node.attrs.level };
   }
   return null;
@@ -341,6 +343,7 @@ const listCommand = (name: string) => (): Command => (state, dispatch) => {
   /** In a list of this kind it is taken off; in one of the other kind it changes kind. */
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
+    if (isBox(node.type)) break;
     if (node.type === list) return liftListItem(item)(state, dispatch);
     if (node.type.spec.group?.split(' ').includes('list') === true) {
       dispatch?.(state.tr.setNodeMarkup($from.before(depth), list));
@@ -351,7 +354,11 @@ const listCommand = (name: string) => (): Command => (state, dispatch) => {
 };
 const inList = (name: string) => (state: EditorState): boolean => {
   const { $from } = state.selection;
-  for (let depth = $from.depth; depth > 0; depth--) if ($from.node(depth).type.spec.group?.split(' ').includes('list') === true) return $from.node(depth).type.name === name;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const { type } = $from.node(depth);
+    if (isBox(type)) return false;
+    if (type.spec.group?.split(' ').includes('list') === true) return type.name === name;
+  }
   return false;
 };
 const itemCommand = (make: (type: NodeType) => Command) => (): Command => (state, dispatch) => {
@@ -390,12 +397,14 @@ export const lists: RichTextPlugin = {
 };
 
 /**
- * What the block at `$at` is, by `turn`'s names: the nearest list or quote around it, else its own kind; null for one of a page's own.
+ * What the block at `$at` is, by `turn`'s names: the nearest list or quote around it in its box, else its own kind; null for one of a page's own.
  * Every heading level has its name, so a Turn into menu has a checked item for any heading a document holds.
  */
 const kindAt = ($at: ResolvedPos): string | null => {
   for (let depth = $at.depth - 1; depth > 0; depth--) {
-    const { name } = $at.node(depth).type;
+    const { type } = $at.node(depth);
+    if (isBox(type)) break;
+    const { name } = type;
     if (name === 'bullet_list') return 'bullets';
     if (name === 'ordered_list') return 'numbers';
     if (name === 'quote') return 'quote';
@@ -591,7 +600,7 @@ export const undoing: RichTextPlugin = {
 };
 
 /** Ours, in the schema's order: a page's come after them. */
-export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, turning, undoing, moving, image, inserting];
+export const FEATURES: readonly RichTextPlugin[] = [inline, blocks, lists, turning, undoing, moving, image, inserting, pageElements];
 
 /** ProseMirror's own keys for what any text does (Enter, Backspace, select all), asked after every plugin's. No name of ours is in it. */
 export const BASE_KEYS: Readonly<Record<string, Command>> = baseKeymap;

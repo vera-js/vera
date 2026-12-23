@@ -6,7 +6,7 @@
  * plugin draw what can run or load: a refused drawing is drawn as a plain box around its content, and development names the plugin.
  */
 import { Schema } from 'prosemirror-model';
-import type { AttributeSpec, Attrs, DOMSerializer, MarkSpec, Node as ProseNode, NodeSpec, ParseRule, TagParseRule, Mark, DOMOutputSpec } from 'prosemirror-model';
+import type { AttributeSpec, Attrs, DOMSerializer, MarkSpec, MarkType, Node as ProseNode, NodeSpec, NodeType, ParseRule, TagParseRule, Mark, DOMOutputSpec } from 'prosemirror-model';
 import { misuse, warnOnce } from '@verajs/shared-utils';
 import type { RichTextPlugin } from '../element.js';
 import { PROSE } from '../diagnostics.js';
@@ -52,7 +52,7 @@ const refusedDrawing = (owner: string, name: string, why: string): void => {
 };
 
 /** What the two below need of the schema they make. */
-type Making = { check: MarkupCheck; page: Page; styleOf: ReturnType<typeof styling>; drawings: Drawings; schema: () => Schema };
+type Making = { check: MarkupCheck; page: Page; blocks: () => ReadonlySet<string>; styleOf: ReturnType<typeof styling>; drawings: Drawings; schema: () => Schema };
 /** What each node and mark draws of itself, checked: the writer's, which puts all that is the page's own on it, where `toDOM` puts what the editor shows. */
 type Drawings = Pick<DOMSerializer, 'nodes' | 'marks'>;
 
@@ -77,7 +77,7 @@ const withOwn = (owner: string, name: string, attrs: Readonly<Record<string, Att
   };
 };
 
-const checkedNode = ({ check, page, styleOf, drawings, schema }: Making, owner: string, name: string, spec: NodeSpec): NodeSpec => {
+const checkedNode = ({ check, page, blocks, styleOf, drawings, schema }: Making, owner: string, name: string, spec: NodeSpec): NodeSpec => {
   const draw = spec.toDOM;
   if (draw === undefined) return { ...spec, attrs: guarded(spec.attrs) };
   const keeps = kept(check, spec);
@@ -93,6 +93,7 @@ const checkedNode = ({ check, page, styleOf, drawings, schema }: Making, owner: 
   const bagging = {
     page,
     keeps,
+    blocks,
     holds: /^\(?\s*paragraph\b/.test(content) ? 'item' as const : /^\(?\s*block\b/.test(content) ? 'blocks' as const : null,
     block: spec.inline !== true,
     drawing: blank((attrs) => draw(schema().nodes[name].create(attrs))),
@@ -108,7 +109,7 @@ const checkedNode = ({ check, page, styleOf, drawings, schema }: Making, owner: 
     },
   };
 };
-const checkedMark = ({ check, page, styleOf, drawings, schema }: Making, owner: string, name: string, spec: MarkSpec): MarkSpec => {
+const checkedMark = ({ check, page, blocks, styleOf, drawings, schema }: Making, owner: string, name: string, spec: MarkSpec): MarkSpec => {
   const draw = spec.toDOM;
   if (draw === undefined) return { ...spec, attrs: guarded(spec.attrs) };
   const keeps = kept(check, spec);
@@ -120,7 +121,7 @@ const checkedMark = ({ check, page, styleOf, drawings, schema }: Making, owner: 
     return ['span', 0];
   };
   drawings.marks[name] = plain;
-  const bagging = { page, keeps, holds: null, block: false, drawing: blank((attrs) => draw(schema().marks[name].create(attrs), true)) };
+  const bagging = { page, keeps, blocks, holds: null, block: false, drawing: blank((attrs) => draw(schema().marks[name].create(attrs), true)) };
   return {
     ...spec,
     keeps,
@@ -155,7 +156,8 @@ export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
     owners.set(kind === 'node' ? name : key, owner);
   };
   const nodes: Record<string, NodeSpec> = {};
-  const making: Making = { check, page: new WeakMap(), styleOf: styling(), drawings: { nodes: {}, marks: {} }, schema: () => schema };
+  let blocks: ReadonlySet<string> | undefined;
+  const making: Making = { check, page: { found: new WeakMap(), taken: new WeakSet() }, blocks: () => (blocks ??= tagsIn(Object.values(schema.nodes).filter((type) => !type.isInline))), styleOf: styling(), drawings: { nodes: {}, marks: {} }, schema: () => schema };
   for (const [name, spec] of Object.entries(CORE)) nodes[name] = checkedNode(making, 'the core', name, spec);
   const marks: Record<string, MarkSpec> = {};
   const harmless = new Set<string>();
@@ -176,8 +178,12 @@ export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
   return { schema, check, harmless, page: making.page, drawings: making.drawings };
 };
 
-/** The tag each parse rule of the schema reads, for the loss check: `h2`, `a`, `price-card`. */
-export const tagsOf = (schema: Schema): Set<string> => {
+/** What the rules read that take an element from the page's text alone, as one selector; empty where there are none. */
+export const pageOnlyOf = (schema: Schema): string =>
+  [...Object.values(schema.nodes), ...Object.values(schema.marks)].flatMap(({ spec }) => (keepsOf(spec).pageOnly === true ? ((spec.parseDOM ?? []) as readonly { tag?: string }[]).map(({ tag }) => tag ?? []) : [])).flat().join(', ');
+
+/** The tag each parse rule of these reads: `h2`, `a`, `price-card`. */
+const tagsIn = (types: readonly (NodeType | MarkType)[]): Set<string> => {
   const tags = new Set<string>();
   const add = (rules: readonly { tag?: string }[] | undefined): void => {
     for (const { tag } of rules ?? []) for (const each of tag?.split(',') ?? []) {
@@ -185,7 +191,8 @@ export const tagsOf = (schema: Schema): Set<string> => {
       if (found !== null) tags.add(found[1].toLowerCase());
     }
   };
-  for (const type of Object.values(schema.nodes)) add(type.spec.parseDOM);
-  for (const type of Object.values(schema.marks)) add(type.spec.parseDOM);
+  for (const { spec } of types) add(spec.parseDOM as readonly { tag?: string }[] | undefined);
   return tags;
 };
+/** Every tag the schema reads, for the loss check. */
+export const tagsOf = (schema: Schema): Set<string> => tagsIn([...Object.values(schema.nodes), ...Object.values(schema.marks)]);

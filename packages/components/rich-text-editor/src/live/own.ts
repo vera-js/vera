@@ -27,9 +27,9 @@ export type Own = { readonly tag?: string; readonly bare?: true; readonly before
 
 /**
  * What a node's or a mark's spec says of what it keeps, under `keeps`: the other tags it may be written with (`b` for a drawing of `strong`), and the elements its
- * drawing has inside whose attributes are kept too (a figure's `img`). One list for the reader, for `validate`, for the editor's drawing and for the writer.
+ * drawing has inside whose attributes are kept too (a figure's `img`). With `pageOnly` it is read from the page's own text and from nothing else. One list for the reader, for `validate`, for the editor's drawing and for the writer.
  */
-export type Keeps = { readonly tags?: readonly string[]; readonly inner?: readonly string[] };
+export type Keeps = { readonly tags?: readonly string[]; readonly inner?: readonly string[]; readonly pageOnly?: true };
 export const keepsOf = (spec: object): Keeps => (spec as { keeps?: Keeps }).keeps ?? {};
 
 /** Names by spaces; one that ends in `*` is every name that begins so. The last row is every name that is in none before it. */

@@ -30,6 +30,7 @@ const NAMES: Record<string, string> = {
   ordered_list: 'Numbered list',
   list_item: 'Item',
   code_block: 'Code',
+  box: 'Group',
   horizontal_rule: 'Divider',
   image: 'Image',
 };

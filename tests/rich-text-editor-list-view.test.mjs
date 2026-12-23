@@ -97,6 +97,12 @@ test('names: a page names a kind in its own words', () => {
   done();
 });
 
+test('a div of the page\'s is a group, with a row for each block in it', () => {
+  const { labels, done } = make('<div class="x"><h2>a</h2><p>b</p></div><section>c</section>');
+  assert.deepEqual(labels(), ['1 Group: ab', '2 Heading 2: a', '2 Paragraph: b', '1 Group: c', '2 Paragraph: c']);
+  done();
+});
+
 test('an empty block: its row says its kind alone, and is marked empty', () => {
   const { items, done } = make('<p>full</p><p></p>');
   const [full, empty] = items();

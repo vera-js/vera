@@ -1115,3 +1115,19 @@ it('a directive kernel on the page starts nothing in the editor, the small one a
   await until(() => started.includes('rte-small beside') && started.includes('rte-engine beside'), 'the two beside it', 3000);
   expect(started.sort(), ON).to.deep.equal(['rte-engine beside', 'rte-small beside']);
 });
+
+it('a div and a span of the page\'s are written in by real keys, and Enter twice leaves the div', async () => {
+  const { host, field } = place('<div class="card" id="d"><p>one <span class="s">two</span></p></div>\n<p>end</p>');
+  await settled(host);
+  expect(host.getAttribute('data-vera-state'), ON).to.equal('live');
+  caretAfter(host, 'tw');
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => field.value === '<div class="card" id="d"><p>one <span class="s">twxo</span></p></div>\n<p>end</p>', 'the letter in the span', 2000);
+  caretAfter(host, 'twxo');
+  await frame();
+  await sendKeys({ press: 'Enter' });
+  await until(() => field.value.includes('</span></p><p></p></div>'), 'a paragraph in the div', 2000);
+  await sendKeys({ press: 'Enter' });
+  await until(() => field.value === '<div class="card" id="d"><p>one <span class="s">twxo</span></p></div>\n<p></p>\n<p>end</p>', 'the paragraph after it', 2000);
+});

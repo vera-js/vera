@@ -10,7 +10,7 @@ import { betweenOf, noting } from './bag.js';
 import { parsedBy } from './markup-check.js';
 import { isBetween } from './own.js';
 import type { Own } from './own.js';
-import { tagsOf } from './schema.js';
+import { pageOnlyOf, tagsOf } from './schema.js';
 import type { Made } from './schema.js';
 import { writerOf } from './writer.js';
 
@@ -51,6 +51,7 @@ export const valueOf = ({ schema, check, harmless, page, drawings }: Made, lossy
   const parser = ProseParser.fromSchema(schema);
   const writer = writerOf(drawings, doc);
   const known = tagsOf(schema);
+  const pageOnly = pageOnlyOf(schema);
   const written = new WeakMap<ProseNode, { before: string | undefined; html: string }>();
 
   /** What of a text its document is held to: read before the text is cleaned for the schema, on the one tree that both use. */
@@ -62,12 +63,23 @@ export const valueOf = ({ schema, check, harmless, page, drawings }: Made, lossy
     return { tags, text: spaceless(raw.textContent ?? ''), spaced: preformatted(raw), values: MEANING.map((name) => [name, valuesOf(raw, name)] as const) };
   };
   /**
+   * How many of each element that is only kept are in a tree, but for those another rule took: fewer in what is written is a loss, where the schema has no place for
+   * one (a `span` in a `code`, a `div` in a figure).
+   */
+  const onlyKeptIn = (root: Element): Map<string, number> => {
+    const counted = new Map<string, number>();
+    if (pageOnly !== '') for (const element of root.querySelectorAll(pageOnly)) if (!page.taken.has(element) && !harmless.has(element.localName)) counted.set(element.localName, (counted.get(element.localName) ?? 0) + 1);
+    return counted;
+  };
+  /**
    * What would not come back: an element no rule reads and nobody called harmless, an attribute that is refused, text, a preformatted text to the space, and the
    * values of the attributes that carry meaning. Listed by name, each once.
    */
-  const lostOf = ({ tags, text, spaced, values }: ReturnType<typeof factsOf>, refused: ReadonlySet<string>, read: ProseNode): string[] => {
+  const lostOf = ({ tags, text, spaced, values }: ReturnType<typeof factsOf>, refused: ReadonlySet<string>, only: ReadonlyMap<string, number>, read: ProseNode): string[] => {
     const back = writer.tree(read.content);
     const lost = new Set([...tags, ...refused]);
+    const came = onlyKeptIn(back);
+    for (const [tag, count] of only) if ((came.get(tag) ?? 0) < count) lost.add(`<${tag}>`);
     if (text !== spaceless(read.textContent)) lost.add('text');
     if (spaced !== preformatted(back)) lost.add('<pre> spacing');
     for (const [name, had] of values) {
@@ -86,7 +98,7 @@ export const valueOf = ({ schema, check, harmless, page, drawings }: Made, lossy
       const refused = new Set<string>();
       let read = parser.parse(check.scrub(raw, noting(page, before, refused)));
       if (facts !== null) {
-        const lost = lostOf(facts, refused, read);
+        const lost = lostOf(facts, refused, onlyKeptIn(raw), read);
         if (lost.length > 0) throw Object.assign(new Error(`[vera] the editor would lose ${lost.join(', ')}`), { kept: lost });
       }
       if (after !== '') read = read.type.create({ after }, read.content);
