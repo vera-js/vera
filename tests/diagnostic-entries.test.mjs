@@ -71,6 +71,8 @@ test('the codes with another wording, and the parameter each turns on', () => {
       'motion-bad-unit without takes',
       'motion-no-such-key without meant',
       'motion-option-unusable without fallback',
+      'router-init-option without known',
+      'router-no-outlet without view',
       'shadow-option without platform',
       'ssr-timeout without waitingOn',
       'unknown-action without known',

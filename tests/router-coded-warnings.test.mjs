@@ -65,14 +65,30 @@ const coded = (said, code) => said.filter((line) => line.endsWith(`(${code})`));
   const r = initRouter(el, { view, focusView: false, handleInitial: false });
   r.addRoutes([
     { path: '/n-parent', component: () => '<p>no outlet here</p>', children: [{ path: 'child', component: () => 'C' }] },
+    { path: '/n-element', component: () => '<p>none</p>', children: [{ path: 'kid', view: 'element', component: () => 'K' }] },
     { path: '/n-named', component: () => '<p>none</p>', children: [{ path: 'kid', view: 'side', component: () => 'K' }] },
   ]);
   const elementVariant = coded(await capture(() => navigate('/n-parent/child')), 'router-no-outlet');
   const namedVariant = coded(await capture(() => navigate('/n-named/kid')), 'router-no-outlet');
-  if (isProduction) check('no-outlet: production says nothing', elementVariant.length + namedVariant.length === 0);
+  const namedElement = coded(await capture(() => navigate('/n-element/kid')), 'router-no-outlet');
+  if (isProduction) check('no-outlet: production says nothing', elementVariant.length + namedVariant.length + namedElement.length === 0);
   else {
+    check('no-outlet: an outlet NAMED element is the named variant', namedElement.length === 1 && /no \[view="element"\] was found there/.test(namedElement[0]), namedElement.join(' | '));
     check('no-outlet: the element-rooted variant, by code', elementVariant.length === 1 && /given its root outlet as an element/.test(elementVariant[0]), elementVariant.join(' | '));
     check('no-outlet: the missing [view] variant, by code', namedVariant.length === 1 && /no \[view="side"\] was found there/.test(namedVariant[0]), namedVariant.join(' | '));
+  }
+}
+
+/** `initRouter({ routes })`, Vue Router's shape: told where routes go, not handed the list any other name gets. */
+{
+  const el = document.createElement('div');
+  const said = async (options) => coded(await capture(() => { initRouter(el, { view: document.createElement('main'), handleInitial: false, ...options }); }), 'router-init-option');
+  const routes = await said({ routes: [] });
+  const other = await said({ root: '/' });
+  if (isProduction) check('init-option: production says nothing', routes.length + other.length === 0);
+  else {
+    check('init-option: routes is told of addRoutes', routes.length === 1 && /addRoutes\(routes\)/.test(routes[0]) && !/The options are/.test(routes[0]), routes.join(' | '));
+    check('init-option: any other name gets the list', other.length === 1 && /The options are view, /.test(other[0]), other.join(' | '));
   }
 }
 

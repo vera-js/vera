@@ -42,7 +42,7 @@ export const initRouter = (
     const known = Object.keys(INIT_ROUTER.keys);
     for (const option of Object.keys(routerOptions))
       if (!known.includes(option))
-        console.warn(diagnostic('router', 'initRouter', 'router-init-option', __DEV__ && PROSE['router-init-option'](option, known.join(', '))));
+        console.warn(diagnostic('router', 'initRouter', 'router-init-option', __DEV__ && PROSE['router-init-option'](option, ...(option === 'routes' ? [] : [known.join(', ')]))));
   }
 
   const elementWeakRef = new WeakRef(element);

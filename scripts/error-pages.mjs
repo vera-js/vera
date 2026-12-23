@@ -184,6 +184,8 @@ const WHEN = {
   'motion-bad-unit': { '': 'When the property takes units', takes: 'When the property takes no unit' },
   'motion-no-such-key': { '': 'When a known key is close to the one written', meant: 'When no known key is close to the one written' },
   'motion-option-unusable': { '': 'When the option has a default', fallback: 'When the option has no default' },
+  'router-init-option': { '': 'When the option is any other name', known: 'When the option is `routes`' },
+  'router-no-outlet': { '': 'When the outlet is looked for by name', view: 'When the router was given its root outlet as an element' },
   'shadow-option': { '': 'When the value names a mode', platform: 'When the value names no mode' },
   'ssr-timeout': { '': 'When the page was still waiting for an element to be defined', waitingOn: 'When it was waiting for something else' },
   'unknown-action': { '': 'When other actions are registered', known: 'When no action is registered' },

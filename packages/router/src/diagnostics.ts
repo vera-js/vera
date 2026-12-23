@@ -40,12 +40,12 @@ export const PROSE: Record<string, Prose> = {
     `navigate("${target}") from "${prior}" resolved to "${bare}" — a relative path replaces the last segment, like a relative href, and here that segment was a route param ("${last}").`,
     `For the SIBLING "${bare}" this is right. For the child "${prior}/${target}", use a named route — \`navigate({ name })\` fills params from the current route — or the absolute path.`,
   ],
-  /** Two variants of one fact — a nested route found no outlet — the variant a parameter. */
-  'router-no-outlet': (path, variant) => [
-    `the route "${path}" is nested, ${variant === 'element'
+  /** `view` is the outlet's name; left out, the router was given its root outlet as an element and the child names none. */
+  'router-no-outlet': (path: string, view?: string) => [
+    `the route "${path}" is nested, ${view === undefined
       ? 'and this router was given its root outlet as an element — one node, so a child cannot inherit it without overwriting its parent. Its view is looked for inside the one its parent rendered into, and no [view] was found there.'
-      : `so its view is looked for inside the one its parent rendered into — and no [view="${variant}"] was found there.`}`,
-    variant === 'element'
+      : `so its view is looked for inside the one its parent rendered into — and no [view="${view}"] was found there.`}`,
+    view === undefined
       ? "Give the child a `view` name and have the parent's template render an outlet with it, or initialize the router with a name instead of an element."
       : "A parent's template has to render the outlet its children route into.",
   ],
@@ -62,9 +62,10 @@ export const PROSE: Record<string, Prose> = {
     'needs an element and a view — without a view there is no outlet, so every navigation would do nothing.',
     'initRouter(element, { view }) — the view is an element or the name of a [view] outlet.',
   ],
-  'router-init-option': (option, known) => [
+  /** `known` is left out for `routes`, whose answer is not a list. */
+  'router-init-option': (option: string, known?: string) => [
     `\`${option}\` is not an initRouter option, so it was ignored.`,
-    option === 'routes'
+    known === undefined
       ? 'Routes are registered separately: `const { addRoutes } = initRouter(el, { view }); addRoutes(routes)`.'
       : `The options are ${known}.`,
   ],

@@ -1,5 +1,5 @@
 /**
- * **The packs's options, call by call — DEVELOPMENT ONLY** (read by the unknown-option warning; production drops it).
+ * **The packs' options, call by call — DEVELOPMENT ONLY** (read by the unknown-option warning; production drops it).
  * `scripts/sync-schemas.mjs` publishes the tables as this package's `schema.json`. Every export is a table.
  */
 import type { OptionTable } from '@verajs/shared-types';

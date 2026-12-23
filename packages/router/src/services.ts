@@ -1126,7 +1126,7 @@ const routeChange = async (
       if (__DEV__ && link.parent)
         console.warn(
           diagnostic('router', 'navigate()', 'router-no-outlet',
-            __DEV__ && PROSE['router-no-outlet'](String(link.path), processedView === undefined ? 'element' : String(processedView)))
+            __DEV__ && PROSE['router-no-outlet'](String(link.path), ...(processedView === undefined ? [] : [String(processedView)])))
         );
       return false;
     }
