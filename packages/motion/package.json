@@ -1,8 +1,10 @@
 {
   "name": "@verajs/motion",
-  "version": "0.0.0",
-  "private": true,
-  "description": "The motion engine: a compiler from one attribute grammar to generated CSS, a server renderer, and a timeline driver. Built on @verajs/directives (wired through the directives kernel by `./host`), never the reverse; any embedder consumes the same lean entries.",
+  "version": "0.1.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Motion as one attribute: reveals, scroll and pointer scrubs written in markup and compiled to CSS, with a server renderer. Wired into the @verajs/directives kernel.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -14,8 +16,16 @@
   },
   "author": "Brian Grider <hello@verajs.com>",
   "homepage": "https://verajs.dev",
-  "main": "./dist/vera-motion-host.min.js",
-  "types": "./dist/development/vera-motion-host.d.ts",
+  "peerDependencies": {
+    "@verajs/directives": "^0.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@verajs/directives": {
+      "optional": true
+    }
+  },
+  "main": "./dist/vera-motion.min.js",
+  "types": "./dist/development/vera-motion.d.ts",
   "type": "module",
   "bin": {
     "vera-motion-emit": "./bin/motion-emit.mjs"
@@ -196,5 +206,14 @@
       ]
     }
   },
-  "filename": "vera-motion"
+  "filename": "vera-motion",
+  "keywords": [
+    "verajs",
+    "vera",
+    "motion",
+    "animation",
+    "scroll",
+    "reveal"
+  ],
+  "sideEffects": false
 }

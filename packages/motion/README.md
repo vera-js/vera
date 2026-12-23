@@ -1,17 +1,16 @@
 # @verajs/motion
 
-The motion engine: a compiler from one attribute grammar (`data-vd-motion`) to generated CSS, a
-server renderer, and a per-frame timeline driver. **Motion is built on directives, never the reverse**: on a page its
-modules are wired through the directives kernel's public wiring (`wireDirectives`), and `@verajs/directives` carries no
-motion. (Directives' September motion pack is retired; its scroll-scrub returns as `./kinetics`, the classic runtime
-behind the lean host; `./paint`, `./path` and `./sequence` hand their vocabulary to it, in either wiring order, and
-`./split` is its own directive.) Any other embedder consumes the same lean entries the same way.
-A **PHP twin implements the identical spec** — `docs/motion-spec/` in this repository is the shared
-contract, fixtures included, and both sides run them. That twin currently ships **inside the omni
-plugin** rather than as a package of its own; a standalone `verajs/motion` on Packagist is the
-intended adoption end state and is **under review**, not a committed plan. (This paragraph previously
-described that package as existing. It does not: Packagist returns 404 for `verajs/motion`, and there
-is no `Vera\Motion` namespace.)
+Motion as one attribute. `data-vd-motion` on an element says what it does (a reveal as it scrolls into view, a scrub
+along the scroll or the pointer), and the package compiles it to CSS; a server renderer writes the same CSS, so the first
+paint is already right. Its modules are wired into the `@verajs/directives` kernel through its public `wireDirectives`,
+and `@verajs/directives` carries no motion.
+
+```sh
+npm i @verajs/motion @verajs/directives
+```
+
+Directives is an optional peer: `./starter` and `./starter-lite` hold the kernel inside them, and `./ssr` and `./host-ssr`
+need none, so a page or a server that uses only those installs `@verajs/motion` alone.
 
 On a vera page, wire the whole motion bundle into the directives kernel in one entry:
 
@@ -110,12 +109,12 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   (`motion-bad-position`, `motion-duplicate-position`) and an ease the engine cannot read (`motion-setting-easing`)
   are named in development, and both builds play the stops alike. A scroll driver's key (`pin`, `progress`, the
   inertia rates) on an element without `play: 'scroll'` is named in development (`motion-key-other-driver`) instead
-  of read as an unknown key, and `inertia` beside `play` is named as the classic runtime names it
+  of read as an unknown key, and `inertia` beside `play` is named as `./kinetics` names it
   (`motion-play-with-inertia`); `scroll` and `anchor` are trigger lines, below.
 - **A played element starts as its top enters the viewport**, and reverses when it goes back below that line;
-  `scroll: '60%'` beside `play` moves the line to 60% down the viewport, and a preset plays at 85%, as the classic
-  runtime does. Any other trigger the classic runtime reads (an exit line as a second half, `scroll: '70%, 20%'`, an
-  alignment, an `anchor`) is that runtime's, so the element is handed to it, which needs `./kinetics` wired.
+  `scroll: '60%'` beside `play` moves the line to 60% down the viewport, and a preset plays at 85%, as with
+  `./kinetics`. Any other trigger `./kinetics` reads (an exit line as a second half, `scroll: '70%, 20%'`, an
+  alignment, an `anchor`) is its own, so the element is handed to it, which needs `./kinetics` wired.
 - **A `when` selector is a state, not a trigger**: `when: '.open *'` plays the element when the selector starts matching
   and reverses it when it stops. A gate already matching when the page loads shows its played state without animating
   (a menu restored open does not animate open), and a change after load waits for the element to be seen once; from
@@ -194,7 +193,7 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   centered in the viewport (on a touch device too). `hold: 'start'`, `'end'` or a progress from 0 to 1 chooses the point
   instead (a played transition takes `'start'` or `'end'`). The server declares the rest in each element's rule
   wherever every geometry agrees on it, so the first paint already rests. `enableMotion()` lets an author see the animation on a machine set to reduce
-  motionHost (scroll elements included, when `./kinetics` is wired), in development only; production carries none of it.
+  motion (scroll elements included, when `./kinetics` is wired), in development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
@@ -281,9 +280,7 @@ wireFunctions({ scrub: (el, p) => {
 </div></div>
 ```
 
-The lab page that measured it ran on the retired pack and was removed with it.
-
-**Fast-scrub smoothing, measured on the lab's own file**: raw fast scrolling jumps the target
+**Fast-scrub smoothing, measured on the same file**: raw fast scrolling jumps the target
 several seconds per painted frame (4 seeks, mean 2.5s apart — the choppiness). `inertia: 0.35`
 composes — the chase sweeps THROUGH the intermediate times, and the seek pipeline follows
 (39 seeks, mean 0.26s apart; ~10× finer from one setting). The remaining ceiling is the FILE:
@@ -293,7 +290,7 @@ it. `fastSeek(t)` trades exactness for throughput where supported; start with th
 **And one serving caveat that presents as total silence**: a server without Range support (many
 dev static servers) makes Chrome report the video seekable `[0, 0]` — every `currentTime` write
 snaps to 0 and the scrub does nothing, with no error anywhere. Fetch-to-blob makes seekability
-the file's property instead of the server's; the lab does exactly that.
+the file's property instead of the server's.
 
 **The buildless ladder** — first-frame options for a page with no build step at all, in order of
 effort: (1) load the script at **body-end with a sync wire** — elements generate before first
@@ -311,4 +308,4 @@ Everything this engine writes into a page uses the `vm` namespace — `data-vm-m
 pass marked: `<html>`, or a shadow root's host), `data-vm-pass="host"` (on the whole-page server pass's
 kinetics sheet), the `--vm-*` variables
 and `vm-<hash>` keyframes names. Authors write `data-vd-*`; if a name appears in an author's
-code, it is not `vm`. See `docs/ARCHITECTURE.md` § Naming namespaces.
+code, it is not `vm`. See [Naming namespaces](https://github.com/vera-js/vera/blob/main/docs/ARCHITECTURE.md).

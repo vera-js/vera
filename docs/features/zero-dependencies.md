@@ -25,12 +25,13 @@ measured in [size.md](size.md):
 | Vue | 22 | `@babel/helper-string-parser`, `@babel/helper-validator-identifier`, `@babel/parser`, `@babel/types`, +18 more |
 <!--/size:table.deps-->
 
-**All sixteen published packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`,
-`router`, `autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `directives`, `hooks`, `eslint-config` and `tsconfig`
-(under `@verajs/`), and `@vera-components/select`, the packages whose manifests are public. Every entry in those fields
+**All seventeen published packages** declare no third-party dependency: `core`, `lite`, `static`, `renderer`,
+`router`, `autoloader`, `inserts`, `jsx`, `ssr`, `store`, `styles`, `directives`, `motion`, `hooks`, `eslint-config` and
+`tsconfig` (under `@verajs/`), and `@vera-components/select`, the packages whose manifests are public. Every entry in those fields
 is first-party: `dependencies` holds `@verajs/inserts` for core (its production bundle inlines it) and `@verajs/hooks`
 for select, and `peerDependencies` hold `@verajs/core` for `renderer`, `store`, `ssr`, `directives`, `hooks` and
-select, plus `@verajs/styles` for `ssr` and `@verajs/renderer` for select. `lite` and `static` declare none at all.
+select, plus `@verajs/styles` for `ssr`, `@verajs/directives` for `motion` and `@verajs/renderer` for select. `lite`
+and `static` declare none at all.
 
 Verify by enumerating rather than by list, since a list is what went stale here: this said "seven"
 from before `store` and `styles` were split out of core in 0.2.0, and the command below named
