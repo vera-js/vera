@@ -49,7 +49,7 @@
             },
             {
               "name": "menu",
-              "description": "A direct child container of the items: <button>, <a href>, <hr>, and groups (role=\"group\" or <fieldset>)."
+              "description": "A direct child container of the items: <button>, <a href>, <hr>, groups (role=\"group\" or <fieldset>), and a <vera-menu> for a submenu."
             },
             {
               "name": "target",

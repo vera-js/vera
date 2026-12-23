@@ -490,3 +490,32 @@ test('an opening writes nothing already there: roles, separators and shortcuts a
   assert.deepEqual(written, []);
   drop(el);
 });
+
+test("a menu among the items is a submenu: its trigger is an item, and its items, separators and radio group are its own", async () => {
+  const el = await mount(
+    '<button slot="trigger">File</button><div slot="menu"><button role="menuitemradio" aria-checked="true" value="small">Small</button>' +
+      '<vera-menu><button slot="trigger" value="share">Share</button><div slot="menu"><button value="mail">By mail</button><button role="menuitemradio" aria-checked="true" value="inner">Inner</button></div></vera-menu>' +
+      '<button role="menuitemradio" aria-checked="false" value="large">Large</button></div>',
+  );
+  const log = heard(el);
+  const sub = el.querySelector('vera-menu');
+  assert.equal(item(el, 'share').getAttribute('role'), 'menuitem', 'the trigger is an item of the outer menu');
+  assert.equal(item(el, 'share').getAttribute('aria-haspopup'), 'menu', 'and opens a menu');
+  assert.equal(item(el, 'mail').getAttribute('role'), 'menuitem');
+  assert.equal(menuOf(sub).getAttribute('data-placement'), 'inline-end', 'the submenu opens beside its item');
+  assert.equal(menuOf(el).hasAttribute('data-placement'), false, 'CONTROL: the outer menu under its trigger');
+  assert.deepEqual([item(el, 'small'), item(el, 'share'), item(el, 'large')].map((each) => each.getAttribute('tabindex')), ['0', '-1', '-1'], 'one tab stop in the outer menu');
+  assert.deepEqual([item(el, 'mail'), item(el, 'inner')].map((each) => each.getAttribute('tabindex')), ['0', '-1'], 'and one of its own in the submenu');
+  item(el, 'large').click();
+  assert.deepEqual([item(el, 'small'), item(el, 'inner')].map((each) => each.getAttribute('aria-checked')), ['false', 'true'], "a radio item leaves a submenu's alone");
+  item(el, 'share').click();
+  assert.equal(log.length, 1, 'opening a submenu is no choice');
+  item(el, 'mail').click();
+  assert.deepEqual(log.map(([value]) => value), ['large', 'mail'], "a submenu's choice is heard once on the outer menu");
+  const trigger = item(el, 'share');
+  const list = menuOf(sub);
+  sub.remove();
+  await settle();
+  assert.deepEqual([list.hasAttribute('data-placement'), trigger.hasAttribute('aria-haspopup')], [false, false], 'given back when the submenu goes');
+  drop(el);
+});
