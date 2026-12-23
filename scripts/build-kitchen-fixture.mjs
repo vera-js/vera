@@ -11,7 +11,8 @@
  *   kitchen-hydrate.html  the same markup, with the hydrating renderer adopting it
  *   kitchen-csr.html      an empty shell the plain renderer fills from scratch
  *
- * The browser cannot run `@verajs/ssr` — it is Node-only — so the markup is generated here and
+ * A page cannot run `@verajs/ssr`, which installs a `document` and a `window` of its own (Node or a worker),
+ * so the markup is generated here and
  * committed, exactly as `build-hydration-fixture.mjs` does and for the same reason: hand-writing it
  * would test the test, and an uncommitted artifact would let the browser suite hydrate markup no
  * server emits while passing green.

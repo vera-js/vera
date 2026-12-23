@@ -202,7 +202,7 @@ const emitDiagnostics = (
   if (!problems.length) return;
   /**
    * Read off the REALM rather than a bare `process` global (CODE-PRINCIPLES §2, and this package
-   * carries no Node types): server rendering is Node-only in practice, but the module must still
+   * carries no Node types): server rendering is mostly done in Node, but the module must still
    * compile and run where `process` is simply absent, and there it counts as development.
    */
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } })

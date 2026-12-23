@@ -7,7 +7,7 @@
  * The stop depth arrives through the environment because `renderToString` takes a URL and Node caches
  * the module: two renders of one file share an import, so the limit has to be read per render rather
  * than at module scope. Reading it in `connectedCallback` is what makes one fixture serve both sides
- * of the boundary. This file is Node-only by construction, like the rest of `@verajs/ssr`.
+ * of the boundary. This file runs where `@verajs/ssr` does, never on a page.
  */
 import { init, html } from '@verajs/core';
 

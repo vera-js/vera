@@ -5,7 +5,8 @@
  *   node scripts/build-hydration-fixture.mjs          # regenerate
  *   node scripts/build-hydration-fixture.mjs --check  # fail if it has drifted (CI)
  *
- * The browser cannot run `@verajs/ssr` — it is Node-only — and hand-writing the expected markup
+ * A page cannot run `@verajs/ssr`, which installs a `document` and a `window` of its own (Node or a worker),
+ * and hand-writing the expected markup
  * would test the test rather than the handoff. So the server output is generated here and
  * committed, which also makes a serializer change show up as a diff.
  *

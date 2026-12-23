@@ -164,7 +164,7 @@ test('no script or suite converts slashes inline; posix() is the one conversion'
 /**
  * **A package converts on the platform's separator, never on a backslash.** Packages are independent and cannot import
  * scripts/, so `split(sep).join('/')` is the right spelling there; the spellings that split a backslash are wrong on
- * macOS and Linux, where it is a character of a file name. ssr is Node-only and handles paths, so this is where one
+ * macOS and Linux, where it is a character of a file name. ssr runs in Node and handles paths, so this is where one
  * would matter first. The root's configuration files (defaultRollupConfig.js, which every package builds through, the
  * eslint, vite and test-runner configs) stand outside scripts/ the same way, and follow the same rule.
  */

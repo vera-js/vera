@@ -98,7 +98,7 @@ const ALLOWED = new Map([
   ['packages/renderer/src/renderer.ts ((root as ShadowRoot | null)?.host ?? root) instanceof (doc.defaultView as typeof globalThis).HTMLElement', "realm identity is the question: was this host built by the renderer's own realm (content then builds there; tests/browser/realm.test.js)"],
   ['packages/styles/src/styles.ts sheet instanceof view.CSSStyleSheet', "realm identity is the question: adoptedStyleSheets takes only a sheet constructed in the root's own realm"],
   ['packages/motion/src/registry.ts new CSSStyleSheet() instanceof CSSStyleSheet', 'not a realm check: a feature probe that constructs and tests in the same realm, touching no node'],
-  ['packages/ssr/src/vera/events.ts event instanceof Event', "not a realm check: Node-only, one realm, mirroring the platform's own refusal of a non-Event"],
+  ['packages/ssr/src/vera/events.ts event instanceof Event', "not a realm check: a server or a worker, one realm, mirroring the platform's own refusal of a non-Event"],
 ]);
 
 test('CONTROL: the reader finds a global DOM class on the right of instanceof, and nothing else', () => {

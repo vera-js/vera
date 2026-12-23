@@ -106,7 +106,7 @@ const NO_CONSUMER_CHECK = {
   '@verajs/tsconfig': 'config, not a module',
   '@verajs/jsx': 'a build-time transform, exercised by the JSX suites rather than as a runtime import',
   '@verajs/jsx/standalone': 'browser-only by construction: it captures `document` at module scope',
-  '@verajs/ssr': 'Node-only, and covered by `ssrcheck.ts` beside it',
+  '@verajs/ssr': 'Node or a worker, never a page, and covered by `ssrcheck.ts` beside it',
 };
 
 const NOT_IMPORTABLE = {
