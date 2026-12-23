@@ -6,7 +6,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { adopt } from '../../packages/components/tooltip/dist/development/vera-tooltip.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 import { readCrossedPlaces } from './crossed-places.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -322,7 +322,7 @@ describe('tooltip: keyboard', () => {
         expect([thrown, $('ta').getAttribute('role')], by).to.deep.equal([[], isOpen($('ta')) ? 'tooltip' : null]);
         await sendKeys({ press: 'Escape' });
         await hidden($('ta'));
-        await wait(100);
+        await frames(2);
         expect([isOpen($('ta')), $('ta').hasAttribute('role'), thrown], `${by}: it stays closed`).to.deep.equal([false, false, []]);
       }
     } finally {
