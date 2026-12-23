@@ -134,7 +134,7 @@ const counted = (field: Element, wired: Wired, committed: boolean): void => {
   const text =
     left === 0
       ? (field.getAttribute('limit-message') ?? 'Limit reached')
-      : words(field, 'count-message', ['{left} character left', '{left} characters left'], { count: left, left });
+      : /*@__NOINLINE__*/ words(field, 'count-message', ['{left} character left', '{left} characters left'], { count: left, left });
   /** Keyed by the count part's own id (labeled gives it one to reference), so two fields never collapse into one. */
   announce(field, text, { key: wired.count.id });
 };

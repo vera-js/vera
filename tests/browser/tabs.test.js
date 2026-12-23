@@ -27,9 +27,9 @@ afterEach(() => {
   for (const node of made) node.remove();
   made = [];
 });
-const mount = async (attributes = '') => {
+const mount = async (attributes = '', markup = MARKUP) => {
   const holder = document.createElement('div');
-  holder.innerHTML = `<vera-tabs ${attributes}>${MARKUP}</vera-tabs>`;
+  holder.innerHTML = `<vera-tabs ${attributes}>${markup}</vera-tabs>`;
   document.body.append(holder);
   made.push(holder);
   await frame();
@@ -56,10 +56,8 @@ it('real keys: Tab reaches the selected tab, the arrows and End select, and Tab 
 
 it('real keys: Tab stops on a panel whose only controls are disabled, by themselves or by a fieldset (CONTROL: on an enabled one it stops there)', async () => {
   for (const [inside, on] of [['<button disabled>x</button>', 'section'], ['<fieldset disabled><input></fieldset>', 'section'], ['<button>x</button>', 'section button']]) {
-    const el = await mount();
-    el.innerHTML = `<div slot="tabs"><button type="button" value="a">A</button></div><section data-value="a">${inside}</section>`;
-    await until(() => selected(el) === 'a' && el.querySelector('section').getAttribute('role') === 'tabpanel', 'the new tabs are served', 2000);
-    await frame();
+    const el = await mount('', `<div slot="tabs"><button type="button" value="a">A</button></div><section data-value="a">${inside}</section>`);
+    await until(() => selected(el) === 'a' && el.querySelector('section').getAttribute('role') === 'tabpanel', 'the tabs are served', 2000);
     tabs(el)[0].focus();
     await sendKeys({ press: 'Tab' });
     expect(document.activeElement === el.querySelector(on), `${ON}: ${inside}: focus is on ${document.activeElement.outerHTML.slice(0, 80)}`).to.equal(true);

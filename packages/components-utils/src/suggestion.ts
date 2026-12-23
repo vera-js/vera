@@ -42,7 +42,7 @@ export const revealIn = (list: HTMLElement, node: HTMLElement): void => {
   const row = node.getBoundingClientRect();
   const top = list.getBoundingClientRect().top + list.clientTop;
   const under = row.bottom - (top + list.clientHeight);
-  scrollWhole(list, 'scrollTop', row.top < top ? row.top - top : Math.max(0, under));
+  /*@__NOINLINE__*/ scrollWhole(list, 'scrollTop', row.top < top ? row.top - top : Math.max(0, under));
 };
 
 /** An `<option>`'s row. Text only, never markup. `mark` is the component's own attribute, which its rules are keyed on. */

@@ -84,7 +84,7 @@ const following = (host: HTMLElement): (() => void) | undefined => {
     if (box === page || box === scroller) return;
     const at = link.getBoundingClientRect();
     const view = box.getBoundingClientRect();
-    scrollWhole(box, 'scrollTop', at.top < view.top ? at.top - view.top : Math.max(0, at.bottom - view.bottom));
+    /*@__NOINLINE__*/ scrollWhole(box, 'scrollTop', at.top < view.top ? at.top - view.top : Math.max(0, at.bottom - view.bottom));
   };
 
   const mark = (link: HTMLAnchorElement | null): void => {
