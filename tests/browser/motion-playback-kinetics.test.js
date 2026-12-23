@@ -156,6 +156,14 @@ describe('finished on an element kinetics plays', () => {
     expect(across(el)).to.be.closeTo(60, 0.5);
   });
 
+  it('an edit that takes `play` away stops the ramp, and finished settles', async () => {
+    const el = await moving(add(`{ play: 30, ease: 'linear', ${LIST} }`));
+    const run = watch(el);
+    expect(await ever(() => run.settled, 100), 'CONTROL: while it plays').to.equal(false);
+    el.setAttribute('data-vd-motion', `{ ${LIST} }`);
+    await until(() => run.settled, 'finished once nothing plays', 1000);
+  });
+
   it('is heard from inside a shadow root', async () => {
     const root = host.attachShadow({ mode: 'open' });
     const el = add(`{ play: 0.6, ease: 'linear', ${LIST} }`, root);
