@@ -2,7 +2,7 @@
 
 `<vera-tag-input>`: your own checkboxes and text input, wired in place as a tag field. Private until launch.
 
-**Not yet run on any engine:** composition, touch keyboards and screen readers are not tested.
+Tested in Chromium, Firefox and WebKit. **Not tested:** composition with an input method, touch keyboards and screen readers.
 
 <!-- recipe -->
 ```js

@@ -2,7 +2,7 @@
 
 `<vera-file-input>`: your own `<input type="file">`, wired in place as a drop zone, with a list of the chosen files, remove buttons, image previews and checked limits. Private until launch. It uploads nothing.
 
-**Not yet run on any engine:** what this page says about a browser is the platform's documentation or our intent, not a measurement.
+Tested in Chromium, Firefox and WebKit. **Not tested:** phones, screen readers, and a file dragged in from the desktop by hand.
 
 <!-- recipe -->
 ```js

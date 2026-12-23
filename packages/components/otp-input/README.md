@@ -2,8 +2,8 @@
 
 `<vera-otp-input>`: one native input of yours for a one-time code, with a box drawn behind each character. Private until launch.
 
-**Not yet run on any engine.** Phones are not tested at all: autofill from a message on iOS and Android, touch keyboards and
-screen readers.
+Tested in Chromium, Firefox and WebKit. **Not tested:** phones (autofill from a message on iOS and Android, touch keyboards)
+and screen readers.
 
 <!-- recipe -->
 ```js

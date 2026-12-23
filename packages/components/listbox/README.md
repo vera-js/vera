@@ -2,7 +2,7 @@
 
 `<vera-listbox>`: your own list of checkboxes or radios, wired in place as a listbox. Private until launch.
 
-**Not yet run on any engine:** touch, screen readers and the browser's message bubble are not tested.
+Tested in Chromium, Firefox and WebKit. **Not tested:** touch, screen readers and the browser's message bubble.
 
 <!-- recipe -->
 ```js
