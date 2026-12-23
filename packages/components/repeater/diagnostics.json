@@ -8,6 +8,12 @@
       "fix": "Give the names an index, items[0][gift], and the element name=\"items\": it counts them."
     },
     {
+      "code": "repeater-no-body",
+      "params": [],
+      "message": "has a fold button and nothing to fold, so the button does nothing.",
+      "fix": "Mark the part of the row it hides, beside the button and not around it: <div data-vera-part=\"body\">."
+    },
+    {
       "code": "repeater-no-rows",
       "params": [],
       "message": "holds no list of rows, so it does nothing.",

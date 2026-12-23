@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-repeater",
           "name": "VeraRepeater",
-          "description": "Rows of a form that the user adds, copies, removes, undoes and reorders: your own rows and buttons, real nodes moved, names counted from their order.",
+          "description": "Rows of a form that the user adds, copies, removes, undoes, reorders and folds: your own rows and buttons, real nodes moved, names counted from their order.",
           "attributes": [
             {
               "name": "name",
@@ -110,6 +110,14 @@
             {
               "name": "later",
               "description": "Yours, in a row: the button that moves it one place down."
+            },
+            {
+              "name": "fold",
+              "description": "Yours, in a row: the button that shows and hides the part of the row marked body. Write it hidden; the element shows it. With aria-expanded=\"false\" the row starts folded."
+            },
+            {
+              "name": "body",
+              "description": "Yours, in a row: what the fold button hides. Its fields are still sent, and it opens by itself when one is invalid or find-in-page finds its text."
             },
             {
               "name": "undo",

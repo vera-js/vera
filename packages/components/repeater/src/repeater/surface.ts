@@ -7,7 +7,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
  */
 export const repeaterSurface = {
   tag: 'vera-repeater',
-  description: 'Rows of a form that the user adds, copies, removes, undoes and reorders: your own rows and buttons, real nodes moved, names counted from their order.',
+  description: 'Rows of a form that the user adds, copies, removes, undoes, reorders and folds: your own rows and buttons, real nodes moved, names counted from their order.',
   attributes: [
     { name: 'name', description: 'What the names of its fields start with: "items" for items[0][name]. The index is counted from the order. Observed.' },
     { name: 'names', description: '"keep" counts nothing again. Observed.' },
@@ -38,6 +38,8 @@ export const repeaterSurface = {
     { name: 'remove', description: 'Yours, in a row: the button that takes it out.' },
     { name: 'earlier', description: 'Yours, in a row: the button that moves it one place up.' },
     { name: 'later', description: 'Yours, in a row: the button that moves it one place down.' },
+    { name: 'fold', description: 'Yours, in a row: the button that shows and hides the part of the row marked body. Write it hidden; the element shows it. With aria-expanded="false" the row starts folded.' },
+    { name: 'body', description: 'Yours, in a row: what the fold button hides. Its fields are still sent, and it opens by itself when one is invalid or find-in-page finds its text.' },
     { name: 'undo', description: 'Yours: the button that puts the last removed row back. Write it hidden; it is shown until the next change.' },
   ],
   states: [],

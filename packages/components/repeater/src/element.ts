@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet, nextId, onReset, reflectName, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, nextId, onReset, reflectName, serveFound, borrow, type Borrowed, opensByFind } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { nameAt } from './repeater/names.js';
@@ -47,9 +47,11 @@ const WORDS = {
   'undone-message': 'Row {number} is back.',
 } as const;
 
-const PARTS = ['add', 'copy', 'remove', 'earlier', 'later', 'undo'] as const;
+const PARTS = ['add', 'copy', 'remove', 'earlier', 'later', 'undo', 'fold'] as const;
 type Part = (typeof PARTS)[number];
 const BUTTONS = PARTS.map((part) => `button[data-vera-part="${part}"]`).join();
+const FOLD = 'button[data-vera-part="fold"]';
+const BODY = '[data-vera-part="body"]';
 const FIELDS = 'input:not([type="hidden"]),select,textarea';
 
 /** The repeater a node is in: by its mark, or by its tag before it is served. */
@@ -132,6 +134,31 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     write(button, 'aria-disabled', value);
   };
 
+  /** What folding writes, from the first row that has a fold button. A page with none has no record and no listener for it. */
+  let marks: Borrowed | null = null;
+  /** The button's `aria-expanded` is the state, so it goes where the row goes: moved, dragged, or taken out and put back. */
+  const show = (row: HTMLElement, open: boolean): void => {
+    const button = all(row, FOLD)[0];
+    const body = all(row, BODY)[0];
+    if (button === undefined || body === undefined) return;
+    if (marks === null) {
+      marks = /*@__NOINLINE__*/ borrow();
+      host.addEventListener('beforematch', onWanted);
+      /** It does not bubble. */
+      host.addEventListener('invalid', onWanted, true);
+    }
+    marks.write(button, 'aria-expanded', String(open));
+    marks.write(body, 'hidden', open ? null : /*@__NOINLINE__*/ opensByFind(body) ? 'until-found' : '');
+  };
+  /**
+   * Find-in-page found text in a folded row, or a field in one is invalid. The browser tells each invalid field before it looks for one to
+   * focus, so a row opened here can take the focus: folded, the submit would be blocked with nothing shown.
+   */
+  const onWanted = (event: Event): void => {
+    const row = rows().find((each) => each.contains(event.target as Node));
+    if (row !== undefined && all(row, BODY)[0]?.contains(event.target as Node)) show(row, true);
+  };
+
   /** Everything that follows from the rows' order. */
   const sync = (): void => {
     const now = rows();
@@ -139,6 +166,8 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     count(now);
     const here = new Set(all<HTMLButtonElement>(host, BUTTONS));
     for (const button of [...served.keys()]) if (!here.has(button)) giveBack(button);
+    /** The row an undo would put back keeps its state. */
+    marks?.giveBack((node) => !host.contains(node) && !gone?.row.contains(node));
     for (const button of here) {
       take(button);
       const part = button.getAttribute('data-vera-part') as Part;
@@ -149,6 +178,9 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
         served.get(button)!.hid = button.hidden;
       }
       else if (part === 'remove') allow(button, now.length > min);
+      else if (part === 'fold') {
+        if (at !== -1) show(now[at], button.getAttribute('aria-expanded') !== 'false');
+      }
       else allow(button, part === 'earlier' ? at > 0 : at < now.length - 1);
     }
     now.forEach((row, index) => {
@@ -174,8 +206,9 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     const target = row ?? all<HTMLButtonElement>(host, 'button[data-vera-part="add"]')[0];
     if (target === undefined) return;
     if (row !== undefined && host.getAttribute('focus-on') === 'field') {
-      const field = row.querySelector<HTMLElement>(FIELDS);
-      if (field !== null) return field.focus();
+      /** Not one in a folded part: it cannot take focus. */
+      const field = [...row.querySelectorAll<HTMLElement>(FIELDS)].find((each) => each.closest('[hidden]') === null);
+      if (field !== undefined) return field.focus();
     }
     if (row !== undefined && !row.hasAttribute('tabindex')) {
       row.setAttribute('tabindex', '-1');
@@ -329,7 +362,8 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     }
     const row = rows().find((each) => each.contains(button));
     if (row === undefined) return;
-    if (part === 'remove') remove(row);
+    if (part === 'fold') show(row, button.getAttribute('aria-expanded') === 'false');
+    else if (part === 'remove') remove(row);
     else if (part === 'copy') copy(row);
     else move(row, part === 'earlier' ? -1 : 1, button);
   };
@@ -362,6 +396,9 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
     host.removeEventListener('click', onClick);
     dropReset();
     for (const button of [...served.keys()]) giveBack(button);
+    host.removeEventListener('beforematch', onWanted);
+    host.removeEventListener('invalid', onWanted, true);
+    marks?.giveBack();
   };
 };
 
@@ -390,6 +427,8 @@ export const setup = (host: RepeaterHost) => {
           const template = [...host.children, ...list.children].some((child) => child.localName === 'template');
           if (!template && host.querySelector('button[data-vera-part="add"]') !== null)
             console.warn(diagnostic('repeater', subject, 'repeater-no-template', __DEV__ && PROSE['repeater-no-template']()));
+          if (host.querySelector(FOLD) !== null && host.querySelector(BODY) === null)
+            console.warn(diagnostic('repeater', subject, 'repeater-no-body', __DEV__ && PROSE['repeater-no-body']()));
           /** One box left unchecked sends nothing, and each later row's value moves up by one. */
           const row = list.firstElementChild;
           if (row?.querySelector('input:is([type="checkbox"],[type="radio"])[name$="[]"]') && row.querySelectorAll('[name]').length > 1)

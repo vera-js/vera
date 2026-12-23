@@ -1,6 +1,6 @@
 # @vera-components/repeater
 
-`<vera-repeater>`: rows of a form that the user adds, copies, removes and reorders. The rows, the buttons and the words are yours.
+`<vera-repeater>`: rows of a form that the user adds, copies, removes, reorders and folds. The rows, the buttons and the words are yours.
 
 <!-- recipe -->
 ```js
@@ -48,6 +48,12 @@ document.body.innerHTML = `
   field of its name, the row's index aside. A hidden field (a record's id) stays as the template has it, as a chosen file and a component's
   value do. With `names="keep"` a radio is as the template made it, since its group would be the row's it came from. Focus goes to the new row.
   The fields fire no `input`: `repeaterchange` with `kind: 'copy'` tells of it, and its `from` is the row copied.
+- **Folding:** a `<button type="button" data-vera-part="fold" hidden>` in a row shows and hides what you mark `data-vera-part="body"` there, beside the
+  button and not around it. `aria-expanded` on the button is the state. A new row and a copy are as your template has them, open; serve a row folded with
+  `aria-expanded="false"`. A row keeps its state when it is moved, and when its removal is undone. Folded fields are still sent. With no script the button
+  stays hidden and everything is open.
+- **A folded row opens by itself** when a field in it is invalid, so a blocked submit can show which (a script's `checkValidity()` opens it too), and when
+  find-in-page finds its text, where the browser has `hidden="until-found"`. There the box itself stays: put a padding or a border on something inside it.
 - **Undo** puts the last removed row back where it was, with what was typed in it, until the next change of the rows or a form
   reset. There is no "are you sure?".
 - **Order:** the `earlier` and `later` buttons. For dragging, put `<vera-sortable-list>` around the list inside the element, and mark the list
@@ -60,4 +66,4 @@ document.body.innerHTML = `
 - **A form reset** puts values back and leaves the rows as they are.
 - **`add()`** adds a row from a script and leaves focus alone.
 - **Your rules win:** the only look is the focus ring of a row, with zero specificity. `data-vera-look="none"` drops it.
-- **Not in this version:** folding a row. Not tried by hand yet: a screen reader on add, remove and the new number.
+- **Not in this version:** one button that folds every row. Not tried by hand yet: a screen reader on add, remove and the new number.
