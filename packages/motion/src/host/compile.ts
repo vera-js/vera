@@ -417,9 +417,14 @@ export const compile = (
    * Read from `play` itself, so an element with a numeric `play` stops at the first comparison.
    */
   const scrub = authoredPlay === null && rawPlay !== undefined && unquote(rawPlay) === 'scroll';
-  const play = scrub ? 0 : authoredPlay ?? settings.play;
+  /** Kinetics' own range for `play` (`schema.ts`). Outside it, or no number at all, it counts as not written: a negative
+   *  duration is no CSS, so the browser drops it and the element jumps to its end. */
+  const isUsable = authoredPlay !== null && authoredPlay >= 0 && authoredPlay <= 3600;
+  const play = scrub ? 0 : isUsable ? authoredPlay : settings.play;
+  if (__DEV__ && rawPlay !== undefined && !scrub && !isUsable) problem('motion-setting-number', ['play', ' from 0 to 3600']);
   if (play === undefined || play === null) {
-    if (__DEV__) problem('motion-no-play', []);
+    /** One mistake, one line: a refused `play` has been named. */
+    if (__DEV__ && rawPlay === undefined) problem('motion-no-play', []);
     return null;
   }
   const once = parsed['run-once'] !== undefined && unquote(parsed['run-once']) === 'true';

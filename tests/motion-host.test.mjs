@@ -202,6 +202,26 @@ test('the page default play, and an element with neither is refused by name', as
   if (!process.env.VERA_DIST) assert.ok(seen.some((w) => w.includes('motion-no-play')), `named: ${seen}`);
 });
 
+/** `play` as written, and the seconds it plays; null for one refused. */
+const PLAYS = [['-1', null], ['3601', null], ['0', 0], ['3600', 3600], ['-0.1', null], ["'1s'", null], ["'0.5'", 0.5], ["'1e999'", null]];
+test('`play` is a number from 0 to 3600, as kinetics takes it: any other is named, and counts as not written', async () => {
+  for (const [written, seconds] of PLAYS) {
+    const markup = `<div id="a" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: ${written} }"></div>`;
+    const named = (seen) => seen.filter((line) => line.includes('motion-setting-number') && line.includes('from 0 to 3600')).length;
+    const expected = seconds === null && !process.env.VERA_DIST ? 1 : 0;
+    const p = await page(markup);
+    const seen = await warnings(() => p.kernel.wireDirectives([p.motionHost({ play: 0.8 }), p.intersection]));
+    const text = p.rules().join('\n');
+    assert.ok(text.includes(`transition-duration: ${seconds ?? 0.8}s`), `play: ${written} with a page default: ${text}`);
+    assert.equal(named(seen), expected, `play: ${written}: ${seen}`);
+    const q = await page(markup);
+    const alone = await warnings(() => q.kernel.wireDirectives([q.motionHost, q.intersection]));
+    assert.equal(q.doc.getElementById('a').hasAttribute('data-vm-motion'), seconds !== null, `play: ${written} with no page default`);
+    assert.equal(named(alone), expected, `play: ${written}: ${alone}`);
+    assert.equal(alone.filter((line) => line.includes('motion-no-play')).length, 0, 'one mistake, one line');
+  }
+});
+
 test('a preset, a spring and a stagger with their modules unwired are refused by naming the module', async () => {
   const p = await page(`<div id="a" data-vd-motion="fade-up"></div><div id="b" data-vd-motion="${FADE.replace('play: 0.6', "play: 0.6, ease: 'spring(0.3)'")}"></div>`);
   const seen = await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection]));

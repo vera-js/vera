@@ -189,7 +189,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   `{ frames, ease }` object. The element plays its other keys, development names each (`motion-needs-kinetics`), and
   with `./kinetics` wired the element is kinetics' whole. A position past 0–100% or one written twice
   (`motion-bad-position`, `motion-duplicate-position`) and an ease the engine cannot read (`motion-setting-easing`)
-  are named in development, and both builds play the stops alike. A scroll driver's key (`pin`, `progress`, the
+  are named in development, and both builds play the stops alike. A `play` that is no number from 0 to 3600 counts as
+  not written, so the page's `play` is used, and development names it (`motion-setting-number`). A scroll driver's key (`pin`, `progress`, the
   inertia rates) on an element without `play: 'scroll'` is named in development (`motion-key-other-driver`) instead
   of read as an unknown key, and `inertia` beside `play` is named as `./kinetics` names it
   (`motion-play-with-inertia`); `scroll` and `anchor` are trigger lines, below.

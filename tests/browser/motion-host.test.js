@@ -69,6 +69,28 @@ describe('the lean motion host in a real engine', () => {
     await until(() => filterOf(el) === 'opacity(1)', 'the played state to land', 3000);
   });
 
+  /** `play: -1` was written as `transition-duration: -1s`, which is no CSS: the element was at its end at once, with no motion. */
+  it("a `play` out of range uses the page's own, so the element still moves", async () => {
+    const plain = host.appendChild(document.createElement('p'));
+    plain.style.transitionDuration = '-1s';
+    expect(getComputedStyle(plain).transitionDuration, 'CONTROL: the engine drops a negative duration').to.equal('0s');
+    motionHost({ play: 0.8 });
+    try {
+      for (const [written, seconds] of [['-1', '0.8s'], ['3601', '0.8s'], ['0', '0s'], ['3600', '3600s']]) {
+        const el = mount(2, host, `{ keyframes: { opacity: '0, 1' }, play: ${written} }`);
+        await until(() => el.hasAttribute('data-vm-armed'), 'the element to arm', 3000);
+        el.scrollIntoView({ block: 'center' });
+        await until(() => el.hasAttribute('data-vm-on'), `play: ${written}: the element to play`, 3000);
+        expect(getComputedStyle(el).transitionDuration, `play: ${written}`).to.equal(seconds);
+        if (seconds !== '0s') expect(el.getAnimations().length, `play: ${written}: it is moving`).to.be.above(0);
+        host.textContent = '';
+        window.scrollTo(0, 0);
+      }
+    } finally {
+      motionHost({});
+    }
+  });
+
   it('an element below the fold rests until it scrolls in, and resets when it leaves through the bottom', async () => {
     const el = mount(2);
     await until(() => el.hasAttribute('data-vm-armed'), 'the element to arm', 3000);

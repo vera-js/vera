@@ -307,6 +307,15 @@ test('refusals come back as problems: no host wired, no driver wired, a refused 
   assert.deepEqual(bad.report.problems.map((p) => p.code), isProduction ? [] : ['motion-no-play'], 'a refused value is named by its code in development');
 });
 
+test('the server takes the same `play` as the client: a number from 0 to 3600, any other named and not served', async () => {
+  for (const [written, isTaken] of [['-1', false], ['3601', false], ['0', true], ['3600', true]]) {
+    const { doc, report } = await server(`<div id="x" data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: ${written} }"></div>`, {});
+    assert.equal(report.rendered, isTaken ? 1 : 0, `play: ${written}`);
+    assert.equal(doc.documentElement.outerHTML.includes(`transition-duration: ${written}s`), isTaken, `play: ${written}: ${doc.documentElement.outerHTML}`);
+    assert.deepEqual(report.problems, isTaken || isProduction ? [] : [{ code: 'motion-setting-number', args: ['play', ' from 0 to 3600'] }], `play: ${written}`);
+  }
+});
+
 test('a value with < in it cannot end the style element', async () => {
   const { doc, report } = await server(`<div id="a" data-vd-motion="{ keyframes: { '--x': '0% a, 100% </style><b id=out>x</b>' }, play: 0.4 }"></div>`);
   assert.equal(report.rendered, 1, `CONTROL: the value was served, so the sheet holds it (${JSON.stringify(report.problems)})`);
@@ -497,7 +506,7 @@ test('a played list a transition cannot carry is kinetics\' when wired, and name
     const sheets = [...dom.window.document.querySelectorAll('style')].map((style) => style.dataset.vmSheet);
     assert.deepEqual(sheets, [lost ? 'motion' : 'host'], frames);
     const { report } = await server(markup.slice(markup.indexOf('<div'), markup.indexOf('</body>')));
-    const named = report.problems.filter(({ code }) => code === 'motion-needs-kinetics').length;
+    const named = report.problems.filter(({ code }) => code === 'motion-needs-keyframes').length;
     assert.equal(named, lost && !isProduction ? 1 : 0, `${frames}, no kinetics`);
   }
 });
