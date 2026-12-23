@@ -5,7 +5,7 @@
  * following each bundle's own bare imports from the package's `exports`. A state marked `framed` (one that takes over
  * its page, a modal open at load) runs in a frame of its own, as does a state that `wires` modules of its own (wiring
  * is page-wide); its Code panel shows the wiring above the markup. `scripts/build-components-page.mjs` writes it to
- * `index.html` (and `--check`s it in the gate).
+ * `index.html` (and `--check`s it in the gate). A state's `script` is run once the components are defined, with `root`, its own preview, in reach.
  *
  *   import { componentsPage } from './page.mjs';
  *   const html = await componentsPage(repoRoot);   // throws naming any bundle that is not built
@@ -127,6 +127,16 @@ const usedIn = (markup, packageOf) => [...new Set([...markup.matchAll(/<(vera-[a
 const wiresOf = (wires = []) =>
   wires.map(({ from, name }, i) => `const{${name}:w${i}}=await import(${JSON.stringify(from)});wire([w${i}]);`).join('');
 
+/** A state's script as text in the page, which `RUN` makes a module: written as one, it would run, and its imports register, before the page's wiring. */
+const scriptOf = (id, script) => {
+  if (script === undefined) return '';
+  if (/<\/script|\bdocument\.querySelector/i.test(script)) throw new Error(`${id}: a demo's script asks \`root\`, never the document, and holds no closing script tag`);
+  return `<script type="text/plain" data-example="${escape(id)}">${script}</script>`;
+};
+const RUN =
+  "for(const each of document.querySelectorAll('script[data-example]')){const made=document.createElement('script');made.type='module';" +
+  "made.textContent='const root=document.querySelector(\\'[data-root=\"'+each.dataset.example+'\"]\\');\\n'+each.textContent;document.head.append(made);}";
+
 /** What an author writes to wire a state's modules, shown above its markup in the Code panel. */
 const wiringCode = (wires = []) =>
   wires.map(({ from, name }) => `import { ${name} } from '${from}';\nwire([${name}]);`).join('\n');
@@ -136,21 +146,22 @@ const wiringCode = (wires = []) =>
  * the components it uses. The page's script hands it the theme (color scheme, accent, radius) when it loads and on
  * every change.
  */
-const frameDoc = (imports, packageOf, markup, wires) =>
+const frameDoc = (imports, packageOf, { markup, wires, script }) =>
   '<!DOCTYPE html><html><head><meta charset="utf-8">' +
   '<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 system-ui,sans-serif}</style>' +
-  `<script type="importmap">${JSON.stringify({ imports })}</script></head><body>${markup}` +
-  `<script type="module">${WIRING}${wiresOf(wires)}${usedIn(markup, packageOf).map((name) => `await import('@vera-components/${name}');`).join('')}</script></body></html>`;
+  `<script type="importmap">${JSON.stringify({ imports })}</script></head><body data-root="frame">${markup}${scriptOf('frame', script)}` +
+  `<script type="module">${WIRING}${wiresOf(wires)}${usedIn(markup, packageOf).map((name) => `await import('@vera-components/${name}');`).join('')}${script === undefined ? '' : RUN}</script></body></html>`;
 
-const card = (imports, packageOf) => (state) => {
+const card = (imports, packageOf, id) => (state, index) => {
   /** Wiring is page-wide: a state that wires its own modules is framed, so the rest of the page keeps its wiring. */
   const framed = state.framed || (state.wires?.length ?? 0) > 0;
-  const preview = framed ? `<iframe class="frame" title="${escape(state.title)}" srcdoc="${escape(frameDoc(imports, packageOf, state.markup, state.wires))}"></iframe>` : state.markup;
+  const preview = framed ? `<iframe class="frame" title="${escape(state.title)}" srcdoc="${escape(frameDoc(imports, packageOf, state))}"></iframe>` : state.markup;
   const wide = framed || state.markup.length > 220 ? ' wide' : '';
-  const code = state.wires?.length ? `${wiringCode(state.wires)}\n\n${state.markup}` : state.markup;
+  const own = !framed && state.script !== undefined ? `${id}-${index + 1}` : null;
+  const code = [state.wires?.length ? wiringCode(state.wires) : '', state.markup, state.script ?? ''].filter(Boolean).join('\n\n');
   return [
     `      <article class="card${wide}">`,
-    `        <div class="preview">${preview}</div>`,
+    `        <div class="preview"${own === null ? '' : ` data-root="${own}"`}>${preview}</div>${own === null ? '' : scriptOf(own, state.script)}`,
     `        <footer>`,
     `          <h3>${escape(state.title)}</h3>${state.note ? `<p>${escape(state.note)}</p>` : ''}`,
     `          <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>${escape(code)}</code></pre></details>`,
@@ -172,7 +183,7 @@ const plate = (imports, packageOf) => ({ name, id, demo, surface }) => {
     `      <code class="install">npm i @vera-components/${name}</code>`,
     `    </header>`,
     `    <div class="grid">`,
-    demo.states.map(card(imports, packageOf)).join('\n'),
+    demo.states.map(card(imports, packageOf, id)).join('\n'),
     `    </div>`,
     `  </section>`,
   ].join('\n');
@@ -191,7 +202,9 @@ export const componentsPage = async (root) => {
   const packages = [...new Set(demos.map(({ name }) => name))];
   /** Every module a state wires is mapped too: no import of a component's main entry leads to it. */
   const wired = demos.flatMap(({ demo }) => demo.states.flatMap((state) => (state.wires ?? []).map(({ from }) => from)));
-  const modules = modulesOf(root, ['@verajs/core', '@verajs/renderer', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@verajs/styles', ...packages.map((name) => `@vera-components/${name}`), ...wired]);
+  /** And what a state's script imports. */
+  const scripted = demos.flatMap(({ demo }) => demo.states.flatMap((state) => [...(state.script ?? '').matchAll(IMPORTED)].map(([, from]) => from)));
+  const modules = modulesOf(root, ['@verajs/core', '@verajs/renderer', '@verajs/renderer/keyed', '@verajs/renderer/slots', '@verajs/styles', ...packages.map((name) => `@vera-components/${name}`), ...wired, ...scripted]);
   const imports = Object.fromEntries(Object.entries(modules).map(([name, path]) => [name, `/${path}`]));
   /** A component's pre-upgrade sheet, where it ships one, so a state looks right before its script runs. */
   const sheets = packages
@@ -207,5 +220,6 @@ export const componentsPage = async (root) => {
     .replace('<!--FIRST-->', () => demos[0].id)
     .replace('<!--PLATES-->', () => demos.map(plate(imports, packageOf)).join('\n\n'))
     .replace('/*WIRING*/', () => WIRING)
+    .replace('/*SCRIPTS*/', () => RUN)
     .replace('/*COMPONENTS*/[]', () => JSON.stringify(packages));
 };

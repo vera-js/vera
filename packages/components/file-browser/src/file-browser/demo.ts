@@ -33,8 +33,40 @@ const SPANISH = [
  * in the same change).
  */
 export const fileBrowserDemo = {
-  ask: 'A demo is markup and a source is an object, so these are empty. Judge the frame: where the folders, the path, the field and the menus stand, in a wide and a narrow place.',
+  ask: 'Open a folder, make one, rename a file with F2, delete it and take it back, find by a name. Then judge the frame of the empty ones: where the folders, the path, the field and the menus stand, in a wide and a narrow place.',
   states: [
+    {
+      title: 'Files kept in the page',
+      note: 'The source here is a list in memory: a reload brings it back.',
+      markup: '<vera-file-browser></vera-file-browser>',
+      script: `let files = [
+  { path: 'Notes/', name: 'Notes', folder: true },
+  { path: 'Notes/Ideas.md', name: 'Ideas.md', folder: false, size: 1200, date: '2026-05-12' },
+  { path: 'Pictures/', name: 'Pictures', folder: true },
+  { path: 'README.md', name: 'README.md', folder: false, size: 4300, date: '2026-06-01' },
+];
+const folderOf = (path) => path.slice(0, path.replace(/\\/$/, '').lastIndexOf('/') + 1);
+
+root.querySelector('vera-file-browser').source = {
+  list: async (folder) => files.filter(({ path }) => folderOf(path) === folder),
+  create: async (folder, name, { folder: isFolder }) => {
+    files = [...files, { path: folder + name + (isFolder ? '/' : ''), name, folder: isFolder, size: 0 }];
+  },
+  rename: async (path, name) => {
+    const to = folderOf(path) + name + (path.endsWith('/') ? '/' : '');
+    files = files.map((file) => (file.path === path ? { ...file, path: to, name } : file.path.startsWith(path) && path.endsWith('/') ? { ...file, path: to + file.path.slice(path.length) } : file));
+    return [[path, to]];
+  },
+  remove: async (paths) => {
+    const before = files;
+    files = files.filter((file) => !paths.some((path) => file.path === path || (path.endsWith('/') && file.path.startsWith(path))));
+    return before;
+  },
+  restore: async (before) => {
+    files = before;
+  },
+};`,
+    },
     { title: 'No files yet', markup: '<vera-file-browser></vera-file-browser>' },
     { title: 'In a narrow place, as a grid, by date, newest first', markup: '<div style="max-inline-size:20rem"><vera-file-browser layout="grid" sort="-date" path=""></vera-file-browser></div>' },
     { title: 'In another language', markup: `<vera-file-browser lang="es" ${SPANISH}></vera-file-browser>` },

@@ -148,6 +148,20 @@ it('components: every plate\'s component upgrades (the page load, then up to 10 
   await until(() => names.every((name) => win.customElements.get(name)), `every component defined within ${PAGE_MS} ms of the load (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, PAGE_MS);
 });
 
+it('components: a state\'s script runs once the components are there: the file browser has files, and a press makes a toast (the page load, then up to 10 s)', async function () {
+  this.timeout(15000);
+  const { doc, win } = await openPage(COMPONENTS);
+  const files = doc.querySelector('[data-root^="file-browser-"] vera-file-browser');
+  expect(files !== null, 'CONTROL: the page has a file browser with a script').to.equal(true);
+  await until(() => files.textContent.includes('README.md'), `the file browser lists its files within ${PAGE_MS} ms of the load`, PAGE_MS);
+  expect([...doc.querySelectorAll('vera-file-browser')].filter((each) => each.textContent.includes('README.md')).length, 'CONTROL: only that one').to.equal(1);
+  await until(() => win.customElements.get('vera-toast'), 'vera-toast defined', PAGE_MS);
+  await until(() => {
+    doc.querySelector('[data-root^="toast-"] button[value="saved"]').click();
+    return [...doc.querySelectorAll('vera-toast')].some((each) => each.textContent.includes('Draft saved') && each.querySelector('[data-variant="success"]:not([hidden])') !== null);
+  }, 'a press makes a toast', 4000);
+});
+
 /**
  * The page's own rules for plain controls must never win over a component's look. They were (0,1,0) and every look is
  * (0,0,0), so they restyled the controls inside eleven components (every <vera-button> looked the same, and an icon

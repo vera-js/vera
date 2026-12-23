@@ -22,6 +22,17 @@ export const toastDemo = {
       title: 'One at a time (bottom start)',
       markup: `<vera-toast placement="bottom-start" max="1" hotkey="none"><div data-duration="60000">First</div><div data-duration="60000">Second, waiting for the first</div></vera-toast>`,
     },
+    {
+      title: 'By a press (the first region)',
+      note: 'toast() from a script: text, a variant, an action that is awaited.',
+      markup: '<button type="button" value="saved">Save</button> <button type="button" value="deleted">Delete</button>',
+      script: `import { toast } from '@vera-components/toast';
+
+root.addEventListener('click', ({ target }) => {
+  if (target.value === 'saved') toast('Draft saved', { variant: 'success', duration: 5000 });
+  if (target.value === 'deleted') toast('Message deleted', { action: 'Undo', onAction: () => toast('It is back') });
+});`,
+    },
     { title: 'Look none (top start)', markup: '<vera-toast placement="top-start" hotkey="none" duration="none" data-vera-look="none"><div>Unstyled</div></vera-toast>' },
   ],
 } as const satisfies ComponentDemo;

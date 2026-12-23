@@ -114,7 +114,7 @@ export type ComponentSurface = {
  * user writes (a prefix the demo's markup supplies) counts, and so does a part that is present but hidden, but never
  * the user's markup parked out of sight by light-DOM slots.
  *
- * Markup only, no script, so a demo stays readable by anything and buildless. A part that is not in the DOM until the
+ * Markup, and a script only where markup cannot show the state, so a demo stays readable by anything and buildless. A part that is not in the DOM until the
  * reader does something (a caps-lock hint after a key press) is listed in `interactive` with how to reach it, which the
  * check accepts as covered and the page shows. Demos are not published: `files` ships `dist` and the manifest only.
  */
@@ -128,6 +128,12 @@ export type ComponentDemo = {
     readonly note?: string;
     /** The state's HTML, as a page author would write it. */
     readonly markup: string;
+    /**
+     * What a page's script does for this state, where markup alone shows nothing (an object to give, a call to make): the text of a module, run once
+     * the components are defined. `root` is the element around the state's own markup, and what it needs beside is a static `import` from a package
+     * of ours. Never `document.querySelector`: one state may be on a page more than once.
+     */
+    readonly script?: string;
     /**
      * Shown in a frame of its own: a state that takes over the page it is in (a modal open at load makes everything
      * outside it inert) is confined to its frame, so the rest of the preview page stays usable.

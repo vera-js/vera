@@ -192,6 +192,7 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
 {
   /*WIRING*/
   for (const name of /*COMPONENTS*/[]) await import('@vera-components/' + name);
+  /*SCRIPTS*/
   /**
    * A demo's form has nowhere to go: keep the page, let the component do its part. A form whose method is "dialog" is
    * let through: its submission is what closes its <dialog>, and it goes nowhere.
