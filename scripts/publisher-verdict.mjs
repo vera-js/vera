@@ -76,6 +76,12 @@ export const listFaults = (confirmed, names) =>
 /** A version's entry, read as the record's own key only (a version is never a prototype name, but the rule is one rule: `check-publishers`' `--read` takes it from here). */
 export const entry = (record, version) => (record.versions && Object.hasOwn(record.versions, version) ? record.versions[version] : undefined);
 
+/** The version npm itself lists for a new package while it works on the real one, and leaves beside it (seen 2026-12-23). */
+export const PLACEHOLDER = '0.0.0-stage';
+
+/** The versions somebody published: all a record lists but npm's placeholder. */
+export const publishedVersions = (record) => Object.keys(record?.versions ?? {}).filter((version) => version !== PLACEHOLDER);
+
 /**
  * The verdict for one package, from its registry record (`null` when the registry has none), the version the tree
  * holds and its entry in `CONFIRMED_LIST` (`undefined` when it has none): `skip` when that version is already published
@@ -89,7 +95,8 @@ export const entry = (record, version) => (record.versions && Object.hasOwn(reco
  *
  * **`firstByHand`: a package npm has never seen is `owed`, not red.** The commit that makes a package public is gated before
  * its first publish and pushed after it, so that gate meets exactly such packages. Only the gate asks for it; CI does not,
- * so a push made before the publish is red there. Every other verdict is the same.
+ * so a push made before the publish is red there. Every other verdict is the same. **A record that lists only npm's
+ * `PLACEHOLDER` is such a package still**: its version is not there to install.
  *
  * @param {string} name
  * @param {string} version
@@ -99,10 +106,15 @@ export const entry = (record, version) => (record.versions && Object.hasOwn(reco
  * @returns {{ verdict: 'skip' | 'ok' | 'owed' | 'red', why: string }}
  */
 export const verdict = (name, version, record, confirmed, { firstByHand = false } = {}) => {
-  if (record === null && firstByHand && confirmed === undefined)
-    return { verdict: 'owed', why: `${name} was never published: ${version} is published by hand from this commit, before it is pushed (node scripts/first-publish.mjs)` };
+  const isStaged = record !== null && entry(record, PLACEHOLDER) !== undefined && publishedVersions(record).length === 0;
+  const isNew = record === null || isStaged;
+  const state = isStaged ? `is not published yet (npm lists only its own ${PLACEHOLDER})` : 'was never published';
+  if (isNew && firstByHand && confirmed === undefined)
+    return { verdict: 'owed', why: `${name} ${state}: ${version} is published by hand from this commit, before it is pushed (node scripts/first-publish.mjs)` };
+  /** Sent already: told to publish it, a person would send it twice. */
+  if (isStaged) return { verdict: 'red', why: `${name} ${state}: once npm lists ${version}, bind it (node scripts/first-publish.mjs), then release it` };
   if (record === null)
-    return { verdict: 'red', why: `${name} was never published: publish ${version} by hand and configure its Trusted Publisher, then release it` };
+    return { verdict: 'red', why: `${name} ${state}: publish ${version} by hand and configure its Trusted Publisher, then release it` };
   const latest = record['dist-tags']?.latest;
   const user = latest === undefined ? undefined : entry(record, latest)?._npmUser;
   if (confirmed !== undefined && user?.trustedPublisher)

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { CONFIRMED_LIST, confirmedFault, listFaults, readRecord, TRIES, verdict } from '../scripts/publisher-verdict.mjs';
+import { CONFIRMED_LIST, confirmedFault, listFaults, PLACEHOLDER, readRecord, TRIES, verdict } from '../scripts/publisher-verdict.mjs';
 
 /** As the registry records a version published through Trusted Publishing, and one published by hand. */
 const TRUSTED = { name: 'GitHub Actions', email: 'npm-oidc-no-reply@github.com', trustedPublisher: { id: 'github', oidcConfigId: 'x' } };
@@ -99,6 +99,36 @@ test("under the gate's flag a package never published is owed, and every other v
     ['0.1.1', '0.1.0', TRUSTED, CONFIRMED], ['0.1.1', '0.1.0', BY_HAND, {}],
   ])
     assert.deepEqual(verdict('@verajs/x', version, record(latest, user), confirmed, flag), verdict('@verajs/x', version, record(latest, user), confirmed));
+});
+
+test("a record that lists only npm's placeholder is a package not published yet: owed to the gate, red to CI", () => {
+  assert.equal(PLACEHOLDER, '0.0.0-stage', 'as npm wrote it on 2026-12-23');
+  /** With the tag on it, and with none: npm's record in those minutes was not kept. */
+  for (const staged of [record('0.0.0-stage', BY_HAND), { versions: { '0.0.0-stage': { _npmUser: BY_HAND } } }]) {
+    const owed = verdict('@verajs/new', '0.1.0', staged, undefined, { firstByHand: true });
+    assert.equal(owed.verdict, 'owed', owed.why);
+    assert.match(owed.why, /not published yet \(npm lists only its own 0\.0\.0-stage\)/);
+    const red = verdict('@verajs/new', '0.1.0', staged);
+    assert.equal(red.verdict, 'red');
+    assert.match(red.why, /not published yet .*: once npm lists 0\.1\.0, bind it/);
+    assert.equal(verdict('@verajs/new', '0.1.0', staged, CONFIRMED, { firstByHand: true }).verdict, 'red', 'a binding confirmed for a version npm does not have');
+  }
+  assert.equal(verdict('@verajs/new', '0.1.0', { versions: {} }, undefined, { firstByHand: true }).verdict, 'red', 'CONTROL: a record with no version at all is not that');
+});
+
+test('the placeholder beside the real version changes no verdict', () => {
+  const beside = { '0.0.0-stage': { _npmUser: BY_HAND } };
+  const seen = new Set();
+  for (const flag of [{}, { firstByHand: true }])
+    for (const [version, latest, user, confirmed] of [
+      ['0.1.0', '0.1.0', BY_HAND], ['0.1.0', '0.1.0', BY_HAND, CONFIRMED], ['0.1.1', '0.1.0', BY_HAND], ['0.1.1', '0.1.0', BY_HAND, CONFIRMED],
+      ['0.1.2', '0.1.1', TRUSTED], ['0.1.2', '0.1.1', TRUSTED, CONFIRMED],
+    ]) {
+      const found = verdict('@verajs/new', version, record(latest, user, beside), confirmed, flag);
+      assert.deepEqual(found, verdict('@verajs/new', version, record(latest, user), confirmed, flag));
+      seen.add(found.verdict);
+    }
+  assert.deepEqual([...seen].sort(), ['ok', 'red', 'skip'], 'CONTROL: the rows reach each verdict');
 });
 
 test('a record without a latest, or a latest with no publisher, is red, never a pass', () => {

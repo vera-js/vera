@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { builtDigest, readGate } from './gate-record.mjs';
 import { packageDirs } from './packages.mjs';
-import { CONFIRMED_LIST, confirmedFault, entry } from './publisher-verdict.mjs';
+import { CONFIRMED_LIST, confirmedFault, entry, publishedVersions } from './publisher-verdict.mjs';
 
 /** The oldest npm whose `npm trust github` takes `--allow-publish` (npm's documentation, read 2026-12-23). */
 const NPM_FROM = [11, 15];
@@ -67,9 +67,6 @@ export const npmFault = (version) => {
   return `npm ${version.trim()} is older than ${NPM_FROM.join('.')}, which npm trust --allow-publish needs`;
 };
 
-/** The version npm itself lists for a new package while it works on the real one (seen 2026-12-23). */
-const PLACEHOLDER = '0.0.0-stage';
-
 const sentFile = (root) => join(git(root, 'rev-parse', '--absolute-git-dir').trim(), 'vera-first-publish-sent.json');
 /** What this checkout's runs have sent and npm has taken, each name with its version. */
 export const sentBefore = (root) => (existsSync(sentFile(root)) ? JSON.parse(readFileSync(sentFile(root), 'utf8')) : {});
@@ -95,7 +92,7 @@ export const planOf = async (root, { read, confirmed, sent = {} }) => {
   for (const each of packages) {
     const record = records.get(each.name);
     const up = record === null ? undefined : entry(record, each.version);
-    const versions = Object.keys(record?.versions ?? {}).filter((version) => version !== PLACEHOLDER);
+    const versions = publishedVersions(record);
     /** Taken by npm and not listed yet: never sent twice, and named, so none is dropped from the list in silence. */
     if (versions.length === 0) todo.set(each.name, { ...each, action: record !== null || sent[each.name] === each.version ? 'wait' : 'publish' });
     else if (up && !up._npmUser?.trustedPublisher && versions.length === 1 && !Object.hasOwn(confirmed, each.name))
