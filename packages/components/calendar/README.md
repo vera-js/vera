@@ -251,7 +251,7 @@ nothing around it is rendered with it). Otherwise it is left empty, for the clie
 the browser, just after hydration. If the server's and the browser's language data differ, hydration renders afresh and says so.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops them all. Each day has its
-date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, a noted day has its text in `data-note` (with the look off, draw it: `td[data-note]::after { content: attr(data-note) }`), and a range's days
+date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, a noted day has `data-note`, and its text is `td[data-note]::after`, drawn with the look off too; and a range's days
 `data-range` (`start`, `middle`, `end`; `preview` beside them until it is made).
 
 **Not yet:** other calendars. No

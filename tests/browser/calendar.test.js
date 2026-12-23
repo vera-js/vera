@@ -81,7 +81,9 @@ describe('vera-calendar', () => {
     expect(await violations(), ON).to.deep.equal([]);
     host.setAttribute('data-vera-look', 'none');
     await settle();
-    expect(drawn('2026-12-03'), `${ON}: the look off, the page draws it`).to.equal('none');
+    expect(drawn('2026-12-03'), `${ON}: the look off, the text stays`).to.match(/••|attr\(data-note\)/);
+    expect(getComputedStyle(cell('2026-12-03'), '::after').position, `${ON}: and nothing of the look`).to.equal('static');
+    expect(drawn('2026-12-04'), `${ON}: the dot is the look's`).to.equal('none');
   });
 
   it('focus is kept when the month changes under it', async () => {

@@ -49,7 +49,7 @@ export const LOOK =
   `${part('day', '[aria-selected="true"]')}{background:${ACCENT};color:${ACCENT_FG};font-weight:700}` +
   /** A day's note stands under its number, in the box it had: a note moves no other day. A dot where it has no text. */
   `${part('day', '[data-note]')}{position:relative;padding-block-end:.6em;line-height:1.2}` +
-  `${part('day', '[data-note]')}::after{content:attr(data-note);position:absolute;inset-inline:0;inset-block-end:2px;font-size:.6em;font-weight:400;line-height:1;white-space:nowrap;overflow:hidden}` +
+  `${part('day', '[data-note]')}::after{position:absolute;inset-inline:0;inset-block-end:2px;font-size:.6em;font-weight:400;line-height:1;white-space:nowrap;overflow:hidden}` +
   `${part('day', '[data-note=""]')}::after{content:"•"}` +
   /** The days between a range's ends are joined by two lines, dashed while the range is not made yet. */
   `${part('day', '[data-range~="middle"]')}{background:${HOVER};color:inherit;font-weight:400;border-radius:0;border-block:2px solid ${ACCENT}}` +
@@ -61,5 +61,7 @@ export const LOOK =
   `${part('day', '[data-range~="middle"]')}{background:Canvas;color:CanvasText;border-block-color:Highlight}` +
   `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}` +
   /* From here on, what holds with the look off too. */
+  /** A note's text is the page's own word on the day; on a line of its own, or a note of 2 on day 3 would read 32. */
+  ':where([data-vera-calendar] td[data-note]:not([data-note=""]))::after{content:attr(data-note);display:block}' +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';
