@@ -450,3 +450,16 @@ describe('vera-notification-center', () => {
     }
   });
 });
+
+it('an empty list has no margin of the browser\'s, written with a line break in it or not (CONTROL: another list of the page\'s in the popup keeps its own)', async () => {
+  const c = await mount(INBOX('\n        '));
+  c.trigger.click();
+  await until(() => c.popup.matches(':popover-open'), `${ON}: open`, 2000);
+  const list = c.$('ul');
+  const spaces = (node) => [getComputedStyle(node).marginTop, getComputedStyle(node).paddingLeft];
+  expect(spaces(list), `${ON}: a line break`).to.deep.equal(['0px', '0px']);
+  list.textContent = '';
+  expect(spaces(list), `${ON}: nothing`).to.deep.equal(['0px', '0px']);
+  list.insertAdjacentHTML('afterend', '<ul id="own"><li>Settings</li></ul>');
+  expect(spaces(c.$('#own')), `${ON}: CONTROL`).to.not.deep.equal(['0px', '0px']);
+});
