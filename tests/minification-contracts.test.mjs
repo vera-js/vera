@@ -12,6 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { init, parse } from 'es-module-lexer';
 import { packageDirs } from '../scripts/packages.mjs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -108,6 +109,18 @@ const EXTERNAL_CORE = {
   'select-window': 'packages/components/select/dist/vera-select-window.min.js',
   'directives-reactivity': 'packages/directives/dist/vera-directives-reactivity.min.js',
 };
+
+/**
+ * **The components' bundles, read from their directories**: 160 of them, a list too long to keep by hand. Each is built on the
+ * framework and keeps every package it uses outside, in both builds, so its rule is one sentence: its production bundle
+ * imports exactly what its development one does. A package taken inside instead is a second copy of its module state, core's
+ * tracking cell among them.
+ */
+const COMPONENTS = packageDirs()
+  .filter((dir) => dir.startsWith('packages/components/') && existsSync(`${dir}/dist`))
+  .flatMap((dir) => readdirSync(`${dir}/dist`).filter((file) => file.endsWith('.min.js')).map((file) => `${dir}/dist/${file}`));
+/** The packages a module imports, statically or not, from its syntax: a comment that shows an import is not one. */
+const importsOf = (source) => [...new Set(parse(source)[0].map((each) => each.n).filter((name) => name !== undefined))].sort();
 
 // ── cross-bundle contracts ──────────────────────────────────────────────────
 //
@@ -206,6 +219,22 @@ test('production bundles are standalone — no bare workspace imports', () => {
   }
 });
 
+test("a component's production bundle imports exactly what its development one does", async () => {
+  await init;
+  assert.deepEqual(importsOf("/* import '@a/shown' */ import '@b/bare'; import { x } from '@a/named'; import('@c/late');"), ['@a/named', '@b/bare', '@c/late'], 'CONTROL: each form of import, and not a comment');
+  let onCore = 0;
+  const wrong = [];
+  for (const path of COMPONENTS) {
+    const production = importsOf(read(path));
+    const development = importsOf(read(path.replace('/dist/', '/dist/development/').replace(/\.min\.js$/, '.js')));
+    if (production.includes('@verajs/core')) onCore++;
+    if (production.join() !== development.join()) wrong.push(`${path}: production [${production}], development [${development}]`);
+    assert.doesNotMatch(read(path), /console\.log\(|__DEV__/, `${path}: console.log and the constant must not reach production`);
+  }
+  assert.ok(COMPONENTS.length >= 160 && onCore >= 110, `CONTROL: ${COMPONENTS.length} bundles, ${onCore} of them on core`);
+  assert.deepEqual(wrong, [], 'a package inlined in one build alone is a second copy of its state');
+});
+
 test('the bundles built on core import it in production rather than inlining it', () => {
   for (const [name, path] of Object.entries(EXTERNAL_CORE)) {
     assert.match(
@@ -224,8 +253,8 @@ test('the bundles built on core import it in production rather than inlining it'
  * Private packages are skipped: `shared-utils` and `shared-types` are inlined into every build and
  * never published, so what their own bundle imports is nobody's contract.
  */
-test('every published bundle is covered by one rule or the other', () => {
-  const covered = new Set([...Object.values(PROD), ...Object.values(EXTERNAL_CORE)]);
+test('every published bundle is covered by one of the rules', () => {
+  const covered = new Set([...Object.values(PROD), ...Object.values(EXTERNAL_CORE), ...COMPONENTS]);
   const missing = [];
   let examined = 0;
   for (const pkg of packageDirs()) {
@@ -258,7 +287,7 @@ test('every published bundle is covered by one rule or the other', () => {
     `only ${examined} production bundle(s) were examined — the walk found nothing, so this rule ` +
       `checked nothing. Run a build before trusting a green here.`
   );
-  assert.deepEqual(missing, [], `production bundles checked by neither rule:\n  ${missing.join('\n  ')}`);
+  assert.deepEqual(missing, [], `production bundles checked by no rule:\n  ${missing.join('\n  ')}`);
 });
 
 test('development bundles keep workspace deps external', () => {
