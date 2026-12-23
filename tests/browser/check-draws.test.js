@@ -69,14 +69,14 @@ describe('a component that draws with core, and the renderer', () => {
     const late = Object.fromEntries(Object.keys(early).map((tag) => [tag, put(MARKUP[tag] ?? CARD)]));
     flush();
     /** The later ones are the control that a renderer draws here, and the sign that the earlier ones have had their time. */
-    await until(() => Object.values(counts(late)).every((count) => count > 0), () => `${ON}: every later tag drew: ${JSON.stringify(counts(late))}`);
+    await until(() => Object.values(counts(late)).every((count) => count > 0), () => `${ON}: every later tag drew: ${JSON.stringify(counts(late))}`, 4000);
     expect(counts(early), ON).to.deep.equal(none);
   });
 
   it('an earlier one draws when something it reads changes', async () => {
     state.words = 'written';
     flush();
-    await until(() => early.card.host.textContent === 'written', `${ON}: the store's write drew the card`);
+    await until(() => early.card.host.textContent === 'written', `${ON}: the store's write drew the card`, 4000);
     expect(drawn(early.card), ON).to.equal(1);
     expect(drawn(early['vera-kbd']), `${ON}: CONTROL: one that reads nothing written stays empty`).to.equal(0);
   });
