@@ -132,6 +132,18 @@
             {
               "name": "task",
               "description": "The box of a task, a checkbox drawn over its [ ] while the caret is not on it."
+            },
+            {
+              "name": "link-card",
+              "description": "Yours, with the ./link-card plugin: shown under the link the caret is in."
+            },
+            {
+              "name": "link-address",
+              "description": "Yours, in the link card: an anchor that gets the link's address."
+            },
+            {
+              "name": "link-input",
+              "description": "Yours, in the link card: a field with the address. Enter changes the link."
             }
           ],
           "cssProperties": [
