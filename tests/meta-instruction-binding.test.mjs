@@ -55,6 +55,7 @@ const REFUSED = [
   ['content before http-equiv', (h) => h`<meta content=${VALUE} http-equiv="refresh">`],
   ['any case', (h) => h`<meta HTTP-EQUIV="Refresh" CONTENT=${VALUE}>`],
   ['content with statics around the value', (h) => h`<meta http-equiv="refresh" content="0;url=${'https://elsewhere.example/'}x">`],
+  ['another instruction than a refresh', (h) => h`<meta http-equiv="content-security-policy" content=${VALUE}>`],
   ['a bound http-equiv', (h) => h`<meta http-equiv=${'refresh'} content="${VALUE}">`],
 ];
 const PROPERTIES = [
