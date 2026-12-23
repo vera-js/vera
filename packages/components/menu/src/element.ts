@@ -131,11 +131,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   }
 
   /** Passed over by keys, typing and opening: natively `disabled`, or hidden, itself or by a group in the menu. `aria-disabled` stays reachable (the APG). */
-  const skip = (item: Element): boolean => {
-    if ((item as HTMLButtonElement).disabled === true) return true;
-    const unseen = item.closest('[hidden]');
-    return unseen !== null && menu.contains(unseen);
-  };
+  const skip = (item: Element): boolean => (item as HTMLButtonElement).disabled || menu.contains(item.closest('[hidden]'));
   /** Whether a node is this menu's own, and not a submenu's. */
   const own = (node: Element): boolean => listOf(node) === menu;
   /** The items, roles set: `menuitem` unless the author wrote a checkable role; `<hr>` a separator. Written only where it differs: each key asks for them. */
