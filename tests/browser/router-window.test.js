@@ -43,22 +43,6 @@ it("a router in an iframe moves the iframe's URL and scroll, follows its Back, a
     await until(() => view.querySelector('h1').textContent === 'one', "the iframe's Back routed", 5000);
     await until(() => Math.round(inner.scrollY) === 500, 'and its scroll came back', 5000);
     expect(location.href).to.equal(outside);
-
-    /** The iframe goes with its router still in it: the page's own router has the page. */
-    frame.remove();
-    const host = document.body.appendChild(document.createElement('div'));
-    const outlet = host.appendChild(document.createElement('main'));
-    const page = initRouter(host, { view: outlet, handleInitial: false, focusView: false });
-    page.addRoutes([{ path: '/inside/one', component: () => '<h1>page</h1>' }]);
-    try {
-      await navigate('/inside/one');
-      expect(location.pathname).to.equal('/inside/one');
-      expect(outlet.textContent).to.equal('page');
-    } finally {
-      page.deleteRouter();
-      host.remove();
-      history.replaceState(null, '', outside);
-    }
   } finally {
     router.deleteRouter();
     frame.remove();

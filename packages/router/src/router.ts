@@ -4,7 +4,7 @@ import { PROSE } from './diagnostics.js';
 import { INIT_ROUTER } from './options.js';
 import { on, off } from './events.js';
 import { elements, elementsData, pageWindow, routerSettings } from './state.js';
-import { enterWindow, navigate, stripBase } from './services.js';
+import { followWindow, navigate, stripBase } from './services.js';
 import { addRoutes, deleteRouter, removeRoute } from './methods.js';
 
 /**
@@ -51,7 +51,7 @@ export const initRouter = (
     elements.add(elementWeakRef);
   }
   /** Here and not at import, so importing the router stays side-effect-free (and Node-safe). */
-  enterWindow();
+  followWindow();
 
   /**
    * Only options the caller actually passed touch the shared settings. Destructuring defaults
@@ -71,9 +71,7 @@ export const initRouter = (
      * handing it back is what puts the first view in the first response.
      */
     /** Of the routers' own window: the one that opened it may be hidden, and a hidden window has no frames. */
-    (pageWindow() === window ? globalThis : pageWindow()).requestAnimationFrame(() => {
-      /** Connected by now, where it may not have been at the call above. */
-      enterWindow();
+    (pageWindow() === window ? globalThis : pageWindow()).requestAnimationFrame(() =>
       /**
        * `navigate` routes every connected router and dedupes on `currentPath`, so with several
        * routers the first rAF handles the whole page and the rest return immediately. No history
@@ -85,8 +83,8 @@ export const initRouter = (
        * handling passes `pathname + search + hash`. `?page=2`, `?q=…` and every filter in a
        * bookmarked URL were invisible on exactly the load that had them.
        */
-      return navigate(stripBase(pageWindow().location.pathname) + pageWindow().location.search + pageWindow().location.hash, 'init');
-    });
+      navigate(stripBase(pageWindow().location.pathname) + pageWindow().location.search + pageWindow().location.hash, 'init')
+    );
 
   return {
     /**

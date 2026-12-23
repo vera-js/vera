@@ -32,7 +32,7 @@ export const state: { currentPath: string; params: RouteParams; pendingParams: R
 /**
  * **The window the page's routers live in**, read by every line that asks for a location, a history or a document. It is the
  * window of the first connected router (`followWindow`), so a router in an iframe or a popped-out window reads and writes that
- * window's URL and not the one this module was loaded in; with no router connected, and on a server, it is the global one.
+ * window's URL and not the one this module was loaded in; before any router, and on a server, it is the global one.
  */
 export const pageWindow = (): Window & typeof globalThis => state.window ?? window;
 

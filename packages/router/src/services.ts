@@ -296,10 +296,7 @@ export const currentRoute = (): { path: string; query: URLSearchParams; hash: st
  * both are here because a component that already imports `navigate` should not have to reach for
  * `window.history` to undo it.
  */
-export const go = (delta: number) => {
-  followWindow();
-  pageWindow().history.go(delta);
-};
+export const go = (delta: number) => pageWindow().history.go(delta);
 export const back = () => go(-1);
 export const forward = () => go(1);
 
@@ -503,31 +500,27 @@ const applyHash = (hash: string, trigger: RouteTrigger) => {
  */
 const listened = new WeakSet<Window>();
 /**
- * **The routers' window, settled**: the one their first connected element is in now, asked at each `initRouter`, navigation and
- * `go`, so an element moved into another window takes the router with it. With none connected it is the global one again, so a
- * removed iframe or a closed window is let go. There is one URL, so one window at a time: a window left behind keeps its
- * listeners and they do nothing, and in the new one nothing has been routed yet.
+ * **The routers' window, settled**: the one their first connected element is in now, asked at each `initRouter` and each
+ * navigation, so an element moved into another window takes the router with it. There is one URL, so one window at a time: a
+ * window left behind keeps its listeners and they do nothing, and in the new one nothing has been routed yet.
  */
 export const followWindow = (): void => {
-  let found: Window | undefined;
+  let found: Window | null = null;
   for (const elementWeakRef of elements) {
     const element = elementWeakRef.deref();
     const view = element?.isConnected ? element.ownerDocument.defaultView : null;
     if (!view) continue;
-    if (found === undefined) found = view;
+    if (found === null) found = view;
     else if (__DEV__ && view !== found) warnOnce('router', 'initRouter', 'router-two-windows', __DEV__ && (() => PROSE['router-two-windows']()));
     if (!__DEV__) break;
   }
-  const was = state.window;
-  if (found === was) return;
-  state.window = found as (Window & typeof globalThis) | undefined;
-  if ((found ?? globalThis.window) === (was ?? globalThis.window)) return;
-  state.currentPath = '';
-  state.params = {};
-};
-/** The window settled, and its Back and fragment changes heard. */
-export const enterWindow = (): void => {
-  followWindow();
+  if (found !== null && found !== state.window) {
+    if (state.window !== undefined) {
+      state.currentPath = '';
+      state.params = {};
+    }
+    state.window = found as Window & typeof globalThis;
+  }
   attachWindowListeners(pageWindow());
 };
 const attachWindowListeners = (view: Window) => {
@@ -606,7 +599,7 @@ export const navigate = async (
    * `<base>` a guard or a component rewrites applies from the next navigation, where the strip and the write could
    * otherwise disagree within one.
    */
-  enterWindow();
+  followWindow();
   const base = currentBase();
   /** `navigate({ name, params })` is the same call through `resolve` — Vue Router's shape. */
   let path = typeof target === 'string' ? target : resolveIn(target.name, target.params, base);

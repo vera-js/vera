@@ -4,7 +4,7 @@ import { PROSE } from './diagnostics.js';
 import { ADD_ROUTES } from './options.js';
 import { routerSettings } from './state.js';
 
-import { currentBase, followWindow, navigate, stripBase } from './services.js';
+import { currentBase, navigate, stripBase } from './services.js';
 import { elements, elementsData, getOrCreate, handlers, names, pageWindow, routers } from './state.js';
 
 /**
@@ -305,6 +305,4 @@ export const deleteRouter = (element: HTMLElement) => {
   routers.delete(element);
   elementsData.delete(element);
   handlers.delete(element);
-  /** Its window is let go with the last router in it. */
-  followWindow();
 };
