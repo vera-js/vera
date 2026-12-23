@@ -13,7 +13,7 @@ for (const key of ['HTMLElement', 'CustomEvent', 'Event', 'requestAnimationFrame
 globalThis.window = opener;
 globalThis.document = opener.document;
 
-const { initRouter, navigate } = await load('router');
+const { go, initRouter, navigate } = await load('router');
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
 
 /** A router on a new element of `win`, with the paths it routed. */
@@ -68,6 +68,30 @@ test('the router moves to the next window when its elements have left the last o
   await settle();
   assert.deepEqual(two.seen, ['/a'], 'the window left behind says nothing');
   two.close();
+});
+
+test('a window whose routers are gone is let go: the page is the router\'s again', async () => {
+  const child = open('http://localhost/child');
+  const inside = routerIn(child);
+  await navigate('/a');
+  assert.equal(child.location.pathname, '/a');
+  /** Removed as an iframe is: with no `deleteRouter`. */
+  inside.element.remove();
+  const went = [];
+  const real = opener.history.go;
+  opener.history.go = (delta) => void went.push(delta);
+  try {
+    go(-1);
+  } finally {
+    opener.history.go = real;
+  }
+  assert.deepEqual(went, [-1]);
+  const outside = routerIn(opener);
+  await navigate('/a');
+  assert.deepEqual([opener.location.pathname, child.location.pathname], ['/a', '/a']);
+  assert.deepEqual([outside.seen, inside.seen], [['/a'], ['/a']], 'the same path is a new one on the page');
+  inside.router.deleteRouter();
+  outside.close();
 });
 
 test('CONTROL: a router in the window the module was loaded in works as it did', async () => {
