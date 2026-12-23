@@ -29,7 +29,7 @@ test('every demo.ts has its plate, and its states each a card', () => {
   assert.equal(new Set(demos.map(({ id }) => id)).size, demos.length, 'every plate has its own anchor');
   for (const { id, demo } of demos) {
     const name = id;
-    const at = html.indexOf(`<section class="plate" id="${id}">`);
+    const at = html.indexOf(`<section class="plate" id="${id}"`);
     assert.notEqual(at, -1, `${name} has a plate`);
     /** To the next plate (or the end of main): a state's markup may hold sections of its own (tabs' panels). */
     const next = html.indexOf('<section class="plate"', at + 1);

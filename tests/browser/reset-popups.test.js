@@ -31,7 +31,7 @@ it('every dialog and popover of the components page, open, is as it was before a
   document.body.append(frame);
   await new Promise((resolve) => (frame.onload = resolve));
   const { contentDocument: doc, contentWindow: win } = frame;
-  const tags = [...doc.querySelectorAll('section.plate')].map((plate) => `vera-${plate.id}`);
+  const tags = [...doc.querySelectorAll('section.plate:not([data-kind="attribute"])')].map((plate) => `vera-${plate.id}`);
   expect(tags.length > 50, 'CONTROL: the page has its plates').to.equal(true);
   await until(() => win.customElements.get('vera-dialog') && win.customElements.get('vera-menu') && win.customElements.get('vera-tour'), 'the page is defined', 15000);
   await until(() => doc.querySelector('vera-date-picker [popover]') !== null, 'the date picker made its popover', 5000);

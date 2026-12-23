@@ -126,13 +126,13 @@ h2 { margin: 0; font-size: 30px; letter-spacing: -.025em; font-weight: 680 }
  * every unlayered rule whatever its specificity, so a look (zero-specificity by design) still wins where both set a
  * property. Unlayered at (0,1,0) they beat the controls inside eleven components: every <vera-button> drew alike, and
  * an icon button's padding left its icon no room. A control <vera-button> serves is left out too, so the page's shadow
- * and height, which the look does not set, are not added to it.
+ * and height, which the look does not set, are not added to it. So are the controls inside a look with no element of its own.
  */
 @layer page {
-.preview :where(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):not(:where(vera-input *, vera-select *, vera-menu *, [data-vera-input], [part])) { font: inherit; font-size: 15px; min-height: 40px; padding: 0 12px; border-radius: var(--vera-radius); border: 1px solid var(--vera-border-control, light-dark(#8a8a96, #686874)); background: var(--vera-surface); color: var(--ink) }
-.preview :where(textarea):not(:where(vera-input *)) { padding: 10px 12px; min-height: 84px }
+.preview :where(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):not(:where(vera-input *, vera-select *, vera-menu *, [data-vera-input], [data-vera-textarea], [data-vera-pagination] *, [part])) { font: inherit; font-size: 15px; min-height: 40px; padding: 0 12px; border-radius: var(--vera-radius); border: 1px solid var(--vera-border-control, light-dark(#8a8a96, #686874)); background: var(--vera-surface); color: var(--ink) }
+.preview :where(textarea):not(:where(vera-input *, [data-vera-textarea])) { padding: 10px 12px; min-height: 84px }
 .preview :where(input, textarea, select):not(:where(vera-input *, vera-select *, vera-menu *, [part])):focus-visible { outline: 2px solid var(--vera-focus); outline-offset: 2px }
-.preview :where(button:not([slot], [data-vera-part], [part], [role], [data-vera-button])):not(:where(vera-menu [slot=menu] *, vera-select *, vera-input *)) { font: inherit; font-size: 14px; font-weight: 550; min-height: 38px; padding: 0 16px; border-radius: var(--vera-radius); border: 1px solid var(--line); background: var(--vera-surface); color: var(--ink); cursor: pointer; box-shadow: var(--vera-shadow) }
+.preview :where(button:not([slot], [data-vera-part], [part], [role], [data-vera-button])):not(:where(vera-menu [slot=menu] *, vera-select *, vera-input *, [data-vera-avatar-group] *, [data-vera-chip] *, [data-vera-color-swatch], [data-vera-pagination] *, [data-vera-steps] *, [data-vera-table] *)) { font: inherit; font-size: 14px; font-weight: 550; min-height: 38px; padding: 0 16px; border-radius: var(--vera-radius); border: 1px solid var(--line); background: var(--vera-surface); color: var(--ink); cursor: pointer; box-shadow: var(--vera-shadow) }
 .preview :where(button[slot="trigger"]) { font: inherit; font-size: 14px; font-weight: 550; min-height: 38px; padding: 0 16px; border-radius: var(--vera-radius); border: 0; background: var(--vera-accent); color: #fff; cursor: pointer }
 .preview :where(label) { font-weight: 550; font-size: 14px }
 .preview :where(vera-field) { display: grid; gap: 6px; width: min(100%, 320px) }
@@ -239,15 +239,15 @@ document.querySelector('[data-radius]').addEventListener('input', (event) => {
   applyAll();
 });
 
-/** Copy: a state's code, or the install line. */
+/** Copy: a state's code, or the install line. By the page's own class: `data-copy` is a name copy-button's demos write. */
 document.addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-copy], [data-copy-text]');
+  const button = event.target.closest('.copy, [data-copy-text]');
   if (!button) return;
   const text = button.dataset.copyText ?? button.parentElement.querySelector('code').textContent;
   try {
     await navigator.clipboard.writeText(text);
     const was = button.textContent;
-    if (button.hasAttribute('data-copy')) {
+    if (button.matches('.copy')) {
       button.textContent = 'Copied';
       setTimeout(() => (button.textContent = was), 1200);
     }

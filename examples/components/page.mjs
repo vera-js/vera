@@ -144,24 +144,24 @@ const wiringCode = (wires = []) =>
 /**
  * A framed state's document: the page's import map and wiring, the state's own modules, the state's markup, and only
  * the components it uses. The page's script hands it the theme (color scheme, accent, radius) when it loads and on
- * every change.
+ * every change. `own` is the package of a component with no element, which no tag in the markup names.
  */
-const frameDoc = (imports, packageOf, { markup, wires, script }) =>
+const frameDoc = (imports, packageOf, { markup, wires, script }, own) =>
   '<!DOCTYPE html><html><head><meta charset="utf-8">' +
   '<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 system-ui,sans-serif}</style>' +
   `<script type="importmap">${JSON.stringify({ imports })}</script></head><body data-root="frame">${markup}${scriptOf('frame', script)}` +
-  `<script type="module">${WIRING}${wiresOf(wires)}${usedIn(markup, packageOf).map((name) => `await import('@vera-components/${name}');`).join('')}${script === undefined ? '' : RUN}</script></body></html>`;
+  `<script type="module">${WIRING}${wiresOf(wires)}${[...own, ...usedIn(markup, packageOf)].map((name) => `await import('@vera-components/${name}');`).join('')}${script === undefined ? '' : RUN}</script></body></html>`;
 
-const card = (imports, packageOf, id) => (state, index) => {
+const card = (imports, packageOf, id, own) => (state, index) => {
   /** Wiring is page-wide: a state that wires its own modules is framed, so the rest of the page keeps its wiring. */
   const framed = state.framed || (state.wires?.length ?? 0) > 0;
-  const preview = framed ? `<iframe class="frame" title="${escape(state.title)}" srcdoc="${escape(frameDoc(imports, packageOf, state))}"></iframe>` : state.markup;
+  const preview = framed ? `<iframe class="frame" title="${escape(state.title)}" srcdoc="${escape(frameDoc(imports, packageOf, state, own))}"></iframe>` : state.markup;
   const wide = framed || state.markup.length > 220 ? ' wide' : '';
-  const own = !framed && state.script !== undefined ? `${id}-${index + 1}` : null;
+  const scripted = !framed && state.script !== undefined ? `${id}-${index + 1}` : null;
   const code = [state.wires?.length ? wiringCode(state.wires) : '', state.markup, state.script ?? ''].filter(Boolean).join('\n\n');
   return [
     `      <article class="card${wide}">`,
-    `        <div class="preview"${own === null ? '' : ` data-root="${own}"`}>${preview}</div>${own === null ? '' : scriptOf(own, state.script)}`,
+    `        <div class="preview"${scripted === null ? '' : ` data-root="${scripted}"`}>${preview}</div>${scripted === null ? '' : scriptOf(scripted, state.script)}`,
     `        <footer>`,
     `          <h3>${escape(state.title)}</h3>${state.note ? `<p>${escape(state.note)}</p>` : ''}`,
     `          <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>${escape(code)}</code></pre></details>`,
@@ -171,11 +171,13 @@ const card = (imports, packageOf, id) => (state, index) => {
 };
 
 const plate = (imports, packageOf) => ({ name, id, demo, surface }) => {
+  /** A component with no element has no tag to wait for, and its plate says so to whoever does. */
+  const attribute = surface !== null && surface.tag === undefined;
   const reach = demo.interactive?.length
     ? `\n      <p class="try"><strong>Reached by doing</strong> ${demo.interactive.map((i) => `${escape(i.part)} (${escape(i.how)})`).join('; ')}.</p>`
     : '';
   return [
-    `  <section class="plate" id="${id}">`,
+    `  <section class="plate" id="${id}"${attribute ? ' data-kind="attribute"' : ''}>`,
     `    <header class="plate-head">`,
     `      <div class="title-row"><h2>${escape(titled(id))}</h2><span class="pill" data-size="@vera-components/${name}">gzip …</span></div>`,
     `      <p class="lede">${escape(surface?.description ?? '')}</p>`,
@@ -183,7 +185,7 @@ const plate = (imports, packageOf) => ({ name, id, demo, surface }) => {
     `      <code class="install">npm i @vera-components/${name}</code>`,
     `    </header>`,
     `    <div class="grid">`,
-    demo.states.map(card(imports, packageOf, id)).join('\n'),
+    demo.states.map(card(imports, packageOf, id, attribute ? [name] : [])).join('\n'),
     `    </div>`,
     `  </section>`,
   ].join('\n');

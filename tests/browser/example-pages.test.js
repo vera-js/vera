@@ -125,8 +125,8 @@ it('directives showcase: routes render, the hello-world taps, the diagnostics ga
  * test, so a slow step names itself instead of the whole row timing out. Each row's message states its budget.
  */
 const COMPONENTS = '/examples/components/index.html';
-/** Every component the page has a plate for, by its tag. */
-const platesOf = (doc) => [...doc.querySelectorAll('section.plate')].map((plate) => `vera-${plate.id}`);
+/** Every component the page has a plate for, by its tag; one with no element (`data-kind="attribute"`) has none. */
+const platesOf = (doc) => [...doc.querySelectorAll('section.plate:not([data-kind="attribute"])')].map((plate) => `vera-${plate.id}`);
 /**
  * The page's own time. It loads a bundle for each of its plates (about 80), so what the load decides gets 10 s and each
  * row 15 s, as the kitchen pages have their own: alone the page was defined at 1.6 s on Chromium and 3.7 s on WebKit, and

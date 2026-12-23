@@ -16,4 +16,5 @@ matches the demos. A new component with a demo appears here at the next regenera
 
 What to look at: the import map in the page source (what a CDN page writes by hand), and each component's states as a
 user meets them. The same states are rendered in jsdom by `tests/component-demos.test.mjs`, which is red when one says
-anything on the console, and `tests/browser/example-pages.test.js` loads this page and operates its dialogs.
+anything on the console, and `tests/browser/example-pages.test.js` loads this page and operates its dialogs. A component
+with no element has a plate too, and `tests/attribute-surfaces.test.mjs` holds its states to its source.
