@@ -200,12 +200,14 @@ test('each listed key is taken in silence, and a made-up one is named with exact
 
 test('what is not an object has no options to name: a string is not read letter by letter', { skip: isProduction }, async () => {
   const run = await callers();
-  /** Not the router's other two: `initRouter` throws without a view, and a route is always an object. */
-  const optional = ['autoloader', 'directiveLoader', 'interactions', 'remote', 'renderer', 'router', 'sensors', 'slots'];
-  assert.deepEqual([...optional, 'addRoutes', 'initRouter'].sort(), Object.keys(run).sort());
+  /** Motion's calls take no null: each reads its options at once. */
+  const noNull = ['kinetics', 'motion', 'motionHost', 'motionLite', 'renderHostMotion', 'renderMotion', 'sequence'];
+  const optional = ['autoloader', 'directiveLoader', 'interactions', 'remote', 'renderer', 'router', 'sensors', 'slots', ...noNull];
+  /** Not the calls that must be given an object: `initRouter` throws without a view, a route is one, and `tween` needs its `onUpdate`. */
+  assert.deepEqual([...optional, 'addRoutes', 'initRouter', 'tween'].sort(), Object.keys(run).sort());
   for (const call of optional) {
     const named = async (options) => (await said(() => run[call](options))).filter((line) => line.includes('(unknown-option)')).length;
-    for (const given of ['deep', 5, null, undefined]) assert.equal(await named(given), 0, `${call}(${JSON.stringify(given)})`);
+    for (const given of ['deep', 5, undefined, ...(noNull.includes(call) ? [] : [null])]) assert.equal(await named(given), 0, `${call}(${JSON.stringify(given)})`);
     assert.equal(await named({ madeUp: 1 }), 1, `CONTROL: ${call}`);
   }
 });
