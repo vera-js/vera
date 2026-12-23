@@ -67,6 +67,9 @@ no scroll snapping while a card is held, and a least height for a column, since 
 held over another column: it moves and drops all the same, but is not seen on its way. The board is clipped 3em under its highest column too, for the look's
 sideways scrolling: give the board more `padding-block-end` where the cards are higher than that.
 
+**Columns in groups.** The look gives each direct child of the board the width of one column, so two columns in a group with a heading of its own lie over the next group. Give the
+groups `flex: none` and the columns in them a width, `inline-size: 17em` for one.
+
 **Not yet:** a held card above a column that scrolls, swimlanes, several cards at once, a board of thousands of cards. To move the columns themselves, put the board's own
 columns in order from your data. No screen reader and no real finger has been tried.
 
