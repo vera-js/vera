@@ -331,6 +331,34 @@ test('a block in ten groups is read and written about as often as in one, with s
   }
 });
 
+test('a plugin whose rule throws while a text is read leaves nothing of that reading to the next one', () => {
+  let breaks = false;
+  /** Read once whole and then with care: the second time it throws. */
+  let times = 0;
+  const rule = () => {
+    if (breaks && ++times === 2) throw new Error('rule');
+    return null;
+  };
+  const note = { name: 'note', elements: ['x-note'], nodes: { note: { group: 'block', atom: true, parseDOM: [{ tag: 'x-note', getAttrs: rule }], toDOM: () => ['x-note'] } } };
+  const { field, view, done } = make('<p>a</p>', { plugins: [note] });
+  const letter = () => view.dispatch(view.state.tr.insertText('!', view.state.doc.content.size - 1));
+  breaks = true;
+  field.value = '<div><section><x-note></x-note><table></table></section></div>\n<p>end</p>';
+  assert.throws(letter, /rule/, 'CONTROL: it threw');
+  assert.equal(times, 2, 'CONTROL: in the reading with care');
+  breaks = false;
+  const good = '<div class="a"><section><p>b <!-- c --></p><table></table></section><ul>words<li>d</li></ul></div>\n';
+  /** With no place for a block in the page's characters, each is written from what was read. */
+  field.value = `${good}<p>end</p>${NO_PLACES}`;
+  letter();
+  letter();
+  assert.equal(field.value, `${good}<p>end!!</p>`);
+  const held = [];
+  view.state.doc.descendants((node) => void (node.type.name.startsWith('held') && held.push(node.attrs.html)));
+  assert.deepEqual(held, ['<!-- c -->', '<table></table>', '<ul>words<li>d</li></ul>']);
+  done();
+});
+
 test('development names what a part is held for, once a name', () => {
   const heard = [];
   const was = console.warn;

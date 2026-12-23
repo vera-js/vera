@@ -138,7 +138,7 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
     careful: {
       count: () => ++nth,
       inside: (holder, kind) => {
-        const { parts } = read(holder.childNodes, true);
+        const { parts } = readIn(holder.childNodes, true);
         const found = parts.flatMap(({ blocks: each, before }) => (before === '' ? each : each.map((block, index) => (index === 0 ? withOwn(block, { before }) : block))));
         /** An item always begins with a paragraph: an empty one, which is not written, where the page's does not. */
         if (kind === 'item' && found[0]?.type !== paragraph) found.unshift(paragraph.create());
@@ -147,7 +147,8 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
     },
   });
 
-  const read: Reader['read'] = (nodes, isLoose = false) => {
+  /** The nodes of the page's text, or of a holder in it that is read now. */
+  const readIn: Reader['read'] = (nodes, isLoose = false) => {
     const { parts, after } = partsOf(nodes);
     /** What stood before one that is nothing stands before the next. */
     let owed = '';
@@ -189,5 +190,11 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
     });
     return { parts: made, after: owed + after };
   };
-  return { read };
+  return {
+    read: (nodes, isLoose) => {
+      /** Each text by itself: a plugin's rule that threw in the one before left these as they were. */
+      [lossy, isSettled, isPutOff] = [null, false, false];
+      return readIn(nodes, isLoose);
+    },
+  };
 };
