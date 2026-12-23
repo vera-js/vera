@@ -184,6 +184,28 @@ test('a script whose type is a name every object has is not a module', () => {
   assert.deepEqual(json({ 'index.html': `<script type="constructor">not js (</script>${load('vera.min.js')}` }).notRead, []);
 });
 
+test('a page whose component draws with core, where nothing it loads wires a renderer, is an error at the init', () => {
+  const imports = { '@verajs/core': CORE, '@verajs/renderer': RENDERER };
+  const card = "import { html, init } from '@verajs/core';\ncustomElements.define('x-card', class extends HTMLElement {\n  connectedCallback() { init(this, () => () => html`hi`); }\n});";
+  const page = (rest = '', script = load('card.js')) => mapped({ imports }, script + rest);
+  const inline = (text) => `<script type="module">${text}</script>`;
+  const { problems, status } = json({ 'index.html': page(), 'card.js': card });
+  assert.deepEqual([problems.map(({ code, file, line, message }) => [code, file, line, message]), status],
+    [[['check-no-renderer', 'card.js', 3, 'This component draws with `html`, and nothing index.html loads imports `wire`, so nothing puts it on the page.']], 1]);
+  /** Each could wire one, or was not read: nothing is said. */
+  for (const [what, files] of Object.entries({
+    'it is wired': { 'index.html': page(inline("import { wire } from '@verajs/core'; import { renderer } from '@verajs/renderer'; wire([renderer]);")) },
+    'wired by a module of a module': { 'index.html': page(load('main.js')), 'main.js': "import './wiring.js';", 'wiring.js': "import * as core from '@verajs/core'; core.wire([]);" },
+    'a module that is not here': { 'index.html': page(load('/elsewhere.js')) },
+    'a module that does not parse': { 'index.html': page(inline('let let = ;')) },
+    'a computed import()': { 'index.html': page(inline("const at = './wiring.js'; import(at);")) },
+    'a script that is no module': { 'index.html': page('<script src="old.js"></script>') },
+    'an import() in one': { 'index.html': page("<script>import('./wiring.js')</script>") },
+    'no template of core\'s': { 'index.html': page(), 'card.js': "import { init } from '@verajs/core'; init(null, () => null);" },
+    'nothing defined with init': { 'index.html': page(), 'card.js': "import { html } from '@verajs/core'; export const row = html`a`;" },
+  })) assert.deepEqual(json({ 'card.js': card, ...files }).problems, [], what);
+});
+
 test('a map this cannot see is said, not guessed at', () => {
   for (const [page, why] of [
     [mapped('{ "imports": { "@verajs/core": "{{ core_url }}" } }', load('a.js')), 'a server fills in its import map'],

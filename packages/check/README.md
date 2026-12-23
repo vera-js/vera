@@ -31,6 +31,7 @@ npx -p @verajs/check -p @babel/parser vera-check [folder] [--root <dir>] [--json
 | `check-wire-from-inserts` | `wire` imported from `@verajs/inserts` in an app that uses core. Core does not read that registry in production. An app is what its nearest `package.json` holds. |
 | `check-import-map` | A module the page loads imports a name the page's import map gives no address for. A warning where only an `import()` asks for it. |
 | `check-import-map-ignored` | An import map the browser ignores whole, such as one with a missing comma. |
+| `check-no-renderer` | A component draws with core, and nothing its page loads imports `wire`, so nothing puts it on the page. Said only where every module the page loads was read. |
 | `check-two-cores` | A warning: two copies of `@verajs/core`, in one import map or in `package-lock.json`. |
 
 It reads only a map that names a package of ours, so a bundler's page is left alone.

@@ -96,7 +96,7 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
       const copies = (copiesOf('@verajs/core', text) ?? []).map(({ path, version }) => `${path} ${version}`);
       if (copies.length > 1) installed.push({ code: 'check-two-cores', level: 'warning', file, at: 0, subject: '@verajs/core', args: ['installed', copies.join(', ')] });
     } else if (PAGE.test(file)) {
-      const page: Page = { file, maps: [], base: undefined, scripts: [], inline: [] };
+      const page: Page = { file, maps: [], base: undefined, scripts: [], inline: [], open: false };
       pages.push(page);
       for (const { name, attributes, inert, text: inner = '', textAt = 0 } of tagsOf(text)) {
         if (name === 'base' && !inert) page.base ??= attributes.get('href');
@@ -111,7 +111,9 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
         else if (as && inner.trim()) {
           const module = readModule(file, text.slice(0, textAt).replace(/[^\n]/g, ' ') + inner, as, textAt, type === JSX);
           if (module) page.inline.push(module);
-        } else if (!type && /\bimportmap\b/.test(inner)) leave(file, textAt, 'a script writes its import map');
+          else page.open = true;
+        } else if (!type && (src !== undefined || /\bimport\s*\(/.test(inner))) page.open = true;
+        else if (!type && /\bimportmap\b/.test(inner)) leave(file, textAt, 'a script writes its import map');
       }
       modules.push(...page.inline);
     } else {

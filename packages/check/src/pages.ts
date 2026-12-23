@@ -1,6 +1,7 @@
 import type { Found, Module } from './checks.js';
 import { joined, readImportMap, resolveIn, type ImportMap } from './import-map.js';
 import { veraIn, type Bundle } from './known.js';
+import type { Source } from './source.js';
 
 /** A page as the import-map check reads it. */
 export type Page = {
@@ -13,6 +14,8 @@ export type Page = {
   scripts: string[];
   /** The modules written in the page itself. */
   inline: Module[];
+  /** It also holds what this did not follow: a script that is no module and may load one, or a module that could not be read. */
+  open: boolean;
 };
 export type Site = {
   /** The folder a site's `/` is, as a path from the one checked, with its slash: `''` or `'public/'`. */
@@ -55,11 +58,16 @@ const coresIn = ({ imports, scopes }: ImportMap, bundles: Map<string, Bundle>): 
   return [...cores];
 };
 
-/** Every name one page's modules import that its map gives no address: a name each, with the module that asked first. */
-const unnamed = (page: Page, map: ImportMap, site: Site, at: number): Found[] => {
+/**
+ * Every name one page's modules import that its map gives no address for, a name each with the module that asked first; and the
+ * modules it loads, or undefined where one of them was not read, so what is missing from them cannot be said.
+ */
+const followed = (page: Page, map: ImportMap, site: Site, at: number): { unnamed: Found[]; modules: Module[] | undefined } => {
   const found = new Map<string, Found>();
   const base = baseOf(page, site);
   const seen = new Set<string>();
+  const modules = [...page.inline];
+  let isWhole = !page.open;
   const rest: { label: string; from: URL; names: { from: string; dynamic: boolean }[]; jsx?: boolean }[] =
     page.inline.map((module) => ({ label: page.file, from: base, names: module.source.imports, jsx: module.jsx }));
 
@@ -68,10 +76,14 @@ const unnamed = (page: Page, map: ImportMap, site: Site, at: number): Found[] =>
     seen.add(address.href);
     const file = address.origin === ORIGIN ? site.root + decodeURIComponent(address.pathname.slice(1)) : undefined;
     const module = file === undefined ? undefined : site.module(file);
-    if (module) return void rest.push({ label: module.file, from: address, names: module.source.imports, jsx: module.jsx });
+    if (module) {
+      modules.push(module);
+      return void rest.push({ label: module.file, from: address, names: module.source.imports, jsx: module.jsx });
+    }
     const bundle = bundleAt(address, site.bundles);
     if (bundle?.stale) site.notRead(page.file, at, `it loads ${bundle.stale}`);
-    else if (bundle) rest.push({ label: bundle.label, from: address, names: bundle.needs.map((from) => ({ from, dynamic: false })) });
+    if (!bundle || bundle.stale) isWhole = false;
+    else rest.push({ label: bundle.label, from: address, names: bundle.needs.map((from) => ({ from, dynamic: false })) });
   };
 
   for (const script of page.scripts) load(URL.parse(script, base));
@@ -83,7 +95,18 @@ const unnamed = (page: Page, map: ImportMap, site: Site, at: number): Found[] =>
       else if (!(next.jsx && name.startsWith('@verajs/renderer/')) && found.get(name)?.level !== 'error')
         found.set(name, { code: 'check-import-map', level: dynamic ? 'warning' : 'error', file: page.file, at, subject: name, args: [name, next.label] });
     }
-  return [...found.values()];
+  return { unnamed: [...found.values()], modules: isWhole && found.size === 0 && !modules.some(({ source }) => source.open) ? modules : undefined };
+};
+
+/** **Core puts nothing on a page until a renderer is wired**, and says so only in development. Here nothing the page loads could wire one. */
+const noRenderer = (page: Page, modules: Module[]): Found[] => {
+  const core = (source: Source, name: string): boolean => source.imports.some(({ from, names }) => /^@verajs\/(?:core|inserts)$/.test(from) && names.some(({ imported }) => imported === name || imported === '*'));
+  if (modules.some(({ source }) => core(source, 'wire'))) return [];
+  for (const { file, source } of modules) {
+    const call = core(source, 'html') ? source.calls.find(({ from, name }) => from === '@verajs/core' && name === 'init') : undefined;
+    if (call) return [{ code: 'check-no-renderer', level: 'error', file, at: call.at, subject: 'wire', args: [page.file] }];
+  }
+  return [];
 };
 
 /** **A page's import map, read as the browser reads it, against every module the page loads.** Only a map that names a package of ours. */
@@ -110,5 +133,6 @@ export const importMaps = (pages: Page[], site: Site): Found[] =>
     const { at } = page.maps[0]!;
     const cores = coresIn(map, site.bundles);
     const two: Found[] = cores.length > 1 ? [{ code: 'check-two-cores', level: 'warning', file: page.file, at, subject: '@verajs/core', args: ['in this import map', cores.join(', ')] }] : [];
-    return [...two, ...unnamed(page, map, site, at)];
+    const { unnamed, modules } = followed(page, map, site, at);
+    return [...two, ...unnamed, ...(modules ? noRenderer(page, modules) : [])];
   });

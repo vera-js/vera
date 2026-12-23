@@ -1,5 +1,5 @@
-/** A module's own imports, and the calls it makes to what it imported. */
-export type Source = { imports: Import[]; calls: Call[] };
+/** A module's own imports, and the calls it makes to what it imported. `open`: an `import()` of a computed name, which may load anything. */
+export type Source = { imports: Import[]; calls: Call[]; open: boolean };
 export type Import = {
   from: string;
   /** Where the statement or the `import()` starts. */
@@ -60,6 +60,7 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
   const plugins = [...(typed ? ['typescript'] : []), ...(/\.[cm]?ts$/.test(file) ? [] : ['jsx']), 'decorators', 'decoratorAutoAccessors'];
   const root = parse(text, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true, plugins });
   const imports: Import[] = [];
+  let open = false;
   const called: { callee: Node; node: Node }[] = [];
   /** **Every name declared in the file, in any scope**: a call of one that is also an import may be either, so it is not read. */
   const declared = new Set<string>();
@@ -80,8 +81,10 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
     if (/^Export(?:Named|All)Declaration$/.test(node.type) && source !== undefined && node['exportKind'] !== 'type') imports.push({ from: source, at: node.start, dynamic: false, names: [] });
     /** Version 8's node, and version 7's call of `import`. */
     const callee = bare(node['callee']);
-    const asked = node.type === 'ImportExpression' ? source : isNode(callee) && callee.type === 'Import' ? textOf((node['arguments'] as unknown[])[0]) : undefined;
+    const isImport = node.type === 'ImportExpression' || (isNode(callee) && callee.type === 'Import');
+    const asked = isImport ? textOf(node['source'] ?? (node['arguments'] as unknown[])[0]) : undefined;
     if (asked !== undefined) imports.push({ from: asked, at: node.start, dynamic: true, names: [] });
+    else if (isImport) open = true;
     if (node.type === 'CallExpression' && isNode(callee)) called.push({ callee, node });
     if (node.type === 'VariableDeclarator') bound(node['id'], declared);
     else if (/^(?:Function|Class|TSEnum)/.test(node.type) && node['id']) bound(node['id'], declared);
@@ -101,7 +104,7 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
     calls.push({ from: origin.from, name: isMember ? nameOf(callee['property']) : origin.imported, at: node.start, args: (node['arguments'] as unknown[]).map(optionsOf) });
   }
   const inOrder = (a: { at: number }, b: { at: number }): number => a.at - b.at;
-  return { imports: imports.sort(inOrder), calls: calls.sort(inOrder) };
+  return { imports: imports.sort(inOrder), calls: calls.sort(inOrder), open };
 };
 
 /**
