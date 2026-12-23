@@ -19,5 +19,10 @@ export const dataGridDemo = {
       markup:
         '<vera-data-grid><table data-vera-table><caption>Tasks</caption><thead><tr><th data-key="state" data-editable>State<template data-vera-part="editor"><select><option>Open</option><option>Done</option></select></template></th><th data-key="more">More</th></tr></thead><tbody><tr data-key="a"><td>Open</td><td><button type="button">Delete</button></td></tr><tr data-key="b"><td>Done</td><td><button type="button">Delete</button></td></tr></tbody></table></vera-data-grid>',
     },
+    {
+      title: 'A search: a page that imports the ./filter entry has it; this one has the plain entry, and development says so',
+      markup:
+        '<vera-data-grid count-label="{count} people found" empty-label="Nobody found"><label>Search <input type="search" data-vera-part="search"></label><table data-vera-table><caption>People</caption><thead><tr><th data-key="name">Name</th><th data-key="city">City</th></tr></thead><tbody><tr data-key="1"><td>Zoé</td><td>Lyon</td></tr><tr data-key="2"><td>Bo</td><td>Oslo</td></tr><tr data-vera-part="empty" hidden><td colspan="2">Nobody by that name</td></tr></tbody></table></vera-data-grid>',
+    },
   ],
 } as const satisfies ComponentDemo;

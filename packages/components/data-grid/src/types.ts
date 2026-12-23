@@ -8,3 +8,6 @@ export type DataGridEditDetail = { key: string | null; column: string | null; ce
 
 /** `celleditcancel`'s detail: an edit that was closed and not kept, other than by Escape. */
 export type DataGridCancelDetail = DataGridEditDetail & { reason: 'removed' | 'left' | 'disconnected' };
+
+/** `gridfilter`'s detail: how many rows show, detail rows not counted. */
+export type DataGridFilterDetail = { count: number };

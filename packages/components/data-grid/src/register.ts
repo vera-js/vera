@@ -4,11 +4,12 @@
  */
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
-import { options, setup } from './element.js';
+import { FILTERS, options, setup } from './element.js';
 import type { DataGridEditDetail, DataGridCancelDetail } from './types.js';
 
+/** A tag the `./filter` entry holds is the same grid, with more: standing down to it is the order its README asks for, not a second copy. */
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
-else if (__DEV__ && typeof console !== 'undefined')
+else if (__DEV__ && typeof console !== 'undefined' && !(customElements.get(options.tag) as { [FILTERS]?: boolean })[FILTERS])
   console.warn(diagnostic('data-grid', `<${options.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/data-grid', 'element')));
 
 /** The class that serves the tag: the registered one, so `instanceof` tells the truth under a stand-down and under hot. */

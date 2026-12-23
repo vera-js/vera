@@ -97,6 +97,48 @@ in it. **Escape is the way out.** If focus goes to another cell meanwhile, the f
 goes to the same column of the row that took its place, and `celleditcancel` has what was typed. A row your filter hides is treated the same, and a
 hidden column's cells are passed over: **by the `hidden` attribute.** What only a class hides is not heard, and the arrows still go there.
 
+## Filtering
+
+An entry of its own, imported in place of the plain one, which carries none of it. The field is yours, and what shows when nothing is found:
+
+```html
+<script type="module">import '@vera-components/data-grid/filter';</script>
+<vera-data-grid>
+  <label>Search <input type="search" data-vera-part="search"></label>
+  <table>
+    <caption>People</caption>
+    <thead><tr><th>Name</th><th>City <input type="search" data-vera-part="search" aria-label="Search cities"></th></tr></thead>
+    <tbody>
+      <tr data-key="1"><td>Zoé</td><td>Lyon</td></tr>
+      <tr data-vera-part="empty" hidden><td colspan="2">Nobody by that name</td></tr>
+    </tbody>
+  </table>
+</vera-data-grid>
+```
+
+A row stays when it holds each typed word, in any order, in the text of its cells: "lyon zoe" finds Zoé. Capitals and accents do not count, by the
+rules of the field's `lang`. **A search inside a header is of that column alone**, and several fields narrow together. In a header with nothing else to press the field takes the
+focus of its cell, as any lone field does.
+
+- **Rows get `hidden`.** One you hid yourself stays so, and is not counted. A row's detail rows go and come with it, a closed one still closed, and are not
+  searched. A heading (`<th scope="rowgroup">` in a body's first row) goes when none of its rows is left. A hidden column is not searched.
+- **The tab stop** of a row that goes is the next row's that shows; an open edit is kept as you go to the field. A checked row that goes
+  stays checked, and your form still sends it; "select all" is of the rows that show.
+- **Rows that come while something is typed are searched too.** A cell whose text changed is not looked at until the next letter, so a row does not go
+  as you edit it. A value a script writes needs an `input` event on the field; a form's reset is followed.
+- **Nothing found**: your element marked `data-vera-part="empty"`, served `hidden`, is shown: a row of one cell across all, or anything beside the table.
+- **What is said**, a second after the last letter: `count-label` on the element ("{count} rows found"; `count-label-one` and the rest where a language counts in
+  forms) or `empty-label` ("No rows found"). Empty says nothing.
+
+`gridfilter` comes after each search, `detail.count` being how many rows show. With `@vera-components/table`'s checkboxes, put the header's in step there:
+
+```js
+grid.addEventListener('gridfilter', () => syncSelection(table));
+```
+
+Import this entry first, or alone: the tag is taken once. With no script the field filters nothing, so put it in a form that asks your server. Rows the server
+keeps to itself are not found here: filter there, and leave the mark off the field.
+
 ## Events
 
 On the element, bubbling. `detail` is `{ key, column, cell, before, value }`: the row's and the header's `data-key`, the cell, what it held and
@@ -111,5 +153,6 @@ The field's own `input` and `change` reach your listeners on the element too. It
 ## Not here
 
 - **`colspan` and `rowspan`**: such a table is left a plain one, and development says so. A body row of one cell across all ("No orders") is fine.
-- Virtual rows, ranges of cells, copy and paste, filtering.
+- Virtual rows, ranges of cells, copy and paste.
+- A filter under a tag of your own (`./element`), and one by a number or a date: hide the rows yourself, by `hidden`.
 - **If you scroll while a cell is open**, its field follows the cell and is not cut off at the edge of the scroller.

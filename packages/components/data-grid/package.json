@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Your own table, its cells gone through by the arrow keys with one tab stop, and edited in a field laid over the cell.",
+  "description": "Your own table, its cells gone through by the arrow keys with one tab stop, edited in a field laid over the cell, and, by an entry of its own, its rows filtered by a search field of yours.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -29,12 +29,24 @@
       "types": "./dist/development/vera-data-grid-element.d.ts",
       "development": "./dist/development/vera-data-grid-element.js",
       "default": "./dist/vera-data-grid-element.min.js"
+    },
+    "./filter": {
+      "types": "./dist/development/vera-data-grid-filter.d.ts",
+      "development": "./dist/development/vera-data-grid-filter.js",
+      "default": "./dist/vera-data-grid-filter.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-data-grid.js",
-    "./dist/vera-data-grid.min.js"
+    "./dist/vera-data-grid.min.js",
+    "./dist/development/vera-data-grid-filter.js",
+    "./dist/vera-data-grid-filter.min.js"
   ],
+  "vera": {
+    "registers": [
+      "./filter"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.0"
   },

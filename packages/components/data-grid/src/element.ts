@@ -23,6 +23,12 @@ export const options = {
   ownsChildren: true,
 } as const;
 
+/** On the class the `./filter` entry registered, in development: the plain entry reads it. A `_$…$` name the minifier leaves alone. */
+export const FILTERS = '_$veraDataGridFilters$';
+
+/** What an entry adds to a table while it is served. Answers its release. */
+type Extra = (host: HTMLElement, table: HTMLTableElement) => () => void;
+
 /** What the browser's Tab would stop on inside a cell. The cells themselves are the grid's. */
 const CONTROLS =
   'a[href],area[href],button,input:not([type="hidden"]),select,textarea,summary,iframe,audio[controls],video[controls],[contenteditable]:not([contenteditable="false"]),[tabindex]:not(td):not(th)';
@@ -346,7 +352,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
-const warn = (host: Element, table: HTMLTableElement | null): void => {
+const warn = (host: Element, table: HTMLTableElement | null, extra: Extra | undefined): void => {
   const subject = `<${host.localName}>`;
   if (table === null) console.warn(diagnostic('data-grid', subject, 'data-grid-no-table', __DEV__ && PROSE['data-grid-no-table']()));
   else if (hasSpans(table)) console.warn(diagnostic('data-grid', subject, 'data-grid-spans', __DEV__ && PROSE['data-grid-spans']()));
@@ -354,13 +360,15 @@ const warn = (host: Element, table: HTMLTableElement | null): void => {
     console.warn(diagnostic('data-grid', subject, 'data-grid-type', __DEV__ && PROSE['data-grid-type']()));
   else if ([...(table.tBodies[0]?.rows[0]?.cells ?? [])].some((cell) => isEditable(table, cell) && (headerOf(table, cell)?.getAttribute('data-key') ?? null) === null))
     console.warn(diagnostic('data-grid', subject, 'data-grid-no-key', __DEV__ && PROSE['data-grid-no-key']()));
+  else if (extra === undefined && host.querySelector('input[data-vera-part="search"]') !== null) console.warn(diagnostic('data-grid', subject, 'data-grid-no-filter', __DEV__ && PROSE['data-grid-no-filter']()));
 };
 
-const gridding = (host: HTMLElement): (() => void) | undefined => {
+const gridding = (host: HTMLElement, extra: Extra | undefined): (() => void) | undefined => {
   const win = host.ownerDocument.defaultView as (Window & typeof globalThis) | null;
   if (win === null) return undefined;
   let table: HTMLTableElement | null = null;
   let stopServing: (() => void) | undefined;
+  let stopExtra: (() => void) | undefined;
   let timer = 0;
   /** Asked of what came, so a change pays no search of the table. */
   const spans = (records: MutationRecord[]): boolean =>
@@ -368,34 +376,40 @@ const gridding = (host: HTMLElement): (() => void) | undefined => {
   const look = (records: MutationRecord[] = []): void => {
     const now = host.querySelector('table');
     if (now === table && (now === null || (stopServing === undefined ? hasSpans(now) : !spans(records) || !hasSpans(now)))) return;
+    stopExtra?.();
     stopServing?.();
     table = now;
     stopServing = now === null || hasSpans(now) ? undefined : serve(host, now);
+    stopExtra = stopServing && extra?.(host, now as HTMLTableElement);
     if (__DEV__) {
       win.clearTimeout(timer);
-      timer = win.setTimeout(() => warn(host, table), 0);
+      timer = win.setTimeout(() => warn(host, table, extra), 0);
     }
   };
   look();
-  if (__DEV__ && table === null) timer = win.setTimeout(() => warn(host, table), 0);
+  if (__DEV__ && table === null) timer = win.setTimeout(() => warn(host, table, extra), 0);
   const observer = new win.MutationObserver((records) => look(records));
   observer.observe(host, { childList: true, subtree: true });
   return () => {
     observer.disconnect();
     win.clearTimeout(timer);
+    stopExtra?.();
     stopServing?.();
   };
 };
 
 /** The setup: no render (the table is the author's). One effect, before paint, adopts the look into the host's root. */
-export const setup = (host: HTMLElement) => {
+export const setupWith = (extra?: Extra) => (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
-      return gridding(host);
+      return gridding(host, extra);
     },
     { timing: 'layout' },
   );
   return undefined;
 };
+
+/** The plain entries': nothing more. */
+export const setup = setupWith();

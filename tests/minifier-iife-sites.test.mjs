@@ -175,8 +175,10 @@ const PINS = {
   'packages/components/combobox/dist/vera-combobox.min.js': 14,
   'packages/components/command-palette/dist/vera-command-palette-element.min.js': 14, // 15 → 14 (2026-12-06): the modifier words moved to components-utils' shortcutModifier, shared with kbd and menu
   'packages/components/command-palette/dist/vera-command-palette.min.js': 14, // 15 → 14 (2026-12-06): the modifier words moved to components-utils' shortcutModifier, shared with kbd and menu
-  'packages/components/data-grid/dist/vera-data-grid-element.min.js': 13,
-  'packages/components/data-grid/dist/vera-data-grid.min.js': 13,
+  'packages/components/data-grid/dist/vera-data-grid-element.min.js': 14, // 13 → 14 (2026-12-23): setupWith, called once as the module is evaluated; by reading, not counted from a build yet
+  /** New (2026-12-23): the element's, and the filter's one-caller helpers, each run at a connect or once a typed letter. By reading the source, not counted from a build yet. */
+  'packages/components/data-grid/dist/vera-data-grid-filter.min.js': 20,
+  'packages/components/data-grid/dist/vera-data-grid.min.js': 14, // the same as its ./element
   'packages/components/date-picker/dist/vera-date-picker-element.min.js': 8,
   'packages/components/date-picker/dist/vera-date-picker.min.js': 8,
   'packages/components/disclosure/dist/vera-disclosure.min.js': 0,

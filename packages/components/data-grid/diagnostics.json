@@ -2,6 +2,18 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "data-grid-filter-too-late",
+      "params": [],
+      "message": "was registered by '@vera-components/data-grid' before '@vera-components/data-grid/filter' was imported, so its rows are not filtered.",
+      "fix": "Import '@vera-components/data-grid/filter' first, or alone."
+    },
+    {
+      "code": "data-grid-no-filter",
+      "params": [],
+      "message": "has a field marked data-vera-part=\"search\", which this entry does not read, so no row is filtered.",
+      "fix": "Import '@vera-components/data-grid/filter' in place of '@vera-components/data-grid'."
+    },
+    {
       "code": "data-grid-no-key",
       "params": [],
       "message": "has an editable column with no data-key, so its edits do not say which column they are of.",

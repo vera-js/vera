@@ -12,7 +12,16 @@
           "tagName": "vera-data-grid",
           "name": "VeraDataGrid",
           "description": "Your own table, its cells gone through by the arrow keys with one tab stop, and edited in a field laid over the cell.",
-          "attributes": [],
+          "attributes": [
+            {
+              "name": "count-label",
+              "description": "With the ./filter entry: said once typing in a search rests. {count} is how many rows show. Default \"{count} rows found\"; count-label-one and the rest where a language counts in forms. Empty says nothing."
+            },
+            {
+              "name": "empty-label",
+              "description": "With the ./filter entry: said when no row holds what was typed. Default \"No rows found\"."
+            }
+          ],
           "members": [],
           "events": [
             {
@@ -35,6 +44,13 @@
                 "text": "CustomEvent<{ key: string | null; column: string | null; cell: HTMLTableCellElement; before: string; value: string; reason: 'removed' | 'left' | 'disconnected' }>"
               },
               "description": "Bubbling, when a changed value is not kept, other than by Escape."
+            },
+            {
+              "name": "gridfilter",
+              "type": {
+                "text": "CustomEvent<{ count: number }>"
+              },
+              "description": "With the ./filter entry: bubbling, after a search showed and hid rows. count is how many show."
             }
           ],
           "slots": [],
@@ -46,6 +62,14 @@
             {
               "name": "message",
               "description": "What is wrong with the value, under the field."
+            },
+            {
+              "name": "search",
+              "description": "Yours, with the ./filter entry: an <input> that filters the rows as one types. In a header it searches that column alone."
+            },
+            {
+              "name": "empty",
+              "description": "Yours, with the ./filter entry: what shows when nothing is found, served hidden. A <tr> in the body, or an element beside the table."
             }
           ],
           "cssProperties": [

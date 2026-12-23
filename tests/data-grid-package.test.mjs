@@ -1,5 +1,5 @@
 /**
- * **@vera-components/data-grid: its two entries, as a page and a server meet them** (written by `scripts/new-package.mjs`). `.` registers
+ * **@vera-components/data-grid: its entries, as a page and a server meet them** (written by `scripts/new-package.mjs`). `.` registers
  * <vera-data-grid> once however many copies load, and development says so once; `./element` registers nothing at import, and
  * its `defineAs` registers under the caller's tag; a server importing `.` through `@verajs/ssr` renders it.
  */
@@ -30,6 +30,18 @@ if (SCENARIO === 'ssr') {
     const a = await load('vera-components/data-grid', '?copy=a');
     const b = await load('vera-components/data-grid', '?copy=b');
     out.one = typeof a.element === 'function' && a.element === b.element && a.element === customElements.get(TAG);
+  } else if (SCENARIO === 'filter-first' || SCENARIO === 'filter-late' || SCENARIO === 'filter-twice') {
+    const filter = ['vera-components/data-grid/filter', '?copy=a'];
+    const plain = ['vera-components/data-grid', '?copy=b'];
+    for (const entry of { 'filter-first': [filter, plain], 'filter-late': [plain, filter], 'filter-twice': [filter, [filter[0], '?copy=c']] }[SCENARIO]) await load(...entry);
+    document.body.innerHTML =
+      '<vera-data-grid><input data-vera-part="search"><table aria-label="T"><thead><tr><th>A</th></tr></thead><tbody><tr><td>x</td></tr><tr><td>y</td></tr></tbody></table></vera-data-grid>';
+    flush();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const field = document.querySelector('input');
+    field.value = 'y';
+    field.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    out.hidden = [...document.querySelectorAll('td')].map((cell) => cell.parentElement.hidden);
   } else if (SCENARIO === 'element') {
     out.exports = Object.keys(await load('vera-components/data-grid/element')).sort();
     out.untouched = customElements.get(TAG) === undefined;
@@ -58,6 +70,9 @@ if (SCENARIO === 'ssr') {
     cell.focus();
     cell.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }));
     out.states.open = parts();
+    /** The author's own, which only the ./filter entry reads. */
+    element.insertAdjacentHTML('beforeend', '<input data-vera-part="search"><p data-vera-part="empty" hidden>None</p>');
+    out.states['with a search of the author\'s'] = parts();
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
@@ -78,6 +93,13 @@ if (SCENARIO === 'ssr') {
     assert.equal(lines.length, isProduction ? 0 : 1, said.join(' | '));
     assert.deepEqual(said.filter((line) => !line.includes('defined-twice')), [], 'nothing else is said');
     if (!isProduction) assert.match(lines[0], /^\[vera\] /);
+  });
+
+  test('"./filter" first: rows are filtered and "." stands down without a word; after "." it changes nothing and says so; two copies are named', () => {
+    const codes = ({ said }) => said.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
+    const [first, late, twice] = ['filter-first', 'filter-late', 'filter-twice'].map(run);
+    assert.deepEqual([first.hidden, late.hidden, twice.hidden], [[true, false], [false, false], [true, false]]);
+    assert.deepEqual([first, late, twice].map(codes), isProduction ? [[], [], []] : [[], ['data-grid-filter-too-late', 'data-grid-no-filter'], ['defined-twice']]);
   });
 
   test('"./element" registers nothing at import, and exports only defineAs', () => {

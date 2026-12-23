@@ -64,6 +64,7 @@ export const ENTRY = {
   'vera-components/split-view/element': ['components/split-view', 'vera-split-view-element'],
   'vera-components/data-grid': ['components/data-grid', 'vera-data-grid'],
   'vera-components/data-grid/element': ['components/data-grid', 'vera-data-grid-element'],
+  'vera-components/data-grid/filter': ['components/data-grid', 'vera-data-grid-filter'],
   'vera-components/resizer': ['components/resizer', 'vera-resizer'],
   'vera-components/code-editor': ['components/code-editor', 'vera-code-editor'],
   'vera-components/code-editor/element': ['components/code-editor', 'vera-code-editor-element'],
