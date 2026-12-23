@@ -160,7 +160,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/poll` | 982 B | `poll` for `remote({ poll })`: a fetch that asks again on a rhythm |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
-| `@verajs/directives/remote` | 4 411 B | the remote pack — server-driven interactions |
+| `@verajs/directives/remote` | 4 488 B | the remote pack — server-driven interactions |
 | `@verajs/motion/ssr` | 18 260 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 7 565 B | the whole motion bundle — the lean host, play-once, scroll and pointer drivers and presets, wired by motion; no kernel |
 | `@verajs/motion/host` | 3 672 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
@@ -182,8 +182,8 @@ describing the bytes honestly.)*
 | `@verajs/motion/keyframes` | 6 519 B | multi-step plays and loops for the lean host |
 | `@verajs/motion/tween` | 1 082 B | a number over time |
 | `@verajs/motion/playback` | 909 B | an element's motion from script |
-| `@vera-components/select` | 12 034 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
-| `@vera-components/select/elements` | 11 967 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
+| `@vera-components/select` | 11 061 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
+| `@vera-components/select/elements` | 10 997 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
 | `@vera-components/select/window` | 2 837 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
 | `@verajs/hooks/anchor` | 2 838 B | a layer placed on its target while open, headless |
@@ -191,7 +191,7 @@ describing the bytes honestly.)*
 | `@verajs/hooks/labeled` | 1 284 B | a control wired to its label, hint, count and errors by id references |
 | `@verajs/hooks/light-dismiss` | 443 B | outside-press and Escape dismissal, headless |
 | `@verajs/hooks/selectable` | 1 712 B | the select behavior, headless and with no trigger; its own file, which imports core and @verajs/hooks/light-dismiss |
-| `@verajs/hooks/roving-focus` | 1 282 B | one tab stop for a group, moved by the arrow keys, Home and End |
+| `@verajs/hooks/roving-focus` | 1 286 B | one tab stop for a group, moved by the arrow keys, Home and End |
 | `@verajs/hooks/sortable` | 5 001 B | items of one list or several put in order by drag, keys or buttons, headless |
 | `@verajs/hooks/typeahead` | 340 B | type to jump, pure: a buffer, the caller's clock and rows |
 | `@verajs/hooks/virtual-range` | 681 B | which rows of a long list to render, as arithmetic over their sizes |

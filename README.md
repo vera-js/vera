@@ -46,7 +46,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/directives/poll` | 1.67 KB | 982 B |
 | `@verajs/directives/query` | 7.55 KB | 3.18 KB |
 | `@verajs/directives/sensors` | 7.86 KB | 3.13 KB |
-| `@verajs/directives/remote` | 10.64 KB | 4.31 KB |
+| `@verajs/directives/remote` | 10.83 KB | 4.38 KB |
 | `@verajs/motion/ssr` | 53.16 KB | 17.83 KB |
 | `@verajs/motion` | 18.98 KB | 7.39 KB |
 | `@verajs/motion/host` | 7.84 KB | 3.59 KB |
@@ -68,8 +68,8 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/keyframes` | 15.20 KB | 6.37 KB |
 | `@verajs/motion/tween` | 1.88 KB | 1.06 KB |
 | `@verajs/motion/playback` | 1.81 KB | 909 B |
-| `@vera-components/select` | 36.49 KB | 11.75 KB |
-| `@vera-components/select/elements` | 36.29 KB | 11.69 KB |
+| `@vera-components/select` | 34.27 KB | 10.80 KB |
+| `@vera-components/select/elements` | 34.07 KB | 10.74 KB |
 | `@vera-components/select/fonts` | 2.15 KB | 1.19 KB |
 | `@vera-components/select/window` | 6.34 KB | 2.77 KB |
 | `@verajs/hooks/anchor` | 6.90 KB | 2.77 KB |
@@ -77,7 +77,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/hooks/labeled` | 2.61 KB | 1.25 KB |
 | `@verajs/hooks/light-dismiss` | 723 B | 443 B |
 | `@verajs/hooks/selectable` | 3.67 KB | 1.67 KB |
-| `@verajs/hooks/roving-focus` | 2.55 KB | 1.25 KB |
+| `@verajs/hooks/roving-focus` | 2.57 KB | 1.26 KB |
 | `@verajs/hooks/sortable` | 12.36 KB | 4.88 KB |
 | `@verajs/hooks/typeahead` | 469 B | 340 B |
 | `@verajs/hooks/virtual-range` | 1.15 KB | 681 B |

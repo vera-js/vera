@@ -155,8 +155,8 @@
       "gzip": 3203
     },
     "directives-remote": {
-      "raw": 10893,
-      "gzip": 4411
+      "raw": 11091,
+      "gzip": 4488
     },
     "motion-ssr": {
       "raw": 54440,
@@ -243,12 +243,12 @@
       "gzip": 909
     },
     "components/select": {
-      "raw": 37366,
-      "gzip": 12034
+      "raw": 35093,
+      "gzip": 11061
     },
     "select-elements": {
-      "raw": 37164,
-      "gzip": 11967
+      "raw": 34891,
+      "gzip": 10997
     },
     "select-fonts": {
       "raw": 2203,
@@ -279,8 +279,8 @@
       "gzip": 1712
     },
     "hooks-roving-focus": {
-      "raw": 2611,
-      "gzip": 1282
+      "raw": 2627,
+      "gzip": 1286
     },
     "hooks-sortable": {
       "raw": 12658,
