@@ -87,7 +87,9 @@ that is no `<li>` (a `<div>` around some buttons) stays where it is, so its comm
 during a composition, and while another modal dialog is open. It takes the key from the browser: Ctrl+K goes to the address or search
 bar in some, and your visitors lose that. With no `shortcut` there is none.
 
-**From a server**: `filter="none"`, and write the list again at `input`. Set `aria-busy="true"` on it while you wait. The first
+**From a server**: `filter="none"`, and write the list again at `input`. Set `aria-busy="true"` on it while you wait, and take it
+off in the same task as you write the answer: **Enter on a busy list waits**, then runs the new first command. More typing, another key or closing
+forgets it, and one the user moved to by the arrows runs at once. The first
 command is then the active one, and one the user moved to stays active while one with the same value is there. Where an
 opening clears a text, the input fires `input`, so your results can follow.
 

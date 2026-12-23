@@ -494,6 +494,59 @@ test('filter="none" and aria-busy: every row is shown, the page\'s first is acti
   assert.equal($('p').hidden, false, 'CONTROL');
 });
 
+test('Enter on a busy list waits for the new one and runs its first; more typing, another key, or closing forgets it', async () => {
+  const host = await fresh(PALETTE(' filter="none"', '<li><button type="button">Ana</button></li><li><button type="button">Anabel</button></li>'));
+  const ran = [];
+  host.addEventListener('click', ({ target }) => ran.push(target.textContent));
+  const write = (...names) => ($('ul').innerHTML = names.map((name) => `<li><button type="button">${name}</button></li>`).join(''));
+  const busy = (is) => (is ? $('ul').setAttribute('aria-busy', 'true') : $('ul').removeAttribute('aria-busy'));
+  const answer = async (...names) => {
+    write(...names);
+    busy(false);
+    await settle();
+  };
+  const ask = async (text) => {
+    if (!dialog().open) host.show();
+    await type(text);
+    busy(true);
+    await settle();
+  };
+
+  await ask('kit');
+  assert.equal((await press('Enter')).defaultPrevented, true);
+  assert.deepEqual([ran, dialog().open], [[], true], 'the old first is not run');
+  write('Kit');
+  await settle();
+  assert.deepEqual(ran, [], 'still busy');
+  await answer('Kit', 'Kitty');
+  assert.deepEqual([ran.splice(0), dialog().open], [['Kit'], false]);
+
+  for (const [how, forget] of [
+    ['more typing', () => type('kitt')],
+    ['an arrow', () => press('ArrowDown')],
+    ['closing', async () => (await press('Escape'), host.show(), settle())],
+  ]) {
+    await ask('kit');
+    await press('Enter');
+    await forget();
+    await answer('Kit', 'Kitty');
+    assert.deepEqual([ran.splice(0), dialog().open], [[], true], how);
+  }
+
+  await ask('nobody');
+  await press('Enter');
+  await answer();
+  assert.deepEqual([ran.splice(0), dialog().open], [[], true], 'nothing found, nothing run');
+  await answer('Late');
+  assert.deepEqual(ran.splice(0), [], 'and the Enter is spent');
+
+  await answer('Ana', 'Anabel');
+  await ask('ana');
+  await press('ArrowDown');
+  await press('Enter');
+  assert.deepEqual(ran.splice(0), ['Anabel'], 'one the user moved to is run at once, busy or not');
+});
+
 test('Escape closes by a cancelable cancel, with a text typed too; during a composition no key is ours', async () => {
   const host = await fresh(PALETTE());
   host.show();

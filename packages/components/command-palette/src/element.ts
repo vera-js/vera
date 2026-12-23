@@ -99,6 +99,8 @@ const serve = (host: PaletteHost) => {
   let shown = false;
   /** The user moved to the active command, so it stays while it is found. */
   let moved = false;
+  /** An Enter on a busy list: what is there answers the text before. Whether it asked for a page apart; null when there is none. */
+  let waiting: boolean | null = null;
   /** The click under way is our own, and `beforecommand` came before it. */
   let clicking = false;
   let said = '';
@@ -325,6 +327,7 @@ const serve = (host: PaletteHost) => {
     const { dialog, input, list } = parts;
     if (dialog === null || !dialog.open) {
       shown = false;
+      waiting = null;
       win.clearTimeout(saying);
       return;
     }
@@ -351,6 +354,11 @@ const serve = (host: PaletteHost) => {
     }
     if (opened || active?.node !== before) reveal();
     if (input !== null && list !== null) say();
+    if (waiting !== null && !isBusy()) {
+      const apart = waiting;
+      waiting = null;
+      run(apart);
+    }
   };
   const watch = new win.MutationObserver(refresh);
 
@@ -393,6 +401,7 @@ const serve = (host: PaletteHost) => {
    * dialog the command opens (measured on three engines). False: it is not to run.
    */
   const start = ({ node: item, value }: Command): boolean => {
+    waiting = null;
     if (item.getAttribute('aria-disabled') === 'true' || item.matches(':disabled')) return false;
     const detail: CommandDetail = { value, item };
     if (!host.dispatchEvent(new win.CustomEvent('beforecommand', { detail, bubbles: true, cancelable: true }))) return false;
@@ -402,6 +411,21 @@ const serve = (host: PaletteHost) => {
       refresh();
     }
     return true;
+  };
+
+  /** Runs the active command, as Enter does. */
+  const run = (apart: boolean): void => {
+    if (active === null) return;
+    const { node } = active;
+    if (!start(active)) return;
+    hold();
+    /** A made click with Control opens no page on WebKit (measured), so it is asked for by name, on every engine. */
+    if (apart && opensApart(node)) win.open(node.href, '_blank', 'noopener');
+    else {
+      clicking = true;
+      node.click();
+      clicking = false;
+    }
   };
 
   /** The page may have written the list, or closed the dialog, in this very task: read before what is done rests on it. */
@@ -416,6 +440,7 @@ const serve = (host: PaletteHost) => {
     if (!shown || dialog === null || input === null || event.composedPath()[0] !== input || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     const { key } = event;
     const apart = event.ctrlKey || event.metaKey;
+    if (!event.repeat) waiting = null;
     if (key === 'Escape') {
       /** A search field with a text may keep Escape for itself, by engine: here it is always the dialog's. */
       event.preventDefault();
@@ -430,17 +455,10 @@ const serve = (host: PaletteHost) => {
     } else if (key === 'Enter') {
       event.preventDefault();
       /** Held down since before: it opened the dialog, or ran a command that stays. */
-      if (event.repeat || active === null) return;
-      const { node } = active;
-      if (!start(active)) return;
-      hold();
-      /** A made click with Control opens no page on WebKit (measured), so it is asked for by name, on every engine. */
-      if (apart && opensApart(node)) win.open(node.href, '_blank', 'noopener');
-      else {
-        clicking = true;
-        node.click();
-        clicking = false;
-      }
+      if (event.repeat) return;
+      /** One the user moved to is what they see and mean. */
+      if (isBusy() && !moved) waiting = apart;
+      else run(apart);
     }
   };
   const onInput = (event: Event): void => {
@@ -450,6 +468,7 @@ const serve = (host: PaletteHost) => {
     catchUp();
     if (!shown) return;
     moved = false;
+    waiting = null;
     draw();
     if (list !== null) list.scrollTop = 0;
     reveal();
