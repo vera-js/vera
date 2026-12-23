@@ -77,6 +77,12 @@ export const selectSurface = {
       description:
         'The accessible name, reflected onto the trigger (a page label cannot reach through the boundary). A <label for> associated via the form also works, through ElementInternals.',
     },
+    {
+      name: 'aria-describedby',
+      description:
+        'Ids of the elements that describe it (a hint, an error), carried to the trigger as element references: Chrome and Edge 135, Firefox 136, Safari 16.4. A trigger of your own takes its own.',
+    },
+    { name: 'aria-invalid', description: 'Said by the trigger, which also takes the danger color at "true".' },
   ],
   properties: [
     {

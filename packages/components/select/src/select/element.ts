@@ -409,6 +409,14 @@ const labelOf = (element: VeraSelect): string | null => {
 };
 
 /**
+ * What describes the host, for the trigger: the ELEMENTS, since an id in the page names nothing inside the shadow root. A
+ * reference, so a text that changes is read as it is. `null` while the host has none; an engine without element
+ * references gives `undefined`, and nothing is described there.
+ */
+const describedBy = (element: VeraSelect): readonly Element[] | null =>
+  internal(element).host.attrs['aria-describedby'] == null ? null : element.ariaDescribedByElements;
+
+/**
  * **A bubble's icon — the option's own, or a copy of it when it is a DOM node.** A template or a
  * string renders in two places at once, but a node is in one place only: rendered into the bubble it
  * would be pulled out of the open list (options written in markup, `slot="icon"`, are always nodes).
@@ -503,6 +511,8 @@ export class VeraSelect extends HTMLElement {
     'clear-message',
     'aria-label',
     'aria-labelledby',
+    'aria-describedby',
+    'aria-invalid',
   ];
 
   get options(): SelectOption[] {
@@ -1263,6 +1273,8 @@ export class VeraSelect extends HTMLElement {
             tabindex=${isDisabled() ? '-1' : '0'}
             aria-label=${labelOf(this)}
             aria-required=${attrs()['required'] != null ? 'true' : null}
+            aria-invalid=${attrs()['aria-invalid'] ?? null}
+            .ariaDescribedByElements=${describedBy(this)}
             aria-activedescendant=${state.open ? activeId : null}
             style=${ANCHOR_TIER ? `anchor-name: --_vera-anchor-${entry.uid}` : null}
             ${spread(trigger.triggerStamps())}

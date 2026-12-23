@@ -163,6 +163,17 @@ select.options = fontOptions(select.options);
 - **Kinds** (serif, sans-serif, monospace, by hand) are groups: write them as `<optgroup label="Serif">`; `fontOptions` keeps each option's group.
 - **Not here:** weights and styles (other controls of yours), trying a font out as the arrows move, the fonts of the computer. The browser rows run on Playwright's Chromium, Firefox and WebKit, on Windows.
 
+## A hint and an error
+
+`aria-describedby` and `aria-invalid` on the element are said by its trigger, where the focus is. The hint's text is read as it
+is at the time. It needs an engine with element references (Chrome and Edge 135, Firefox 136, Safari 16.4). A trigger you slot in
+carries its own.
+
+```html
+<vera-select aria-label="City" aria-describedby="city-hint" aria-invalid="true">…</vera-select>
+<p id="city-hint">Choose a city</p>
+```
+
 ## The styling contract
 
 - **Works untouched**: each component carries its stylesheet; nothing to import, nothing to
