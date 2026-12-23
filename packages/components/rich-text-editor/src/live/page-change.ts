@@ -2,13 +2,14 @@
  * **What a page wrote on the textarea, beside what is typed**: the difference between two documents, moved past the changes made meanwhile, and put in
  * as a step of its own. Pure: it knows no view and no textarea.
  */
+import { Slice } from 'prosemirror-model';
+import type { Node as ProseNode } from 'prosemirror-model';
 import { Selection } from 'prosemirror-state';
 import type { EditorState, Transaction } from 'prosemirror-state';
-import type { Node as ProseNode, Slice } from 'prosemirror-model';
 import type { Mapping } from 'prosemirror-transform';
 
-/** One replacement on a document, and what was typed on it since the page wrote, as places in it. */
-export type PageChange = { from: number; to: number; slice: Slice; typed: readonly (readonly [from: number, to: number])[] };
+/** One replacement on a document, what was typed on it since the page wrote, as places in it, and what stands after its last block where that is another. */
+export type PageChange = { from: number; to: number; slice: Slice; typed: readonly (readonly [from: number, to: number])[]; after?: string };
 
 /**
  * The smallest replacement that makes `now` of `doc`; null where they are the same. It is one: of two far edits it holds what is between them too. The
@@ -16,16 +17,17 @@ export type PageChange = { from: number; to: number; slice: Slice; typed: readon
  */
 export const pageChange = (doc: ProseNode, now: ProseNode): PageChange | null => {
   const from = doc.content.findDiffStart(now.content);
-  if (from === null) return null;
+  const after = now.attrs.after === doc.attrs.after ? null : { after: now.attrs.after as string };
+  if (from === null) return after === null ? null : { from: 0, to: 0, slice: Slice.empty, typed: [], ...after };
   let { a, b } = doc.content.findDiffEnd(now.content) as { a: number; b: number };
   /** Repeated text is found from both ends. */
   const over = from - Math.min(a, b);
   if (over > 0) [a, b] = [a + over, b + over];
-  return { from, to: a, slice: now.slice(from, b), typed: [] };
+  return { from, to: a, slice: now.slice(from, b), typed: [], ...after };
 };
 
 /** The same change after `mapping`. What was typed at its edge stays outside it. */
-export const past = ({ from, to, slice, typed }: PageChange, mapping: Mapping): PageChange => {
+export const past = ({ from, to, slice, typed, ...rest }: PageChange, mapping: Mapping): PageChange => {
   const start = mapping.map(from, 1);
   const ranges = typed.map(([a, b]): [number, number] => [mapping.map(a, -1), mapping.map(b, 1)]);
   mapping.maps.forEach((map, index) => {
@@ -40,14 +42,15 @@ export const past = ({ from, to, slice, typed }: PageChange, mapping: Mapping): 
     if (last !== undefined && a <= last[1]) last[1] = Math.max(last[1], b);
     else joined.push([a, b]);
   }
-  return { from: start, to: Math.max(start, mapping.map(to, -1)), slice, typed: joined.filter(([a, b]) => a < b) };
+  return { from: start, to: Math.max(start, mapping.map(to, -1)), slice, typed: joined.filter(([a, b]) => a < b), ...rest };
 };
 
 /** The change as a transaction on `state`. What was typed inside what the page replaced comes after it, and the caret with it. */
-export const putIn = (state: EditorState, { from, to, slice, typed }: PageChange): Transaction => {
+export const putIn = (state: EditorState, { from, to, slice, typed, after }: PageChange): Transaction => {
   const { selection, tr } = state;
   const inside = typed.filter(([a, b]) => a >= from && b <= to).map(([a, b]) => state.doc.slice(a, b));
   tr.replace(from, to, slice);
+  if (after !== undefined) tr.setDocAttribute('after', after);
   /** In its last words, where it is whole blocks. */
   let end = Selection.near(tr.doc.resolve(tr.mapping.map(to, 1)), -1).to;
   for (const content of inside) {

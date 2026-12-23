@@ -29,13 +29,13 @@ const schema = new Schema({
     paragraph: holder('p', 'inline*'),
     quote: holder('blockquote', 'block+'),
     item: holder('li', 'paragraph block*'),
-    figure: { attrs: { ...own, src: {} }, content: 'inline*', group: 'block', toDOM: (node) => ['figure', ['img', { src: node.attrs.src }], ['figcaption', 0]] },
+    figure: { keeps: { inner: ['img', 'figcaption'] }, attrs: { ...own, src: {} }, content: 'inline*', group: 'block', toDOM: (node) => ['figure', ['img', { src: node.attrs.src }], ['figcaption', 0]] },
     text: { group: 'inline' },
   },
   /** The span's rank is after the bold's: the two nestings cannot both be the schema's. */
   marks: {
     link: { attrs: { ...own, href: {}, rel: { default: null } }, toDOM: (mark) => ['a', { href: mark.attrs.href, rel: mark.attrs.rel }, 0] },
-    strong: drawn('strong'),
+    strong: { ...drawn('strong'), keeps: { tags: ['b'] } },
     span: drawn('span'),
     alone: { attrs: own, spanning: false, toDOM: () => ['kbd', 0] },
   },
@@ -116,6 +116,15 @@ test('the last lock: an attribute that runs is left out and named, whatever made
   } finally {
     console.warn = was;
   }
+});
+
+test('a tag is one of the node\'s or the mark\'s own, and an element inside one its drawing has: any other is not written, and none is asked for', () => {
+  for (const tag of ['script', 'iframe', 'svg', 'a b', 'i']) assert.equal(writer.html(p(text('a', mark('strong', { tag, attributes: [['class', 'x']] })))), '<p><strong class="x">a</strong></p>', tag);
+  assert.equal(writer.html(nodes.paragraph.create({ own: { tag: 'script', attributes: [] } }, text('a'))), '<p>a</p>');
+  assert.equal(writer.html(p(text('a', mark('strong', { tag: 'b', attributes: [] })))), '<p><b>a</b></p>', 'CONTROL');
+  /** `[` is no selector: asked for, it throws. */
+  const figure = nodes.figure.create({ src: '/x.png', own: { attributes: [], inner: { '[': [['id', 'a']], '*': [['id', 'b']], img: [['id', 'c']] } } });
+  assert.equal(writer.html(figure), '<figure><img src="/x.png" id="c"><figcaption></figcaption></figure>');
 });
 
 test('it is written in a document with no window', () => {

@@ -10,7 +10,7 @@ import { DOMSerializer, Fragment } from 'prosemirror-model';
 import type { DOMOutputSpec, Mark, Node as ProseNode } from 'prosemirror-model';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import { isKeepable } from './own.js';
+import { WORDS, isKeepable, joined, keepsOf } from './own.js';
 import type { Own, Pair } from './own.js';
 
 export type Writer = {
@@ -22,9 +22,6 @@ export type Writer = {
 
 /** The engine's own, its last argument too, which its types leave out: a drawing that is an array out of the attributes is refused there. */
 const render = DOMSerializer.renderSpec as (doc: Document, drawing: DOMOutputSpec, namespace: null, attributes: Readonly<Record<string, unknown>>) => { dom: HTMLElement; contentDOM?: HTMLElement };
-
-/** Whose values are words, ours and the page's side by side; of any other name the drawing's value is the one written. */
-const WORDS = ['class', 'rel'];
 
 const ownOf = (attributes: Readonly<Record<string, unknown>>): Own | null => (attributes.own as Own | null | undefined) ?? null;
 
@@ -57,28 +54,30 @@ export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'
       }
       const drawn = element.getAttribute(name);
       if (drawn === null) element.setAttributeNode(attributeOf(name, value));
-      else if (WORDS.includes(name)) element.setAttribute(name, [...new Set(`${drawn} ${value}`.split(/\s+/))].join(' ').trim());
+      else if (WORDS.includes(name)) element.setAttribute(name, joined(drawn, value));
     }
   };
 
   /** A node's or a mark's element, with what is the page's own on it, and where its content goes. */
-  const elementOf = (drawing: DOMOutputSpec, attributes: Readonly<Record<string, unknown>>): { dom: Node; contentDOM?: HTMLElement } => {
+  const elementOf = (drawing: DOMOutputSpec, { type, attrs: attributes }: ProseNode | Mark): { dom: Node; contentDOM?: HTMLElement } => {
     const own = ownOf(attributes);
     if (own === null || !Array.isArray(drawing)) return render(spare, drawing, null, attributes);
-    const made = render(spare, own.tag === undefined ? drawing : ([own.tag, ...(drawing as unknown[]).slice(1)] as unknown as DOMOutputSpec), null, attributes);
+    const { tags = [], inner = [] } = keepsOf(type.spec);
+    /** The tags of the node's or the mark's own spec and no other: the lock on an attribute, for a tag. */
+    const made = render(spare, own.tag === undefined || !tags.includes(own.tag) ? drawing : ([own.tag, ...(drawing as unknown[]).slice(1)] as unknown as DOMOutputSpec), null, attributes);
     put(made.dom, own.attributes);
     /** Before its content is in it, so an element of that name in the content is not taken for the drawing's. */
     if (own.inner !== undefined)
-      for (const [tag, pairs] of Object.entries(own.inner)) {
-        const found = made.dom.querySelector(tag);
-        if (found !== null) put(found, pairs);
+      for (const tag of inner) {
+        const found = Object.hasOwn(own.inner, tag) ? made.dom.querySelector(tag) : null;
+        if (found !== null) put(found, own.inner[tag]);
       }
     return made;
   };
 
   const nodeOf = (node: ProseNode): Node => {
     if (node.isText) return spare.createTextNode(node.text!);
-    const { dom, contentDOM } = elementOf(nodes[node.type.name](node), node.attrs);
+    const { dom, contentDOM } = elementOf(nodes[node.type.name](node), node);
     if (contentDOM === undefined) return dom;
     const { content, firstChild } = node;
     /**
@@ -112,7 +111,7 @@ export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'
         at++;
         continue;
       }
-      const { dom, contentDOM } = elementOf(marks[outer.type.name](outer, node.isInline), outer.attrs);
+      const { dom, contentDOM } = elementOf(marks[outer.type.name](outer, node.isInline), outer);
       into.appendChild(dom);
       write(content, at, end, [...open, outer], contentDOM ?? dom);
       at = end;

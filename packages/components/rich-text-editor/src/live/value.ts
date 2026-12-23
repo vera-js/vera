@@ -4,10 +4,14 @@
  * A top-level node that did not change is the same object in the next document, so its HTML is kept by node and only the block that changed is
  * written again: in a document of 1,000 blocks a letter's value is the one block and a join (0.07 ms in Chromium, Windows).
  */
-import { DOMParser as ProseParser, DOMSerializer } from 'prosemirror-model';
-import type { Node as ProseNode, Schema } from 'prosemirror-model';
-import type { MarkupCheck } from './markup-check.js';
+import { DOMParser as ProseParser } from 'prosemirror-model';
+import type { Node as ProseNode } from 'prosemirror-model';
+import { betweenOf, noting } from './bag.js';
+import { parsedBy } from './markup-check.js';
+import { isBetween } from './own.js';
+import type { Own } from './own.js';
 import { tagsOf } from './schema.js';
+import type { Made } from './schema.js';
 import { writerOf } from './writer.js';
 
 export type Value = {
@@ -43,58 +47,67 @@ const valuesOf = (root: Element, name: string): Map<string, number> => {
   return counted;
 };
 
-export const valueOf = (schema: Schema, check: MarkupCheck, harmless: ReadonlySet<string>, lossy: () => boolean, doc: Document): Value => {
+export const valueOf = ({ schema, check, harmless, page, drawings }: Made, lossy: () => boolean, doc: Document): Value => {
   const parser = ProseParser.fromSchema(schema);
-  const writer = writerOf(DOMSerializer.fromSchema(schema), doc);
+  const writer = writerOf(drawings, doc);
   const known = tagsOf(schema);
-  const written = new WeakMap<ProseNode, string>();
+  const written = new WeakMap<ProseNode, { before: string | undefined; html: string }>();
 
-  /**
-   * What would not come back: an element no rule reads and nobody called harmless, text, a preformatted text to the space, and the values of
-   * the attributes that carry meaning (`class`, `style` and `id` are not counted: a paste from a word processor sheds them by design). Listed by
-   * name, each once.
-   */
-  const lostIn = (html: string, read: ProseNode): string[] => {
-    const raw = new (doc.defaultView as Window & typeof globalThis).DOMParser().parseFromString(html, 'text/html').body;
-    const box = writer.tree(read.content);
-    const lost = new Set<string>();
-    for (const element of raw.querySelectorAll('*')) {
-      const tag = element.localName;
-      if (!known.has(tag) && !harmless.has(tag)) lost.add(`<${tag}>`);
-    }
+  /** What of a text its document is held to: read before the text is cleaned for the schema, on the one tree that both use. */
+  const factsOf = (raw: Element) => {
+    const tags = new Set<string>();
+    for (const { localName } of raw.querySelectorAll('*')) if (!known.has(localName) && !harmless.has(localName)) tags.add(`<${localName}>`);
     /** What is in a style or a script is no prose: its element is counted above, by its tag, and its text is not. */
     for (const element of raw.querySelectorAll(NO_PROSE)) element.remove();
-    if (spaceless(raw.textContent ?? '') !== spaceless(read.textContent)) lost.add('text');
-    if (preformatted(raw) !== preformatted(box)) lost.add('<pre> spacing');
-    for (const name of MEANING) {
-      const kept = valuesOf(box, name);
-      for (const [value, count] of valuesOf(raw, name)) if ((kept.get(value) ?? 0) < count) lost.add(name);
+    return { tags, text: spaceless(raw.textContent ?? ''), spaced: preformatted(raw), values: MEANING.map((name) => [name, valuesOf(raw, name)] as const) };
+  };
+  /**
+   * What would not come back: an element no rule reads and nobody called harmless, an attribute that is refused, text, a preformatted text to the space, and the
+   * values of the attributes that carry meaning. Listed by name, each once.
+   */
+  const lostOf = ({ tags, text, spaced, values }: ReturnType<typeof factsOf>, refused: ReadonlySet<string>, read: ProseNode): string[] => {
+    const back = writer.tree(read.content);
+    const lost = new Set([...tags, ...refused]);
+    if (text !== spaceless(read.textContent)) lost.add('text');
+    if (spaced !== preformatted(back)) lost.add('<pre> spacing');
+    for (const [name, had] of values) {
+      const kept = valuesOf(back, name);
+      for (const [value, count] of had) if ((kept.get(value) ?? 0) < count) lost.add(name);
     }
     return [...lost];
   };
 
   return {
     read: (html) => {
-      const read = parser.parse(check.clean(html, doc));
-      if (html.trim() !== '' && !lossy()) {
-        const lost = lostIn(html, read);
+      /** In a body from its first character: a comment or a style that begins the text would go before it, or in the head, and be lost with no word said. */
+      const raw = parsedBy(`<body>${html}`, doc);
+      const facts = html.trim() === '' || lossy() ? null : factsOf(raw);
+      const { before, after } = betweenOf(raw);
+      const refused = new Set<string>();
+      let read = parser.parse(check.scrub(raw, noting(page, before, refused)));
+      if (facts !== null) {
+        const lost = lostOf(facts, refused, read);
         if (lost.length > 0) throw Object.assign(new Error(`[vera] the editor would lose ${lost.join(', ')}`), { kept: lost });
       }
+      if (after !== '') read = read.type.create({ after }, read.content);
       return read;
     },
     write: (read) => {
       /** One empty paragraph is no text: the field is as empty as it began. */
       if (read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.content.size === 0) return '';
-      const parts: string[] = [];
-      read.forEach((node) => {
-        let html = written.get(node);
-        if (html === undefined) {
-          html = writer.html(node);
-          written.set(node, html);
+      let text = '';
+      read.forEach((node, _offset, index) => {
+        let part = written.get(node);
+        if (part === undefined) {
+          const { before } = (node.attrs.own as Own | null | undefined) ?? {};
+          /** The last lock on it, as the writer has one on an attribute. */
+          part = { before: before !== undefined && isBetween(before) ? before : undefined, html: writer.html(node) };
+          written.set(node, part);
         }
-        parts.push(html);
+        text += (part.before ?? (index === 0 ? '' : '\n')) + part.html;
       });
-      return parts.join('\n');
+      const after = read.attrs.after as string;
+      return isBetween(after) ? text + after : text;
     },
   };
 };

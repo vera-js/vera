@@ -17,14 +17,16 @@ import type { Node as ProseNode } from 'prosemirror-model';
 import { misuse } from '@verajs/shared-utils';
 import type { RichTextPlugin } from '../element.js';
 import { PROSE } from '../diagnostics.js';
-import { isSafeAddress } from './markup-check.js';
+import { isPictureData, isSafeAddress } from './markup-check.js';
 
 /** An address a picture may load: a link's rules, less mailto and tel, which load nothing. */
 const isPictureAddress = (value: string): boolean => value.trim() !== '' && isSafeAddress(value) && !/^\s*(?:mailto|tel):/i.test(value);
+/** In a document, a picture written in the address itself too: the page's text may have one. A paste loses it before this, and the `image` command takes none. */
+const isPicture = (value: string): boolean => isPictureAddress(value) || isPictureData(value);
 
 const SRC = {
   validate: (value: unknown) => {
-    if (typeof value !== 'string' || !isPictureAddress(value)) throw new RangeError(misuse('src', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a picture loads from http, https or a relative address')));
+    if (typeof value !== 'string' || !isPicture(value)) throw new RangeError(misuse('src', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('a picture loads from http, https or a relative address')));
   },
 };
 const ALT = {
@@ -37,7 +39,7 @@ const ALT = {
 /** The picture's address and words from an `<img>`, or false where it has none a picture may load. */
 const pictureOf = (img: Element | null): { src: string; alt: string } | false => {
   const src = img?.getAttribute('src') ?? '';
-  return img !== null && src !== '' && isPictureAddress(src) ? { src, alt: img.getAttribute('alt') ?? '' } : false;
+  return img !== null && src !== '' && isPicture(src) ? { src, alt: img.getAttribute('alt') ?? '' } : false;
 };
 
 /** The figure the selection is on or in, with its position, or null. */
@@ -59,6 +61,7 @@ export const image: RichTextPlugin = {
       defining: true,
       selectable: true,
       draggable: true,
+      keeps: { inner: ['img', 'figcaption'] },
       parseDOM: [
         {
           tag: 'figure',

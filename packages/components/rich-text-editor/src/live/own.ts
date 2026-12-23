@@ -20,9 +20,17 @@ export type Shown = 'yes' | 'lists' | 'some';
 export type Pair = readonly [name: string, value: string];
 /**
  * **What the schema does not name of an element of the page's**, on the node or the mark it became: its attributes in their order, its tag where the drawing has
- * another (`b` for `strong`), `bare` where a holder's first words had no `<p>` around them, and the attributes of the elements the drawing has inside, by tag.
+ * another (`b` for `strong`), `bare` where a holder's first words had no `<p>` around them, what stood `before` a block of the text's in the page's characters, and
+ * the attributes of the elements the drawing has inside, by tag.
  */
-export type Own = { readonly tag?: string; readonly bare?: true; readonly attributes: readonly Pair[]; readonly inner?: Readonly<Record<string, readonly Pair[]>> };
+export type Own = { readonly tag?: string; readonly bare?: true; readonly before?: string; readonly attributes: readonly Pair[]; readonly inner?: Readonly<Record<string, readonly Pair[]>> };
+
+/**
+ * What a node's or a mark's spec says of what it keeps, under `keeps`: the other tags it may be written with (`b` for a drawing of `strong`), and the elements its
+ * drawing has inside whose attributes are kept too (a figure's `img`). One list for the reader, for `validate`, for the editor's drawing and for the writer.
+ */
+export type Keeps = { readonly tags?: readonly string[]; readonly inner?: readonly string[] };
+export const keepsOf = (spec: object): Keeps => (spec as { keeps?: Keeps }).keeps ?? {};
 
 /** Names by spaces; one that ends in `*` is every name that begins so. The last row is every name that is in none before it. */
 export const TABLE: readonly { readonly names: string; readonly value: Held; readonly shown?: Shown }[] = [
@@ -125,4 +133,41 @@ export const isKeepable = (tag: string, name: string, value: string): boolean =>
 export const isShown = (tag: string, name: string): boolean => {
   const { shown } = rowOf(name);
   return shown === 'yes' || (shown === 'lists' && (tag === 'ol' || tag === 'ul' || tag === 'li'));
+};
+
+/** Whose values are words, the drawing's and the page's side by side; of any other name the drawing's value is the one that counts. */
+export const WORDS = ['class', 'rel'];
+/** The words of both, each once. */
+export const joined = (drawn: string, value: string): string => [...new Set(`${drawn} ${value}`.split(/\s+/))].join(' ').trim();
+
+/** Comments and white space alone: what may stand between two blocks. A comment is read as the parser reads it, so none ends sooner than it seems to. */
+export const isBetween = (text: string): boolean => {
+  for (let at = 0; at < text.length; ) {
+    if ('\t\n\f\r '.includes(text[at])) at++;
+    else {
+      const end = text.startsWith('<!--', at) ? text.indexOf('-->', at + 4) : -1;
+      if (end < 0 || /^-?>|--!>/.test(text.slice(at + 4, end))) return false;
+      at = end + 3;
+    }
+  }
+  return true;
+};
+
+const isPairs = (tag: string, value: unknown): boolean =>
+  Array.isArray(value) && value.every((pair) => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === 'string' && typeof pair[1] === 'string' && isKeepable(tag, pair[0], pair[1]));
+
+/** Whether a value may be a node's or a mark's `own`: the whole table again, so a document that comes as JSON brings nothing the page's text could not. */
+export const isOwn = (value: unknown, tags: readonly string[], inner: readonly string[]): boolean => {
+  if (value === null) return true;
+  if (typeof value !== 'object' || Array.isArray(value)) return false;
+  const { tag, bare, before, attributes, inner: inside, ...rest } = value as Record<string, unknown>;
+  return (
+    Object.keys(rest).length === 0 &&
+    (tag === undefined || (typeof tag === 'string' && tags.includes(tag))) &&
+    (bare === undefined || bare === true) &&
+    (before === undefined || (typeof before === 'string' && isBetween(before))) &&
+    /** As on a picture, the one element whose rules let more through: a node may be any element, and the writer asks again with the one it is. */
+    isPairs('img', attributes) &&
+    (inside === undefined || (typeof inside === 'object' && inside !== null && Object.entries(inside).every(([name, pairs]) => inner.includes(name) && isPairs(name, pairs))))
+  );
 };

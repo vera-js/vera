@@ -87,7 +87,7 @@ test('a link mark of the page\'s, with a title, keeps its place and works with o
   plain.done();
   const { field, live, view, done } = make('<p><a href="https://x.test/" title="X">xy</a></p>', [{ name: 'page-link', replaces: true, marks: { link } }], 2);
   assert.deepEqual(Object.keys(view.state.schema.marks), order, 'the marks in our order: link where ours was');
-  assert.deepEqual(Object.keys(view.state.schema.marks.link.spec.attrs), ['href', 'rel', 'newTab', 'title'], "the page's attributes, title among them");
+  assert.deepEqual(Object.keys(view.state.schema.marks.link.spec.attrs), ['href', 'rel', 'newTab', 'title', 'own'], "the page's attributes, title among them, and the place for what no plugin names");
   assert.equal(live.format('link-rel', 'nofollow'), true);
   assert.match(field.value, /<a href="https:\/\/x\.test\/" title="X" rel="nofollow">xy<\/a>/);
   done();

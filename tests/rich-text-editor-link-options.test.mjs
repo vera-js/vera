@@ -1,7 +1,7 @@
 /**
  * **What a link tells, beyond its address**, in jsdom, from source: `link-rel` toggles one `rel` word (nofollow, sponsored, ugc, noopener,
  * noreferrer) on the link at the caret or the links chosen, `link-new-tab` its `target="_blank"`, both on as Bold is (every link has it);
- * served words are kept in one order and any other word dropped; a new address keeps them. A plain link writes the same `<a href>` as before:
+ * served words are kept in one order, and any other word and target after them as the page's own; a new address keeps them. A plain link writes the same `<a href>` as before:
  * the CONTROL that the new attributes cost nothing where unused.
  */
 import { registerHooks } from 'node:module';
@@ -67,10 +67,22 @@ test('control: a plain link writes its address and nothing else', () => {
   done();
 });
 
-test('served rel words are kept in one order, any other word dropped; target="_blank" is kept, another target is not', () => {
+test('served rel words are kept in one order with any other word after them, and any target', () => {
   const { anchors, touch, done } = make('<p><a href="https://x.test/" rel="noopener author sponsored" target="_blank">x</a> <a href="https://y.test/" target="_top">y</a></p>', 1);
   touch();
-  assert.deepEqual(anchors(), [{ href: 'https://x.test/', rel: 'sponsored noopener', target: '_blank' }, { href: 'https://y.test/' }]);
+  assert.deepEqual(anchors(), [{ href: 'https://x.test/', rel: 'sponsored noopener author', target: '_blank' }, { href: 'https://y.test/', target: '_top' }]);
+  done();
+});
+
+test('a word of the page\'s own stays as ours come and go beside it, and so does its target', () => {
+  const { live, anchors, done } = make(ONE(' rel="me nofollow" target="_top"'), 5);
+  assert.equal(live.format('link-rel', 'nofollow'), true);
+  assert.deepEqual(anchors(), [{ href: 'https://x.test/', rel: 'me', target: '_top' }], 'ours, taken off, is not left in what the page wrote');
+  assert.equal(live.format('link-rel', 'ugc'), true);
+  assert.equal(live.format('link-new-tab'), true);
+  assert.deepEqual(anchors(), [{ href: 'https://x.test/', rel: 'ugc me', target: '_blank' }]);
+  assert.equal(live.format('link-new-tab'), true);
+  assert.deepEqual(anchors(), [{ href: 'https://x.test/', rel: 'ugc me', target: '_top' }]);
   done();
 });
 

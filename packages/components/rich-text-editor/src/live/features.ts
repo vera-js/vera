@@ -67,7 +67,7 @@ export const linkAt = (state: EditorState): { from: number; to: number; href: st
 /**
  * **What a link tells the reader's browser and search engines**, beyond its address: the `rel` words a page may set (`nofollow`,
  * `sponsored`, `ugc` for search engines; `noopener`, `noreferrer` for the opened page), and `target="_blank"` for a new tab. Any other
- * `rel` word in served markup is dropped, as `opener` is refused by the markup check.
+ * `rel` word or `target` in the page's text is kept as the page's own, beside these, and `opener` is refused.
  */
 const RELS = ['nofollow', 'sponsored', 'ugc', 'noopener', 'noreferrer'];
 const relOf = (value: string | null | undefined): string | null => {
@@ -156,9 +156,9 @@ export const inline: RichTextPlugin = {
         return ['a', attrs, 0];
       },
     },
-    strong: { parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', 0] },
-    em: { parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
-    strike: { parseDOM: [{ tag: 's' }, { tag: 'del' }], toDOM: () => ['s', 0] },
+    strong: { keeps: { tags: ['b'] }, parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', 0] },
+    em: { keeps: { tags: ['i'] }, parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
+    strike: { keeps: { tags: ['del'] }, parseDOM: [{ tag: 's' }, { tag: 'del' }], toDOM: () => ['s', 0] },
     code: { excludes: '_', parseDOM: [{ tag: 'code' }], toDOM: () => ['code', 0] },
   },
   commands: {
@@ -238,6 +238,7 @@ export const blocks: RichTextPlugin = {
       marks: '',
       group: 'block',
       code: true,
+      keeps: { inner: ['code'] },
       defining: true,
       parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
       toDOM: () => ['pre', ['code', 0]],

@@ -11,6 +11,7 @@ import { EditorView } from 'prosemirror-view';
 import { scrollerOf, shownOf, tellField, writeField } from '@verajs/components-utils';
 import type { LiveField } from '@verajs/components-utils';
 import type { RichTextPlugin } from '../element.js';
+import { bagless } from './bag.js';
 import { BASE_KEYS, FEATURES, undoing } from './features.js';
 import { inserter } from './inserter.js';
 import { recentOf } from './recent.js';
@@ -92,8 +93,8 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
   const kept = last !== undefined && last.text === field.value && last.plugins.length === plugins.length && last.plugins.every((plugin, index) => plugin === plugins[index]) ? last : undefined;
   /** What undo holds is of its own schema's kinds. */
   const made = kept?.made ?? schemaOf(plugins);
-  const { schema, check, harmless } = made;
-  const value = valueOf(schema, check, harmless, lossy, doc);
+  const { schema, check } = made;
+  const value = valueOf(made, lossy, doc);
   /** Thrown here, before anything is drawn, where it would lose part of the text: the textarea stays. */
   const first = kept?.state.doc ?? value.read(field.value);
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
@@ -225,6 +226,8 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     editable: () => !isOff(),
     /** The paste is read in a document that loads and runs nothing, with only what is allowed. */
     transformPastedHTML: (html, view) => check.clean(html, view.dom.ownerDocument).innerHTML,
+    /** Nothing that says it is the page's own comes with one, by `data-pm-slice` either. What is dragged from this editor comes this way too, and is the page's. */
+    transformPasted: (slice, view) => (view.dragging?.slice === slice ? slice : bagless(slice)),
     handleDOMEvents: {
       focus: () => {
         live.adopt();

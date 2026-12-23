@@ -1077,3 +1077,41 @@ it('writing the value makes no custom element: it is written in a document no wi
   await until(() => field.value === text.replace('two', 'twox'), 'the letter in the value', 2000);
   expect(made, `${ON}: none made to write it`).to.equal(drawn);
 });
+
+it('an attribute of any name comes back with a real key, and a style shows only what may be shown, by this engine\'s own parser', async () => {
+  const names = '@click="go()" :class="{ a: 1 }" x-on:click.prevent="" data-vd-motion="fade" id="own" hidden=""';
+  const { host, field } = place(`<p class="a" style="position:fixed;COLOR:Red;background:url(/x.png)" ${names}>one</p>`);
+  await settled(host);
+  expect(host.getAttribute('data-vera-state'), ON).to.equal('live');
+  const shown = editorOf(host).querySelector('p');
+  expect([...shown.attributes].map(({ name }) => name).sort(), ON).to.deep.equal(['class', 'style']);
+  expect([shown.style.color, shown.style.position, shown.style.backgroundImage], ON).to.deep.equal(['red', '', '']);
+  caretAfter(host, 'one');
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => field.value.includes('onex'), 'the letter in the value', 2000);
+  expect(field.value, ON).to.equal(`<p class="a" style="position:fixed;COLOR:Red;background:url(/x.png)" ${names}>onex</p>`);
+});
+
+it('a directive kernel on the page starts nothing in the editor, the small one and the engine', async () => {
+  const started = [];
+  const probe = (name) => ({ name, value: 'literal', setup: (element) => void started.push(`${name} ${element.id}`) });
+  const [small, engine] = await Promise.all([
+    import('../../packages/directives/dist/development/vera-directives-core.js'),
+    import('../../packages/directives/dist/development/vera-directives.js'),
+  ]);
+  small.wireDirectives(probe('rte-small'));
+  engine.wireDirectives(probe('rte-engine'));
+  const both = (id) => `<p id="${id}" data-vd-rte-small="1" data-vd-rte-engine="1">${id}</p>`;
+  const { host, field } = place(both('inside'));
+  await settled(host);
+  expect(host.getAttribute('data-vera-state'), ON).to.equal('live');
+  caretAfter(host, 'inside');
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => field.value === both('inside').replace('>inside', '>insidex'), 'the letter in the value', 2000);
+  /** The CONTROL, put in after the editor was drawn and written in: once it has started, whatever was before it had its turn. */
+  box.insertAdjacentHTML('beforeend', both('beside'));
+  await until(() => started.includes('rte-small beside') && started.includes('rte-engine beside'), 'the two beside it', 3000);
+  expect(started.sort(), ON).to.deep.equal(['rte-engine beside', 'rte-small beside']);
+});
