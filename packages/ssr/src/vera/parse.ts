@@ -47,12 +47,18 @@ const ENTITY = /&(?:#(\d+);?|#[xX]([0-9a-fA-F]+);?|([a-zA-Z][a-zA-Z0-9]*;?))/g;
  * 2026-11-26). One value, set once, as `frames.ts` holds core's flush (`setCoreFlush`). Until then, and on a server that
  * wires nothing on `'reference'`, a name outside the six reads back as written.
  */
-let server: { readonly registry: Pick<Map<keyof InsertFunctionMap, unknown[]>, 'get'>; readonly unwired: (written: string) => void } | undefined;
+type RefreshGate = (content: string, element: Element) => boolean;
+let server: { readonly registry: Pick<Map<keyof InsertFunctionMap, unknown[]>, 'get'> & { readonly $A?: RefreshGate }; readonly unwired: (written: string) => void } | undefined;
 
 /** Hands this file the server's registry and its warning for an unwired name (`index.ts`, once core has loaded). */
 export const connectServer = (connected: NonNullable<typeof server>): void => {
   server = connected;
 };
+
+/** The tag a gate is asked about: a `<meta http-equiv="refresh">` with no document, since a server has no page address. */
+const REFRESH_META = { ownerDocument: null, getAttribute: () => 'refresh' } as unknown as Element;
+/** Whether a `<meta http-equiv="refresh">`'s bound content is served: the page's own gate says so (`renderer({ allowRefresh })`), and with none it is not. */
+export const servesRefresh = (content: string): boolean => server?.registry.$A?.(content, REFRESH_META) === true;
 
 /**
  * A name outside the six, read by the first `'reference'` module wired (`@verajs/ssr/named-references`: the whole

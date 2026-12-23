@@ -1,6 +1,6 @@
 import { escapeHtml, escapeRawText } from './shim.js';
 import { HELD_COMMENT, INLINE_HANDLER, NEWLINE_TAKERS, refusedMeta, SCRIPT_URL, SCRIPT_URL_ITEM, URL_SINK, asciiLower, closedRawText, decodeSchemeReferences, opensDataBlock, normalizeNewlines, thrownMessage } from './escaping.js';
-import { decode, decodeAttribute } from './parse.js';
+import { decode, decodeAttribute, servesRefresh } from './parse.js';
 import { registry } from './registry.js';
 import { PROSE, TWINS } from './diagnostics.js';
 import { once, own, quoted, ssrMisuse, ssrWarning } from './report.js';
@@ -134,14 +134,15 @@ const writtenBefore = (strings: readonly string[], from: number, at: number, to:
  * **Whether a `<meta>`'s tag has an `http-equiv`** (`refusedMeta`), read as the tokenizer reads the tag (`readTag`):
  * `head` is the tag from its `<`, then `rest[from]` onward, each hole between them a `HOLE`, so a name written after
  * the binding counts and a word inside a value does not. Asked only of a `<meta>`'s `content`, so no other tag pays.
+ * 0: none; 1: one that is no refresh; 4: a refresh, which a page may allow (`servesRefresh`). A `Group`'s `refuse`.
  */
-const metaEquiv = (head: string, rest: readonly string[], from: number): boolean => {
+const metaEquiv = (head: string, rest: readonly string[], from: number): 0 | 1 | 4 => {
   let text = head;
   for (let k = from; k < rest.length; k++) text += HOLE + rest[k]!;
   const spans: number[] = [];
   readTag(text, 0, spans);
-  for (let k = 0; k < spans.length; k += 6) if (nameIs(text, spans[k + 1]!, spans[k + 2]!, 'http-equiv')) return true;
-  return false;
+  for (let k = 0; k < spans.length; k += 6) if (nameIs(text, spans[k + 1]!, spans[k + 2]!, 'http-equiv')) return asciiLower(decodeAttribute(text.slice(spans[k + 3]!, spans[k + 4]!))) === 'refresh' ? 4 : 1;
+  return 0;
 };
 
 /** Whether a name is an `onX` event binding's (`on`, then an ASCII capital), by codes for the same reason. */
@@ -324,8 +325,8 @@ type Group = {
   readonly quote: string;
   readonly first: number;
   last: number;
-  /** 0: written; 1: never served; 2: a URL sink, checked from the start; 3: an animation value, checked item by item. */
-  readonly refuse: 0 | 1 | 2 | 3;
+  /** 0: written; 1: never served; 2: a URL sink, checked from the start; 3: an animation value, checked item by item; 4: a refresh's content, served if the page allows it. */
+  readonly refuse: 0 | 1 | 2 | 3 | 4;
   readonly strip: boolean;
   sole: boolean;
   suffix: string;
@@ -965,6 +966,8 @@ const compile = (strings: unknown, depth: number): Plan | null => {
         if (owner === 'font' && tagState.foreign !== 0) fontInForeign(strings, lower);
         /** Whether the name is a URL sink, and which kind (captured: from the start; not: item by item). */
         const sink = URL_SINK.exec(lower);
+        /** A `<meta>`'s instruction (`refusedMeta`: a refresh's `content` navigates with no click), as `refuse` below. */
+        const meta = owner !== 'meta' ? 0 : lower === 'content' ? metaEquiv(strings[tagFrom]!.slice(tagFromAt), strings, tagFrom + 1) : refusedMeta(lower, false) ? 1 : 0;
         record(before);
         parts.push(before);
         const again = dynamicTag || written.has(lower);
@@ -980,11 +983,11 @@ const compile = (strings: unknown, depth: number): Plan | null => {
           /**
            * Never served (1): inert content, a bound `srcdoc` (it renders its value as a document), a bound inline
            * handler (`onclick=${…}` runs its value as code) and a bound URL on a `<script>` (`src`, SVG's `href`: it
-           * chooses the code that runs on load), and a `<meta>`'s instruction (`refusedMeta`: a refresh's `content`
-           * navigates with no click). A URL sink refuses `javascript:` (2), and an animation's value refuses
+           * chooses the code that runs on load), and a `<meta>`'s instruction, but for a refresh, which the page may
+           * allow (4). A URL sink refuses `javascript:` (2), and an animation's value refuses
            * it in any `;`-separated item (3) — as the client does. Above 1: the joined value is checked.
            */
-          refuse: inert || lower === 'srcdoc' || INLINE_HANDLER.test(lower) || ((owner === 'script' || owner === 'base') && sink !== null && sink[1] !== undefined) || (owner === 'meta' && refusedMeta(lower, lower === 'content' && metaEquiv(strings[tagFrom]!.slice(tagFromAt), strings, tagFrom + 1))) ? 1 : sink === null ? 0 : sink[1] ? 2 : 3,
+          refuse: inert || lower === 'srcdoc' || INLINE_HANDLER.test(lower) || ((owner === 'script' || owner === 'base') && sink !== null && sink[1] !== undefined) ? 1 : meta !== 0 ? meta : sink === null ? 0 : sink[1] ? 2 : 3,
           /** An earlier write of this name in the tag: the client's `setAttribute` replaces it, so it is removed. */
           strip: again,
           /** The WHOLE value is this one binding — the only shape where a nullish value removes the attribute. */
@@ -1411,7 +1414,7 @@ export const serializeTemplate = (template: SsrTemplate, depth = 0): string => {
                   deliverProperty(claimInstance(adoption, elements[i], componentTag), componentTag, name, propValue);
                 },
             tagStart,
-            owners[i] === 'meta' && metaEquiv(out.slice(tagStart !== -1 ? tagStart : out.lastIndexOf('<')), parts, i + 1)
+            owners[i] === 'meta' && metaEquiv(out.slice(tagStart !== -1 ? tagStart : out.lastIndexOf('<')), parts, i + 1) !== 0
           );
           out = folded.out;
           if (adoption !== null && adoption.mark !== '') {
@@ -1515,7 +1518,9 @@ export const serializeTemplate = (template: SsrTemplate, depth = 0): string => {
          */
         if (group.strip) out = removeAttribute(out, group.name, tagStart);
         if (group.sole && value == null) break;
-        if (group.refuse > 1 && (group.refuse === 3 ? SCRIPT_URL_ITEM : SCRIPT_URL).test(joined)) {
+        if (group.refuse === 4) {
+          if (!servesRefresh(joined)) break;
+        } else if (group.refuse > 1 && (group.refuse === 3 ? SCRIPT_URL_ITEM : SCRIPT_URL).test(joined)) {
           refusedScriptUrl(group.name);
           break;
         }
