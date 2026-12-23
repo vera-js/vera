@@ -105,7 +105,7 @@
               ]
             },
             {
-              "on": "divider, with disabled on the element",
+              "on": "divider",
               "attribute": "aria-disabled",
               "values": [
                 "true"
@@ -124,7 +124,7 @@
               "description": "The pane is collapsed: the state, yours to write too."
             },
             {
-              "on": "a divider of your own",
+              "on": "divider",
               "name": "aria-disabled",
               "values": [
                 "true"

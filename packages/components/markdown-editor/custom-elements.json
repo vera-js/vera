@@ -169,6 +169,18 @@
               "description": "A file on its way, with the ./uploads plugin: its data-state is waiting or failed."
             },
             {
+              "name": "mark",
+              "description": "Words marked with the ./marks plugin, such as a comment's; its data-kind is the kind the mark was given."
+            },
+            {
+              "name": "suggestion-added",
+              "description": "With the ./suggestions plugin: words that would come."
+            },
+            {
+              "name": "suggestion-removed",
+              "description": "With the ./suggestions plugin: words that would go."
+            },
+            {
               "name": "link-card",
               "description": "Yours, with the ./link-card plugin: shown under the link the caret is in."
             },
@@ -216,7 +228,31 @@
               "name": "--vera-surface"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "mark",
+              "attribute": "data-kind",
+              "values": [
+                "spelling",
+                "(or the kind the mark was given)"
+              ]
+            },
+            {
+              "on": "upload",
+              "attribute": "data-state",
+              "values": [
+                "waiting",
+                "failed"
+              ]
+            },
+            {
+              "on": "picture",
+              "attribute": "data-state",
+              "values": [
+                "failed"
+              ]
+            }
+          ],
           "vera-markup": [
             {
               "on": "a button",

@@ -164,25 +164,25 @@
           ],
           "vera-markup": [
             {
-              "on": "an <li> of your own list",
+              "on": "option",
               "name": "data-value",
-              "description": "The row's value, where its text is not it."
+              "description": "On an <li> of your own list: the row's value, where its text is not it."
             },
             {
-              "on": "an <li> of your own list",
+              "on": "option",
               "name": "aria-disabled",
               "values": [
                 "true"
               ],
-              "description": "The row is shown and cannot be chosen."
+              "description": "On an <li> of your own list: the row is shown and cannot be chosen."
             },
             {
-              "on": "the datalist, or your own list",
+              "on": "list",
               "name": "aria-busy",
               "values": [
                 "true"
               ],
-              "description": "More rows are on their way, and the list says so."
+              "description": "On your own list, or on the datalist: more rows are on their way, and the list says so."
             }
           ],
           "vera-custom-states": []

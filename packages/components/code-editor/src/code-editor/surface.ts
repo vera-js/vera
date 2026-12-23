@@ -26,8 +26,15 @@ export const codeEditorSurface = {
     { name: 'reveal', description: 'reveal(at) scrolls a place to the middle. The selection and the focus stay. False before the live editor is there.' },
   ],
   slots: [],
-  parts: [{ name: 'editor', description: 'The live editor, in the place of the textarea.' }],
-  states: [],
+  parts: [
+    { name: 'editor', description: 'The live editor, in the place of the textarea.' },
+    { name: 'mark', description: 'Words marked with the ./marks plugin, such as a comment\'s; its data-kind is the kind the mark was given.' },
+    { name: 'suggestion-added', description: 'With the ./suggestions plugin: words that would come.' },
+    { name: 'suggestion-removed', description: 'With the ./suggestions plugin: words that would go.' },
+  ],
+  states: [
+    { on: 'mark', attribute: 'data-kind', values: ['spelling', '(or the kind the mark was given)'] },
+  ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-success', '--vera-surface', '--vera-warning'],
 } as const satisfies ComponentSurface;

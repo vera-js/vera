@@ -36,7 +36,7 @@ export const dialogSurface = {
   ],
   states: [
     { on: 'dialog', attribute: 'open', values: [''] },
-    { on: 'the trigger, with nonmodal', attribute: 'aria-expanded', values: ['true', 'false'] },
+    { on: 'trigger', attribute: 'aria-expanded', values: ['true', 'false'] },
     { on: 'the element confirm() makes', attribute: 'data-vera-confirm', values: ['', 'danger'] },
   ],
   customStates: [],

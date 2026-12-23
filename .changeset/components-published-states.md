@@ -2,6 +2,7 @@
 '@vera-components/alert': patch
 '@vera-components/button': patch
 '@vera-components/carousel': patch
+'@vera-components/code-editor': patch
 '@vera-components/combobox': patch
 '@vera-components/command-palette': patch
 '@vera-components/data-grid': patch

@@ -38,7 +38,7 @@ export const menuSurface = {
   markup: [
     { on: 'an item', name: 'aria-disabled', values: ['true'], description: 'The keys reach the item, and choosing it does nothing. A disabled one is passed over.' },
     { on: 'an item', name: 'data-keep-open', description: 'The menu stays open when the item is chosen.' },
-    { on: 'the slot="menu" of a submenu', name: 'data-placement', values: ['inline-end', 'block-end'], description: 'Where it opens: beside its item, written for you where you wrote none, or always under it.' },
+    { on: 'menu', name: 'data-placement', values: ['inline-end', 'block-end'], description: 'On a submenu\'s: where it opens: beside its item, written for you where you wrote none, or always under it.' },
   ],
   customStates: [],
   tokens: ['--vera-border', '--vera-radius', '--vera-surface', '--vera-fg', '--vera-fg-muted', '--vera-hover', '--vera-shadow'],

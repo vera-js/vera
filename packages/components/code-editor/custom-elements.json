@@ -88,6 +88,18 @@
             {
               "name": "editor",
               "description": "The live editor, in the place of the textarea."
+            },
+            {
+              "name": "mark",
+              "description": "Words marked with the ./marks plugin, such as a comment's; its data-kind is the kind the mark was given."
+            },
+            {
+              "name": "suggestion-added",
+              "description": "With the ./suggestions plugin: words that would come."
+            },
+            {
+              "name": "suggestion-removed",
+              "description": "With the ./suggestions plugin: words that would go."
             }
           ],
           "cssProperties": [
@@ -128,7 +140,16 @@
               "name": "--vera-warning"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "mark",
+              "attribute": "data-kind",
+              "values": [
+                "spelling",
+                "(or the kind the mark was given)"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]

@@ -56,8 +56,8 @@ export const lightboxSurface = {
     { on: 'next', attribute: 'aria-disabled', values: ['true', 'false'] },
   ],
   markup: [
-    { on: 'an <a> in actions', name: 'data-vera-href', values: ['picture'], description: "It takes the shown picture's href." },
-    { on: 'an action', name: 'aria-disabled', values: ['true'], description: 'The action is off.' },
+    { on: 'action', name: 'data-vera-href', values: ['picture'], description: "On an <a>: it takes the shown picture's href." },
+    { on: 'action', name: 'aria-disabled', values: ['true'], description: 'The action is off.' },
   ],
   customStates: [],
   tokens: ['--vera-border-control', '--vera-focus', '--vera-lightbox-bg', '--vera-lightbox-fg', '--vera-radius'],

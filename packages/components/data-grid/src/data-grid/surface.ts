@@ -44,7 +44,7 @@ export const dataGridSurface = {
     { name: 'empty', description: 'Yours, with the ./filter entry: what shows when nothing is found, served hidden. A <tr> in the body, or an element beside the table.' },
   ],
   states: [
-    { on: 'the field in editor', attribute: 'aria-invalid', values: ['true'] },
+    { on: 'the field in the editor part', attribute: 'aria-invalid', values: ['true'] },
   ],
   markup: [
     { on: 'a <th>', name: 'data-key', description: "The column's key, which the events say." },

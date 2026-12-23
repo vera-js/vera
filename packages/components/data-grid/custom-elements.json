@@ -88,7 +88,7 @@
           ],
           "vera-states": [
             {
-              "on": "the field in editor",
+              "on": "the field in the editor part",
               "attribute": "aria-invalid",
               "values": [
                 "true"

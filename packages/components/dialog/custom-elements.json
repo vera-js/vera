@@ -124,7 +124,7 @@
               ]
             },
             {
-              "on": "the trigger, with nonmodal",
+              "on": "trigger",
               "attribute": "aria-expanded",
               "values": [
                 "true",

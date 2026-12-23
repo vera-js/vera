@@ -23,4 +23,9 @@ export const codeEditorDemo = {
       markup: `<label for="code-three">Styles</label> <vera-code-editor no-line-numbers wrap load="eager"><textarea id="code-three" rows="6" cols="30">${CSS}</textarea></vera-code-editor>`,
     },
   ],
+  interactive: [
+    { part: 'mark', how: 'With the ./marks plugin, which this page does not wire: setMarks puts one on words.' },
+    { part: 'suggestion-added', how: 'With the ./suggestions plugin, which this page does not wire: words that would come.' },
+    { part: 'suggestion-removed', how: 'With the ./suggestions plugin, which this page does not wire: words that would go.' },
+  ],
 } as const satisfies ComponentDemo;

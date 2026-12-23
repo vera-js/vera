@@ -181,15 +181,15 @@
           ],
           "vera-markup": [
             {
-              "on": "an <a> in actions",
+              "on": "action",
               "name": "data-vera-href",
               "values": [
                 "picture"
               ],
-              "description": "It takes the shown picture's href."
+              "description": "On an <a>: it takes the shown picture's href."
             },
             {
-              "on": "an action",
+              "on": "action",
               "name": "aria-disabled",
               "values": [
                 "true"
