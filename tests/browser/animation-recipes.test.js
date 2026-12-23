@@ -8,6 +8,10 @@
  * for `display`.
  */
 import { expect } from '@esm-bundle/chai';
+import { define, createStore, wire, html, flush } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { keyed } from '@verajs/renderer/keyed';
+import { wireDirectives, expressions, interactions, remote, settled } from '@verajs/directives';
 import { until } from './until.js';
 
 const engine = () =>
@@ -103,6 +107,224 @@ it('display + allow-discrete still does not transition in Firefox', async () => 
   );
 });
 
-it('startViewTransition is available, which is what animates a real removal', () => {
-  expect(typeof document.startViewTransition, `${engine()}`).to.equal('function');
+/**
+ * **The removal recipe**, with the README's own text: `removal` and `REMOVAL` are copies of its two blocks, played slower so
+ * that a read lands mid-way. The transition is caught by wrapping the platform's method, since the recipe keeps it to itself.
+ */
+const removal = (change) => {
+  const commit = () => {
+    try { change(); } catch (error) { reportError(error); }
+    flush();
+  };
+  const still = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still || !('types' in (window.ViewTransition?.prototype ?? {}))) return commit();
+  document.startViewTransition({ update: commit, types: ['removal'] }).ready.catch(() => {});
+};
+const REMOVAL = `
+:root:active-view-transition-type(removal) { view-transition-name: none; }
+:root:active-view-transition-type(removal) .list:not(:has(> :nth-child(101))) > .row {
+  view-transition-name: match-element;
+  view-transition-class: row;
+}
+:root:active-view-transition-type(removal)::view-transition { pointer-events: none; }
+::view-transition-group(.row) { animation-duration: 200ms; }
+::view-transition-old(.row):only-child { animation: 200ms both row-out; }
+::view-transition-new(.row):only-child { animation: none; }
+@keyframes row-out { to { opacity: 0; translate: 1rem; } }`;
+const PART = `:root:active-view-transition-type(removal) exit-shadow::part(row) {
+  view-transition-name: match-element;
+  view-transition-class: row;
+}`;
+const slower = (css) => css.replaceAll('200ms', '3000ms');
+
+const native = document.startViewTransition.bind(document);
+let last = null;
+document.startViewTransition = (options) => (last = native(options));
+
+wire([renderer]);
+wireDirectives([expressions, interactions, remote()]);
+let size = 0;
+let state;
+const list = () => {
+  state = createStore({ rows: Array.from({ length: size }, (_, id) => ({ id })) });
+  return () => html`<div class="list">${state.rows.map((row) => keyed(row.id, html`<div class="row" part="row">${row.id}</div>`))}</div>`;
+};
+define('exit-list', list);
+define({ tag: 'exit-shadow', shadow: 'open' }, list);
+const drop = (id) => removal(() => { state.rows = state.rows.filter((row) => row.id !== id); });
+
+/** Every animation of a picture; those of the row that left; and the pictures that travel. */
+const pictures = () => document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition'));
+const leaving = () => pictures().filter((a) => a.animationName === 'row-out').length;
+const sliding = () => pictures().filter((a) => {
+  if (!a.effect.pseudoElement.startsWith('::view-transition-group')) return false;
+  const keys = a.effect.getKeyframes();
+  const end = keys.at(-1).transform ?? getComputedStyle(document.documentElement, a.effect.pseudoElement).transform;
+  return keys.length > 1 && 'transform' in keys[0] && keys[0].transform !== end;
+}).length;
+
+const withList = (tag, count, css, run) => withStyle(slower(css), async () => {
+  expect(document.hidden, 'CONTROL: a hidden page never animates').to.equal(false);
+  size = count;
+  const host = document.createElement(tag);
+  document.body.appendChild(host);
+  const ids = () => [...(host.shadowRoot ?? host).querySelectorAll('.row')].map((row) => row.textContent).join();
+  try {
+    await until(() => ids().split(',').length === count, 'the list is there', 5000);
+    await run(ids);
+  } finally {
+    last?.skipTransition();
+    await last?.finished;
+    last = null;
+    host.remove();
+  }
+});
+
+it('a removed row fades and the rows below it slide', async () => {
+  await withList('exit-list', 6, REMOVAL, async (ids) => {
+    drop(1);
+    await last.ready;
+    expect(ids(), 'the row is gone').to.equal('0,2,3,4,5');
+    expect(leaving(), 'one row leaves').to.equal(1);
+    expect(sliding(), 'the four below it slide').to.equal(4);
+  });
+  await withList('exit-list', 6, REMOVAL.replace('match-element', 'none'), async (ids) => {
+    drop(1);
+    await last.ready;
+    expect(ids(), 'the row is gone').to.equal('0,2,3,4,5');
+    expect(pictures().length, 'CONTROL: without names nothing moves').to.equal(0);
+  });
+});
+
+it('a second removal mid-way, and two in one task: every row goes and nothing is left unhandled', async () => {
+  const unhandled = [];
+  const note = (event) => unhandled.push(String(event.reason));
+  addEventListener('unhandledrejection', note);
+  try {
+    await withList('exit-list', 6, REMOVAL, async (ids) => {
+      drop(1);
+      await last.ready;
+      expect(leaving(), 'CONTROL: the first is under way').to.equal(1);
+      drop(2);
+      await last.ready;
+      expect(ids(), 'both are gone').to.equal('0,3,4,5');
+      drop(3);
+      drop(4);
+      await last.ready;
+      expect(ids(), 'and both of one task').to.equal('0,5');
+      await frame();
+      expect(unhandled.join(), 'a transition that was cut short says nothing').to.equal('');
+    });
+  } finally {
+    removeEventListener('unhandledrejection', note);
+  }
+});
+
+it('the rest of the page can be pressed while a row leaves', async () => {
+  const button = document.createElement('button');
+  button.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 80px; height: 40px';
+  document.body.appendChild(button);
+  /** What a press there would meet; a boolean, since a failing comparison of elements hangs the reporter. */
+  const reached = () => {
+    const box = button.getBoundingClientRect();
+    return document.elementFromPoint(box.left + 40, box.top + 20) === button;
+  };
+  try {
+    await withList('exit-list', 6, REMOVAL, async () => {
+      drop(1);
+      await last.ready;
+      expect(reached(), 'a press meets the button').to.equal(true);
+      await withStyle(':root::view-transition { pointer-events: auto !important; }', async () => {
+        await frame();
+        expect(leaving(), 'CONTROL: still under way').to.equal(1);
+        expect(reached(), 'CONTROL: without the rule the pictures take the press').to.equal(false);
+      });
+    });
+  } finally {
+    button.remove();
+  }
+});
+
+it('a change that throws is reported once', async () => {
+  const reported = [];
+  const unhandled = [];
+  const note = (event) => unhandled.push(String(event.reason));
+  const own = window.reportError;
+  window.reportError = (error) => reported.push(error.message);
+  addEventListener('unhandledrejection', note);
+  try {
+    await withList('exit-list', 6, REMOVAL, async () => {
+      removal(() => { throw new Error('mine'); });
+      await last.ready;
+      await frame();
+      expect(reported.join(), 'by the recipe').to.equal('mine');
+      expect(unhandled.join(), 'and by nobody else').to.equal('');
+    });
+  } finally {
+    window.reportError = own;
+    removeEventListener('unhandledrejection', note);
+  }
+});
+
+it('a list of 100 rows is animated and one of 101 is not', async () => {
+  await withList('exit-list', 100, REMOVAL, async () => {
+    drop(1);
+    await last.ready;
+    expect(leaving(), 'the row of 100 fades').to.equal(1);
+  });
+  await withList('exit-list', 101, REMOVAL, async (ids) => {
+    drop(1);
+    await last.ready;
+    expect(ids().startsWith('0,2,'), 'the row of 101 is gone').to.equal(true);
+    expect(pictures().length, 'at once').to.equal(0);
+  });
+});
+
+it('rows in a shadow root are named by their part', async () => {
+  await withList('exit-shadow', 6, REMOVAL + PART, async (ids) => {
+    drop(1);
+    await last.ready;
+    expect(ids(), 'the row is gone').to.equal('0,2,3,4,5');
+    expect(leaving(), 'one row leaves').to.equal(1);
+    expect(sliding(), 'the four below it slide').to.equal(4);
+  });
+  await withList('exit-shadow', 6, REMOVAL, async () => {
+    drop(1);
+    await last.ready;
+    expect(pictures().length, 'CONTROL: the page has no other way in').to.equal(0);
+  });
+});
+
+it('a list the server answers fades the row that went, by the names it wrote', async () => {
+  const row = (id) => `<li style="view-transition-name: row-${id}; view-transition-class: row">${id}
+    <button data-vd-fetch="{ url: '/rows/${id}', method: 'DELETE', on: 'click', into: '#rows', animate: true }">Delete</button></li>`;
+  const own = window.fetch;
+  /** Answers the list without the row that was asked for, as the server would. */
+  window.fetch = async (url) => {
+    const gone = Number(String(url?.url ?? url).split('/').at(-1));
+    const answer = new Response([1, 2, 3, 4].filter((id) => id !== gone).map(row).join(''), { headers: { 'content-type': 'text/html' } });
+    Object.defineProperties(answer, { url: { value: new URL(`/rows/${gone}`, location.href).href }, type: { value: 'basic' } });
+    return answer;
+  };
+  const rows = document.createElement('ul');
+  rows.id = 'rows';
+  rows.innerHTML = [1, 2, 3, 4].map(row).join('');
+  try {
+    await withStyle(slower(REMOVAL.slice(REMOVAL.indexOf('::view-transition-group'))), async () => {
+      document.body.appendChild(rows);
+      await settled();
+      rows.querySelectorAll('button')[1].click();
+      await until(() => last !== null, 'the swap starts a transition', 5000);
+      await last.ready;
+      expect([...rows.children].map((li) => parseInt(li.textContent)).join(), 'the answer is in').to.equal('1,3,4');
+      expect(leaving(), 'one row leaves').to.equal(1);
+      expect(sliding() >= 2, 'the two below it slide').to.equal(true);
+    });
+  } finally {
+    last?.skipTransition();
+    await last?.finished;
+    last = null;
+    rows.remove();
+    window.fetch = own;
+  }
 });

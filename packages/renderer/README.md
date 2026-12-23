@@ -1639,25 +1639,72 @@ WebKit fade correctly, **Firefox jumps straight to `display: none`** and no tran
 three report `CSS.supports('transition-behavior', 'allow-discrete')` as `true`, so the feature test
 does not tell you. The shape above behaves identically in all three.
 
-**Animating a removal**, where the element really does leave the render, is the browser's job:
+**Animating a removal**, where the element really does leave the render, is the browser's job. The View Transitions API
+takes a picture of the page before and after a change and moves between the two, so the row that went can fade while
+those below it slide up. One function goes round the state change:
 
 ```js
-const flushSync = (fn) => {
-  const previous = setRenderScheduler((run) => run());
-  try { fn(); } finally { setRenderScheduler(previous); }
+import { flush } from '@verajs/core';
+
+const removal = (change) => {
+  const commit = () => {
+    try { change(); } catch (error) { reportError(error); }
+    flush();
+  };
+  const still = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still || !('types' in (window.ViewTransition?.prototype ?? {}))) return commit();
+  document.startViewTransition({ update: commit, types: ['removal'] }).ready.catch(() => {});
 };
 
-document.startViewTransition(() => flushSync(() => { state.rows = next; }));
+// in the row: @click=${() => removal(() => { state.rows = state.rows.filter((row) => row.id !== id); })}
 ```
 
-The View Transitions API snapshots the DOM around the callback and cross-fades, so a row that
-disappears fades out and the rows below animate up. `startViewTransition` is present in Chromium,
-Firefox and WebKit. Two things it needs: the state change must happen **inside** the callback —
-which is what `flushSync` is for, since a render deferred to the next frame lands after the snapshot
-— and each row needs its own `view-transition-name`, or the whole page cross-fades as one image.
+and the look is CSS, for a list written `<div class="list">` with `keyed()` rows of class `row`:
 
-**Or keep it in state.** Mark the row `leaving`, animate, then drop it. Vue's `<Transition>` is
-sugar over exactly this, and it is the only one of the three that gives you a completion callback.
+```css
+:root:active-view-transition-type(removal) { view-transition-name: none; }
+:root:active-view-transition-type(removal) .list:not(:has(> :nth-child(101))) > .row {
+  view-transition-name: match-element;
+  view-transition-class: row;
+}
+:root:active-view-transition-type(removal)::view-transition { pointer-events: none; }
+::view-transition-group(.row) { animation-duration: 200ms; }
+::view-transition-old(.row):only-child { animation: 200ms both row-out; }
+::view-transition-new(.row):only-child { animation: none; }
+@keyframes row-out { to { opacity: 0; translate: 1rem; } }
+```
+
+- **The rows must be keyed.** Without `keyed()` a list is matched by position: the last element is the one that leaves,
+  and the wrong row fades.
+- **`match-element` names each row for you**, only while a removal runs. The first rule takes the page itself out of the
+  picture, so nothing else cross-fades and the rest of the page can be pressed meanwhile; a moving row cannot.
+- **`flush()` settles the DOM inside the change**, which is where the browser looks for the new state. `change` runs a
+  moment after the press, so read the state inside it. The `try` is there because an error thrown in it would reach
+  the console twice in Chromium and Firefox, and never in WebKit.
+- **Keep the limit of 100 rows.** Chromium's cost grows faster than the list: from press to first frame, 100 named rows
+  took 55 ms, 500 took 1.8 s and 1,000 took 10 s, the page frozen meanwhile (headless, 2026-12-23). In a longer list the
+  row goes at once.
+- **Keep the `::view-transition-new` rule.** Without it a row added by the same change fades in on top of any entrance of
+  its own, and so does every row of a list that has just come down to 100.
+- **A second removal cuts the first short**: its rows jump to their places and move from there. Both land. With reduced motion, in a hidden
+  tab or in an engine without transition types, the row goes at once.
+- In Firefox, a row still playing its own entrance when another is removed slides to where the entrance had it, then
+  jumps to its place.
+
+**Rows in a shadow root** are out of reach of the component's own styles here, since the rule starts at `:root`. Give each
+row `part="row"` and name the part in the page's stylesheet, in place of the second rule:
+
+```css
+:root:active-view-transition-type(removal) row-list::part(row) {
+  view-transition-name: match-element;
+  view-transition-class: row;
+}
+```
+
+This form cannot count the rows, so leave the `part` off when the list is longer than 100.
+
+**Or keep it in state.** Mark the row `leaving`, animate, then drop it. Vue's `<Transition>` is sugar over exactly this.
+It works at any length and in every engine, and the row stays in the page until you drop it.
 
 ## Absent on purpose
 

@@ -2243,6 +2243,18 @@ from another machine, or after that is undone, has a variable changed.
 - **Chromium's `:lang()` takes one bare name.** `:lang(en, fr)` and `:lang("fr")`, both in the specification, are a `SyntaxError` there; Firefox and
   WebKit take them (Chromium 159, Firefox 159, WebKit 27.2, Playwright, macOS, 2026-12-23). Consequence: the server's DOM knows them for selectors, and
   `tests/browser/selector-grammar.test.js` holds the difference, so it goes red the day Chromium takes them.
+- **Chromium's time to start a view transition grows faster than the number of named elements.** From the call to `ready`: 100 rows 55 ms,
+  200 about 200, 300 about 500, 500 about 1.8 s, 1,000 about 10 s; a written name costs what `match-element` does, and 1,000 rows of which 20
+  are named take 9 ms. At 1,000 WebKit took 285 ms and Firefox 18 ms (Chromium 159, Firefox 159, WebKit 27.2, Playwright, headless, macOS on
+  Apple silicon, 2026-12-23). Consequence: the removal recipe names no row of a list over 100 (`tests/browser/animation-recipes.test.js`).
+- **An error thrown in a view transition's callback is reported twice, or never.** With a `catch` on `ready` alone, Chromium and Firefox
+  reported it twice and WebKit not at all (same builds and machine, 2026-12-23). Consequence: the recipe catches it itself and calls
+  `reportError`: once on all three.
+- **A rule in a shadow root cannot give its elements a name for a page's view transition by `:root:active-view-transition-type()`.** In Firefox
+  and WebKit nothing moved; in Chromium the rows moved, without the leaving row's own animation. `::part()` from the page's sheet worked on all three
+  (same builds and machine, 2026-12-23). Consequence: the recipe's second form.
+- **Firefox slides an element that is mid-transition to where that transition had it**, then it jumps to its place when the view transition ends
+  (28 px in the probe); Chromium and WebKit slide it to its place (same builds and machine, 2026-12-23). Consequence: said in the recipe.
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

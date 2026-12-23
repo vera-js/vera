@@ -220,7 +220,25 @@ It plays both ways, and turns round from where it is when `show` changes halfway
   the same flip door as `list`:
   the region morphs old-to-new via `startViewTransition` — the leave animation removed content
   never had — and degrades to the instant swap wherever the door refuses (`on: 'load'` is
-  establishment and never animates; no support and reduced-motion fall through).
+  establishment and never animates; no support and reduced-motion fall through). To fade the row that went and slide the
+  others up, the server names each row by its id, the same in every answer:
+
+  ```html
+  <ul id="rows">
+    <li style="view-transition-name: row-7; view-transition-class: row">Seven
+      <button data-vd-fetch="{ url: '/rows/7', method: 'DELETE', on: 'click', into: '#rows', animate: true }">Delete</button></li>
+  </ul>
+  ```
+
+  ```css
+  ::view-transition-group(.row) { animation-duration: 200ms; }
+  ::view-transition-old(.row):only-child { animation: 200ms both row-out; }
+  ::view-transition-new(.row):only-child { animation: none; }
+  @keyframes row-out { to { opacity: 0; translate: 1rem; } }
+  ```
+
+  Write the names on lists of up to 100 rows only: Chromium freezes for seconds on a long list of names, and these are
+  there for every transition of the page. A name must be on one element only, or the browser skips the animation.
 - **`poll`** — an entry of its own, `@verajs/directives/poll`, handed to the remote pack: a `data-vd-fetch` with `every`
   asks again on its rhythm. A page that never polls does not load it.
 

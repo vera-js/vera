@@ -1020,9 +1020,34 @@ Semantics that differ from lit-html — state these rather than assuming lit's:
   `.fade { transition: opacity 200ms, visibility 200ms }` and
   `.fade[hidden] { display: block; opacity: 0; visibility: hidden }` — the `display: block` overrides
   the UA rule, `visibility` keeps focus and screen readers out of what has faded, and do NOT use `transition-behavior: allow-discrete` on `display`, which Firefox reports as supported
-  and does not honor (measured). For a real removal, wrap the state change:
-  `document.startViewTransition(() => { state.rows = next; flush(); })` — `flush()` (from
-  `@verajs/core`) settles the DOM inside the snapshot.
+  and does not honor (measured). For a real removal, of `keyed()` rows, put the state change in a view
+  transition of its own type; `flush()` (from `@verajs/core`) settles the DOM inside it:
+  ```js
+  const removal = (change) => {
+    const commit = () => {
+      try { change(); } catch (error) { reportError(error); }
+      flush();
+    };
+    const still = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || !('types' in (window.ViewTransition?.prototype ?? {}))) return commit();
+    document.startViewTransition({ update: commit, types: ['removal'] }).ready.catch(() => {});
+  };
+  ```
+  ```css
+  :root:active-view-transition-type(removal) { view-transition-name: none; }
+  :root:active-view-transition-type(removal) .list:not(:has(> :nth-child(101))) > .row {
+    view-transition-name: match-element;
+    view-transition-class: row;
+  }
+  :root:active-view-transition-type(removal)::view-transition { pointer-events: none; }
+  ::view-transition-group(.row) { animation-duration: 200ms; }
+  ::view-transition-old(.row):only-child { animation: 200ms both row-out; }
+  ::view-transition-new(.row):only-child { animation: none; }
+  @keyframes row-out { to { opacity: 0; translate: 1rem; } }
+  ```
+  Keep the limit of 100 rows (Chromium freezes for seconds on a long list of names) and the `-new` rule. `change` runs a moment
+  after the press: read the state inside it. Rows in a shadow root: `part="row"` on at most 100 rows, and in the PAGE's sheet
+  `:root:active-view-transition-type(removal) row-list::part(row)` in place of the `.list` rule.
 - **A dynamic tag name** needs `@verajs/renderer/tag`: `const H1 = tag\`h1\`` then
   `` html`<${H1} class="t">${x}</${H1}>` `` — note the `html` comes from that entry, not core. A
   string can never become a tag, only another tag. In JSX the same value is a component:
