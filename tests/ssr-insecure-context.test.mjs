@@ -8,8 +8,9 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const condition = process.execArgv.some((arg) => arg.includes('development')) ? ['--conditions=development'] : [];
 /** A process of its own: the names are made once, at import. */
-const run = (before) => JSON.parse(execFileSync(process.execPath, [...process.execArgv.filter((arg) => arg.startsWith('--conditions')), '--input-type=module', '-e', `
+const run = (before) => JSON.parse(execFileSync(process.execPath, [...condition, '--input-type=module', '-e', `
   ${before}
   const { renderToString } = await import('@verajs/ssr');
   const { INSTANCE_ATTRIBUTE } = await import('./packages/ssr/dist/vera/nodes.js');
