@@ -15,15 +15,15 @@
       "gzip": 1863
     },
     "renderer": {
-      "raw": 16020,
-      "gzip": 6679
+      "raw": 16517,
+      "gzip": 6841
     },
     "router": {
       "raw": 11587,
       "gzip": 4789
     },
     "autoloader": {
-      "raw": 4392,
+      "raw": 4390,
       "gzip": 1911
     },
     "styles": {
@@ -82,6 +82,10 @@
       "raw": 452,
       "gzip": 311
     },
+    "renderer-allow-refresh": {
+      "raw": 1118,
+      "gzip": 664
+    },
     "slots": {
       "raw": 17825,
       "gzip": 6387
@@ -111,12 +115,12 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 18843,
-      "gzip": 7249
+      "raw": 18845,
+      "gzip": 7253
     },
     "directives-standalone": {
       "raw": 36085,
-      "gzip": 13286
+      "gzip": 13299
     },
     "directives-core": {
       "raw": 4515,
@@ -126,13 +130,17 @@
       "raw": 370,
       "gzip": 274
     },
+    "directives-allow-refresh": {
+      "raw": 1120,
+      "gzip": 666
+    },
     "directives-expressions": {
       "raw": 5911,
       "gzip": 2452
     },
     "directives-interactions": {
-      "raw": 13734,
-      "gzip": 5234
+      "raw": 14197,
+      "gzip": 5409
     },
     "directives-query": {
       "raw": 7733,
@@ -347,8 +355,8 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer",
-      "raw": 33547,
-      "gzip": 13476,
+      "raw": 34033,
+      "gzip": 13643,
       "deps": 1,
       "depsThirdParty": 0,
       "depsThirdPartyNames": [],
@@ -423,16 +431,16 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer + /keyed",
-      "raw": 34948,
-      "gzip": 14070
+      "raw": 35434,
+      "gzip": 14237
     }
   ],
   "variants": [
     {
       "name": "VeraJS, no reactive state",
       "note": "core + @verajs/renderer, tree-shaken — renders once, updates nothing",
-      "raw": 33550,
-      "gzip": 13477
+      "raw": 34036,
+      "gzip": 13647
     }
   ]
 }

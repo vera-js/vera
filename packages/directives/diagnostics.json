@@ -752,7 +752,16 @@
         "known"
       ],
       "message": "\"{name}\" is not a pure function or a registered action.",
-      "fix": "Registered actions: {known}. Add one with wireActions."
+      "fix": "Registered actions: {known}. Add one with wireActions.",
+      "others": [
+        {
+          "without": [
+            "known"
+          ],
+          "message": "\"{name}\" is not a pure function or a registered action.",
+          "fix": "Register it with wireActions({ {name}: fn })."
+        }
+      ]
     },
     {
       "code": "unknown-directive",
@@ -761,7 +770,16 @@
         "declined"
       ],
       "message": "nothing wired provides \"{suffix}\".",
-      "fix": "The loader declined it — check the name, or its alias map."
+      "fix": "The loader declined it — check the name, or its alias map.",
+      "others": [
+        {
+          "without": [
+            "declined"
+          ],
+          "message": "nothing wired provides \"{suffix}\".",
+          "fix": "Wire its pack, or check the name."
+        }
+      ]
     },
     {
       "code": "unknown-key",

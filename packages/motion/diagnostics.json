@@ -21,7 +21,16 @@
         "takes"
       ],
       "message": "{where}: {segment} — {key} does not take {unit}.",
-      "fix": "It takes {takes}."
+      "fix": "It takes {takes}.",
+      "others": [
+        {
+          "without": [
+            "takes"
+          ],
+          "message": "{where}: {segment} — {key} does not take {unit}.",
+          "fix": "It takes a plain number."
+        }
+      ]
     },
     {
       "code": "motion-bad-value",
@@ -296,7 +305,16 @@
         "meant"
       ],
       "message": "{where}: no such key.",
-      "fix": "Did you mean {meant}?"
+      "fix": "Did you mean {meant}?",
+      "others": [
+        {
+          "without": [
+            "meant"
+          ],
+          "message": "{where}: no such key.",
+          "fix": "Check the spelling, or wire the module that provides it."
+        }
+      ]
     },
     {
       "code": "motion-no-value",
@@ -348,7 +366,15 @@
         "given",
         "fallback"
       ],
-      "message": "{name} {given} is not usable; using {fallback}."
+      "message": "{name} {given} is not usable; using {fallback}.",
+      "others": [
+        {
+          "without": [
+            "fallback"
+          ],
+          "message": "{name} {given} is not usable; ignoring it."
+        }
+      ]
     },
     {
       "code": "motion-out-of-range",

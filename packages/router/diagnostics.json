@@ -60,7 +60,16 @@
         "known"
       ],
       "message": "`{option}` is not an initRouter option, so it was ignored.",
-      "fix": "The options are {known}."
+      "fix": "The options are {known}.",
+      "others": [
+        {
+          "without": [
+            "known"
+          ],
+          "message": "`{option}` is not an initRouter option, so it was ignored.",
+          "fix": "Routes are registered separately: `const { addRoutes } = initRouter(el, { view }); addRoutes(routes)`."
+        }
+      ]
     },
     {
       "code": "router-match-not-function",
@@ -98,10 +107,19 @@
       "code": "router-no-outlet",
       "params": [
         "path",
-        "variant"
+        "view"
       ],
-      "message": "the route \"{path}\" is nested, so its view is looked for inside the one its parent rendered into — and no [view=\"{variant}\"] was found there.",
-      "fix": "A parent's template has to render the outlet its children route into."
+      "message": "the route \"{path}\" is nested, so its view is looked for inside the one its parent rendered into — and no [view=\"{view}\"] was found there.",
+      "fix": "A parent's template has to render the outlet its children route into.",
+      "others": [
+        {
+          "without": [
+            "view"
+          ],
+          "message": "the route \"{path}\" is nested, and this router was given its root outlet as an element — one node, so a child cannot inherit it without overwriting its parent. Its view is looked for inside the one its parent rendered into, and no [view] was found there.",
+          "fix": "Give the child a `view` name and have the parent's template render an outlet with it, or initialize the router with a name instead of an element."
+        }
+      ]
     },
     {
       "code": "router-no-renderer",

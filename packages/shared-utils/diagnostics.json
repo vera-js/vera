@@ -257,6 +257,23 @@
       "fix": "The binding is ignored."
     },
     {
+      "code": "refresh-gate",
+      "params": [
+        "entry"
+      ],
+      "message": "`allowRefresh` takes the gate of that name, so it was ignored and a bound refresh stays refused.",
+      "fix": "Import it: `import { allowRefresh } from '{entry}'`, then `{ allowRefresh: allowRefresh(true) }` or `allowRefresh((url) => …)`."
+    },
+    {
+      "code": "refresh-refused",
+      "params": [
+        "content",
+        "detail"
+      ],
+      "message": "the content {content} was not written: {detail}.",
+      "fix": "The element keeps what it had."
+    },
+    {
       "code": "script-property",
       "params": [
         "written"

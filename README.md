@@ -11,7 +11,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/core` | 21.39 KB | **8.22 KB** |
 | `@verajs/lite` | 9.63 KB | 4.21 KB |
 | `@verajs/static` | 3.69 KB | 1.82 KB |
-| `@verajs/renderer` | 15.64 KB | 6.52 KB |
+| `@verajs/renderer` | 16.13 KB | 6.68 KB |
 | `@verajs/router` | 11.32 KB | 4.68 KB |
 | `@verajs/autoloader` | 4.29 KB | 1.87 KB |
 | `@verajs/styles` | 3.20 KB | 1.53 KB |
@@ -28,6 +28,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/native-elements` | 1.05 KB | 626 B |
 | `@verajs/renderer/multi-window` | 670 B | 425 B |
 | `@verajs/renderer/until` | 452 B | 311 B |
+| `@verajs/renderer/allow-refresh` | 1.09 KB | 664 B |
 | `@verajs/renderer/slots` | 17.41 KB | 6.24 KB |
 | `@verajs/renderer/namespaces` | 1.09 KB | 672 B |
 | `@verajs/renderer/elements` | 1.51 KB | 800 B |
@@ -36,11 +37,12 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
 | `@verajs/directives/reactivity` | 18.40 KB | 7.08 KB |
-| `@verajs/directives/standalone` | 35.24 KB | 12.97 KB |
+| `@verajs/directives/standalone` | 35.24 KB | 12.99 KB |
 | `@verajs/directives/core` | 4.41 KB | 2.01 KB |
 | `@verajs/directives/untrusted` | 370 B | 274 B |
+| `@verajs/directives/allow-refresh` | 1.09 KB | 666 B |
 | `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
-| `@verajs/directives/interactions` | 13.41 KB | 5.11 KB |
+| `@verajs/directives/interactions` | 13.86 KB | 5.28 KB |
 | `@verajs/directives/query` | 7.55 KB | 3.18 KB |
 | `@verajs/directives/sensors` | 7.86 KB | 3.13 KB |
 | `@verajs/directives/remote` | 10.09 KB | 4.09 KB |
@@ -79,12 +81,12 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 
 Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@verajs/hooks/selectable`.
 
-A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.2 KB<!--/size:app.kb--> gzipped**. For
+A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.3 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.
 
 `@verajs/core` ships **no renderer of its own** — a component without one warns (in every build) and
 displays nothing. A renderer is the one module every app needs, which is why
-<!--size:app.kb-->13.2 KB<!--/size:app.kb--> is quoted for core *plus* a renderer rather than for core alone.
+<!--size:app.kb-->13.3 KB<!--/size:app.kb--> is quoted for core *plus* a renderer rather than for core alone.
 Reproduce it with `cd bench && npm install`, then `npm run build && node bench/size.mjs` from the
 repository root.
 
