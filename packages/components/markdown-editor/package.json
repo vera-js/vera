@@ -94,6 +94,11 @@
       "types": "./dist/development/vera-markdown-editor-unseen.d.ts",
       "development": "./dist/development/vera-markdown-editor-unseen.js",
       "default": "./dist/vera-markdown-editor-unseen.min.js"
+    },
+    "./place": {
+      "types": "./dist/development/vera-markdown-editor-place.d.ts",
+      "development": "./dist/development/vera-markdown-editor-place.js",
+      "default": "./dist/vera-markdown-editor-place.min.js"
     }
   },
   "sideEffects": [

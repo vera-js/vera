@@ -33,6 +33,11 @@
       "types": "./dist/development/vera-field-editor-suggestions.d.ts",
       "development": "./dist/development/vera-field-editor-suggestions.js",
       "default": "./dist/vera-field-editor-suggestions.min.js"
+    },
+    "./place": {
+      "types": "./dist/development/vera-field-editor-place.d.ts",
+      "development": "./dist/development/vera-field-editor-place.js",
+      "default": "./dist/vera-field-editor-place.min.js"
     }
   },
   "files": [

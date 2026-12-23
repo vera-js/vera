@@ -10,4 +10,5 @@ export default [
   defaultRollupConfig(`${pkg.filename}-search`, external, undefined, { input: 'src/search.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-marks`, external, undefined, { input: 'src/marks.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-suggestions`, external, undefined, { input: 'src/suggestions.ts', alwaysExternal: external }),
+  defaultRollupConfig(`${pkg.filename}-place`, external, undefined, { input: 'src/place.ts', alwaysExternal: external }),
 ];

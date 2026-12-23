@@ -30,4 +30,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-marks`, external, mangle, { input: 'src/marks/marks.ts', alwaysExternal: external }),
   /** `./suggestions`: changes somebody else suggests, accepted or refused one by one. */
   defaultRollupConfig(`${pkg.filename}-suggestions`, external, mangle, { input: 'src/suggestions/suggestions.ts', alwaysExternal: external }),
+  /** `./place`: the caret and undo, kept over a reload. */
+  defaultRollupConfig(`${pkg.filename}-place`, external, mangle, { input: 'src/place/place.ts', alwaysExternal: external }),
 ];

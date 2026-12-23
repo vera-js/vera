@@ -49,6 +49,11 @@
       "types": "./dist/development/vera-code-editor-suggestions.d.ts",
       "development": "./dist/development/vera-code-editor-suggestions.js",
       "default": "./dist/vera-code-editor-suggestions.min.js"
+    },
+    "./place": {
+      "types": "./dist/development/vera-code-editor-place.d.ts",
+      "development": "./dist/development/vera-code-editor-place.js",
+      "default": "./dist/vera-code-editor-place.min.js"
     }
   },
   "sideEffects": [

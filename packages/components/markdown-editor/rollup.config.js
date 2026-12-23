@@ -49,4 +49,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-typography`, external, mangle, { input: 'src/typography/typography.ts', alwaysExternal: external }),
   /** `./unseen`: editing beside signs that are never seen, loaded by the element for `symbols="never"`. */
   defaultRollupConfig(`${pkg.filename}-unseen`, external, mangle, { input: 'src/unseen/unseen.ts', alwaysExternal: external }),
+  /** `./place`: the caret and undo, kept over a reload. */
+  defaultRollupConfig(`${pkg.filename}-place`, external, mangle, { input: 'src/place/place.ts', alwaysExternal: external }),
 ];

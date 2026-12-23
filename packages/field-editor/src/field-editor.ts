@@ -11,6 +11,8 @@ import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { asHeld, receiveInField, tellField, writeField } from '@verajs/components-utils';
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
+import { KEPT } from './kept.js';
+import type { KeptField } from './kept.js';
 import { changesBetween, mergeOf } from './merge.js';
 
 /** The text, and the selection in it. */
@@ -59,14 +61,6 @@ export type FieldEditor = {
   release: () => void;
 };
 
-/**
- * On a textarea whose editor was released: what undo knows, for the next one over the same text. An element that moves to another window, or is taken
- * out and put back, is wired anew. Not over an empty text: a page that clears one textarea for its next entry would have the last one's words brought back.
- * So a text its writer emptied is not brought back after a move.
- */
-const KEPT = Symbol();
-type Kept = { text: string; undone: unknown; selection: EditorSelection };
-
 /** A change that came from the textarea: it is there already. */
 const fromField = Annotation.define<boolean>();
 
@@ -82,7 +76,7 @@ const look = EditorView.theme({
 
 export const createFieldEditor = (options: FieldOptions): FieldEditor => {
   const { label, code = false } = options;
-  const field: HTMLTextAreaElement & { [KEPT]?: Kept } = options.field;
+  const field: KeptField = options.field;
   const kept = field[KEPT]?.text === field.value ? field[KEPT] : undefined;
   field[KEPT] = undefined;
   const rights = new Compartment();
