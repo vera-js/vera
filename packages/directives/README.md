@@ -201,7 +201,9 @@ designed page.
   so a token never reaches where a redirect points; `remote({ redirects: true })` follows them
   again. A test that mocks `fetch` needs a `url` and a `basic` type on its `Response`, or a
   served file. Every request carries `x-vera-fetch: 1`, which neither the entry nor `remote({ headers })` can
-  change, so a server may rely on it to tell a directive's request from the app's own. `debounce: 250` holds the request until the trigger has been quiet
+  change, so a server may rely on it to tell a directive's request from the app's own. That is
+  `data-vd-fetch` alone: an event stream (`data-vd-stream`) is a GET that can carry no header, the pack's or yours, so a GET on
+  your server must change nothing. `debounce: 250` holds the request until the trigger has been quiet
   that long — filter-as-you-type stops costing one request per keystroke while the local state
   write stays instant. `place: 'append'` or `'prepend'` accumulates instead of replacing —
   existing content is parsed around, never rewritten, so its state and handlers survive; infinite
