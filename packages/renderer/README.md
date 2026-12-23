@@ -1624,18 +1624,20 @@ over swapping subtrees, and that is also what makes an exit transition possible:
 still there to animate.
 
 ```css
-.fade          { opacity: 1; transition: opacity 200ms; }
-.fade[hidden]  { display: block; opacity: 0; pointer-events: none; }
+.fade          { opacity: 1; transition: opacity 200ms, visibility 200ms; }
+.fade[hidden]  { display: block; opacity: 0; visibility: hidden; }
 ```
 
 The `display: block` is load-bearing — it overrides the user agent's `[hidden] { display: none }`,
-which would otherwise remove the element from rendering instantly with nothing to fade.
+which would otherwise remove the element from rendering instantly with nothing to fade. So is
+`visibility: hidden`: an element that is only transparent can still be tabbed into and is still read
+aloud. In the transition, it stays visible until the fade is over.
 
 **Do not reach for `transition-behavior: allow-discrete` on `display` for this.** Measured
 2026-08-24 across all three engines, transitioning `display` with `allow-discrete`: Chromium and
 WebKit fade correctly, **Firefox jumps straight to `display: none`** and no transition runs. All
 three report `CSS.supports('transition-behavior', 'allow-discrete')` as `true`, so the feature test
-does not tell you. The opacity-only shape above behaves identically in all three.
+does not tell you. The shape above behaves identically in all three.
 
 **Animating a removal**, where the element really does leave the render, is the browser's job:
 

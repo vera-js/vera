@@ -1017,8 +1017,9 @@ Semantics that differ from lit-html — state these rather than assuming lit's:
   `@click=${enabled && onClick}` is a legal conditional binding; anything else that cannot listen is
   inert and named in development, because a listener is otherwise only validated when a user clicks.
 - **Exit animations** need no framework support. Fade on `?hidden` with
-  `.fade[hidden] { display: block; opacity: 0 }` — the `display: block` overrides the UA rule, and
-  do NOT use `transition-behavior: allow-discrete` on `display`, which Firefox reports as supported
+  `.fade { transition: opacity 200ms, visibility 200ms }` and
+  `.fade[hidden] { display: block; opacity: 0; visibility: hidden }` — the `display: block` overrides
+  the UA rule, `visibility` keeps focus and screen readers out of what has faded, and do NOT use `transition-behavior: allow-discrete` on `display`, which Firefox reports as supported
   and does not honor (measured). For a real removal, wrap the state change:
   `document.startViewTransition(() => { state.rows = next; flush(); })` — `flush()` (from
   `@verajs/core`) settles the DOM inside the snapshot.

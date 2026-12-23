@@ -29,13 +29,17 @@ const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r,
 
 it('the documented ?hidden fade runs in every engine', async () => {
   await withStyle(
-    `.fade { opacity: 1; transition: opacity 600ms linear; }
-     .fade[hidden] { display: block; opacity: 0; pointer-events: none; }`,
+    `.fade { opacity: 1; transition: opacity 600ms linear, visibility 600ms; }
+     .fade[hidden] { display: block; opacity: 0; visibility: hidden; }`,
     async () => {
       const element = document.createElement('div');
       element.className = 'fade';
-      element.textContent = 'x';
+      const button = element.appendChild(document.createElement('button'));
+      button.textContent = 'x';
       document.body.appendChild(element);
+      button.focus();
+      expect(document.activeElement === button, 'CONTROL: shown, its button takes the focus').to.equal(true);
+      button.blur();
       /** Reading it commits the starting style; without that the change can coalesce with the
        *  append and no transition is generated at all. */
       expect(Number(getComputedStyle(element).opacity), 'starts opaque').to.equal(1);
@@ -62,6 +66,9 @@ it('the documented ?hidden fade runs in every engine', async () => {
 
       await until(() => Number(getComputedStyle(element).opacity) === 0, 'the fade reached transparent', 5000);
       expect(Number(getComputedStyle(element).opacity)).to.equal(0);
+      await until(() => getComputedStyle(element).visibility === 'hidden', 'and is hidden once it has faded', 5000);
+      button.focus();
+      expect(document.activeElement === button, 'nobody can tab into what is out of sight').to.equal(false);
       element.remove();
     }
   );

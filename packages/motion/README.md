@@ -81,6 +81,22 @@ for the lean host's elements).
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
 
+## Opening and closing a panel
+
+An element that is `hidden` isn't drawn, so nothing plays on its way out. Mark it open with an attribute instead, and let
+`when` read that:
+
+```html
+<div class="panel" data-open data-vd-motion="{ play: 0.2, when: '[data-open]', keyframes: { 'translate-x': '-100%, 0%' } }">…</div>
+```
+
+```css
+.panel:not([data-open]) { position: absolute; }  /* out of the layout at once; its parent is position: relative */
+```
+
+To close it, take `data-open` off and set `inert`, so nobody can tab into what is out of sight. To open it, do the reverse.
+Pressed again halfway, it turns round from where it is.
+
 ## Playing from script
 
 `playback(element)` drives a played element's motion, `./keyframes`' lists and loops included:

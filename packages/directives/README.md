@@ -114,27 +114,22 @@ as PATH SEGMENTS, where `a.constructor.constructor` is the classic escape. A key
 object — `{ a: 1, a: 2 }` — is refused rather than resolved to the last value, for the same reason
 a malformed keyframe is: choosing a winner is the engine guessing at an intent nobody wrote.
 
-**Exit transitions for `show` are CSS now, not a feature.** An element leaving the page used to
-need a JS grace period so its transition could finish before `hidden` landed; the platform closed
-that gap, so this pack deliberately ships nothing for it. The whole recipe:
+**Fading `show` out is CSS, not a feature.** `show` sets `hidden`, which takes an element off the screen at once. Keep it
+drawn while it is `hidden`, and let `visibility` hide it:
 
 ```css
-nav[data-vd-show] {
-  transition: opacity 0.3s, translate 0.3s, display 0.3s allow-discrete;
-  opacity: 1;
+nav[data-vd-show] { transition: opacity 0.3s, translate 0.3s, visibility 0.3s; }
+nav[data-vd-show][hidden] {
+  display: block;        /* still drawn, so there is something to play */
+  position: absolute;    /* out of the layout at once; leave it out to keep the space */
+  visibility: hidden;    /* no clicks, no focus, not read aloud */
+  opacity: 0; translate: 0 -8px;
 }
-nav[data-vd-show][hidden] {          /* leaving: transition runs, THEN display flips */
-  display: none; opacity: 0; translate: 0 -8px;
-}
-@starting-style {                     /* entering: the frame it appears from */
-  nav[data-vd-show] { opacity: 0; translate: 0 -8px; }
-}
+@media (prefers-reduced-motion: reduce) { nav[data-vd-show] { transition: none; } }
 ```
 
-`transition-behavior: allow-discrete` lets `display` participate in the transition (it flips at
-the end when leaving, at the start when entering), and `@starting-style` gives an appearing
-element a first frame to transition from. Engines without them show and hide instantly — the
-designed page.
+It plays both ways, and turns round from where it is when `show` changes halfway. Don't put `display` in the transition with
+`allow-discrete` for this: Firefox 159 says it supports it and still takes the element away at once.
 
 ## The packs
 
