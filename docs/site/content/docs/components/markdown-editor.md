@@ -50,7 +50,7 @@ The signs, such as `**`, show only where the cursor is. `symbols` shows them all
 
 - Backspace takes out the letter you see. The signs go with the last letter inside them.
 - Text typed right after a bold word is bold too. After a space it is plain.
-- A link's address is hidden, so add the link card, which shows and changes it.
+- A link's address is hidden, so add the card for a link (below), which shows and changes it.
 - Some signs still show: those of lists, quotes and code blocks, and a table while the cursor is in it.
 
 ## Know the keys
