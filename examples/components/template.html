@@ -194,12 +194,13 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
   window.components = new Promise((resolve) => { ready = resolve; });
   /*WIRING*/
   /** Asked for all at once: one after another, each waited for the one before it. */
-  try {
-    await Promise.all(/*COMPONENTS*/[].map((name) => import('@vera-components/' + name)));
-  } finally {
-    /** With one that did not load too: the sizes are still read. */
-    ready();
-  }
+  const names = /*COMPONENTS*/[];
+  const loaded = await Promise.allSettled(names.map((name) => import('@vera-components/' + name)));
+  /** After all of them, loaded or not. One that did not costs its own plate only: it is said here, and the rest of the page goes on. */
+  loaded.forEach((one, at) => {
+    if (one.status === 'rejected') console.error(`@vera-components/${names[at]} did not load`, one.reason);
+  });
+  ready();
   /*SCRIPTS*/
   /**
    * A demo's form has nowhere to go: keep the page, let the component do its part. A form whose method is "dialog" is
