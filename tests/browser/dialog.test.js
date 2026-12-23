@@ -4,6 +4,7 @@
  * dismiss by the press-and-release rule (and never for an alertdialog), focus back to the trigger when the opener is gone,
  * and the page not scrolling while open. jsdom has no `showModal`, so these are the engines' rows.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse, setViewport } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
