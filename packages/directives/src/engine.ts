@@ -25,6 +25,7 @@ import type { Prose } from '@verajs/shared-utils';
  * production bundle: once those fold, nothing names `PROSE` and rollup drops the import with it.
  */
 import { PROSE } from './diagnostics.js';
+import { thrownRefusal } from './thrown.js';
 /** The one format every package prints, from shared-utils — production's link never tethers the dev-only table. */
 import { diagnostic, misuse } from '@verajs/shared-utils';
 import { DEFAULT_PAYLOADS, TYPE } from './payload-defaults.js';
@@ -848,10 +849,8 @@ const payloadValue = (name: string, tail: number): unknown => {
  * misbehaved about a page that made an ordinary authoring mistake, and a message that is a bare
  * word. A refusal that names itself keeps its name however far it is thrown.
  */
-const rejectThrown = (el: Element, attr: string, error: unknown): void => {
-  const ve = error as ValueError & { args?: string[] };
-  reject(el, attr, ve.code ?? 'directive-threw', ve.args ?? [String(ve?.message ?? error)]);
-};
+const rejectThrown = (el: Element, attr: string, error: unknown): void =>
+  reject(el, attr, ...thrownRefusal(error, 'directive-threw'));
 
 /** A refusal that travels as a throw — see `payloadValue`. */
 const refusal = (code: string, args: string[]): ValueError & { args?: string[] } => {
@@ -925,7 +924,8 @@ const runAttrAssignments = (el: Element, attr: string): void => {
     if (isObject(parsed)) runEvent(el, parsed);
     else reject(el, attr, 'handler-not-object');
   } catch (error) {
-    reject(el, attr, (error as ValueError).code ?? 'value-bad', [raw, (error as ValueError).message]);
+    /** A `$` refusal carries its own arguments; a parse failure carries the text it choked on. */
+    reject(el, attr, ...thrownRefusal(error, 'value-bad', raw));
   }
 };
 
@@ -1201,9 +1201,8 @@ const dispatch = (root: Node, event: Event) => {
         }
       } else reject(el, attr, 'handler-not-object');
     } catch (error) {
-      const ve = error as ValueError & { args?: string[] };
-      /** A `$` refusal carries its own arguments; a parse failure carries the text it choked on. */
-      reject(el, attr, ve.code ?? 'value-bad', ve.args ?? [raw, ve.message]);
+      /** As `runAttrAssignments` reports it. */
+      reject(el, attr, ...thrownRefusal(error, 'value-bad', raw));
     }
   }
 };

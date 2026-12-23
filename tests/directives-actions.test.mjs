@@ -180,3 +180,50 @@ test('scroll-lock compensates the vanished scrollbar and RESTORES the author\'s 
     root.style.paddingRight = '';
   }
 });
+
+/**
+ * **What an author's code throws is reported under one of ours.** A `DOMException`'s `code` is a number, and it was
+ * taken as the refusal's own (a bad selector was filed under `12`); `null` has no `code` to read, and the TypeError that
+ * reading it raised left the `catch`. Three catches in the engine: a delegated event, `init`, a directive's own apply.
+ */
+const THROWN = {
+  DOMException: [() => new dom.window.DOMException('not a selector', 'SyntaxError'), 'not a selector'],
+  null: [() => null, 'null'],
+  undefined: [() => undefined, 'undefined'],
+  'an error with a code of its own': [() => Object.assign(new Error('mine'), { code: 'my-code' }), 'mine', 'my-code'],
+};
+wireActions({ fail: (_ctx, _event, what) => { throw THROWN[what][0](); } });
+wireDirectives({ name: 'fail-now', value: 'literal', docs: { summary: 'Throws what it is asked to.', example: 'data-vd-fail-now="null"' }, apply: (_el, what) => { throw THROWN[what][0](); } });
+for (const [what, [make, text, own]] of Object.entries(THROWN)) {
+  test(`a thrown ${what} is reported by a string code, wherever it was thrown`, async () => {
+    if (what === 'DOMException') assert.equal(make().code, 12, 'CONTROL: its code is a number');
+    const loud = [];
+    const onError = (event) => { loud.push(event.message); event.preventDefault(); };
+    dom.window.addEventListener('error', onError);
+    const host = await mount(`
+      <div data-vd-state="{ out: 0, after: 0, box: 0 }">
+        <button id="event" data-vd-on-click="{ out: fail('${what}') }">go</button>
+        <button id="good" data-vd-on-click="{ after: 1 }">go</button>
+        <i id="apply" data-vd-fail-now="${what}"></i>
+      </div>`);
+    /** No action runs in `init` (there is no event), so its throw is a getter's. */
+    stateOf(host.querySelector('[data-vd-state]')).box = { get bad() { throw make(); } };
+    const late = doc.createElement('i');
+    late.id = 'init';
+    late.setAttribute('data-vd-init', '{ out: box.bad }');
+    host.querySelector('[data-vd-state]').append(late);
+    click(host, 'event');
+    click(host, 'good');
+    await settled();
+    dom.window.removeEventListener('error', onError);
+    for (const [id, fallback] of [['event', 'value-bad'], ['init', 'value-bad'], ['apply', 'directive-threw']]) {
+      const said = rejections(host.querySelector(`#${id}`));
+      assert.deepEqual(said.map((r) => r.code), [own ?? fallback], `${id}: one refusal, under a code of ours`);
+      if (!isProduction && !own) assert.ok(said[0].message.includes(text), `${id}: and it says what was thrown: ${said[0].message}`);
+    }
+    assert.deepEqual(loud, [], 'nothing left a catch');
+    assert.equal(stateOf(host.querySelector('[data-vd-state]')).after, 1, 'and the next handler ran');
+    host.remove();
+    await settled();
+  });
+}

@@ -7,6 +7,7 @@
  */
 import { dual } from './dual.js';
 import { INTERACTIONS } from './options.js';
+import { thrownRefusal } from './thrown.js';
 import { diagnostic, isRefreshGate, refusesUrl, SHARED, warnUnknownOptions } from '@verajs/shared-utils';
 import type { RefreshGate } from '@verajs/shared-utils';
 import { isObject, sameValue } from './parse.js';
@@ -470,8 +471,7 @@ const watch: Directive = {
              * for good (the engine's quarantine), and one bad change would leave it silent for every later one. A body is
              * the author's handler, and an `on-*` handler that threw runs at its next event too.
              */
-            const { code, args, message } = Object(error) as { code?: string; args?: string[]; message?: unknown };
-            ctx.reject(code ?? 'directive-threw', args ?? [String(message ?? error)]);
+            ctx.reject(.../*@__NOINLINE__*/ thrownRefusal(error, 'directive-threw'));
           } finally {
             running = outer;
           }

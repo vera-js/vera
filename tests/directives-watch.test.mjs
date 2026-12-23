@@ -475,6 +475,21 @@ test('a watch whose body threw is reported and fires on its next change', async 
   await settled();
 });
 
+test('a watch whose body threw a DOMException is reported as a throw, not under its number', async () => {
+  url('/list');
+  const host = await mount(`<div data-vd-state="{ n: 0, box: 0, page: 3 }" data-vd-watch="{ n: { page: box.bad } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  let explode = true;
+  stateOf(carrier).box = { get bad() { if (explode) { explode = false; throw new dom.window.DOMException('not a selector', 'SyntaxError'); } return 1; } };
+  await settled();
+  stateOf(carrier).n = 1;
+  await settled();
+  assert.equal(explode, false, 'CONTROL: the body threw');
+  assert.deepEqual(rejections(carrier).map((r) => r.code), ['directive-threw'], 'its code was 12, the number a SyntaxError carries');
+  host.remove();
+  await settled();
+});
+
 test('one of two bodies that throws does not stop the other, on this change or the next', async () => {
   url('/list');
   const host = await mount(`<div data-vd-state="{ n: 0, box: 0, seen: 0 }" data-vd-watch="{ box: { gone: missing() }, n: { seen: n } }"></div>`);
