@@ -108,6 +108,26 @@ const SAFE = [
   '@verajs/directives/remote',
   '@verajs/directives/query',
   '@verajs/directives/sensors',
+  /** Motion reads the page when it is wired, not when it is imported: a server hands one array to `renderMotion` and the page the same. */
+  '@verajs/motion',
+  '@verajs/motion/ssr',
+  '@verajs/motion/host',
+  '@verajs/motion/host-ssr',
+  '@verajs/motion/internal',
+  '@verajs/motion/intersection',
+  '@verajs/motion/kinetics',
+  '@verajs/motion/scroll',
+  '@verajs/motion/pointer',
+  '@verajs/motion/tilt',
+  '@verajs/motion/paint',
+  '@verajs/motion/path',
+  '@verajs/motion/sequence',
+  '@verajs/motion/split',
+  '@verajs/motion/stagger',
+  '@verajs/motion/presets',
+  '@verajs/motion/springs',
+  '@verajs/motion/starter',
+  '@verajs/motion/starter-lite',
 ];
 
 /**

@@ -96,6 +96,7 @@ const NO_RECIPE_MAPPING = {
   '@verajs/tsconfig': 'config, not a module',
   '@verajs/jsx/standalone': 'browser-only by construction: it captures `document` at module scope',
   '@verajs/renderer/profiler': 'a development tool with no production build (see NO_PRODUCTION_BUILD)',
+  '@verajs/motion/internal': "the seam Vera's own tools and tests read, with no promise of stability: no recipe may teach it",
 };
 
 /** Entries a strict TypeScript consumer cannot import, so `tests/consumer` cannot cover them. */

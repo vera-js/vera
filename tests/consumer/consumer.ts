@@ -483,6 +483,28 @@ wireLite([motionLite({ play: 0.6 })]);
 wireLite([motionLite]);
 wireKernel([hostMotion({ play: 0.6 }), hostIntersection]);
 wireKernel([hostMotion, hostIntersection]);
+/** The other entries of motion, each wired into the kernel as its README says, and the server's call with the page's own array. */
+import { motion as motionRoot, enableMotion } from '@verajs/motion';
+import { kinetics, wireFunctions, EVENTS } from '@verajs/motion/kinetics';
+import { scroll as scrollDriver } from '@verajs/motion/scroll';
+import { pointer } from '@verajs/motion/pointer';
+import { tilt } from '@verajs/motion/tilt';
+import { paint } from '@verajs/motion/paint';
+import { path as motionPath } from '@verajs/motion/path';
+import { sequence } from '@verajs/motion/sequence';
+import { split } from '@verajs/motion/split';
+import { stagger } from '@verajs/motion/stagger';
+import { presets } from '@verajs/motion/presets';
+import { renderMotion } from '@verajs/motion/ssr';
+import { renderHostMotion } from '@verajs/motion/host-ssr';
+import { MOTION_ATTR } from '@verajs/motion/internal';
+wireKernel([motionRoot({ play: 0.6 }), motionRoot, scrollDriver, pointer, tilt, paint, motionPath, split, stagger, presets]);
+wireKernel([kinetics, sequence]);
+wireKernel([kinetics({}), sequence({ allowedOrigins: ['https://cdn.example.com'] })]);
+wireFunctions({ grow: (node, progress) => { node.style.opacity = String(progress); } });
+enableMotion();
+const servedMotions: number = renderMotion(document, { wire: [hostMotion, presets] }).rendered + renderHostMotion(document, { wire: [hostMotion] }).rendered;
+void [servedMotions, EVENTS, MOTION_ATTR];
 // @ts-expect-error play is seconds, a number
 revealMotion({ play: 'slow' });
 // @ts-expect-error play is seconds, a number
