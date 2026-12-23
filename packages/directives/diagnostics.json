@@ -526,6 +526,12 @@
       "fix": "Write data-vd-query=\"q tag page\"."
     },
     {
+      "code": "remote-swapped-refresh",
+      "params": [],
+      "message": "the swapped markup holds a <meta http-equiv=\"refresh\">, and a refresh inserted into the page navigates it, on every engine, though script in the same markup does not run.",
+      "fix": "If the server writes user content into this fragment, escape it there; a refresh the page means belongs in its own markup or in script, not in a fragment."
+    },
+    {
       "code": "scroll-progress-bad-source",
       "params": [
         "given"

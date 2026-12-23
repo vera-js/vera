@@ -158,13 +158,7 @@ test('lite refuses more than core on a meta, and says so: a property on any meta
   assert.equal(heard, 1, 'CONTROL: a listener on an instruction meta');
   assert.deepEqual(quiet, []);
   const [json] = render((h) => h`<script type="application/json">{"a":${1}}</script>`);
-  assert.equal(json.textContent, '{"a":1}', 'CONTROL: a JSON block takes a value');
-  assert.throws(() => {
-    const strings = Object.assign(['<script>', '</script>'], { raw: ['<script>', '</script>'] });
-    const name = tag('lite-script');
-    lite.define(name, () => () => lite.html(strings, 1));
-    new (customElements.get(name))().connectedCallback();
-  }, /tier-hole-position/, 'CONTROL: a script with no type refuses a value');
+  assert.equal(json.textContent, '{"a":1}', 'CONTROL: a JSON block takes a value (every script that refuses one: `tests/lite.test.mjs`)');
 });
 
 test("static: a meta's instruction is not written, the rest of the template is", () => {
