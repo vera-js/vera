@@ -16,16 +16,14 @@ import { withoutComments } from './source-comments.mjs';
 
 /** The files of `code` (a path to its text, comments out) that can reach the network and call `process.exit`. */
 const faults = (code) => {
-  const fetching = new Map();
-  const fetches = (file) => {
-    if (fetching.has(file)) return fetching.get(file);
-    /** Before its imports are read, so a cycle ends. */
-    fetching.set(file, false);
+  /** Each file is walked with its own `seen`: an answer kept from inside an import cycle would be read before it was whole. */
+  const fetches = (file, seen = new Set()) => {
+    if (seen.has(file)) return false;
+    seen.add(file);
     const text = code.get(file) ?? '';
+    if (/\bfetch\s*\(|globalThis\.fetch\b/.test(text)) return true;
     const imports = [...text.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)].map(([, to]) => path.join(path.dirname(file), to));
-    const found = /\bfetch\s*\(|globalThis\.fetch\b/.test(text) || imports.some(fetches);
-    fetching.set(file, found);
-    return found;
+    return imports.some((to) => fetches(to, seen));
   };
   return [...code.keys()].filter((file) => fetches(file) && /\bprocess\.exit\s*\(/.test(code.get(file))).sort();
 };
@@ -37,8 +35,10 @@ test('a script that can reach the network sets exitCode and returns', () => {
     ['scripts/reads.mjs', 'export const read = (options) => (options.fetch ?? globalThis.fetch)(url);'],
     ['scripts/sets.mjs', "import { read } from './reads.mjs'; process.exitCode = await read();"],
     ['scripts/offline.mjs', 'process.exit(1);'],
+    ['scripts/cycle-a.mjs', "import { b } from './cycle-b.mjs'; import { read } from './reads.mjs'; await read(b);"],
+    ['scripts/cycle-b.mjs', "import { a } from './cycle-a.mjs'; process.exit(a);"],
   ]);
-  assert.deepEqual(faults(planted), ['scripts/direct.mjs', 'scripts/through.mjs'], 'PLANT: found directly and through an import; one that sets the code, and one with no network, are not');
+  assert.deepEqual(faults(planted), ['scripts/cycle-b.mjs', 'scripts/direct.mjs', 'scripts/through.mjs'], 'PLANT: found directly, through an import and inside an import cycle; one that sets the code, and one with no network, are not');
 
   const files = globSync('scripts/**/*.mjs', { cwd: ROOT }).map(posix);
   const code = new Map(files.map((file) => [file, withoutComments(readFileSync(ROOT + file, 'utf8'), file)]));
