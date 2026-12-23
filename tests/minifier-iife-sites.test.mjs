@@ -369,19 +369,19 @@ test('no production bundle grew an inlined single-use function (each count exact
 });
 
 /**
- * **No doc comment ships in a production bundle** (2026-10-24): terser keeps any comment that carries an annotation, so
- * a why-comment that SPELLED the no-inline mark beside the call it explains shipped whole — three lines of prose, 240 B
- * gzip, in `vera-renderer.min.js`. Pinned like the IIFEs, exact: the only ones today are a CSS comment inside a style
- * string in `components/select` (string content terser cannot strip — real bytes, logged for the ui pass).
+ * **No comment ships in a production bundle.** Two ways one gets there: terser keeps any comment that carries an annotation, so a why-comment that
+ * SPELLED the no-inline mark beside the call it explains shipped whole (three lines of prose, 240 B gzip, in `vera-renderer.min.js`); and a note in a
+ * style string is the string's, which terser cannot strip (ten of them, 1.1 KB gzip, in select's sheet). `image/*` is no comment: what follows the
+ * star tells. The mark itself stays, for a bundler that minifies ours again.
  */
-const DOC = /\/\*\*/g;
-const DOC_PINS = { 'packages/components/select/dist/vera-select-elements.min.js': 1, 'packages/components/select/dist/vera-select.min.js': 1 };
-test('no doc comment survives into a production bundle (each count exactly as pinned)', () => {
-  assert.ok(('x /** y */ z'.match(DOC) ?? []).length === 1, 'CONTROL: the pattern sees a doc comment');
-  const off = bundles
-    .map((b) => [b, (readFileSync(join(root, b), 'utf8').match(DOC) ?? []).length])
-    .filter(([b, n]) => n !== (DOC_PINS[b] ?? 0))
-    .map(([b, n]) => `${b}: ${DOC_PINS[b] ?? 0} pinned, ${n} found`);
-  assert.deepEqual(off, [], 'a doc comment shipped (a why-comment spelling an annotation keeps the whole comment)');
+const COMMENT = /\/\*(?=[\s*\w@!#])(?!\s*[@#]__\w+__\s*\*\/)/g;
+const commentsIn = (text) => text.match(COMMENT) ?? [];
+test('no comment survives into a production bundle, in its code or in a style string (CONTROL: each kind is seen, a media type is not)', () => {
+  for (const [text, count] of [['x /** y */ z', 1], ['a=`b{color:red}/* why */c{}`', 1], ['a=`/*why*/b{}`', 1], ["accept='image/*,video/*'", 0], ['"image/*"', 0], ['/*@__NOINLINE__*/f(1)', 0]]) assert.equal(commentsIn(text).length, count, `CONTROL: ${text}`);
+  const off = bundles.flatMap((b) => {
+    const text = readFileSync(join(root, b), 'utf8');
+    return [...text.matchAll(COMMENT)].map(({ index }) => `${b}: ${text.slice(index, index + 70)}`);
+  });
+  assert.deepEqual(off, [], 'a comment shipped: write a note on a sheet above its string');
 });
 
