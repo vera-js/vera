@@ -139,6 +139,23 @@ grid.addEventListener('gridfilter', () => syncSelection(table));
 Import this entry first, or alone: the tag is taken once. With no script the field filters nothing, so put it in a form that asks your server. Rows the server
 keeps to itself are not found here: filter there, and leave the mark off the field.
 
+## Many rows
+
+Every row is in the page, so the browser's own search, printing, sorting and "select all" reach them all. For tens of thousands, **show pages**, or
+let a search on your server narrow them. So that a screen reader hears how many there are and which it is on, write `aria-rowcount` on the table, and
+`aria-rowindex` on each `<tr>`, the header's being 1:
+
+```html
+<table aria-rowcount="10001">
+  <thead><tr aria-rowindex="1">…</tr></thead>
+  <tbody><tr aria-rowindex="201" data-key="…">…</tr>…</tbody>
+</table>
+```
+
+**`content-visibility: auto` does nothing on a `<tr>` or a `<tbody>`**: CSS leaves the inner boxes of a table out of it. Giving them another `display` to
+have it takes the columns apart, and can take the table from a screen reader. Rows that are in the page only near what is seen are not here: the arrows, Page Down
+and Ctrl+End go through the rows there are. For a long list that is read and not edited in cells, `@vera-components/virtual-list` does that.
+
 ## Events
 
 On the element, bubbling. `detail` is `{ key, column, cell, before, value }`: the row's and the header's `data-key`, the cell, what it held and
