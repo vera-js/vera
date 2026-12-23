@@ -44,6 +44,9 @@
       "@vera-components/*/elements": [
         "./packages/components/*/src/elements.ts"
       ],
+      "@vera-components/*/confirm": [
+        "./packages/components/*/src/confirm.ts"
+      ],
       "@vera-components/*/export": [
         "./packages/components/*/src/export.ts"
       ],
