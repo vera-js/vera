@@ -351,3 +351,60 @@ it('marks: typing in front of one with real keys keeps it on its words, and F8 g
   expect([view.state.selection.main.from, view.state.selection.main.to], ON).to.deep.equal([8, 11]);
   await until(() => host.querySelector('[data-vera-part="mark-note"]')?.textContent === 'Why two?', `${ON}: the note`, 2000);
 });
+
+it('suggestions: what would go is struck through and what would come is underlined, with its line breaks, both easy to read, and the value has neither', async () => {
+  const { setSuggestions, suggestions } = await import('../../packages/components/code-editor/dist/development/vera-code-editor-suggestions.js');
+  const { host, field } = await place('one two three', '', '', (each) => {
+    each.plugins = [{ name: 'suggestions', extensions: () => suggestions() }];
+  });
+  setSuggestions(host, [{ id: 'a', from: 4, to: 7, insert: 'too\n  many' }]);
+  const removed = host.querySelector('[data-vera-part="suggestion-removed"]');
+  const added = host.querySelector('[data-vera-part="suggestion-added"]');
+  const lines = [removed, added].map((each) => [each.textContent, getComputedStyle(each).textDecorationLine]);
+  expect(lines, ON).to.deep.equal([['two', 'line-through'], ['too\n  many', 'underline']]);
+  expect(added.getBoundingClientRect().height > removed.getBoundingClientRect().height * 1.5, `${ON}: two lines`).to.equal(true);
+  for (const part of [removed, added]) {
+    const [red, green, blue] = getComputedStyle(part).color.match(/[\d.]+/g).map((each) => (each / 255 <= 0.04045 ? each / 255 / 12.92 : ((each / 255 + 0.055) / 1.055) ** 2.4));
+    expect(1.05 / (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05), `${ON}: on white`).to.be.at.least(4.5);
+  }
+  expect(field.value, ON).to.equal('one two three');
+});
+
+it('suggestions: F7 goes to one and opens its note, a press on Accept writes it, and undo brings both back', async () => {
+  const { setSuggestions, suggestions, suggestionsOf } = await import('../../packages/components/code-editor/dist/development/vera-code-editor-suggestions.js');
+  const { host, field, view } = await place('one two three', '', '', (each) => {
+    each.plugins = [{ name: 'suggestions', extensions: () => suggestions() }];
+  });
+  let inputs = 0;
+  field.addEventListener('input', () => inputs++);
+  view.focus();
+  view.dispatch({ selection: { anchor: 0 } });
+  setSuggestions(host, [{ id: 'a', from: 4, to: 7, insert: 'too', by: 'Ann', note: 'Spelling' }]);
+  await sendKeys({ press: 'F7' });
+  expect([view.state.selection.main.from, view.state.selection.main.to], ON).to.deep.equal([4, 7]);
+  /** Placed by CodeMirror a frame after it is there. */
+  const button = () => host.querySelector('[data-vera-part="suggestion-note"] button');
+  await until(() => button()?.getBoundingClientRect().top > 0, `${ON}: the note`, 2000);
+  expect(button().parentElement.textContent, ON).to.equal('AnnSpellingAcceptRefuse');
+  const { left, top, width, height } = button().getBoundingClientRect();
+  await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+  expect([field.value, inputs, suggestionsOf(host), button(), view.hasFocus], ON).to.deep.equal(['one too three', 1, [], null, true]);
+  undo(view);
+  expect([field.value, suggestionsOf(host).length], ON).to.deep.equal(['one two three', 1]);
+});
+
+it('suggestions: a press beside words that would come, or on them, puts the caret at their place, and a letter typed there is in the text (CONTROL: one far from them)', async () => {
+  const { setSuggestions, suggestions, suggestionsOf } = await import('../../packages/components/code-editor/dist/development/vera-code-editor-suggestions.js');
+  for (const [where, caret] of [['before', 3], ['on', 3], ['after', 3], ['end', 7]]) {
+    const { host, field, view } = await place('one two', '', '', (each) => {
+      each.plugins = [{ name: 'suggestions', extensions: () => suggestions() }];
+    });
+    setSuggestions(host, [{ id: 'a', from: 3, to: 3, insert: ' and' }]);
+    const { left, right, top, height } = host.querySelector('[data-vera-part="suggestion-added"]').getBoundingClientRect();
+    const x = { before: left - 2, on: (left + right) / 2, after: right + 2, end: view.coordsAtPos(7).left + 20 }[where];
+    await sendMouse({ type: 'click', position: [Math.round(x), Math.round(top + height / 2)] });
+    expect([view.state.selection.main.head, view.hasFocus], `${ON}: ${where}`).to.deep.equal([caret, true]);
+    await sendKeys({ type: '!' });
+    expect([field.value, suggestionsOf(host).map(({ from }) => from)], `${ON}: ${where}`).to.deep.equal([caret === 3 ? 'one! two' : 'one two!', [3]]);
+  }
+});

@@ -89,6 +89,23 @@ document.body.innerHTML = `
     reader. Ctrl or Cmd with the period goes to its buttons, Escape closes it.
   - **The look** is by kind: `[data-vera-part="mark"][data-kind="comment"]` is yours to style. `spelling` has a wavy line, any other a straight one.
   - A line moved with Alt and an arrow takes the marks off the line it changes places with; undo brings them back. Not tried with a screen reader yet.
+- **Suggested changes,** from a colleague or an assistant, are a plugin in an entry of its own:
+  `editor.plugins = [{ name: 'suggestions', extensions: async () => (await import('@vera-components/markdown-editor/suggestions')).suggestions() }]`. What would go is struck through and what
+  would come is drawn after it, underlined; the textarea's value has it only once it is accepted. One in a drawn table is seen once the caret is in the table, and F7 goes there. From the same entry, each false (`suggestionsOf` empty) before the live editor is there, so `await editor.ready()` first:
+  - `propose(editor, text, { from, by, note })` cuts a whole new text into suggestions, in place of those there. `from` is the text it was made from (left out, the text as it is now): a line
+    the person changed since is theirs, and what `text` has for it is left out. An edit inside a word takes the whole word; words put in capitals, or in signs such as `**`, are one suggestion.
+  - `setSuggestions(editor, [{ id, from, to, insert, note, by }], { from })` gives your own, in place of those there. `from` is the text the places are counted in, where that is older than
+    the textarea's. Left out are one whose words changed since, and one over the words, or at the very place, of another before it in the list.
+  - `acceptSuggestion(editor, id)` writes one, or without an `id` all of them, as one undo step your form hears as one `input`; `refuseSuggestion(editor, id)` takes one or all away and leaves the
+    text. `suggestionsOf(editor)` says which are left and where they are now, and `goToSuggestion(editor, id)` goes to one. In a read-only text, or where it would go past `maxlength`, none is
+    accepted and they stay.
+  - A suggestion follows its words. What is typed at its edge is outside it; a change in its words takes it away, and undo brings it back, as it does one that was accepted. One that was refused stays away.
+  - **Events,** bubbling: `beforesuggestion`, cancelable, with `{ suggestions, accept }`, before any is accepted or refused, by a button or from a script; `suggestionschange`
+    (`{ left, accepted, refused, gone, back }`, how many are left, and ids), after the textarea is written. A list you give yourself fires neither.
+  - **The note** says who suggests it (`by`) and why (`note`), as text, over an Accept and a Refuse button; a read-only text has no buttons. It opens under the pointer, at a press, and by F7,
+    which goes to the next suggestion (Shift+F7 to the one before) and tells a screen reader what it takes out and puts in. Ctrl or Cmd with the period goes to its buttons, Escape closes it.
+  - `suggestions({ words: { accept, refuse, removed, added, lineBreak } })` gives the words in the page's language. `[data-vera-part="suggestion-removed"]` and `"suggestion-added"` are yours to style.
+  - Not tried by hand: what a screen reader reads of the struck and the added words as it goes through the text.
 - **Find and replace** is a plugin too, in an entry of its own: install `@codemirror/search`, then
   `editor.plugins = [{ name: 'search', extensions: async () => (await import('@vera-components/markdown-editor/search')).search() }]`. Ctrl or Cmd with F
   opens its panel, F3 goes to the next match, Escape closes it. The browser's own find sees only the lines on screen. For a button of your own

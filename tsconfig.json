@@ -74,6 +74,9 @@
       "@vera-components/*/marks": [
         "./packages/components/*/src/marks/marks.ts"
       ],
+      "@vera-components/*/suggestions": [
+        "./packages/components/*/src/suggestions/suggestions.ts"
+      ],
       "@vera-components/*/search": [
         "./packages/components/*/src/search/search.ts"
       ],
@@ -166,6 +169,9 @@
       ],
       "@verajs/field-editor/marks": [
         "./packages/field-editor/src/marks.ts"
+      ],
+      "@verajs/field-editor/suggestions": [
+        "./packages/field-editor/src/suggestions.ts"
       ],
       "@verajs/field-editor/search": [
         "./packages/field-editor/src/search.ts"

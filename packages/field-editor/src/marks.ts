@@ -7,10 +7,11 @@
 import { invertedEffects, isolateHistory } from '@codemirror/commands';
 import { ChangeSet, StateEffect, StateField } from '@codemirror/state';
 import type { ChangeDesc, EditorState, Extension } from '@codemirror/state';
-import { Decoration, EditorView, hoverTooltip, keymap, showTooltip } from '@codemirror/view';
-import type { DecorationSet, Tooltip, ViewUpdate } from '@codemirror/view';
-import { asHeld, BORDER, BORDER_CONTROL, DANGER, FG, FOCUS, HOVER, RADIUS, SHADOW, SURFACE, WARNING } from '@verajs/components-utils';
+import { Decoration, EditorView, keymap } from '@codemirror/view';
+import type { DecorationSet, ViewUpdate } from '@codemirror/view';
+import { asHeld, DANGER, WARNING } from '@verajs/components-utils';
 import { changesBetween } from './merge.js';
+import { createNote, tell } from './note.js';
 import { viewIn } from './view-in.js';
 
 /** What the page can do about a mark, by a button beside its note. */
@@ -47,15 +48,12 @@ type State = {
   turns: Readonly<Record<string, number>>;
   gone: readonly Held[];
   back: readonly Held[];
-  /** Where the notes are open. */
-  open: number | null;
 };
 
 const give = StateEffect.define<{ source: string; marks: readonly Placed[] }>();
 const putBack = StateEffect.define<Placed & { turn: number | undefined }>({
   map: (value, change) => ({ ...value, from: change.mapPos(value.from, 1), to: change.mapPos(value.to, -1) }),
 });
-const show = StateEffect.define<number | null>();
 
 const heldOf = (value: Decoration): Held => (value.spec as { held: Held }).held;
 const decorated = ({ held, from, to }: Placed) =>
@@ -74,132 +72,68 @@ const lostTo = (marks: DecorationSet, changes: ChangeDesc): Placed[] => {
 };
 
 const MARKS = StateField.define<State>({
-  create: () => ({ marks: Decoration.none, turns: {}, gone: [], back: [], open: null }),
+  create: () => ({ marks: Decoration.none, turns: {}, gone: [], back: [] }),
   update(value, transaction) {
-    let { marks, turns, open } = value;
+    let { marks, turns } = value;
     let gone: readonly Held[] = [];
     const back: Held[] = [];
     if (transaction.docChanged && marks.size > 0) {
       gone = lostTo(marks, transaction.changes).map(({ held }) => held);
       marks = marks.map(transaction.changes);
     }
-    if (transaction.docChanged || transaction.selection) open = null;
     for (const effect of transaction.effects) {
       if (effect.is(give)) {
         const { source, marks: list } = effect.value;
         turns = { ...turns, [source]: (turns[source] ?? 0) + 1 };
         marks = marks.update({ filter: (_from, _to, mark) => heldOf(mark).source !== source, add: list.map(decorated), sort: true });
-        open = null;
       } else if (effect.is(putBack)) {
         const { held, from, to, turn } = effect.value;
         if (turn !== turns[held.source] || from >= to) continue;
         marks = marks.update({ add: [decorated({ held, from, to })] });
         back.push(held);
-      } else if (effect.is(show)) open = effect.value;
+      }
     }
-    const same = marks === value.marks && open === value.open && gone.length + back.length + value.gone.length + value.back.length === 0;
-    return same ? value : { marks, turns, gone, back, open };
+    const same = marks === value.marks && gone.length + back.length + value.gone.length + value.back.length === 0;
+    return same ? value : { marks, turns, gone, back };
   },
-  provide: (field) => [EditorView.decorations.from(field, ({ marks }) => marks), showTooltip.compute([field], (state) => noteAt(state, state.field(field).open))],
+  provide: (field) => EditorView.decorations.from(field, ({ marks }) => marks),
 });
 
 const nameOf = ({ source, id }: Held): MarkName => ({ source, id });
 const markOf = ({ held: { source: _source, ...mark }, from, to }: Placed): Mark => ({ ...mark, from, to });
-const tell = (view: EditorView, name: string, detail: MarkActionDetail | MarksChangeDetail | MarkCurrentDetail): void => {
-  const win = view.dom.ownerDocument.defaultView;
-  if (win !== null) view.dom.dispatchEvent(new win.CustomEvent(name, { detail, bubbles: true }));
-};
 
-/** The notes of the marks at a place, each with its buttons. Text, never markup. */
-const drawn = (view: EditorView, at: readonly Placed[]): HTMLElement => {
-  const doc = view.dom.ownerDocument;
-  const box = doc.createElement('div');
-  box.setAttribute('data-vera-part', 'mark-note');
-  for (const placed of at) {
-    const { held } = placed;
-    const row = box.appendChild(doc.createElement('div'));
-    row.setAttribute('data-kind', held.kind);
-    if (held.note) row.appendChild(doc.createElement('p')).textContent = held.note;
-    for (const { name, label } of held.actions ?? []) {
-      const button = row.appendChild(doc.createElement('button'));
-      button.type = 'button';
-      button.textContent = label;
-      button.addEventListener('click', () => {
+const NOTE = createNote('mark-note', (state, at) => {
+  const found = listOf(state.field(MARKS).marks, at, at).filter(({ held }) => Boolean(held.note) || (held.actions?.length ?? 0) > 0);
+  if (found.length === 0) return null;
+  const rows = found.map(({ held }) => ({
+    kind: held.kind,
+    lines: held.note ? [held.note] : [],
+    buttons: (held.actions ?? []).map(({ name, label }) => ({
+      label,
+      press: (view: EditorView): void => {
         /** Where it is now, and not where it was when this was drawn. */
         const now = listOf(view.state.field(MARKS).marks).find((other) => other.held === held);
-        view.focus();
-        view.dispatch({ effects: show.of(null) });
-        if (now !== undefined) tell(view, 'markaction', { source: held.source, mark: markOf(now), action: name });
-      });
-    }
-  }
-  box.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    /** Spent: a dialog around the editor stays. */
-    event.preventDefault();
-    event.stopPropagation();
-    view.focus();
-    view.dispatch({ effects: show.of(null) });
-  });
-  return box;
-};
-const tells = ({ held }: Placed): boolean => Boolean(held.note) || (held.actions?.length ?? 0) > 0;
-const noteAt = (state: EditorState, at: number | null): Tooltip | null => {
-  const found = at === null ? [] : listOf(state.field(MARKS).marks, at, at).filter(tells);
-  return found.length === 0 ? null : { pos: Math.min(...found.map(({ from }) => from)), above: false, create: (view) => ({ dom: drawn(view, found) }) };
-};
+        if (now !== undefined) tell(view, 'markaction', { source: held.source, mark: markOf(now), action: name } satisfies MarkActionDetail);
+      },
+    })),
+  }));
+  return { from: Math.min(...found.map(({ from }) => from)), rows };
+});
 
 /** Selects a mark's words, opens its note and says it. */
-const goTo = (view: EditorView, { held, from, to }: Placed, label: string): void => {
-  const { state } = view;
-  view.dispatch({
-    selection: { anchor: from, head: to },
-    effects: [show.of(from), EditorView.announce.of(`${state.sliceDoc(from, Math.min(to, from + 100))}. ${held.note ?? label}`)],
-    scrollIntoView: true,
-  });
+const goTo = (view: EditorView, placed: Placed, label: string): void => {
+  const { held, from, to } = placed;
+  NOTE.goTo(view, placed, `${view.state.sliceDoc(from, Math.min(to, from + 100))}. ${held.note ?? label}`);
 };
-/** The next one after the selection, or the one before it, and around the end. */
 const step = (label: string, back: boolean) => (view: EditorView): boolean => {
-  const all = listOf(view.state.field(MARKS).marks);
-  if (all.length === 0) return false;
-  const { from, to, empty } = view.state.selection.main;
-  const next = back ? (all.filter((each) => each.from < from).pop() ?? all[all.length - 1]) : (all.find((each) => (empty ? each.from >= from : each.from > from || (each.from === from && each.to > to))) ?? all[0]);
-  goTo(view, next, label);
-  return true;
-};
-/** Into the open note's first button, or opens the note of the mark the caret is in. */
-const intoNote = (view: EditorView): boolean => {
-  const { open } = view.state.field(MARKS);
-  if (open === null) {
-    const at = view.state.selection.main.head;
-    if (noteAt(view.state, at) === null) return false;
-    view.dispatch({ effects: show.of(at) });
-  }
-  view.dom.querySelector<HTMLElement>('[data-vera-part="mark-note"] button')?.focus();
-  return true;
-};
-const closeNote = (view: EditorView): boolean => {
-  if (view.state.field(MARKS).open === null) return false;
-  view.dispatch({ effects: show.of(null) });
-  return true;
+  const next = NOTE.next(view.state, listOf(view.state.field(MARKS).marks), back);
+  if (next !== undefined) goTo(view, next, label);
+  return next !== undefined;
 };
 
 const LOOK = {
   '.vera-mark': { textDecoration: `underline 2px ${WARNING}`, textUnderlineOffset: '3px', textDecorationSkipInk: 'none' },
   '.vera-mark[data-kind=spelling]': { textDecoration: `underline wavy 1px ${DANGER}` },
-  '.cm-tooltip:has([data-vera-part=mark-note])': { color: FG, backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: RADIUS, boxShadow: SHADOW },
-  '[data-vera-part=mark-note]': { maxInlineSize: '40ch', padding: '4px 8px', whiteSpace: 'normal' },
-  '[data-vera-part=mark-note] p': { margin: '4px 0' },
-  '[data-vera-part=mark-note] button': {
-    font: 'inherit',
-    minHeight: '24px',
-    marginInlineEnd: '4px',
-    color: FG,
-    background: HOVER,
-    border: `1px solid ${BORDER_CONTROL}`,
-    borderRadius: RADIUS,
-  },
-  '[data-vera-part=mark-note] button:focus-visible': { outline: `2px solid ${FOCUS}`, outlineOffset: '1px' },
 };
 
 /** Those the caret is in. */
@@ -222,9 +156,9 @@ const telling = ({ view, state, transactions, docChanged, selectionSet, startSta
   if (docChanged || selectionSet || state.field(MARKS) !== startState.field(MARKS, false)) {
     const marks = currentOf(state);
     /** Before `markschange`: a page may give a new list in its handler, and that one's own `markcurrent` has to be the last heard. */
-    if (JSON.stringify(marks) !== JSON.stringify(currentOf(startState))) tell(view, 'markcurrent', { marks });
+    if (JSON.stringify(marks) !== JSON.stringify(currentOf(startState))) tell(view, 'markcurrent', { marks } satisfies MarkCurrentDetail);
   }
-  if (gone.length + back.length > 0) tell(view, 'markschange', { gone, back });
+  if (gone.length + back.length > 0) tell(view, 'markschange', { gone, back } satisfies MarksChangeDetail);
 };
 
 /**
@@ -238,20 +172,8 @@ export const marks = ({ label = 'Marked' }: MarksOptions = {}): Extension => [
     if (!docChanged || before.size === 0) return [];
     return lostTo(before, changes).map((placed) => putBack.of({ ...placed, turn: turns[placed.held.source] }));
   }),
-  keymap.of([
-    { key: 'F8', run: step(label, false), shift: step(label, true) },
-    { key: 'Mod-.', run: intoNote },
-    { key: 'Escape', run: closeNote },
-  ]),
-  /** A press opens a note as a pointer over it does: a finger has no hover. */
-  EditorView.domEventHandlers({
-    click: (event, view) => {
-      const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
-      if (at !== null && view.state.selection.main.empty && noteAt(view.state, at) !== null) view.dispatch({ effects: show.of(at) });
-      return false;
-    },
-  }),
-  hoverTooltip((view, at) => (view.state.field(MARKS).open === null ? noteAt(view.state, at) : null)),
+  keymap.of([{ key: 'F8', run: step(label, false), shift: step(label, true) }]),
+  NOTE.extension,
   EditorView.updateListener.of(telling),
   EditorView.theme(LOOK),
 ];
@@ -274,7 +196,7 @@ export const setMarks = (editor: Element, source: string, list: readonly Mark[],
     if (at.from >= at.to || view.state.sliceDoc(at.from, at.to) !== counted.slice(start, end)) return [];
     return [{ held: { source, id, kind, note, actions }, ...at }];
   });
-  view.dispatch({ effects: give.of({ source, marks: placed }) });
+  view.dispatch({ effects: [give.of({ source, marks: placed }), NOTE.show.of(null)] });
   return true;
 };
 

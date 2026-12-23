@@ -28,4 +28,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-search`, external, mangle, { input: 'src/search/search.ts', alwaysExternal: external }),
   /** `./marks`: comments and what a checker found, on the text's words. */
   defaultRollupConfig(`${pkg.filename}-marks`, external, mangle, { input: 'src/marks/marks.ts', alwaysExternal: external }),
+  /** `./suggestions`: changes somebody else suggests, accepted or refused one by one. */
+  defaultRollupConfig(`${pkg.filename}-suggestions`, external, mangle, { input: 'src/suggestions/suggestions.ts', alwaysExternal: external }),
 ];
