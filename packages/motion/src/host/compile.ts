@@ -173,8 +173,11 @@ const CLOSED = /\\[^]|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|\/\*[^]*?\*\//g;
 const validSelector = (raw: string): string | null => {
   const text = raw.trim();
   if (!text || text.length > 200 || /:(?:has\(|visited\b)/i.test(text)) return null;
-  const rest = text.replace(CLOSED, '');
-  if (/\\|\/\*/.test(rest) || !cut(rest, '')) return null;
+  /** Most gates open nothing (`.open *`), and are not read again: the reading was 2% of a gated element's start. */
+  if (/[\\"'([/]/.test(text)) {
+    const rest = text.replace(CLOSED, '');
+    if (/\\|\/\*/.test(rest) || !cut(rest, '')) return null;
+  }
   try {
     document.createDocumentFragment().querySelector(text);
     return text;
