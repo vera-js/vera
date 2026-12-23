@@ -454,7 +454,7 @@ const EXPECTED_RECIPES = {
   'packages/components/command-palette/README.md': 1,
   'packages/components/combobox/README.md': 2,
   'packages/components/time-picker/README.md': 1,
-  'packages/components/calendar/README.md': 1,
+  'packages/components/calendar/README.md': 2,
   'packages/components/date-picker/README.md': 1,
   'packages/components/notification-center/README.md': 1,
   'packages/components/tooltip/README.md': 1,

@@ -106,5 +106,5 @@ In a part of the page that runs the other way than the page, other rules of the 
 
 **`./element`** registers nothing: import `@vera-components/calendar` beside it.
 
-**Not in this version:** typing in another format. **Not tested:** any screen reader,
+**Typing "Oct 3"**, and showing "Sat, Oct 3, 2026", is a text field with a calendar over a hidden date input: the README of `@vera-components/calendar` has the code. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

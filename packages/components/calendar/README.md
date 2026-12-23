@@ -82,6 +82,160 @@ business that runs on one zone's day.
 **Words.** Everything but two names comes from the engine: `previous-label` and `next-label` are English by default. The
 language is the nearest `lang`, read at each render. `first-day="mon"` overrides the language's first day.
 
+**A date, typed or chosen.** Start from the platform's own `<input type="date">`, and let the page put a text field with a calendar before it. The text is
+the reader's, in the page's language; the date input goes on under it as a hidden field, with its name and the `YYYY-MM-DD` that is sent:
+
+<!-- recipe -->
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import { anchor } from '@verajs/hooks/anchor';
+import { lightDismiss } from '@verajs/hooks/light-dismiss';
+import '@vera-components/calendar';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <form>
+    <label>Due <input type="date" name="due" value="2026-10-03" required></label>
+    <button>Save</button>
+  </form>`;
+
+const language = document.documentElement.lang || 'en-US';
+const formatter = (options) => new Intl.DateTimeFormat(language, { ...options, calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' });
+const shown = formatter({ weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+const write = (iso) => shown.format(new Date(iso));
+
+const plain = (words) => words.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+const wordOf = (options, type, day) => plain(formatter(options).formatToParts(day).find((part) => part.type === type).value).replace('.', '');
+const months = Array.from({ length: 12 }, (_, at) => ['long', 'short'].map((month) => wordOf({ weekday: 'short', year: 'numeric', month, day: 'numeric' }, 'month', Date.UTC(2026, at, 1))));
+const weekdays = Array.from({ length: 14 }, (_, at) => wordOf({ weekday: at < 7 ? 'short' : 'long' }, 'weekday', Date.UTC(2026, 0, at + 1)));
+/** The words between the parts, as "de" in "3 de octubre". */
+const joining = [shown, formatter({ month: 'long', day: 'numeric' })].flatMap((each) => each.formatToParts(0)).flatMap(({ type, value }) => (type === 'literal' ? (plain(value).match(/\p{L}+/gu) ?? []) : []));
+/** The language's own order of day, month and year. */
+const order = formatter().formatToParts(0).map((part) => part.type).filter((type) => type !== 'literal');
+
+/** "Oct 3", "3 October 2026", "10/3/26" in the language's order, or "2026-10-03". A year left out is this one. Null is no date. */
+const read = (text) => {
+  const words = (plain(text).match(/\p{L}+/gu) ?? []).filter((word) => !joining.includes(word));
+  const numbers = text.match(/\d+/g) ?? [];
+  /** The weekday says nothing new. "mar" is one, and a month too, in French: where it could be either, it is the month. */
+  const weekday = words.findIndex((word) => weekdays.includes(word));
+  if (weekday >= 0 && (words.length > 1 || numbers.length > 2)) words.splice(weekday, 1);
+  const [name, ...more] = words;
+  /** Three letters at least of its name, or its short name. */
+  const named = months.flatMap(([long, short], at) => ((name?.length > 2 && long.startsWith(name)) || name === short ? [at + 1] : []));
+  if (more.length > 0 || (name && named.length !== 1)) return null;
+  const yearFirst = numbers[0]?.length === 4;
+  let types = yearFirst ? ['year', 'month', 'day'] : order;
+  if (name) types = yearFirst ? ['year', 'day'] : ['day', 'year'];
+  else if (numbers.length === 2) types = types.filter((type) => type !== 'year');
+  if (numbers.length > types.length) return null;
+  const found = Object.fromEntries(numbers.map((number, at) => [types[at], number]));
+  const year = found.year ?? String(new Date().getFullYear());
+  const month = name ? named[0] : found.month;
+  if (!/^(\d\d|[1-9]\d{3})$/.test(year) || !month || !found.day) return null;
+  const iso = [year.padStart(4, '20'), String(month).padStart(2, '0'), found.day.padStart(2, '0')].join('-');
+  /** February 30 is no date, or one in March, by engine. */
+  const day = new Date(iso);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(iso) ? iso : null;
+};
+
+const date = document.querySelector('input[name="due"]');
+
+const serve = () => {
+  const label = date.closest('label');
+  const field = document.createElement('div');
+  const text = document.createElement('input');
+  const popup = document.createElement('div');
+  const calendar = document.createElement('vera-calendar');
+  popup.id = 'due-calendar';
+  popup.popover = 'manual';
+  for (const [name, value] of [['role', 'dialog'], ['aria-label', 'Choose a date']]) popup.setAttribute(name, value);
+  for (const [name, value] of [['role', 'combobox'], ['aria-haspopup', 'dialog'], ['aria-controls', popup.id], ['aria-expanded', 'false'], ['autocomplete', 'off']]) text.setAttribute(name, value);
+  if (date.min) calendar.min = date.min;
+  if (date.max) calendar.max = date.max;
+
+  /** What is sent follows the text at each edit, so an old date is never sent under a new text; the text itself is never changed here. */
+  const settle = () => {
+    const found = read(text.value);
+    date.value = calendar.value = found ?? '';
+    if (found !== null) calendar.month = found.slice(0, 7);
+    const outside = found !== null && ((date.min && found < date.min) || (date.max && found > date.max));
+    text.setCustomValidity(text.value === '' ? '' : found === null ? `This is not a date. Write one like ${write('2026-12-31')}.` : outside ? 'This date cannot be chosen.' : '');
+    return found;
+  };
+
+  const place = anchor(popup, text, { placement: 'bottom-start' });
+  const close = () => {
+    if (!popup.matches(':popover-open')) return;
+    const back = popup.contains(document.activeElement);
+    popup.hidePopover();
+    place.close();
+    dismiss.deactivate();
+    text.setAttribute('aria-expanded', 'false');
+    if (back) text.focus();
+  };
+  const dismiss = lightDismiss(field, close);
+  const open = () => {
+    if (popup.matches(':popover-open')) return;
+    popup.showPopover();
+    place.open();
+    dismiss.activate();
+    text.setAttribute('aria-expanded', 'true');
+  };
+
+  text.defaultValue = date.value === '' ? '' : write(date.value);
+  text.required = date.required;
+  date.type = 'hidden';
+  date.before(text);
+  label.before(field);
+  popup.append(calendar);
+  field.append(label, popup);
+  settle();
+
+  text.addEventListener('click', open);
+  text.addEventListener('input', settle);
+  text.addEventListener('change', () => {
+    const found = settle();
+    if (found !== null) text.value = write(found);
+  });
+  text.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === 'Tab') close();
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    open();
+    calendar.querySelector('td[tabindex="0"]').focus();
+  });
+  calendar.addEventListener('change', () => {
+    text.value = write(calendar.value);
+    settle();
+    close();
+  });
+  field.addEventListener('focusout', ({ relatedTarget }) => {
+    if (relatedTarget !== null && !field.contains(relatedTarget)) close();
+  });
+  /** A reset puts the text back after this event. */
+  date.form.addEventListener('reset', () => setTimeout(settle));
+};
+
+/** Half a date, typed before this ran, is in the platform's input alone: it is left there until the reader has finished it or gone on. */
+const start = () => (date.validity.badInput ? date.addEventListener('blur', start, { once: true }) : serve());
+start();
+```
+
+- **The calendar** opens at a press in the field and follows what is typed; the focus stays in the text. Down goes into it, Escape comes back, a day
+  chosen is written in the text.
+- **What is read**: a day with its month's name, or its first three letters, in the page's language, or numbers in that language's own order: `3/4` is
+  March 4 in `en-US` and April 3 in `en-GB`. A weekday is passed over, right or wrong. The text is written out when the field is left, so the reader
+  sees which day and year it was taken for.
+- **Half a date, or one that is none** (`Oct`, `Feb 30`), sends nothing: the text stays as it was typed, the field is invalid and says why, and the
+  form is not submitted. A form with `novalidate` sends an empty `due`.
+- **With no script** the platform's date input is there, and sends the same `YYYY-MM-DD`. `min` and `max` on it are kept by the calendar and by the text;
+  `step` is not. Check on the server, as ever.
+- **Other languages:** every day of a year was read back as it is shown in 22 languages, English, German, French, Spanish, Arabic and Japanese among
+  them. Chinese, Korean, Hebrew, Hindi, Thai, Persian and Vietnamese need a `read` of their own.
+- **Not tried:** a screen reader, a phone.
+
 **On a server** the month is rendered when a `value`, `month` or `today` says which and the element can see a `lang` (its own, if
 nothing around it is rendered with it). Otherwise it is left empty, for the client. The reader's today is marked only in
 the browser, just after hydration. If the server's and the browser's language data differ, hydration renders afresh and says so.
