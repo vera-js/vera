@@ -225,9 +225,10 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     /** The arrow that goes into a submenu, and the one that comes back out of it. */
     const inward = () => (menu.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight');
     const outward = () => (menu.matches(':dir(rtl)') ? 'ArrowRight' : 'ArrowLeft');
+    const holdsFocus = () => menu.contains((menu.getRootNode() as Document | ShadowRoot).activeElement);
     /** Focus goes back only from the menu, or from nowhere: a command that moved it (to a rename field, into a dialog) keeps it. */
     const close = () => {
-      const back = menu.contains((menu.getRootNode() as Document | ShadowRoot).activeElement) || doc.activeElement === null || doc.activeElement === doc.body;
+      const back = holdsFocus() || doc.activeElement === null || doc.activeElement === doc.body;
       if (open()) menu.hidePopover();
       if (back) (trigger ?? target)?.focus();
     };
@@ -358,6 +359,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
 
     const onBeforeToggle = (event: Event) => {
       if ((event as ToggleEvent).newState === 'open') markCrossed(menu);
+      /** The platform gives focus back for the first popover of a stack only: Escape in a submenu would leave it nowhere. */
+      else if (outer !== null && holdsFocus()) trigger?.focus();
     };
 
     /** The popover opened or closed: focus by modality on open; back to the trigger when focus was inside on close. */
