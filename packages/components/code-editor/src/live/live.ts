@@ -35,6 +35,10 @@ export type Live = FieldEditor & {
   indent: (less: boolean) => boolean;
   show: (shown: Shown) => void;
   problems: (list: readonly CodeProblem[]) => void;
+  /** Selects, and scrolls there. No focus. */
+  select: (from: number, to: number) => void;
+  /** Scrolls a place to the middle. The selection stays. */
+  reveal: (at: number) => void;
   /** The plugins' extensions, in place of those before. */
   plug: (extensions: Extension) => void;
 };
@@ -78,6 +82,8 @@ export const createLive = ({ shown, extensions = [], ...options }: LiveOptions):
     extensions: plugged.of(extensions),
   });
   const { view } = editor;
+  /** A place in the text. CodeMirror throws a RangeError at one that is NaN or past the end. */
+  const inside = (at: unknown, or: number): number => (typeof at === 'number' && !Number.isNaN(at) ? Math.max(0, Math.min(Math.trunc(at), view.state.doc.length)) : or);
   /** Not spread: `state` is read anew at each use. */
   return Object.assign(editor, {
     indent: (less: boolean) => (less ? indentLess : indentMore)(view),
@@ -92,9 +98,6 @@ export const createLive = ({ shown, extensions = [], ...options }: LiveOptions):
       numbered = now.numbers;
     },
     problems: (list: readonly CodeProblem[]) => {
-      const { length } = view.state.doc;
-      /** CodeMirror throws a RangeError at a place that is NaN. */
-      const inside = (at: unknown, or: number): number => (typeof at === 'number' && !Number.isNaN(at) ? Math.max(0, Math.min(Math.trunc(at), length)) : or);
       const marks = list.map(({ from, to, severity, message }): Diagnostic => {
         const start = inside(from, 0);
         return { from: start, to: Math.max(start, inside(to, start)), severity, message };
@@ -103,6 +106,11 @@ export const createLive = ({ shown, extensions = [], ...options }: LiveOptions):
       view.dispatch(setDiagnostics(view.state, marks), now === wrong ? {} : { effects: flagged.reconfigure(now ? WRONG : []) });
       wrong = now;
     },
+    select: (from: number, to: number) => {
+      const start = inside(from, 0);
+      view.dispatch({ selection: { anchor: start, head: inside(to, start) }, scrollIntoView: true });
+    },
+    reveal: (at: number) => view.dispatch({ effects: EditorView.scrollIntoView(inside(at, 0), { y: 'center' }) }),
     plug: (now: Extension) => view.dispatch({ effects: plugged.reconfigure(now) }),
   });
 };

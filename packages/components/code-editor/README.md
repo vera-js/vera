@@ -43,6 +43,9 @@ document.body.innerHTML = `
   them. Places are counted in the textarea's value; a `from` that is no number is the start, a `to` that is none is `from`. With line numbers
   on, each is marked beside its line too, and while an error is marked the editor says it is invalid (`aria-invalid`). F8 goes to the next one.
   The element checks nothing itself.
+- **Places in the text:** `editor.selection` is `{ from, to }`, or `null` before the live editor is there. `editor.select(from, to)` selects and scrolls there
+  (one number puts the cursor), and `editor.reveal(at)` scrolls a place to the middle and leaves the selection. Neither takes the focus: call `editor.querySelector('textarea').focus()`
+  for that. Both answer false before the live editor is there, so `await editor.ready()` first. Places are counted as a problem's are.
 - **Not corrected:** the text runs left to right, and nothing is capitalized, corrected or spell checked unless the textarea's own attributes ask for it.
 - **The look** reads the shared `--vera-*` tokens, in light and in dark.
 - **Not tried by hand yet:** a screen reader, a phone, an input method.

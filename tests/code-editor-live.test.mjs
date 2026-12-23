@@ -163,3 +163,20 @@ test('plug puts the plugins in place of those before, and keeps the text and und
   live.plug([]);
   assert.equal(marked(), null);
 });
+
+test('select and reveal: a place that is none or past the end is brought inside, the selection stays at a reveal, and nothing is told or undone', () => {
+  const { field, live } = open('a\nbc\nd');
+  let told = 0;
+  field.addEventListener('input', () => told++);
+  const selected = () => [live.state.from, live.state.to];
+  live.select(2, 4);
+  assert.deepEqual(selected(), [2, 4]);
+  live.reveal(0);
+  assert.deepEqual(selected(), [2, 4]);
+  for (const [from, to, want] of [[3, 3, [3, 3]], [4, 2, [2, 4]], [-5, 99, [0, 6]], [NaN, undefined, [0, 0]], [99, NaN, [6, 6]]]) {
+    live.select(from, to);
+    live.reveal(from);
+    assert.deepEqual(selected(), want, String([from, to]));
+  }
+  assert.deepEqual([field.value, told, undo(live.view)], ['a\nbc\nd', 0, false]);
+});

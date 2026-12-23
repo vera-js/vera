@@ -24,6 +24,9 @@ export type CodePlugin = {
 /** The element as a page has it. */
 export type CodeEditor = HTMLElement & {
   plugins?: CodePlugin[];
+  readonly selection: { from: number; to: number } | null;
+  select: (from: number, to?: number) => boolean;
+  reveal: (at: number) => boolean;
   ready: () => Promise<boolean>;
   setProblems: (list: readonly CodeProblem[]) => void;
   setPlugins: (list: CodePlugin[]) => void;
@@ -31,6 +34,12 @@ export type CodeEditor = HTMLElement & {
 
 /** Not mangled: the methods are built in one place and the setup in another. */
 const CONTROLS = '_$veraCode$';
+/** The live editor with what the page wrote on the textarea taken in, since places are counted in its value; null where there is none. */
+const current = (host: CodeHost): Live | null => {
+  const live = host[CONTROLS]?.live() ?? null;
+  live?.adopt();
+  return live;
+};
 const WAKE = '_$veraCodeWake$';
 const PROBLEMS = '_$veraCodeProblems$';
 export interface CodeHost extends HTMLElement {
@@ -55,6 +64,18 @@ export const options = {
     setProblems(this: CodeHost, list: readonly CodeProblem[]): void {
       this[PROBLEMS] = list;
       this[CONTROLS]?.live()?.problems(list);
+    },
+    /** Selects from one place to another, or puts the cursor at one, and scrolls there. Focus stays where it is. False before the live editor is there. */
+    select(this: CodeHost, from: number, to = from): boolean {
+      const live = current(this);
+      live?.select(from, to);
+      return live !== null;
+    },
+    /** Scrolls a place to the middle. The selection and the focus stay. False before the live editor is there. */
+    reveal(this: CodeHost, at: number): boolean {
+      const live = current(this);
+      live?.reveal(at);
+      return live !== null;
     },
     /** Puts these plugins in place of those before, in the open editor too: a language picked on the page needs no new element. */
     setPlugins(this: CodeHost, list: CodePlugin[]): void {
@@ -140,6 +161,15 @@ const serve = (host: CodeHost, field: HTMLTextAreaElement): (() => void) => {
 /** The setup: no render (the children are the author's). The look comes with the live editor. */
 export const setup = (host: CodeHost) => {
   if (isServer()) return undefined;
+  /** Not in `methods`: those are copied, and a getter's value with them. */
+  if (!Object.hasOwn(host, 'selection'))
+    Object.defineProperty(host, 'selection', {
+      get: () => {
+        const main = current(host)?.view.state.selection.main;
+        return main === undefined ? null : { from: main.from, to: main.to };
+      },
+      configurable: true,
+    });
   /** Until it loads it is the page's textarea, so the wiring waits for the first paint to pass (`afterPaint`); `ready()` wires it sooner. */
   effect(() => {
     const later = /*@__NOINLINE__*/ afterPaint(host, host.getAttribute('load') === 'eager', () =>

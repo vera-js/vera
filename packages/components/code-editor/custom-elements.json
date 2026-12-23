@@ -44,6 +44,14 @@
               "description": "Objects whose extensions are CodeMirror's own, the language among them, read as the live editor loads. setPlugins changes them later."
             },
             {
+              "kind": "field",
+              "name": "selection",
+              "type": {
+                "text": "{ from: number, to: number } | null"
+              },
+              "description": "Read only. What is selected, as places in the textarea's value; the same place twice for a cursor. null before the live editor is there."
+            },
+            {
               "kind": "method",
               "name": "ready",
               "description": "ready() loads the live editor. A promise of true once it is in the textarea's place, false where the textarea stays."
@@ -57,6 +65,16 @@
               "kind": "method",
               "name": "setPlugins",
               "description": "setPlugins(list) puts these plugins in place of those before, in the open editor too. Where their extensions fail, those before stay."
+            },
+            {
+              "kind": "method",
+              "name": "select",
+              "description": "select(from, to = from) selects, or puts the cursor at a place, and scrolls there. Focus stays where it is. False before the live editor is there."
+            },
+            {
+              "kind": "method",
+              "name": "reveal",
+              "description": "reveal(at) scrolls a place to the middle. The selection and the focus stay. False before the live editor is there."
             }
           ],
           "events": [],

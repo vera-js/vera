@@ -232,3 +232,44 @@ it('moved to another window, undo goes on there', async () => {
   undo(there);
   expect(field.value, ON).to.equal('one');
 });
+
+it('selection, select and reveal: a place far down is brought into view, and the focus stays where it was', async () => {
+  const lines = Array.from({ length: 400 }, (_, i) => `line ${i}`);
+  const text = lines.join('\n');
+  const { host, field, view } = await place(text, '', 'style="block-size: 120px"');
+  view.dom.style.blockSize = '120px';
+  const after = document.querySelector('#after');
+  after.focus();
+  const seen = (at) => {
+    const box = view.coordsAtPos(at);
+    const { top, bottom } = view.scrollDOM.getBoundingClientRect();
+    return box !== null && box.top >= top - 1 && box.bottom <= bottom + 1;
+  };
+  const far = text.indexOf('line 300');
+  expect([host.selection, seen(far)], `${ON}: CONTROL`).to.deep.equal([{ from: 0, to: 0 }, false]);
+  expect(host.select(far, far + 8), ON).to.equal(true);
+  await until(() => seen(far), 'the selected line in view', 3000);
+  expect(host.selection, ON).to.deep.equal({ from: far, to: far + 8 });
+  expect(host.reveal(0), ON).to.equal(true);
+  await until(() => seen(0), 'the first line in view', 3000);
+  expect([host.selection, document.activeElement === after], ON).to.deep.equal([{ from: far, to: far + 8 }, true]);
+  /** Counted in what the page wrote a moment ago. */
+  field.value = `new\n${text}`;
+  expect(host.select(0, 3), ON).to.equal(true);
+  expect(view.state.sliceDoc(host.selection.from, host.selection.to), ON).to.equal('new');
+});
+
+it("in the page's own input listener, a value written and the selection read after it: the final text, and one input a key", async () => {
+  const { host, field, view } = await place('ab');
+  const asked = [];
+  field.addEventListener('input', () => {
+    field.value = field.value.toUpperCase();
+    asked.push(host.selection.from);
+  });
+  view.focus();
+  view.dispatch({ selection: { anchor: 1 } });
+  await sendKeys({ press: 'x' });
+  await sendKeys({ press: 'y' });
+  await until(() => view.state.doc.toString() === 'AXYB', 'the final text', 3000);
+  expect([field.value, asked, host.selection], ON).to.deep.equal(['AXYB', [2, 3], { from: 3, to: 3 }]);
+});
