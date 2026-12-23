@@ -72,12 +72,25 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
     own.hide(tip);
   };
 
-  const open = (state: HoverState, trigger: Element): void => {
+  const open = (state: HoverState, trigger: Element, isAgain = false): void => {
     const tip = own.layerOf(trigger);
     if (tip === undefined || !trigger.isConnected || typeof tip.showPopover !== 'function') return;
     if (state.tip === tip && state.trigger === trigger) return;
     close(state);
-    if (!own.show(tip, trigger)) return;
+    /**
+     * Chromium throws where a popover is shown while another one closes, and one that closes gives the focus back inside that: the focus opens this
+     * one a task later, if it is still there. Not a microtask later: for Escape that is inside the close too. Thrown again, it is the page's to hear.
+     */
+    try {
+      if (!own.show(tip, trigger)) return;
+    } catch (error) {
+      own.hide(tip);
+      if (isAgain) throw error;
+      state.timer = state.win.setTimeout(() => {
+        if (state.over === trigger || trigger.matches(':focus-visible')) open(state, trigger, true);
+      }, 0) as unknown as number;
+      return;
+    }
     state.tip = tip;
     state.trigger = trigger;
     state.gone = new state.win.MutationObserver(() => {

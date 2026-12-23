@@ -469,6 +469,29 @@ test('no reachable item: development warns once, not on every key, and again onl
   assert.equal(warnings(() => roving.refresh()).length, isProduction ? 0 : 1, 're-armed');
 });
 
+test('no reachable item in a popover that is closed: nothing is said until it is open, and then once', () => {
+  const doc = page('<div id="g" popover><button disabled>a</button></div>');
+  const box = doc.querySelector('#g');
+  const items = group(doc);
+  let open = false;
+  /** This DOM parses no `:popover-open`. */
+  box.matches = (selector) => (assert.equal(selector, '[popover]:not(:popover-open)'), !open);
+  let roving;
+  const make = () => {
+    roving = rovingFocus(box, { items: () => items, orientation: 'vertical' });
+    roving.refresh();
+  };
+  assert.equal(warnings(make).length, 0, 'closed');
+  open = true;
+  const said = warnings(() => {
+    roving.refresh();
+    roving.refresh();
+  });
+  assert.equal(said.length, isProduction ? 0 : 1, 'open');
+  open = false;
+  assert.equal(warnings(() => roving.refresh()).length, 0);
+});
+
 test('all disabled at a refresh(), then enabled with nothing told: an enabled item is a stop, and the one stop once it has focus', () => {
   const doc = page(`<fieldset>${TOOLBAR}</fieldset>`);
   const fieldset = doc.querySelector('fieldset');

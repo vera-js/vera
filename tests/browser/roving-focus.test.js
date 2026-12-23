@@ -10,6 +10,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import { pressIn } from './press-in.js';
+import { until } from './until.js';
 import { rovingFocus } from '../../packages/hooks/dist/development/vera-hooks-roving-focus.js';
 
 await new Promise((resolve, reject) => {
@@ -156,4 +157,31 @@ describe('rovingFocus in a real engine', () => {
     const { violations } = await globalThis.axe.run(fixture, { resultTypes: ['violations'] });
     expect(violations.map((v) => v.id)).to.deep.equal([]);
   });
+});
+
+it('a closed menu with every item hidden or disabled is silent, and says roving-focus-none once as it opens (CONTROL: one with an item to reach says nothing)', async () => {
+  await import('@vera-components/menu');
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(args.join(' '));
+  const box = document.body.appendChild(document.createElement('div'));
+  try {
+    for (const [attribute, count] of [['', 0], ['disabled', 1], ['hidden', 1]]) {
+      said.length = 0;
+      box.innerHTML = `<vera-menu><button slot="trigger">Actions</button><div slot="menu"><button ${attribute}>One</button><button ${attribute}>Two</button></div></vera-menu>`;
+      const menu = box.querySelector('[slot="menu"]');
+      await until(() => menu.hasAttribute('popover'), 'the menu is served', 2000);
+      const words = () => said.filter((line) => line.includes('roving-focus-none')).length;
+      expect(words(), `"${attribute}": closed`).to.equal(0);
+      for (let i = 0; i < 2; i++) {
+        menu.showPopover();
+        await until(() => document.activeElement === menu || menu.contains(document.activeElement), `"${attribute}": the focus is in it`, 2000);
+        expect(words(), `"${attribute}": open, time ${i + 1}`).to.equal(count);
+        menu.hidePopover();
+      }
+    }
+  } finally {
+    console.warn = warn;
+    box.remove();
+  }
 });

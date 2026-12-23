@@ -336,6 +336,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       const opened = (event as ToggleEvent).newState === 'open';
       if (opened) {
         dress();
+        /** Asked again, for its word on a menu that opens with no item to reach. */
+        if (__DEV__ && reachable().length === 0) roving.refresh();
         focusAt(focusOnOpen);
       } else {
         pressed = null;

@@ -328,7 +328,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/tooltip.test.js',
-    309,
+    341,
     'await wait(600);',
     'the claim is that time passed: the 500 ms before a hover opens ran out and it is still closed',
   ],

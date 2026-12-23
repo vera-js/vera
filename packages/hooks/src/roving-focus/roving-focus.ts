@@ -25,6 +25,15 @@ const FOUND = Symbol('roving-focus.found');
 
 type Touched = Element & { [FOUND]?: string | null };
 
+/** In a popover that is closed nobody can reach an item, and its owner asks again as it opens (development only). */
+const isClosed = (container: Element): boolean => {
+  try {
+    return container.matches('[popover]:not(:popover-open)');
+  } catch {
+    return false;
+  }
+};
+
 /** The default `skip`: a `:disabled` item is passed over; an `aria-disabled` one stays reachable, as the APG asks. */
 const disabled = (item: Element): boolean => item.matches(':disabled');
 
@@ -66,8 +75,9 @@ export const rovingFocus = (container: Element, options: RovingOptions): RovingF
     touched = kept;
     active = next !== null && list.includes(next) && !skip(next) ? next : (list.find((item) => !skip(item)) ?? null);
     if (active === null) {
-      if (__DEV__ && !warned && list.length > 0) console.warn(diagnostic('roving-focus', subject, 'roving-focus-none', __DEV__ && PROSE['roving-focus-none']()));
-      warned = true;
+      const unseen = __DEV__ && isClosed(container);
+      if (__DEV__ && !warned && !unseen && list.length > 0) console.warn(diagnostic('roving-focus', subject, 'roving-focus-none', __DEV__ && PROSE['roving-focus-none']()));
+      if (!unseen) warned = true;
     } else warned = false;
     for (const item of list as Touched[]) {
       if (!(FOUND in item)) {

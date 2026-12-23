@@ -298,6 +298,38 @@ describe('tooltip: keyboard', () => {
     }
   });
 
+  it('a focus that a closing popover gives back opens the tooltip once the close is over, by Escape and by a script; nothing is thrown, and Escape closes it (CONTROL: the focus is on the trigger)', async () => {
+    const thrown = [];
+    const hear = (event) => {
+      thrown.push(event.message);
+      event.preventDefault();
+    };
+    addEventListener('error', hear);
+    try {
+      for (const by of ['Escape', 'hidePopover()']) {
+        const $ = place(`<button id="before">Before</button><button id="a" aria-describedby="ta">Save</button><span id="ta" data-vera-tooltip popover="manual">Saves</span><div id="p" popover="auto"><button id="in">In</button></div>`);
+        $('before').focus();
+        await sendKeys({ press: 'Tab' });
+        await shown($('ta'));
+        $('p').showPopover();
+        $('in').focus();
+        await hidden($('ta'));
+        if (by === 'Escape') await sendKeys({ press: 'Escape' });
+        else $('p').hidePopover();
+        await until(() => !isOpen($('p')), `${by}: the popover to close`, 2000);
+        expect(document.activeElement?.id, `${by}: CONTROL`).to.equal('a');
+        if ($('a').matches(':focus-visible')) await shown($('ta'));
+        expect([thrown, $('ta').getAttribute('role')], by).to.deep.equal([[], isOpen($('ta')) ? 'tooltip' : null]);
+        await sendKeys({ press: 'Escape' });
+        await hidden($('ta'));
+        await wait(100);
+        expect([isOpen($('ta')), $('ta').hasAttribute('role'), thrown], `${by}: it stays closed`).to.deep.equal([false, false, []]);
+      }
+    } finally {
+      removeEventListener('error', hear);
+    }
+  });
+
   it('Escape closes only the tooltip inside a modal dialog, and the next one closes the dialog', async () => {
     const $ = place(`<dialog id="d"><button id="a" aria-describedby="ta">Save</button><span id="ta" data-vera-tooltip popover="manual">Saves</span></dialog>`);
     $('d').showModal();
