@@ -71,6 +71,20 @@ describe('vera-date-picker', () => {
     expect(p.active() === p.trigger, ON).to.equal(true);
   });
 
+  it('two inputs are a range: two real presses write both, the form has both, and axe finds nothing', async () => {
+    const p = await mount('<form><vera-date-picker><label>From <input type="date" name="a" value="2026-12-16"></label><label>To <input type="date" name="b"></label></vera-date-picker></form>');
+    await press(p.trigger);
+    await opened(p);
+    await press(p.cell('2026-12-18'));
+    await frame();
+    expect(p.isOpen(), `${ON}: the first press closes nothing`).to.equal(true);
+    expect((await globalThis.axe.run(p.host, { resultTypes: ['violations'] })).violations.map((found) => found.id), ON).to.deep.equal([]);
+    await press(p.cell('2026-12-22'));
+    await closed(p);
+    expect([...new FormData(p.$('form'))].flat().join(' '), ON).to.equal('a 2026-12-18 b 2026-12-22');
+    await until(() => p.active() === p.trigger, `${ON}: focus is back on the button`, 2000);
+  });
+
   it('a second press on the button closes it', async () => {
     const p = await mount(PICKER());
     await press(p.trigger);

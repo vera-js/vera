@@ -489,6 +489,19 @@ test('a range never covers a day that cannot be chosen: a press past one starts 
   assert.equal(el.value, '2026-12-17/2026-12-19', 'CONTROL');
 });
 
+test('a changed selection gives up a range that waits for its other end (CONTROL: it waited)', async () => {
+  const el = await fresh('<vera-calendar month="2026-12" selection="range"></vera-calendar>');
+  click(cell('2026-12-09'));
+  assert.deepEqual(ranged(), ['09 preview start end'], 'CONTROL');
+  el.selection = null;
+  flush();
+  el.selection = 'range';
+  flush();
+  assert.deepEqual([ranged(), told()], [[], '']);
+  click(cell('2026-12-11'));
+  assert.equal(el.value, null, 'and the next press is a first one');
+});
+
 test('a range a page refuses stays open for another end; a script\'s write and a bad value', async () => {
   const el = await fresh('<vera-calendar selection="range" value="2026-12-07/2026-12-09"></vera-calendar>');
   assert.equal(told(), '07 08 09');

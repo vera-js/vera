@@ -6,6 +6,7 @@
  * value in the form, and the whole field with no script. The element adds a button after it and a popover holding a
  * `<vera-calendar>`, made at the first opening, so a closed picker costs two nodes and a calendar never opened costs none;
  * its placement (an anchor name on the input, the popup pointed at it) is written at that opening too.
+ * Two date inputs are a range: its first day and its last, one calendar for both.
  * The input is the one truth: the calendar is filled from it at each opening and while open, and a day chosen is written
  * back to it as a user's edit is. Opening, Escape, a press outside and the top layer are the platform's (`popover="auto"`).
  */
@@ -20,7 +21,7 @@ import { LOOK, SHEET } from './date-picker/sheet.js';
 export const options = { tag: 'vera-date-picker', ownsChildren: true } as const;
 
 /** What is used of a `<vera-calendar>`. */
-type Calendar = HTMLElement & { value: string | null; min: string | null; max: string | null; month: string | null };
+type Calendar = HTMLElement & { value: string | null; min: string | null; max: string | null; month: string | null; selection: string | null };
 
 const MARK = 'data-vera-date-picker';
 const SVG = 'http://www.w3.org/2000/svg';
@@ -42,15 +43,18 @@ const give = (node: Element, name: string, value: string): (() => void) => {
   return () => node.removeAttribute(name);
 };
 
-/** The button, the popover and the keys around one input. Returns `refresh`, for a changed attribute, and `release`. */
-const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => void; release: () => void } => {
+/** The button, the popover and the keys around one input, or a range's two. Returns `refresh`, for a changed attribute, and `release`. */
+const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refresh: () => void; release: () => void } => {
+  const input = inputs[0]!;
+  const last = inputs[inputs.length - 1]!;
+  const range = last !== input;
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const id = nextId('vdp');
   const undo: (() => void)[] = [];
   /** The popover is showing, as its own `beforetoggle` last said: `toggle` comes a task later, and no selector is needed that an engine might not parse. */
   let shown = false;
-  /** Where focus goes back to: the input when a key in it opened the calendar, else the button. */
+  /** Where focus goes back to: an input when a key in it opened the calendar, else the button. */
   let opener: HTMLElement | null = null;
 
   const own = host.querySelector<HTMLButtonElement>('button[data-vera-part="trigger"]');
@@ -59,8 +63,8 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     trigger.setAttribute('data-vera-part', 'trigger');
     trigger.append(glyph(doc));
     /** Not in the label: its text would be part of the input's name. */
-    const label = input.closest('label');
-    (label !== null && host.contains(label) ? label : input).after(trigger);
+    const label = last.closest('label');
+    (label !== null && host.contains(label) ? label : last).after(trigger);
     undo.push(() => trigger.remove());
   }
   const theirs = host.querySelector<HTMLElement>(':scope > [data-vera-part="popup"]');
@@ -71,7 +75,8 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     host.append(popup);
     undo.push(() => popup.remove());
   }
-  for (const [node, value] of [[input, 'input'], [trigger, 'trigger'], [popup, 'popup']] as const) undo.push(give(node, MARK, value));
+  for (const each of inputs) undo.push(give(each, MARK, 'input'));
+  for (const [node, value] of [[trigger, 'trigger'], [popup, 'popup']] as const) undo.push(give(node, MARK, value));
   /** The platform's own opening: its invoker keeps a press on the button from dismissing first, and says expanded or not. */
   undo.push(give(trigger, 'popovertarget', popup.id), give(trigger, 'type', 'button'), give(trigger, 'aria-haspopup', 'dialog'));
 
@@ -103,13 +108,13 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   /** A disabled button of the author's stays disabled. */
   const locked = trigger.disabled;
   /** Not to be edited now: read at use, a disabled `<fieldset>` included. */
-  const off = (): boolean => input.matches(':disabled') || input.readOnly;
+  const off = (): boolean => inputs.some((each) => each.matches(':disabled') || each.readOnly);
 
   /** Named after the input, so two pickers on one page have two names: "Choose date, Departure". */
   const nameIsOurs = own === null;
   const popupNameIsOurs = !popup.hasAttribute('aria-label') && !popup.hasAttribute('aria-labelledby');
   const callIt = () => {
-    const label = labelName(input);
+    const label = inputs.map((each) => labelName(each)).filter((name) => name !== '').join(', ');
     const text = `${host.getAttribute('trigger-label') ?? 'Choose date'}${label === '' ? '' : `, ${label}`}`;
     if (nameIsOurs) trigger.setAttribute('aria-label', text);
     if (popupNameIsOurs) popup.setAttribute('aria-label', text);
@@ -120,9 +125,18 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   /** The calendar says what the input says. Equal writes do nothing. */
   const fill = (to: Calendar) => {
     to.min = input.min || null;
-    to.max = input.max || null;
-    to.value = input.value || null;
+    to.max = last.max || null;
+    if (range) to.selection = 'range';
+    /** Half a range, or one typed the wrong way round, is none: the days are still in the inputs. */
+    to.value = !range ? input.value || null : input.value !== '' && input.value <= last.value ? `${input.value}/${last.value}` : null;
   };
+  if (range)
+    undo.push(() => {
+      const to = calendar();
+      if (to !== null) to.selection = null;
+    });
+  /** The day an opening shows: that of the input it was opened from, else the first there is. */
+  const shownDay = (): string => (opener === last && last.value !== '' ? last.value : input.value || last.value);
   /** At an opening: the input's month again, whatever was paged to last time. False when there is no calendar to show. */
   const prepare = (): boolean => {
     let to = calendar();
@@ -132,10 +146,16 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
       if (Class === undefined) return false;
       to = new Class() as Calendar;
       fill(to);
+      if (range && shownDay() !== '') to.month = shownDay().slice(0, 7);
       popup.append(to);
     } else {
+      /** The last opening may have been left with only a first day pressed: another selection, once, gives that up. */
+      if (range) {
+        to.selection = null;
+        flush();
+      }
       fill(to);
-      if (input.value !== '') to.month = input.value.slice(0, 7);
+      if (shownDay() !== '') to.month = shownDay().slice(0, 7);
     }
     return true;
   };
@@ -145,7 +165,8 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
    */
   const focusDay = () => {
     flush();
-    const chosen = input.value === '' ? null : popup.querySelector<HTMLElement>(`td[data-date="${input.value}"]`);
+    const day = shownDay();
+    const chosen = day === '' ? null : popup.querySelector<HTMLElement>(`td[data-date="${day}"]`);
     (chosen ?? popup.querySelector<HTMLElement>('td[tabindex="0"]'))?.focus();
   };
   const focusInside = (): boolean => popup.contains((popup.getRootNode() as Document | ShadowRoot).activeElement);
@@ -198,12 +219,13 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
    */
   const onKeyDown = (event: KeyboardEvent) => {
     const { key } = event;
-    if (event.target !== input || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || off()) return;
+    const target = inputs.find((each) => each === event.target);
+    if (target === undefined || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || off()) return;
     if (event.altKey ? key !== 'ArrowDown' : key !== ' ' && key !== 'F4') return;
     event.preventDefault();
     if (event.repeat) return;
     if (shown) return focusDay();
-    opener = input;
+    opener = target;
     place().over();
     popup.showPopover();
   };
@@ -213,7 +235,19 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     if (to === null) return;
     /** The calendar's own two are the input's to say, once. */
     if (event.target === to) event.stopPropagation();
-    else if (event.target === input && shown) fill(to);
+    else if (shown && inputs.includes(event.target as HTMLInputElement)) fill(to);
+  };
+
+  /** The days written to the inputs as a user's edit is: all of them first, so no listener reads half a range. */
+  const write = (days: readonly string[]) => {
+    const changed = inputs.filter((each, i) => each.value !== days[i]);
+    /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
+    const { set } = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!;
+    for (const each of changed) set!.call(each, days[inputs.indexOf(each)]);
+    for (const each of changed) {
+      each.dispatchEvent(new win.Event('input', { bubbles: true, composed: true }));
+      each.dispatchEvent(new win.Event('change', { bubbles: true }));
+    }
   };
 
   /**
@@ -227,15 +261,16 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
     const to = calendar();
     const cell = event.composedPath().find((node) => (node as Element).matches?.('td[data-date]')) as Element | undefined;
     if (to === null || cell === undefined || !to.contains(cell) || off()) return;
-    const value = cell.getAttribute('data-date') as string;
-    if (value !== to.value) return;
+    if (range) {
+      /** A refused day, or a range with only its first: the calendar marks that one as not made yet. */
+      if (cell.getAttribute('aria-disabled') === 'true' || !to.value) return;
+      flush();
+      if (to.querySelector('[data-range~="preview"]') !== null) return;
+    } else if (cell.getAttribute('data-date') !== to.value) return;
+    const days = to.value!.split('/');
     /** First, so a focus the page moves in its `change` listener stays. */
     popup.hidePopover();
-    if (input.value === value) return;
-    /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
-    Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-    input.dispatchEvent(new win.Event('input', { bubbles: true, composed: true }));
-    input.dispatchEvent(new win.Event('change', { bubbles: true }));
+    write(days);
   };
 
   /** Tab went past the last day, or back before the input: an open calendar is not left behind. */
@@ -246,7 +281,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
 
   /** What the input's attributes say, now. Only a change is written: the element watches `disabled`, so an equal write would come back. */
   const refresh = () => {
-    const disabled = locked || input.disabled || input.readOnly;
+    const disabled = locked || inputs.some((each) => each.disabled || each.readOnly);
     if (trigger.disabled !== disabled) trigger.disabled = disabled;
     if (!shown) return;
     const to = calendar();
@@ -278,7 +313,7 @@ const serve = (host: HTMLElement, input: HTMLInputElement): { refresh: () => voi
   /** A task later, so a `<vera-field>` around it has labeled the input. */
   const naming = win.setTimeout(() => {
     callIt();
-    if (__DEV__ && labelName(input) === '') console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-no-name', __DEV__ && PROSE['date-picker-no-name']()));
+    if (__DEV__ && inputs.some((each) => labelName(each) === '')) console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-no-name', __DEV__ && PROSE['date-picker-no-name']()));
   }, 0);
 
   return {
@@ -314,15 +349,15 @@ export const setup = (host: HTMLElement) => {
       adoptOwnSheet(host, SHEET, LOOK);
       const win = host.ownerDocument.defaultView as Window & typeof globalThis;
       host.setAttribute(`${MARK}-host`, '');
-      let input: HTMLInputElement | null = null;
+      let inputs: readonly HTMLInputElement[] = [];
       let served: ReturnType<typeof serve> | null = null;
       /** A renderer may append the input after the host, or swap it: what is served is found again. */
       const track = () => {
-        const found = host.querySelector<HTMLInputElement>('input[type="date"]');
-        if (found === input) return served?.refresh();
+        const found = [...host.querySelectorAll<HTMLInputElement>('input[type="date"]')].filter((each) => each.closest('[data-vera-part="popup"]') === null).slice(0, 2);
+        if (found.length === inputs.length && found.every((each, i) => each === inputs[i])) return served?.refresh();
         served?.release();
-        input = found;
-        served = found === null ? null : serve(host, found);
+        inputs = found;
+        served = found.length === 0 ? null : serve(host, found);
       };
       track();
       const observer = new win.MutationObserver(track);
@@ -331,7 +366,7 @@ export const setup = (host: HTMLElement) => {
       /** Development: a task later, so a framework that appends the input after the host has run. */
       if (__DEV__)
         timer = win.setTimeout(() => {
-          if (input === null) console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-no-input', __DEV__ && PROSE['date-picker-no-input']()));
+          if (inputs.length === 0) console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-no-input', __DEV__ && PROSE['date-picker-no-input']()));
         }, 0);
       return () => {
         if (__DEV__) win.clearTimeout(timer);

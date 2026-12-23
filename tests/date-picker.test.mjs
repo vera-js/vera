@@ -175,6 +175,98 @@ test('the day already chosen closes and says nothing; a refused day and a cancel
   assert.deepEqual(log, []);
 });
 
+const RANGE = (first = '', last = '') => `<vera-date-picker><label>From <input type="date" name="a"${first}></label><label>To <input type="date" name="b"${last}></label></vera-date-picker>`;
+const both = () => [...document.querySelectorAll('input')].map((node) => node.value);
+const ends = () => [...document.querySelectorAll('td[aria-selected="true"]')].map((node) => node.getAttribute('data-date').slice(8)).join(' ');
+
+test('two inputs are a range: one button, two presses, each input told once after both are written (CONTROL: one input takes one press)', async () => {
+  await fresh(RANGE(' value="2026-12-09" min="2026-12-02"', ' value="2026-12-11" max="2026-12-28"'));
+  assert.equal(document.querySelectorAll('[data-vera-part="trigger"]').length, 1);
+  assert.equal(trigger().getAttribute('aria-label'), 'Choose date, From, To');
+  assert.equal(trigger().previousElementSibling.textContent.trim(), 'To', 'after the last');
+  const log = [];
+  for (const type of ['input', 'change']) document.body.addEventListener(type, (event) => log.push(`${type} ${event.target.name} ${both().join('/')}`));
+  await click(trigger());
+  assert.deepEqual([focused(), ends()], ['2026-12-09', '09 10 11']);
+  assert.deepEqual([cell('2026-12-01').getAttribute('aria-disabled'), cell('2026-12-29').getAttribute('aria-disabled')], ['true', 'true'], 'min from the first, max from the last');
+  await click(cell('2026-12-29'));
+  assert.equal(isOpen(), true, 'a refused day closes nothing');
+  await click(cell('2026-12-11'));
+  assert.deepEqual([isOpen(), both()], [true, ['2026-12-09', '2026-12-11']], 'a first press, though the day was the range\'s end');
+  await click(cell('2026-12-07'));
+  assert.deepEqual([isOpen(), both(), focused()], [false, ['2026-12-07', '2026-12-11'], 'trigger']);
+  assert.deepEqual(log, ['input a 2026-12-07/2026-12-11', 'change a 2026-12-07/2026-12-11'], 'the last did not change, so it says nothing');
+  await click(trigger());
+  await click(cell('2026-12-14'));
+  await click(cell('2026-12-16'));
+  assert.deepEqual(log.slice(2), ['input a', 'change a', 'input b', 'change b'].map((line) => `${line} 2026-12-14/2026-12-16`));
+  await click(trigger());
+  await click(cell('2026-12-14'));
+  await click(cell('2026-12-16'));
+  assert.deepEqual([isOpen(), log.length], [false, 6], 'the same range again closes and says nothing');
+  await fresh(LABELED(' value="2026-12-09"'));
+  await click(trigger());
+  await click(cell('2026-12-11'));
+  assert.deepEqual([isOpen(), both()], [false, ['2026-12-11']], 'CONTROL');
+});
+
+test('a range half given, the wrong way round, or canceled; and each input opens on its own day', async () => {
+  await fresh(RANGE('', ' value="2027-02-11"'));
+  await click(trigger());
+  assert.deepEqual([focused(), ends()], ['2027-02-11', ''], 'the one there is, and no range');
+  await press('Escape');
+  popup().hidePopover();
+  await settle();
+  assert.deepEqual(both(), ['', '2027-02-11']);
+  await fresh(RANGE(' value="2026-12-20"', ' value="2026-12-09"'));
+  await click(trigger());
+  assert.equal(ends(), '');
+  assert.deepEqual(said, [], 'and nothing is said of a range the user typed');
+  await fresh(RANGE(' value="2026-12-20"', ' value="2027-01-09"'));
+  document.querySelectorAll('input')[1].focus();
+  await press(' ');
+  assert.equal(focused(), '2027-01-09');
+  popup().addEventListener('beforecalendarselect', (event) => event.preventDefault(), { once: true });
+  await click(cell('2027-01-11'));
+  await click(cell('2027-01-13'));
+  assert.deepEqual([isOpen(), both()], [true, ['2026-12-20', '2027-01-09']], 'canceled by the page');
+  await click(cell('2027-01-14'));
+  assert.deepEqual([isOpen(), both()], [false, ['2027-01-11', '2027-01-14']]);
+  assert.equal(document.activeElement.name, 'b', 'back to the input it was opened from');
+});
+
+test('a range left with its first day only is forgotten at the next opening (CONTROL: that day was marked)', async () => {
+  await fresh(RANGE(' value="2026-12-09"', ' value="2026-12-11"'));
+  await click(trigger());
+  await click(cell('2026-12-20'));
+  assert.equal(document.querySelectorAll('[data-range~="preview"]').length > 0, true, 'CONTROL');
+  popup().hidePopover();
+  await settle();
+  await click(trigger());
+  assert.deepEqual([document.querySelectorAll('[data-range~="preview"]').length, ends()], [0, '09 10 11']);
+  await click(cell('2026-12-22'));
+  assert.deepEqual([isOpen(), both()], [true, ['2026-12-09', '2026-12-11']], 'a first press again');
+});
+
+test('a second input that comes later makes a range, and one that goes makes a day again', async () => {
+  const host = await fresh(LABELED(' value="2026-12-09"', ' trigger-label="Pick"'));
+  const second = document.createElement('input');
+  second.type = 'date';
+  second.value = '2026-12-10';
+  second.setAttribute('aria-label', 'Return');
+  host.querySelector('label').after(second);
+  await settle();
+  assert.equal(trigger().getAttribute('aria-label'), 'Pick, Departure, Return');
+  await click(trigger());
+  assert.equal(ends(), '09 10');
+  second.remove();
+  await settle();
+  assert.equal(trigger().getAttribute('aria-label'), 'Pick, Departure');
+  await click(trigger());
+  await click(cell('2026-12-15'));
+  assert.deepEqual([isOpen(), both()], [false, ['2026-12-15']]);
+});
+
 test('a script\'s write is what the next opening shows, the month paged to before forgotten', async () => {
   await fresh(LABELED(' value="2026-12-16"'));
   await click(trigger());

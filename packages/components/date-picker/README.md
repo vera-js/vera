@@ -27,6 +27,19 @@ opening. `min` and `max` also limit the calendar; `step` does not. A disabled or
 **The date is shown in two languages, if your page's is not the browser's**: the engine writes the input in the browser's own
 language, and the calendar follows the nearest `lang`. The submitted value is `YYYY-MM-DD` either way.
 
+**A range** is two date inputs: its first day and its last. One button after them opens one calendar for both, and two presses
+write both, each input told of its own change after both are written. `min` is read from the first and `max` from the second.
+
+```html
+<vera-date-picker>
+  <label>Arrival <input type="date" name="arrival"></label>
+  <label>Departure <input type="date" name="departure"></label>
+</vera-date-picker>
+```
+
+A last day typed before the first is not refused, by the platform or here: check it where you check the form. For two months
+side by side, write the calendar yourself with `months="2"` (below).
+
 | Key | In | Does |
 | --- | --- | --- |
 | Space, F4, Alt+Down | the input | opens the calendar; the key is canceled, so the engine's own picker should not open (not tested) |
@@ -69,5 +82,5 @@ In a part of the page that runs the other way than the page, other rules of the 
 
 **`./element`** registers nothing: import `@vera-components/calendar` beside it.
 
-**Not in this version:** a range, a time, presets, a clear button, typing in another format. **Not tested:** any screen reader,
+**Not in this version:** a time, presets, a clear button, typing in another format. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

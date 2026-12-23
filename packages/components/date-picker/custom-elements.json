@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-date-picker",
           "name": "VeraDatePicker",
-          "description": "A calendar for your own <input type=\"date\">: a button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.",
+          "description": "A calendar for your own <input type=\"date\">: a button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. Two such inputs are a range: its first day and its last.",
           "attributes": [
             {
               "name": "trigger-label",

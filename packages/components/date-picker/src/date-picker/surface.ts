@@ -8,7 +8,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const datePickerSurface = {
   tag: 'vera-date-picker',
   description:
-    "A calendar for your own <input type=\"date\">: a button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.",
+    "A calendar for your own <input type=\"date\">: a button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. Two such inputs are a range: its first day and its last.",
   attributes: [
     { name: 'trigger-label', description: 'What the button and the opened calendar are called, before the input\'s own label. Default "Choose date". Read at connect and at each opening.' },
     { name: 'data-vera-look', description: '"none" on the host: no look. The placement stays, and the engine\'s own picker button stays hidden where it can be.' },

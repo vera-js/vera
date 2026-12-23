@@ -194,8 +194,9 @@ export const setup = (host: CalendarHost) => {
   /** A range's first press, until the second makes the value; and the day the pointer is over meanwhile. */
   const from = signal<number | null>(null);
   const over = signal<number | null>(null);
-  /** The value last acted on: a write of our own moves nothing. */
+  /** The value last acted on: a write of our own moves nothing. And the selection, which gives up a waiting day when it changes. */
   let seen = host.value;
+  let kind = host.selection;
 
   let words: Words | undefined;
   const speech = (): Words => {
@@ -358,6 +359,10 @@ export const setup = (host: CalendarHost) => {
         const value = host.value;
         const day = daysOf(host)[0];
         form?.setFormValue?.(day === undefined ? null : value);
+        if (kind !== host.selection) {
+          kind = host.selection;
+          from.value = null;
+        }
         if (value === seen) return;
         seen = value;
         from.value = null;
