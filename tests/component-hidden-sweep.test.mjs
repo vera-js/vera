@@ -83,18 +83,54 @@ const expand = (selector) => {
 };
 const compounds = (selector) => split(selector, (c) => /[\s>+~]/.test(c));
 
-/** What a compound asks for: its attribute selectors and its type, outside `:not()` and the other functions. */
-const asks = (compound) => {
-  let rest = compound;
-  for (let found; (found = /:(?:not|has|nth-[a-z-]+|host|dir|lang)\(/.exec(rest)) !== null; ) rest = rest.slice(0, found.index) + rest.slice(closeOf(rest, found.index + found[0].length - 1) + 1);
-  return new Set([...(rest.match(/\[[^\]]+\]/g) ?? []), ...(rest.match(/^[a-z][a-z0-9-]*/) ?? [])]);
+/** A selector's functions, outermost, as `[name, what is in the brackets]`, and the rest of it without them. */
+const functions = (selector) => {
+  const found = [];
+  let rest = selector;
+  for (let at; (at = /::?([a-z-]+)\(/.exec(rest)) !== null; ) {
+    const open = at.index + at[0].length - 1;
+    const close = closeOf(rest, open);
+    found.push([at[1], rest.slice(open + 1, close)]);
+    rest = rest.slice(0, at.index) + rest.slice(close + 1);
+  }
+  return { found, rest };
 };
+const SIMPLE = /\[[^\]]+\]|::?[a-z-]+|[.#][\w-]+|(?<![\w-])[a-z][\w-]*/g;
+
+/** Everything a compound asks for, each on its own: attributes, type, classes, states, and each thing it must not be. */
+const asks = (compound) => {
+  const { found, rest } = functions(compound);
+  return new Set([
+    ...(rest.match(SIMPLE) ?? []),
+    ...found.flatMap(([name, inside]) => (name === 'not' ? split(inside, (c) => c === ',').map((one) => `:not(${one})`) : name === 'host' ? [':host', ...asks(inside)] : [`:${name}(${inside})`])),
+  ]);
+};
+
+/** A selector's specificity, read before `:where()` and `:is()` are distributed: the first adds nothing, the second its strongest. */
+const strength = (selector) => {
+  const { found, rest } = functions(selector);
+  const sum = [0, 0, 0];
+  for (const one of rest.match(SIMPLE) ?? []) sum[one[0] === '#' ? 0 : one.startsWith('::') || /^[a-z]/.test(one) ? 2 : 1]++;
+  for (const [name, inside] of found) {
+    if (name === 'where') continue;
+    if (!['is', 'not', 'has'].includes(name)) sum[name === 'slotted' || name === 'part' ? 2 : 1]++;
+    if (!['is', 'not', 'has', 'host', 'slotted'].includes(name)) continue;
+    const strongest = split(inside, (c) => c === ',').map(strength).sort(weigh).at(-1);
+    strongest?.forEach((n, i) => (sum[i] += n));
+  }
+  return sum;
+};
+const weigh = (a, b) => a.reduce((order, n, i) => order || n - b[i], 0);
+
 /** Whether whatever matches `narrow` has `ask`: the same, or `[a]` where `narrow` has `[a="v"]`. */
 const has = (narrow, ask) => narrow.has(ask) || (/^\[[\w-]+\]$/.test(ask) && [...narrow].some((one) => one.startsWith(ask.slice(0, -1)) && /^[~|^$*]?=/.test(one.slice(ask.length - 1))));
 const within = (asked, narrow) => [...asked].every((ask) => has(narrow, ask));
 
-/** A sheet's rules in order, at-rules opened and keyframes left out, each as its selectors and its display, if it sets one. */
-const rulesOf = (css, out = []) => {
+/**
+ * A sheet's rules in order, at-rules opened and keyframes left out: each its selectors with their weight (`!important` first),
+ * its display, if it sets one, and the at-rules it is under.
+ */
+const rulesOf = (css, out = [], under = []) => {
   for (let at = 0; ; ) {
     const open = css.indexOf('{', at);
     if (open === -1) return out;
@@ -107,36 +143,52 @@ const rulesOf = (css, out = []) => {
     }
     const head = css.slice(css.lastIndexOf(';', open) >= at ? css.lastIndexOf(';', open) + 1 : at, open).trim();
     const body = css.slice(open + 1, end - 1);
-    if (!head.startsWith('@')) out.push({ selectors: split(head, (c) => c === ',').flatMap(expand), display: /(?:^|;)\s*display\s*:\s*([^;!]+)/.exec(body)?.[1].trim() });
-    else if (!/^@(?:-webkit-)?keyframes|^@property|^@font-face/.test(head)) rulesOf(body, out);
+    if (!head.startsWith('@')) {
+      const [, display, important] = /(?:^|;)\s*display\s*:\s*([^;!]+)(!\s*important)?/.exec(body) ?? [];
+      const selectors = split(head, (c) => c === ',').flatMap((one) => {
+        const weight = [important === undefined ? 0 : 1, ...strength(one)];
+        return expand(one).map((selector) => ({ selector, weight }));
+      });
+      out.push({ selectors, display: display?.trim(), under });
+    }
+    else if (!/^@(?:-webkit-)?keyframes|^@property|^@font-face/.test(head)) rulesOf(body, out, [...under, head]);
     at = end;
   }
 };
 
-/** The selectors of a sheet that show what `hidden` should hide, and how many rules were keyed or hidden again. */
+/** What a hiding rule may ask beside what the shown one does: `hidden="until-found"` keeps its box on purpose. */
+const FOUND = ':not([hidden="until-found"])';
+
+/**
+ * The selectors of a sheet that show what `hidden` should hide, and how many rules were keyed or hidden again. A rule hides
+ * again only where nothing keeps it from doing so: it comes later, is at least as strong, is under no at-rule the shown one is not
+ * under, and asks for nothing the shown one does not.
+ */
 const read = (css) => {
   const rules = rulesOf(withoutCssComments(css));
   const open = [];
   let covered = 0;
-  const hides = rules.map(({ selectors, display }) =>
+  const hides = rules.map(({ selectors, display, under }) =>
     display !== 'none'
       ? []
-      : selectors.flatMap((selector) => {
+      : selectors.flatMap(({ selector, weight }) => {
           const all = compounds(selector);
           const last = asks(all.at(-1));
-          return last.delete('[hidden]') ? [{ last, before: all.slice(0, -1).map(asks), host: all.at(-1).startsWith(':host') }] : [];
+          last.delete(FOUND);
+          return last.delete('[hidden]') ? [{ last, before: all.slice(0, -1).map(asks), weight, under }] : [];
         })
   );
-  rules.forEach(({ selectors, display }, i) => {
+  rules.forEach(({ selectors, display, under }, i) => {
     if (display === undefined || display === 'none' || display === 'contents') return;
-    for (const selector of selectors) {
+    for (const { selector, weight } of selectors) {
       const all = compounds(selector);
       const last = all.at(-1);
       if (/::[a-z-]+(?:\([^)]*\))?$/.test(last)) continue;
       const mine = asks(last);
       const every = new Set(all.flatMap((one) => [...asks(one)]));
-      const again = hides.slice(i + 1).flat().some((rule) => (last.startsWith(':host') ? rule.host : (rule.last.size > 0 || rule.before.length > 0) && !rule.host && within(rule.last, mine) && rule.before.every((one) => within(one, every))));
-      if (/\[hidden/.test(last) || again) covered++;
+      const again = hides.slice(i + 1).flat().some((rule) =>
+        (rule.last.size > 0 || rule.before.length > 0) && weigh(rule.weight, weight) >= 0 && rule.under.every((one) => under.includes(one)) && within(rule.last, mine) && rule.before.every((one) => within(one, every)));
+      if (mine.has(':not([hidden])') || mine.has('[hidden="until-found"]') || again) covered++;
       else open.push(selector);
     }
   });
@@ -215,6 +267,22 @@ test('a rule that forgets hidden is named, and each way of minding it is not', (
   assert.deepEqual(open('[data-x="v"]{display:flex}[data-x][hidden]:not([hidden="until-found"]){display:none}'), [], 'hidden again');
   assert.deepEqual(open('[data-x]>li{display:flex}[data-x] [hidden]{display:none}'), [], 'hidden again from above');
   assert.deepEqual(open('[data-x]::before{display:block}'), [], 'a pseudo-element');
+  /** A rule that hides, but not always. */
+  assert.deepEqual(open('[data-x][data-y][data-z]{display:flex}[data-x][hidden]{display:none}'), ['[data-x][data-y][data-z]'], 'the hiding rule is weaker');
+  assert.deepEqual(open('[data-x]{display:flex}:where([data-x][hidden]){display:none}'), ['[data-x]'], 'weaker, by :where()');
+  assert.deepEqual(open('[data-x]{display:flex!important}[data-x][hidden]{display:none}'), ['[data-x]'], 'weaker, by !important');
+  assert.deepEqual(open(':where([data-x][data-y][data-z]){display:flex}:where([data-x][hidden]){display:none}'), [], 'CONTROL: both weigh nothing');
+  assert.deepEqual(open('[data-x]:is(a,[data-y]){display:flex}[data-x][hidden]{display:none}'), [], 'CONTROL: as strong, by the strongest of :is()');
+  assert.deepEqual(open('[data-x]:is(a,#y){display:flex}[data-x][hidden]{display:none}'), ['[data-x]a', '[data-x]#y'], 'weaker than the strongest of :is()');
+  assert.deepEqual(open('[data-x]{display:flex}@media print{[data-x][hidden]{display:none}}'), ['[data-x]'], 'hidden in print alone');
+  assert.deepEqual(open('@media print{[data-x]{display:flex}[data-x][hidden]{display:none}}'), [], 'CONTROL: shown in print alone too');
+  assert.deepEqual(open('@media print{[data-x]{display:flex}}[data-x][hidden]{display:none}'), [], 'CONTROL: hidden everywhere');
+  assert.deepEqual(open('[data-x]{display:flex}[data-x][hidden]:not([data-y]){display:none}'), ['[data-x]'], 'hidden with an exception');
+  assert.deepEqual(open('[data-x]:not([data-y]){display:flex}[data-x][hidden]:not([data-y]){display:none}'), [], 'CONTROL: the same exception');
+  assert.deepEqual(open('[data-x]{display:flex}[data-x][hidden]:hover{display:none}'), ['[data-x]'], 'hidden in one state alone');
+  assert.deepEqual(open('[data-x][hidden]{display:flex}'), ['[data-x][hidden]'], 'a rule that shows what is hidden');
+  assert.deepEqual(open(':host{display:block}:host([hidden]){display:none}'), [], 'a host');
+  assert.deepEqual(open(':host{display:block}:host([hidden][data-y]){display:none}'), [':host'], 'a host, hidden with one more thing asked');
 });
 
 test('the shipped tabs sheet with its key taken out is named', () => {
