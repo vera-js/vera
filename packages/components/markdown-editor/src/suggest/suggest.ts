@@ -288,7 +288,8 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
   const create = (view: EditorView): TooltipView => {
     const doc = view.dom.ownerDocument;
     const { id } = view.plugin(asker)!;
-    adoptOwnSheet(hostOf(view) ?? view.dom, SHEET, LOOK);
+    const host = hostOf(view);
+    adoptOwnSheet(host ?? view.dom, SHEET, LOOK);
     const made = (name: string, part = name): HTMLElement => {
       const node = doc.createElement('div');
       node.setAttribute(MARK, name);
@@ -297,6 +298,8 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
     };
     const dom = doc.createElement('div');
     dom.setAttribute(MARK, 'menu');
+    const its = host?.getAttribute('data-vera-look');
+    if (its != null) dom.setAttribute('data-vera-look', its);
     const list = dom.appendChild(made('list', 'suggest-list'));
     list.id = id;
     list.setAttribute('role', 'listbox');

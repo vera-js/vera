@@ -24,7 +24,7 @@ export const LOOK =
   `:where([${MARK}="marks"]){position:absolute;box-sizing:border-box;margin:0;border-style:solid;border-color:transparent;overflow:hidden;pointer-events:none;color:transparent}` +
   `:where([${MARK}="marks"] mark){color:transparent;background:color-mix(in srgb,${ACCENT} 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}` +
   `:where([${MARK}="marks"][${MARK}-line]){display:flex;align-items:center}` +
-  `:where([data-vera-look="none"] [${MARK}="marks"],[data-vera-look="none"]>[${MARK}="marks"]){display:none}` +
+  `:where([${MARK}-host][data-vera-look="none"] [${MARK}="marks"]){display:none}` +
   `@media (forced-colors:active){:where([${MARK}="marks"] mark){background:none;border-block-end:2px solid Highlight}}` +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([${MARK}-host]${HIDDEN},[${MARK}]${HIDDEN}){display:none}`;

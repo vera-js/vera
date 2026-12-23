@@ -2,14 +2,16 @@
  * **The menu's rules**, adopted into the editor's own root, keyed on the menu's own mark and at zero specificity, so a page's rule wins: in a document any in
  * no layer, in a shadow root any with a weight. The list itself looks as every list of suggestions does (`suggestionLook`).
  */
-import { FG_MUTED, suggestionLook } from '@verajs/components-utils';
+import { FG_MUTED, lookedUnder, suggestionLook } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraMarkdownSuggest$';
 export const MARK = 'data-vera-suggest';
 
-const { kept, look, forced } = suggestionLook(MARK);
-const part = (name: string): string => `:where([${MARK}="${name}"]:not([data-vera-look="none"] *))`;
+/** The menu has the editor's own `data-vera-look` on it, as it was when it opened. */
+const MENU = `[${MARK}="menu"]`;
+const { kept, look, forced } = suggestionLook(MARK, MENU);
+const part = (name: string): string => `:where([${MARK}="${name}"]${lookedUnder(MENU)})`;
 
 export const LOOK =
   look +

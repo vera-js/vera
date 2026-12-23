@@ -8,12 +8,12 @@
  *
  * The list's own are components-utils' `suggestionLook`, which mention-input has too.
  */
-import { BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE, suggestionLook } from '@verajs/components-utils';
+import { BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, lookedUnder, RADIUS, SURFACE, suggestionLook } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraComboboxLook$';
 
-const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
+const LOOKED = lookedUnder('[data-vera-combobox-host]');
 const part = (name: string, more = ''): string => `:where([data-vera-combobox="${name}"]${LOOKED}${more})`;
 const LIST = suggestionLook('data-vera-combobox');
 const HIDDEN = '[hidden]:not([hidden="until-found"])';

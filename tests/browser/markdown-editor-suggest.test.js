@@ -173,3 +173,19 @@ it('it is read on its own ground in both schemes: the shared surface and text, a
   const { backgroundColor, color } = getComputedStyle(list);
   expect([backgroundColor, color, getComputedStyle(list.parentElement).backgroundColor], ON).to.deep.equal(['rgb(255, 255, 255)', 'rgb(15, 15, 20)', 'rgba(0, 0, 0, 0)']);
 });
+
+it('a box around the editor with its look off takes nothing from the menu; the editor\'s own look off does (CONTROL)', async () => {
+  const around = box.appendChild(document.createElement('div'));
+  around.setAttribute('data-vera-look', 'none');
+  const one = await place('', around);
+  const row = async () => {
+    await sendKeys({ type: '/' });
+    await placed(one);
+    return getComputedStyle(listIn(one.host).querySelector('[role="option"]')).paddingTop;
+  };
+  expect(await row(), ON).to.equal('6px');
+  await sendKeys({ press: 'Backspace' });
+  await until(() => listIn(one.host) === null, `${ON}: closed`, 2000);
+  one.host.setAttribute('data-vera-look', 'none');
+  expect(await row(), `${ON}: CONTROL`).to.equal('0px');
+});

@@ -390,6 +390,17 @@ describe('vera-combobox', () => {
     expect(getComputedStyle(plain.list()).overflowY, ON).to.equal('auto');
   });
 
+  it('a box around it with its look off, another component\'s, takes nothing from it; its own look off does (CONTROL)', async () => {
+    for (const [around, own, padding, display] of [['<vera-dialog data-vera-look="none">', '', '6px', 'inline-flex'], ['<div data-vera-look="none">', '', '6px', 'inline-flex'], ['<div>', ' data-vera-look="none"', '0px', 'inline']]) {
+      const c = await mount(`${around}${COMBOBOX('', own)}</${/\w[\w-]*/.exec(around)[0]}>`);
+      c.input.focus();
+      await sendKeys({ press: 'ArrowDown' });
+      await until(c.isOpen, `${ON}: open`, 2000);
+      expect([getComputedStyle(c.rows()[0]).paddingTop, getComputedStyle(c.host).display], `${ON}: ${around}${own}`).to.deep.equal([padding, display]);
+      await sendKeys({ press: 'Escape' });
+    }
+  });
+
   it('axe: an open list with more than it draws has no violation, and the label names it; CONTROL: an option with a wrong state has one', async () => {
     const c = await mount(COMBOBOX('', '', Array.from({ length: 140 }, (_, at) => `<option>Room ${at}</option>`).join('')));
     c.input.focus();

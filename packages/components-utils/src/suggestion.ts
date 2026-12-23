@@ -66,13 +66,17 @@ export const optionNode = (doc: Document, mark: string, id: string, { value, lab
   return node;
 };
 
+/** The part of a selector that drops the look: `data-vera-look="none"` on the node itself or on the component's own host. Another component's around it, a dialog's, is not this one's. */
+export const lookedUnder = (host: string): string => `:not([data-vera-look="none"],${host}[data-vera-look="none"] *)`;
+
 /**
  * The list's rules: the one kept under `data-vera-look="none"`, the look, and the look in forced colors, for its place in a
  * `@media (forced-colors:active)`. The active row is told by its fill and by an edge at its start, and in forced colors, which drop
  * fills, by the system's own pair.
  */
-export const suggestionLook = (mark: string): { kept: string; look: string; fade: string; forced: string } => {
-  const part = (name: string, more = ''): string => `:where([${mark}="${name}"]:not([data-vera-look="none"],[data-vera-look="none"] *)${more})`;
+export const suggestionLook = (mark: string, host = `[${mark}-host]`): { kept: string; look: string; fade: string; forced: string } => {
+  const looked = lookedUnder(host);
+  const part = (name: string, more = ''): string => `:where([${mark}="${name}"]${looked}${more})`;
   return {
     kept: `:where([${mark}="list"]){box-sizing:border-box;max-block-size:20em;max-inline-size:calc(100vi - 16px);overflow:auto;overscroll-behavior:contain}`,
     look:

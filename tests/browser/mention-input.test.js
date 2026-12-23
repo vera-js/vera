@@ -231,6 +231,17 @@ describe('the marks', () => {
     expect(marks().map((each) => each.textContent), 'still marked').to.deep.equal(['@ann']);
     holder.firstElementChild.setAttribute('data-vera-look', 'none');
     expect(getComputedStyle(holder.querySelector('[data-vera-part="marks"]')).display).to.equal('none');
+    holder.firstElementChild.removeAttribute('data-vera-look');
+    holder.setAttribute('data-vera-look', 'none');
+    expect(getComputedStyle(holder.querySelector('[data-vera-part="marks"]')).display, `${ON}: that of a box around it is not its own`).to.equal('block');
+    await sendKeys({ type: ' @' });
+    holder.querySelector('datalist').innerHTML = '<option>bo</option>';
+    await sendKeys({ type: 'b' });
+    await opened();
+    const row = () => getComputedStyle(holder.querySelector('[role="option"]')).paddingTop;
+    expect(row(), `${ON}: the list has its look`).to.equal('6px');
+    holder.firstElementChild.setAttribute('data-vera-look', 'none');
+    expect(row(), `${ON}: CONTROL, its own look off`).to.equal('0px');
   });
 
   it('a one-line field: the marks go once the mention is deleted (CONTROL: drawn while it is there)', async () => {
