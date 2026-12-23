@@ -149,3 +149,23 @@ test('a width band emits its segments and switches, switches after the element r
     css.indexOf('@media (width < 561px)'),
   'cascade order: the switch enters AFTER the element rule or it loses everywhere');
 });
+
+/**
+ * An element with keyframes and no served rules arrives as the page's own CSS draws it, then jumps when the client drives
+ * it, so the report says which one and why. A stagger's parent and a tick function draw nothing here, and are quiet.
+ */
+test('an element the server cannot serve is named with its reason; one with nothing to draw is not', () => {
+  const codes = (value) => {
+    reset();
+    doc.body.innerHTML = `<div data-vd-motion="${value}">x</div>`;
+    const report = renderMotion(doc, { diagnostics: false });
+    return [report.rendered, report.skipped, report.problems.map(({ code }) => code)];
+  };
+  assert.deepEqual(codes(`{ keyframes: { opacity: '0% 0, 100% 1' } }`), [1, 0, []], 'CONTROL: this one is served');
+  assert.deepEqual(codes(`{ keyframes: { opacity: '0px 0, 200px 1' } }`), [0, 1, ['motion-ssr-needs-layout']]);
+  assert.deepEqual(
+    codes(`{ keyframes: { blur: { frames: '0% 4px, 100% 0px', ease: 'ease-in' }, brightness: { frames: '0% 0.5, 100% 1', ease: 'ease-out' } } }`),
+    [0, 1, ['motion-inexpressible']], 'two eases on one filter, as the client names it');
+  assert.deepEqual(codes(`{ stagger: '10%' }`), [0, 1, []]);
+  assert.deepEqual(codes(`{ function: 'drawFrame', scroll: '100%, 0%' }`), [0, 1, []]);
+});

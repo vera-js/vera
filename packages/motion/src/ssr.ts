@@ -355,6 +355,15 @@ export const serveMotion = (doc: Document | MotionServerPage, options: RenderMot
       let generated = parsed ? generatedFor.get(value) : null;
       if (parsed && generated === undefined) generatedFor.set(value, (generated = generateSimple(parsed)));
       if (!generated || (!generated.groups.length && generated.mode !== 'transition')) {
+        /**
+         * An element with keyframes and no rules is named: it arrives as the page's own CSS draws it, and the client then
+         * jumps it to its first frame. A tick function alone draws nothing here and says nothing. The other refusal is the
+         * client's own, in its words.
+         */
+        if (parsed?.animations.length && !generated) {
+          const measured = parsed.animations.some((a) => [a, ...a.bands].some((b) => b.keyframes.some((f) => f.positionUnit !== '%')));
+          problems.push({ code: measured ? 'motion-ssr-needs-layout' : 'motion-inexpressible', args: [] });
+        }
         skipped++;
         continue;
       }

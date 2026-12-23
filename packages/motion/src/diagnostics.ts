@@ -346,6 +346,11 @@ export const PROSE: Record<string, Prose> = {
     `${key} was read before its activation batch finished.`,
     'This should be unreachable — please report the value that did this.',
   ],
+  'motion-ssr-needs-layout': () => [
+    'a keyframe placed in px or vh needs the page\'s layout, which a server does not have, so this element is not served: it ' +
+    'shows its own CSS until the script runs, then jumps to its first frame.',
+    'Place its keyframes in %, or give the element its first frame in your own CSS.',
+  ],
   'motion-regenerate-failed': () => [
     'a re-measure produced no rules for this element; keeping the previous ones.',
     'This should be unreachable — please report the value that did this.',
