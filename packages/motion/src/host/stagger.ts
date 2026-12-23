@@ -10,8 +10,8 @@ import type { MotionKernelSeams } from '../types.js';
 import { needsKernel } from './kernel.js';
 
 /**
- * How many staggered children each parent has started. Module-level: one motion host per page, and a child's place
- * is its parent's running count. Weak, so a parent the page drops takes its count with it.
+ * How many staggered children each parent has started, one started again counted once. Module-level: one motion host per
+ * page, and a child's place is its parent's running count. Weak, so a parent the page drops takes its count with it.
  */
 const counts = new WeakMap<Element, number>();
 
@@ -39,8 +39,9 @@ const joined = regrouping((parent) => {
 });
 
 /**
- * The stagger step for `element` from its nearest ancestor with a `stagger`, or null. Sets the element's offset as
- * its place among that ancestor's staggered children. A stagger in lengths is the scroll driver's, and is not read.
+ * The stagger step for `element` from its nearest ancestor with a `stagger`, or null. Sets the element's offset, the first
+ * time it starts under that ancestor, as its place among that ancestor's staggered children. A stagger in lengths is the
+ * scroll driver's, and is not read.
  */
 const step = (element: Element): number | null => {
   const read = (wired?.seam('motion') as { object(raw: string): Record<string, string> | null } | undefined)?.object;
@@ -53,12 +54,14 @@ const step = (element: Element): number | null => {
     const match = /^\s*['"]?\s*(-?[\d.]+)%?\s*['"]?\s*$/.exec(value);
     const each = match ? +match[1]! : null;
     if (each === null) return null;
+    /** Started again under the same parent, it keeps its place: a list written item by item (put in, then given its
+     *  attribute) is started twice in one task. An offset the page has written away is given anew. */
+    if (joined(element, node) && (element as HTMLElement).style.getPropertyValue(STAGGER_PROPERTY)) return each;
     const at = counts.get(node) ?? 0;
     counts.set(node, at + 1);
     (element as HTMLElement).style.setProperty(STAGGER_PROPERTY, String((at * each) / 100));
     if (grown.size === 0) queueMicrotask(writeSpans);
     grown.set(node as HTMLElement, each);
-    joined(element, node);
     return each;
   }
   return null;

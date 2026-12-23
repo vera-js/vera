@@ -9,9 +9,11 @@ const ATTR = 'data-vd-motion';
  * as it stands: the kernel's own path for an edit.
  *
  * One per module that staggers, and each starts only the children it gave an offset, so a page with both starts none twice.
+ * What it answers is called for each start, and says whether the child had this parent already: a child started again (its
+ * attribute written, or taken out and put back) is no new member. Weak, so it holds no child the page has dropped.
  * A stagger ADDED to a parent that had none is not seen (no child knew it as a parent): its children take it when they next start.
  */
-export const regrouping = (edited?: (parent: Element) => void): ((child: Element, parent: Element) => void) => {
+export const regrouping = (edited?: (parent: Element) => void): ((child: Element, parent: Element) => boolean) => {
   const parentOf = new WeakMap<Element, Element>();
   const watched = new WeakSet<Element>();
   let observer: MutationObserver | null = null;
@@ -30,9 +32,12 @@ export const regrouping = (edited?: (parent: Element) => void): ((child: Element
     }
   };
   return (child, parent) => {
+    if (parentOf.get(child) === parent) return true;
     parentOf.set(child, parent);
-    if (watched.has(parent) || typeof MutationObserver !== 'function') return;
-    watched.add(parent);
-    (observer ??= new MutationObserver(changed)).observe(parent, { attributes: true, attributeOldValue: true, attributeFilter: [ATTR] });
+    if (!watched.has(parent) && typeof MutationObserver === 'function') {
+      watched.add(parent);
+      (observer ??= new MutationObserver(changed)).observe(parent, { attributes: true, attributeOldValue: true, attributeFilter: [ATTR] });
+    }
+    return false;
   };
 };

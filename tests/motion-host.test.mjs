@@ -554,6 +554,93 @@ test('a nested list with a stagger of its own takes no place in the outer group'
   assert.deepEqual(read('ol', '--vm-so'), [''], 'the nested list itself is offset by nothing');
 });
 
+/**
+ * **A child started again keeps its place.** A script that puts an item in and then gives it its attribute starts it twice in
+ * one task (the walk of what arrived, then the attribute's own record), and each start took the next place: three items at
+ * 80% began at 2.4, 3.2 and 4 plays. The other way round: what is a new member still takes a place, once.
+ */
+const staggered = async (body = '') => {
+  const p = await page(`<ul id="u" data-vd-motion="{ stagger: '80%' }">${body}</ul><ul id="v" data-vd-motion="{ stagger: 50 }"></ul>`);
+  await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection, p.stagger]));
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+  await settled();
+  const [u, v] = ['u', 'v'].map((id) => p.doc.getElementById(id));
+  return {
+    u, v, settled,
+    /** The way a script writes a list: each item in the page first, then its value. */
+    append: (parent = u) => {
+      const li = parent.appendChild(p.doc.createElement('li'));
+      li.setAttribute('data-vd-motion', PLAYED);
+      return li;
+    },
+    offsets: (parent = u) => [...parent.children].map((el) => el.style.getPropertyValue('--vm-so')),
+    span: (parent = u) => parent.style.getPropertyValue('--vm-sn'),
+  };
+};
+const PLAYED = "{ keyframes: { opacity: '0, 1' }, play: 1 }";
+const ITEM = `<li data-vd-motion="${PLAYED}"></li>`;
+
+test('STAGGER: items put in the page and then given their attribute take one place each, as those that arrive whole', async () => {
+  const p = await staggered();
+  for (let i = 0; i < 3; i++) p.append();
+  await p.settled();
+  assert.deepEqual(p.offsets(), ['0', '0.8', '1.6']);
+  assert.equal(p.span(), '1.6', 'and the way back is as long as the group');
+  const whole = await staggered(ITEM.repeat(3));
+  assert.deepEqual([whole.offsets(), whole.span()], [['0', '0.8', '1.6'], '1.6'], 'CONTROL: arrived whole');
+});
+
+test('STAGGER: an item appended to a group that has started takes the next place, once', async () => {
+  const p = await staggered(ITEM.repeat(2));
+  p.append();
+  await p.settled();
+  assert.deepEqual([p.offsets(), p.span()], [['0', '0.8', '1.6'], '1.6']);
+});
+
+test('STAGGER: an item whose value is written again keeps its place, and the next one takes the next', async () => {
+  const p = await staggered(ITEM.repeat(3));
+  const [, second] = p.u.children;
+  const before = second.getAttribute('data-vm-motion');
+  second.setAttribute('data-vd-motion', PLAYED.replace('0, 1', '0.5, 1'));
+  await p.settled();
+  assert.notEqual(second.getAttribute('data-vm-motion'), before, 'CONTROL: it started again');
+  assert.deepEqual([p.offsets(), p.span()], [['0', '0.8', '1.6'], '1.6']);
+  p.append();
+  await p.settled();
+  assert.deepEqual(p.offsets(), ['0', '0.8', '1.6', '2.4']);
+});
+
+test('STAGGER: an item taken out and put back under its parent keeps its place; under another it takes one there', async () => {
+  const p = await staggered(ITEM.repeat(3));
+  p.append(p.v);
+  const [, second] = p.u.children;
+  second.remove();
+  await p.settled();
+  assert.equal(second.hasAttribute('data-vm-motion'), false, 'CONTROL: it stopped');
+  p.append();
+  await p.settled();
+  p.u.append(second);
+  await p.settled();
+  assert.deepEqual([p.offsets(), p.span()], [['0', '1.6', '2.4', '0.8'], '2.4'], 'one that joined while it was away has the next place, and it has its own');
+  second.remove();
+  await p.settled();
+  p.v.append(second);
+  await p.settled();
+  assert.deepEqual([p.offsets(p.v), p.span(p.v)], [['0', '0.5'], '0.5']);
+  p.append();
+  await p.settled();
+  assert.deepEqual(p.offsets(), ['0', '1.6', '2.4', '3.2'], 'the place it left stays empty, as for any item removed');
+});
+
+test('STAGGER: an item whose offset the page wrote away is given one again', async () => {
+  const p = await staggered(ITEM.repeat(2));
+  const [first] = p.u.children;
+  first.setAttribute('style', 'color: red');
+  first.setAttribute('data-vd-motion', PLAYED);
+  await p.settled();
+  assert.deepEqual(p.offsets(), ['1.6', '0.8']);
+});
+
 test('editing a stagger parent gives its children the new offsets, and taking the stagger away clears them', async () => {
   const child = "{ keyframes: { opacity: '0, 1' }, play: 0.5 }";
   const li = `<li data-vd-motion="${child}"></li>`;
