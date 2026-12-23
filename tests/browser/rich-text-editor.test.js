@@ -100,8 +100,8 @@ describe('rich-text-editor', () => {
     await until(() => field.value === '<p>one two</p>', 'undone', 2000);
   });
 
-  it('a text the editor would lose part of stays in the textarea, says why, and hides the buttons; lossy opens it', async () => {
-    const lossy = '<p>a</p><video src="https://example.invalid/v.mp4"></video>';
+  it('a text with what may not be in the editor stays in the textarea, says why, and hides the buttons; lossy opens it', async () => {
+    const lossy = '<p>a</p><iframe src="about:blank"></iframe>';
     const kept = place(lossy);
     await settled(kept.host);
     expect(kept.host.getAttribute('data-vera-state'), ON).to.equal('kept');
@@ -1037,12 +1037,12 @@ it('a script writes while the editor has focus: the next key keeps both, and und
   expect(field.value, `${ON}: then the letter`).to.equal('<p>one two</p>');
 });
 
-it('a text from a script that the editor would lose part of: the textarea takes its place back with it, and the focus', async () => {
+it('a text from a script with what may not be in the editor: the textarea takes its place back with it, and the focus', async () => {
   const { host, field } = place('<p>one</p>');
   await settled(host);
   caretAfter(host, 'one');
   await frame();
-  const page = '<p>one</p><video src="data:,"></video>';
+  const page = '<p>one</p><iframe src="about:blank"></iframe>';
   field.value = page;
   await sendKeys({ press: 'X' });
   await until(() => host.getAttribute('data-vera-state') === 'kept', 'kept', 3000);
@@ -1157,4 +1157,60 @@ it('a cut and a paste by real keys and the real clipboard bring back what the pa
   await sendKeys({ press: `${MOD}+v` });
   await until(() => field.value.split('two').length === 3, () => `the second paste, in ${field.value}`, 2000);
   expect([field.value.split('id="j"').length, field.value.split('class="b"').length], `${ON}: ${field.value}`).to.deep.equal([2, 3]);
+});
+
+it('a table, a picture in a sentence and a comment are held by this engine too: none is live, a letter beside them leaves them as they were', async () => {
+  const text = '<p>one <img src="/no-such.png" alt="a"> two <!-- c --> three</p>\n<table id="held-table" class="t"><tbody><tr><td>cell</td></tr></tbody></table>\n<p>end</p>';
+  const { host, field } = place(text);
+  await settled(host);
+  expect(host.getAttribute('data-vera-state'), ON).to.equal('live');
+  const held = () => [...editorOf(host).querySelectorAll('[data-vera-part="held"]')];
+  expect(held().map((node) => [node.textContent, node.isContentEditable]), ON).to.deep.equal([['<img>', false], ['<!-- c -->', false], ['<table> cell', false]]);
+  expect(editorOf(host).querySelector('img:not([class^="ProseMirror"]), table, #held-table'), ON).to.equal(null);
+  caretAfter(host, 'three');
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => field.value === text.replace('three', 'threex'), () => `the letter, in ${field.value}`, 2000);
+  /** Beside the picture, the caret there by this engine's own selection. */
+  caretAfter(host, 'one ');
+  await frame();
+  await sendKeys({ type: 'y' });
+  await until(() => field.value === text.replace('three', 'threex').replace('one ', 'one y'), () => `the letter before the picture, in ${field.value}`, 2000);
+});
+
+it('an arrow key goes past what is held among words, and Backspace takes it out', async () => {
+  const { host, field } = place('<p>one<!-- c -->two</p>');
+  await settled(host);
+  caretAfter(host, 'one');
+  await frame();
+  /** On it, or past it: an engine may stop once more at a node that is one place wide. */
+  await sendKeys({ press: 'ArrowRight' });
+  await frame();
+  await sendKeys({ press: 'ArrowRight' });
+  await frame();
+  await sendKeys({ press: 'ArrowRight' });
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => /^<p>one<!-- c -->t?w?xt?w?o<\/p>$/.test(field.value), () => `a letter past the comment, in ${field.value}`, 2000);
+  caretAfter(host, 'one');
+  await frame();
+  await sendKeys({ press: 'Delete' });
+  await sendKeys({ press: 'Delete' });
+  await until(() => !field.value.includes('<!--'), () => `the comment taken out, in ${field.value}`, 2000);
+});
+
+it('a pre that begins with an empty line reads back with it by this engine\'s own parser', async () => {
+  const text = '<pre>\n\nx</pre>\n<p>end</p>';
+  const first = place(text);
+  await settled(first.host);
+  caretAfter(first.host, 'end');
+  await frame();
+  await sendKeys({ type: '!' });
+  await until(() => first.field.value === text.replace('end', 'end!'), () => `the letter, in ${first.field.value}`, 2000);
+  const second = place(first.field.value);
+  await settled(second.host);
+  caretAfter(second.host, 'x');
+  await frame();
+  await sendKeys({ type: 'y' });
+  await until(() => second.field.value === text.replace('x<', 'xy<').replace('end', 'end!'), () => `the letter in the pre, in ${second.field.value}`, 2000);
 });

@@ -4,17 +4,17 @@
  *
  * It is not the engine's serializer, which nests marks by their rank in the schema: `<strong id="s">some <span>in</span> more</strong>` came back as three `strong`
  * of one id wherever the span's rank was the lower. In the page's HTML an element is inside another or beside it, so of the marks that begin at one place the
- * one that goes on longest is the outer one, and the rank decides only between two that end together.
+ * one that goes on longest is the outer one; of two that end together, the one the page had outside (`nth`), and the rank only between two the page did not write.
  */
 import { DOMSerializer, Fragment } from 'prosemirror-model';
 import type { DOMOutputSpec, Mark, Node as ProseNode } from 'prosemirror-model';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import { WORDS, isKeepable, joined, keepsOf } from './own.js';
-import type { Own, Pair } from './own.js';
+import { WORDS, isBetween, isKeepable, joined, keepsOf, ownOf, refusedIn } from './own.js';
+import type { Pair } from './own.js';
 
 export type Writer = {
-  /** One block, as HTML. */
+  /** One block, as HTML; its tags too where it is words the page had none around. */
   html: (node: ProseNode) => string;
   /** All of it, in an element of the document no window shows. */
   tree: (content: Fragment) => HTMLElement;
@@ -23,13 +23,31 @@ export type Writer = {
 /** The engine's own, its last argument too, which its types leave out: a drawing that is an array out of the attributes is refused there. */
 const render = DOMSerializer.renderSpec as (doc: Document, drawing: DOMOutputSpec, namespace: null, attributes: Readonly<Record<string, unknown>>) => { dom: HTMLElement; contentDOM?: HTMLElement };
 
-const ownOf = (attributes: Readonly<Record<string, unknown>>): Own | null => (attributes.own as Own | null | undefined) ?? null;
+/** Development is told of what the last lock keeps out. */
+const leaveOut = (what: string, name: string): void => {
+  if (__DEV__) warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`${what} is left out of the text`), name);
+};
 
+/**
+ * The HTML in an element, so that it reads back as it is: the parser drops one new line right after `<pre>`, and the platform writes none in its place, so a text
+ * that begins with one lost it at each opening. The element is changed.
+ */
+export const htmlOf = (holder: Element): string => {
+  for (const element of holder.querySelectorAll('pre, listing, textarea')) if (/^\n/.test((element.firstChild as Text | null)?.data ?? '')) element.prepend('\n');
+  return holder.innerHTML;
+};
+
+const nthOf = (mark: Mark): number => ownOf(mark.attrs)?.nth ?? 0;
+/** Words the page had no tag around, on a paragraph that has nothing else of its own. */
+const isLoose = (node: ProseNode): boolean => {
+  const own = ownOf(node.attrs);
+  return own?.bare === true && own.attributes.length === 0 && node.type.name === 'paragraph' && node.content.size > 0;
+};
 export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'>, doc: Document): Writer => {
   const spare = doc.implementation.createHTMLDocument('');
   /**
    * One attribute of each name, as the parser made it: `setAttribute` throws for a name like `@click`, which the parser reads, and a copy of a parsed one can be
-   * set on any element.
+   * set on any element. One stays for each name the texts had, as long as the editor does.
    */
   const parsed = new Map<string, Attr>();
   const attributeOf = (name: string, value: string): Attr => {
@@ -49,7 +67,7 @@ export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'
   const put = (element: Element, attributes: readonly Pair[]): void => {
     for (const [name, value] of attributes) {
       if (!isKeepable(element.localName, name, value)) {
-        if (__DEV__) warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`the attribute ${name} on <${element.localName}> is left out of the text`), name);
+        leaveOut(`the attribute ${name} on <${element.localName}>`, name);
         continue;
       }
       const drawn = element.getAttribute(name);
@@ -75,33 +93,68 @@ export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'
     return made;
   };
 
+  /** The page's own HTML, as nodes. The last lock on it too, whatever made the document. */
+  const sourceOf = (html: string): Node => {
+    const holder = spare.createElement('template');
+    holder.innerHTML = html;
+    const refused = refusedIn(holder.content, () => false, false);
+    if (refused.length === 0) return holder.content;
+    leaveOut(`the HTML held with ${refused.join(', ')}`, refused.join());
+    return spare.createDocumentFragment();
+  };
+  const stand = (text: string | undefined, into: Node): void => {
+    if (text !== undefined && isBetween(text)) into.appendChild(sourceOf(text));
+  };
+
   const nodeOf = (node: ProseNode): Node => {
     if (node.isText) return spare.createTextNode(node.text!);
+    if (keepsOf(node.type.spec).source === true) return sourceOf(node.attrs.html as string);
     const { dom, contentDOM } = elementOf(nodes[node.type.name](node), node);
     if (contentDOM === undefined) return dom;
     const { content, firstChild } = node;
+    const own = ownOf(node.attrs);
     /**
      * The page wrote the words with no `<p>` around them: so they are written, while the paragraph has nothing of its own and no other follows it, where the two
      * would no longer look alike.
      */
-    if (ownOf(node.attrs)?.bare === true && firstChild?.type.name === 'paragraph' && ownOf(firstChild.attrs) === null && content.maybeChild(1)?.type !== firstChild.type) {
+    const bare = own?.bare === true && firstChild?.type.name === 'paragraph' && (ownOf(firstChild.attrs)?.attributes.length ?? 0) === 0 && content.maybeChild(1)?.type !== firstChild.type;
+    if (bare) {
+      stand(ownOf(firstChild.attrs)?.before, contentDOM);
       write(firstChild.content, 0, firstChild.childCount, [], contentDOM);
-      write(content, 1, content.childCount, [], contentDOM);
-    } else write(content, 0, content.childCount, [], contentDOM);
-    return dom;
+    }
+    write(content, bare ? 1 : 0, content.childCount, [], contentDOM);
+    stand(own?.after, contentDOM);
+    if (own?.lacks === undefined) return dom;
+    /** Elements of the drawing that the page had not: gone again, but for one that has words beside another element, a caption since written. */
+    const whole = spare.createDocumentFragment();
+    whole.append(dom);
+    for (const tag of [...(keepsOf(node.type.spec).inner ?? []), (dom as Element).localName]) {
+      const element = own.lacks.includes(tag) ? whole.querySelector(tag) : null;
+      if (element !== null && element.childNodes.length <= (element.parentNode!.childNodes.length > 1 ? 0 : 1)) element.replaceWith(...element.childNodes);
+    }
+    return whole;
   };
 
   /** The children `from` to `to` into `into`, whose elements outside it stand for the marks in `open`. */
   const write = (content: Fragment, from: number, to: number, open: readonly Mark[], into: Node): void => {
     for (let at = from; at < to; ) {
       const node = content.child(at);
+      if (node.isBlock) {
+        stand(ownOf(node.attrs)?.before, into);
+        /** Two of them side by side would be one. */
+        if (isLoose(node) && (at === 0 || !isLoose(content.child(at - 1)))) {
+          write(node.content, 0, node.childCount, [], into);
+          at++;
+          continue;
+        }
+      }
       let outer: Mark | null = null;
       let end = at;
       for (const mark of node.marks) {
         if (marks[mark.type.name] === undefined || mark.isInSet(open)) continue;
         let stop = at + 1;
         if (mark.type.spec.spanning !== false) while (stop < to && mark.isInSet(content.child(stop).marks)) stop++;
-        if (stop > end) {
+        if (stop > end || (stop === end && nthOf(mark) < nthOf(outer!))) {
           outer = mark;
           end = stop;
         }
@@ -118,12 +171,11 @@ export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'
     }
   };
 
-  const box = spare.createElement('div');
   return {
     html: (node) => {
-      box.replaceChildren();
-      write(Fragment.from(node), 0, 1, [], box);
-      return box.innerHTML;
+      const holder = spare.createElement('div');
+      holder.append(nodeOf(node));
+      return htmlOf(holder);
     },
     tree: (content) => {
       const all = spare.createElement('div');

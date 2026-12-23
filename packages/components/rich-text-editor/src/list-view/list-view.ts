@@ -31,6 +31,7 @@ const NAMES: Record<string, string> = {
   list_item: 'Item',
   code_block: 'Code',
   box: 'Group',
+  held: 'HTML',
   horizontal_rule: 'Divider',
   image: 'Image',
 };
@@ -54,7 +55,7 @@ const rowsOf = (doc: ProseNode): Row[] => {
 
 /** A row's words: the block's text, cut at 48 characters; empty for a block with none. */
 const wordsOf = (node: ProseNode): string => {
-  const text = node.textContent.trim();
+  const text = (node.type.name === 'held' ? (node.attrs.words as string) : node.textContent).trim();
   return text.length > 48 ? `${text.slice(0, 47)}…` : text;
 };
 

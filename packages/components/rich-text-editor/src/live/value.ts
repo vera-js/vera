@@ -4,18 +4,15 @@
  * A top-level node that did not change is the same object in the next document, so its HTML is kept by node and only the block that changed is
  * written again: in a document of 1,000 blocks a letter's value is the one block and a join (0.07 ms in Chromium, Windows).
  */
-import { DOMParser as ProseParser } from 'prosemirror-model';
 import type { Node as ProseNode } from 'prosemirror-model';
-import { betweenOf, noting } from './bag.js';
 import { parsedBy } from './markup-check.js';
-import { isBetween } from './own.js';
-import type { Own } from './own.js';
-import { pageOnlyOf, tagsOf } from './schema.js';
+import { isBetween, ownOf, refusedIn } from './own.js';
+import { readerOf, withOwn } from './reader.js';
 import type { Made } from './schema.js';
 import { writerOf } from './writer.js';
 
 export type Value = {
-  /** The text as a document. Throws `kept` where the schema would lose some of it and that may not be. */
+  /** The text as a document. Throws `kept` where something in it could run, and it may not be left out. */
   read: (html: string) => ProseNode;
   write: (doc: ProseNode) => string;
 };
@@ -24,104 +21,70 @@ export type Value = {
 export type Kept = Error & { kept: string[] };
 export const isKept = (error: unknown): error is Kept => error instanceof Error && Array.isArray((error as Partial<Kept>).kept);
 
-const spaceless = (text: string): string => text.replace(/\s+/g, '');
+/** A block as it is written. `words`: the same with no tag, where it is a paragraph with nothing of its own on it; and whether the page wrote it so. */
+type Written = { before: string | undefined; html: string; words: string | null; isLoose: boolean };
 
-/** The attributes whose loss loses meaning while the tag and the text stay. `colspan` and `rowspan` join them with tables. */
-const MEANING = ['href', 'src', 'alt'];
-/** Elements whose text is not prose: a paste from a word processor or a whole document brings them. */
-const NO_PROSE = 'style, script, template, noscript, title, meta, link';
+/** A whole document, or a tag of one: the parser takes these for its own and none of them is in what it makes. */
+const WHOLE = /^(?:\s|<!--[^]*?-->)*<(!doctype|html|head|body)\b/i;
 
-/**
- * Each `<pre>`'s text, to the space. One newline right after `<pre>` is dropped by the HTML parser and not by a tree drawn from nodes, so it is
- * dropped on both sides.
- */
-const preformatted = (root: Element): string => [...root.querySelectorAll('pre')].map((pre) => (pre.textContent ?? '').replace(/^\n/, '')).join('\u0000');
-
-/** How many times each value of `name` is in `root`. */
-const valuesOf = (root: Element, name: string): Map<string, number> => {
-  const counted = new Map<string, number>();
-  for (const element of root.querySelectorAll(`[${name}]`)) {
-    const value = element.getAttribute(name) ?? '';
-    counted.set(value, (counted.get(value) ?? 0) + 1);
-  }
-  return counted;
-};
-
-export const valueOf = ({ schema, check, harmless, page, drawings }: Made, lossy: () => boolean, doc: Document): Value => {
-  const parser = ProseParser.fromSchema(schema);
+export const valueOf = (made: Made, lossy: () => boolean, doc: Document): Value => {
+  const { schema, harmless, drawings } = made;
   const writer = writerOf(drawings, doc);
-  const known = tagsOf(schema);
-  const pageOnly = pageOnlyOf(schema);
-  const written = new WeakMap<ProseNode, { before: string | undefined; html: string }>();
-
-  /** What of a text its document is held to: read before the text is cleaned for the schema, on the one tree that both use. */
-  const factsOf = (raw: Element) => {
-    const tags = new Set<string>();
-    for (const { localName } of raw.querySelectorAll('*')) if (!known.has(localName) && !harmless.has(localName)) tags.add(`<${localName}>`);
-    /** What is in a style or a script is no prose: its element is counted above, by its tag, and its text is not. */
-    for (const element of raw.querySelectorAll(NO_PROSE)) element.remove();
-    return { tags, text: spaceless(raw.textContent ?? ''), spaced: preformatted(raw), values: MEANING.map((name) => [name, valuesOf(raw, name)] as const) };
-  };
-  /**
-   * How many of each element that is only kept are in a tree, but for those another rule took: fewer in what is written is a loss, where the schema has no place for
-   * one (a `span` in a `code`, a `div` in a figure).
-   */
-  const onlyKeptIn = (root: Element): Map<string, number> => {
-    const counted = new Map<string, number>();
-    if (pageOnly !== '') for (const element of root.querySelectorAll(pageOnly)) if (!page.taken.has(element) && !harmless.has(element.localName)) counted.set(element.localName, (counted.get(element.localName) ?? 0) + 1);
-    return counted;
-  };
-  /**
-   * What would not come back: an element no rule reads and nobody called harmless, an attribute that is refused, text, a preformatted text to the space, and the
-   * values of the attributes that carry meaning. Listed by name, each once.
-   */
-  const lostOf = ({ tags, text, spaced, values }: ReturnType<typeof factsOf>, refused: ReadonlySet<string>, only: ReadonlyMap<string, number>, read: ProseNode): string[] => {
-    const back = writer.tree(read.content);
-    const lost = new Set([...tags, ...refused]);
-    const came = onlyKeptIn(back);
-    for (const [tag, count] of only) if ((came.get(tag) ?? 0) < count) lost.add(`<${tag}>`);
-    if (text !== spaceless(read.textContent)) lost.add('text');
-    if (spaced !== preformatted(back)) lost.add('<pre> spacing');
-    for (const [name, had] of values) {
-      const kept = valuesOf(back, name);
-      for (const [value, count] of had) if ((kept.get(value) ?? 0) < count) lost.add(name);
-    }
-    return [...lost];
-  };
+  const reader = readerOf(made, writer);
+  const written = new WeakMap<ProseNode, Written>();
 
   return {
     read: (html) => {
       /** In a body from its first character: a comment or a style that begins the text would go before it, or in the head, and be lost with no word said. */
-      const raw = parsedBy(`<body>${html}`, doc);
-      const facts = html.trim() === '' || lossy() ? null : factsOf(raw);
-      const { before, after } = betweenOf(raw);
-      const refused = new Set<string>();
-      let read = parser.parse(check.scrub(raw, noting(page, before, refused)));
-      if (facts !== null) {
-        const lost = lostOf(facts, refused, onlyKeptIn(raw), read);
-        if (lost.length > 0) throw Object.assign(new Error(`[vera] the editor would lose ${lost.join(', ')}`), { kept: lost });
-      }
-      /** Its one paragraph is the engine's: there is no `<p>` in the text, and there are words. */
-      const bare = read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.content.size > 0 && raw.querySelector('p') === null;
-      if (after !== '' || bare) read = read.type.create({ after, bare }, read.content);
-      return read;
+      const raw = parsedBy(`<!doctype html><body>${html}`, doc);
+      /** A parser may make several nodes of one text, and one of them all white space is not what stands between two blocks. */
+      raw.normalize();
+      const drop = lossy();
+      const refused = refusedIn(raw, (tag) => harmless.has(tag), drop);
+      const whole = WHOLE.exec(html);
+      if (whole !== null) refused.push(`<${whole[1].toLowerCase()}>`);
+      if (refused.length > 0 && !drop) throw Object.assign(new Error(`[vera] the editor would lose ${refused.join(', ')}`), { kept: refused });
+      const { parts, after } = reader.read(raw.childNodes);
+      const blocks: ProseNode[] = [];
+      for (const { blocks: its, before } of parts)
+        its.forEach((block, index) => {
+          /** Between two a new line is what the editor writes anyway, and nothing before the first. */
+          const isUsual = index > 0 || before === '' || (before === '\n' && blocks.length > 0);
+          blocks.push(isUsual ? block : withOwn(block, { before }));
+        });
+      const { doc: top } = schema.nodes;
+      /** One run of words and nothing else is the document's to say, so it holds for the next words written in its place. */
+      const [only] = blocks;
+      const own = blocks.length === 1 ? ownOf(only.attrs) : null;
+      const bare = own?.bare === true && only.type.name === 'paragraph';
+      if (bare) blocks[0] = only.type.create(own.before === undefined ? null : { own: { attributes: [], before: own.before } }, only.content);
+      return top.createAndFill({ after: isBetween(after) ? after : '', bare }, blocks)!;
     },
     write: (read) => {
       /** One empty paragraph is no text: the field is as empty as it began. */
       if (read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.content.size === 0) return '';
-      const loose = read.attrs.bare === true && read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.attrs.own === null;
       let text = '';
+      /** Whether the last one was written as words with no tag. */
+      let isLoose = false;
+      const isOne = read.attrs.bare === true && read.childCount === 1;
       read.forEach((node, _offset, index) => {
         let part = written.get(node);
         if (part === undefined) {
-          const { before } = (node.attrs.own as Own | null | undefined) ?? {};
-          /** The last lock on it, as the writer has one on an attribute. */
-          part = { before: before !== undefined && isBetween(before) ? before : undefined, html: writer.html(node) };
+          const { before, bare, attributes = [] } = ownOf(node.attrs) ?? {};
+          const html = writer.html(node);
+          part = {
+            /** The last lock on it, as the writer has one on an attribute. */
+            before: before !== undefined && isBetween(before) ? before : undefined,
+            html,
+            words: node.type.name === 'paragraph' && node.content.size > 0 && attributes.length === 0 ? html.slice('<p>'.length, -'</p>'.length) : null,
+            isLoose: bare === true,
+          };
           written.set(node, part);
         }
-        /** While it is one plain paragraph: of two blocks each has its tags, and one of another kind says which. */
-        if (loose) part = { before: '', html: part.html.slice('<p>'.length, -'</p>'.length) };
-        text += (part.before ?? (index === 0 ? '' : '\n')) + part.html;
+        const { before = index === 0 ? '' : '\n', html, words } = part;
+        /** The whole text, while it is one plain paragraph: of two blocks each has its tags. And words beside a block, unless there are such before them. */
+        isLoose = !isLoose && words !== null && (isOne || part.isLoose);
+        text += before + (isLoose ? words : html);
       });
       const after = read.attrs.after as string;
       return isBetween(after) ? text + after : text;

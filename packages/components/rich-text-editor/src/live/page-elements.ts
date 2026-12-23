@@ -3,13 +3,34 @@
  * text and given back, and nobody can make one: a paste is full of them, and there they go and their words stay, as they always did.
  *
  * Their rules come after everyone's: a plugin that reads a `mark` or a `div` of its own has it first.
+ *
+ * And **what the editor has no place for**: a table, a picture in a sentence, a comment among words. It is held as the page's HTML, whole, and shown as its tag and
+ * its first words, so nothing of it is live in the editor. It can be moved and taken out, and is written back as it was.
  */
-import type { NodeType } from 'prosemirror-model';
+import type { Node as ProseNode, NodeSpec, NodeType } from 'prosemirror-model';
 import type { RichTextPlugin } from '../element.js';
 
 const INLINE = 'small sub sup u mark abbr cite kbd q time var samp dfn ins'.split(' ');
 const HOLDERS = 'section article aside header footer main nav address'.split(' ');
 const LAST = 1;
+
+/** What is shown of the page's HTML: `<table> First words of it`, and a comment as it is written. */
+const labelOf = ({ attrs }: ProseNode): string => {
+  const html = attrs.html as string;
+  const words = (attrs.words as string).replace(/\s+/g, ' ').trim();
+  const tag = /^\s*<([a-z][^\s/>]*)/i.exec(html);
+  const label = tag !== null ? `<${tag[1].toLowerCase()}> ${words}` : words === '' ? html.trim() : words;
+  return label.length > 60 ? `${label.slice(0, 59)}…` : label.trim();
+};
+/** Held by the reader alone, by an element it makes itself: `html` is the page's, and `words` what a copy of it says elsewhere. */
+export const HELD = 'vera-held';
+const held = (tag: string, spec: NodeSpec): NodeSpec => ({
+  ...spec,
+  atom: true,
+  attrs: { html: { validate: 'string' }, words: { default: '', validate: 'string' } },
+  keeps: { pageOnly: true, source: true },
+  toDOM: (node) => [tag, { 'data-vera-part': 'held' }, labelOf(node)],
+});
 
 export const pageElements: RichTextPlugin = {
   name: 'page-elements',
@@ -33,6 +54,8 @@ export const pageElements: RichTextPlugin = {
       parseDOM: ['div', ...HOLDERS].map((tag) => ({ tag, priority: LAST })),
       toDOM: () => ['div', 0],
     },
+    held: held('div', { group: 'block', draggable: true }),
+    held_words: held('span', { group: 'inline', inline: true, parseDOM: [{ tag: HELD, getAttrs: (dom) => ({ html: dom.getAttribute('html'), words: dom.textContent }) }] }),
   },
 };
 

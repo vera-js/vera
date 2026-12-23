@@ -89,14 +89,16 @@ test('one empty paragraph is no text: the field is as empty as it began', () => 
   live.release();
 });
 
-test('a text the schema would lose part of is kept in the textarea, unless lossy', () => {
+test('a text with what could run is kept in the textarea, unless lossy; what the editor has no place for is not', () => {
   for (const [html, lost] of [
-    ['<p>a</p><video src="https://a.b/v.mp4"></video>', ['<video>', 'src']],
+    ['<p>a</p><iframe src="https://a.b/"></iframe>', ['<iframe>']],
     ['<p>a<script>b()</script></p>', ['<script>']],
     ['<p>a</p><style>p{margin:0}</style>', ['<style>']],
-    ['<p>a</p><table><tr><td>x</td></tr></table>', ['<table>', '<tbody>', '<tr>', '<td>']],
-    /** The tag and the text come back, the address does not. */
+    ['<p>a</p><svg onload="x()"><script>b()</script></svg>', ['<svg>']],
+    ['<p>a</p><table><tr><td onclick="x()">x</td></tr></table>', ['onclick']],
     ['<p><a href="javascript:go()">a</a></p>', ['href']],
+    ['<!doctype html><html><body><p>a</p></body></html>', ['<!doctype>']],
+    ['<body class="x"><p>a</p>', ['<body>']],
   ]) {
     let error = null;
     try {
@@ -106,14 +108,18 @@ test('a text the schema would lose part of is kept in the textarea, unless lossy
     }
     assert.equal(isKept(error), true, `kept: ${html}`);
     assert.deepEqual(error.kept, lost);
-    const live = make(fieldOf(html), { lossy: () => true });
+    const field = fieldOf(html);
+    const live = make(field, { lossy: () => true });
+    typeAtStart(live);
+    assert.equal(/script|iframe|style|svg|on[a-z]+=|javascript|class/.test(field.value), false, field.value);
     live.release();
   }
-  /** CONTROL: what the schema reads whole is never kept. */
-  make(fieldOf('<h3>a</h3><ul><li><p>b</p></li></ul><blockquote><p><em>c</em></p></blockquote><p><a href="https://a.b/">d</a></p><pre>  e\n    f</pre><pre>\n\ng</pre>')).release();
+  /** CONTROL: none of it could run. */
+  make(fieldOf('<h3>a</h3><ul><li><p>b</p></li></ul><p><a href="https://a.b/">d</a></p><pre>  e\n    f</pre><table><tr><td>x</td></tr></table><video src="https://a.b/v.mp4"></video>')).release();
   /** A style a plugin calls harmless goes without the text being kept: its rules are not prose. */
   make(fieldOf('<p>a</p><style>p{margin:0}</style>'), { plugins: [{ name: 'word', harmless: ['style'] }] }).release();
 });
+const typeAtStart = (live) => viewOf(live).dispatch(viewOf(live).state.tr.insertText('!', 1));
 
 test('a drawing that is not allowed is drawn as a plain box, and development names the plugin', () => {
   const warned = [];
@@ -783,10 +789,10 @@ test('a page that rewrites the value in its own input listener: all in capitals,
   two.live.release();
 });
 
-test('a text of the page that the editor would lose part of is not written over: it is refused once, and nothing more is written', async () => {
+test('a text of the page with what could run is not written over: it is refused once, and nothing more is written', async () => {
   const refusals = [];
   const { field, heard, live } = told('<p>hello</p>', { refuse: (error) => refusals.push(isKept(error)) });
-  const page = '<p>hello</p><video src="a.mp4"></video>';
+  const page = '<p>hello</p><iframe src="a.html"></iframe>';
   field.value = page;
   typeIn(live, 1, 'X');
   typeIn(live, 1, 'Y');

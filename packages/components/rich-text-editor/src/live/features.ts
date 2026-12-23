@@ -19,7 +19,7 @@ import { PROSE } from '../diagnostics.js';
 import { isSafeAddress } from './markup-check.js';
 import { kindless } from './bag.js';
 import { image } from './image.js';
-import type { Own } from './own.js';
+import { ownOf } from './own.js';
 import { isBox, pageElements } from './page-elements.js';
 
 const markOf = (state: EditorState, name: string): MarkType | undefined => state.schema.marks[name];
@@ -36,7 +36,7 @@ const toggle = (name: string) => (): Command => (state, dispatch) => {
  */
 const become = (type: NodeType, attrs?: Attrs): Command => (state, dispatch) => {
   const { tr } = state;
-  for (const { $from, $to } of state.selection.ranges) tr.setBlockType($from.pos, $to.pos, type, (node) => ({ ...attrs, own: node.type === type ? (node.attrs.own as Own | null) : kindless(node) }));
+  for (const { $from, $to } of state.selection.ranges) tr.setBlockType($from.pos, $to.pos, type, (node) => ({ ...attrs, own: node.type === type ? ownOf(node.attrs) : kindless(node) }));
   if (!tr.docChanged) return false;
   dispatch?.(tr.scrollIntoView());
   return true;

@@ -1,7 +1,7 @@
 /**
  * **Images**: a figure, its picture and a caption the user writes, with alt text, as Gutenberg's Image block is. In the HTML it is
- * `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare `<img>` read from a text or a paste becomes one with no caption. The
- * address is held to a link's rules (http, https or relative), so a document can never make the picture load a script.
+ * `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare `<img>` read from a text or a paste becomes one with no caption, and
+ * the page's own is written back bare until it has one. The address is held to a link's rules (http, https or relative), so a document can never make the picture load a script.
  *
  * `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one, with the caret in its
  * caption; `image-alt` (its value is the words) sets the alt text of the figure chosen or the caret is in. The page's own picker or field
@@ -31,15 +31,16 @@ const SRC = {
 };
 const ALT = {
   default: '',
+  /** None at all is not the same as an empty one: this says the picture is nothing to read out, and none that nobody said. */
   validate: (value: unknown) => {
-    if (typeof value !== 'string') throw new RangeError(misuse('alt', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('alt text is text')));
+    if (value !== null && typeof value !== 'string') throw new RangeError(misuse('alt', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value']('alt text is text')));
   },
 };
 
 /** The picture's address and words from an `<img>`, or false where it has none a picture may load. */
-const pictureOf = (img: Element | null): { src: string; alt: string } | false => {
+const pictureOf = (img: Element | null): { src: string; alt: string | null } | false => {
   const src = img?.getAttribute('src') ?? '';
-  return img !== null && src !== '' && isPicture(src) ? { src, alt: img.getAttribute('alt') ?? '' } : false;
+  return img !== null && src !== '' && isPicture(src) ? { src, alt: img.getAttribute('alt') } : false;
 };
 
 /** The figure the selection is on or in, with its position, or null. */
@@ -71,7 +72,7 @@ export const image: RichTextPlugin = {
         },
         { tag: 'img', getAttrs: (dom) => pictureOf(dom as HTMLElement) },
       ],
-      toDOM: (node) => ['figure', ['img', { src: node.attrs.src as string, alt: node.attrs.alt as string }], ['figcaption', 0]],
+      toDOM: (node) => ['figure', ['img', { src: node.attrs.src as string, alt: node.attrs.alt as string | null }], ['figcaption', 0]],
     },
   },
   commands: {
@@ -100,8 +101,6 @@ export const image: RichTextPlugin = {
     },
   },
   active: { image: (state) => figureAt(state) !== null },
-  /** The caption's wrapper: read as the figure's content, by no rule of its own. */
-  harmless: ['figcaption'],
 };
 
 export type UploadingOptions = {

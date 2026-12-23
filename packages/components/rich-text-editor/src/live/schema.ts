@@ -5,17 +5,17 @@
  * What a node or a mark draws is walked by the markup check at each draw, so no value from a document, a paste or a collaborator makes a declared
  * plugin draw what can run or load: a refused drawing is drawn as a plain box around its content, and development names the plugin.
  */
-import { Schema } from 'prosemirror-model';
-import type { AttributeSpec, Attrs, DOMSerializer, MarkSpec, MarkType, Node as ProseNode, NodeSpec, NodeType, ParseRule, TagParseRule, Mark, DOMOutputSpec } from 'prosemirror-model';
+import { DOMParser as ProseParser, Schema } from 'prosemirror-model';
+import type { AttributeSpec, Attrs, DOMSerializer, MarkSpec, Node as ProseNode, NodeSpec, NodeType, ParseRule, TagParseRule, Mark, DOMOutputSpec } from 'prosemirror-model';
 import { misuse, warnOnce } from '@verajs/shared-utils';
 import type { RichTextPlugin } from '../element.js';
 import { PROSE } from '../diagnostics.js';
 import { markupCheck } from './markup-check.js';
 import type { MarkupCheck } from './markup-check.js';
 import { bagged, dressed, styling } from './bag.js';
-import type { Page } from './bag.js';
-import { isBetween, isOwn, keepsOf } from './own.js';
-import type { Keeps, Own } from './own.js';
+import type { Bagging, Reading, Tags } from './bag.js';
+import { isBetween, isOwn, keepsOf, ownOf } from './own.js';
+import type { Keeps } from './own.js';
 
 /** The three the core cannot be without. `paragraph` is first of `block`, so it is the default block whatever a plugin adds. */
 const CORE: Record<string, NodeSpec> = {
@@ -55,7 +55,9 @@ const refusedDrawing = (owner: string, name: string, why: string): void => {
 };
 
 /** What the two below need of the schema they make. */
-type Making = { check: MarkupCheck; page: Page; blocks: () => ReadonlySet<string>; styleOf: ReturnType<typeof styling>; drawings: Drawings; schema: () => Schema };
+type Making = { check: MarkupCheck; styleOf: ReturnType<typeof styling>; drawings: Drawings; pages: Pages; schema: () => Schema };
+/** What the page's own text is read by: each node's and mark's rules as they were given, and what it takes to have them hand over a bag. */
+type Pages = Record<'nodes' | 'marks', Record<string, { rules: readonly ParseRule[]; bagging: Omit<Bagging, 'reading'> }>>;
 /** What each node and mark draws of itself, checked: the writer's, which puts all that is the page's own on it, where `toDOM` puts what the editor shows. */
 type Drawings = Pick<DOMSerializer, 'nodes' | 'marks'>;
 
@@ -80,7 +82,7 @@ const withOwn = (owner: string, name: string, attrs: Readonly<Record<string, Att
   };
 };
 
-const checkedNode = ({ check, page, blocks, styleOf, drawings, schema }: Making, owner: string, name: string, spec: NodeSpec): NodeSpec => {
+const checkedNode = ({ check, styleOf, drawings, pages, schema }: Making, owner: string, name: string, spec: NodeSpec): NodeSpec => {
   const draw = spec.toDOM;
   if (draw === undefined) return { ...spec, attrs: guarded(spec.attrs) };
   const keeps = kept(check, spec);
@@ -93,26 +95,27 @@ const checkedNode = ({ check, page, blocks, styleOf, drawings, schema }: Making,
   };
   drawings.nodes[name] = plain;
   const { content = '' } = spec;
-  const bagging = {
-    page,
-    keeps,
-    blocks,
-    holds: /^\(?\s*paragraph\b/.test(content) ? 'item' as const : /^\(?\s*block\b/.test(content) ? 'blocks' as const : null,
-    block: spec.inline !== true,
-    drawing: blank((attrs) => draw(schema().nodes[name].create(attrs))),
+  pages.nodes[name] = {
+    rules: spec.parseDOM ?? [],
+    bagging: {
+      keeps,
+      holds: /^\(?\s*paragraph\b/.test(content) ? 'item' : /^\(?\s*block\b/.test(content) ? 'blocks' : null,
+      mark: false,
+      drawing: blank((attrs) => plain(schema().nodes[name].create(attrs))),
+    },
   };
   return {
     ...spec,
     keeps,
     attrs: withOwn(owner, name, spec.attrs, keeps),
-    parseDOM: spec.parseDOM?.map((rule) => bagged(rule, bagging)),
+    parseDOM: keeps.pageOnly === true ? undefined : spec.parseDOM,
     toDOM: (node: ProseNode): DOMOutputSpec => {
-      const own = node.attrs.own as Own | null;
+      const own = ownOf(node.attrs);
       return own === null ? plain(node) : dressed(plain(node), own, keeps, styleOf);
     },
   };
 };
-const checkedMark = ({ check, page, blocks, styleOf, drawings, schema }: Making, owner: string, name: string, spec: MarkSpec): MarkSpec => {
+const checkedMark = ({ check, styleOf, drawings, pages, schema }: Making, owner: string, name: string, spec: MarkSpec): MarkSpec => {
   const draw = spec.toDOM;
   if (draw === undefined) return { ...spec, attrs: guarded(spec.attrs) };
   const keeps = kept(check, spec);
@@ -124,14 +127,14 @@ const checkedMark = ({ check, page, blocks, styleOf, drawings, schema }: Making,
     return ['span', 0];
   };
   drawings.marks[name] = plain;
-  const bagging = { page, keeps, blocks, holds: null, block: false, drawing: blank((attrs) => draw(schema().marks[name].create(attrs), true)) };
+  pages.marks[name] = { rules: spec.parseDOM ?? [], bagging: { keeps, holds: null, mark: true, drawing: blank((attrs) => plain(schema().marks[name].create(attrs), true)) } };
   return {
     ...spec,
     keeps,
     attrs: withOwn(owner, name, spec.attrs, keeps),
-    parseDOM: spec.parseDOM?.map((rule: ParseRule) => (rule.tag === undefined ? rule : bagged(rule as TagParseRule, bagging))),
+    parseDOM: keeps.pageOnly === true ? undefined : spec.parseDOM,
     toDOM: (mark: Mark, inline: boolean): DOMOutputSpec => {
-      const own = mark.attrs.own as Own | null;
+      const own = ownOf(mark.attrs);
       return own === null ? plain(mark, inline) : dressed(plain(mark, inline), own, keeps, styleOf);
     },
   };
@@ -145,7 +148,20 @@ const blank = (draw: (attrs: Attrs | null) => DOMOutputSpec) => (attrs: Attrs | 
   }
 };
 
-export type Made = { schema: Schema; check: MarkupCheck; harmless: ReadonlySet<string>; page: Page; drawings: Drawings };
+/** The engine's own, which its types leave out: the rules of these specs in the order it asks them. */
+const { schemaRules } = ProseParser as unknown as { schemaRules: (of: Record<'nodes' | 'marks', object>) => ParseRule[] };
+
+export type Made = {
+  schema: Schema;
+  check: MarkupCheck;
+  harmless: ReadonlySet<string>;
+  drawings: Drawings;
+  tags: Tags;
+  /** What a plugin's rule says is nothing, as one selector; empty where there is none. */
+  ignored: string;
+  /** The parser of the page's own text, for one way of reading it. */
+  parserOf: (reading: Reading) => ProseParser;
+};
 
 /** Throws where two plugins name one node, mark or command, or a plugin allows an element that can never be. */
 export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
@@ -159,8 +175,8 @@ export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
     owners.set(kind === 'node' ? name : key, owner);
   };
   const nodes: Record<string, NodeSpec> = {};
-  let blocks: ReadonlySet<string> | undefined;
-  const making: Making = { check, page: { found: new WeakMap(), taken: new WeakSet() }, blocks: () => (blocks ??= tagsIn(Object.values(schema.nodes).filter((type) => !type.isInline))), styleOf: styling(), drawings: { nodes: {}, marks: {} }, schema: () => schema };
+  const pages: Pages = { nodes: {}, marks: {} };
+  const making: Making = { check, styleOf: styling(), drawings: { nodes: {}, marks: {} }, pages, schema: () => schema };
   for (const [name, spec] of Object.entries(CORE)) nodes[name] = checkedNode(making, 'the core', name, spec);
   const marks: Record<string, MarkSpec> = {};
   const harmless = new Set<string>();
@@ -178,24 +194,36 @@ export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
   }
   nodes.text = TEXT;
   const schema: Schema = new Schema({ nodes, marks });
-  return { schema, check, harmless, page: making.page, drawings: making.drawings };
+  const nodesOf = (has: (type: NodeType) => boolean): (readonly ParseRule[])[] => Object.keys(pages.nodes).filter((name) => has(schema.nodes[name])).map((name) => pages.nodes[name].rules);
+  const atoms = tagsIn(nodesOf((type) => type.isInline));
+  return {
+    schema,
+    check,
+    harmless,
+    drawings: making.drawings,
+    tags: {
+      atoms,
+      inline: new Set([...atoms, ...tagsIn(Object.values(pages.marks).map(({ rules }) => rules))]),
+      blocks: tagsIn(nodesOf((type) => !type.isInline)),
+      texts: tagsIn(nodesOf((type) => type.isTextblock)),
+    },
+    ignored: Object.values(pages.nodes).flatMap(({ rules }) => rules.flatMap(({ tag, ignore }) => (ignore === true && tag !== undefined ? tag : []))).join(', '),
+    parserOf: (reading) => {
+      /** A rule on a style is a paste's: the page's style comes back as it is, on its element. */
+      const specs = (kind: 'nodes' | 'marks') =>
+        Object.fromEntries(Object.entries(pages[kind]).map(([name, { rules, bagging }]) => [name, { spec: { parseDOM: rules.filter(({ tag }) => tag !== undefined).map((rule) => bagged(rule as TagParseRule, { ...bagging, reading })) } }]));
+      /** The engine's own order of rules. */
+      return new ProseParser(schema, schemaRules({ nodes: specs('nodes'), marks: specs('marks') }));
+    },
+  };
 };
-
-/** What the rules read that take an element from the page's text alone, as one selector; empty where there are none. */
-export const pageOnlyOf = (schema: Schema): string =>
-  [...Object.values(schema.nodes), ...Object.values(schema.marks)].flatMap(({ spec }) => (keepsOf(spec).pageOnly === true ? ((spec.parseDOM ?? []) as readonly { tag?: string }[]).map(({ tag }) => tag ?? []) : [])).flat().join(', ');
 
 /** The tag each parse rule of these reads: `h2`, `a`, `price-card`. */
-const tagsIn = (types: readonly (NodeType | MarkType)[]): Set<string> => {
+const tagsIn = (all: readonly (readonly ParseRule[])[]): Set<string> => {
   const tags = new Set<string>();
-  const add = (rules: readonly { tag?: string }[] | undefined): void => {
-    for (const { tag } of rules ?? []) for (const each of tag?.split(',') ?? []) {
-      const found = /^\s*([a-z][a-z0-9-]*)/i.exec(each);
-      if (found !== null) tags.add(found[1].toLowerCase());
-    }
-  };
-  for (const { spec } of types) add(spec.parseDOM as readonly { tag?: string }[] | undefined);
+  for (const { tag } of all.flat()) for (const each of tag?.split(',') ?? []) {
+    const found = /^\s*([a-z][a-z0-9-]*)/i.exec(each);
+    if (found !== null) tags.add(found[1].toLowerCase());
+  }
   return tags;
 };
-/** Every tag the schema reads, for the loss check. */
-export const tagsOf = (schema: Schema): Set<string> => tagsIn([...Object.values(schema.nodes), ...Object.values(schema.marks)]);

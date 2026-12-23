@@ -57,14 +57,20 @@ const FIGURE = '<figure><img src="https://a.b/cat.png" alt="A cat asleep"><figca
 /** Something changed elsewhere, so the value is written: a figure read in comes out as it went in. */
 const touch = ({ view }) => view.dispatch(view.state.tr.insertText('!', 2));
 
-test('a figure is read and written back as it was; a bare picture is read as a figure with an empty caption', () => {
+test('a figure is read and written back as it was; a bare picture is a figure to the editor, and bare in the value until it has a caption', () => {
   const one = make(`<p>a</p>${FIGURE}`);
   touch(one);
   assert.equal(one.field.value, `<p>a!</p>\n${FIGURE}`);
   one.done();
   const bare = make('<p>a</p><img src="https://a.b/dog.png" alt="A dog">');
   touch(bare);
-  assert.equal(bare.field.value, '<p>a!</p>\n<figure><img src="https://a.b/dog.png" alt="A dog"><figcaption></figcaption></figure>');
+  assert.equal(bare.field.value, '<p>a!</p>\n<img src="https://a.b/dog.png" alt="A dog">');
+  const { view } = bare;
+  assert.equal(view.state.doc.child(1).type.name, 'figure', 'CONTROL');
+  view.dispatch(view.state.tr.insertText('Ours', view.state.doc.content.size - 1));
+  assert.equal(bare.field.value, '<p>a!</p>\n<figure><img src="https://a.b/dog.png" alt="A dog"><figcaption>Ours</figcaption></figure>');
+  bare.live.format('undo');
+  assert.equal(bare.field.value, '<p>a!</p>\n<img src="https://a.b/dog.png" alt="A dog">');
   bare.done();
 });
 
@@ -78,7 +84,8 @@ test('a picture whose address could run is never drawn: the text stays in the te
   assert.ok(isKept(kept), 'the textarea is kept, as for any element the editor would lose');
   const control = make('<p>a</p><img src="/pictures/ok.png">');
   touch(control);
-  assert.match(control.field.value, /<img src="\/pictures\/ok\.png" alt="">/, 'CONTROL: a relative address is a picture');
+  assert.match(control.field.value, /<img src="\/pictures\/ok\.png">/, 'CONTROL: a relative address is a picture, and one with no alt gains none');
+  assert.equal(control.view.state.doc.child(1).type.name, 'figure', 'CONTROL');
   control.done();
 });
 

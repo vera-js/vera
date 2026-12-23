@@ -6,7 +6,7 @@
  * is kept, one nobody knows too, since the page wrote it and the editor only gives it back. What is shown is a short list all the same, so a name a browser gives a
  * meaning tomorrow is not live in the editor. A refused attribute is never taken out in silence: the text stays in the textarea, and the attribute is named.
  */
-import { isPictureData, isSafeAddress } from './markup-check.js';
+import { NEVER, isPictureData, isSafeAddress } from './markup-check.js';
 
 /**
  * What a value is held to: `refused` whatever it is, `any` at all, an `address` a link may have, a `picture`'s (that, or one written in the address), `candidates`
@@ -19,18 +19,35 @@ export type Shown = 'yes' | 'lists' | 'some';
 /** An attribute as the page wrote it. */
 export type Pair = readonly [name: string, value: string];
 /**
- * **What the schema does not name of an element of the page's**, on the node or the mark it became: its attributes in their order, its tag where the drawing has
- * another (`b` for `strong`), `bare` where a holder's first words had no `<p>` around them, what stood `before` a block of the text's in the page's characters, and
- * the attributes of the elements the drawing has inside, by tag.
+ * **What the schema does not name of an element of the page's**, on the node or the mark it became. Each part is there only where it says something:
+ *
+ * - `attributes`, in their order; and on the elements the drawing has inside, by tag, `inner`.
+ * - `tag`, where the drawing has another (`b` for `strong`).
+ * - `bare`: a holder's first words had no `<p>` around them; on a paragraph, its own words.
+ * - `lacks`: elements of the drawing the page did not write (a `pre` with no `code`).
+ * - `before` a block, and `after` the last one in a holder: what stood there, in the page's characters.
+ * - `nth`: of two marks over the same words, the one with the lower number is the outer one; and two alike with a number each stay two.
  */
-export type Own = { readonly tag?: string; readonly bare?: true; readonly before?: string; readonly attributes: readonly Pair[]; readonly inner?: Readonly<Record<string, readonly Pair[]>> };
+export type Own = {
+  readonly attributes: readonly Pair[];
+  readonly inner?: Readonly<Record<string, readonly Pair[]>>;
+  readonly tag?: string;
+  readonly bare?: true;
+  readonly lacks?: readonly string[];
+  readonly before?: string;
+  readonly after?: string;
+  readonly nth?: number;
+};
 
 /**
  * What a node's or a mark's spec says of what it keeps, under `keeps`: the other tags it may be written with (`b` for a drawing of `strong`), and the elements its
- * drawing has inside whose attributes are kept too (a figure's `img`). With `pageOnly` it is read from the page's own text and from nothing else. One list for the reader, for `validate`, for the editor's drawing and for the writer.
+ * drawing has inside whose attributes are kept too (a figure's `img`). With `pageOnly` it is read from the page's own text and from nothing else, and
+ * with `source` it is written as its `html` says. One list for the reader, for `validate`, for the editor's drawing and for the writer.
  */
-export type Keeps = { readonly tags?: readonly string[]; readonly inner?: readonly string[]; readonly pageOnly?: true };
+export type Keeps = { readonly tags?: readonly string[]; readonly inner?: readonly string[]; readonly pageOnly?: true; readonly source?: true };
 export const keepsOf = (spec: object): Keeps => (spec as { keeps?: Keeps }).keeps ?? {};
+/** The bag of a node or a mark, by its attributes. */
+export const ownOf = (attrs: Readonly<Record<string, unknown>>): Own | null => (attrs.own ?? null) as Own | null;
 
 /** Names by spaces; one that ends in `*` is every name that begins so. The last row is every name that is in none before it. */
 export const TABLE: readonly { readonly names: string; readonly value: Held; readonly shown?: Shown }[] = [
@@ -135,6 +152,31 @@ export const isShown = (tag: string, name: string): boolean => {
   return shown === 'yes' || (shown === 'lists' && (tag === 'ol' || tag === 'ul' || tag === 'li'));
 };
 
+/**
+ * What of a tree could run: an element that can never be, and an attribute that may not stay, by name. What `goes` is asked for with no word said. With `drop` they
+ * are taken out.
+ */
+export const refusedIn = (root: Element | DocumentFragment, goes: (tag: string) => boolean, drop: boolean): string[] => {
+  const refused = new Set<string>();
+  let gone = null as Element | null;
+  for (const element of root.querySelectorAll('*')) {
+    const { localName } = element;
+    if (gone?.contains(element) === true) continue;
+    if (NEVER.has(localName)) {
+      gone = element;
+      if (!goes(localName)) refused.add(`<${localName}>`);
+      if (drop || goes(localName)) element.remove();
+      continue;
+    }
+    for (const { name, value } of [...element.attributes])
+      if (!isKeepable(localName, name, value)) {
+        refused.add(name);
+        if (drop) element.removeAttribute(name);
+      }
+  }
+  return [...refused];
+};
+
 /** Whose values are words, the drawing's and the page's side by side; of any other name the drawing's value is the one that counts. */
 export const WORDS = ['class', 'rel'];
 /** The words of both, each once. */
@@ -160,12 +202,15 @@ const isPairs = (tag: string, value: unknown): boolean =>
 export const isOwn = (value: unknown, tags: readonly string[], inner: readonly string[]): boolean => {
   if (value === null) return true;
   if (typeof value !== 'object' || Array.isArray(value)) return false;
-  const { tag, bare, before, attributes, inner: inside, ...rest } = value as Record<string, unknown>;
+  const { tag, bare, lacks, before, after, nth, attributes, inner: inside, ...rest } = value as Record<string, unknown>;
   return (
     Object.keys(rest).length === 0 &&
     (tag === undefined || (typeof tag === 'string' && tags.includes(tag))) &&
     (bare === undefined || bare === true) &&
-    (before === undefined || (typeof before === 'string' && isBetween(before))) &&
+    /** Looked for by the names of the drawing's own elements, never by these. */
+    (lacks === undefined || Array.isArray(lacks)) &&
+    [before, after].every((text) => text === undefined || (typeof text === 'string' && isBetween(text))) &&
+    (nth === undefined || typeof nth === 'number') &&
     /** As on a picture, the one element whose rules let more through: a node may be any element, and the writer asks again with the one it is. */
     isPairs('img', attributes) &&
     (inside === undefined || (typeof inside === 'object' && inside !== null && Object.entries(inside).every(([name, pairs]) => inner.includes(name) && isPairs(name, pairs))))

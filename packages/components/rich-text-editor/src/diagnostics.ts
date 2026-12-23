@@ -7,9 +7,13 @@ export const PROSE: Record<string, Prose> = {
     `could not load its live editor, so the textarea stays (${why}).`,
     'Install the ProseMirror packages the README lists; with no bundler, map @vera-components/rich-text-editor/live and them.',
   ],
-  'rich-text-editor-kept': (lost) => [
-    `keeps its textarea: the editor would lose ${lost} of its text.`,
-    'Add a plugin that reads it, name the element in a plugin\'s harmless, or set lossy to open it all the same.',
+  'rich-text-editor-kept': (what) => [
+    `keeps its textarea: its text has ${what}, which may not be in the editor.`,
+    'Take it out of the text, name the element in a plugin\'s harmless, or set lossy to open the text without it.',
+  ],
+  'rich-text-editor-held': (what) => [
+    `holds a part of its text as HTML: it has no place for ${what}.`,
+    'It is written back as it was and cannot be edited there. A plugin that reads the element makes it a block of the editor\'s.',
   ],
   'rich-text-editor-unknown-command': (name) => [
     `has a button with data-format="${name}", which is no command, so it does nothing.`,

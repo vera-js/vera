@@ -50,7 +50,7 @@ const ADDRESSES = ['cite', 'href', 'poster', 'src'];
  * Never, whoever names it: it runs, loads or styles by itself, holds a document of its own, or is another namespace, where an animation can write an address, or is read as raw text, so that its HTML read again is another. A paste
  * loses what is in them too.
  */
-const NEVER = new Set('script iframe object embed base frame frameset applet fencedframe portal link meta style template svg math noscript noembed noframes xmp plaintext'.split(' '));
+export const NEVER: ReadonlySet<string> = new Set('script iframe object embed base frame frameset applet fencedframe portal link meta style template svg math noscript noembed noframes xmp plaintext'.split(' '));
 /** Never an attribute's name: handlers, and what reaches out of the element or is an address under another name. */
 const REACHES = /^(?:on.*|id|name|slot|is|style|srcdoc|srcset|imagesrcset|form.*|action|ping|background|data|autofocus|popover.*|command.*|http-equiv|nonce|xmlns.*|.*[\s:].*)$/;
 const TAG = /^[a-z][a-z0-9]*(?:-[a-z0-9-]*)?$/;
@@ -91,11 +91,6 @@ export type MarkupCheck = {
    * field's: a global `DOMParser` is another realm's in a frame, and there is none in a server's DOM.
    */
   clean: (html: string, doc: Document) => HTMLElement;
-  /**
-   * The same on a body already parsed. With `note` it is the page's own text and not a paste: each element that stays is handed to it first, with every attribute it
-   * has, and an `img` may have its picture in its address.
-   */
-  scrub: (body: HTMLElement, note?: (element: Element) => void) => HTMLElement;
 };
 
 /** The body of `html` in a document that loads and runs nothing, parsed by `doc`'s own window. */
@@ -158,41 +153,34 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
     return null;
   };
 
-  const scrub: MarkupCheck['scrub'] = (body, note) => {
-    for (const { name } of [...body.attributes]) body.removeAttribute(name);
-    let gone: Element | null = null;
-    for (const node of [...body.querySelectorAll('*')]) {
-      /** What is in one that goes is gone with it. */
-      if (gone !== null && (gone as Element).contains(node)) continue;
-      const tag = node.localName;
-      if (NEVER.has(tag)) {
-        gone = node;
-        node.remove();
-      } else if (!allowed.has(tag)) {
-        /** By a fragment: a paste can have more children than a call takes arguments. */
-        const all = body.ownerDocument.createDocumentFragment();
-        while (node.firstChild !== null) all.append(node.firstChild);
-        node.replaceWith(all);
-      } else {
-        note?.(node);
-        for (const { name, value } of [...node.attributes]) if (!takes(tag, name, value) && !(note !== undefined && tag === 'img' && name === 'src' && isPictureData(value))) node.removeAttribute(name);
-      }
-    }
-    /** A comment holds nothing a document keeps, and Word's hold much. */
-    const comments = body.ownerDocument.createTreeWalker(body, 128);
-    const found: Node[] = [];
-    while (comments.nextNode()) found.push(comments.currentNode);
-    for (const each of found) (each as Comment).remove();
-    return body;
-  };
-
   return {
     refused,
-    scrub,
     badValue: (values, spec) => {
       for (const name in values) if (!isPlain(values[name]) && (Object.hasOwn(spec, name) ? spec[name]?.validate : undefined) === undefined) return name;
       return null;
     },
-    clean: (html, doc) => scrub(parsedBy(html, doc)),
+    clean: (html, doc) => {
+      const body = parsedBy(html, doc);
+      for (const { name } of [...body.attributes]) body.removeAttribute(name);
+      for (const node of [...body.querySelectorAll('*')]) {
+        const tag = node.localName;
+        /** With what is in it; those inside are gone with it, and what is done to them here is nothing. */
+        if (NEVER.has(tag)) node.remove();
+        else if (!allowed.has(tag)) {
+          /** By a fragment: a paste can have more children than a call takes arguments. */
+          const all = body.ownerDocument.createDocumentFragment();
+          while (node.firstChild !== null) all.append(node.firstChild);
+          node.replaceWith(all);
+        }
+        else
+          for (const { name, value } of [...node.attributes]) if (!takes(tag, name, value)) node.removeAttribute(name);
+      }
+      /** A comment holds nothing a document keeps, and Word's hold much. */
+      const comments = body.ownerDocument.createTreeWalker(body, 128);
+      const found: Node[] = [];
+      while (comments.nextNode()) found.push(comments.currentNode);
+      for (const each of found) (each as Comment).remove();
+      return body;
+    },
   };
 };

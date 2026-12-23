@@ -10,6 +10,7 @@ import type { Mark, Node as ProseNode } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { Transaction } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
+import { ownOf } from './own.js';
 import type { Own, Pair } from './own.js';
 
 /** Set on a transaction that puts in what the page wrote on the textarea. */
@@ -22,25 +23,24 @@ const NONE: Own = { attributes: [] };
 const COMMENT = /<!--[^]*?-->/g;
 const isOnce = ([name]: Pair): boolean => name === 'id' || name === 'name';
 const keyOf = ([name, value]: Pair): string => `${name}=${value}`;
-const ownOf = ({ attrs }: ProseNode | Mark): Own | null => (attrs.own ?? null) as Own | null;
 /** Which of these a bag holds. */
-const keysOf = ({ before = '', attributes, inner = {} }: Own): string[] => [...attributes, ...Object.values(inner).flat()].filter(isOnce).map(keyOf).concat(before.match(COMMENT) ?? []);
+const keysOf = ({ before = '', after = '', attributes, inner = {} }: Own): string[] => [...attributes, ...Object.values(inner).flat()].filter(isOnce).map(keyOf).concat((before + after).match(COMMENT) ?? []);
 /** The bag less one of them. */
-const without = ({ before, attributes, inner, ...rest }: Own, key: string): Own => {
+const without = ({ before = '', after = '', attributes, inner, ...rest }: Own, key: string): Own => {
   const less = (pairs: readonly Pair[]): readonly Pair[] => pairs.filter((pair) => !isOnce(pair) || keyOf(pair) !== key);
-  /** With nothing left of it, what stands there is again what the editor writes. */
-  const stood = before?.replace(key, '') ?? '';
+  const stood = { before: before.replace(key, ''), after: before.includes(key) ? after : after.replace(key, '') };
   return {
     ...rest,
     attributes: less(attributes),
     ...(inner === undefined ? null : { inner: Object.fromEntries(Object.entries(inner).map(([tag, pairs]) => [tag, less(pairs)])) }),
-    ...(stood === '' ? null : { before: stood }),
+    /** With nothing left of it, what stands there is again what the editor writes. */
+    ...Object.fromEntries(Object.entries(stood).filter(([, text]) => text !== '')),
   };
 };
 
 /** The places in a node that stands at `at`, in the document's order. */
 const placesIn = (node: ProseNode, at: number, block: ProseNode, found: Place[]): void => {
-  const own = ownOf(node);
+  const own = ownOf(node.attrs);
   if (own !== null) for (const key of keysOf(own)) found.push({ key, node, from: at, to: at + node.nodeSize, block });
   /** The runs that the child before is in. */
   let runs: Place[] = [];
@@ -50,7 +50,7 @@ const placesIn = (node: ProseNode, at: number, block: ProseNode, found: Place[])
     const going = runs.filter(({ mark }) => mark!.isInSet(child.marks));
     for (const run of going) run.to = to;
     for (const mark of child.marks) {
-      const bag = ownOf(mark);
+      const bag = ownOf(mark.attrs);
       if (bag === null || going.some((run) => run.mark!.eq(mark))) continue;
       for (const key of keysOf(bag)) going.push({ key, node: child, mark, from, to, block });
     }
@@ -122,12 +122,12 @@ export const once = (): Plugin =>
         for (const { mark, from, to } of over) {
           if (mark === undefined) {
             const node = tr.doc.nodeAt(from)!;
-            tr.setNodeMarkup(from, null, { ...node.attrs, own: without(ownOf(node)!, key) });
+            tr.setNodeMarkup(from, null, { ...node.attrs, own: without(ownOf(node.attrs)!, key) });
             continue;
           }
           const words: ProseNode[] = [];
           tr.doc.nodesBetween(from, to, (node) => {
-            if (node.isInline) words.push(node.mark(node.marks.map((each) => (each.type === mark.type && keysOf(ownOf(each) ?? NONE).includes(key) ? each.type.create({ ...each.attrs, own: without(ownOf(each)!, key) }) : each))));
+            if (node.isInline) words.push(node.mark(node.marks.map((each) => (each.type === mark.type && keysOf(ownOf(each.attrs) ?? NONE).includes(key) ? each.type.create({ ...each.attrs, own: without(ownOf(each.attrs)!, key) }) : each))));
           });
           tr.replaceWith(from, to, words);
         }

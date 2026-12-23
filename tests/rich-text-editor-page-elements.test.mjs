@@ -96,20 +96,6 @@ test('one in another stays two, whichever is the outer one', () => {
     assert.equal(written(text), text);
 });
 
-test('where the schema has no place for one, the textarea is kept and names it', () => {
-  for (const [text, lost] of [
-    ['<p><code>a <span class="x">b</span></code></p>', ['<span>']],
-    ['<pre><code><span class="k">let</span> a</code></pre>', ['<span>']],
-    ['<figure><div class="x"></div><img src="/x.png" alt=""></figure>', ['<div>']],
-    ['<p>a<span class="icon"></span></p>', ['<span>']],
-    ['<p><a id="top"></a>a</p>', ['<a>']],
-  ])
-    assert.deepEqual(keptOf(text), lost, text);
-  /** CONTROL: a link is no anchor, and one a plugin calls harmless may go. */
-  assert.equal(keptOf('<p><a href="/x">a</a></p>'), null);
-  assert.equal(keptOf('<p>a<span></span></p>', { plugins: [{ name: 'word', harmless: ['span'] }] }), null);
-});
-
 test('a plugin that reads one of these has it first, whatever it draws', () => {
   const glow = { name: 'glow', marks: { glow: { parseDOM: [{ tag: 'mark' }], toDOM: () => ['strong', { class: 'glow' }, 0] } } };
   assert.equal(written('<p>a <mark id="i">b</mark></p>', { plugins: [glow] }), '<p>a <strong class="glow" id="i">b</strong></p>');

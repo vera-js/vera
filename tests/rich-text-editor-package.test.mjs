@@ -57,10 +57,10 @@ if (SCENARIO === 'ssr') {
     out.state = element.getAttribute('data-vera-state');
   } else if (SCENARIO === 'failed' || SCENARIO === 'kept') {
     await load('vera-components/rich-text-editor');
-    /** Two plugins that name one mark cannot make a schema; a video no plugin reads would be lost. */
+    /** Two plugins that name one mark cannot make a schema; a frame may not be in the editor. */
     const element = SCENARIO === 'failed'
       ? await placed(TAG, '<p>a</p>', [{ name: 'one', marks: { glow: {} } }, { name: 'two', marks: { glow: {} } }])
-      : await placed(TAG, '<p>a</p><video></video>');
+      : await placed(TAG, '<p>a</p><iframe></iframe>');
     out.there = await element.ready();
     out.textarea = element.querySelector('textarea').getAttribute('aria-hidden');
     out.state = element.getAttribute('data-vera-state');
@@ -72,7 +72,7 @@ if (SCENARIO === 'ssr') {
       const element = await placed(TAG, '<p>a</p>');
       await element.ready();
       const field = element.querySelector('textarea');
-      field.value = '<p>a</p><video></video>';
+      field.value = '<p>a</p><iframe></iframe>';
       element.format('bold');
       then(element);
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -212,12 +212,12 @@ if (SCENARIO === 'ssr') {
     assert.ok(note.length > 0, 'the textarea is told why');
     assert.deepEqual(said.filter((line) => !line.includes('rich-text-editor-kept')), []);
     assert.equal(said.length, isProduction ? 0 : 1);
-    if (!isProduction) assert.match(said[0], /<video>/);
+    if (!isProduction) assert.match(said[0], /<iframe>/);
   });
 
   test('a text a script writes later that the editor would lose part of: the textarea takes its place back, and an element gone meanwhile is not written on', () => {
     const { there, said, away, after } = run('refused');
-    const page = '<p>a</p><video></video>';
+    const page = '<p>a</p><iframe></iframe>';
     assert.deepEqual(there, [page, null, 'kept', false]);
     assert.equal(said.length, isProduction ? 0 : 1);
     if (!isProduction) assert.match(said[0], /rich-text-editor-kept/);

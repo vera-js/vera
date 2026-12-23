@@ -10,12 +10,20 @@
       "fix": "A document, a paste or a collaborator's step that holds another value is refused, as ProseMirror refuses one a validate throws for."
     },
     {
+      "code": "rich-text-editor-held",
+      "params": [
+        "what"
+      ],
+      "message": "holds a part of its text as HTML: it has no place for {what}.",
+      "fix": "It is written back as it was and cannot be edited there. A plugin that reads the element makes it a block of the editor's."
+    },
+    {
       "code": "rich-text-editor-kept",
       "params": [
-        "lost"
+        "what"
       ],
-      "message": "keeps its textarea: the editor would lose {lost} of its text.",
-      "fix": "Add a plugin that reads it, name the element in a plugin's harmless, or set lossy to open it all the same."
+      "message": "keeps its textarea: its text has {what}, which may not be in the editor.",
+      "fix": "Take it out of the text, name the element in a plugin's harmless, or set lossy to open the text without it."
     },
     {
       "code": "rich-text-editor-name-taken",
