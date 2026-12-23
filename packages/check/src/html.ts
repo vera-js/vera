@@ -115,7 +115,7 @@ export const tagsOf = (page: string): Tag[] => {
     at = end + 1;
 
     if (close) {
-      const mine = open.findLastIndex((element) => element.name === name);
+      const mine = open.map((element) => element.name).lastIndexOf(name);
       if (mine !== -1) open.length = mine;
       else if (name === 'template' && levels.length > 1) levels.pop();
       else if (foreign && (name === 'p' || name === 'br')) while (open.length > 0 && !open.at(-1)!.html) open.pop();

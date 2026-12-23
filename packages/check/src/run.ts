@@ -6,7 +6,7 @@ import { placeOf, tagsOf } from './html.js';
 import { copiesOf, namesOf } from './lockfile.js';
 import { bundlesOf, veraIn, type Known } from './known.js';
 import { importMaps, type Page } from './pages.js';
-import type { Report } from './report.js';
+import { grouped, type Report } from './report.js';
 import type { Read } from './source.js';
 
 export type Setup = {
@@ -179,7 +179,7 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
   const cores = versionsOf('@verajs/core');
   const isOldCore = cores.some((version) => /^0\.[0-3](?:\.|$)/.test(version));
 
-  const problems = [...installed, ...(isOldCore ? [] : oldInit(modules, cores.length > 0 ? 'error' : 'warning')), ...unknownOptions(modules, known, standing), ...[...Map.groupBy(modules, appOf).values()].flatMap(wireFromInserts), ...importMaps(pages, site)].map(({ code, level, file, at, subject, args }) => {
+  const problems = [...installed, ...(isOldCore ? [] : oldInit(modules, cores.length > 0 ? 'error' : 'warning')), ...unknownOptions(modules, known, standing), ...[...grouped(modules, appOf).values()].flatMap(wireFromInserts), ...importMaps(pages, site)].map(({ code, level, file, at, subject, args }) => {
     const [message, fix] = PROSE[code]!(...args);
     return { code, level, file, ...placeOf(texts.get(file)!, at), subject, message, fix };
   });

@@ -10,6 +10,18 @@ export type Report = {
   notRead: { file: string; line: number; why: string }[];
 };
 
+/** By key, in the order each key is met. (`Map.groupBy` is newer than the library this repository's own type check reads.) */
+export const grouped = <Item>(items: Item[], keyOf: (item: Item) => string): Map<string, Item[]> => {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+};
+
 /** Files named before the rest are counted. The JSON names them all. */
 const NAMED = 5;
 const listed = (places: string[]): string => places.slice(0, NAMED).join(', ') + (places.length > NAMED ? ` and ${places.length - NAMED} more` : '');
@@ -40,7 +52,7 @@ export const printed = (report: Report): string => {
   const errors = problems.filter(({ level }) => level === 'error').length;
   const why = unanswered(report);
   /** By reason, since one missing parser is the reason for every module. */
-  const unread = [...Map.groupBy(notRead, (each) => each.why)].map(([reason, files]) => `${listed(files.map(at))} (${reason})`).join('; ');
+  const unread = [...grouped(notRead, (each) => each.why)].map(([reason, files]) => `${listed(files.map(at))} (${reason})`).join('; ');
   const files = [read.pages && many(read.pages, 'page'), read.modules && many(read.modules, 'module'), read.lockfile].filter(Boolean);
   return [
     ...[...problems].sort(order).map((p) => `${at(p)}  ${p.level === 'warning' ? 'warning: ' : ''}${p.message} ${p.fix} (${p.code})`),
