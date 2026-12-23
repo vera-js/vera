@@ -170,8 +170,10 @@ test('an error that shows is not written again as a hint comes, nor at a letter 
   await later();
   assert.ok(control.getAttribute('aria-describedby').split(' ').includes(f.querySelector('[data-vera-part="hint"]').id), 'CONTROL: the hint is wired');
   assert.equal(error.firstChild === said, true, 'the same text node');
-  type(control, '');
-  assert.deepEqual([error.firstChild === said, error.textContent], [false, control.validationMessage], 'CONTROL');
+  /** jsdom has one message for every rule, so another message is one the page sets. */
+  control.setCustomValidity('Not that one');
+  type(control, 'abc');
+  assert.deepEqual([error.firstChild === said, error.textContent], [false, 'Not that one'], 'CONTROL');
   host.remove();
 });
 
