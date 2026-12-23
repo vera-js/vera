@@ -50,6 +50,10 @@ const off = (tab: Element): boolean => (tab as HTMLButtonElement).disabled === t
 const UNTIL_FOUND =
   typeof HTMLElement !== 'undefined' && 'onbeforematch' in HTMLElement.prototype && typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
 
+/** On a panel this element gave `tabindex="0"`, so it takes back only its own. On the panel, not in the setup: an element put back later is set up anew. */
+const STOP = '_$veraTabsStop$';
+type Stopped = Element & { [STOP]?: boolean };
+
 export const setup = (host: TabsHost) => {
   host.setAttribute('data-vera-tabs', '');
   /**
@@ -126,8 +130,23 @@ export const setup = (host: TabsHost) => {
   let home: ((keep?: boolean) => void) | undefined;
   /** The panel shown, hidden where its tab is taken out before it. */
   let showing: Element | null = null;
-  /** The panels this element gave `tabindex="0"`, so it takes back only its own. */
-  const focusable = new WeakSet<Element>();
+  /**
+   * APG: the shown panel takes focus itself while it holds nothing Tab stops on. Only the shown one: a panel hidden "until-found" keeps its box, so a tabindex
+   * left on it keeps it in the Tab order (measured on Chromium, Firefox and WebKit: Tab from the tabs reached the first, hidden panel). Taken back from the shown
+   * panel while it has the focus, the focus would be lost: it waits for the focus to leave.
+   */
+  const stopAt = (panel: Element, shown: boolean): void => {
+    const takesFocus = shown && panel.querySelector(TABBABLE) === null;
+    if (takesFocus && !panel.hasAttribute('tabindex')) {
+      panel.setAttribute('tabindex', '0');
+      (panel as Stopped)[STOP] = true;
+    } else if (!takesFocus && (panel as Stopped)[STOP] === true && !(shown && (panel.getRootNode() as Document | ShadowRoot).activeElement === panel)) {
+      panel.removeAttribute('tabindex');
+      (panel as Stopped)[STOP] = false;
+    }
+  };
+  /** Watches the shown panel while its tabindex is ours, since a page may fill it as it is shown or later; none while disconnected. */
+  let watchPanel: (() => void) | undefined;
 
   /** `findable` as the last `apply` read it: the wiring effect reads it too, and applies again when it has changed. */
   let findable: string | null = null;
@@ -174,25 +193,14 @@ export const setup = (host: TabsHost) => {
       }
       put(panel, 'role', 'tabpanel');
       put(panel, 'aria-labelledby', tab.id);
-      /**
-       * APG: the shown panel takes focus itself when it holds nothing Tab stops on (read when it is shown; the README says
-       * so). Only the shown one: a panel hidden "until-found" keeps its box, so a tabindex left on it keeps it in the
-       * Tab order (measured on Chromium, Firefox and WebKit: Tab from the tabs reached the first, hidden panel).
-       */
-      const takesFocus = i === index && panel.querySelector(TABBABLE) === null;
-      if (takesFocus && !panel.hasAttribute('tabindex')) {
-        panel.setAttribute('tabindex', '0');
-        focusable.add(panel);
-      } else if (!takesFocus && focusable.has(panel)) {
-        panel.removeAttribute('tabindex');
-        focusable.delete(panel);
-      }
+      stopAt(panel, i === index);
       if (i === index) {
         if (panel.hasAttribute('hidden')) panel.removeAttribute('hidden');
       } else put(panel, 'hidden', UNTIL_FOUND && findable !== 'false' ? 'until-found' : '');
     }
     if (showing !== null && showing.parentNode === host && !paired.includes(showing)) showing.setAttribute('hidden', '');
     showing = paired[index] ?? null;
+    watchPanel?.();
     if (current !== null && host.getAttribute('value') !== current) host.setAttribute('value', current);
     home?.();
     if (__DEV__ && UNTIL_FOUND) {
@@ -316,6 +324,18 @@ export const setup = (host: TabsHost) => {
       observer.observe(host, { childList: true });
     };
     watch();
+    const late = new win.MutationObserver(() => again());
+    const again = (): void => {
+      if (showing !== null) stopAt(showing, true);
+      watchPanel?.();
+    };
+    watchPanel = () => {
+      late.disconnect();
+      if ((showing as Stopped | null)?.[STOP] !== true) return;
+      late.observe(showing as Element, { childList: true, subtree: true });
+      showing?.addEventListener('blur', again, { once: true });
+    };
+    again();
     /** Find-in-page reached a hidden panel: its tab is chosen (the browser has already shown it). */
     const onMatch = (event: Event) => {
       const all = tabs();
@@ -332,6 +352,8 @@ export const setup = (host: TabsHost) => {
     return () => {
       if (__DEV__) win.clearTimeout(timer);
       observer.disconnect();
+      late.disconnect();
+      watchPanel = undefined;
       host.removeEventListener('beforematch', onMatch);
       unwire?.();
     };

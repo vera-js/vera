@@ -95,6 +95,58 @@ test('a panel takes focus itself unless Tab stops on something inside it: disabl
     assert.equal(await held(inside), null, `CONTROL, Tab stops inside: ${inside}`);
 });
 
+test('a shown panel that is filled later is no Tab stop of its own any more: in the listener, after it, and once the focus has left it', async () => {
+  const panel = (el, value) => el.querySelector(`section[data-value="${value}"]`);
+  const stop = (el, value) => panel(el, value).getAttribute('tabindex');
+  const button = () => Object.assign(doc.createElement('button'), { type: 'button', textContent: 'x' });
+  const press = (el, i) => tabsOf(el)[i].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 }));
+  const el = await mount();
+  assert.equal(stop(el, 'a'), '0', 'CONTROL');
+  el.addEventListener('tabchange', ({ detail }) => detail.value === 'c' && panel(el, 'c').append(button()), { once: true });
+  press(el, 2);
+  assert.equal(stop(el, 'c'), '0', 'CONTROL: it held nothing as it was shown');
+  await settle();
+  assert.equal(stop(el, 'c'), null, 'filled in the listener');
+
+  press(el, 0);
+  await settle();
+  panel(el, 'a').append(doc.createElement('p'));
+  await settle();
+  assert.equal(stop(el, 'a'), '0', 'CONTROL: words are nothing to stop on');
+  panel(el, 'a').lastElementChild.append(button());
+  await settle();
+  assert.equal(stop(el, 'a'), null, 'filled later, deeper in');
+
+  panel(el, 'a').lastElementChild.remove();
+  press(el, 1);
+  press(el, 0);
+  assert.equal(stop(el, 'a'), '0', 'CONTROL: shown again with nothing in it');
+  panel(el, 'a').focus();
+  panel(el, 'a').append(button());
+  await settle();
+  assert.deepEqual([stop(el, 'a'), doc.activeElement === panel(el, 'a')], ['0', true], 'the focus in it is not lost');
+  panel(el, 'a').lastElementChild.focus();
+  await settle();
+  assert.deepEqual([stop(el, 'a'), doc.activeElement === panel(el, 'a').lastElementChild], [null, true]);
+  drop(el);
+
+  const theirs = await mount(`${TABS}<section data-value="a" tabindex="0">Pa</section><section data-value="b">Pb</section><section data-value="c">Pc</section>`);
+  panel(theirs, 'a').append(button());
+  await settle();
+  assert.equal(stop(theirs, 'a'), '0', 'the author\'s own stays');
+  /** Out of the page and back: what came in between is seen. */
+  press(theirs, 1);
+  await settle();
+  const { parentElement } = theirs;
+  theirs.remove();
+  await settle();
+  panel(theirs, 'b').append(button());
+  parentElement.append(theirs);
+  await settle();
+  assert.equal(stop(theirs, 'b'), null, 'filled while out of the page');
+  drop(theirs);
+});
+
 test('a press selects: beforetabchange then tabchange, with value, previous and reason; a canceled one changes nothing', async () => {
   const el = await mount();
   const log = heard(el);
