@@ -22,8 +22,10 @@ const settle = async () => {
 const finger = (type, pointerId) => Object.assign(new win.Event(type, { bubbles: true }), { pointerId, pointerType: 'touch', clientX: 0, clientY: 0 });
 
 test('with no finger down only its coming is listened for; the rest while one is down, and nothing once taken out', async () => {
-  document.body.innerHTML = `<vera-image-cropper><div data-vera-part="picture"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}">`).join('')}</vera-image-cropper>`;
-  const host = document.body.firstElementChild;
+  /** Outside the page until its listeners are counted: it is served as it comes in. */
+  const holder = document.createElement('div');
+  holder.innerHTML = `<vera-image-cropper><div data-vera-part="picture"><img alt=""></div>${['left', 'top', 'width', 'height'].map((side) => `<input type="number" data-vera-part="${side}">`).join('')}</vera-image-cropper>`;
+  const host = holder.firstElementChild;
   const picture = host.firstElementChild;
   const heard = new Set();
   for (const [method, act] of [['addEventListener', 'add'], ['removeEventListener', 'delete']]) {
@@ -33,6 +35,7 @@ test('with no finger down only its coming is listened for; the rest while one is
       return native.call(this, type, ...rest);
     };
   }
+  document.body.replaceChildren(host);
   await settle();
   assert.deepEqual([...heard].sort(), ['pointerdown', 'wheel']);
   picture.dispatchEvent(finger('pointerdown', 1));
