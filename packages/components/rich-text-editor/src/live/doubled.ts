@@ -16,8 +16,8 @@ import type { Own, Pair } from './own.js';
 /** Set on a transaction that puts in what the page wrote on the textarea. */
 export const fromPage = new PluginKey<undefined>('vera-from-page');
 
-/** One place of an id, a name or a comment: the node it is on, or, on a mark, the run of words that has it; and the top block that is in. */
-type Place = { key: string; node: ProseNode; mark?: Mark; from: number; to: number; block: ProseNode };
+/** One place of an id, a name or a comment: the node it is on, or, on a mark, the run of words that has it; and where the top block that is in begins. */
+type Place = { key: string; node: ProseNode; mark?: Mark; from: number; to: number; top: number };
 
 const NONE: Own = { attributes: [] };
 const COMMENT = /<!--[^]*?-->/g;
@@ -39,9 +39,9 @@ const without = ({ before = '', after = '', attributes, inner, ...rest }: Own, k
 };
 
 /** The places in a node that stands at `at`, in the document's order. */
-const placesIn = (node: ProseNode, at: number, block: ProseNode, found: Place[]): void => {
+const placesIn = (node: ProseNode, at: number, top: number, found: Place[]): void => {
   const own = ownOf(node.attrs);
-  if (own !== null) for (const key of keysOf(own)) found.push({ key, node, from: at, to: at + node.nodeSize, block });
+  if (own !== null) for (const key of keysOf(own)) found.push({ key, node, from: at, to: at + node.nodeSize, top });
   /** The runs that the child before is in. */
   let runs: Place[] = [];
   node.forEach((child, offset) => {
@@ -52,17 +52,17 @@ const placesIn = (node: ProseNode, at: number, block: ProseNode, found: Place[])
     for (const mark of child.marks) {
       const bag = ownOf(mark.attrs);
       if (bag === null || going.some((run) => run.mark!.eq(mark))) continue;
-      for (const key of keysOf(bag)) going.push({ key, node: child, mark, from, to, block });
+      for (const key of keysOf(bag)) going.push({ key, node: child, mark, from, to, top });
     }
     for (const run of going) if (!runs.includes(run)) found.push(run);
     runs = going;
-    if (!child.isText) placesIn(child, from, block, found);
+    if (!child.isText) placesIn(child, from, top, found);
   });
 };
 const placesOf = (doc: ProseNode, first = 0, last = doc.childCount - 1): Place[] => {
   const found: Place[] = [];
   doc.forEach((block, offset, index) => {
-    if (index >= first && index <= last) placesIn(block, offset, block, found);
+    if (index >= first && index <= last) placesIn(block, offset, offset, found);
   });
   return found;
 };
@@ -107,14 +107,18 @@ export const once = (): Plugin =>
       if (more.length === 0) return null;
       const before = countOf(placesOf(old));
       const places = placesOf(now.doc);
-      const kept = new Set<ProseNode>();
-      old.forEach((block) => void kept.add(block));
+      /** The blocks that were there, by their places: one that is copied and put in whole is the same node twice. */
+      const kept = new Set<number>();
+      old.forEach((block, offset) => {
+        const at = all.map(offset, 1);
+        if (now.doc.nodeAt(at) === block) kept.add(at);
+      });
       const { tr } = now;
       for (const key of more) {
         const its = places.filter((place) => place.key === key);
         const isWord = ({ node, mark }: Place): number => (mark === undefined && node.isTextblock && node.content.size === 0 && !key.startsWith('<!--') ? 0 : 1);
         const over = its
-          .filter(({ block }) => !kept.has(block))
+          .filter(({ top }) => !kept.has(top))
           .reverse()
           .sort((one, other) => isWord(one) - isWord(other))
           .slice(0, Math.max(0, its.length - Math.max(1, before.get(key) ?? 0)));

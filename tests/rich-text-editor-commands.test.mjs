@@ -157,6 +157,20 @@ test('words typed on in a mark that has an id, after Enter, have the mark and no
   done();
 });
 
+test('a whole block copied and put in beside itself has no id of its own: it is the same node twice', () => {
+  const { field, view, done } = make('<p>one</p>\n<p id="i">two</p>\n<p>three</p>');
+  const { doc, tr } = view.state;
+  const from = doc.child(0).nodeSize;
+  const to = from + doc.child(1).nodeSize;
+  view.dispatch(tr.insert(doc.content.size, doc.slice(from, to).content));
+  assert.equal(view.state.doc.child(1).content, view.state.doc.child(3).content, 'CONTROL: the very same words');
+  assert.equal(field.value, '<p>one</p>\n<p id="i">two</p>\n<p>three</p>\n<p>two</p>');
+  /** Put in before it, the one that was there keeps the id still. */
+  view.dispatch(view.state.tr.insert(from, view.state.doc.child(1)));
+  assert.equal(field.value, '<p>one</p>\n<p>two</p>\n<p id="i">two</p>\n<p>three</p>\n<p>two</p>');
+  done();
+});
+
 test('a page that has an id twice keeps both: through a letter, a split, a move, an undo and a value a script writes', () => {
   const twice = '<p id="i">one two</p>\n<p id="i">three</p>\n<p>four</p>';
   const { live, field, choose, key, type, view, done } = make(twice);
