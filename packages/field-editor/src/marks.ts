@@ -143,9 +143,9 @@ const drawn = (view: EditorView, at: readonly Placed[]): HTMLElement => {
   });
   return box;
 };
-const said = ({ held }: Placed): boolean => Boolean(held.note) || (held.actions?.length ?? 0) > 0;
+const tells = ({ held }: Placed): boolean => Boolean(held.note) || (held.actions?.length ?? 0) > 0;
 const noteAt = (state: EditorState, at: number | null): Tooltip | null => {
-  const found = at === null ? [] : listOf(state.field(MARKS).marks, at, at).filter(said);
+  const found = at === null ? [] : listOf(state.field(MARKS).marks, at, at).filter(tells);
   return found.length === 0 ? null : { pos: Math.min(...found.map(({ from }) => from)), above: false, create: (view) => ({ dom: drawn(view, found) }) };
 };
 
