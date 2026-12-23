@@ -94,3 +94,17 @@ it('in a disabled fieldset the checks stay, and nothing is sent (CONTROL: enable
   press('docs');
   expect([checked('docs'), sent()], `${ON}: CONTROL`).to.deep.equal(['true', ['guide', 'api']]);
 });
+
+it('a branch served mixed and not loaded stays mixed after a reset and a restore that do not name it (CONTROL: one that names it checks it)', async () => {
+  await mount(FAR.replace('MORE', 'aria-checked="mixed"') + li('blog'));
+  expect(checked('far'), `${ON}: served`).to.equal('mixed');
+  press('blog');
+  form.reset();
+  await until(() => checked('blog') === 'false', () => `${ON}: reset (now ${checked('blog')})`, 2000);
+  expect([checked('far'), sent()], ON).to.deep.equal(['mixed', []]);
+  form.querySelector('vera-tree').formStateRestoreCallback('["blog"]', 'restore');
+  await until(() => checked('blog') === 'true', `${ON}: restored`, 2000);
+  expect([checked('far'), sent()], ON).to.deep.equal(['mixed', ['blog']]);
+  form.querySelector('vera-tree').formStateRestoreCallback('["far"]', 'restore');
+  await until(() => checked('far') === 'true', `${ON}: CONTROL, named`, 2000);
+});

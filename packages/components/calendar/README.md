@@ -36,8 +36,8 @@ first of them. The buttons move them all by one; the keys walk from one month in
 the day leaves them. It is still one tab stop.
 
 **Month and year menus.** `month-menus` puts two native `<select>`s in place of the title, for a date far away, as a birthday.
-Their names and their order are the language's own. The years run from `min` to `max`, so give both; without one the list goes a
-hundred years back or ten on. Their own `input` and `change` stay inside: a listener on the calendar hears of days only, and of
+Their names and their order are the language's own. The years run from `min` to `max` (with several months, to the last year
+the first of them can be in), so give both; without one the list goes a hundred years back or ten on. Their own `input` and `change` stay inside: a listener on the calendar hears of days only, and of
 a new month through `calendarmonth`.
 
 **Week numbers.** `week-numbers` begins each row with its ISO 8601 number: weeks from Monday, week 1 the one with the year's
@@ -70,7 +70,7 @@ have it asked again.
 is `{ value, previous, reason }`. Then `input` and `change`, as on a native control. Pressing the chosen day again fires nothing.
 `calendarmonth`, `{ month: '2026-12' }`, is for loading what you show on a month's days.
 
-**In a form** it submits `value` under `name`, given as an attribute or a property, resets, and follows `disabled` and a disabled `<fieldset>` (a day that had focus loses it then, as a native control does). There is no
+**In a form** it submits `value` under `name`, given as an attribute or a property, resets (a range that has only its first day is given up), and follows `disabled` and a disabled `<fieldset>` (a day that had focus loses it then, as a native control does). There is no
 `required` yet.
 
 **Today** is the reader's own, by their clock and zone, read at each render. `today="2026-12-10"` sets it instead, for a

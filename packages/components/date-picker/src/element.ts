@@ -12,8 +12,8 @@
  * back to it as a user's edit is. Opening, Escape, a press outside and the top layer are the platform's (`popover="auto"`).
  */
 import { effect, flush, isServer } from '@verajs/core';
-import type { StandIn } from '@verajs/components-utils';
-import { adoptOwnSheet, createStandIn, CROSSED, dayOf, isoOf, labelName, markCrossed, nextId, parseDay } from '@verajs/components-utils';
+import type { Borrowed, StandIn } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, createStandIn, CROSSED, dayOf, isoOf, labelName, markCrossed, nextId, parseDay } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './date-picker/sheet.js';
@@ -159,6 +159,14 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
       const to = calendar();
       if (to !== null) to.selection = null;
     });
+  /** What an opening writes on the page's own clear and preset buttons, from the first on: theirs stays, and ours is taken off with the rest. */
+  let lent: Borrowed | null = null;
+  const mark = (button: HTMLButtonElement, name: string, value: string | null): void => {
+    lent ??= /*@__NOINLINE__*/ borrow();
+    if (value === null) lent.undo(button, name);
+    else lent.write(button, name, value);
+  };
+  undo.push(() => lent?.giveBack());
   /** The day an opening shows: that of the input it was opened from, else the first there is. */
   const shownDay = (): string => dayIn(opener === last && last.value !== '' ? last.value : input.value || last.value);
   /** At an opening: the input's month again, whatever was paged to last time. False when there is no calendar to show. */
@@ -179,6 +187,8 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
         flush();
       }
       fill(to);
+      /** A new range shows its first day's month, so the month asked for comes after it. */
+      if (range) flush();
       if (shownDay() !== '') to.month = shownDay().slice(0, 7);
     }
     return true;
@@ -207,7 +217,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
       popup.append(made);
       undo.push(() => made.remove());
     }
-    button.disabled = inputs.every((each) => each.value === '');
+    mark(button, 'disabled', inputs.every((each) => each.value === '') ? '' : null);
   };
   /** The page's own buttons in its popover, each with the days it means. One outside `min` and `max` says so and does nothing. */
   const presets = (): void => {
@@ -216,8 +226,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
       if (__DEV__ && days === null) console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-bad-preset', __DEV__ && PROSE['date-picker-bad-preset'](button.value, range ? 'two' : 'one')));
       const min = dayIn(input.min);
       const max = dayIn(last.max);
-      if (days === null || (min !== '' && days[0]! < min) || (max !== '' && days[inputs.length - 1]! > max)) button.setAttribute('aria-disabled', 'true');
-      else button.removeAttribute('aria-disabled');
+      mark(button, 'aria-disabled', days === null || (min !== '' && days[0]! < min) || (max !== '' && days[inputs.length - 1]! > max) ? 'true' : null);
     }
   };
   const focusInside = (): boolean => popup.contains((popup.getRootNode() as Document | ShadowRoot).activeElement);
@@ -297,6 +306,8 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
   /** The days written to the inputs as a user's edit is: all of them first, so no listener reads half a range. */
   const write = (days: readonly string[]) => {
     const next = inputs.map((each, i) => onDay(each, days[i]!));
+    /** Both on one day, each with its own time: the end is no earlier than the start. A day alone has no time to raise. */
+    if (range && last.type === input.type && next[1]! < next[0]!) next[1] = next[0]!;
     const changed = inputs.filter((each, i) => each.value !== next[i]);
     /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
     const { set } = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!;
@@ -316,8 +327,11 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     /** The calendar took the key, so it was one that chooses, with no modifier. */
     if (event.type === 'keydown' && (!event.defaultPrevented || (key !== 'Enter' && key !== ' ') || (event as KeyboardEvent).repeat)) return;
     /** The button's own press, by any key too, is a click. */
-    if (event.type === 'click' && (event.target as Element).closest?.('button[data-vera-part="clear"]')) {
+    const clear = event.type === 'click' ? (event.target as Element).closest?.<HTMLButtonElement>('button[data-vera-part="clear"]') : null;
+    if (clear) {
       if (off()) return;
+      /** Safari focuses no button at a press, and focus goes back only from inside. */
+      clear.focus();
       popup.hidePopover();
       return write(inputs.map(() => ''));
     }
@@ -325,6 +339,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     if (preset) {
       const days = presetDays(preset.value, inputs.length);
       if (off() || days === null || preset.getAttribute('aria-disabled') === 'true') return;
+      preset.focus();
       popup.hidePopover();
       return write(days);
     }

@@ -37,7 +37,13 @@ export interface CalendarHost extends HTMLElement {
   isDisabled: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
   _$calendarForm$?: ElementInternals;
+  /** A range's first press, for the form's callbacks: a value equal to the one before runs no effect that would give it up. */
+  _$calendarFrom$?: { value: number | null };
 }
+
+const giveUp = ({ _$calendarFrom$: from }: CalendarHost): void => {
+  if (from !== undefined) from.value = null;
+};
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
@@ -50,10 +56,13 @@ export const options = {
   ownsChildren: true,
   methods: {
     formResetCallback(this: CalendarHost) {
+      giveUp(this);
       this.value = this.getAttribute('value');
     },
     formStateRestoreCallback(this: CalendarHost, state: unknown) {
-      if (typeof state === 'string') this.value = state;
+      if (typeof state !== 'string') return;
+      giveUp(this);
+      this.value = state;
     },
     /** Its own `disabled` and a `<fieldset disabled>` around it both arrive here. */
     formDisabledCallback(this: CalendarHost, disabled: boolean) {
@@ -183,11 +192,11 @@ export const setup = (host: CalendarHost) => {
         ? chosen
         : monthStart(month),
   );
-  /** The first month shown, where there are several. Read through `leading`, which holds the tab stop's month within them. */
-  const lead = signal(month ?? Math.min(monthOf(at.value), monthOf(highest()) - countOf(host) + 1));
-  const leading = (day: number): number => clamp(lead.value, monthOf(day) - countOf(host) + 1, Math.min(monthOf(day), monthOf(LAST_DAY) - countOf(host) + 1));
   /** The last month that may come first: months past `max` are shown only when there are too few before it. */
   const ending = (): number => Math.max(monthOf(lowest()), monthOf(highest()) - countOf(host) + 1);
+  /** The first month shown, where there are several. Read through `leading`, which holds the tab stop's month within them. */
+  const lead = signal(month ?? Math.min(monthOf(at.value), ending()));
+  const leading = (day: number): number => clamp(lead.value, monthOf(day) - countOf(host) + 1, Math.min(monthOf(day), monthOf(LAST_DAY) - countOf(host) + 1));
   /** Over a server's markup the first render must match it, so the reader's today is marked just after. */
   const matching = signal(server || host.firstElementChild !== null);
 
@@ -241,7 +250,12 @@ export const setup = (host: CalendarHost) => {
   /** A menu's events are its own: the page hears `change` for a chosen day only. */
   const onMenu = (event: Event): void => {
     event.stopPropagation();
-    if (event.type === 'change') open(+(event.target as HTMLSelectElement).value);
+    if (event.type !== 'change') return;
+    const menu = event.target as HTMLSelectElement;
+    const asked = +menu.value;
+    /** Put back first: `min` and `max` may allow another month or none, and a render writes only what changed since the last. */
+    menu.value = String(leading(at.value));
+    open(asked);
   };
   /** Days stop at the ends of the months that hold `min` and `max`, so every day shown can be reached. */
   const step = (days: number): void => move(clamp(at.value + days, monthStart(monthOf(lowest())), dayIn(monthOf(highest()), 31)));
@@ -352,13 +366,16 @@ export const setup = (host: CalendarHost) => {
 
   if (!server) {
     const form = (host._$calendarForm$ ??= host.attachInternals?.());
+    host._$calendarFrom$ = from;
     /** Both before the render (50), so a value or a month a script wrote is shown in that same render. */
     effect(
       () => {
         reflectName(host);
         const value = host.value;
         const day = daysOf(host)[0];
-        form?.setFormValue?.(day === undefined ? null : value);
+        /** Emptied, it says so in its state: with none, going back to the page would bring the attribute's date again. */
+        if (day === undefined && value !== host.getAttribute('value')) form?.setFormValue?.(null, '');
+        else form?.setFormValue?.(day === undefined ? null : value);
         if (kind !== host.selection) {
           kind = host.selection;
           from.value = null;
@@ -503,7 +520,7 @@ export const setup = (host: CalendarHost) => {
       for (let value = at * 12; value < at * 12 + 12; value++) months.push(option(value, month.format(monthStart(value) * MS), value < monthOf(low) || value > ending()));
       const years: unknown[] = [];
       const from = Math.min(at, low === FIRST_DAY ? Math.max(1, born - 100) : Math.floor(monthOf(low) / 12));
-      const to = Math.max(at, high === LAST_DAY ? Math.min(9999, born + 10) : Math.floor(monthOf(high) / 12));
+      const to = Math.max(at, high === LAST_DAY ? Math.min(9999, born + 10) : Math.floor(ending() / 12));
       for (let each = from; each <= to; each++) years.push(option(each * 12 + (shown % 12), year.format(monthStart(each * 12) * MS), false));
       const both = [
         html`<select data-vera-part="month-menu" aria-label=${namesIn(said).of('month')} ?disabled=${disabled} @input=${onMenu} @change=${onMenu}>${months}</select>`,

@@ -413,3 +413,28 @@ describe('vera-date-picker', () => {
     }
   });
 });
+
+it('date-picker: the clear button and a preset, each really pressed, give focus back, also where the press focuses no button, as in Safari', async () => {
+  const PAGE = '<vera-date-picker><input type="date" aria-label="Day" value="2026-12-16"><div data-vera-part="popup" popover><vera-calendar></vera-calendar><button type="button" data-vera-part="clear">None</button><button type="button" data-vera-part="preset" value="2026-12-24">Holiday</button></div></vera-date-picker>';
+  for (const [part, value] of [['clear', ''], ['preset', '2026-12-24']])
+    for (const unfocused of [false, true]) {
+      const p = await mount(PAGE);
+      const button = p.$(`[data-vera-part="${part}"]`);
+      /** Where focus was as the click came, which says what this engine does. */
+      let held = 'no click';
+      button.addEventListener('mousedown', (event) => {
+        if (!unfocused) return;
+        event.preventDefault();
+        p.active().blur();
+      });
+      p.popup.addEventListener('click', () => (held = document.activeElement.getAttribute('data-vera-part') ?? document.activeElement.localName), true);
+      await press(p.trigger);
+      await opened(p);
+      await press(button);
+      await closed(p);
+      if (unfocused) expect(held, `${ON}: CONTROL, the press focused nothing`).to.equal('body');
+      await until(() => p.active() === p.trigger, () => `${ON}: ${part}, focus is back on the button (at the click it was on ${held}, now on ${p.active()?.localName})`, 2000);
+      expect(p.input.value, `${ON}: ${part}`).to.equal(value);
+      p.host.parentNode.remove();
+    }
+});

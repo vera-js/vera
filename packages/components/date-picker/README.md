@@ -41,11 +41,12 @@ A last day typed before the first is not refused, by the platform or here: check
 side by side, write the calendar yourself with `months="2"` (below).
 
 **A time.** Write `<input type="datetime-local">`: the calendar changes its day and leaves its time, which is typed in the input.
-With no time yet it writes 00:00, or the time in `min` or `max` where that day would be past it.
+With no time yet it writes 00:00, or the time in `min` or `max` where that day would be past it. In a range on one day, an end
+earlier than the start is raised to it.
 
 **A clear button.** `clear-label="Clear"` puts a button with that word under the calendar. It empties the input, or both of a
 range, as a user's edit does, and closes. In your own popover, write `<button type="button" data-vera-part="clear">` where you
-want it instead. It is disabled while there is nothing to clear.
+want it instead. It is disabled while there is nothing to clear, and stays so if you disabled it.
 
 **Presets** are buttons of yours in your own popover, each with its days in `value`: a date, `today`, or `today` with days added
 or taken; for a range two with a slash between.
@@ -57,7 +58,7 @@ or taken; for a range two with a slash between.
 </div>
 ```
 
-A press writes them and closes. One outside `min` and `max` is `aria-disabled` and does nothing. The calendar's `unavailable` is not asked:
+A press writes them and closes. One outside `min` and `max` is `aria-disabled` and does nothing; so does one you wrote `aria-disabled="true"` on. The calendar's `unavailable` is not asked:
 the days are yours. Today is the reader's own, read at the press.
 
 | Key | In | Does |

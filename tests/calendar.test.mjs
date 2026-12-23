@@ -701,3 +701,76 @@ test('several dates: each press adds or takes out, in order (CONTROL: with no se
   await fresh('<vera-calendar selection="many"></vera-calendar>');
   assert.deepEqual(codes(), ['calendar-bad-selection']);
 });
+
+test('several months never begin before min\'s, though they reach past max (CONTROL: with room before it, none past max)', async () => {
+  await fresh('<vera-calendar months="3" today="2026-12-10" min="2026-12-07" max="2027-01-31"></vera-calendar>');
+  assert.deepEqual([captions(), stop()], [['December 2026', 'January 2027', 'February 2027'], '2026-12-10']);
+  assert.equal($('[data-vera-part="previous"]').getAttribute('aria-disabled'), 'true');
+  await fresh('<vera-calendar months="3" today="2026-12-10" min="2026-05-07" max="2027-01-31"></vera-calendar>');
+  assert.deepEqual(captions(), ['November 2026', 'December 2026', 'January 2027'], 'CONTROL');
+});
+
+test('the year menu lists no year the first month cannot be in, and says the month shown after a choice min moved', async () => {
+  const years = () => [...menu('year').options].map((option) => option.textContent);
+  await fresh('<vera-calendar months="2" month-menus month="2026-12" min="2025-03-01" max="2027-01-31"></vera-calendar>');
+  assert.deepEqual([years(), captions()], [['2025', '2026'], ['December 2026', 'January 2027']]);
+  await fresh('<vera-calendar months="2" month-menus month="2026-12" min="2025-03-01" max="2027-02-28"></vera-calendar>');
+  assert.deepEqual(years(), ['2025', '2026', '2027'], 'CONTROL: January 2027 can come first');
+  /** The month given is before min, so its year goes from the front of the list at the first choice. */
+  await fresh('<vera-calendar month-menus month="2025-03" min="2026-06-01" max="2028-12-31"></vera-calendar>');
+  assert.deepEqual([years(), shownIn('year')], [['2025', '2026', '2027', '2028'], '2025']);
+  await choose('year', '2026');
+  assert.deepEqual([years(), $('[data-vera-part="heading"]').textContent, shownIn('month'), shownIn('year')], [['2026', '2027', '2028'], 'June 2026', 'June', '2026']);
+});
+
+test('a reset and a restore give up a range that waits for its other end, though the value stays (CONTROL: with neither the second press makes it)', async () => {
+  for (const [value, call] of [
+    ['', (el) => el.formResetCallback()],
+    [' value="2026-12-02/2026-12-03"', (el) => el.formResetCallback()],
+    [' value="2026-12-02/2026-12-03"', (el) => el.formStateRestoreCallback('2026-12-02/2026-12-03', 'restore')],
+  ]) {
+    const el = await fresh(`<vera-calendar month="2026-12" selection="range"${value}></vera-calendar>`);
+    const before = el.value;
+    click(cell('2026-12-10'));
+    assert.deepEqual(ranged(), ['10 preview start end'], 'CONTROL: it waits');
+    call(el);
+    flush();
+    assert.equal($$('[data-range~="preview"]').length, 0, `given up${value}`);
+    click(cell('2026-12-20'));
+    assert.deepEqual([el.value, told()], [before, '20'], 'and the next press is a first one');
+  }
+  const el = await fresh('<vera-calendar month="2026-12" selection="range"></vera-calendar>');
+  click(cell('2026-12-10'));
+  click(cell('2026-12-20'));
+  assert.equal(el.value, '2026-12-10/2026-12-20', 'CONTROL');
+});
+
+/** A calendar whose form writes are kept, since jsdom has no form values: each call's arguments. */
+const written = async (attributes) => {
+  document.body.innerHTML = '';
+  await settle();
+  const el = document.createElement('vera-calendar');
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  const calls = [];
+  el._$calendarForm$ = { setFormValue: (...args) => calls.push(args) };
+  document.body.append(el);
+  await settle();
+  return { el, calls };
+};
+
+test('an emptied calendar keeps an empty state, so a restore empties it again; one never touched keeps none', async () => {
+  for (const [selection, value] of [[null, '2026-12-10'], ['range', '2026-12-10/2026-12-12'], ['multiple', '2026-12-10']]) {
+    const attributes = selection === null ? { value } : { value, selection };
+    const { el, calls } = await written(attributes);
+    assert.deepEqual(calls.at(-1), [value], `CONTROL: ${selection} is written`);
+    if (selection === 'multiple') click(cell('2026-12-10'));
+    else el.value = null;
+    await settle();
+    assert.deepEqual(calls.at(-1), [null, ''], `${selection}`);
+    const again = await written(attributes);
+    again.el.formStateRestoreCallback('', 'restore');
+    await settle();
+    assert.deepEqual([told(), again.calls.at(-1)], ['', [null, '']], `${selection}: restored empty`);
+  }
+  for (const attributes of [{}, { value: '' }, { value: 'nonsense' }]) assert.deepEqual((await written(attributes)).calls, [[null]], JSON.stringify(attributes));
+});

@@ -603,3 +603,73 @@ test("the button says what it opens, and an author's own aria-haspopup stays", a
   await fresh('<vera-date-picker><input type="date" aria-label="D"><button data-vera-part="trigger" aria-haspopup="true">x</button></vera-date-picker>');
   assert.equal(trigger().getAttribute('aria-haspopup'), 'true');
 });
+
+test('a range opened from its second input shows that one\'s month, in a calendar of the author\'s and at a later opening (CONTROL: from the first, the first\'s)', async () => {
+  const from = async (at) => {
+    document.querySelectorAll('input')[at].focus();
+    await press(' ');
+    return focused();
+  };
+  const heading = () => $('[data-vera-part="heading"]').textContent;
+  await fresh('<vera-date-picker><input type="date" aria-label="A" value="2026-12-20"><input type="date" aria-label="B" value="2027-01-09"><div data-vera-part="popup" popover><vera-calendar></vera-calendar></div></vera-date-picker>');
+  assert.deepEqual([await from(1), heading()], ['2027-01-09', 'January 2027'], 'the author\'s, at its first opening');
+  popup().hidePopover();
+  await settle();
+  assert.deepEqual([await from(0), heading()], ['2026-12-20', 'December 2026'], 'CONTROL');
+  await fresh(RANGE(' value="2026-12-20"', ' value="2027-01-09"'));
+  assert.equal(await from(1), '2027-01-09');
+  popup().hidePopover();
+  await settle();
+  document.querySelectorAll('input')[0].value = '2026-11-20';
+  assert.deepEqual([await from(1), heading()], ['2027-01-09', 'January 2027'], 'a value a script wrote since');
+});
+
+test('two times on one day: an end earlier than the start is raised to it (CONTROL: on two days each keeps its time)', async () => {
+  const timed = async (first, last) => {
+    await fresh(`<vera-date-picker><input type="datetime-local" aria-label="A" value="${first}"><input type="${last.length > 10 ? 'datetime-local' : 'date'}" aria-label="B" value="${last}"></vera-date-picker>`);
+    await click(trigger());
+  };
+  await timed('2026-12-10T14:00', '2026-12-12T10:00');
+  await click(cell('2026-12-15'));
+  await click(cell('2026-12-15'));
+  assert.deepEqual([both(), isOpen()], [['2026-12-15T14:00', '2026-12-15T14:00'], false]);
+  await timed('2026-12-10T14:00', '2026-12-12T10:00');
+  await click(cell('2026-12-15'));
+  await click(cell('2026-12-17'));
+  assert.deepEqual(both(), ['2026-12-15T14:00', '2026-12-17T10:00'], 'CONTROL');
+  await timed('2026-12-10T14:00', '2026-12-12');
+  await click(cell('2026-12-15'));
+  await click(cell('2026-12-15'));
+  assert.deepEqual(both(), ['2026-12-15T14:00', '2026-12-15'], 'a day alone stays a day');
+});
+
+test('what is written on the page\'s own clear and preset buttons is given back with the element, and what the page wrote stays', async () => {
+  const host = await fresh(
+    `<vera-date-picker><input type="date" aria-label="A" min="2026-12-07"><div data-vera-part="popup" popover><vera-calendar></vera-calendar><button type="button" data-vera-part="clear">None</button>${PRESET('2026-12-01')}${PRESET('2026-12-24').replace('<button', '<button aria-disabled="true"')}</div></vera-date-picker>`,
+  );
+  const clear = popup().querySelector('[data-vera-part="clear"]');
+  const [early, theirs] = popup().querySelectorAll('[data-vera-part="preset"]');
+  const states = () => [clear.disabled, early.getAttribute('aria-disabled'), theirs.getAttribute('aria-disabled')];
+  assert.deepEqual(states(), [false, null, 'true'], 'before an opening');
+  await click(trigger());
+  assert.deepEqual(states(), [true, 'true', 'true'], 'CONTROL: written');
+  await click(theirs);
+  assert.deepEqual([both(), isOpen()], [[''], true], 'theirs counts as disabled');
+  host.remove();
+  await settle();
+  assert.deepEqual(states(), [false, null, 'true'], 'given back');
+  await fresh('<vera-date-picker><input type="date" aria-label="A" value="2026-12-16"><div data-vera-part="popup" popover><vera-calendar></vera-calendar><button type="button" data-vera-part="clear" disabled>None</button></div></vera-date-picker>');
+  await click(trigger());
+  assert.equal(popup().querySelector('[data-vera-part="clear"]').disabled, true, 'a button the page disabled stays so, though there is a date to clear');
+});
+
+test('a clear or a preset pressed where the press focuses no button gives focus back all the same (CONTROL: focus was nowhere)', async () => {
+  for (const part of ['clear', 'preset']) {
+    await fresh(`<vera-date-picker><input type="date" aria-label="A" value="2026-12-16"><div data-vera-part="popup" popover><vera-calendar></vera-calendar><button type="button" data-vera-part="clear">None</button>${PRESET('2026-12-24')}</div></vera-date-picker>`);
+    await click(trigger());
+    document.activeElement.blur();
+    assert.deepEqual([focused(), isOpen()], ['body', true], 'CONTROL');
+    await click(popup().querySelector(`[data-vera-part="${part}"]`));
+    assert.deepEqual([focused(), isOpen()], ['trigger', false], part);
+  }
+});

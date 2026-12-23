@@ -110,9 +110,11 @@ export const fromHost = (field: Field): void =>
 /**
  * Chooses exactly these items (no `beforetreeselect`/`treeselect`: a form's reset and restore fire no `change`), then writes the
  * form. The branches of a tree with checkboxes follow by the next microtask, as they do whatever writes `aria-checked`.
+ * A branch served `mixed` and not loaded keeps that unless it is chosen: nobody here knows which of its items are checked.
  */
 const chooseOnly = (field: Field, mark: Mark, chosen: ReadonlySet<Element>): void => {
-  if (mark !== null) for (const item of itemsIn(field.tree, mark)) item.setAttribute(mark, String(chosen.has(item)));
+  if (mark !== null)
+    for (const item of itemsIn(field.tree, mark)) if (chosen.has(item) || item.getAttribute(mark) !== 'mixed') item.setAttribute(mark, String(chosen.has(item)));
   fromHost(field);
 };
 

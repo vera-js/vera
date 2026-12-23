@@ -115,7 +115,7 @@ next microtask.
 
 With **checkboxes** the form sends one entry per checked item that has no items in it, a disabled or hidden one too. A branch that holds items sends nothing itself; one that is empty or
 not loaded yet sends its own value while it is checked, for everything in it. `required` asks for one checked item. A reset and a restore check items by value as above, and the branches follow; a branch
-that was sent before it was loaded gets all its items checked. An item that is not loaded when the page restores cannot be checked.
+that was sent before it was loaded gets all its items checked. An item that is not loaded when the page restores cannot be checked, and a branch that is not loaded and still `mixed` stays so.
 
 **A press on a branch's chevron** (before the label's content) opens or closes it in every tree, also where a press on the label chooses or follows a link.
 
