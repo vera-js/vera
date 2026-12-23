@@ -5,11 +5,11 @@ export type ImportMap = { imports: Names; scopes: [prefix: string, names: Names]
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** An address: relative (`/`, `./`, `../`) or a whole URL. Anything else is a bare name, and undefined here. */
-const addressOf = (specifier: string, base: string | URL): URL | undefined => {
-  if (!/^(?:\/|\.\.?\/)/.test(specifier) && !URL.canParse(specifier)) return undefined;
-  return URL.parse(specifier, base) ?? undefined;
-};
+/** An address: relative (`/`, `./`, `../`) or a whole URL, read with no base (`https:a` is a host). Any other is a bare name, and undefined here. */
+const addressOf = (specifier: string, base: URL): URL | undefined =>
+  URL.parse(specifier, /^(?:\/|\.\.?\/)/.test(specifier) ? base : undefined) ?? undefined;
+/** The schemes whose addresses have folders, so the only ones a prefix may match: never a `data:` or a `blob:`. */
+const FOLDERS = /^(?:https?|wss?|ftp|file):/;
 
 /**
  * One table of names. An entry the browser drops with a console warning is `null`, as it is there: a value that is no
@@ -32,9 +32,10 @@ const namesOf = (table: Record<string, unknown>, base: URL): Names => {
 export const readImportMap = (text: string, base: URL): ImportMap => {
   const map: unknown = JSON.parse(text);
   if (!isObject(map)) throw new TypeError('the map is not an object');
-  const { imports = {}, scopes = {} } = map;
+  const { imports = {}, scopes = {}, integrity = {} } = map;
   if (!isObject(imports)) throw new TypeError('`imports` is not an object');
   if (!isObject(scopes)) throw new TypeError('`scopes` is not an object');
+  if (!isObject(integrity)) throw new TypeError('`integrity` is not an object');
   const read: ImportMap = { imports: namesOf(imports, base), scopes: [] };
   for (const [prefix, table] of Object.entries(scopes)) {
     if (!isObject(table)) throw new TypeError(`the scope \`${prefix}\` is not an object`);
@@ -59,16 +60,17 @@ export const joined = (maps: ImportMap[]): ImportMap => {
 };
 
 /** The table's answer: the exact name, else the longest prefix. Undefined: the table does not name it. */
-const matched = (specifier: string, names: Names): URL | null | undefined => {
+const matched = (specifier: string, names: Names, address?: URL): URL | null | undefined => {
   if (names.has(specifier)) return names.get(specifier);
+  if (address && !FOLDERS.test(address.protocol)) return undefined;
   let best: string | undefined;
   for (const key of names.keys()) if (key.endsWith('/') && specifier.startsWith(key) && key.length > (best?.length ?? 0)) best = key;
   if (best === undefined) return undefined;
   const base = names.get(best);
   if (!base) return null;
-  const address = URL.parse(specifier.slice(best.length), base);
+  const found = URL.parse(specifier.slice(best.length), base);
   /** `a/../../x` may not climb out of the prefix. */
-  return address?.href.startsWith(base.href) ? address : null;
+  return found?.href.startsWith(base.href) ? found : null;
 };
 
 /** Where a module at `from` finds `specifier`, or null where the browser throws: a bare name nothing maps, or a blocked one. */
@@ -77,9 +79,9 @@ export const resolveIn = (map: ImportMap, specifier: string, from: URL): URL | n
   const asked = address?.href ?? specifier;
   for (const [prefix, names] of map.scopes) {
     if (prefix !== from.href && !(prefix.endsWith('/') && from.href.startsWith(prefix))) continue;
-    const found = matched(asked, names);
+    const found = matched(asked, names, address);
     if (found !== undefined) return found;
   }
-  const found = matched(asked, map.imports);
+  const found = matched(asked, map.imports, address);
   return found !== undefined ? found : (address ?? null);
 };

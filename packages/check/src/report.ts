@@ -4,6 +4,8 @@ export type Problem = { code: string; level: 'error' | 'warning'; file: string; 
 export type Report = {
   version: string;
   problems: Problem[];
+  /** Vera's packages met in the pages, the modules or the lockfile. */
+  packages: string[];
   read: { pages: number; modules: number; lockfile: string | null };
   notRead: { file: string; line: number; why: string }[];
 };
@@ -11,10 +13,17 @@ export type Report = {
 const many = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 /**
- * 0: no error, warnings allowed. 1: an error. 2: nothing was read, so there is no answer. An empty scan never says 0.
+ * Why a run has no answer, or undefined when it has one: a folder with nothing of Vera's in it, or one whose every page and
+ * module was there and could not be read. A lockfile alone is an answer when it lists something of Vera's.
  */
-export const exitCodeOf = ({ problems, read }: Report): 0 | 1 | 2 =>
-  problems.some(({ level }) => level === 'error') ? 1 : read.pages + read.modules === 0 && read.lockfile === null ? 2 : 0;
+const unanswered = ({ packages, read, notRead }: Report): string | undefined =>
+  read.pages + read.modules === 0 && notRead.length > 0 ? 'no page or module could be read'
+  : packages.length === 0 ? "nothing of Vera's was found"
+  : undefined;
+
+/** 0: no error, warnings allowed. 1: an error. 2: no answer (`unanswered`), which is never a 0. */
+export const exitCodeOf = (report: Report): 0 | 1 | 2 =>
+  report.problems.some(({ level }) => level === 'error') ? 1 : unanswered(report) ? 2 : 0;
 
 /** The report for a person: a line a problem, by file and place, then what was read and what was not. */
 export const printed = (report: Report): string => {
@@ -22,10 +31,12 @@ export const printed = (report: Report): string => {
   const at = ({ file, line }: { file: string; line: number }): string => `${file}:${line}`;
   const order = (a: Problem, b: Problem): number => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || a.column - b.column);
   const errors = problems.filter(({ level }) => level === 'error').length;
+  const why = unanswered(report);
   const files = [read.pages && many(read.pages, 'page'), read.modules && many(read.modules, 'module'), read.lockfile].filter(Boolean);
   return [
     ...[...problems].sort(order).map((p) => `${at(p)}  ${p.level === 'warning' ? 'warning: ' : ''}${p.message} ${p.fix} (${p.code})`),
     `${many(errors, 'error')}, ${many(problems.length - errors, 'warning')}. Read: ${files.join(', ') || 'nothing'}.` +
-      (notRead.length ? ` Not read: ${notRead.map((n) => `${at(n)} (${n.why})`).join(', ')}.` : ''),
+      (notRead.length ? ` Not read: ${notRead.map((n) => `${at(n)} (${n.why})`).join(', ')}.` : '') +
+      (why ? ` No answer: ${why}.` : ''),
   ].join('\n');
 };

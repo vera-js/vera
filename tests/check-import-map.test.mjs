@@ -17,6 +17,11 @@ test('names, prefixes, relative addresses and a bare name nothing maps', () => {
   ]) assert.equal(at(map, specifier), want, specifier);
 });
 
+test('an address is read with no base, and a prefix matches only addresses that have folders', () => {
+  const map = read({ imports: { 'data:x/': '/data/', 'https://cdn.test/': '/cdn/' } });
+  assert.deepEqual([at(map, 'https:foo'), at(map, 'data:x/y'), at(map, 'https://cdn.test/y')], ['https://foo/', 'data:x/y', 'https://site.test/cdn/y']);
+});
+
 test('a scope answers first for the modules under it, the longest first, and falls back to the page', () => {
   const map = read({ imports: { a: '/a.js', b: '/b.js' }, scopes: { '/lib/': { a: '/lib-a.js' }, '/lib/in/': { a: '/in-a.js' } } });
   assert.deepEqual([at(map, 'a'), at(map, 'a', '/lib/x.js'), at(map, 'a', '/lib/in/x.js'), at(map, 'b', '/lib/x.js')],
@@ -24,7 +29,7 @@ test('a scope answers first for the modules under it, the longest first, and fal
 });
 
 test('a map the browser ignores whole throws, and one bad entry only blocks its own name', () => {
-  for (const text of ['{ "imports": { "a": "/a.js" "b": "/b.js" } }', '', '[]', '{"imports":[]}', '{"scopes":{"/x/":1}}'])
+  for (const text of ['{ "imports": { "a": "/a.js" "b": "/b.js" } }', '', '[]', '{"imports":[]}', '{"scopes":{"/x/":1}}', '{"integrity":[]}'])
     assert.throws(() => readImportMap(text, page), /./, text);
   const map = read({ imports: { a: 'bare', b: '/b.js', 'c/': '/c' } });
   assert.deepEqual([at(map, 'a'), at(map, 'b'), at(map, 'c/x')], [null, 'https://site.test/b.js', null]);
@@ -35,13 +40,24 @@ test('of several maps the first to name something keeps it', () => {
   assert.deepEqual([at(map, 'a'), at(map, 'b'), at(map, 'a', '/s/x.js'), at(map, 'c', '/s/x.js')], ['1', 'b', 's1', 'c'].map((name) => `https://site.test/${name}.js`));
 });
 
-test('the exit code: an error is 1, a warning 0, and nothing read 2', () => {
+test('the exit code: an error is 1, a warning 0, and no answer 2', () => {
   const problem = { code: 'check-probe', level: 'error', file: 'b.html', line: 2, column: 1, subject: 's', message: 'Wrong.', fix: 'Mend it.' };
-  const report = (problems, read = { pages: 1, modules: 0, lockfile: null }, notRead = []) => ({ version: '0', problems, read, notRead });
+  const report = (problems, read = { pages: 1, modules: 0, lockfile: null }, notRead = [], packages = ['@verajs/core']) => ({ version: '0', problems, packages, read, notRead });
   assert.equal(exitCodeOf(report([problem])), 1);
   assert.equal(exitCodeOf(report([{ ...problem, level: 'warning' }])), 0);
   assert.equal(exitCodeOf(report([])), 0);
-  assert.equal(exitCodeOf(report([], { pages: 0, modules: 0, lockfile: null })), 2);
+  const none = { pages: 0, modules: 0, lockfile: null };
+  const unread = [{ file: 'a.html', line: 1, why: 'cut short' }];
+  assert.equal(exitCodeOf(report([], { ...none, lockfile: 'package-lock.json' })), 0, 'a lockfile that lists something of ours');
+  for (const [empty, why] of [
+    [report([], none, [], []), "nothing of Vera's was found"],
+    [report([], { ...none, pages: 3, lockfile: 'package-lock.json' }, [], []), "nothing of Vera's was found"],
+    [report([], none, unread), 'no page or module could be read'],
+    [report([], { ...none, lockfile: 'package-lock.json' }, unread), 'no page or module could be read'],
+  ]) {
+    assert.equal(exitCodeOf(empty), 2, why);
+    assert.ok(printed(empty).endsWith(` No answer: ${why}.`), printed(empty));
+  }
   const text = printed(report([problem, { ...problem, file: 'a.html', level: 'warning' }], { pages: 1, modules: 6, lockfile: 'package-lock.json' }, [{ file: 'app.js', line: 40, why: 'options in a spread' }]));
   assert.equal(text, 'a.html:2  warning: Wrong. Mend it. (check-probe)\nb.html:2  Wrong. Mend it. (check-probe)\n1 error, 1 warning. Read: 1 page, 6 modules, package-lock.json. Not read: app.js:40 (options in a spread).');
 });
