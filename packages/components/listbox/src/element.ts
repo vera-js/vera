@@ -331,10 +331,13 @@ const serve = (host: ListboxHost): Served => {
       if (held !== null && !held.contains(root.activeElement)) leave();
     }, 0);
   };
-  /** A reset reaches the form before its values are back, and is not composed: it is heard on the host's own root. */
+  /**
+   * A reset reaches the form before its values are back, and is not composed: it is heard on the host's own root. One the page
+   * cancels, as late as the window, resets nothing: a range keeps its start.
+   */
   const onReset = (event: Event): void => {
     if (form?.form !== event.target && ![...controls.values()].some((control) => control?.form === event.target)) return;
-    range.start(null);
+    win.setTimeout(() => event.defaultPrevented || range.start(null), 0);
     soon();
   };
 

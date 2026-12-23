@@ -382,6 +382,20 @@ test('a reset is read, in a shadow root too; a canceled one changes nothing', as
   assert.equal(first(), 'false');
 });
 
+test('a reset the page cancels, as late as the window, keeps the start of a range (CONTROL: one that goes through ends it)', async () => {
+  for (const [canceled, expected] of [[true, 'bcd'], [false, 'd']]) {
+    await fresh(form(['a', 'b', 'c', 'd'].map((value) => box(value)).join('')));
+    press($$('[role="option"]')[1]);
+    chosen('b', 'CONTROL: a start');
+    if (canceled) win.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    $('form').reset();
+    await settle();
+    chosen(canceled ? 'b' : '', 'after the reset');
+    press($$('[role="option"]')[3], SHIFT);
+    chosen(expected, canceled ? 'canceled' : 'CONTROL');
+  }
+});
+
 test('a removed row that had focus hands it on; one that had not takes none', async () => {
   await fresh(form(box('a') + box('b') + box('c')));
   $$('li')[1].focus();
