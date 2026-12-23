@@ -431,7 +431,9 @@ describe('rich-text-editor', () => {
     expect([thrown, said], ON).to.deep.equal([[], []]);
   });
 
-  it('a block held at the bottom edge scrolls the page, and lands past what was seen', async () => {
+  it('a block held at the bottom edge scrolls the page, and lands past what was seen', async function () {
+    /** Its own waits come to more than the runner's five seconds, after some fifty moves of the mouse: a busy machine reached that limit first, and the row could not say what it waited for. */
+    this.timeout(15000);
     const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
     host.style.display = 'block';
     host.style.paddingInlineStart = '4rem';
@@ -462,7 +464,8 @@ describe('rich-text-editor', () => {
     window.scrollTo(0, 0);
   });
 
-  it('a block held at the bottom edge of a scrolled pane scrolls the pane, and lands past its fold', async () => {
+  it('a block held at the bottom edge of a scrolled pane scrolls the pane, and lands past its fold', async function () {
+    this.timeout(15000);
     /** A row before that went red mid-drag leaves the button down: let it go first. */
     await sendMouse({ type: 'up' });
     const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
@@ -500,7 +503,8 @@ describe('rich-text-editor', () => {
     }
   });
 
-  it('an editor given a height of its own scrolls its own blocks when one is held at its bottom edge', async () => {
+  it('an editor given a height of its own scrolls its own blocks when one is held at its bottom edge', async function () {
+    this.timeout(15000);
     /** A row before that went red mid-drag leaves the button down: let it go first. */
     await sendMouse({ type: 'up' });
     const { host, field } = place(Array.from({ length: 60 }, (_, i) => `<p>p${i}</p>`).join(''));
