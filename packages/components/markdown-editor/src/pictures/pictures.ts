@@ -109,16 +109,33 @@ const picturesIn = ({ state, visibleRanges }: EditorView, address: (written: str
 const REST_MS = 600;
 const rested = StateEffect.define<null>();
 
-const drawing = ({ address = (written) => written }: PictureOptions): Extension => {
+const drawing = ({ address: given = (written) => written }: PictureOptions): Extension => {
   const plugin = ViewPlugin.define(
     (view) => {
       const known: Known = new Map();
+      const faulty = new Set<string>();
+      /** An address half typed, `http://`, makes `new URL` throw: thrown on, it would end every picture, since CodeMirror drops a plugin that throws in an update. */
+      const address = (written: string): string | null => {
+        try {
+          return given(written);
+        } catch (error) {
+          /** The page's own fault, told as a promise's and once for an address. */
+          if (!faulty.has(written)) void Promise.reject(error);
+          faulty.add(written);
+          return null;
+        }
+      };
       let pictures = picturesIn(view, address);
       /** The addresses that may be loaded. */
       const asked = new Set(pictures.map(({ src }) => src));
       /** What stands behind the texts in sight, by where these begin: it stays while one types in them. */
       let behind = new Map<number, Picture>();
       let timer = 0;
+      /** A change from outside would end a composition. */
+      const rest = (): void => {
+        win.clearTimeout(timer);
+        timer = win.setTimeout(() => (view.composing ? rest() : view.dispatch({ effects: rested.of(null) })), REST_MS);
+      };
       const win = view.dom.ownerDocument.defaultView as Window;
       const press = (at: number, open: boolean): void => {
         const its = pictures.find(({ from, to }) => (open ? to : from) === at);
@@ -149,10 +166,7 @@ const drawing = ({ address = (written) => written }: PictureOptions): Extension 
         for (const { src } of open) {
           if (asked.has(src)) continue;
           if (isRested || !isTyped) asked.add(src);
-          else {
-            win.clearTimeout(timer);
-            timer = win.setTimeout(() => view.dispatch({ effects: rested.of(null) }), REST_MS);
-          }
+          else rest();
         }
         const was = behind;
         behind = new Map();

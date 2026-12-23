@@ -66,7 +66,7 @@ document.body.innerHTML = `
 - **Pictures** of the text are drawn in it by a plugin in an entry of its own: `import { pictures } from '@vera-components/markdown-editor/pictures'`, then `editor.plugins = [pictures()]`. `![words](address)` is its picture while the caret is
   not in it; with the caret in it the text stands there, and the picture behind it. A press selects the whole, so Backspace takes it out. An address one types is loaded when typing rests, not at each letter. One that
   cannot be loaded is shown as its text, and is asked for again once its text was gone into and left.
-  - `pictures({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. A picture from another site tells that site that the text
+  - `pictures({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. Where it throws, as `new URL` does for the `http://` of an address half typed, that one picture is not drawn and the console has the error. A picture from another site tells that site that the text
     was opened, so refuse those where people write texts for each other.
   - One in a drawn table, and one whose address stands elsewhere in the text (`![words][1]`), stays text. The look is `[data-vera-part="picture"]`.
 - **Uploads** are a plugin in an entry of its own. You send the file; it holds the place, shows that the file is on its way, and writes the address.

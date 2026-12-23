@@ -109,12 +109,21 @@ const SENDER = ViewPlugin.define((view) => {
       if (sent.bar !== null) sent.bar.value = share;
     };
     void new Promise<string>((resolve) => resolve(upload(sent.file, { signal, onprogress })))
-      .then(async (address) => {
-        /** A change from outside would end a composition. */
-        while (view.composing && !signal.aborted) await new Promise((resolve) => setTimeout(resolve, 100));
-        if (!signal.aborted && !put(sent, address)) fail(sent);
-      })
-      .catch(() => signal.aborted || fail(sent));
+      .then(
+        async (address) => {
+          /** A change from outside would end a composition. */
+          while (view.composing && !signal.aborted) await new Promise((resolve) => setTimeout(resolve, 100));
+          if (signal.aborted) return;
+          let isIn = false;
+          try {
+            isIn = put(sent, address);
+          } finally {
+            /** Where `write` throws it says so too, and the error goes on to the console: `upload` knows of its own, and this one nobody would. */
+            if (!isIn) fail(sent);
+          }
+        },
+        () => signal.aborted || fail(sent),
+      );
   };
   const add = (files: readonly File[], at: number): boolean => {
     const sent = files.filter(takes).map((file): Sent => ({ file, share: undefined, bar: null, stop: null }));

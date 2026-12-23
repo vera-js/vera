@@ -91,6 +91,50 @@ test('the page says what is loaded for an address, and null leaves the text', as
   assert.equal(one.seen(), '{/base/c.png} ![b](https://other.example/d)');
 });
 
+/** The errors nobody caught while `act` runs. The runner's own listener would fail the row. */
+const uncaughtIn = async (act) => {
+  const errors = [];
+  const hear = (error) => errors.push(error.message);
+  const others = process.listeners('unhandledRejection');
+  process.removeAllListeners('unhandledRejection');
+  process.on('unhandledRejection', hear);
+  try {
+    await act();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  } finally {
+    process.off('unhandledRejection', hear);
+    for (const each of others) process.on('unhandledRejection', each);
+  }
+  return errors;
+};
+
+test('where the page\'s function throws for one address, that one stays text, the others are drawn, opened and typed, and the error is told once', async () => {
+  const asked = [];
+  const address = (written) => {
+    asked.push(written);
+    return new URL(written, 'https://my.site/posts/').href;
+  };
+  const errors = await uncaughtIn(async () => {
+    const opened = await open('![a](http://) ![b](c.png)', { address });
+    assert.equal(opened.seen(), '![a](http://) {https://my.site/posts/c.png}');
+    asked.length = 0;
+    type(opened.view, 0, 'y ');
+    assert.equal(opened.seen(), 'y ![a](http://) {https://my.site/posts/c.png}');
+    assert.ok(asked.includes('http://'), 'CONTROL: it is asked again');
+    const typed = await open('x ![a]() ![b](c.png)', { address });
+    typed.view.focus();
+    type(typed.view, 7, 'http://');
+    typed.put(0);
+    assert.equal(typed.seen(), 'x ![a](http://) {https://my.site/posts/c.png}');
+    type(typed.view, 14, 'd.example/e');
+    typed.put(0);
+    assert.equal(typed.seen(), 'x {http://d.example/e} {https://my.site/posts/c.png}');
+  });
+  assert.deepEqual(errors, Array(errors.length).fill('Invalid URL'));
+  /** Two editors, each once; and `http:/` in the typed one where the engine takes that for none. */
+  assert.ok(errors.length === new Set(asked.filter((written) => !URL.canParse(written, 'https://my.site/posts/'))).size + 1, String(errors.length));
+});
+
 test('a press selects the whole of it, in its place and behind its text, where it stands by then', async () => {
   const one = await open(TEXT);
   one.view.dispatch({ changes: { from: 0, insert: 'xx' } });

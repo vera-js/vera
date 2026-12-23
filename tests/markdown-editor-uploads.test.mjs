@@ -182,6 +182,38 @@ test('a name and an address with signs in them come out as they are, and `write`
   assert.equal(one.field.value, '<video src="/v" title="v.mp4">');
 });
 
+/** The errors nobody caught while `act` runs. The runner's own listener would fail the row. */
+const uncaughtIn = async (act) => {
+  const errors = [];
+  const hear = (error) => errors.push(error.message);
+  const others = process.listeners('unhandledRejection');
+  process.removeAllListeners('unhandledRejection');
+  process.on('unhandledRejection', hear);
+  try {
+    await act();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  } finally {
+    process.off('unhandledRejection', hear);
+    for (const each of others) process.on('unhandledRejection', each);
+  }
+  return errors;
+};
+
+test('where the page\'s `write` throws, the file could not be uploaded, and the console has the error; one of `upload` is its own to tell', async () => {
+  const one = await open('', { write: () => { throw new Error('write'); } });
+  const errors = await uncaughtIn(async () => {
+    paste(one, [file()]);
+    one.asked[0].resolve('/a');
+    await turn();
+    assert.deepEqual([linesIn(one), one.field.value], [['failed: Could not upload a.png'], '']);
+    paste(one, [file('b.png')]);
+    one.asked[1].reject(new Error('no net'));
+    await turn();
+    assert.equal(linesIn(one)[1], 'failed: Could not upload b.png');
+  });
+  assert.deepEqual(errors, ['write']);
+});
+
 test('what the page wrote in the textarea meanwhile stays, and the place goes with its words', async () => {
   const one = await open('one ^two');
   paste(one, [file()]);
