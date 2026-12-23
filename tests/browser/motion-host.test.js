@@ -200,10 +200,19 @@ describe('the lean motion host in a real engine', () => {
    */
   it('reduced motion holds every motion on the page, not only the first: a later gate opens at once, a later held one rests at its start', async () => {
     const later = "{ keyframes: { opacity: '0, 1', 'translate-x': '0, 37' }, play: 2, ease: 'linear', when: '.later-open' }";
-    mount(0);
-    const el = mount(0, host, later);
-    const held = mount(0, host, "{ keyframes: { opacity: '0, 1' }, play: 2.5, hold: 'start' }");
-    await until(() => el.hasAttribute('data-vm-armed') && held.hasAttribute('data-vm-on'), 'both later motions to start', 3000);
+    const first = mount(0);
+    await until(() => first.hasAttribute('data-vm-motion'), 'the first motion\'s rules', 3000);
+    /** In view: above the first, whose own room fills the window below it. */
+    const above = (value) => {
+      const added = document.createElement('div');
+      added.textContent = 'x';
+      added.setAttribute('data-vd-motion', value);
+      host.prepend(added);
+      return added;
+    };
+    const el = above(later);
+    const held = above("{ keyframes: { opacity: '0, 1' }, play: 2.5, hold: 'start' }");
+    await until(() => el.hasAttribute('data-vm-armed') && el.hasAttribute('data-vm-on') && held.hasAttribute('data-vm-on'), 'both later motions to start', 3000);
     el.classList.add('later-open');
     expect(await ever(() => dimmed(el) && filterOf(el) !== 'opacity(0)', 500), 'CONTROL: with motion allowed, the gate plays').to.equal(true);
     el.classList.remove('later-open');
