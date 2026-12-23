@@ -429,8 +429,8 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
      * active rule's selector IS the author's condition: `:where(<when>)` contributes ZERO
      * specificity — one corpus row proves a wild `#id.class[attr]` still lands 0-2-0 — so the
      * doubled-marker arithmetic holds for any selector the screen admits (when's own validator:
-     * engine-parsed, :has() refused, ≤200 chars — verbatim embedding is brace-safe because a
-     * brace fails that parse). Consequences, each deliberate:
+     * engine-parsed, :has() refused, ≤200 chars; and `parse.ts` drops one that leaves a bracket, string, comment or
+     * escape open, which an engine's `querySelector` takes, so the text embedded here ends where it is written to end). Consequences, each deliberate:
      * - the gate BEHAVES with no JavaScript at all — an SSR page toggling classes by any means
      *   (:hover included) animates before wire. The first emission that behaves rather than
      *   merely showing an end state; the SPEC's scripting section claims it, so there is no

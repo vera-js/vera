@@ -81,7 +81,7 @@ it('a `when` a browser accepts is kept, a comment included; one that leaves some
   kept[4].dataset.q = 'x<y';
   kept[5].dataset.q = 'x<y';
   kept[6].dataset.q = 'x\\<y';
-  const refused = ['#r1 /*', ':is(#r1', '[data-q="a'].map((selector, i) => gate(`r${i}`, selector));
+  const refused = ['#r1 /*', ':is(#r1', '[data-q="a', '#r3:hover:is(.zz'].map((selector, i) => gate(`r${i}`, selector));
   for (const el of refused) { try { document.createDocumentFragment().querySelector(el.getAttribute('data-vd-motion').split("when: '")[1].slice(0, -3)); } catch { throw new Error(`CONTROL: the engine accepts ${el.id}`); } }
   const report = renderMotion(document, { diagnostics: false });
   await frame();
