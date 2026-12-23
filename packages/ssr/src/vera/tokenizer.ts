@@ -785,10 +785,11 @@ export const scanTag = (text: string, state: ScanState, edits?: number[], tags?:
       if (edits !== undefined && !closing && tagName === 'script') edits.push(i, EDIT_INERT);
       if (!emit) continue;
     } else if (phase === BEFORE_ATTRIBUTE_NAME || phase === AFTER_ATTRIBUTE_NAME || phase === AFTER_ATTRIBUTE_VALUE) {
-      if (isSpace(character)) {
-        phase = BEFORE_ATTRIBUTE_NAME;
-        continue;
-      }
+      /**
+       * A space changes nothing here, so any run of whitespace may stand before the `=` (`<p title  ="…">`): the state after a
+       * name lasts until something else is read, and after a value the two other states read every character alike.
+       */
+      if (isSpace(character)) continue;
       if (character === '/') {
         phase = SELF_CLOSING;
         continue;
@@ -819,11 +820,6 @@ export const scanTag = (text: string, state: ScanState, edits?: number[], tags?:
         emit = true;
       } else {
         phase = character === '/' ? SELF_CLOSING : AFTER_ATTRIBUTE_NAME;
-        /**
-         * Any run of whitespace may stand before the `=` (`<p title  ="…">`). The whole run is passed here, where a name ends in
-         * a space, and not asked in the state above, which every space between two attributes goes through.
-         */
-        if (phase === AFTER_ATTRIBUTE_NAME) while (i + 1 < length && isSpace(text[i + 1])) i++;
         continue;
       }
     } else {
