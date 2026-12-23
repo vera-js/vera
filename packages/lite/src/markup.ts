@@ -9,7 +9,7 @@
  * shared-utils' one grammar: a bound inline handler or `srcdoc` is never written, and a script URL on a URL-bearing name
  * is removed.
  */
-import { INLINE_HANDLER, SCRIPT_URL, SCRIPT_URL_ITEM, SHARED, URL_SINK, attributeValueKind, diagnostic, eventKey, eventNameGuess, warnOnce, refusedMeta } from '@verajs/shared-utils';
+import { INLINE_HANDLER, SCRIPT_URL, SCRIPT_URL_ITEM, SHARED, URL_SINK, attributeValueKind, diagnostic, eventKey, eventNameGuess, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 
 /**
@@ -100,6 +100,12 @@ export const sayDuplicates = (source: string) => {
   }
 };
 
+/** Core's sentence, and what lite refuses past core (`attrPart`): the simpler rule is the smaller one. */
+const metaRefused = (bound: string): [string, string] => {
+  const [what, fix] = SHARED.metaInstruction(bound) as [string, string];
+  return [what, `${fix} \`@verajs/lite\` writes no \`http-equiv\`, no \`.\`/\`!\` binding on a <meta>, and no attribute on one with an http-equiv: bind the attribute, \`content=\${…}\`, on a <meta name>.`];
+};
+
 /**
  * **Development: a binding refused, said as core's renderer says it** (its codes and `SHARED`'s words; lite's own label,
  * as its other diagnostics) — a refusal nobody is told about reads as a bug (CODE-PRINCIPLES §11: `onclick=${fn}` doing
@@ -112,8 +118,8 @@ export const sayRefused = (element: Element, bound: string) => {
     console.warn(diagnostic('lite', where, 'script-source', __DEV__ && SHARED.scriptSource(bound)));
   else if (element.localName === 'base' && urlCheck(bound.replace(/^[.!]/, '')) === SCRIPT_URL)
     console.warn(diagnostic('lite', where, 'base-href', __DEV__ && SHARED.baseHref(bound)));
-  else if (element.localName === 'meta' && refusedMeta(bound.replace(/^[.!]/, ''), element.hasAttribute('http-equiv')))
-    console.warn(diagnostic('lite', where, 'meta-instruction', __DEV__ && SHARED.metaInstruction(bound)));
+  else if (/^http-equiv$/i.test(bound) || (element.localName === 'meta' && (/^[.!]/.test(bound) || (!/^[@?]/.test(bound) && element.hasAttribute('http-equiv')))))
+    console.warn(diagnostic('lite', where, 'meta-instruction', __DEV__ && metaRefused(bound)));
   else if (element.localName === 'script' && /^[.!]/.test(bound))
     console.warn(diagnostic('lite', where, 'script-property', __DEV__ && SHARED.scriptProperty(bound)));
   else if (/^[.!]__proto__$/.test(bound)) console.warn(diagnostic('lite', where, 'proto-binding', __DEV__ && SHARED.protoBinding(bound)));
@@ -130,8 +136,13 @@ export const sayRefused = (element: Element, bound: string) => {
 export const sayScriptUrl = (element: Element, name: string) =>
   console.warn(diagnostic('lite', `<${element.localName}>`, 'script-url', __DEV__ && SHARED.scriptUrl(name)));
 
-/** A name whose bound value would run or render as code, never written (an inline handler, `srcdoc`), as core refuses it. */
-export const refusedName = (name: string) => INLINE_HANDLER.test(name) || name.toLowerCase() === 'srcdoc';
+/**
+ * An attribute name never written, in any case: an inline handler's (`INLINE_HANDLER`'s rule) or `srcdoc`, whose value
+ * would run or render as code, as core refuses them, and `http-equiv`, which makes a `<meta>` an instruction. Core refuses
+ * that one on a `<meta>` alone; on any other element it means nothing. `.` misses U+2028 and U+2029, which no handler's
+ * name holds.
+ */
+export const REFUSED_NAME = /^(on.+|srcdoc|http-equiv)$/i;
 
 /**
  * The pattern a URL-bearing name's value is checked against, or `null` for any other name: a whole URL (`href`, `src`,

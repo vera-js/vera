@@ -125,6 +125,48 @@ test("lite: a meta's instruction is never written, the property too", () => {
   el.remove();
 });
 
+test('lite refuses more than core on a meta, and says so: a property on any meta, any attribute beside an http-equiv, http-equiv anywhere', () => {
+  const render = (draw) => {
+    const name = tag('lite-more');
+    lite.define(name, () => () => draw(lite.html));
+    let el;
+    const lines = said(() => (el = document.body.appendChild(document.createElement(name))));
+    el.remove();
+    return [el.firstElementChild, lines];
+  };
+  for (const [label, draw, read] of [
+    ['.content on a description', (h) => h`<meta name="description" .content=${VALUE}>`, (el) => el.content],
+    ['!content on a description', (h) => h`<meta name="description" !content=${VALUE}>`, (el) => el.content],
+    ['lang beside an http-equiv', (h) => h`<meta http-equiv="refresh" lang=${VALUE}>`, (el) => el.lang],
+    ['http-equiv on another element', (h) => h`<p http-equiv=${VALUE}></p>`, (el) => el.getAttribute('http-equiv') ?? ''],
+  ]) {
+    const [element, lines] = render(draw);
+    assert.equal(read(element), '', label);
+    saidOnly(lines, label);
+    if (!isProduction) assert.match(lines[0], /@verajs\/lite/, `${label}: names the tier that refuses it`);
+  }
+  /** CONTROLS: a name that only starts like a refused one binds, a listener on a meta too, and a script's type is still read. */
+  for (const name of ['on', 'srcdocs', 'http-equivs', 'xsrcdoc']) {
+    const strings = Object.assign([`<p ${name}=`, '></p>'], { raw: [`<p ${name}=`, '></p>'] });
+    const [element, lines] = render((h) => h(strings, 'kept'));
+    assert.equal(element.getAttribute(name), 'kept', `CONTROL: ${name} binds`);
+    assert.deepEqual(lines, [], name);
+  }
+  let heard = 0;
+  const [meta, quiet] = render((h) => h`<meta http-equiv="x-none" @ping=${() => heard++}>`);
+  meta.dispatchEvent(new Event('ping'));
+  assert.equal(heard, 1, 'CONTROL: a listener on an instruction meta');
+  assert.deepEqual(quiet, []);
+  const [json] = render((h) => h`<script type="application/json">{"a":${1}}</script>`);
+  assert.equal(json.textContent, '{"a":1}', 'CONTROL: a JSON block takes a value');
+  assert.throws(() => {
+    const strings = Object.assign(['<script>', '</script>'], { raw: ['<script>', '</script>'] });
+    const name = tag('lite-script');
+    lite.define(name, () => () => lite.html(strings, 1));
+    new (customElements.get(name))().connectedCallback();
+  }, /tier-hole-position/, 'CONTROL: a script with no type refuses a value');
+});
+
 test("static: a meta's instruction is not written, the rest of the template is", () => {
   for (const [label, draw] of REFUSED) {
     const Class = st.define(tag('static'), () => () => draw(st.html));

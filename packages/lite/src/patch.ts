@@ -5,9 +5,9 @@
  * `?bool`, `.prop`, `!live`, `@event`, a nested template, an array (unkeyed, reused by index). The full tier's (`@verajs/core` + `@verajs/renderer`) template semantics,
  * with core's refusals (`markup.ts`); keyed lists, spread, refs and hydration are core's alone.
  */
-import { JSON_BLOCK, SCRIPT_URL, SHARED, checkForeign, closedRawText, landing, misuse, tagShape, refusedMeta } from '@verajs/shared-utils';
+import { JSON_BLOCK, SCRIPT_URL, SHARED, checkForeign, closedRawText, landing, misuse, tagShape } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { IN_TAG, RAW, SCRIPT_START, TEXT_MARK, TEXT_MARKS, TEXT_ONLY, VALUE_MARK, WRITTEN_NAME, genuine, literal, onlyCore, refusedName, sayAttributeValue, sayBooleanChild, sayDuplicates, sayListener, sayRefused, sayScriptUrl, urlCheck } from './markup.js';
+import { IN_TAG, RAW, REFUSED_NAME, SCRIPT_START, TEXT_MARK, TEXT_MARKS, TEXT_ONLY, VALUE_MARK, WRITTEN_NAME, genuine, literal, onlyCore, sayAttributeValue, sayBooleanChild, sayDuplicates, sayListener, sayRefused, sayScriptUrl, urlCheck } from './markup.js';
 import type { TemplateResult, LiteRoot } from './types.js';
 
 /**
@@ -107,8 +107,6 @@ const check = (parent: Node, seen: boolean[], found: Found[], written: (string |
       if (element.localName.includes('-') || element.hasAttribute('is')) custom = true;
       /** False once `.innerHTML` or `.textContent` makes the content the author's value: a hole inside would be lost. */
       let walk = true;
-      /** A script's type as the parser read it — the element that OPENED it, never a search of the text. */
-      const type = element.localName === 'script' ? (element.getAttribute('type') ?? '') : '';
       /** Whether a value is bound on this element itself (a JSON block carrying one is refused, below). */
       let carries = false;
       for (const { name, value } of [...element.attributes]) {
@@ -138,8 +136,10 @@ const check = (parent: Node, seen: boolean[], found: Found[], written: (string |
       /**
        * A JSON block carrying a binding of its own is refused (2026-11-18): `?type=${false}`, `.type`, `!type` change the
        * type after it was judged here, and a page saved from the DOM then runs the value. Left unseen, so refused.
+       * The type is the parser's own reading (the element that OPENED the script, never a search of the text), read last:
+       * a script that carries no binding has every attribute it was parsed with. None is `null`, which is no JSON type.
        */
-      if (TEXT_ONLY.test(element.localName) || (element.localName === 'script' && data && !carries && JSON_BLOCK.test(type))) {
+      if (TEXT_ONLY.test(element.localName) || (element.localName === 'script' && data && !carries && JSON_BLOCK.test(element.getAttribute('type')!))) {
         /**
          * Its content as one string (in HTML RCDATA a marker is literal text, in SVG a comment); an element child stops it,
          * and so does the END marker (the template ends with the element open: a `<style/>` slip): left unseen.
@@ -298,7 +298,7 @@ const instantiate = (strings: TemplateStringsArray, doc: Document, type: number)
       name === null ? childPart(node.previousSibling, node as Comment)
       : name === SOLE ? solePart(node.firstChild as Text)
       : name === TEXT ? textPart(node as Element, statics!)
-      : attrPart(node as Element, name, statics!)
+      : attrPart(node as Element & Record<string, unknown>, name, statics!)
     );
   }
   /** On the server the root is the parse's `<template>` element: its children, located above, are the instance. */
@@ -528,10 +528,9 @@ const textPart = (element: Element, statics: string[]): Part => {
 };
 
 /** One attribute hole: `@event`, `.prop`, `!live`, `?bool`, or an attribute, whole or with statics around its holes. */
-const attrPart = (element: Element, name: string, statics: string[]): Part => {
+const attrPart = (element: Element & Record<string, unknown>, name: string, statics: string[]): Part => {
   const prefix = name[0];
   const real = name.slice(1);
-  const target = element as unknown as Record<string, unknown>;
   /** The value last written; a sentinel at first, so a first `undefined` is WRITTEN as core writes it (2026-11-19). */
   let last: unknown = UNSET;
   if (prefix === '@') {
@@ -562,11 +561,13 @@ const attrPart = (element: Element, name: string, statics: string[]): Part => {
    * Refused, as core refuses them: `.__proto__` would replace the element's prototype; a bound inline handler or `srcdoc`
    * attribute would run its value as code or markup; a `<script>`'s URL (`src`; SVG's `href`) chooses the code it runs, and
    * it takes no `.`/`!` binding at all (its properties include its code; each has an attribute form), a JSON block's too;
-   * a `<base>`'s URL (`href`) chooses where every later script loads from; a `<meta>`'s instruction (`refusedMeta`).
-   * Kept a CALL, never pasted in (CLAUDE.md, the one-caller rule): as this function's only caller, the minifier would
-   * substitute it here as an arrow made and invoked on every call — every attribute hole created (the three checks).
+   * a `<base>`'s URL (`href`) chooses where every later script loads from. And past core's rule, in fewer bytes: a
+   * `<meta>` with an `http-equiv` is an instruction to the browser (a refresh's `content` navigates with no click), so it
+   * takes no bound attribute, and a `<meta>` takes no `.`/`!` binding, `.httpEquiv` and `.content` among them.
+   * `urlCheck` is kept a CALL, never pasted in (CLAUDE.md, the one-caller rule): as this function's only caller, the
+   * minifier would substitute it here as an arrow made and invoked on every call — every attribute hole created.
    */
-  if ((property ? real === '__proto__' : /*@__NOINLINE__*/ refusedName(name)) || (local === 'script' && (check === SCRIPT_URL || property)) || (local === 'base' && check === SCRIPT_URL) || (local === 'meta' && /*@__NOINLINE__*/ refusedMeta(key, element.hasAttribute('http-equiv')))) return () => {};
+  if ((property ? real === '__proto__' : REFUSED_NAME.test(name)) || (local === 'script' && (check === SCRIPT_URL || property)) || (local === 'base' && check === SCRIPT_URL) || (local === 'meta' && (property || element.hasAttribute('http-equiv')))) return () => {};
   /** A component's URL-named property is its own business (often an object): only a string is checked there (core's). */
   const custom = property && local.includes('-');
   const whole = statics.length === 2 && !statics[0] && !statics[1];
@@ -597,10 +598,10 @@ const attrPart = (element: Element, name: string, statics: string[]): Part => {
     }
     /** A LIVE property is compared against the element's current value (what was typed), as core's `!name`. */
     if (prefix === '!') {
-      if (target[key] !== value) target[key] = value;
+      if (element[key] !== value) (element as Record<string, unknown>)[key] = value;
     } else if (value !== last) {
       last = value;
-      if (property) target[key] = value;
+      if (property) (element as Record<string, unknown>)[key] = value;
       else if (value == null) element.removeAttribute(key);
       else {
         if (__DEV__ && whole) sayAttributeValue(element, key, values[at]);

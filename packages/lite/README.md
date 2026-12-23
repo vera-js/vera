@@ -93,6 +93,9 @@ where a fresh render holds an empty text node — the same text and the same ren
 **Moving up.** A component written for lite runs on `@verajs/core`: add `@verajs/core` and `@verajs/renderer`, change
 the import, and `wire([renderer])`. The refusals are the same in both: escaped text, no script URLs (in an attribute or
 a property), no bound inline handlers, no bound `<script>` `src` and no `.`/`!` binding on a script (`script-property`: bind its attribute).
+Lite refuses a little more on a `<meta>` (`meta-instruction`): no `.`/`!` binding at all, no bound attribute on one with an
+`http-equiv`, where core refuses only its `content`, and no bound `http-equiv` on any element.
+`<meta name="description" content=${…}>` binds.
 
 **Server rendering** (`@verajs/ssr`) renders lite components. Lite does not hydrate: on the client, a component's first
 render replaces what the server sent (hydration is `@verajs/core`'s). The page looks the same throughout (measured on
