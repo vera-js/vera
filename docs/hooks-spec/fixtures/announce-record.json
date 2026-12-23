@@ -1,0 +1,134 @@
+{
+  "about": "The live-region record every announcer on a page shares, one per DOCUMENT (never per global, so an iframe has its own): two announcers that each made a region would speak everything twice. The record is a contract for life: a field is only ever added, and `v` raised with it; none is removed, renamed or retyped. An announcer that finds an OLDER record adds the fields it is missing, raises `v`, and puts its own `settle` in; one that finds a NEWER record uses it as it is: it keeps every field it does not know, never lowers `v`, and never replaces `settle`. Each case is a list of steps on a fresh document whose body holds `<p id=p1>` and `<p id=p2>`. `copy` is one of two announcers on the page, `a` and `b`: two builds of one announcer, or one of each project's. The values are hand-derived from the rules, not an engine's output.",
+  "key": "vera.announce",
+  "keyIs": "Symbol.for(key), set on the document",
+  "v": 2,
+  "fields": {
+    "v": { "since": 1, "type": "number", "holds": "the shape's version" },
+    "regions": { "since": 1, "type": "object", "holds": "the regions on body, by politeness: `polite`, `assertive`" },
+    "modals": { "since": 1, "type": "WeakMap", "holds": "an open modal -> its own regions by politeness (a modal makes everything outside it inert, so a message is written inside the topmost one)" },
+    "wanted": { "since": 1, "type": "Map", "holds": "a label waiting for the settle window -> the Set of elements that want it" },
+    "window": { "since": 1, "type": "number", "holds": "the settle window's timer while one is open, else 0" },
+    "written": { "since": 1, "type": "Map", "holds": "a key -> the message last written under it" },
+    "queue": { "since": 1, "type": "object", "holds": "the messages waiting to be written, `{ text, key }` in call order, by politeness" },
+    "flush": { "since": 1, "type": "object", "holds": "the timer that writes each politeness's queue, else 0 or absent" },
+    "said": { "since": 2, "type": "Map", "holds": "a label said and not yet ended -> `{ holders, done, by, end, stale }`" },
+    "doneFor": { "since": 2, "type": "Map", "holds": "a label still waiting -> its done text, the first one given" },
+    "settle": { "since": 2, "type": "function", "holds": "`settle(record)` closes a settle window; every copy's timer calls the record's, so the newest rules decide" }
+  },
+  "region": { "aria-live": "<politeness>", "aria-relevant": "additions" },
+  "steps": {
+    "announce": "`copy` says `text` from the element `from`, with `politeness` (default polite) and `key` when given",
+    "want": "`copy` wants `label` said for `from` if it is still wanted when the settle window closes, `done` said when it ends; the wait is named `as`",
+    "release": "the wait `wait` is taken back",
+    "advance": "`ms` pass: every step leaves ample time for a write and a settle window, and none long enough to remove a message",
+    "emptyBody": "the page removes everything in body",
+    "older": "the document already holds a version 1 record: the fields `since` 1, empty",
+    "newer": "the record becomes version 3, with a field `later: 'kept'` and a `settle` that says nothing, sets `window` to 0 and counts its calls",
+    "expect": "the messages in the document's regions now, by politeness (absent: no such region), how many regions body holds, and, where given, the record's `v`, its `later`, and how often the newer `settle` was called"
+  },
+  "cases": [
+    {
+      "name": "two copies speak through one region, in call order",
+      "steps": [
+        { "do": "announce", "copy": "a", "from": "p1", "text": "one" },
+        { "do": "announce", "copy": "b", "from": "p2", "text": "two" },
+        { "do": "announce", "copy": "a", "from": "p1", "text": "three" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["one", "two", "three"], "regions": 1, "v": 2 }
+      ]
+    },
+    {
+      "name": "each politeness has its own region, whichever copy asks",
+      "steps": [
+        { "do": "announce", "copy": "a", "from": "p1", "text": "Saved" },
+        { "do": "announce", "copy": "b", "from": "p1", "text": "Card declined", "politeness": "assertive" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["Saved"], "assertive": ["Card declined"], "regions": 2 }
+      ]
+    },
+    {
+      "name": "a key is shared: one copy's message replaces the other's, waiting or written",
+      "steps": [
+        { "do": "announce", "copy": "a", "from": "p1", "text": "3 left", "key": "count" },
+        { "do": "announce", "copy": "b", "from": "p1", "text": "2 left", "key": "count" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["2 left"], "regions": 1 },
+        { "do": "announce", "copy": "a", "from": "p1", "text": "1 left", "key": "count" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["1 left"], "regions": 1 }
+      ]
+    },
+    {
+      "name": "a region the page removed is made again by the other copy, still one",
+      "steps": [
+        { "do": "announce", "copy": "a", "from": "p1", "text": "before" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "emptyBody" },
+        { "do": "announce", "copy": "b", "from": "p2", "text": "after" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["after"], "regions": 1 }
+      ]
+    },
+    {
+      "name": "one label wanted through both copies in one window is said once, and its end says the first done text once",
+      "steps": [
+        { "do": "want", "copy": "a", "from": "p1", "label": "Loading", "done": "Loaded", "as": "w1" },
+        { "do": "want", "copy": "b", "from": "p2", "label": "Loading", "done": "Ready", "as": "w2" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["Loading"], "regions": 1 },
+        { "do": "release", "wait": "w1" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["Loading"], "regions": 1 },
+        { "do": "release", "wait": "w2" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["Loading", "Loaded"], "regions": 1 }
+      ]
+    },
+    {
+      "name": "a copy that wants a label the other already said joins that load in silence",
+      "steps": [
+        { "do": "want", "copy": "a", "from": "p1", "label": "Loading", "as": "w1" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "want", "copy": "b", "from": "p2", "label": "Loading", "as": "w2" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["Loading"], "regions": 1 }
+      ]
+    },
+    {
+      "name": "a wait released inside the window is never said, though the other copy's label in that window is",
+      "steps": [
+        { "do": "want", "copy": "a", "from": "p1", "label": "Loading", "done": "Loaded", "as": "w1" },
+        { "do": "want", "copy": "b", "from": "p2", "label": "Saving", "as": "w2" },
+        { "do": "release", "wait": "w1" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["Saving"], "regions": 1 }
+      ]
+    },
+    {
+      "name": "an older record gains the missing fields and the new version, and its loads follow the new rules",
+      "steps": [
+        { "do": "older" },
+        { "do": "want", "copy": "a", "from": "p1", "label": "Loading", "done": "Loaded", "as": "w1" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "want", "copy": "b", "from": "p2", "label": "Loading", "as": "w2" },
+        { "do": "release", "wait": "w1" },
+        { "do": "release", "wait": "w2" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["Loading", "Loaded"], "regions": 1, "v": 2 }
+      ]
+    },
+    {
+      "name": "a newer record is used as it is: its version, its unknown field and its settle all stay, and its settle closes the window",
+      "steps": [
+        { "do": "announce", "copy": "a", "from": "p1", "text": "one" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "newer" },
+        { "do": "announce", "copy": "b", "from": "p2", "text": "two" },
+        { "do": "want", "copy": "b", "from": "p2", "label": "Loading", "as": "w1" },
+        { "do": "advance", "ms": 1000 },
+        { "do": "expect", "polite": ["one", "two"], "regions": 1, "v": 3, "later": "kept", "settled": 1 }
+      ]
+    }
+  ]
+}
