@@ -204,6 +204,108 @@ for (const has of [true, false])
     }
   });
 
+/** `without`: the window has no CloseWatcher as the dialog opens, as in an engine with none. */
+for (const without of [false, true])
+  describe(`dismiss="ask"${without ? ', in an engine with no CloseWatcher' : ''}`, () => {
+    const own = Object.getOwnPropertyDescriptor(window, 'CloseWatcher');
+    beforeEach(() => {
+      if (without) delete window.CloseWatcher;
+    });
+    afterEach(() => {
+      if (own !== undefined) Object.defineProperty(window, 'CloseWatcher', own);
+    });
+    /** Opened by the page with no press before it, as after a load. `answer` is told of each try, and true lets it close. */
+    const opened = async (attributes, answer = () => false, inner = FORM) => {
+      const el = await mount(inner, attributes);
+      const asked = [];
+      dialogOf(el).addEventListener('cancel', (event) => {
+        if (event.target !== dialogOf(el)) return;
+        asked.push(event.cancelable);
+        if (!answer(asked.length)) event.preventDefault();
+      });
+      el.setAttribute('open', '');
+      await until(() => modal(el), 'it is open', 2000);
+      await frame();
+      return { el, asked, dialog: dialogOf(el) };
+    };
+
+    it('Escape asks each time and a no keeps it open, with no press on the page before; a yes closes it (CONTROL: without it the second Escape closes)', async () => {
+      const { el, asked, dialog } = await opened('dismiss="ask"', (time) => time === 6);
+      for (let i = 1; i <= 5; i++) {
+        await sendKeys({ press: 'Escape' });
+        await until(() => asked.length >= i, `${ON}: try ${i}`, 2000);
+        await frame();
+        expect([asked.length, dialog.open, modal(el), el.hasAttribute('open')], `${ON}: try ${i}`).to.deep.equal([i, true, true, true]);
+      }
+      expect(asked, `${ON}: each may be canceled`).to.deep.equal(Array(5).fill(true));
+      await sendKeys({ press: 'Escape' });
+      await until(() => !dialog.open && !el.hasAttribute('open'), `${ON}: a yes`, 2000);
+      /** Open again, it asks again, once a try. */
+      el.setAttribute('open', '');
+      await until(() => modal(el), 'open again', 2000);
+      await frame();
+      await sendKeys({ press: 'Escape' });
+      await until(() => asked.length >= 7, `${ON}: again`, 2000);
+      await frame();
+      expect([asked.length, dialog.open], ON).to.deep.equal([7, true]);
+      el.remove();
+
+      const plain = await opened('');
+      await sendKeys({ press: 'Escape' });
+      await sendKeys({ press: 'Escape' });
+      await until(() => !plain.dialog.open, `${ON}: CONTROL`, 2000);
+    });
+
+    it('a press outside asks by both its ends, and one from inside does not; an alert dialog is asked by Escape alone', async () => {
+      const { asked, dialog } = await opened('dismiss="ask"');
+      const box = dialog.getBoundingClientRect();
+      const middle = [Math.round(box.left + box.width / 2), Math.round(box.top + 4)];
+      for (let i = 1; i <= 2; i++) {
+        await sendMouse({ type: 'click', position: [5, 5] });
+        expect([asked.length, dialog.open], `${ON}: press ${i}`).to.deep.equal([i, true]);
+      }
+      await sendMouse({ type: 'move', position: middle });
+      await sendMouse({ type: 'down' });
+      await sendMouse({ type: 'move', position: [5, 5] });
+      await sendMouse({ type: 'up' });
+      await sendMouse({ type: 'click', position: middle });
+      expect(asked.length, `${ON}: from inside, and inside`).to.equal(2);
+      dialog.parentElement.remove();
+
+      const alert = await opened('dismiss="ask"', () => false, '<dialog role="alertdialog" aria-label="A" aria-description="b"><button autofocus>No</button></dialog>');
+      await sendMouse({ type: 'click', position: [5, 5] });
+      expect([alert.asked.length, alert.dialog.open], ON).to.deep.equal([0, true]);
+      await sendKeys({ press: 'Escape' });
+      await until(() => alert.asked.length === 1, `${ON}: the alert dialog`, 2000);
+      expect(alert.dialog.open, ON).to.equal(true);
+    });
+
+    it('a popover open in it, and a dialog over it, take the key first; what the page closes is not asked about', async () => {
+      const { el, asked, dialog } = await opened('dismiss="ask"', () => false, '<dialog aria-label="D"><button autofocus popovertarget="ask-pop">Menu</button><div popover id="ask-pop">x</div><dialog aria-label="Sure"><button>Yes</button></dialog></dialog>');
+      const popover = dialog.querySelector('#ask-pop');
+      dialog.querySelector('button').click();
+      await until(() => popover.matches(':popover-open'), 'the popover', 2000);
+      await sendKeys({ press: 'Escape' });
+      await until(() => !popover.matches(':popover-open'), `${ON}: the popover closed`, 2000);
+      const before = asked.length;
+      const inner = dialog.querySelector('dialog');
+      /** With a press before it: two dialogs opened with none at all are closed by one key, by the platform's rule. */
+      await sendMouse({ type: 'click', position: center(dialog.querySelector('button')) });
+      popover.hidePopover();
+      inner.showModal();
+      await frame();
+      await sendKeys({ press: 'Escape' });
+      await until(() => !inner.open, `${ON}: the one over it closed`, 2000);
+      expect([before, asked.length, dialog.open], `${ON}: neither was a try`).to.deep.equal([0, 0, true]);
+      await sendKeys({ press: 'Escape' });
+      await until(() => asked.length === 1, `${ON}: then its own`, 2000);
+      dialog.close();
+      await until(() => !el.hasAttribute('open'), `${ON}: the page closed it`, 2000);
+      await sendKeys({ press: 'Escape' });
+      expect(asked.length, `${ON}: and nothing is asked of a closed one`).to.equal(1);
+    });
+  });
+
 it('dismiss="none" with no button in it: development says so once it opens (CONTROL: not with one)', async () => {
   const said = [];
   const { warn } = console;

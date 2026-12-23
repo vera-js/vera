@@ -46,16 +46,21 @@ a modal again where it lands, and the `<dialog>` fires one `close` and `toggle` 
 **Closing.** Every user close but a form's goes through the platform's cancelable `cancel` on the `<dialog>`: Escape, an
 invoker with `command="request-close"`, and a press outside. Cancel it to keep the dialog open, for a form with unsaved
 changes. Two platform rules apply: a form submission closes without `cancel` (listen to `submit` too), and a second
-Escape always closes, whatever `cancel` did.
+Escape always closes, whatever `cancel` did, but with `dismiss="ask"` (below).
 
 **A press outside** closes it only with `dismiss="outside"` (read when the element connects), and only when both the press and its release land outside
 the dialog: dragging out of a text field, or using the dialog's own scrollbar, does not close it. Where the engine has
 the platform's `closedby`, the element sets `closedby="any"`; elsewhere it applies the same rule itself. An
 `role="alertdialog"` never closes on a press outside.
 
-**One that stays** until the page or a button ends it, such as a first step with nothing behind it: `dismiss="none"`, read at each opening, so take it off once the dialog may be left. Escape does not close it, however often, nor does a phone's back.
+**One that stays** until the page or a button ends it, such as a first step with nothing behind it: `dismiss="none"`, read at each opening, so take it off once the dialog may be left. Escape does not close it, however often, nor does a phone's back, which may leave the page instead: the browser finds nothing here to close.
 Canceling `cancel` is not enough for that, by the rule above. Your script's `close()`, a form in it, the host's `open` taken off, and an invoker with `command="close"` or `"request-close"` do (the last fires `cancel` first,
 which you may cancel). So it must have a button that ends it; development says so where it has none. Where the engine has `closedby`, the element sets `closedby="none"`, and gives back what you had there.
+
+**One that asks each time:** `dismiss="ask"`, read at each opening. Every try to leave, by Escape or by a press and release outside, fires one `cancel` on the `<dialog>` that you may cancel, the second in a row too: cancel it to stay, and say
+or ask what you like; not canceled, it closes. An app that holds `open` in its own state cancels always, and changes its state. Where the browser has `CloseWatcher`, a phone's back is asked the same way (not tried by hand on a phone yet);
+elsewhere it may leave the page. An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is not asked by a press outside, and beside the page
+(`nonmodal`) Escape asks each time without it.
 
 **Its name.** With no `aria-label` or `aria-labelledby`, the dialog is named by its first heading (or an element marked
 `data-vera-part="title"`), and described by an element marked `data-vera-part="description"`. An unnamed dialog makes
