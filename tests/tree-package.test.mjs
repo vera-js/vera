@@ -15,7 +15,14 @@ const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 /** The author's list: a branch with one child, and a leaf. Tree renders no part of its own; it marks the author's nodes. */
 const LIST = '<ul aria-label="Files"><li><span>src</span><ul><li><span>index.ts</span></li></ul></li><li><span>README.md</span></li></ul>';
 
-if (SCENARIO === 'ssr') {
+/** Checkboxes: one item of the branch's two is served checked. */
+const CHECKS = '<ul aria-label="Files"><li><span>src</span><ul><li aria-checked="true"><span>index.ts</span></li><li><span>tree.ts</span></li></ul></li></ul>';
+
+if (SCENARIO === 'ssr-checkbox') {
+  const { renderToString } = await import('@verajs/ssr');
+  const { html } = await renderToString(distUrl('vera-components/tree'), { tag: TAG, attributes: { selection: 'checkbox' }, children: CHECKS });
+  process.stdout.write(JSON.stringify({ html }));
+} else if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/tree'), { tag: TAG, children: LIST });
   process.stdout.write(JSON.stringify({ html }));
@@ -122,5 +129,11 @@ if (SCENARIO === 'ssr') {
     assert.ok(html.includes(`<${TAG}`), html);
     assert.ok(html.includes('role="tree" data-vera-part="tree"'), html);
     assert.ok(html.includes('<span data-vera-part="label">index.ts</span>'), html);
+  });
+
+  test('a server says every checkbox\'s state, a branch\'s from its items, so nothing changes when the script runs', () => {
+    const { html } = run('ssr-checkbox');
+    const states = [...html.matchAll(/<li\b([^>]*)>/g)].map(([, attributes]) => /aria-checked="(\w+)"/.exec(attributes)?.[1]);
+    assert.deepEqual(states, ['mixed', 'true', 'false'], html);
   });
 }

@@ -61,7 +61,40 @@ fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason
 Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays. Ctrl+A (Cmd+A) chooses every item that can be seen.
 The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held.
 An item with `aria-disabled="true"`, or inside a branch with it, is reached by the arrows and cannot be chosen, by itself or in a range.
-One you serve chosen stays chosen in multiple, whatever else is; in single, choosing another item replaces it. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
+One you serve chosen stays chosen in multiple, whatever else is; in single, choosing another item replaces it.
+
+**Checkboxes.** `selection="checkbox"` draws a checkbox on every item, and a branch's says what its items come to: checked where all are, unchecked where none is, else mixed.
+
+```html
+<vera-tree aria-label="Back up" selection="checkbox">
+  <ul>
+    <li><span>Photos</span>
+      <ul>
+        <li aria-checked="true"><span>Summer</span></li>
+        <li><span>Winter</span></li>
+      </ul>
+    </li>
+    <li aria-checked="true"><span>Mail</span></li>
+  </ul>
+</vera-tree>
+```
+
+- **In your markup**, `aria-checked="true"` on an item checks it, and on a branch it checks everything in it that says nothing itself. Where the two
+  differ the item's own wins, and the branch then shows what its items come to. The element writes `aria-checked` (`true`, `false` or, on a branch, `mixed`) on every item, and never `aria-selected`.
+- **A press on the label, Space or Enter** checks and unchecks. On a branch it checks everything in it, and unchecks when all of it that can be changed is checked already.
+  The arrows only move. The chevron opens and closes.
+- **On a link**, a press on the text and Enter follow it and check nothing; a press on the box, or Space, checks it. With the look off there is no box to press, and Space is the way.
+- **Shift** with a press, on a link's text too, or Space checks every item that can be seen from the one pressed last to this one; an open branch between them is left to its own items. It never unchecks. Shift with the arrows checks
+  nothing. **Ctrl+A** (Cmd+A) checks everything, the items of closed branches too.
+- **Hidden items are not changed by a press**, those a filter hides and those you gave `hidden`: checking a branch in a filtered tree checks the items that are shown. The hidden ones still count, so a branch with
+  an unchecked item out of sight is mixed. The items of a branch that is only closed are changed with it.
+- **`aria-disabled="true"`** on an item keeps its state, and on a branch that of everything in it. Disabled items count too: a branch with an unchecked one is mixed at most.
+- **The events** are `beforetreeselect`, to cancel, and `treeselect`. `items` is every checked item that has no items in it, in document order, hidden and disabled ones too. A branch is not among them,
+  since its items are; one that is empty or not loaded yet is, when it is checked.
+- **A lazy branch** can be checked before it is loaded, and the items that come are then checked, but for one that says `aria-checked="false"`. Serve it with `aria-checked="mixed"` where you know that some of its items are.
+- **Items you add** say their own state, or take that of the branch they are put in. An item that moves keeps its state, and the branches it left and came to are counted again. A branch left with no items stays checked if it was.
+- **A script** may write `aria-checked`: on an item, or on a branch for everything in it, hidden and disabled items too. The branches around it follow by the next microtask, and no event is fired, nor for items that come or go.
+- A drag or Ctrl+X on a `movable` tree takes the one item, whatever is checked.
 
 **In a form** (opt-in: `import '@vera-components/tree/form'` in place of `@vera-components/tree`; the plain entry carries no
 form code, so its tree costs nothing for this and is in no `form.elements`). A selecting tree with a `name`, given as an attribute or a property, is then a
@@ -79,6 +112,10 @@ keeps every tree plain (development says `tree-form-too-late`), and one imported
 without a warning. The form reads the tree through its own events and the items' `aria-selected`: a press is in the form within its own
 task; a script that writes `aria-selected` itself, or a page that stops `treeselect`, has its choice in the form by the
 next microtask.
+
+With **checkboxes** the form sends one entry per checked item that has no items in it, a disabled or hidden one too. A branch that holds items sends nothing itself; one that is empty or
+not loaded yet sends its own value while it is checked, for everything in it. `required` asks for one checked item. A reset and a restore check items by value as above, and the branches follow; a branch
+that was sent before it was loaded gets all its items checked. An item that is not loaded when the page restores cannot be checked.
 
 **A press on a branch's chevron** (before the label's content) opens or closes it in every tree, also where a press on the label chooses or follows a link.
 

@@ -1,6 +1,14 @@
 /** **@vera-components/tree's cross-file types.** */
 import type { RovingFocus } from '@verajs/hooks/roving-focus';
 
+/** Why the tree changed. */
+export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
+/**
+ * The detail of `beforetreeselect` and `treeselect`: every item that is chosen, and with `selection="checkbox"` every checked
+ * item that has no items in it, in document order. A branch is in it only while it is empty or not loaded: its state is its items'.
+ */
+export type TreeSelectDetail = { items: Element[]; reason: TreeReason };
+
 /** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
 export type TreeRenameDetail = { item: Element; name: string; previous: string };
 
@@ -34,6 +42,17 @@ export type Sifted = {
 
 /** An open rename. `focused`: the field has the focus. `close` puts the label back and keeps nothing; `leave` keeps the name where it is valid and changed. */
 export type RenameField = { readonly item: Element; readonly input: HTMLInputElement; readonly focused: () => boolean; readonly close: () => void; readonly leave: () => void };
+
+/** The checkboxes of a tree with `selection="checkbox"`, while they are served. */
+export type Checks = {
+  /** Checks or unchecks an item and everything in it; `ranged` checks from the item pressed last to this one. */
+  readonly press: (item: Element, reason: TreeReason, ranged: boolean) => void;
+  /** Checks everything that is not hidden. */
+  readonly all: () => void;
+  /** Whether a press `ahead` pixels before the content of `label` is on its drawn box, and not on the chevron before that. */
+  readonly onBox: (label: Element, ahead: number) => boolean;
+  readonly release: () => void;
+};
 
 /** One connected tree, as its two methods find it on the host. */
 export type Wired = {

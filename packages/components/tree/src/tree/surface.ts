@@ -8,11 +8,11 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const treeSurface = {
   tag: 'vera-tree',
   description:
-    "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, renaming in place, and moving items into a branch, or between two items, by a drag, by keys or by a call.",
+    "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection or a checkbox on every item, lazy branches loaded on request, a filter over the items, renaming in place, and moving items into a branch, or between two items, by a drag, by keys or by a call.",
   attributes: [
     {
       name: 'selection',
-      description: 'Observed. "single" or "multiple": items are chosen by a press, Enter or Space (Space adds in multiple), and carry aria-selected. Absent: no selection; a link to the current page is aria-current="page".',
+      description: '"single" or "multiple": items are chosen by a press, Enter or Space (Space adds in multiple), and carry aria-selected. "checkbox": every item has a checkbox and carries aria-checked, and a branch is checked, unchecked or mixed as its items are. Absent: no selection; a link to the current page is aria-current="page".',
     },
     { name: 'name', description: "Observed, with the ./form entry only. The field's name: a selecting tree submits one entry under it per chosen item, in document order, each its data-value, else its label's text." },
     { name: 'required', description: 'Observed, with the ./form entry only. Present: nothing chosen blocks the submission (valueMissing).' },
@@ -41,8 +41,8 @@ export const treeSurface = {
   ],
   events: [
     { name: 'treetoggle', detail: "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' | 'script' }", description: 'A branch opened or closed, on the host, bubbling.' },
-    { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'Before a selection changes, bubbling and cancelable: items is the selection it would make.' },
-    { name: 'treeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'After the selection changed, bubbling.' },
+    { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'Before a selection or a check changes, bubbling and cancelable: items is what would be chosen. With checkboxes that is every checked item with no items in it, so a branch only where it is empty or not loaded.' },
+    { name: 'treeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'The selection or the checks changed, bubbling: items is what is chosen now, as in beforetreeselect.' },
     {
       name: 'treeload',
       detail: '{ item: Element }',
@@ -77,5 +77,5 @@ export const treeSurface = {
     { on: 'an item, your <li>, or the tree', attribute: 'data-vera-drop', values: ['(empty while a drag would go into it)', 'before', 'after'] },
   ],
   customStates: [],
-  tokens: ['--vera-radius', '--vera-focus', '--vera-hover', '--vera-border', '--vera-border-control', '--vera-surface', '--vera-fg', '--vera-danger'],
+  tokens: ['--vera-radius', '--vera-focus', '--vera-hover', '--vera-border', '--vera-border-control', '--vera-surface', '--vera-fg', '--vera-danger', '--vera-accent', '--vera-accent-fg'],
 } as const satisfies ComponentSurface;

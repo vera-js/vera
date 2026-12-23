@@ -44,6 +44,17 @@ export const treeDemo = {
       markup: `<vera-tree aria-label="Files" selection="multiple" data-vera-guides>${FILES}</vera-tree>`,
     },
     {
+      title: 'Checkboxes',
+      note: 'A branch is checked, unchecked or mixed as its items are, and a press on it checks them all; "keys" is disabled and stays as it is, the text of "Help" is a link and its box is not, and Shift with a press checks a range',
+      markup:
+        '<vera-tree aria-label="Back up" selection="checkbox"><ul>' +
+        '<li><span>Photos</span><ul><li aria-checked="true"><span>Summer</span></li><li><span>Winter</span></li></ul></li>' +
+        '<li aria-checked="true" aria-expanded="false"><span>Mail</span><ul><li><span>Inbox</span></li><li><span>Sent</span></li></ul></li>' +
+        '<li><span>Settings</span><ul><li><span>theme</span></li><li aria-disabled="true"><span>keys</span></li></ul></li>' +
+        '<li><a href="#help">Help</a></li>' +
+        '</ul></vera-tree>',
+    },
+    {
       title: 'Renaming in place',
       note: 'F2 on an item; LICENSE is a name already taken. Enter keeps, Escape puts it back, a press elsewhere keeps a valid name',
       markup:

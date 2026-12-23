@@ -54,6 +54,11 @@ export const nameOf = (item: Element): string => {
  * the button's, and not the item's.
  */
 export const onButton = (node: Element): boolean => node.closest('button[tabindex="-1"][aria-hidden="true"]') !== null;
+/** Whether there are items in it now: false for a leaf, an empty branch and one that is not loaded. */
+export const holdsItems = (item: Element): boolean => {
+  const group = groupOf(item);
+  return group !== null && hasItem(group);
+};
 export const expanded = (item: Element): boolean => item.getAttribute('aria-expanded') === 'true';
 
 /**

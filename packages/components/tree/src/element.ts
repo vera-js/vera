@@ -9,7 +9,8 @@
  * After the script: the roles, `aria-level`, `aria-posinset` and `aria-setsize` on every item (kept current as items
  * change), one tab stop moved by the arrows and typeahead, Right and Left to open, close and move between parent and
  * child (swapped right to left), collapsed groups `hidden="until-found"` where the engine has it, so find-in-page opens
- * them, and lazy branches loaded by a cancelable `treeload`. Three methods, which run nothing until they are
+ * them, and lazy branches loaded by a cancelable `treeload`. `selection="checkbox"` puts a checkbox on each item
+ * (`tree/checks.ts`). Three methods, which run nothing until they are
  * called: `filter(text)` (`tree/filter.ts`), `rename(item)` (`tree/rename.ts`) and `moveInto(items, to, before)` (`tree/move.ts`, which also has the drag
  * and the keys of a `movable` tree).
  */
@@ -20,12 +21,14 @@ import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { announce } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
+import { CHECKS_LOOK, CHECKS_SHEET } from './tree/checks-styles.js';
+import { serveChecks } from './tree/checks.js';
 import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
 import { expanded, focusNear, groupOf, hasItem, isHidden, labelOf, nameOf, onButton, openable, opens, put } from './tree/items.js';
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
-import type { TreeLoadDetail, Wired } from './types.js';
+import type { TreeLoadDetail, TreeReason, TreeSelectDetail, Wired } from './types.js';
 
 export interface TreeHost extends HTMLElement {
   selection: string | null;
@@ -80,10 +83,7 @@ export const options = {
   },
 } as const;
 
-/** Why the tree changed. */
-export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
 export type TreeToggleDetail = { item: Element; expanded: boolean; reason: TreeReason };
-export type TreeSelectDetail = { items: Element[]; reason: TreeReason };
 
 /** `hidden="until-found"` where the engine has it: the event, and the `content-visibility` it hides with (tabs' rule). */
 const UNTIL_FOUND =
@@ -99,7 +99,14 @@ export const listOf = (host: Element): HTMLElement | null => host.querySelector<
 
 export const setup = (host: TreeHost) => {
   host.setAttribute('data-vera-tree', '');
-  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+  effect(
+    () => {
+      adoptOwnSheet(host, SHEET, LOOK);
+      /** Its own sheet, so a page without one pays for none of its rules. */
+      if (host.selection === 'checkbox') adoptOwnSheet(host, CHECKS_SHEET, CHECKS_LOOK);
+    },
+    { timing: 'layout' },
+  );
 
   const tree = listOf(host);
   if (tree === null) /*@__NOINLINE__*/ wait(host);
@@ -222,6 +229,8 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
    */
   let held: Element | null = null;
   let stop: HTMLElement | null = null;
+  /** Whether the last run of the effect served checkboxes. A tree that only leaves the page keeps its `aria-checked`. */
+  let checking = false;
 
   begin(() => {
     /**
@@ -252,8 +261,11 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     if (selecting) {
       for (const item of tree.querySelectorAll('li')) if (!item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', 'false');
     } else for (const item of tree.querySelectorAll('li[aria-selected]')) item.removeAttribute('aria-selected');
-    /** aria-multiselectable follows the attribute, so a tree switched to multiple says so. */
-    if (host.selection === 'multiple') tree.setAttribute('aria-multiselectable', 'true');
+    const checks = host.selection === 'checkbox' ? /*@__NOINLINE__*/ serveChecks(wired) : null;
+    if (checks === null && checking) for (const item of tree.querySelectorAll('li[aria-checked]')) item.removeAttribute('aria-checked');
+    checking = checks !== null;
+    /** aria-multiselectable follows the attribute, so a tree switched to multiple says so. A checkbox tree is one too (the APG's). */
+    if (host.selection === 'multiple' || checks !== null) tree.setAttribute('aria-multiselectable', 'true');
     else tree.removeAttribute('aria-multiselectable');
 
     const toggle = (item: Element, open: boolean, reason: TreeReason) => {
@@ -322,7 +334,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     /** Else a pointer-only button takes the focus from the item that has it, and with Shift the engine selects the text from the last press to this one. */
     const onMouseDown = (event: MouseEvent) => {
       if (onButton(event.target as Element)) event.preventDefault();
-      else if (event.shiftKey && host.selection === 'multiple' && (event.target as Element).closest('[data-vera-part="label"]') !== null) event.preventDefault();
+      else if (event.shiftKey && (host.selection === 'multiple' || checks !== null) && (event.target as Element).closest('[data-vera-part="label"]') !== null) event.preventDefault();
     };
 
     const onKey = (event: KeyboardEvent) => {
@@ -335,9 +347,10 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         return;
       }
       wired.pressed = '';
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a' && host.selection === 'multiple') {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a' && (host.selection === 'multiple' || checks !== null)) {
         event.preventDefault();
-        commit(visible().filter((item) => !fixed(item) || item.getAttribute('aria-selected') === 'true'), 'keyboard');
+        if (checks !== null) checks.all();
+        else commit(visible().filter((item) => !fixed(item) || item.getAttribute('aria-selected') === 'true'), 'keyboard');
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -370,9 +383,11 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         const label = labelOf(item);
         if (key === 'Enter' && label?.localName === 'a') (label as HTMLElement).click();
         else if (key === ' ' && event.shiftKey && host.selection === 'multiple') stretch(item, 'keyboard');
-        else if (selecting) {
+        else if (checks !== null || selecting) {
           /** A held key would choose and unchoose in turn. */
-          if (!event.repeat) choose(item, 'keyboard', key === ' ');
+          if (event.repeat) return;
+          if (checks !== null) checks.press(item, 'keyboard', key === ' ' && event.shiftKey);
+          else choose(item, 'keyboard', key === ' ');
         }
         else if (group !== null) toggle(item, !expanded(item), 'keyboard');
       } else if (key.length === 1 && key !== ' ') {
@@ -386,23 +401,25 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     };
 
     /**
-     * Whether a press is before the label's content, where a branch has its chevron. By the content's box, since a pseudo-element
-     * is no target. Without the look the content begins at the label's own padding, and there is no chevron to press.
+     * How far before the label's content a press is, in pixels, and 0 for one that is not: a branch has its chevron there, and a
+     * checkbox tree its boxes. By the content's box, since a pseudo-element is no target. Without the look the content begins at the
+     * label's own padding, and there is no chevron to press.
      */
-    const onChevron = (label: Element, { clientX }: MouseEvent): boolean => {
+    const aheadOf = (label: Element, { clientX }: MouseEvent): number => {
       const box = label.getBoundingClientRect();
       /** A click a script made has its place at 0, outside the label. */
-      if (box.width === 0 || clientX < box.left || clientX > box.right) return false;
+      if (box.width === 0 || clientX < box.left || clientX > box.right) return 0;
       const content = host.ownerDocument.createRange();
       content.selectNodeContents(label);
       const { left, right, width } = content.getBoundingClientRect();
       /** Nothing of it is drawn: there is no before. */
-      if (width === 0) return false;
-      return label.matches(':dir(rtl)') ? clientX > right : clientX < left;
+      if (width === 0) return 0;
+      return Math.max(0, label.matches(':dir(rtl)') ? clientX - right : left - clientX);
     };
     /**
      * A press on an item's label: a branch's label toggles it (a link navigates instead); a selecting tree chooses. On a branch's
-     * chevron it toggles in every tree, or a pointer could not open a branch that is chosen or followed by a press.
+     * chevron it toggles in every tree, or a pointer could not open a branch that is chosen or followed by a press. In a checkbox tree
+     * a link's text is followed and checks nothing, since going to look at an item must not change it: its box does.
      */
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
@@ -414,9 +431,20 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       /** detail 0: a click no pointer made (Enter's click on a link label, a screen reader's), so the reason is the key. */
       const reason: TreeReason = event.detail === 0 ? 'keyboard' : 'pointer';
       const modified = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
-      if (reason === 'pointer' && !modified && (selecting || label.localName === 'a') && openable(item) !== null && onChevron(label, event)) {
+      const ahead = reason === 'pointer' && (checks !== null || (!modified && (selecting || label.localName === 'a') && openable(item) !== null)) ? aheadOf(label, event) : 0;
+      /** A leaf has no chevron: all that is before its content is its box's. */
+      const box = checks !== null && ahead > 0 && (openable(item) === null || checks.onBox(label, ahead));
+      if (ahead > 0 && !box) {
         event.preventDefault();
         toggle(item, !expanded(item), reason);
+        return;
+      }
+      if (checks !== null) {
+        if (label.localName === 'a') {
+          if (!box && !event.shiftKey) return;
+          event.preventDefault();
+        }
+        checks.press(item, reason, event.shiftKey);
         return;
       }
       if (event.shiftKey && host.selection === 'multiple') {
@@ -530,6 +558,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     observer.observe(tree, { childList: true, subtree: true, attributeFilter: ['data-vera-lazy'] });
     return () => {
       observer.disconnect();
+      checks?.release();
       wired.field?.close();
       unsift(wired);
       wired.roving = undefined;
