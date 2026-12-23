@@ -1246,3 +1246,19 @@ it('a directive in the text stays with it and never on an element of the editor;
   expect(kept.host.getAttribute('data-vera-state'), ON).to.equal('kept');
   expect(kept.field.value, ON).to.equal(text);
 });
+
+it('an element in one of its own kind, which some parsers drop, costs no word and writes none twice', async () => {
+  for (const html of ['<form><form>A</form>B</form>C', '<select><option>A</option><select><option>B</option></select></select>C']) {
+    const { host, field } = place(html);
+    await settled(host);
+    const wordsOf = (text) => new DOMParser().parseFromString(text, 'text/html').body.textContent.replace(/\s/g, '');
+    const words = wordsOf(html);
+    expect(words.endsWith('C'), `${ON}: CONTROL`).to.equal(true);
+    caretAfter(host, 'C');
+    await frame();
+    await sendKeys({ type: 'z' });
+    await until(() => field.value.includes('z'), 'the letter', 3000);
+    expect(wordsOf(field.value), `${ON}: ${html}`).to.equal(`${words}z`);
+    host.remove();
+  }
+});

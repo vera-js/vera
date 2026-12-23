@@ -72,6 +72,8 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
 
   const isRead = (element: Element): boolean => {
     const { localName, firstElementChild } = element;
+    /** One of that name in the page's text is the page's, and is held as any other nobody knows. */
+    if (localName === HELD) return false;
     if (harmless.has(localName) || atoms.has(localName)) return true;
     return inline.has(localName) && (firstElementChild !== null || /[^\t\n\f\r ]/.test(element.textContent!)) && (localName === 'code' ? firstElementChild : element.querySelector('code')) === null;
   };

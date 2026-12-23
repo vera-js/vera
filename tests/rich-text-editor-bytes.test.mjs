@@ -246,3 +246,42 @@ test('seeded texts: a place in the text is that of its node and of nothing else,
     }
   assert.ok(texts > 200 && placed > 600, `too few to say: ${texts} texts, ${placed} places`);
 });
+
+test('a tag the parser drops, whose end tag ends the one around it: no word is written twice, and none goes with a block it is not in', () => {
+  const html = '<form><form>A</form>B</form>C';
+  const body = new win.DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html').body;
+  assert.equal(body.childNodes.length, 2, 'CONTROL: kinds and number are what the tags say');
+  assert.equal(placesOf(html, body).size, 0);
+  const field = fieldOf(html);
+  const it = over(field);
+  it.typeAfter('C');
+  assert.equal(field.value.replace(/<[^>]*>|\s/g, ''), 'ABC!');
+  end(it, field);
+});
+
+test('a text that is a comment alone keeps it: after a letter and its undo, and as all the words are taken out', () => {
+  for (const [html, kept] of [['<!--n-->', '<!--n-->'], ['<!--a--><p>x</p><!--b-->', '<!--a--><!--b-->'], ['<p>x</p>\n', '']]) {
+    const field = fieldOf(html);
+    const { live, view } = over(field);
+    view.dispatch(view.state.tr.insertText('y', 1));
+    assert.ok(field.value.includes('y'), `CONTROL: ${html}`);
+    if (kept === html) assert.equal(live.format('undo'), true);
+    else view.dispatch(view.state.tr.delete(1, view.state.doc.firstChild.nodeSize - 1));
+    assert.equal(field.value, kept, html);
+    end({ live }, field);
+  }
+});
+
+test("an element of the page's by the name the editor holds others under is held as any other, with and without what the editor writes on it", () => {
+  for (const its of ['<vera-held>x</vera-held>', '<vera-held html="<b>y</b>">x</vera-held>']) {
+    const field = fieldOf(`<p>a ${its} b</p>`);
+    const it = over(field);
+    it.typeAfter(' b');
+    const box = win.document.createElement('div');
+    box.innerHTML = field.value;
+    const wanted = win.document.createElement('div');
+    wanted.innerHTML = `<p>a ${its} b!</p>`;
+    assert.equal(box.innerHTML, wanted.innerHTML);
+    end(it, field);
+  }
+});

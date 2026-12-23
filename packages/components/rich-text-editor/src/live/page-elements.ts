@@ -55,7 +55,7 @@ export const pageElements: RichTextPlugin = {
       toDOM: () => ['div', 0],
     },
     held: held('div', { group: 'block', draggable: true }),
-    held_words: held('span', { group: 'inline', inline: true, parseDOM: [{ tag: HELD, getAttrs: (dom) => ({ html: dom.getAttribute('html'), words: dom.textContent }) }] }),
+    held_words: held('span', { group: 'inline', inline: true, parseDOM: [{ tag: HELD, getAttrs: (dom) => dom.hasAttribute('html') && { html: dom.getAttribute('html'), words: dom.textContent } }] }),
   },
 };
 

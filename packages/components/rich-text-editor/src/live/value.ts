@@ -115,8 +115,13 @@ export const valueOf = (made: Made, lossy: () => boolean, doc: Document, known: 
       return top.createAndFill({ after, bare }, blocks)!;
     },
     write: (read) => {
-      /** One empty paragraph is no text: the field is as empty as it began. */
-      if (read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.content.size === 0) return '';
+      const after = isBetween(read.attrs.after as string) ? (read.attrs.after as string) : '';
+      /** One empty paragraph is no text: the field is as empty as it began, but for a comment of the page's. */
+      if (read.childCount === 1 && read.firstChild!.type.name === 'paragraph' && read.firstChild!.content.size === 0) {
+        const { before = '' } = ownOf(read.firstChild!.attrs) ?? {};
+        const stood = (isBetween(before) ? before : '') + after;
+        return trimmed(stood) === '' ? '' : stood;
+      }
       let all = '';
       /** The last one's HTML by the editor, and whether it was written as words with no tag. */
       let last: string | null = null;
@@ -131,8 +136,7 @@ export const valueOf = (made: Made, lossy: () => boolean, doc: Document, known: 
         all += (before ?? (last === null || piece?.beside === last ? '' : '\n')) + (piece?.page ?? ours);
         last = ours;
       });
-      const after = read.attrs.after as string;
-      return isBetween(after) ? all + after : all;
+      return all + after;
     },
   };
 };
