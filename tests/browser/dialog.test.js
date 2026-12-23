@@ -145,7 +145,7 @@ it('an alertdialog never closes on a press outside, even with dismiss="outside" 
 });
 
 for (const has of [true, false])
-  it(`dismiss="none"${has ? '' : ', in an engine with no closedby'}: Escape, twice too, and a press outside leave it open; the page, a form and an invoker close it (CONTROL: Escape closes one without it)`, async () => {
+  it(`dismiss="none"${has ? '' : ', in an engine with no closedby'}: Escape, twice too, and a press outside leave it open; the page, a form and an invoker close it, and with the attribute off Escape does (CONTROL: Escape closes one without it)`, async () => {
     let tag = 'vera-dialog';
     if (!has) {
       /** The element's own copy, made while the engine says that it has none. */
@@ -190,6 +190,13 @@ for (const has of [true, false])
         close();
         await until(() => !dialog.open, `${ON}: ${close}`, 2000);
       }
+      /** Asked for no longer: from the next opening on it closes as any other. */
+      el.removeAttribute('dismiss');
+      el.setAttribute('open', '');
+      await until(() => modal(el), 'open with nothing asked', 2000);
+      expect(dialog.hasAttribute('closedby'), `${ON}: the element's own is gone`).to.equal(false);
+      await sendKeys({ press: 'Escape' });
+      await until(() => !dialog.open, `${ON}: Escape closes it again`, 2000);
     } finally {
       removeEventListener('keydown', onKey);
     }

@@ -88,11 +88,42 @@ const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open']
 
 const hasLayer = (dialog: Element): boolean => LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && (dialog.getRootNode() as Document | ShadowRoot).querySelector(layer) !== null);
 
+/** `dismiss="none"`: only the page closes it, or a button in it. */
+const staysOf = (host: Element): boolean => host.getAttribute('dismiss') === 'none';
+/** On a modal that was opened to stay: the `closedby` it had, null for none. */
+const STAYS = '_$veraDialogStays$';
+type Staying = HTMLDialogElement & { [STAYS]?: string | null };
+/** At each opening, so a page that has something behind its dialog by then may let it go. */
+const hold = (dialog: Staying): void => {
+  const had = dialog[STAYS];
+  if (staysOf(dialog.parentElement!)) {
+    if (had === undefined) dialog[STAYS] = dialog.getAttribute('closedby');
+    if (CLOSEDBY) dialog.setAttribute('closedby', 'none');
+    else dialog.ownerDocument.defaultView?.addEventListener('keydown', onEscape);
+  } else if (had !== undefined) {
+    if (had === null) dialog.removeAttribute('closedby');
+    else dialog.setAttribute('closedby', had);
+    delete dialog[STAYS];
+  }
+};
+/**
+ * Where the engine has no `closedby`: the key's own work is taken from Escape while one that stays is the topmost, after whatever in it wanted the key. A canceled
+ * `cancel` would not do: the second Escape in a row asks nobody.
+ */
+const onEscape = (event: KeyboardEvent): void => {
+  if (event.key !== 'Escape' || composing(event)) return;
+  const top: Staying | undefined = [...((event.currentTarget as Window).document.documentElement as Locked)[OPEN] ?? []].at(-1);
+  if (top !== undefined && top[STAYS] !== undefined && !hasLayer(top)) event.preventDefault();
+};
+
 /** The page's lock goes once no modal of ours is open. */
 const unlock = (doc: Document): void => {
   const root = doc.documentElement as Locked;
   for (const dialog of root[OPEN] ?? []) if (!dialog.isConnected || dialog.ownerDocument !== doc || !dialog.matches(':modal')) root[OPEN]?.delete(dialog);
-  if (!root[OPEN]?.size) root.removeAttribute('data-vera-locked');
+  if (!root[OPEN]?.size) {
+    root.removeAttribute('data-vera-locked');
+    doc.defaultView?.removeEventListener('keydown', onEscape);
+  }
 };
 
 const dialogOf = (host: Element): HTMLDialogElement | null => host.querySelector<HTMLDialogElement>(':scope > dialog');
@@ -160,14 +191,10 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     if (!beside && !trigger.hasAttribute('command')) trigger.setAttribute('command', 'show-modal');
   }
   /** Light dismiss on request, never for an alert dialog: `closedby` where the engine has it. */
-  const given = host.getAttribute('dismiss');
-  const dismiss = given === 'outside';
+  const dismiss = host.getAttribute('dismiss') === 'outside';
   if (__DEV__ && beside && dismiss) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-nonmodal-outside', __DEV__ && PROSE['dialog-nonmodal-outside']()));
   const outside = dismiss && !alert && !beside;
   if (outside && CLOSEDBY) dialog.setAttribute('closedby', 'any');
-  /** Only the page closes it, or a button in it. */
-  const stays = given === 'none';
-  if (stays && !beside && CLOSEDBY) dialog.setAttribute('closedby', 'none');
 
   const modal = MODAL && !isServer();
   /** Beside the page: the dialog's open state when the host's `open` was last in step with it (null before the first). */
@@ -255,7 +282,7 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
       };
       /** Heard here, so only with the focus inside; `closedby` would hear it wherever the focus is. One key closes one layer, the innermost. */
       const onKey = (event: KeyboardEvent) => {
-        if (stays || event.key !== 'Escape' || event.defaultPrevented || composing(event) || !dialog.open || (event.target as Element).closest('dialog') !== dialog) return;
+        if (staysOf(host) || event.key !== 'Escape' || event.defaultPrevented || composing(event) || !dialog.open || (event.target as Element).closest('dialog') !== dialog) return;
         if (hasLayer(dialog)) return;
         event.preventDefault();
         ask(dialog);
@@ -294,24 +321,10 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     });
 
   /**
-   * One that stays, where the engine has no `closedby`: the key's own work is taken from Escape while it is the topmost, after whatever in it wanted the key. A canceled
-   * `cancel` would not do: the second Escape in a row asks nobody.
-   */
-  if (modal && stays && !beside && !CLOSEDBY)
-    begin(() => {
-      const win = dialog.ownerDocument.defaultView as Window;
-      const onKey = (event: KeyboardEvent) => {
-        if (event.key === 'Escape' && !composing(event) && [...((dialog.ownerDocument.documentElement as Locked)[OPEN] ?? [])].at(-1) === dialog && !hasLayer(dialog)) event.preventDefault();
-      };
-      win.addEventListener('keydown', onKey);
-      return () => win.removeEventListener('keydown', onKey);
-    });
-
-  /**
    * **A drawer's handle**, the author's and the dialog's own child: dragged outward it takes the drawer with it. Only the handle drags, so a
    * scroll or a selection in the content never does. Its own effect, made only where there is one.
    */
-  const handle = !alert && !stays ? dialog.querySelector<HTMLElement>(':scope > [data-vera-part="handle"]') : null;
+  const handle = !alert ? dialog.querySelector<HTMLElement>(':scope > [data-vera-part="handle"]') : null;
   if (__DEV__ && handle !== null && dialog.querySelector('button') === null)
     console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-handle-no-button', __DEV__ && PROSE['dialog-handle-no-button']()));
   if (modal && handle !== null)
@@ -332,7 +345,7 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
         start: (event) => {
           const narrow = (dialog.ownerDocument.defaultView as Window).matchMedia(NARROW).matches ? host.getAttribute('placement-narrow') : null;
           const placement = narrow ?? host.getAttribute('placement') ?? '';
-          if (!dialog.open || !['end', 'start', 'top', 'bottom'].includes(placement)) return false;
+          if (!dialog.open || staysOf(host) || !['end', 'start', 'top', 'bottom'].includes(placement)) return false;
           tall = placement === 'top' || placement === 'bottom';
           out = placement === 'bottom' || (!tall && (placement === 'end') !== dialog.matches(':dir(rtl)')) ? 1 : -1;
           const box = dialog.getBoundingClientRect();
@@ -394,6 +407,7 @@ const onBefore = (event: Event) => {
     return;
   }
   if ((event as ToggleEvent).newState !== 'open') return;
+  hold(dialog);
   const root = dialog.ownerDocument.documentElement as Locked;
   /** The bar itself, not the overflow: a short page may always show one. Not under a lock, which has taken it away. */
   if (!root.hasAttribute('data-vera-locked')) root.toggleAttribute('data-vera-scrolled', (dialog.ownerDocument.defaultView?.innerWidth ?? 0) > root.clientWidth);
@@ -409,7 +423,7 @@ const onToggle = (event: Event) => {
   if (dialog === null) return;
   const host = dialog.parentElement!;
   if ((event as ToggleEvent).newState === 'open') {
-    if (__DEV__ && host.getAttribute('dismiss') === 'none' && dialog.querySelector('button, input[type="submit"], input[type="button"], [role="button"]') === null)
+    if (__DEV__ && staysOf(host) && dialog.querySelector('button, input[type="submit"], input[type="button"], [role="button"]') === null)
       warnOnce('dialog', '<vera-dialog>', 'dialog-stays-no-button', __DEV__ && PROSE['dialog-stays-no-button']());
     /** One the page shows with `show()` is no modal, and the host's `open` would make it one. */
     if (dialog.matches(':modal') && !host.hasAttribute('open')) host.setAttribute('open', '');
