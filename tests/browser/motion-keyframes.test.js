@@ -292,6 +292,31 @@ describe('multi-step plays and loops in a real engine', () => {
     });
   }
 
+  it('a loop that has run its count, then edited to an endless one, runs when motion is turned off and on again, and nothing throws', async () => {
+    const value = (count) => `{ play: 0.3, ease: 'linear', loop: ${count}, keyframes: { translate-x: '0, 100' } }`;
+    const el = mount(value('2'));
+    await until(() => el.getAnimations()[0]?.playState === 'finished', 'its count', 4000);
+    const thrown = [];
+    const heard = (event) => { thrown.push(event.message); event.preventDefault(); };
+    window.addEventListener('error', heard);
+    try {
+      el.setAttribute('data-vd-motion', value("'infinite'"));
+      const endless = () => el.getAnimations()[0]?.playState === 'running' && el.getAnimations()[0].effect.getTiming().iterations === Infinity;
+      await until(endless, 'the new value to run', 3000);
+      await off();
+      await until(() => el.getAnimations().length === 0, 'CONTROL: the animation gone', 1000);
+      await on();
+      await until(endless, 'it to run again', 1000);
+      /** A frame past the change, so a listener of it that throws has been heard. */
+      await frames(2);
+      expect(thrown, 'an endless animation cannot be put at its end').to.deep.equal([]);
+      window.dispatchEvent(new ErrorEvent('error', { message: 'control' }));
+      expect(thrown, 'CONTROL: an error is heard').to.deep.equal(['control']);
+    } finally {
+      window.removeEventListener('error', heard);
+    }
+  });
+
   it('a loop beside `play: 0` is left out: the element is at its end at once and nothing runs', async () => {
     for (const loop of ['2', "'infinite'", "'infinite gap 0.5'"]) {
       const el = mount(`{ play: 0, loop: ${loop}, keyframes: { translate-x: '0, 100' } }`);
