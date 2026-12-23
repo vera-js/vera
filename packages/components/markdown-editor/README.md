@@ -225,7 +225,7 @@ document.body.innerHTML = `
     end of its paragraph (and the menu of `./suggest` stays closed there).
   - Not tried by hand: a phone, whose keyboard may write these signs itself, and an input method.
 - **Where a person was,** for a reload or the next time: `import { placeOf, restorePlace } from '@vera-components/markdown-editor/place'`. `placeOf(editor)` is plain data with the caret and what undo knows; keep it
-  where you like, as your page is left (`visibilitychange`), and call `restorePlace(editor, place)` before the live editor loads. The text itself is not in it, but every text that undo can bring back is:
+  where you like, as your page is left (`visibilitychange`), and call `restorePlace(editor, place)` once the text is in the textarea and before the live editor loads. The text itself is not in it, but every text that undo can bring back is:
   `placeOf(editor, { undo: false })` leaves those out. In another text than the one it was taken in, only the caret is put. The answer is false for a place that cannot be read, or once the live editor is there.
   It brings `@codemirror/commands`, `state` and `view` with it, so import it where you load the editor.
 - **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:

@@ -88,11 +88,15 @@ for (const kind of ['markdown', 'code']) {
 
   test(`${kind}: in another text only the caret is put, within it; and without undo, or with one that cannot be read, too`, () => {
     const place = saved();
+    /** It can be read, and throws only once it is taken back: it is of a text of 90 letters. */
+    const bad = { changes: [[90, 'x']], selectionsAfter: [] };
     for (const [text, given, want] of [
       ['one tw!', place, [1, 5]],
       ['on', place, [1, 2]],
       ['one two', saved({ undo: false }), [1, 5]],
-      ['one two', { ...place, undone: { done: [{ changes: [[90, 'x']] }], undone: [] } }, [1, 5]],
+      ['one two', { ...place, undone: { done: [bad], undone: [] } }, [1, 5]],
+      ['one two', { ...place, undone: { ...place.undone, done: [bad, ...place.undone.done] } }, [1, 5]],
+      ['one two', { ...place, undone: { ...place.undone, undone: [bad, ...place.undone.undone] } }, [1, 5]],
       ['one two', { ...place, undone: 'x' }, [1, 5]],
     ]) {
       page(text);
@@ -100,6 +104,21 @@ for (const kind of ['markdown', 'code']) {
       load(kind);
       assert.deepEqual([live.state.from, live.state.to, undo(live.view), doc()], [...want, false, text], JSON.stringify(given));
     }
+  });
+
+  test(`${kind}: a place without undo, over what a released editor left on the textarea: its caret, and that editor's undo`, () => {
+    page('one');
+    load(kind);
+    type(3, ' two');
+    live.view.dispatch({ selection: { anchor: 6 } });
+    live.release();
+    live.view.dom.remove();
+    const place = { ...kept(placeOf(host, { undo: false })), from: 2, to: 4 };
+    assert.equal(restorePlace(host, place), true);
+    load(kind);
+    assert.deepEqual([live.state.from, live.state.to], [2, 4]);
+    undo(live.view);
+    assert.equal(doc(), 'one');
   });
 
   test(`${kind}: no place, one of another version, or an editor that is there already: false, and nothing is done`, () => {

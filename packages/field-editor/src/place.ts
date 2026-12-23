@@ -2,7 +2,7 @@
  * **Where a person was in a text, kept over a reload or for the next time**: the selection, and what undo knows. It is plain data, for a page to keep where it
  * likes, and it is laid on the textarea before its editor loads, as an editor that moves to another window leaves it.
  */
-import { history, historyField, undo } from '@codemirror/commands';
+import { history, historyField, redo, undo } from '@codemirror/commands';
 import { EditorState } from '@codemirror/state';
 import { KEPT } from './kept.js';
 import type { KeptField } from './kept.js';
@@ -36,8 +36,11 @@ export const placeOf = (editor: Element, { undo: withUndo = true }: { undo?: boo
 const undoneOf = (doc: string, undone: unknown): unknown => {
   try {
     const state = EditorState.fromJSON({ doc, selection: { ranges: [{ anchor: 0, head: 0 }], main: 0 }, history: undone }, { extensions: history() }, { history: historyField });
-    /** A step of another text throws as it is taken back. */
-    undo({ state, dispatch: () => {} });
+    /** A step of another text throws only once its text is made: every one is taken back, and every one done again. */
+    for (const step of [undo, redo]) {
+      let now = state;
+      while (step({ state: now, dispatch: (tr) => (now = tr.state) }));
+    }
     return state.field(historyField);
   } catch {
     return undefined;
@@ -55,6 +58,9 @@ export const restorePlace = (editor: Element, place: unknown): boolean => {
   const { value } = field;
   field.setSelectionRange(from!, to!);
   const known = undone === undefined || text !== markOf(value) ? undefined : undoneOf(value, undone);
+  const left = field[KEPT];
   if (known !== undefined) field[KEPT] = { text: value, undone: known };
+  /** What a released editor left has a selection of its own, which would win over this one. */
+  else if (left !== undefined) field[KEPT] = { text: left.text, undone: left.undone };
   return true;
 };
