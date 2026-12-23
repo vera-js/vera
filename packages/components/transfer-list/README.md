@@ -1,7 +1,7 @@
 # @vera-components/transfer-list
 
 `<vera-transfer-list>`: a choice whose order matters (the columns of a table, the steps of a job), over your own list of checkboxes
-and your own second list. **Not built or run on any engine yet.**
+and your own second list. Tested in Chromium, Firefox and WebKit. **Not tested:** touch and screen readers.
 
 <!-- recipe -->
 ```js

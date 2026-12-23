@@ -1,7 +1,8 @@
 # @vera-components/mention-input
 
 `<vera-mention-input>`: names and tags while typing. After `@` your own suggestions open at the caret, and the value stays plain
-text. **Not built or run on any engine yet.**
+text. Tested in Chromium, Firefox and WebKit. **Not tested:** phones and their keyboards, composition with a real input method, and
+screen readers.
 
 <!-- recipe -->
 ```js
@@ -62,7 +63,7 @@ host.addEventListener('mentionquery', async ({ detail: { query } }) => {
 
 **For a screen reader** the field keeps its own role (`combobox` is not for a field of many lines). The active row is pointed at by
 `aria-activedescendant`, and the count is said when typing rests: `count-label`, `more-label`, `empty-label` and `loading-label` are its words (`{shown}` and `{total}` in the page's numerals, and `count-label-one` and the rest for a language's plural forms),
-for another language. Not heard with a screen reader yet.
+for another language.
 
 The host is a positioned block, also under `data-vera-look="none"`: the caret's place is measured against it. `./element` has
 `defineAs(tag)` and registers nothing at import.
