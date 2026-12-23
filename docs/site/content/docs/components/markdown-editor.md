@@ -199,9 +199,28 @@ editor.plugins = [richPaste()];
 
 Text from a web page, Word or Google Docs becomes Markdown, with its headings, lists, tables and links. Colors and fonts are left out. Ctrl+Shift+V still pastes plain text.
 
+## Type proper quotes and dashes
+
+```js
+import { typography } from '@vera-components/markdown-editor/typography';
+
+editor.plugins = [typography()];
+```
+
+- `"quotes"` become the quotes of the text's language. `--` becomes –, `---` becomes —, and `...` becomes …
+- The language is the `lang` around the editor or on the textarea. Without one, the quotes are English.
+- Backspace right after a change gives back what was typed.
+- Code, addresses, HTML and Markdown's own signs stay as they are. So does pasted text.
+
+Add signs of your own, or turn a rule off with `false`:
+
+```js
+editor.plugins = [typography({ replace: { '->': '→', '(c)': '©' }, dashes: false })];
+```
+
 ## Load a plugin with the editor
 
-`uploads`, `pictures` and `suggest` bring CodeMirror with them, so an import at the top of your file loads it with the page. To load a plugin only when the editor loads, import it inside `extensions`.
+`uploads`, `pictures`, `suggest` and `typography` bring CodeMirror with them, so an import at the top of your file loads it with the page. To load a plugin only when the editor loads, import it inside `extensions`.
 
 ```js
 editor.plugins = [
