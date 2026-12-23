@@ -127,6 +127,8 @@ describe('multi-step plays and loops in a real engine', () => {
     const first = mount(HOP);
     const el = mount(LOOP);
     const held = mount("{ play: 1, loop: 'infinite', hold: 'start', keyframes: { translate-x: '0, 100' } }");
+    /** Each has room of its own below it, so the loop is brought into view. */
+    into(el);
     await until(() => el.hasAttribute('data-vm-on'), 'the loop to start', 3000);
     expect([across(first), across(el), across(held)]).to.deep.equal([0, 100, 0]);
     expect(first.getAnimations().length + el.getAnimations().length + held.getAnimations().length).to.equal(0);
