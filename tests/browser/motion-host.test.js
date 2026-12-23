@@ -9,7 +9,7 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia } from '@web/test-runner-commands';
+import { emulateMedia, sendMouse, resetMouse } from '@web/test-runner-commands';
 import { until, ever, frames } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motionHost, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
@@ -268,6 +268,64 @@ describe('the lean motion host in a real engine', () => {
     } finally {
       console.warn = warn;
       console.error = error;
+    }
+  });
+});
+
+/**
+ * **A gate on `:hover`, with a real pointer over it.** The rule outside `(hover: hover)` is all a touch screen reads, so its
+ * selector is read out of the sheet and asked of the hovered element: it must answer what the gate means with nothing
+ * hovering, never wider. The whole selector, on the same element at the same moment, is the CONTROL and the plant: dropping
+ * the `:hover` text instead (`.card.focused` for `.card:hover.focused`) answers true where false is right.
+ */
+describe('a hover gate', () => {
+  afterEach(async () => { await resetMouse(); });
+  const gated = async (when) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.cssText = 'padding: 40px; width: 200px';
+    host.append(card);
+    const el = mount(0, card, `{ keyframes: { opacity: '0, 1' }, play: 0.2, when: '${when}' }`);
+    await until(() => el.hasAttribute('data-vm-armed') && el.hasAttribute('data-vm-on'), 'the element to arm and be seen', 3000);
+    const name = el.getAttribute('data-vm-motion');
+    const sheet = document.querySelector('style[data-vm-sheet="host"]').sheet;
+    const selectors = (rules) => [...rules].filter((rule) => rule.selectorText?.includes(name) && rule.selectorText.startsWith(':where(')).map((rule) => rule.selectorText);
+    const plain = selectors(sheet.cssRules);
+    const hovering = [...sheet.cssRules].filter((rule) => rule.media?.mediaText === '(hover: hover)').flatMap((rule) => selectors(rule.cssRules));
+    expect([plain.length, hovering.length], `CONTROL: ${when} wrote both rules`).to.deep.equal([1, 1]);
+    const over = async () => {
+      const { left, top } = card.getBoundingClientRect();
+      await sendMouse({ type: 'move', position: [Math.round(left + 10), Math.round(top + 10)] });
+      await until(() => card.matches(':hover'), 'the pointer to be over the card', 3000);
+    };
+    return { card, el, over, touch: () => el.matches(plain[0]), pointer: () => el.matches(hovering[0]) };
+  };
+
+  it('alone: it plays under the pointer, runs back when it leaves, and never holds where nothing hovers', async () => {
+    const { el, over, touch, pointer } = await gated('.card:hover *');
+    expect(matchMedia('(hover: hover)').matches, 'CONTROL: this browser hovers').to.equal(true);
+    expect([touch(), pointer(), filterOf(el)]).to.deep.equal([false, false, 'opacity(0)']);
+    await over();
+    expect([touch(), pointer()], 'hovered').to.deep.equal([false, true]);
+    await until(() => filterOf(el) === 'opacity(1)', 'the hovered state', 3000);
+    await resetMouse();
+    await until(() => filterOf(el) === 'opacity(0)', 'back at rest', 3000);
+  });
+
+  it('beside another state: a list keeps the other, a compound of the two never holds, and "not hovered" holds', async () => {
+    for (const [when, bare, marked] of [
+      ['.card:hover *, .card.focused *', false, true],
+      ['.card:hover.focused *', false, false],
+      ['.card:not(:hover) *', true, true],
+    ]) {
+      const { card, over, touch, pointer } = await gated(when.replaceAll("'", ''));
+      await over();
+      expect(touch(), `${when}, hovered`).to.equal(bare);
+      card.classList.add('focused');
+      expect(touch(), `${when}, hovered and focused`).to.equal(marked);
+      expect(pointer(), `CONTROL: ${when}, the whole selector`).to.equal(!when.includes(':not('));
+      await resetMouse();
+      card.remove();
     }
   });
 });

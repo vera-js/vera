@@ -63,3 +63,22 @@ test('an exact split moves no existing hash: an aligned transform keeps its one 
   assert.deepEqual(generated.groups.map((g) => [writes(g.rule), g.ease]), [[['transform'], 'ease-out']]);
   assert.equal(generated.misaligned, undefined, 'nothing dropped, no field');
 });
+
+/**
+ * **Stops that misalign inside a width band alone**: that width runs linear and the curve is named as dropped; the base keeps
+ * its curve. CONTROL: the same band with aligned stops switches the names only, and names nothing.
+ */
+test('a band whose stops misalign runs linear at its own width, and the base keeps its curve', () => {
+  const of = (band) => generateSimple(parseMotion(document.getElementById('x'),
+    `{ keyframes: { translate-x: '0% 40px, 100% 0px; [0-500]: ${band}', translate-y: '0% 9px, 100% 0px' }, ease: 'ease-in' }`, ctx()));
+  const aligned = of('0% 80px, 100% 0px');
+  assert.deepEqual([aligned.misaligned, aligned.segments.length], [undefined, 1], 'CONTROL');
+  assert.doesNotMatch(aligned.segments[0].media, /timing-function/, 'CONTROL: the names alone');
+
+  const lone = of('0% 80px, 50% 10px, 100% 0px');
+  assert.ok(lone, 'it generates');
+  assert.deepEqual(lone.misaligned, ['ease']);
+  assert.deepEqual(lone.groups.map((g) => g.ease), ['ease-in'], 'the base keeps its curve');
+  assert.match(lone.segments[0].media, /^@media \(width < 501px\) \{ .* animation-timing-function: linear; \} \}$/);
+  assert.match(lone.segments[0].rules[0].rule, /50% \{ transform: [^}]*10px/, 'and that width has the stop between');
+});

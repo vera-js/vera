@@ -727,6 +727,8 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
   const segments: { min: number; max: number;
     rules: { hash: string; rule: string }[]; media: string }[] = [];
   const segmentNames: string[][] = [];
+  /** A segment's own timing functions, only where one of its groups runs linear there: null for every other. */
+  const segmentEases: (string[] | null)[] = [];
   if (allBands.length) {
     const edges = [...new Set([0, ...allBands.flatMap((b) =>
       [b.min, ...(Number.isFinite(b.max) ? [b.max + 1] : [])])])].sort((x, y) => x - y);
@@ -736,9 +738,23 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       if (!allBands.some((b) => min >= b.min && min <= b.max)) continue;
       const rules: { hash: string; rule: string }[] = [];
       const names: string[] = [];
+      let eases: string[] | null = null;
       for (const group of groups) {
-        const segBody = composeGroupBody(group, (a) => mergeBandsForWidth(a.keyframes, a.bands, min));
-        if (segBody === null) return null;
+        const framesHere = (a: ElementMotion): readonly RawKeyframe[] => mergeBandsForWidth(a.keyframes, a.bands, min);
+        let segBody = composeGroupBody(group, framesHere);
+        /**
+         * Stops that misalign at this width alone: the longhand split above reads the base stops, so the group is one entry
+         * here. It runs linear at this width, where the union of the stops is exact, and its curve is named as dropped, as
+         * at the base; every other width keeps the curve.
+         */
+        if (segBody === null) {
+          segBody = composeGroupBody({ ...group, ease: 'linear' }, framesHere)!;
+          (eases ??= groups.map((g) => g.ease))[groups.indexOf(group)] = 'linear';
+          for (const m of group.members) {
+            const at = m.ease !== undefined ? `${m.property.key}.ease` : 'ease';
+            if (!misaligned?.includes(at)) (misaligned ??= []).push(at);
+          }
+        }
         const segHash = contentHash(segBody);
         names.push(`vm-${segHash}`);
         if (!rules.some((r) => r.hash === segHash)) {
@@ -747,6 +763,7 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       }
       segments.push({ min, max, rules, media: '' });
       segmentNames.push(names);
+      segmentEases.push(eases);
     }
   }
 
@@ -942,7 +959,13 @@ const nativeRangeFor = (parsed: ParsedElement): string | null => {
          */
         const query = [segment.min > 0 ? `(width >= ${segment.min}px)` : '',
           Number.isFinite(segment.max) ? `(width < ${segment.max + 1}px)` : ''].filter(Boolean).join(' and ') || 'all';
-        return `@media ${query} { ${on}[data-vm-motion] { animation-name: ${segmentNames[i]!.join(', ')}; } }`;
+        const eases = segmentEases[i];
+        /** The spring's pair again, as in the element's rule: the fallback, then its curve. */
+        const timing = eases
+          ? ` animation-timing-function: ${eases.map((e) => springToLinear(e)?.fallback ?? e).join(', ')};` +
+            (anySpring ? ` animation-timing-function: ${eases.map((e) => springToLinear(e)?.resolved ?? e).join(', ')};` : '')
+          : '';
+        return `@media ${query} { ${on}[data-vm-motion] { animation-name: ${segmentNames[i]!.join(', ')};${timing} } }`;
       }),
     ];
   };

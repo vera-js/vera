@@ -363,8 +363,8 @@ export const PROSE: Record<string, Prose> = {
   'motion-inexpressible': () => [
     'this value has no CSS spelling: two eases that would both write one property (inside filter, ' +
     'one transform longhand, or a transform with skew, perspective, two rotations or scale beside ' +
-    'scale-x/scale-y), stops that misalign only inside a width band, or a third-party discrete hold.',
-    'Give those properties one ease, or align the stops, and CSS carries it.',
+    'scale-x/scale-y), or a third-party discrete hold.',
+    'Give those properties one ease, and CSS carries it.',
   ],
   /** Misaligned stops on one composite property under a non-linear ease: the element still moves,
    *  linearly, and this names the curve it lost — omni reports the same shape with the same code. */
