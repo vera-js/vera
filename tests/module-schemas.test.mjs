@@ -409,6 +409,22 @@ const DEFAULTS = {
     assert.equal(body.querySelector('b').textContent, '2', 'CONTROL: the socket delivers');
     return body.querySelector('#zone i') !== null;
   },
+  'remote.socketSend': async (options) => {
+    const made = [];
+    globalThis.WebSocket = class { readyState = 1; sent = 0; constructor() { made.push(this); } send() { this.sent++; } close() {} };
+    const { interactions, remote, wireAll } = await freshDirectives();
+    let body;
+    await said(async () => {
+      body = await wireAll([interactions, remote(options)], `<div data-vd-state="{ a: 1, out: 0 }"><b data-vd-text="a"></b><button data-vd-on-click="{ out: 1 }"></button><p data-vd-stream="{ url: 'ws://localhost/live', send: 'out' }"></p></div>`);
+      const [socket] = made;
+      socket.onopen?.();
+      socket.onmessage({ data: '{"a": 2}' });
+      body.querySelector('button').click();
+      await turns();
+    });
+    assert.equal(body.querySelector('b').textContent, '2', 'CONTROL: the socket delivers');
+    return made[0].sent > 0;
+  },
 };
 test('every stated default is what leaving the key out does, and has its case here', async () => {
   const stated = [];

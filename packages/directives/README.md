@@ -190,7 +190,8 @@ designed page.
   SHARED per URL — five live regions on one
   feed hold one wire. `status` reports `connecting/open/error`; `event: 'score'` names SSE
   events; on a socket, `send: 'outbox'` makes writes to that key transmit (queued until open,
-  wire-form-deduped, and a pre-seeded outbox never sends — establishment answers no one).
+  wire-form-deduped, and a pre-seeded outbox never sends — establishment answers no one), where the page opts in with
+  `remote({ socketSend: true })`; without it the stream opens and patches state, and `send` is refused (`stream-socket-send`).
   For `data-vd-fetch`, the answer's `content-type` says what it is: JSON (`application/json`, `text/json`, or any type ending in
   `+json`) patches state, `text/html` swaps a region, and anything else, or no type, is refused (`fetch-not-html`) before
   its body is read, with nothing written. Where there is nothing to show, answer 204: the page stays as it is and

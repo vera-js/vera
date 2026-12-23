@@ -26,6 +26,7 @@ export const REMOTE = {
     poll: { kind: ['function'], description: 'poll, from @verajs/directives/poll: lets a GET ask again on a rhythm.' },
     redirects: { kind: ['boolean'], default: false, description: 'Follow a redirect even when headers is set.' },
     socketMarkup: { kind: ['boolean'], default: false, description: 'Swap in markup that a same-origin WebSocket sends.' },
+    socketSend: { kind: ['boolean'], default: false, description: "Let a stream's send key write to its WebSocket." },
   },
 } as const satisfies OptionTable<RemoteOptions>;
 

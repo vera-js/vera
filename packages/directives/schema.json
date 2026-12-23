@@ -71,6 +71,14 @@
           ],
           "default": false,
           "description": "Swap in markup that a same-origin WebSocket sends."
+        },
+        {
+          "name": "socketSend",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let a stream's send key write to its WebSocket."
         }
       ]
     },

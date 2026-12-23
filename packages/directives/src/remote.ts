@@ -78,6 +78,11 @@ export type RemoteOptions = {
    */
   readonly socketMarkup?: boolean;
   /**
+   * Let a `data-vd-stream`'s `send` key write to its WebSocket. Without it the socket opens and its messages patch state,
+   * and `send` is refused (`stream-socket-send`): every write of that key would leave the page with nobody acting.
+   */
+  readonly socketSend?: boolean;
+  /**
    * Let a `data-vd-fetch` that runs with nobody acting send, and not only read: every one, or each a rule says `true` to.
    * Without it, a trigger that is not a person's act (`PERSON`) may be a GET or a HEAD alone (`fetch-auto-send`). Only
    * `true` allows: a rule that answers a promise, or throws, does not.
@@ -121,6 +126,8 @@ let headers: Record<string, string> = {};
  * (Brian's ruling, 2026-12-12).
  */
 let socketMarkup = false;
+/** Whether a stream's `send` key writes to its socket (`remote({ socketSend: true })`). */
+let socketSend = false;
 let allowAutoSend: RemoteOptions['allowAutoSend'];
 /**
  * The triggers that are a person's act. A list of what is, so an event a browser adds later is not. No hover: content that
@@ -819,11 +826,13 @@ const streamDirective: Directive = {
           ? String(read('event')).split(/[\s,]+/).filter(Boolean)
           : ['message'];
         const sendKey = typeof read('send') === 'string' ? (read('send') as string) : null;
-        if (sendKey && target.transport === 'sse') context.reject('stream-sse-send');
-        /** READING the outbox here is what subscribes the pump: a write re-runs this apply.
+        const isSocket = target.transport === 'ws';
+        const refusal = !isSocket ? 'stream-sse-send' : socketSend ? null : 'stream-socket-send';
+        if (sendKey && refusal) context.reject(refusal);
+        /** READING the outbox here is what subscribes the pump: a write re-runs this apply. A refused `send` reads nothing.
          *  Plain data by the engine's writes-hold-data rule (assignments deep-evaluate since
          *  2026-09-11), so the wire form is one stringify away. */
-        const outgoing = sendKey && target.transport === 'ws' ? context.get(sendKey) : undefined;
+        const outgoing = sendKey && !refusal ? context.get(sendKey) : undefined;
 
         if (!current || current.href !== target.href) {
           current?.unsubscribe();
@@ -863,7 +872,7 @@ const streamDirective: Directive = {
 
 /**
  * `wireDirectives([remote])` uses same-origin defaults; `wireDirectives([remote({ allowedOrigins, headers, redirects,
- * socketMarkup, allowAutoSend })])` configures. The dual dispatches on the engine's sigiled seams mark, implemented
+ * socketMarkup, socketSend, allowAutoSend })])` configures. The dual dispatches on the engine's sigiled seams mark, implemented
  * locally so this pack imports nothing from the engine.
  */
 const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
@@ -881,6 +890,7 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
   for (const [name, value] of Object.entries(options?.headers ?? {})) headers[name.toLowerCase()] = value;
   redirectMode = options?.redirects !== true && Object.keys(headers).length ? 'manual' : 'follow';
   socketMarkup = options?.socketMarkup === true;
+  socketSend = options?.socketSend === true;
   allowAutoSend = options?.allowAutoSend;
   poll = options?.poll;
   seams.directive(fetchDirective);

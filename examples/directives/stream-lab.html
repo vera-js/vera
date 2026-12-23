@@ -65,7 +65,8 @@ send pump transmits it, and the server's echo comes back as an ordinary state pa
   events (the platform reconnects it by itself; kill the server and watch the badge, then bring
   it back), <code>ws(s)</code> is a WebSocket (the pack reconnects it, capped backoff). Every
   pushed JSON object is a state patch; anything else is markup, same-origin only. Two elements
-  on one URL share one connection.</p>
+  on one URL share one connection. <code>send</code> on a WebSocket needs
+  <code>remote({ socketSend: true })</code>, as in the wiring above.</p>
 </details>
 
 <script type="module">
@@ -87,5 +88,5 @@ send pump transmits it, and the server's echo comes back as an ordinary state pa
   import { wireDirectives, directives, interactions, expressions, remote }
     from '/packages/directives/dist/vera-directives.min.js';
   wire([renderer, directives]);
-  wireDirectives([expressions, interactions, remote]);
+  wireDirectives([expressions, interactions, remote({ socketSend: true })]);
 </script>

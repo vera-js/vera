@@ -704,6 +704,12 @@
       "fix": "Push JSON state patches, or opt in with remote({ socketMarkup: true }) when this page's ws endpoint is yours end to end."
     },
     {
+      "code": "stream-socket-send",
+      "params": [],
+      "message": "send on a WebSocket is refused: a socket's writes stay on the page unless the page opts in.",
+      "fix": "Send with data-vd-fetch on a click or a submit, or opt in with remote({ socketSend: true })."
+    },
+    {
       "code": "stream-sse-send",
       "params": [],
       "message": "an http(s) stream is receive-only — SSE has no client channel.",

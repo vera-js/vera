@@ -2,7 +2,8 @@
  * **Markup over a WebSocket is opt-in** (`remote({ socketMarkup: true })`): by default a socket's messages patch state
  * only and a markup message is refused (`stream-socket-markup`), because nothing on a WebSocket names the origin that
  * answered its handshake while pushed markup runs with the page's authority. Its own file, so its own process: wiring the
- * pack sets the page's remote settings, and the rows here wire it twice, default then opted in.
+ * pack sets the page's remote settings, and the rows here wire it again and again, default then opted in. **What a stream
+ * sends over one is opt-in too** (`remote({ socketSend: true })`, `stream-socket-send`).
  *
  * The socket is a stand-in (jsdom's would need a server that speaks the protocol); what is under test is what the pack
  * does with a message, which the stand-in hands it exactly as a socket would.
@@ -24,11 +25,12 @@ globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.windo
 const sockets = [];
 globalThis.WebSocket = class {
   constructor(href) { this.href = href; this.readyState = 0; sockets.push(this); }
-  send() {}
+  sent = [];
+  send(data) { this.sent.push(data); }
   close() { this.readyState = 3; }
 };
 
-const { wireDirectives, expressions, interactions, remote, settled, rejections } = await load('directives');
+const { wireDirectives, expressions, interactions, remote, untrusted, settled, rejections } = await load('directives');
 const doc = dom.window.document;
 
 /** One stream on `url`, its socket opened, a JSON push and a markup push delivered; what the page did with each. */
@@ -87,6 +89,77 @@ test('remote({ socketMarkup: true }) swaps a same-origin socket\'s markup; anoth
   assert.equal(foreign.total, '41', 'CONTROL: the allowed origin\'s JSON patches state');
   assert.equal(foreign.swapped, false, 'another origin\'s markup is never swapped, opt-in or not');
   assert.deepEqual(foreign.codes, ['stream-foreign-markup'], 'and it keeps its own code');
+});
+
+/** One stream that sends its `out`: a write before its socket opens and one after; what left, and what the page did. */
+const pump = async (path) => {
+  const host = doc.createElement('div');
+  host.innerHTML = `
+    <div data-vd-state="{ total: 0, out: '', link: '' }">
+      <b data-vd-text="total"></b><i data-vd-text="link"></i>
+      <button id="first" data-vd-on-click="{ out: 'first' }"></button><button id="second" data-vd-on-click="{ out: 'second' }"></button>
+      <p data-vd-stream="{ url: 'ws://127.0.0.1:8123/${path}', send: 'out', status: 'link' }"></p>
+    </div>`;
+  doc.body.appendChild(host);
+  await settled();
+  const socket = sockets.find((s) => s.href.endsWith(`/${path}`));
+  assert.ok(socket, `a socket opened on ${path}`);
+  host.querySelector('#first').click();
+  await settled();
+  const early = socket.sent.length;
+  socket.readyState = 1;
+  socket.onopen?.();
+  host.querySelector('#second').click();
+  socket.onmessage?.({ data: '{"total": 41}' });
+  await settled();
+  const result = {
+    early,
+    sent: socket.sent,
+    total: host.querySelector('b').textContent,
+    link: host.querySelector('i').textContent,
+    codes: rejections(host.querySelector('p')).map((r) => r.code),
+  };
+  host.remove();
+  await settled();
+  return result;
+};
+
+test('by default a socket opens and patches state, and nothing its send key holds leaves, before it opens or after', async () => {
+  for (const [path, options] of [['none', undefined], ['off', { socketSend: false }], ['word', { socketSend: 'true' }], ['one', { socketSend: 1 }]]) {
+    wireDirectives([options ? remote(options) : remote]);
+    const got = await pump(path);
+    assert.deepEqual(got.sent, [], `${path}: nothing was sent`);
+    assert.equal(got.total, '41', `${path}: its messages patch state`);
+    assert.equal(got.link, 'open', `${path}: and its status is written`);
+    assert.deepEqual(got.codes, ['stream-socket-send'], `${path}: the refusal names its code, once`);
+  }
+});
+
+test('remote({ socketSend: true }) sends what the key holds, the write made before the socket opened first', async () => {
+  wireDirectives([remote({ socketSend: true })]);
+  const got = await pump('sends');
+  assert.equal(got.early, 0, 'nothing before it opens');
+  assert.deepEqual(got.sent, ['"first"', '"second"']);
+  assert.deepEqual(got.codes, []);
+
+  wireDirectives([remote({})]);
+  assert.deepEqual((await pump('again')).sent, [], 'wired again without it, nothing is sent');
+});
+
+test('a stream under data-vd-untrusted opens no socket, with socketSend or without', async () => {
+  for (const socketSend of [false, true]) {
+    wireDirectives([untrusted, remote({ socketSend })]);
+    const stream = (path) => `<p data-vd-stream="{ url: 'ws://127.0.0.1:8123/${path}-${socketSend}', send: 'out' }"></p>`;
+    const host = doc.createElement('div');
+    host.innerHTML = `<div data-vd-state="{ out: 1 }">${stream('beside')}<div data-vd-untrusted>${stream('under')}</div></div>`;
+    doc.body.appendChild(host);
+    await settled();
+    const opened = (path) => sockets.some((s) => s.href.endsWith(`/${path}-${socketSend}`));
+    assert.ok(opened('beside'), 'CONTROL: the same stream outside the marker opens its socket');
+    assert.ok(!opened('under'));
+    host.remove();
+    await settled();
+  }
 });
 
 test('a near miss of socketMarkup is named in development', () => {
