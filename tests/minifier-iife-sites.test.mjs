@@ -123,9 +123,9 @@ const PINS = {
   'packages/components/code-editor/dist/vera-code-editor-search.min.js': 0,
   'packages/components/code-editor/dist/vera-code-editor-suggestions.min.js': 0,
   'packages/components/code-editor/dist/vera-code-editor.min.js': 12, // 10 → 12 (2026-12-23): the same two
-  'packages/components/color-picker/dist/vera-color-picker-element.min.js': 9,
+  'packages/components/color-picker/dist/vera-color-picker-element.min.js': 10, // 9 → 10: setupIn, called once as the module is evaluated
   'packages/components/color-picker/dist/vera-color-picker-oklch.min.js': 10, // new: the element's; the space's own are called through it
-  'packages/components/color-picker/dist/vera-color-picker.min.js': 9,
+  'packages/components/color-picker/dist/vera-color-picker.min.js': 10, // the same as its ./element
   'packages/components/copy-button/dist/vera-copy-button.min.js': 4,
   'packages/components/gradient-editor/dist/vera-gradient-editor-element.min.js': 19,
   'packages/components/gradient-editor/dist/vera-gradient-editor.min.js': 19,
