@@ -64,6 +64,9 @@ export const isSafeAddress = (value: string): boolean => {
   }
 };
 
+/** Whether an address is a picture written in the address itself: it runs nothing where a picture is drawn, an SVG's script among it. */
+export const isPictureData = (value: string): boolean => /^ *data:image\//i.test(value);
+
 /** A custom property's value that can load nothing and end nothing: no quote, backslash, semicolon or brace, and no function that takes an address. */
 const isPlainStyle = (value: string): boolean => /^[\w#.%,\s()+*/-]+$/.test(value) && !/(?:url|src|image|image-set|cross-fade|element|paint)\s*\(/i.test(value) && !value.includes('/*');
 
