@@ -1,7 +1,7 @@
 # @vera-components/table
 
-A look for your own `<table>`, sorting by a press on a header's button, row selection by your own checkboxes, and rows that open to show their
-details.
+A look for your own `<table>`, sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their
+details, and, by an entry of its own, columns resized by a handle.
 
 <!-- recipe -->
 ```js
@@ -202,10 +202,61 @@ table.addEventListener('beforetableexpand', async (event) => {
 
 A framework that renders the rows does not know that `hidden` changed: stop the event there too, and render it.
 
+## Resizing columns
+
+An entry of its own, `@vera-components/table/resize`: a page that does not import it has nothing of it.
+
+<!-- recipe -->
+```js
+import { adopt as adoptTable } from '@vera-components/table';
+import { adopt as adoptResize } from '@vera-components/table/resize';
+
+const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+adoptTable(root);
+adoptResize(root);
+const handle = '<span data-vera-part="resize" role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="180" aria-label="Column width"></span>';
+root.innerHTML = `
+  <div data-vera-table-scroll>
+    <table data-vera-table>
+      <caption>Orders</caption>
+      <thead><tr><th scope="col">Customer ${handle}</th><th scope="col">Note ${handle}</th></tr></thead>
+      <tbody><tr><th scope="row">Ada</th><td>Two books</td></tr></tbody>
+    </table>
+  </div>`;
+```
+
+**In the document** `import '@vera-components/table/resize'` is enough, beside the table's own; its `adopt(root)` is for a shadow root. Its
+look comes with the script, not with `table.css`: a handle shows once the script has run, and moves nothing as it does.
+
+The handle is a line at the end of its header. Drag it, or use its keys: the arrows change the width by 10 pixels, with Shift by 50;
+Home and End go to the narrowest and the widest; Escape in a drag puts it back. **A double click or Enter gives every column back to your CSS**, where the
+browser fits them to what is in them. `aria-disabled="true"` turns a handle off.
+
+- **The first change fixes every column** at the width it has. From then on one column changes alone, and the table grows or shrinks
+  with it: keep it in the scrolling wrapper. Long words wrap in a narrow column.
+- **The bounds** are the header's `min-width` and `max-width` in pixels, its padding and border included. Without them a column is at least 40
+  pixels wide and has no widest.
+- **Where the widths are written**: on your `<col>`s if the table has them, one for each column, else on the cells of the first header
+  row. A table whose header has two rows needs the `<col>`s. If you hide a column, hide its `<col>` too. A header across several columns has none to change.
+- **Right to left** needs nothing. In a stacked table the handles are not shown. On paper the lines are not drawn, and the widths stay.
+- **The handle's name** may be read with the column's, as it is inside the header: keep it short. A screen reader hears the width as "180 pixels";
+  `data-value-text="{count} px"` on the handle is your own.
+
+**Events**, on the table, bubbling, once for each drag, key or double click that changed something: `beforetableresize`, whose
+`preventDefault()` puts the columns back, then `tableresize`. `detail` is `{ header, width, widths }`, in whole pixels: `widths` has every
+column that shows, first to last, and is empty after a double click or Enter.
+
+**Keeping the widths**: save `detail.widths`, and serve them with their sum as the table's width. The first paint is right with no script:
+
+```html
+<table data-vera-table style="table-layout: fixed; width: 420px; overflow-wrap: break-word">
+  <colgroup><col style="width: 180px"><col style="width: 240px"></colgroup>
+```
+
 ## Not here
 
 Shift and a press on a row's box to check a run of rows (as in Gmail and MUI's data grid) is the page's: each box fires its
 own `click`, so a listener of yours can check the run and call `syncSelection(table)`.
 
-Virtual rows, editing in cells, filtering, column resizing and reordering, arrow keys between cells: those belong to a data grid,
+Virtual rows, editing in cells, filtering, column reordering, arrow keys between cells: those belong to a data grid,
 whose `role="grid"` changes how a screen reader works in it. This stays a table.

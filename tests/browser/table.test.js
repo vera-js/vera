@@ -287,3 +287,18 @@ it('with the first column hidden the next one sticks (CONTROL: before, the first
   for (const row of box.querySelectorAll('tr')) row.cells[0].hidden = true;
   expect(style(second).position, ON).to.equal('sticky');
 });
+
+it("a column's handle gets no look and no key from this entry alone: @vera-components/table/resize is its own", async () => {
+  const box = place(table());
+  const header = box.querySelector('th');
+  header.insertAdjacentHTML('beforeend', '<span data-vera-part="resize" role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="0" aria-label="Width">|</span>');
+  const handle = header.lastElementChild;
+  const { width } = rect(header);
+  expect([style(handle).position, style(header).position, style(handle).cursor === 'col-resize'], ON).to.deep.equal(['static', 'static', false]);
+  let keys = 0;
+  handle.addEventListener('keydown', () => keys++);
+  handle.focus();
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => keys === 1, `${ON}: CONTROL, the key reached it`, 2000);
+  expect([rect(header).width, handle.getAttribute('aria-valuenow'), box.querySelector('table').hasAttribute('style')], ON).to.deep.equal([width, '0', false]);
+});

@@ -408,3 +408,25 @@ test('in a shadow root the wrapper is read at a Tab pressed outside it, and one 
   assert.equal(box.hasAttribute('role'), false);
   assert.equal(warned.filter((line) => line.includes('table-scroll-unnamed')).length, isProduction ? 0 : 1, warned.join('\n'));
 });
+
+/** Last: it imports the other entry, which listens in this document from then on. */
+test("a column's handle is untouched by this entry alone: a focus, a press and a key write nothing (CONTROL: with the resize entry they do)", async () => {
+  document.body.innerHTML =
+    '<table data-vera-table><thead><tr><th>A<span data-vera-part="resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width"></span></th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>';
+  const table = document.querySelector('table');
+  const handle = table.querySelector('span');
+  /** jsdom lays nothing out: the width is given. */
+  table.querySelector('th').getBoundingClientRect = () => ({ left: 0, right: 100, width: 100 });
+  const written = table.outerHTML;
+  const use = () => {
+    handle.focus();
+    handle.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+    handle.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    handle.blur();
+  };
+  use();
+  assert.equal(table.outerHTML, written);
+  await load('vera-components/table/resize');
+  use();
+  assert.equal(handle.getAttribute('aria-valuenow'), '100', 'CONTROL');
+});

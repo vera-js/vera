@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper, rows that stack where it is narrow), with sorting by a press on a header's button, row selection by your own checkboxes, and rows that open to show their details. No element.",
+  "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper, rows that stack where it is narrow), with sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their details, and, by an entry of its own, columns resized by a handle. No element.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -25,18 +25,28 @@
       "development": "./dist/development/vera-table.js",
       "default": "./dist/vera-table.min.js"
     },
+    "./resize": {
+      "types": "./dist/development/vera-table-resize.d.ts",
+      "development": "./dist/development/vera-table-resize.js",
+      "default": "./dist/vera-table-resize.min.js"
+    },
     "./table.css": "./dist/vera-table.css"
   },
   "sideEffects": [
     "./dist/development/vera-table.js",
     "./dist/vera-table.min.js",
-    "./dist/vera-table.css"
+    "./dist/vera-table.css",
+    "./dist/development/vera-table-resize.js",
+    "./dist/vera-table-resize.min.js"
   ],
   "files": [
     "dist"
   ],
   "vera": {
-    "kind": "attribute"
+    "kind": "attribute",
+    "installs": [
+      "./resize"
+    ]
   },
   "scripts": {
     "build": "wireit"

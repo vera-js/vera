@@ -102,6 +102,7 @@ const PACKAGES = {
   '@vera-components/timeline': 'vera-components/timeline',
   '@vera-components/color-swatch': 'vera-components/color-swatch',
   '@vera-components/table': 'vera-components/table',
+  '@vera-components/table/resize': 'vera-components/table/resize',
   '@vera-components/sortable-list': 'vera-components/sortable-list',
   '@vera-components/file-input': 'vera-components/file-input',
   '@vera-components/tag-input': 'vera-components/tag-input',
@@ -444,7 +445,7 @@ const EXPECTED_RECIPES = {
   'packages/components/timeline/README.md': 1,
   'packages/components/chip/README.md': 1,
   'packages/components/error-summary/README.md': 1,
-  'packages/components/table/README.md': 1,
+  'packages/components/table/README.md': 2, // 1 -> 2 (2026-12-23): the resize entry
   'packages/components/sortable-list/README.md': 1,
   'packages/components/otp-input/README.md': 1,
   'packages/components/tag-input/README.md': 1,

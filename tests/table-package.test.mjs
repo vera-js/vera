@@ -1,6 +1,7 @@
 /**
  * **@vera-components/table: importing it registers nothing and says nothing, and its exports are `adopt`, `expand`, `sort`, `syncSelection` and `syncStacked`** (written by
  * `scripts/new-package.mjs`). A server, with no document, imports it too. The adoption itself is read in a browser.
+ * `@vera-components/table/resize` is an entry of its own, which exports its own `adopt`, and the main one holds nothing of it.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,8 @@ if (SCENARIO === 'server') {
   const said = [];
   console.warn = console.error = (...args) => said.push(String(args[0]));
   const exports = Object.keys(await load('vera-components/table')).sort();
-  process.stdout.write(JSON.stringify({ exports, said }));
+  const resize = Object.keys(await load('vera-components/table/resize'));
+  process.stdout.write(JSON.stringify({ exports, resize, said }));
 } else if (SCENARIO === 'page') {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
@@ -26,8 +28,11 @@ if (SCENARIO === 'server') {
   let defined = 0;
   customElements.define = (...args) => (defined++, define.apply(customElements, args));
   const { adopt } = await load('vera-components/table');
-  adopt(document.body.attachShadow({ mode: 'open' }));
-  process.stdout.write(JSON.stringify({ defined, said, adopt: typeof adopt }));
+  const root = document.body.attachShadow({ mode: 'open' });
+  adopt(root);
+  const resize = await load('vera-components/table/resize');
+  resize.adopt(root);
+  process.stdout.write(JSON.stringify({ defined, said, adopt: typeof adopt, resize: typeof resize.adopt }));
 } else {
   const run = (scenario) => {
     const result = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url)], {
@@ -39,16 +44,24 @@ if (SCENARIO === 'server') {
   };
 
   test('on a page, importing @vera-components/table registers nothing and says nothing, and adopt takes a shadow root', () => {
-    const { defined, said, adopt } = run('page');
-    assert.equal(adopt, 'function');
+    const { defined, said, adopt, resize } = run('page');
+    assert.deepEqual([adopt, resize], ['function', 'function']);
     assert.equal(defined, 0, 'no element is registered');
     assert.deepEqual(said, []);
   });
 
   test('a server imports @vera-components/table with no document, and its exports are adopt, expand, sort, syncSelection and syncStacked', () => {
-    const { exports, said } = run('server');
+    const { exports, resize, said } = run('server');
+    assert.deepEqual(resize, ['adopt'], 'the resize entry');
     assert.deepEqual(exports, ['adopt', 'expand', 'sort', 'syncSelection', 'syncStacked']);
     assert.deepEqual(said, []);
+  });
+
+  test('the main entry and the sheet file hold nothing of the resize entry (CONTROL: that entry does)', () => {
+    const built = (file) => readFileSync(new URL(`../packages/components/table/dist/${file}`, import.meta.url), 'utf8');
+    const words = /resiz|separator|pointerdown/i;
+    for (const file of ['vera-table.min.js', 'vera-table.css']) assert.doesNotMatch(built(file), words, file);
+    assert.match(built('vera-table-resize.min.js'), words, 'CONTROL');
   });
 
   /** The `<link>` file is the text the shipped bundle adopts, byte for byte, so the two can never say different things. */

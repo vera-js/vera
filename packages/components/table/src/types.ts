@@ -11,3 +11,9 @@ export type TableSelectDetail = { selected: HTMLInputElement[] };
 
 /** `beforetableexpand`'s and `tableexpand`'s `detail`: the pressed button's row, and whether its detail rows are to show. */
 export type TableExpandDetail = { row: HTMLTableRowElement; open: boolean };
+
+/**
+ * `beforetableresize`'s and `tableresize`'s `detail`: the handle's header cell, the width it has now, and the width of each column
+ * that shows, first to last, to save and serve; none where the columns went back to the page's own CSS. In whole pixels.
+ */
+export type TableResizeDetail = { header: HTMLTableCellElement; width: number; widths: number[] };

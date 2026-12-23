@@ -92,6 +92,9 @@
       "@vera-components/*/week": [
         "./packages/components/*/src/week.ts"
       ],
+      "@vera-components/*/resize": [
+        "./packages/components/*/src/resize.ts"
+      ],
       "@vera-components/*/look": [
         "./packages/components/*/src/look.ts"
       ],

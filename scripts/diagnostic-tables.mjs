@@ -87,7 +87,7 @@ const LISTED = [
   { name: 'components/local-time', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/format-number', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/error-summary', tables: ['src/diagnostics.ts'], sources: SOURCES },
-  { name: 'components/table', tables: ['src/diagnostics.ts'], sources: SOURCES },
+  { name: 'components/table', tables: ['src/diagnostics.ts', 'src/resize/diagnostics.ts'], sources: SOURCES },
   { name: 'components/sortable-list', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/file-input', tables: ['src/diagnostics.ts'], sources: SOURCES },
   { name: 'components/tag-input', tables: ['src/diagnostics.ts'], sources: SOURCES },

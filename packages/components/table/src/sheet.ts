@@ -19,19 +19,11 @@
  *   `aria-expanded` says it.
  */
 import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
+import { at, NARROW, OFF, STACKED } from './selectors.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTableLook$';
 
-/**
- * The switch, read on the table itself by every selector and from an ancestor by a style query: `data-vera-look="none"`
- * sets this property, inheritance carries it down, and the query reverts this layer on exactly the look's own selectors,
- * so what shows is the engine's own table, as with no sheet. A query asks an element's parent, which is why the table's own
- * rules test the table as well. An engine without style queries drops only that block: it keeps the look, and the switch on
- * the table still works. No selector tests an ancestor.
- */
-const OFF = '--_vera-look';
-const at = (inside = '', more = ''): string => `:where([data-vera-table]:not([data-vera-look="none"])${more}${inside})`;
 const CELL = '>:is(thead,tbody,tfoot)>tr>:is(td,th)';
 const SORT = '>thead>tr>th [data-vera-part="sort"]';
 /** The button that shows a row's detail rows. */
@@ -43,8 +35,6 @@ const DISABLED = ':is(:disabled,[aria-disabled="true"])';
 const HEADER = '[data-sticky~="header"]';
 const COLUMN = '[data-sticky~="column"]';
 const ALL = '[data-borders="all"]';
-/** A table that may stack: every row and every cell says its role. */
-const STACKED = '[data-stacked][role="table"]:not(:has(>*>tr:not([role]),>*>tr>:not([role])))';
 const SHOWS = ':not([hidden])';
 const LABEL = `${CELL}[data-label]`;
 /** A row's first cell that shows: the page may hide a column. */
@@ -93,7 +83,7 @@ const RULES =
    * cell's header is read with it. The header's buttons and boxes stay in reach, in a line above the rows; a header with
    * neither is clipped, so it still heads its column for a screen reader.
    */
-  `@container vera-table (inline-size<30em){` +
+  `${NARROW}{` +
   `${at('', STACKED + SHOWS)},${at(`>:is(caption,thead,tbody,tfoot)${SHOWS}`, STACKED)},${at(`>:is(thead,tbody,tfoot)>tr${SHOWS}`, STACKED)},${at(CELL + SHOWS, STACKED)}{display:block}` +
   `${at('', STACKED)}{max-inline-size:100%;border-width:0}` +
   `${at('>:is(tbody,tfoot)>tr', STACKED)}{padding-block:.5em;border-block-end:1px solid ${BORDER}}` +

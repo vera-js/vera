@@ -21,7 +21,8 @@
  *   registers nothing;
  * - no entry re-exports another package's API, directly or in two steps (R5);
  * - an attribute (`"vera": { "kind": "attribute" }`, under `packages/components`) is a component with no element: one `.`
- *   entry, its side effect adopting the sheet, `adopt(root)` exported, and no tag, surface, manifest or register.ts.
+ *   entry, its side effect adopting the sheet, `adopt(root)` exported, and no tag, surface, manifest or register.ts. Another
+ *   entry that installs itself the same way (table's `./resize`) is declared: `"installs": ["./resize"]` beside the kind.
  *
  * The rules are one pure function, so the suite proves itself on synthetic packages, each missing exactly one thing
  * (d7's attack, 2026-11-20, added nine): a structure check that finds nothing reports perfect structure.
@@ -178,6 +179,16 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const attribute = manifest.vera?.kind === 'attribute';
   const element = !attribute;
   /**
+   * **An attribute's other installing entries, declared** (`"installs": ["./resize"]` beside the kind): an opt-in part of it,
+   * which a page that does not import it carries nothing of. Built from `src/<name>.ts`, each installs itself in the document at
+   * import and exports its own `adopt`, as `.` does, so its builds are side effects too; an undeclared one is still red.
+   */
+  const installs = attribute && Array.isArray(manifest.vera.installs) ? manifest.vera.installs : [];
+  if (new Set(installs).size !== installs.length) say('installs-entry', `vera.installs names an entry twice: ${JSON.stringify(installs)}`);
+  for (const entry of new Set(installs))
+    if (!/^\.\/[a-z][a-z-]*$/.test(String(entry)) || !/export\s+const\s+adopt\b/.test(code(String(files[`src/${String(entry).slice(2)}.ts`] ?? ''))))
+      say('installs-entry', `vera.installs names ${JSON.stringify(entry)}, which is not a ./name entry built from a src/<name>.ts that exports adopt(root)`);
+  /**
    * **An element's other registering entries, declared** (`"vera": { "registers": ["./form"] }`): an opt-in entry that
    * defines the same tag another way (tree's `./form`, a form field), built from `src/register-<name>.ts`. Declared,
    * each must resolve into dist, have that source, and be a side effect; an entry that registers and is not declared is
@@ -222,7 +233,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   }
 
   /** The entries: three conditions into dist; a component's `.` builds are exactly the side effects. */
-  for (const entry of element ? ['.', './element', ...registers] : ['.']) {
+  for (const entry of element ? ['.', './element', ...registers] : ['.', ...new Set(installs)]) {
     const target = manifest.exports?.[entry];
     if (!target || !['types', 'development', 'default'].every((condition) => String(target[condition] ?? '').startsWith('./dist/')))
       say(entry === './element' ? 'no-element-entry' : 'exports', `exports['${entry}'] does not resolve types, development and default into ./dist`);
@@ -236,15 +247,15 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const sheetFile = attribute && typeof dot === 'object' && typeof dot?.default === 'string' ? dot.default.replace(/\.min\.js$/, '.css') : undefined;
   const builds =
     dot && typeof dot === 'object'
-      ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : []), ...[...new Set(registers)].flatMap((entry) => [manifest.exports?.[entry]?.development, manifest.exports?.[entry]?.default])]
+      ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : []), ...[...new Set([...registers, ...installs])].flatMap((entry) => [manifest.exports?.[entry]?.development, manifest.exports?.[entry]?.default])]
       : [];
   if (!Array.isArray(manifest.sideEffects) || JSON.stringify([...manifest.sideEffects].sort()) !== JSON.stringify([...builds].sort()))
-    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute ? "the entry's two builds and its sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
+    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute ? "each installing entry's two builds and the sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
   if (!(manifest.files ?? []).includes('dist')) say('files', "files does not ship dist");
   if (element && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
   if (attribute) {
     const cssEntry = `./${name}.css`;
-    const extra = Object.keys(manifest.exports ?? {}).filter((entry) => entry !== '.' && entry !== cssEntry);
+    const extra = Object.keys(manifest.exports ?? {}).filter((entry) => entry !== '.' && entry !== cssEntry && !installs.includes(entry));
     if (manifest.exports?.[cssEntry] !== sheetFile)
       say('attribute-css', `exports['${cssEntry}'] is ${JSON.stringify(manifest.exports?.[cssEntry])}, not ${JSON.stringify(sheetFile)}: the look as a file, for a <link> that styles the first paint`);
     const elementFiles = Object.keys(files).filter((file) => file === 'src/register.ts' || /^src\/(?:.+\/)?surface\.ts$/.test(file));
@@ -520,6 +531,20 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   };
   assert.deepEqual(problemsOf(sheetAttribute, registered), [], 'CONTROL: the complete attribute passes');
   const withAttribute = (manifest, files = {}) => ({ ...sheetAttribute, manifest: { ...sheetAttribute.manifest, ...manifest }, files: { ...sheetAttribute.files, ...files } });
+  /** A declared second installing entry (table's ./resize): the control passes, and each way to get it wrong is red. */
+  const partDev = './dist/development/vera-zz-plant-part.js';
+  const partMin = './dist/vera-zz-plant-part.min.js';
+  const withPart = (manifest = {}, files = {}) =>
+    withAttribute(
+      {
+        vera: { kind: 'attribute', installs: ['./part'] },
+        exports: { ...sheetAttribute.manifest.exports, './part': { types: './dist/development/vera-zz-plant-part.d.ts', development: partDev, default: partMin } },
+        sideEffects: [...sheetAttribute.manifest.sideEffects, partDev, partMin],
+        ...manifest,
+      },
+      { 'src/part.ts': 'export const adopt = (root) => listen(root);', ...files },
+    );
+  assert.deepEqual(problemsOf(withPart(), registered), [], 'CONTROL: a declared second installing entry passes');
   const withManifest = (change) => ({ ...good, manifest: { ...good.manifest, ...change } });
   const withFiles = (change) => ({ ...good, files: { ...good.files, ...change } });
   /** A declared second registering entry (tree's ./form): the control passes, and each way to get it wrong is red. */
@@ -616,6 +641,10 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['an import inside a comment', withFiles({ 'src/diagnostics.ts': "// import { css } from '@verajs/styles';" }), registered, 0],
     /** An attribute: the mark is the only way to be one, and it has no element. */
     ['an attribute with a ./element entry', withAttribute({ exports: { ...sheetAttribute.manifest.exports, './element': good.manifest.exports['./element'] } }), registered],
+    ['a second installing entry, undeclared', withPart({ vera: { kind: 'attribute' }, sideEffects: sheetAttribute.manifest.sideEffects }), registered],
+    ['an installing entry whose builds are not side effects', withPart({ sideEffects: sheetAttribute.manifest.sideEffects }), registered],
+    ['an installing entry with no adopt', withPart({}, { 'src/part.ts': 'export const other = 1;' }), registered],
+    ['an installing entry named twice', withPart({ vera: { kind: 'attribute', installs: ['./part', './part'] } }), registered],
     ['an attribute with no sheet file export', withAttribute({ exports: { '.': good.manifest.exports['.'] } }), registered],
     ['an attribute whose sheet file is not a side effect', withAttribute({ sideEffects: [dev, min] }), registered],
     ['an attribute with a register.ts', withAttribute({}, { 'src/register.ts': "if (!customElements.get('vera-zz-plant')) define(options, setup);\nelse warn('defined-twice');" }), registered],

@@ -97,5 +97,5 @@ test('every typed name is sent: a declaration left behind by a removed event is 
 });
 
 /** Exact, so an event added, removed or missed by the scan is seen: names in the global map, and names sent. */
-const GLOBAL = 78;
-const SENT = 85;
+const GLOBAL = 80;
+const SENT = 87;
