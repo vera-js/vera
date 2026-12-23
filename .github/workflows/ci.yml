@@ -107,6 +107,9 @@ jobs:
       # frameworks are NOT needed here: per-module sizes come from dist, and the cross-framework
       # table is verified for staleness rather than regenerated.
       - run: node scripts/sync-size-claims.mjs --check
+      # A package whose built bytes differ from npm's of the same version has a changeset: a change to a helper that is
+      # inlined into many packages shows in no diff of theirs, and would never be released. Reads the public registry.
+      - run: node scripts/check-published-bytes.mjs
       # diagnostics.json is what turns a rejection CODE into a docs page and into a full sentence
       # in Vera Studio's inspector, which runs a production bundle where the prose has folded away.
       # Generated from the table in the package, so it drifts the moment nothing checks it.

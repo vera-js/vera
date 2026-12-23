@@ -29,14 +29,15 @@
  *
  *   node scripts/check-publishers.mjs                  # every public package of the working tree
  *   node scripts/check-publishers.mjs --first-by-hand  # the gate's: a package npm has never seen is owed, not red (`verdict`)
+ *   node scripts/check-publishers.mjs --remove-published   # takes out each entry CI's own publish has made stale; run it after a release
  *   node scripts/check-publishers.mjs --read <name>@<version>   # one published version's publisher (exit 1 if not trusted)
  *
  * `VERA_NPM_REGISTRY` names another registry (the offline row of `tests/check-publishers.test.mjs` uses it).
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { packageDirs } from './packages.mjs';
-import { CONFIRMED_LIST, entry, listFaults, readRecord, verdict } from './publisher-verdict.mjs';
+import { CONFIRMED_LIST, entry, listFaults, readRecord, stale, verdict } from './publisher-verdict.mjs';
 
 const REGISTRY = (process.env.VERA_NPM_REGISTRY ?? 'https://registry.npmjs.org').replace(/\/$/, '');
 
@@ -58,6 +59,16 @@ try {
     if (!published) throw new Error(`${spec} is not on the registry`);
     console.log(`${spec}: published by ${user?.name ?? 'an unknown user'}${user?.trustedPublisher ? ' (the trusted publisher)' : ''}`);
     process.exit(user?.trustedPublisher ? 0 : 1);
+  }
+
+  if (process.argv.includes('--remove-published')) {
+    const list = JSON.parse(readFileSync(CONFIRMED_LIST, 'utf8'));
+    const gone = await stale(list.bindings, record);
+    for (const name of gone) delete list.bindings[name];
+    if (gone.length) writeFileSync(CONFIRMED_LIST, `${JSON.stringify(list, null, 2)}\n`);
+    for (const name of gone) console.log(`removed ${name}: its latest version came from the trusted publisher`);
+    console.log(`${gone.length} removed, ${Object.keys(list.bindings).length} left in ${CONFIRMED_LIST}.`);
+    process.exit(0);
   }
 
   const packages = [];

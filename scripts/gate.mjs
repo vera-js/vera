@@ -44,6 +44,8 @@ const steps = [
   ['typecheck', 'npm', ['run', 'typecheck']],
   ['eslint', 'npx', ['eslint', '.']],
   ['size claims', 'node', ['scripts/sync-size-claims.mjs', '--check']],
+  /** After the build: each package's production files against npm's of the same version (≈ 4 s for 15 packages; reads npm). */
+  ['published bytes', 'node', ['scripts/check-published-bytes.mjs']],
   ['diagnostics', 'node', ['scripts/sync-diagnostics.mjs', '--check']],
   ['entity table', 'node', ['scripts/gen-entities.mjs', '--check']],
   ['scoped-css cases', 'node', ['scripts/scoped-css-cases.mjs', '--check']],

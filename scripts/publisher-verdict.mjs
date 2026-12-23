@@ -73,6 +73,25 @@ export const listFaults = (confirmed, names) =>
     .filter((name) => !names.has(name))
     .map((name) => ({ verdict: 'red', why: `${CONFIRMED_LIST} has an entry for ${name}, which is no public package here: remove it` }));
 
+/**
+ * The names in the confirmed list whose latest version came from the trusted publisher, which `verdict` calls red: what
+ * `--remove-published` takes out. A name npm does not know stays; it is not this one's to judge.
+ *
+ * @param {Record<string, unknown>} confirmed
+ * @param {(name: string) => Promise<any>} read
+ * @returns {Promise<string[]>}
+ */
+export const stale = async (confirmed, read) => {
+  const names = Object.keys(confirmed);
+  const gone = [];
+  for (let i = 0; i < names.length; i += 8)
+    await Promise.all(names.slice(i, i + 8).map(async (name) => {
+      const found = await read(name);
+      if (found !== null && entry(found, found['dist-tags']?.latest)?._npmUser?.trustedPublisher) gone.push(name);
+    }));
+  return gone.sort();
+};
+
 /** A version's entry, read as the record's own key only (a version is never a prototype name, but the rule is one rule: `check-publishers`' `--read` takes it from here). */
 export const entry = (record, version) => (record.versions && Object.hasOwn(record.versions, version) ? record.versions[version] : undefined);
 

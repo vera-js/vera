@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { CONFIRMED_LIST, confirmedFault, listFaults, PLACEHOLDER, readRecord, TRIES, verdict } from '../scripts/publisher-verdict.mjs';
+import { CONFIRMED_LIST, confirmedFault, listFaults, PLACEHOLDER, readRecord, stale, TRIES, verdict } from '../scripts/publisher-verdict.mjs';
 
 /** As the registry records a version published through Trusted Publishing, and one published by hand. */
 const TRUSTED = { name: 'GitHub Actions', email: 'npm-oidc-no-reply@github.com', trustedPublisher: { id: 'github', oidcConfigId: 'x' } };
@@ -68,6 +68,15 @@ test('an entry is red once CI has published its package, released or not (the li
     assert.match(red.why, /stands for nothing now: remove it/);
   }
   assert.equal(verdict('@verajs/hooks', '0.1.2', record('0.1.1', TRUSTED)).verdict, 'ok', 'CONTROL: no entry, a trusted latest');
+});
+
+test('--remove-published takes out exactly the entries that are red for CI having published the package', async () => {
+  const records = { 'by-ci': record('0.1.1', TRUSTED), 'by-hand': record('0.1.0', BY_HAND), unknown: null };
+  const confirmed = Object.fromEntries(Object.keys(records).map((name) => [name, CONFIRMED]));
+  assert.deepEqual(await stale(confirmed, async (name) => records[name]), ['by-ci']);
+  assert.match(verdict('by-ci', '0.1.1', records['by-ci'], CONFIRMED).why, /remove it/, 'the same entry the check is red for');
+  assert.equal(verdict('by-hand', '0.1.0', records['by-hand'], CONFIRMED).verdict, 'skip', 'CONTROL: the one that stays is not');
+  await assert.rejects(stale(confirmed, async () => { throw new Error('fetch failed'); }), /fetch failed/, 'an unread registry removes nothing');
 });
 
 test('an entry for no public package of this repository is red, and one for a public package is not', () => {

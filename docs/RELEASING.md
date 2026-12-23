@@ -140,7 +140,8 @@ before the publish stops there and not in the release.
 An entry is `"@verajs/<name>": { "workflow": "release.yml", "read": "<the day>", "line": "<its line, as printed>" }`. The release
 gate and CI read the registry, which shows only who published the latest version; for a package whose only version was
 published by hand that is never the trusted publisher, so without the entry `check-publishers` is red and nothing
-publishes. The entry turns red itself once CI has published the package: remove it in the next commit.
+publishes. The entry turns red itself once CI has published the package: remove it in the next commit
+(`node scripts/check-publishers.mjs --remove-published` takes out every such entry).
 That also holds while a first publish is waiting: a release that publishes a package with an entry (a new version of
 `@verajs/hooks`, say) removes that entry in the commit after its publish, and the waiting commit is rebased on it.
 
@@ -201,9 +202,10 @@ so goes in one commit; both node suites, a byte comparison of its `dist` with th
   Only that first version: every later one goes through a changeset, like every other package.
 - **`shared-types`, `shared-utils`, `components-utils` and `field-editor` are `private: true`** and inlined into the builds that
   use them. They must never be published.
-- **Before the first patch of a component** (not built yet): a check that compares each published component's
-  `.min.js` with the one on npm, and is red where they differ and no changeset names the component. A change to an
-  inlined helper reaches every component that uses it, and nothing else says so.
+- **A package whose built bytes changed has a changeset.** `node scripts/check-published-bytes.mjs` (the gate and CI run it
+  after the build) compares each package's production files with npm's of the same version, and is red where they differ
+  and no changeset names the package. A change to an inlined helper reaches every package that uses it, and nothing else
+  says so.
 
 ## Verifying a release
 
