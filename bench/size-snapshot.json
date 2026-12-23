@@ -19,8 +19,8 @@
       "gzip": 6841
     },
     "router": {
-      "raw": 11587,
-      "gzip": 4789
+      "raw": 11249,
+      "gzip": 4637
     },
     "autoloader": {
       "raw": 4390,
@@ -83,8 +83,8 @@
       "gzip": 311
     },
     "renderer-allow-refresh": {
-      "raw": 1118,
-      "gzip": 664
+      "raw": 1129,
+      "gzip": 670
     },
     "slots": {
       "raw": 17825,
@@ -131,8 +131,8 @@
       "gzip": 274
     },
     "directives-allow-refresh": {
-      "raw": 1120,
-      "gzip": 666
+      "raw": 1131,
+      "gzip": 672
     },
     "directives-expressions": {
       "raw": 5911,

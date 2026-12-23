@@ -274,6 +274,13 @@
       "fix": "The element keeps what it had."
     },
     {
+      "code": "refresh-rule",
+      "params": [
+        "rule"
+      ],
+      "message": "expected true or a function, got {rule}."
+    },
+    {
       "code": "script-property",
       "params": [
         "written"

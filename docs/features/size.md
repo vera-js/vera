@@ -126,7 +126,7 @@ describing the bytes honestly.)*
 | `@verajs/lite` | 4 309 B | the lite tier: `define`, `signal`, `html`, a renderer that patches in place |
 | `@verajs/static` | 1 863 B | the static tier: `define` and `html` rendered once into markup, values never code |
 | `@verajs/renderer` | 6 841 B | keyed template renderer, refs, `hold` |
-| `@verajs/router` | 4 789 B | nested routes, params, wildcards, redirects, scroll memory |
+| `@verajs/router` | 4 637 B | nested routes, params, wildcards, redirects, scroll memory |
 | `@verajs/autoloader` | 1 911 B | lazy component discovery |
 | `@verajs/styles` | 1 570 B | `static styles` adoption, shadow and light DOM |
 | `@verajs/styles/css` | 4 061 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
@@ -142,7 +142,7 @@ describing the bytes honestly.)*
 | `@verajs/renderer/native-elements` | 626 B | `nativeElements` — `init` on a built-in host (a div, a section…) with a custom element's lifecycle, and the components of a window that goes away retired |
 | `@verajs/renderer/multi-window` | 425 B | `multiWindow` — components left in a pop-out or an iframe are released when that window closes |
 | `@verajs/renderer/until` | 311 B | `until(promise, fallback)` — a promise at a child position: the fallback, then its value |
-| `@verajs/renderer/allow-refresh` | 664 B | `allowRefresh(rule)` — lets a page bind its own `<meta http-equiv="refresh">` |
+| `@verajs/renderer/allow-refresh` | 670 B | `allowRefresh(rule)` — lets a page bind its own `<meta http-equiv="refresh">` |
 | `@verajs/renderer/slots` | 6 387 B | `<slot>` distribution in a LIGHT-DOM component, and `slotted()` |
 | `@verajs/renderer/namespaces` | 672 B | an `html` template parsed in the namespace of the position it lands in — SVG children of components |
 | `@verajs/renderer/elements` | 800 B | behavior attached to claimed elements in templates, mounted and unmounted with their instances |
@@ -154,7 +154,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/standalone` | 13 299 B | the engine with its own store, for a page running no vera |
 | `@verajs/directives/core` | 2 056 B | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/untrusted` | 274 B | data-vd-untrusted refuses (opt-in) |
-| `@verajs/directives/allow-refresh` | 666 B | `allowRefresh(rule)` for `interactions({ allowRefresh })` |
+| `@verajs/directives/allow-refresh` | 672 B | `allowRefresh(rule)` for `interactions({ allowRefresh })` |
 | `@verajs/directives/expressions` | 2 452 B | the expression tier — arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | 5 409 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
