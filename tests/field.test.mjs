@@ -158,6 +158,23 @@ test('a control the page swaps is wired again; the old one is released', async (
 });
 
 const later = () => new Promise((resolve) => setTimeout(resolve, 0));
+test('an error that shows is not written again as a hint comes, nor at a letter that leaves it the same (CONTROL: another message is)', async () => {
+  const { host, field: f, control } = await field('<label>A</label><input required pattern="[0-9]+"><small data-vera-part="error"></small>');
+  const error = f.querySelector('[data-vera-part="error"]');
+  type(control, 'a');
+  blur(control);
+  const said = error.firstChild;
+  assert.equal(said?.data, control.validationMessage);
+  type(control, 'ab');
+  f.insertAdjacentHTML('beforeend', '<small data-vera-part="hint">h</small>');
+  await later();
+  assert.ok(control.getAttribute('aria-describedby').split(' ').includes(f.querySelector('[data-vera-part="hint"]').id), 'CONTROL: the hint is wired');
+  assert.equal(error.firstChild === said, true, 'the same text node');
+  type(control, '');
+  assert.deepEqual([error.firstChild === said, error.textContent], [false, control.validationMessage], 'CONTROL');
+  host.remove();
+});
+
 test('a part that comes or goes after the field is there is wired and let go, and what the user has done stands (CONTROL: a node that is no part)', async () => {
   const { host, field: f, control } = await field('<label>A</label><input required maxlength="10">');
   const describedBy = () => (control.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);

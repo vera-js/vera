@@ -108,7 +108,11 @@ const render = (wired: Wired): void => {
   wired.errors.forEach((error, index) => {
     const shown = choice !== null && choice.index === index;
     /** The user's own words (and markup) are never touched; only a part they left empty takes the browser's text. */
-    if ((error as Error_)[TEXT] === '') error.textContent = shown ? choice.text : '';
+    if ((error as Error_)[TEXT] === '') {
+      const text = shown ? choice.text : '';
+      /** The same words are not written again: a screen reader may say them twice. */
+      if (error.textContent !== text) error.textContent = text;
+    }
     error.toggleAttribute('hidden', !shown);
   });
   wired.wiring.show(choice === null ? null : wired.errors[choice.index]);
