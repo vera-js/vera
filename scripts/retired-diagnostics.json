@@ -43,5 +43,18 @@
         "fix": "Use <pre> for preformatted text."
       }
     ]
+  },
+  {
+    "name": "@vera-components/range",
+    "shared": false,
+    "last": "0.1.0",
+    "entries": [
+      {
+        "code": "range-one-input",
+        "params": [],
+        "message": "holds more than one <input type=\"range\">, and only the first is served: one slider with two thumbs is not built yet. The others stay as the browser draws them.",
+        "fix": "Put each slider in its own <vera-range>."
+      }
+    ]
   }
 ]
