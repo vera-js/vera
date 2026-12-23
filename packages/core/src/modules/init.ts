@@ -452,10 +452,13 @@ export const retireElement = (element: ComponentElement) => {
   element._$x$ = true;
 };
 
+/** Development: the option keys that are core's own. The unknown-key warning lists the same four. */
+const isOwnKey = (key: string): boolean => key === 'host' || key === 'shadow' || key === 'foreignNodes' || key === 'persist';
+
 /**
  * Development: the option keys the wired `'init'` hooks claim (`$keys` on the hook function — never on its descriptor,
  * which `chain()` does not reach), each with the module that claims it. Two modules claiming one key, or a module
- * claiming one of core's, is said once per page; both hooks still get the object (core cannot know which one meant it).
+ * claiming one of core's, is said once per page for each key; both hooks still get the object (core cannot know which one meant it).
  *
  * Read fresh each time, never cached: a hook REPLACED at a taken priority keeps the array's identity and length, so a
  * cache keyed on them goes stale. Development only, once per `init` that has options. Nothing at module scope
@@ -467,9 +470,9 @@ const claims = (): Map<string, string> => {
   for (const hook of hooks ?? []) {
     const { $keys, $module } = hook as { $keys?: string[]; $module?: string };
     for (const key of $keys ?? []) {
-      const other = key === 'host' || key === 'shadow' || key === 'foreignNodes' ? 'core' : optionKeys.get(key);
+      const other = isOwnKey(key) ? 'core' : optionKeys.get(key);
       if (other !== undefined)
-        warnOnce('core', 'init()', 'option-claimed-twice', __DEV__ && (() => PROSE['option-claimed-twice'](key, other, $module ?? 'a module')));
+        warnOnce('core', 'init()', 'option-claimed-twice', __DEV__ && (() => PROSE['option-claimed-twice'](key, other, $module ?? 'a module')), key);
       optionKeys.set(key, $module ?? 'a module');
     }
   }
@@ -491,7 +494,7 @@ const checkOptions = (element: ComponentElement, options: InitOptions | undefine
   if (options) {
     const keys = claims();
     for (const key in options)
-      if (key !== 'host' && key !== 'shadow' && key !== 'foreignNodes' && key !== 'persist' && !keys.has(key))
+      if (!isOwnKey(key) && !keys.has(key))
         console.warn(diagnostic('core', 'init()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, ['foreignNodes', 'host', 'persist', 'shadow', ...keys.keys()].sort().join(', '))));
     if (ownShadow !== undefined && !validShadow(ownShadow))
       console.warn(diagnostic('core', `<${element.localName}>`, 'shadow-option', __DEV__ && PROSE['shadow-option'](shown(ownShadow), platformRefuses(ownShadow))));

@@ -91,6 +91,18 @@ test('two modules claiming one key are said once, in development, and both are s
   assert.equal(other.got, true, 'the second claimant still read it');
 });
 
+test("a module claiming one of core's own keys is said once for each key, in development", { skip: isProduction }, async () => {
+  const greedy = () => {};
+  Object.assign(greedy, { $keys: ['foreignNodes', 'host', 'persist', 'shadow'], $module: 'greedy-module' });
+  const warnings = await capture(async () => {
+    wire([{ on: 'init', fn: greedy, priority: 63 }]);
+    make((host) => ({ host })).remove();
+    make((host) => ({ host })).remove();
+  });
+  const named = warnings.map((line) => /`(\w+)` is claimed by core and by greedy-module/.exec(line)?.[1]);
+  assert.deepEqual(named, ['foreignNodes', 'host', 'persist', 'shadow'], warnings.join('\n'));
+});
+
 test('wire hands a connector itself — the one that writes the map core reads', async () => {
   assert.equal(typeof handed, 'function');
   let ran = false;
