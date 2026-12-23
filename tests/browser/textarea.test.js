@@ -183,9 +183,9 @@ describe('textarea: data-vera-autosize', () => {
       expect(Math.abs(height(grown) - height(native)), `${height(grown)} vs native ${height(native)}`).to.be.at.most(1);
     });
 
-  it('holds its floor under a page rule making every box border-box', async () => {
+  it("holds its floor under a page's reset, in a layer before ours, making every box border-box", async () => {
     const page = document.head.appendChild(document.createElement('style'));
-    page.textContent = '*, ::before, ::after { box-sizing: border-box }';
+    page.textContent = '@layer reset, vera; @layer reset { *, ::before, ::after { box-sizing: border-box } }';
     try {
       const [grown, native] = await place('<textarea data-vera-textarea data-vera-autosize rows="5"></textarea><textarea data-vera-textarea rows="5"></textarea>');
       expect(Math.abs(height(grown) - height(native))).to.be.at.most(1);

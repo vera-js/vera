@@ -1,7 +1,8 @@
 /**
- * **A page's reset changes no popup of ours**: every dialog and popover of the components page, open, read before and after a reset like Tailwind 4's
- * (in a layer) and an older one (in none). The engine's own rules lose to both, so a box that leaned on one (a dialog's `margin: auto`, a popover's
- * border) would move or change. Read from the page, so a new component is held by its own plate.
+ * **A page's reset, in a layer named before `vera`, changes no popup of ours**: every dialog and popover of the components page, open, read before and
+ * after one like Tailwind 4's, the order of the layers stated and not. The engine's own rules lose to it, so a box that leaned on one (a dialog's `margin: auto`, a popover's
+ * border) would move or change. An older reset, in no layer, does win over ours, as
+ * any rule of the page's there. Read from the page, so a new component is held by its own plate.
  */
 import { expect } from '@esm-bundle/chai';
 import { ON } from './engine.js';
@@ -10,7 +11,7 @@ import { frames, until } from './until.js';
 const RULES =
   '*,::before,::after,::backdrop{box-sizing:border-box;margin:0;padding:0;border:0 solid}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}' +
   'ol,ul,menu{list-style:none}button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}';
-const RESETS = { 'in a layer': `@layer base{${RULES}}`, 'in no layer': '*{margin:0;padding:0}' };
+const RESETS = { 'in a layer, the order stated': `@layer base,vera;@layer base{${RULES}}`, 'in a layer': `@layer base{${RULES}}`, 'in no layer': '*{margin:0;padding:0}' };
 
 /** On each axis, where a dialog lies in the window: in the middle, at an edge, or so far from the start. Not its margins: they change with what is written in it. */
 const lies = (from, to, room) => (Math.abs(from - (room - to)) <= 2 ? 'middle' : from < 1 ? 'start' : room - to < 1 ? 'end' : String(Math.round(from)));
@@ -46,7 +47,7 @@ const OPENED = ['div', 'vera-command-palette', 'vera-date-picker', 'vera-dialog'
 let frame;
 afterEach(() => frame?.remove());
 
-it('every dialog and popover of the components page, open, is as it was before a page\'s reset (CONTROL: a plain dialog is not)', async function () {
+it('every dialog and popover of the components page, open, is as it was before a page\'s reset in a layer before ours (CONTROL: a plain dialog is not, and under one in no layer ours are not)', async function () {
   this.timeout(60000);
   frame = document.createElement('iframe');
   frame.style.cssText = 'width:900px;height:700px';
@@ -119,7 +120,9 @@ it('every dialog and popover of the components page, open, is as it was before a
     if (popup.localName === 'dialog') popup.close();
     else if (open()) popup.hidePopover();
   }
-  const ours = [...new Set(changes.filter((change) => !change.startsWith('plain')))];
+  const unlayered = (change) => change.includes(' in no layer: ');
+  const ours = [...new Set(changes.filter((change) => !change.startsWith('plain') && !unlayered(change)))];
+  expect(changes.some((change) => change.startsWith('vera-dialog dialog in no layer: margin-top middle -> start')), `${ON}: CONTROL, in no layer it wins over ours, ${changes.filter(unlayered).slice(0, 5)}`).to.equal(true);
   expect(changes.some((change) => change.startsWith('plain dialog in no layer: margin-top middle -> start')), `${ON}: CONTROL, a plain one changes, not ${changes.filter((change) => change.startsWith('plain'))}`).to.equal(true);
   expect([...seen].sort(), `${ON}: CONTROL, opened`).to.deep.equal(OPENED);
   expect(ours, ON).to.deep.equal([]);

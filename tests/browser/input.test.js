@@ -602,9 +602,10 @@ describe('vera-input: the box', () => {
     wrap.remove();
   });
 
-  it("a page's ordinary input rules draw no box inside the box and do not fix its size (CONTROL: under look none they apply)", async () => {
+  it("a page's ordinary input rules in a layer before ours draw no box inside the box and do not fix its size (CONTROL: under look none they apply, and in no layer they win)", async () => {
     const page = document.createElement('style');
-    page.textContent = 'input { border: 3px solid red; padding: 9px; font-size: 15px; background: yellow } .page :where(input) { border-width: 4px } .form-control { border: 5px solid blue }';
+    const rules = 'input { border: 3px solid red; padding: 9px; font-size: 15px; background: yellow } .page :where(input) { border-width: 4px } .form-control { border: 5px solid blue }';
+    page.textContent = `@layer page, vera; @layer page { ${rules} }`;
     document.head.append(page);
     const wrap = await mount('<div class="page"><vera-input scale="sm"><input class="form-control"></vera-input><vera-input scale="lg"><input></vera-input><vera-input data-vera-look="none"><input></vera-input></div>');
     const [sm, lg, off] = wrap.querySelectorAll('vera-input');
@@ -613,6 +614,8 @@ describe('vera-input: the box', () => {
     expect(inner(sm).backgroundColor, `${ON}: no page background inside the box`).to.equal('rgba(0, 0, 0, 0)');
     expect(px(inner(lg).fontSize), `${ON}: the page's font size does not fix the input's: lg is larger than sm`).to.be.above(px(inner(sm).fontSize));
     expect(px(inner(off).borderTopWidth), "CONTROL: look none: the page's rules apply").to.be.above(0);
+    page.textContent = rules;
+    expect([px(inner(sm).borderTopWidth), px(inner(lg).borderTopWidth)], `${ON}: CONTROL: in no layer they win`).to.deep.equal([5, 4]);
     page.remove();
     wrap.remove();
   });

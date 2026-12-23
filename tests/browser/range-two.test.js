@@ -221,7 +221,7 @@ it('an engine without anchor positioning shows two whole sliders, one after the 
   const at = sheets.findIndex((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('data-vera-range-pair')));
   const text = [...sheets[at].cssRules].map((rule) => rule.cssText).join('');
   const without = new CSSStyleSheet();
-  without.replaceSync(text.replace(/@supports \(anchor-name:\s*--a\)/, '@supports (anchor-name-of-none: --a)'));
+  without.replaceSync(text.replace(/@supports \(anchor-name:\s*--a\)/g, '@supports (anchor-name-of-none: --a)'));
   expect([...without.cssRules].some((rule) => rule.cssText.includes('anchor-name-of-none')), `${ON}: CONTROL: the question was changed`).to.equal(true);
   document.adoptedStyleSheets = sheets.map((sheet, i) => (i === at ? without : sheet));
   try {

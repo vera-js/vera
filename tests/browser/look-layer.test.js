@@ -1,9 +1,10 @@
 /**
- * **A component's look in `@layer vera`, and what it works by outside it** (`adoptOwnSheet`), read from computed style in the
- * engines. In a document an app's own rule wins over the look: one with no layer, whatever its weight, and one in a layer named
- * after `vera` (Tailwind's utilities, once the page states the order). What a component works by stays. A shadow root has no
- * layer, so there a rule of no weight that comes first loses, as before. tests/component-look-layer.test.mjs reads which rule
- * stands where; look-layer-demos.test.js that a page with no rules of its own sees no difference.
+ * **A component's sheet in `@layer vera`, its `!important` rules alone outside it** (`adoptOwnSheet`), read from computed style in
+ * the engines. In a document an app's own rule wins over ours, over the look and over what a component works by: one with no layer,
+ * whatever its weight, and one in a layer named after `vera` (a framework's utilities, once the page states the order). A shadow
+ * root has no layer, so there a rule of no weight that comes first loses, as before. tests/component-look-layer.test.mjs reads which rule
+ * stands where; look-layer-demos.test.js that a page with no rules of its own sees no difference, and look-layer-app-css.test.js is
+ * Tailwind's own CSS on our components.
  *
  * Each page is an iframe of its own, since an order of layers, once stated, cannot be taken back; an attribute package adopts
  * its sheet into any document it is handed.
@@ -14,6 +15,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import { adoptOwnSheet } from '../../packages/components-utils/dist/development/vera-components-utils.js';
 import { adopt as badge } from '../../packages/components/badge/dist/development/vera-badge.js';
 import { adopt as chip } from '../../packages/components/chip/dist/development/vera-chip.js';
+import { adopt as table } from '../../packages/components/table/dist/development/vera-table.js';
 import { adopt as textarea } from '../../packages/components/textarea/dist/development/vera-textarea.js';
 import { ON } from './engine.js';
 import { frames } from './until.js';
@@ -25,7 +27,7 @@ const BASE = 'rgb(0, 120, 0)';
 const UTILITY = 'rgb(90, 0, 90)';
 const PAGE = 'rgb(0, 0, 200)';
 const LOOK = 'rgb(200, 0, 0)';
-/** Tailwind 4's shape: its layers' names, a rule of its reset, and a utility. */
+/** Tailwind 4's shape: its layers' names, a rule of its reset, and utilities. */
 const TAILWIND = `@layer theme, base, components, utilities; @layer base { span { color: ${BASE}; } } @layer utilities { .u { color: ${UTILITY}; } .both { resize: both; } .flex { display: flex; } }`;
 
 const made = [];
@@ -70,14 +72,32 @@ it("a rule of the page's with no layer and no weight wins over the look in a doc
   expect([style(inside).color, style(heavy).color], `${ON}: a shadow root, as before`).to.deep.equal([style(own).color, PAGE]);
 });
 
-it('what a component works by is not taken by a utility: a field that grows takes no handle, a hidden chip stays hidden', async () => {
-  const doc = await page(ORDER + TAILWIND, '<textarea class="both" data-vera-textarea data-vera-autosize></textarea><textarea class="both" data-vera-textarea></textarea><span class="flex" data-vera-chip hidden>a</span><span class="flex" data-vera-chip>b</span>');
-  textarea(doc);
-  chip(doc);
-  const [grows, plain] = doc.querySelectorAll('textarea');
-  expect([style(grows).resize, style(plain).resize], `${ON}: CONTROL, the look's own resize gives way`).to.deep.equal(['none', 'both']);
-  const [gone, shown] = doc.querySelectorAll('span');
-  expect([style(gone).display, style(shown).display], `${ON}: CONTROL, the look's own display gives way`).to.deep.equal(['none', 'flex']);
+it("a table's spacing, set by the page with no layer and no weight, is the page's in a document; a badge's edge in a shadow root stays ours (CONTROL)", async () => {
+  const css = ':where([data-vera-table]) { border-spacing: 5px; } :where([data-vera-badge]) { border-top-width: 5px; }';
+  const body = '<table data-vera-table><tbody><tr><td>1</td></tr></tbody></table><span data-vera-badge>a</span>';
+  const doc = await page(css, `${body}<div></div>`);
+  const root = doc.querySelector('div').attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${css}</style>${body}`;
+  const read = (at) => {
+    table(at);
+    badge(at);
+    return [parseFloat(style(at.querySelector('table')).borderSpacing), parseFloat(style(at.querySelector('span')).borderTopWidth)];
+  };
+  expect(read(doc), `${ON}: in a document`).to.deep.equal([5, 5]);
+  /** Table has a layer of its own in a shadow root as well, so there too any rule of the root's wins. */
+  expect(read(root), `${ON}: in a shadow root`).to.deep.equal([5, 1]);
+});
+
+it('a utility after vera changes what a component works by too: a field that grows takes a handle, a hidden chip is shown (CONTROL: no order stated, ours stay)', async () => {
+  const body = '<textarea class="both" data-vera-textarea data-vera-autosize></textarea><textarea class="both" data-vera-textarea></textarea><span class="flex" data-vera-chip hidden>a</span><span class="flex" data-vera-chip>b</span>';
+  const read = async (css) => {
+    const doc = await page(css, body);
+    textarea(doc);
+    chip(doc);
+    return [...[...doc.querySelectorAll('textarea')].map((each) => style(each).resize), ...[...doc.querySelectorAll('span')].map((each) => style(each).display)];
+  };
+  expect(await read(ORDER + TAILWIND), ON).to.deep.equal(['both', 'both', 'flex', 'flex']);
+  expect(await read(TAILWIND), `${ON}: CONTROL`).to.deep.equal(['none', 'vertical', 'none', 'inline-flex']);
 });
 
 it('in a shadow root what works comes after the look, so a hidden chip is hidden there too', () => {
@@ -91,10 +111,10 @@ it('in a shadow root what works comes after the look, so a hidden chip is hidden
 
 it('moved in one step from a document into a shadow root and back, a component has the text of the root it is in', async () => {
   define({ tag: 'x-look-layer' }, (host) => {
-    effect(() => adoptOwnSheet(host, '_$testLookLayer$', `:where(x-look-layer b){color:${LOOK};padding-top:11px}`, ':where(x-look-layer b){padding-top:7px}'), { timing: 'layout' });
+    effect(() => adoptOwnSheet(host, '_$testLookLayer$', `:where(x-look-layer b){color:${LOOK};padding-top:11px}`, ':where(x-look-layer b){padding-left:7px!important}'), { timing: 'layout' });
     return () => html`<b>1</b>`;
   });
-  const PLAIN = `:where(b) { color: ${PAGE}; }`;
+  const PLAIN = `:where(b) { color: ${PAGE}; padding: 3px; }`;
   const sheet = document.createElement('style');
   sheet.textContent = PLAIN;
   document.head.append(sheet);
@@ -106,14 +126,14 @@ it('moved in one step from a document into a shadow root and back, a component h
   const host = light.appendChild(document.createElement('x-look-layer'));
   flush();
   await frames(2);
-  const read = () => [style(host.querySelector('b')).color, style(host.querySelector('b')).paddingTop];
-  /** The page's `:where()` comes first: it wins over a layer, and loses to a rule beside it. `padding-top` is set on both sides. */
+  const read = () => ['color', 'paddingTop', 'paddingLeft'].map((property) => style(host.querySelector('b'))[property]);
+  /** The page's `:where()` comes first: it wins over a layer, and loses to a rule beside it and to an `!important` one in either. */
   const before = document.adoptedStyleSheets.length;
-  expect(read(), `${ON}: in the document`).to.deep.equal([PAGE, '7px']);
+  expect(read(), `${ON}: in the document`).to.deep.equal([PAGE, '3px', '7px']);
   root.append(host);
-  expect(read(), `${ON}: in the shadow root`).to.deep.equal([LOOK, '7px']);
+  expect(read(), `${ON}: in the shadow root`).to.deep.equal([LOOK, '11px', '7px']);
   light.append(host);
-  expect(read(), `${ON}: and back`).to.deep.equal([PAGE, '7px']);
+  expect(read(), `${ON}: and back`).to.deep.equal([PAGE, '3px', '7px']);
   root.append(host);
   light.append(host);
   expect([document.adoptedStyleSheets.length - before, root.adoptedStyleSheets.length], `${ON}: adopted once in each`).to.deep.equal([0, 1]);

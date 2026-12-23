@@ -314,10 +314,11 @@ it('a dialog closing in the page leaves it locked under one still open in a shad
   await until(() => !locked(), `${ON}: CONTROL, the last one unlocks`, 2000);
 });
 
-it('a page rule that always shows the scrollbar does not undo the lock (CONTROL: it applies while nothing is open)', async () => {
+it('a page rule in a layer before ours that always shows the scrollbar does not undo the lock (CONTROL: it applies while nothing is open, and in no layer it does)', async () => {
   const rule = document.head.appendChild(document.createElement('style'));
   made.push(rule);
-  rule.textContent = 'html{overflow-y:scroll}';
+  const always = 'html{overflow-y:scroll}';
+  rule.textContent = `@layer page, vera;@layer page{${always}}`;
   const overflow = () => getComputedStyle(document.documentElement).overflowY;
   const el = await mount();
   expect(overflow(), `${ON}: CONTROL`).to.equal('scroll');
@@ -327,6 +328,8 @@ it('a page rule that always shows the scrollbar does not undo the lock (CONTROL:
   dialogOf(el).showModal();
   expect(overflow(), ON).to.equal('hidden');
   expect(document.body.getBoundingClientRect().width, `${ON}: the page does not move (a bar of ${bar}px)`).to.equal(width);
+  rule.textContent = always;
+  expect(overflow(), `${ON}: CONTROL, in no layer`).to.equal('scroll');
   dialogOf(el).close();
   await until(() => overflow() === 'scroll', `${ON}: CONTROL, after`, 2000);
 });
@@ -559,8 +562,8 @@ const shown = (el) => until(() => dialogOf(el).open && el.hasAttribute('open') &
 const gone = (el, what = 'closed') => until(() => !dialogOf(el).open && !el.hasAttribute('open') && trigger(el).getAttribute('aria-expanded') === 'false', `${ON}: ${what}`, 2000);
 const focused = (el, selector) => document.activeElement === el.querySelector(selector);
 
-/** Tailwind's reset is in a layer, an older one in none. */
-for (const [name, css] of [['in no layer', '*{margin:0;padding:0}'], ['in a layer', '@layer base{*,::backdrop{box-sizing:border-box;margin:0;padding:0;border:0 solid}}']])
+/** Tailwind's reset is in a layer, which comes before ours in the page's head; an older one is put in one that is named before `vera`. */
+for (const [name, css] of [['in a layer named before ours', '@layer reset,vera;@layer reset{*{margin:0;padding:0}}'], ['in a layer', '@layer base{*,::backdrop{box-sizing:border-box;margin:0;padding:0;border:0 solid}}']])
   for (const attributes of ['', 'data-vera-look="none"', 'nonmodal', 'placement="end"', 'placement="bottom"'])
     it(`a page's reset ${name} moves no open dialog: ${attributes || 'centered'}`, async () => {
       const el = await mount('<dialog style="inline-size:200px;block-size:100px"><p>Text</p></dialog>', attributes);
@@ -581,8 +584,18 @@ for (const [name, css] of [['in no layer', '*{margin:0;padding:0}'], ['in a laye
       }
     });
 
+it("a page's reset in no layer wins over ours, and takes a dialog out of the middle", async () => {
+  const el = await mount('<dialog style="inline-size:200px;block-size:100px"><p>Text</p></dialog>');
+  el.toggleAttribute('open', true);
+  await until(() => dialogOf(el).open, `${ON}: open`, 2000);
+  const away = () => Math.abs(center(dialogOf(el))[1] - innerHeight / 2);
+  expect(away() < 2, `${ON}: CONTROL, in the middle`).to.equal(true);
+  made[made.push(document.head.appendChild(document.createElement('style'))) - 1].textContent = '*{margin:0;padding:0}';
+  expect(away() > 50, ON).to.equal(true);
+});
+
 /** What the README says of a margin of the page's own. */
-for (const [css, top] of [['dialog{margin-block-start:80px}', true], ['@layer utilities{.down{margin-block-start:80px}}', false], ['@layer utilities{.down{margin-block-start:80px!important}}', true]])
+for (const [css, top] of [['dialog{margin-block-start:80px}', true], ['@layer vera,utilities;@layer utilities{.down{margin-block-start:80px}}', true], ['@layer utilities{.down{margin-block-start:80px}}', false], ['@layer utilities{.down{margin-block-start:80px!important}}', true]])
   it(`a page's own margin ${top ? 'moves' : 'does not move'} a centered dialog: ${css}`, async () => {
     const el = await mount('<dialog class="down" style="inline-size:200px;block-size:100px"><p>Text</p></dialog>');
     made[made.push(document.head.appendChild(document.createElement('style'))) - 1].textContent = css;
