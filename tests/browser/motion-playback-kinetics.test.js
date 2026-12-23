@@ -12,14 +12,31 @@ import { wireDirectives } from '../../packages/directives/dist/development/vera-
 import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
+import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
 import { playback } from '../../packages/motion/dist/development/vera-motion-playback.js';
 
 const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
 /** Out past its end and back to 100, so the place it rests at is neither its start nor its farthest. */
 const LIST = "keyframes: { translate-x: '0, 200, 100' }";
 
+/**
+ * The page's pointer, turned coarse by a row: with `disableOnTouch` that is the shipped way to switch motion off while it
+ * runs, the path `disableMotion()` takes (no entry a page loads exports that). Every other query is the engine's.
+ */
+const coarse = Object.assign(new EventTarget(), { matches: false });
+const turnCoarse = (matches) => {
+  coarse.matches = matches;
+  coarse.dispatchEvent(Object.assign(new Event('change'), { matches }));
+};
+
 let host;
-before(() => { wireDirectives([motionHost, intersection, kinetics]); });
+let ask;
+before(() => {
+  ask = window.matchMedia;
+  window.matchMedia = (query) => (query === '(pointer: coarse)' ? coarse : ask.call(window, query));
+  wireDirectives([motionHost, intersection, stagger, kinetics({ disableOnTouch: true })]);
+});
+after(() => { window.matchMedia = ask; });
 beforeEach(() => { host = document.body.appendChild(document.createElement('div')); window.scrollTo(0, 0); });
 afterEach(async () => {
   host.remove();
@@ -101,6 +118,33 @@ describe('finished on an element kinetics plays', () => {
     await emulateMedia({ reducedMotion: 'reduce' });
     await until(() => third.settled, 'motion reduced', 1000);
     expect(across(reduced), 'at its end').to.be.closeTo(100, 0.5);
+  });
+
+  it('settles when motion is switched off during the play', async () => {
+    const el = await moving(add(`{ play: 4, ${LIST} }`));
+    const run = watch(el);
+    expect(await ever(() => run.settled, 100), 'CONTROL: it goes on').to.equal(false);
+    turnCoarse(true);
+    try {
+      await until(() => run.settled, 'motion switched off', 500);
+      expect(across(el), "back to the page's own style").to.equal(0);
+    } finally {
+      turnCoarse(false);
+    }
+  });
+
+  it('a staggered element still waiting its turn is pending until its own arrival', async () => {
+    const group = host.appendChild(document.createElement('div'));
+    group.setAttribute('data-vd-motion', "{ stagger: '50%' }");
+    const [first, second] = [0, 1].map(() => add(`{ play: 1.2, ease: 'linear', ${LIST} }`, group));
+    await moving(first);
+    expect(across(second), 'CONTROL: the second waits its turn').to.equal(0);
+    const one = watch(first);
+    const two = watch(second);
+    await one.done;
+    expect(two.settled, 'the first has arrived, the second has not').to.equal(false);
+    await two.done;
+    expect(across(second)).to.be.closeTo(100, 0.5);
   });
 
   it('an edited value plays again, and finished waits for the new play', async () => {
