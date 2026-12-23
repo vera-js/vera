@@ -15,7 +15,7 @@ import { withoutComments } from './source-comments.mjs';
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://127.0.0.1/' });
 for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element',
   'DocumentFragment', 'Text', 'Comment', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent',
-  'MutationObserver', 'CSSStyleSheet', 'location']) globalThis[k] = dom.window[k];
+  'MutationObserver', 'CSSStyleSheet', 'location', 'AbortController', 'AbortSignal']) globalThis[k] = dom.window[k];
 /** Frames at once: nothing here is about their time, and each of some sixty mounts waits a few. */
 globalThis.requestAnimationFrame = (callback) => setTimeout(() => callback(performance.now()), 0);
 globalThis.cancelAnimationFrame = clearTimeout;

@@ -39,6 +39,7 @@ const PINS = {
   'packages/directives/dist/vera-directives-untrusted.min.js': 0,
   'packages/directives/dist/vera-directives-interactions.min.js': 1,
   'packages/directives/dist/vera-directives-query.min.js': 6,
+  'packages/directives/dist/vera-directives-poll.min.js': 4, // new (2026-12-23), read by source line, not raced: the four rules of poll-rhythm.ts, each called once: rhythmOf an apply, nextStep an answer, catchUpWait a return, cappedWait an input event while it polls
   'packages/directives/dist/vera-directives-remote.min.js': 2, // 3 → 2 (2026-12-03): resolveUrl judges the address that answered too, its second caller, so it is no longer pasted in
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 23, // 24 → 23 (2026-12-22): the same, deactivateElement; 23 → 24 (2026-12-05): the same, runAttrAssignments inline; 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf

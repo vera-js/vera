@@ -157,7 +157,8 @@ const open = async (markup) => {
   const asked = [];
   const out = [];
   globalThis.fetch = (url, { signal, method }) => new Promise((resolve, reject) => {
-    asked.push(`${method} ${new URL(url).pathname}`);
+    const { pathname } = new URL(url);
+    asked.push(`${method} ${pathname}`);
     const request = { url, resolve, reject };
     out.push(request);
     signal.addEventListener('abort', () => {

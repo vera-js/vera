@@ -441,11 +441,16 @@ import { interactions } from '@verajs/directives/interactions';
 import { expressions } from '@verajs/directives/expressions';
 import { untrusted } from '@verajs/directives/untrusted';
 import { remote } from '@verajs/directives/remote';
+import { poll, type Poll } from '@verajs/directives/poll';
 import { query } from '@verajs/directives/query';
 import { sensors } from '@verajs/directives/sensors';
 
 wire([renderer, directives]);
 wireDirectives([untrusted, expressions, interactions, query, remote, sensors]);
+const rhythm: Poll = poll;
+wireDirectives([remote({ poll: rhythm })]);
+// @ts-expect-error `every` is written on the element; the option takes the module
+remote({ poll: '30s' });
 wireDirectives([scopedCssWith({ tokens: { '--bp-wide': '80rem' } })]);
 const cssEntries: ReadonlyArray<{ name: string }> = [scopedCss, servedCss];
 void cssEntries;
