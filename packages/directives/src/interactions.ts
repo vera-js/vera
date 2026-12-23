@@ -434,6 +434,14 @@ const watch: Directive = {
           running = chain;
           try {
             ctx.run(body as never);
+          } catch (error) {
+            /**
+             * Reported as the engine reports a throw, and the watch stays: thrown out of here it would end this directive
+             * for good (the engine's quarantine), and one bad change would leave it silent for every later one. A body is
+             * the author's handler, and an `on-*` handler that threw runs at its next event too.
+             */
+            const { code, args, message } = Object(error) as { code?: string; args?: string[]; message?: unknown };
+            ctx.reject(code ?? 'directive-threw', args ?? [String(message ?? error)]);
           } finally {
             running = outer;
           }

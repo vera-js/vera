@@ -443,12 +443,9 @@ test('a watch whose body threw leaves no cascade running: another watch counts c
   await settled();
 });
 
-test('a watch whose body threw once fires on its next change', { todo: 'WATCH-DEAF-AFTER-THROW: it stays silent, on main too' }, async () => {
+test('a watch whose body threw is reported and fires on its next change', async () => {
   url('/list');
-  /**
-   * Measured silent on main, before the cap was rewritten, and after it: the hook whose run threw does not run again.
-   * Kept as a todo so the finding is not lost; it turns into a plain row when the fix lands.
-   */
+  /** Thrown out of the apply, it ended the directive for good (the engine quarantines one that throws): every later change was silent. */
   const host = await mount(`<div data-vd-state="{ n: 0, box: 0, page: 3 }" data-vd-watch="{ n: { page: box.bad } }"></div>`);
   const carrier = host.querySelector('[data-vd-state]');
   let explode = true;
@@ -463,9 +460,26 @@ test('a watch whose body threw once fires on its next change', { todo: 'WATCH-DE
     console.error = error;
   }
   assert.equal(explode, false, 'CONTROL: the body threw');
+  const said = rejections(carrier).filter((r) => r.code === 'directive-threw');
+  assert.equal(said.length, 1, 'the throw is reported, once');
   stateOf(carrier).n = 2;
   await settled();
   assert.equal(stateOf(carrier).page, 1, 'the watch fired on the change after the throw');
+  host.remove();
+  await settled();
+});
+
+test('one of two bodies that throws does not stop the other, on this change or the next', async () => {
+  url('/list');
+  const host = await mount(`<div data-vd-state="{ n: 0, box: 0, seen: 0 }" data-vd-watch="{ box: { gone: missing() }, n: { seen: n } }"></div>`);
+  const carrier = host.querySelector('[data-vd-state]');
+  for (const n of [1, 2]) {
+    stateOf(carrier).box = n;
+    stateOf(carrier).n = n;
+    await settled();
+    assert.equal(stateOf(carrier).seen, n, `the good body ran at change ${n}`);
+  }
+  assert.ok(rejections(carrier).length > 0, 'CONTROL: the other body was refused');
   host.remove();
   await settled();
 });
