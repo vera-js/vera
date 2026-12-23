@@ -389,11 +389,13 @@ const primitive = (value: unknown) => value === null || (typeof value !== 'objec
  * be compared to the client value without running user code, and seeding anything else (an EVENT's handler, a
  * setter) would skip work the client must do. Seeded with the CLIENT value, and only on exact equality.
  *
- * `spreadFirst`: a spread stands before it in the tag. Its keys are written when the queue runs, over whatever is served
- * now, so an attribute after it is not seeded but queued, and commits after it as on a client render. Answers whether
- * this binding is such a spread.
+ * `spreadAt`: where the queue holds the first spread before it in the tag, or -1. A spread's keys are written when the
+ * queue runs, over whatever is served now, so an attribute after it is not seeded but queued, and commits after it as on
+ * a client render. That commit takes nothing away for a nullish value, as a clone has nothing to take: a value served
+ * and now nullish is named to the spread's entry instead, and goes just before the spread is applied, which may write
+ * the name itself. Answers the entry of a spread, -1 for any other binding.
  */
-const commitBinding = (into: Adoption, i: number, kind: number, live: Element, spreadFirst: boolean): boolean => {
+const commitBinding = (into: Adoption, i: number, kind: number, live: Element, spreadAt: number): number => {
   const { template, bindings, values } = into;
   const slot = i * 2;
   const name = template.$N[i];
@@ -410,17 +412,18 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element, s
    */
   if (kind === SELECT || kind === SELECT_INDEX || ((kind === LIVE || kind === PROPERTY) && /*@__NOINLINE__*/ isPersonState(live, name))) {
     bindings[slot + 1] = raw;
-    return false;
+    return -1;
   }
   /** An element-position value applying itself is told it is adopting — a form control the user typed in stands. */
   if ((kind === REF || kind === SELECT_REF) && raw != null && typeof (raw as Applies)._$apply$ === 'function') {
     bindings[slot + 1] = raw;
     later(APPLY, raw, live, bindings[slot]);
-    return true;
+    return queue.length - 6;
   }
-  if (spreadFirst && kind <= BOOLEAN) {
+  if (spreadAt >= 0 && kind <= BOOLEAN) {
+    if (kind === ATTR && raw == null) ((queue[spreadAt + 4] ??= []) as string[]).push(name);
     later(COMMIT, template, bindings, i, kind, values);
-    return false;
+    return -1;
   }
   if (kind === ATTR || kind >= RAW_STYLE) {
     const parts = template.$J[i];
@@ -446,7 +449,7 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element, s
       if (text !== undefined && kind !== RAW_ENCODED && live.textContent === /*@__NOINLINE__*/ closedRawText(text ?? '', kind === RAW_JSON)) {
         /** As the base's commit stores it: a lone value itself, a composed text otherwise. */
         bindings[slot + 1] = parts === null ? raw : text;
-        return false;
+        return -1;
       }
     } else if (text !== undefined) {
       const server = live.getAttribute(name);
@@ -458,16 +461,16 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element, s
        */
       if (server === text) {
         bindings[slot + 1] = parts === null ? raw : text;
-        if (template.$L[i] === 0) return false;
+        if (template.$L[i] === 0) return -1;
       } else if (text === null) bindings[slot + 1] = server;
       /** ↑ The client writes nothing and the server wrote something: a non-UNSET seed so the base REMOVES it. */
     }
   } else if (kind === BOOLEAN && live.hasAttribute(name) === !!raw) {
     bindings[slot + 1] = raw;
-    if (template.$L[i] === 0) return false;
+    if (template.$L[i] === 0) return -1;
   }
   later(COMMIT, template, bindings, i, kind, values);
-  return false;
+  return -1;
 };
 
 /**
@@ -479,7 +482,7 @@ const adoptElement = (canonical: Element, live: Element, into: Adoption, owned: 
   let sole = -1;
   /** A content property (`.innerHTML`, `.textContent`…) writes this element's children itself — see below. */
   let content = false;
-  let spreadFirst = false;
+  let spreadAt = -1;
   if (owned !== undefined)
     for (const i of owned) {
       const kind = into.template.$K[i];
@@ -487,7 +490,8 @@ const adoptElement = (canonical: Element, live: Element, into: Adoption, owned: 
       else {
         /** …and a style's or JSON block's text binding writes its element's text: no children to walk. */
         if (((kind === PROPERTY || kind === LIVE) && CONTENT_PROPERTY.test(into.template.$N[i])) || kind >= RAW_STYLE) content = true;
-        if (commitBinding(into, i, kind, live, spreadFirst)) spreadFirst = true;
+        const at = commitBinding(into, i, kind, live, spreadAt);
+        if (spreadAt < 0) spreadAt = at;
       }
     }
   /**
@@ -716,6 +720,7 @@ const run = (from: number, to: number) => {
     if (op === COMMIT) H[HANDOFF_COMMIT](q[k + 1] as Template, q[k + 2] as unknown[], q[k + 3] as number, q[k + 4] as number, q[k + 5] as unknown[]);
     else if (op === APPLY) {
       H[HANDOFF_REMOVAL_WORK]();
+      if (q[k + 4] !== undefined) for (const name of q[k + 4] as string[]) (q[k + 2] as Element).removeAttribute(name);
       (q[k + 1] as Applies)._$apply$(q[k + 2] as Element, q[k + 3] as Slot, untracked, true);
     } else if (op === HOOK) H[HANDOFF_HOOK_UP](q[k + 1] as Instance, q[k + 2] as Element[], true);
     else if (op === CHILD) {

@@ -29,6 +29,7 @@ const TAGS = {
   'a URL': (s, x) => html`<a ${s} href=${x}></a>`,
   'after another binding': (s, x) => html`<p ${s} lang=${x} id=${x}></p>`,
   'between two spreads': (s, x, t) => html`<p ${s} id=${x} ${t}></p>`,
+  'after two spreads': (s, x, t) => html`<p ${s} ${t} id=${x}></p>`,
   'on the element inside': (s, x) => html`<p ${s}><b id=${x}></b></p>`,
 };
 const BAGS = [{}, { id: null }, { id: 'z' }, { '?hidden': false }, { '?hidden': true }, { href: null }, { href: '/z' }, { '.id': 'z' }];
@@ -68,7 +69,34 @@ test('adopted: every attribute is as a client render leaves it, and stays so on 
           if (attributes(host) !== attributes(client)) add(`drawn again ${attributes(host)}, client ${attributes(client)}`);
         }
       }
-  assert.equal(cases, 384, 'CONTROL: every case is asked');
+  assert.equal(cases, 432, 'CONTROL: every case is asked');
+  assert.equal(wrong.size, 0, [...wrong].map(([what, rows]) => `${what}: ${rows.length} wrong, the first ${rows[0]}`).join('\n'));
+});
+
+/** Markup drawn from one set of values and adopted with another: a server whose data has moved on since. */
+test('adopted with other values than were served: as a client render of the new ones', () => {
+  const wrong = new Map();
+  let cases = 0;
+  for (const [what, view] of Object.entries(TAGS))
+    for (const was of BAGS)
+      for (const bag of BAGS)
+        for (const [from, to] of [['w', null], ['w', undefined], [null, 'w'], ['w', 'y'], [true, false], [false, true]]) {
+          /** What a spread alone put there and no longer names is a difference of its own, and not one of these. */
+          if (Object.keys(was).some((key) => !(key in bag))) continue;
+          const draw = (host, s, x) => renderInto(view(spread(s), x, spread({ lang: 'en' })), host);
+          const server = document.createElement('div');
+          const client = document.createElement('div');
+          const host = document.createElement('div');
+          quiet(() => draw(server, was, from));
+          quiet(() => draw(client, bag, to));
+          host.innerHTML = served(server);
+          const element = host.firstElementChild;
+          quiet(() => draw(host, bag, to));
+          cases++;
+          if (host.firstElementChild !== element) wrong.set(what, [...(wrong.get(what) ?? []), 'another element']);
+          else if (attributes(host) !== attributes(client)) wrong.set(what, [...(wrong.get(what) ?? []), `${JSON.stringify(was)} to ${JSON.stringify(bag)}, ${from} to ${to}: adopted ${attributes(host)}, client ${attributes(client)}`]);
+        }
+  assert.ok(cases > 700, `CONTROL: ${cases} cases`);
   assert.equal(wrong.size, 0, [...wrong].map(([what, rows]) => `${what}: ${rows.length} wrong, the first ${rows[0]}`).join('\n'));
 });
 
@@ -85,9 +113,9 @@ test('adopted: on a select too, the binding after the spread wins', () => {
 });
 
 test('adopted: with no spread before it, a served attribute is still not written', async () => {
-  const writes = async (view) => {
+  const writes = async (view, markup = '<p id="w" lang="en"></p>') => {
     const host = document.createElement('div');
-    host.innerHTML = '<p id="w" lang="en"></p>';
+    host.innerHTML = markup;
     const seen = [];
     const observer = new MutationObserver((records) => seen.push(...records.map((r) => r.attributeName)));
     observer.observe(host, { attributes: true, subtree: true });
@@ -100,4 +128,7 @@ test('adopted: with no spread before it, a served attribute is still not written
   assert.deepEqual(await writes(html`<p id=${'w'} lang=${'en'}></p>`), []);
   assert.deepEqual(await writes(html`<p id=${'w'} ${{ value: null }} lang=${'en'}></p>`), [], 'a ref object writes nothing');
   assert.ok((await writes(html`<p id=${'w'} ${spread({ title: 't' })} lang="en"></p>`)).includes('title'), 'CONTROL: a write is seen');
+  assert.deepEqual(await writes(html`<p ${spread({})} id=${null}></p>`, '<p id="w"></p>'), ['id'], 'one served and now null is taken away, once');
+  /** Nothing of the client's runs against markup it does not match: the page is drawn afresh, and the served tag is left as it was. */
+  assert.deepEqual(await writes(html`<p ${spread({})} id=${null}></p><b></b>`, '<p id="w"></p><i></i>'), []);
 });
