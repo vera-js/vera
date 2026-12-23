@@ -232,27 +232,22 @@ export const createPicker = (options: PickerOptions): Picker => {
     const path = event.composedPath();
     expect(path.includes(popup) || path.includes(trigger) ? null : 'outside');
   };
-  const listen = () => {
-    doc.addEventListener('keydown', onDocumentKeyDown, true);
-    doc.addEventListener('pointerdown', onPointerDown, true);
-    doc.addEventListener('pointerup', forget, true);
-    doc.addEventListener('pointercancel', forget, true);
-  };
-  const unlisten = () => {
-    doc.removeEventListener('keydown', onDocumentKeyDown, true);
-    doc.removeEventListener('pointerdown', onPointerDown, true);
-    doc.removeEventListener('pointerup', forget, true);
-    doc.removeEventListener('pointercancel', forget, true);
+  const hearClose = (on: boolean) => {
+    const method = (on ? 'addEventListener' : 'removeEventListener') as 'addEventListener';
+    doc[method]('keydown', onDocumentKeyDown, true);
+    doc[method]('pointerdown', onPointerDown, true);
+    doc[method]('pointerup', forget, true);
+    doc[method]('pointercancel', forget, true);
   };
 
   const onToggle = (event: Event) => {
     if ((event as ToggleEvent).newState !== 'open') {
       opener = null;
       standIn.closed();
-      unlisten();
+      hearClose(false);
       return;
     }
-    listen();
+    hearClose(true);
     /** An `autofocus` of the author's in the popover has won already. */
     if (!focusInside()) focus();
   };
@@ -329,17 +324,21 @@ export const createPicker = (options: PickerOptions): Picker => {
   };
 
   const root = host.getRootNode();
-  popup.addEventListener('beforetoggle', onBeforeToggle);
-  popup.addEventListener('toggle', onToggle);
-  trigger.addEventListener('click', onTriggerClick);
-  /** Capture: the press that chose is told to `close()` further in, and is not itself to be read here as another. */
-  host.addEventListener('keydown', onHeld, true);
-  host.addEventListener('keyup', onHeld, true);
-  host.addEventListener('keydown', onKeyDown);
-  host.addEventListener('input', onInput);
-  host.addEventListener('change', onInput);
-  host.addEventListener('focusout', onFocusOut);
-  root.addEventListener('reset', onReset);
+  const hear = (on: boolean) => {
+    const method = (on ? 'addEventListener' : 'removeEventListener') as 'addEventListener';
+    popup[method]('beforetoggle', onBeforeToggle);
+    popup[method]('toggle', onToggle);
+    trigger[method]('click', onTriggerClick);
+    /** Capture: the press that chose is told to `close()` further in, and is not itself to be read here as another. */
+    host[method]('keydown', onHeld, true);
+    host[method]('keyup', onHeld, true);
+    host[method]('keydown', onKeyDown);
+    host[method]('input', onInput);
+    host[method]('change', onInput);
+    host[method]('focusout', onFocusOut);
+    root[method]('reset', onReset);
+  };
+  hear(true);
   rename();
   refresh();
 
@@ -366,17 +365,8 @@ export const createPicker = (options: PickerOptions): Picker => {
       close('released');
       win.clearTimeout(resetting);
       win.clearTimeout(forgetting);
-      unlisten();
-      popup.removeEventListener('beforetoggle', onBeforeToggle);
-      popup.removeEventListener('toggle', onToggle);
-      trigger.removeEventListener('click', onTriggerClick);
-      host.removeEventListener('keydown', onHeld, true);
-      host.removeEventListener('keyup', onHeld, true);
-      host.removeEventListener('keydown', onKeyDown);
-      host.removeEventListener('input', onInput);
-      host.removeEventListener('change', onInput);
-      host.removeEventListener('focusout', onFocusOut);
-      root.removeEventListener('reset', onReset);
+      hearClose(false);
+      hear(false);
       standIn.release();
       if (trigger.disabled === left) trigger.disabled = locked;
       for (const each of undo) each();
