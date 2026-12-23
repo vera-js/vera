@@ -25,7 +25,8 @@ const server = createServer((req, res) => {
     return;
   }
   if (code !== 200) return res.end();
-  res.end(searchParams.get('as') === 'json' ? '{"total":7}' : '<b class="arrived">x</b>');
+  const as = searchParams.get('as');
+  res.end(as === 'json' ? '{"total":7}' : as === 'empty' ? '' : '<b class="arrived">x</b>');
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 after(() => { server.closeAllConnections(); server.close(); });
@@ -155,6 +156,16 @@ test('204 and 205 say there is nothing to show: nothing is written or refused, a
   }
   const bare = await ask(at(null), post);
   assert.deepEqual([bare.codes, bare.phase], [['fetch-not-html'], 'error'], 'CONTROL: a 200 with no type is refused');
+});
+
+test('an empty text/html answer empties the target, as the next one from the cache does; a 204 leaves it', async () => {
+  const url = at('text/html', { as: 'empty' });
+  for (const options of [", method: 'POST'", ', cache: 60', ', cache: 60']) {
+    const got = await ask(url, options);
+    assert.deepEqual([got.codes, got.phase, got.kept, got.arrived], [[], 'idle', false, 0], options);
+  }
+  assert.equal(asked.filter((line) => ORIGIN + line === url).length, 2, 'CONTROL: the third was the cache\'s');
+  assert.equal((await ask(at('text/html', { as: 'empty', code: 204 }), ", method: 'POST'")).kept, true);
 });
 
 test('the refusal names the type it was given and what to answer with', { skip: isProduction }, async () => {
