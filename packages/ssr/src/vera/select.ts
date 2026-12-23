@@ -351,6 +351,8 @@ const parseList = (source: string, reading: Reading, nested: boolean): List => {
 };
 
 type Compiled = { readonly list: Step[][]; readonly why?: string };
+/** Read selectors by their text, all dropped when there are `KEPT`: a page that asks `[data-id="…"]` writes a new text for each id. */
+const KEPT = 500;
 const cache = new Map<string, Compiled>();
 const compile = (selector: string): Compiled => {
   if (typeof selector !== 'string') selector = `${selector}`;
@@ -359,6 +361,7 @@ const compile = (selector: string): Compiled => {
   const reading: Reading = { selector };
   const { list } = parseList(selector, reading, false);
   compiled = { list, why: reading.why };
+  if (cache.size >= KEPT) cache.clear();
   cache.set(selector, compiled);
   return compiled;
 };

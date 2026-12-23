@@ -26,7 +26,18 @@ import { ENGINES_ALONE, REFUSED, TAKEN, UNANSWERED, takes } from './fixtures/sel
 const dom = new JSDOM('<!doctype html><body></body>');
 const realDocument = dom.window.document;
 
+/** The map the matcher keeps what it has read in, found by the first selector asked below: nothing else shows its size. */
+let kept;
+const { set } = Map.prototype;
+Map.prototype.set = new Proxy(set, {
+  apply(target, map, entry) {
+    if (entry[0] === '.find-the-cache') kept = map;
+    return Reflect.apply(target, map, entry);
+  },
+});
 await import('@verajs/ssr');
+globalThis.document.createDocumentFragment().querySelector('.find-the-cache');
+Map.prototype.set = set;
 const shimDocument = globalThis.document;
 
 const MARKUP =
@@ -149,6 +160,18 @@ test('a name with an escape or a letter outside ASCII finds its element, and a c
   const ids = (selector) => [...root.querySelectorAll(selector)].map((node) => node.id).join();
   for (const [selector, expected] of [['.md\\:flex', 'one'], ['.\\31 a', 'one'], ['.\u00e9t\u00e9', 'two'], ['[title="a,b"]', 'two'], ['[title="a,b"], .md\\:flex', 'one,two'], ['#\\33', '3'], [':not([title="a,b"])', 'one,3']])
     assert.equal(ids(selector), expected, selector);
+});
+
+test('what has been read is kept for a number of selectors, not for every one ever asked', () => {
+  assert.ok(kept?.has('.find-the-cache'), 'CONTROL: this is the cache');
+  const fragment = shimDocument.createDocumentFragment();
+  let most = 0;
+  for (let id = 0; id < 2000; id++) {
+    fragment.querySelector(`[data-id="${id}"]`);
+    most = Math.max(most, kept.size);
+  }
+  assert.equal(most, 500);
+  assert.ok(kept.has('[data-id="1999"]'), 'CONTROL: the last one asked is kept');
 });
 
 /** Texts of thousands of escapes, none of them a selector: read to the end once each, in the time their length asks for. */
