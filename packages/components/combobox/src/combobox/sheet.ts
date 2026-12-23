@@ -31,7 +31,7 @@ export const LOOK =
   `${part('trigger', ':disabled')}{opacity:1;color:GrayText;border-color:GrayText}` +
   `${part('trigger', ':focus-visible')}{outline-color:CanvasText}` +
   `${LIST.forced}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   LIST.kept +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-combobox-host]${HIDDEN},[data-vera-combobox]${HIDDEN}){display:none}`;

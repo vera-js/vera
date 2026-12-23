@@ -42,7 +42,7 @@ export const LOOK =
   `${part('option', '[aria-disabled="true"]')}{color:GrayText}` +
   `${part('option', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
   `${part('option', '[aria-selected="true"]:focus-visible')}{outline-color:HighlightText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
   '@supports (position-anchor:--a){:where([data-vera-time-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-time-picker-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */

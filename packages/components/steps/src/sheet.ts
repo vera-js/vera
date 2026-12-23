@@ -68,6 +68,6 @@ export const LOOK =
   /** Backgrounds go: the current one's border is thick instead, and the lines are system colors. */
   `@media (forced-colors:active){${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
   `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-steps]${GONE},[data-vera-steps]>li${GONE}){display:none}`;

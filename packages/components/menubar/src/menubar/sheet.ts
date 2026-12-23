@@ -22,6 +22,6 @@ export const LOOK =
   `${item(':is(:disabled,[aria-disabled="true"])')}{opacity:.5;background:none}` +
   `${item(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `@media (forced-colors:active){${OPEN}{background:Highlight;color:HighlightText;forced-color-adjust:none}${item(':is(:disabled,[aria-disabled="true"])')}{opacity:1;color:GrayText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-menubar][hidden]:not([hidden="until-found"])){display:none}';

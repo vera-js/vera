@@ -42,7 +42,7 @@ export const LOOK =
   `${row(OFF)}{opacity:1;color:GrayText}` +
   `${row(`${OFF}${CHOSEN}`)}::before{background:GrayText}` +
   `${row(':focus-visible')}{outline-color:Highlight}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. The controls are hidden by it too. */
   ':where([data-vera-listbox][hidden]:not([hidden="until-found"]),[data-vera-listbox] [hidden]:not([hidden="until-found"])){display:none}';
 

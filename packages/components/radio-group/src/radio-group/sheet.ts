@@ -91,6 +91,6 @@ export const LOOK =
   `${glyphOf('before')}{background:CanvasText}${glyphOf('after')}{background:Canvas}` +
   `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}` +
   `${look('rating', at(':disabled'))}::before,${HOST}[appearance="rating"]) :where(label${CHOSEN}:has(> input:disabled))::after{background:GrayText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-radio-group][hidden]:not([hidden="until-found"]),[data-vera-radio-group] :is(fieldset,label)[hidden]:not([hidden="until-found"])){display:none}';

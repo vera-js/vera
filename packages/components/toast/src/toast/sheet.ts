@@ -55,7 +55,7 @@ export const LOOK =
   `@starting-style{:where(${MOVES}[data-vera-entering]){opacity:0;translate:0 .5rem}` +
   `:where(${REGION}[placement^="top"]:not([data-vera-look="none"]):not([data-vera-motion="none"],[data-vera-motion="none"] *)>${TOAST}[data-vera-entering]){translate:0 -.5rem}}}` +
   `@media (forced-colors:active){:where(${LOOK_ON}){border-color:CanvasText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `:where(${REGION}:popover-open){display:flex;flex-direction:column;position:fixed;inset:auto;margin:0;padding:0;border:0;` +
   'background:none;color:inherit;overflow:visible;box-sizing:border-box;pointer-events:none;outline-offset:4px;' +
   `inline-size:min(24rem,calc(100vw - 2rem));inset-block-end:${edge('bottom')};inset-inline-end:${edge('right')}}` +

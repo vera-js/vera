@@ -17,7 +17,7 @@ export const LOOK =
   look +
   fade +
   `@media (forced-colors:active){${forced}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `:where([${MARK}-host]){display:block;position:relative}` +
   kept +
   /** The marks: over the field, taking no pointer, its text transparent; a mention tinted with the accent, its corners round on each line. */

@@ -39,7 +39,7 @@ export const LOOK =
   `${on(`${CARD}[data-vera-lifted]`)}{outline-color:Highlight}` +
   `${on(`${HANDLE}:focus-visible`)}{outline-color:CanvasText}` +
   `${on(`${HANDLE}:disabled`)}{opacity:1;color:GrayText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `:where(${ROOT}${HANDLE}){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
   `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none}` +
   `:where(${ROOT} [data-vera-lifted]){position:relative;z-index:1}` +

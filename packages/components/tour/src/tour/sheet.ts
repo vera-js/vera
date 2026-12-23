@@ -22,7 +22,7 @@ export const LOOK =
   `:where(${PANEL}){box-sizing:border-box;max-inline-size:min(22rem,calc(100vi - 16px));max-block-size:calc(100vb - 16px);overflow:auto;padding:16px;` +
   `color:${FG};background:${SURFACE};border:1px solid ${BORDER};border-radius:${RADIUS};box-shadow:${SHADOW}}` +
   `:where(${PANEL} [data-vera-tour-focus]:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** The link is the way there for a reader of the list; in the step, the target is in view, with the look off too. */
   ':where([data-vera-tour]>[data-vera-part="panel"] [data-vera-part="target"]){display:none}' +
   /** A display of the look would win over the engine's own rule for `hidden`. */

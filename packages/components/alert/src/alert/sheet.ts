@@ -53,7 +53,7 @@ export const LOOK =
   '@keyframes vera-alert-collapse{from{block-size:var(--_vera-alert-height)}' +
   'to{block-size:0;margin-block:0 var(--_vera-alert-rest,0px);padding-block:0;border-block-width:0}}}' +
   `@media (forced-colors:active){:where(${ON}){border-color:CanvasText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   ':where([data-vera-alert-word])::before{content:"" / attr(data-vera-alert-word) " "}';
 
 /** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */

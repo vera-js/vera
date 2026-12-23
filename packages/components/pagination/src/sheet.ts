@@ -35,6 +35,6 @@ export const LOOK =
   `${at('>form input')}{inline-size:5em}` +
   `${at(`${CONTROL}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `@media (forced-colors:active){${at(`${LIST}>li>[aria-current="page"]`)}{border-color:Highlight}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-pagination] :is(ol,ul,li,a,button,form)[hidden]:not([hidden="until-found"])){display:none}';

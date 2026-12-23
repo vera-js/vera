@@ -71,7 +71,7 @@ export const LOOK =
   `${look(`${D}:not([open])`)},${look(`${D}:not([open])::backdrop`)}{opacity:0}` +
   `@starting-style{${look(`${D}[open]`)},${look(`${D}[open]::backdrop`)}{opacity:0}}` +
   '}' +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** `margin:auto` is the engine's own for a dialog, and centers it: a page's reset (`*{margin:0}`) takes that away. */
   `${DIALOG}{overscroll-behavior:contain;margin:auto}` +
   /** The place `:modal` has from the engine. With no top layer it needs a z-index, which a page's own rule can change. */

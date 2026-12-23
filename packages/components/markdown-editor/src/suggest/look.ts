@@ -19,7 +19,7 @@ export const LOOK =
   `${part('group-label')}{padding:6px 8px 2px;color:${FG_MUTED};font-size:.85em}` +
   `${part('option-icon')}{display:inline-block;min-inline-size:1.5em;margin-inline-end:.25em;text-align:center}` +
   `@media (forced-colors:active){${forced}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   kept +
   /** The box around it lets a press through, and may be higher than the list. */
   `:where([${MARK}="list"]){min-block-size:0;pointer-events:auto}` +

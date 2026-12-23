@@ -56,6 +56,6 @@ export const LOOK =
   `${part('day', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
   `${part('day', '[data-range~="middle"]')}{background:Canvas;color:CanvasText;border-block-color:Highlight}` +
   `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';

@@ -58,7 +58,7 @@ export const LOOK =
   `${on(`${DAY}[data-vera-drop]`)}{outline-color:Highlight}` +
   `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline-color:CanvasText}` +
   `${on(`${DAY}[data-vera-unavailable]`)}{color:GrayText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `:where(${ROOT}${SHOWN}){display:block;position:relative}` +
   `:where(${ROOT}>:is([data-vera-part="place"],[data-vera-part="box"])){position:absolute;box-sizing:border-box;pointer-events:none;z-index:3}` +
   `:where(${ROOT}${MONTH}${LIST}${SHOWN}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +

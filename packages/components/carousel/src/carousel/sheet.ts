@@ -22,7 +22,7 @@ export const LOOK =
   `${page('[aria-current="true"]')}::before{inline-size:20px;border-color:${ACCENT}}` +
   `${page(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px;border-radius:4px}` +
   `@media (forced-colors:active){${page()}::before{border-color:ButtonText}${page('[aria-current="true"]')}::before{border-color:Highlight}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `${LIST}{display:flex;gap:var(--vera-carousel-gap,0px);margin:0;padding:0;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}` +
   ':where([data-vera-carousel-slides]>*){flex:none;box-sizing:border-box;inline-size:var(--vera-carousel-slide,100%);scroll-snap-align:start}' +
   /** A display of the look would win over the engine's own rule for `hidden`. */

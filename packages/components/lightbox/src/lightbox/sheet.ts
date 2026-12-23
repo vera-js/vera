@@ -32,7 +32,7 @@ export const LOOK =
   `${LOOKED} :where([data-vera-part="bar"]>:is(button,a):focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${LOOKED} :where([data-vera-part="count"]){margin-inline-start:auto;padding:6px 10px}` +
   `@media (forced-colors:active){${LOOKED} :where([data-vera-part="bar"]>:is(button,a)){border-color:ButtonText;background:ButtonFace;color:ButtonText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `${VIEWER}{position:fixed;inset:0;box-sizing:border-box;inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;margin:0;padding:0;border:0;overflow:hidden}` +
   `${LIST}{display:flex;block-size:100%;margin:0;padding:0;list-style:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;` +
   'overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +

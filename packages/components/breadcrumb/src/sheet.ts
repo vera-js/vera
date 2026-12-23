@@ -30,6 +30,6 @@ export const LOOK =
   'border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}' +
   `${at(`:not([data-separator])${LATER}:dir(rtl)`)}::before{transform:rotate(45deg) scale(-1)}` +
   `${at(`[data-separator="slash"]${LATER}`)}::before{content:"/";content:"/" / ""}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-breadcrumb] :is(ol,ul,li,a)[hidden]:not([hidden="until-found"])){display:none}';

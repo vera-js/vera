@@ -106,7 +106,7 @@ export const LOOK =
   `@media (forced-colors:active){${on()}{forced-color-adjust:none;--_vera-range-tone:Highlight;--_vera-range-track:Canvas;` +
   '--_vera-range-edge:CanvasText;--_vera-range-face:ButtonFace;--_vera-range-ring:Highlight;outline-color:Highlight}' +
   `${on(':disabled')}{opacity:1;--_vera-range-tone:GrayText;--_vera-range-edge:GrayText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /**
    * The host of two inputs is the block they are placed in, so what clips or scrolls it takes both, and no other slider's anchor
    * is in reach. Upright, its label can stand beside it, as one thumb's can.

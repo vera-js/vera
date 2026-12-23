@@ -43,6 +43,6 @@ export const LOOK =
   `${swatch(`${SELECTED}:focus-visible`)}{outline-offset:6px}` +
   `${swatch(DISABLED)}{background:${painted(line(BG, FG))};cursor:default}` +
   `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(DISABLED)}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-color-swatch][hidden]:not([hidden="until-found"])){display:none}';

@@ -20,7 +20,7 @@ export const LOOK =
   `${look(':focus-visible')}{background-color:${FOCUS};outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `@media (pointer:coarse){${look(WIDE)}{padding:0 11px}${look(TALL)}{padding:11px 0}}` +
   `@media (forced-colors:active){${look()}{background-color:CanvasText}${look(':focus-visible')}{background-color:Highlight;outline-color:Highlight}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `${bar()}{flex:none;touch-action:none;user-select:none;-webkit-user-select:none}` +
   `${bar(WIDE)}{cursor:col-resize}` +
   `${bar(TALL)}{cursor:row-resize}` +

@@ -19,7 +19,7 @@ export const LOOK =
   `border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};transition:opacity .12s}` +
   `@starting-style{${LOOKED}:popover-open{opacity:0}}` +
   `@media (prefers-reduced-motion:reduce){${LOOKED}{transition:none}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `:where(${CARD}[popover]){inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}` +
   `:where(${CARD}){position-area:block-end}` +
   ['block-start', 'inline-start', 'inline-end'].map((side) => `:where(${CARD}[data-placement="${side}"]){position-area:${side}}`).join('') +

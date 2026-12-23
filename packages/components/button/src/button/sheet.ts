@@ -60,7 +60,7 @@ export const LOOK =
   `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
   `@media (forced-colors:active){${on()}{border-color:ButtonText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   ':where([data-vera-button-host]:not([hidden])){display:contents}' +
   /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
   ':where([data-vera-button][data-vera-pending=""]){-webkit-text-fill-color:transparent}' +

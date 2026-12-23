@@ -14,7 +14,7 @@ export const LOOK =
   `${look('dialog')},${look('conflict')}{padding:1rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
   `${look('empty')}{color:${FG_MUTED}}` +
   `${look('message')}:where(:has(>button:not([hidden]))${SHOWN}){display:flex;gap:.5rem;align-items:center;margin-block:.5rem;padding:.25rem .5rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `:where([data-vera-file-browser]${SHOWN}){display:block;container-type:inline-size}` +
   `${part('body', SHOWN)}{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(0,3fr);gap:1rem}` +
   `@container (width<36rem){${part('body')}{grid-template-columns:minmax(0,1fr)}${part('folders')}{max-block-size:12rem;overflow:auto}}` +

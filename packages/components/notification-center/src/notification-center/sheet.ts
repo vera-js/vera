@@ -48,7 +48,7 @@ export const LOOK =
   `${part('read-all', '[aria-disabled="true"]')}{opacity:1;color:GrayText;border-color:GrayText}` +
   `${part('popup', ':focus-visible')},${button(':focus-visible')}{outline-color:CanvasText}` +
   `${part('count', ':not(:empty)')}{forced-color-adjust:none;background:Highlight;color:HighlightText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
   '@supports (position-anchor:--a){:where([data-vera-notification-center="popup"][popover]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-notification-center-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */

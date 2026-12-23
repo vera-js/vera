@@ -32,7 +32,7 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:Highlight;color:HighlightText}` +
   `${HOST} :where([role="separator"]){background:CanvasText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   /** With the look off the element would be inline, which has no width to fit a row in. */
   `:where([data-vera-toolbar][data-vera-look="none"][${ROW}]${SHOWN}){display:block}` +
   /** Closed is one line even where a fraction of a pixel would wrap it. */

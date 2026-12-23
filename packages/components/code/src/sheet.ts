@@ -29,5 +29,5 @@ export const LOOK =
   `${INLINE},${BLOCK}{font-family:${MONO};font-size:.875em;font-size:round(.875em,1px)}` +
   `${INLINE}{padding:.125em .3em;border:1px solid transparent;border-radius:calc(${RADIUS} * .5);background:${TINT};white-space:break-spaces;overflow-wrap:anywhere}` +
   `${BLOCK}{box-sizing:border-box;margin:1em 0;padding:1em;border:1px solid transparent;border-radius:${RADIUS};background:${TINT};overflow-x:auto;white-space:pre;tab-size:2;line-height:1.5}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   ':where(pre[data-vera-code] code,[data-vera-code] pre code){font-size:1em;padding:0;border:0;background:none}';

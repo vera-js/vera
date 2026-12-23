@@ -15,7 +15,7 @@ const PAD = '[data-vera-part="pad"]';
 
 export const LOOK =
   `:where([data-vera-signature-pad]:not([data-vera-look="none"]) ${PAD}){margin-block:8px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   `:where([data-vera-signature-pad] ${PAD}){display:block;box-sizing:border-box;inline-size:100%;max-inline-size:500px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}` +
   `:where([data-vera-signature-pad] ${PAD}>svg){display:block;inline-size:100%;aspect-ratio:5/2;fill:currentColor;overflow:hidden}` +
   `:where([data-vera-signature-pad]:disabled ${PAD}){cursor:default;opacity:.5}` +

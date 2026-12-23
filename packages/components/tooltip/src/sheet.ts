@@ -24,7 +24,7 @@ export const LOOK =
   `@starting-style{${LOOKED}:popover-open{opacity:0}}` +
   `@media (prefers-reduced-motion:reduce){${LOOKED}{transition:none}}` +
   `@media (forced-colors:active){${LOOKED}{border-color:CanvasText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   ':where([data-vera-tooltip][popover]){inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}' +
   ':where([data-vera-tooltip]){position-area:block-start}' +
   ['block-end', 'inline-start', 'inline-end'].map((side) => place(side, side)).join('') +

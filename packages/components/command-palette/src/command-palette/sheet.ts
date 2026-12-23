@@ -47,7 +47,7 @@ export const LOOK =
   `${part('option', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText;border-inline-start-color:Highlight}` +
   /** The row's color, not the muted one: it is drawn on the system's highlight. */
   `${part('option', '[aria-selected="true"]')} :where(kbd){color:HighlightText}}` +
-  /** From here on, what holds with the look off too. */
+  /* From here on, what holds with the look off too. */
   ':where([data-vera-command-palette="list"]){box-sizing:border-box;max-block-size:min(24em,60vh);overflow:auto;overscroll-behavior:contain}' +
   /**
    * A column, ordered or not: rows in an order of the element's take it from `order`, which only a flex or grid box reads, and one
