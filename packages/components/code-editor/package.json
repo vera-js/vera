@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/code-editor",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A code editor over your own textarea: line numbers, colors, indenting and problems marked in the text, with undo kept and the textarea still the form's.",
   "license": "MIT",
   "engines": {

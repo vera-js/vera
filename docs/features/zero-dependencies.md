@@ -3,7 +3,8 @@
 ## The claim
 
 **Every package this repository publishes has zero third-party runtime dependencies — the whole stack,
-not just the core. Nothing to audit, nothing to patch, no transitive CVE surface.**
+not just the core — but for three editor components, each named below with what it needs. Everywhere else:
+nothing to audit, nothing to patch, no transitive CVE surface.**
 
 ## The evidence
 
@@ -31,9 +32,14 @@ name is first-party: core depends on `@verajs/inserts` (its production bundle in
 `directives` and `hooks` have `@verajs/core` as a peer, `ssr` also `@verajs/styles`, and `motion` has `@verajs/directives`.
 `lite` and `static` declare none at all.
 
-**All 82 `@vera-components/` packages** declare none either. A component names `@verajs/hooks` where it uses a hook,
+**Of the 85 `@vera-components/` packages, 82 declare none either.** A component names `@verajs/hooks` where it uses a hook,
 `@verajs/core` as a peer where it is a custom element, and another component where it is built from one (the date picker
 from the calendar).
+
+**Three wrap an editor written elsewhere**, and name it as a peer, so the page installs it and chooses its version:
+`@vera-components/code-editor` and `@vera-components/markdown-editor` need [CodeMirror](https://codemirror.net) 6 and its Lezer
+parser packages, and `@vera-components/rich-text-editor` needs [ProseMirror](https://prosemirror.net). A page that does not use
+one of the three installs none of it.
 
 Verify by enumerating rather than by list, since a list is what went stale here: this said "seven"
 from before `store` and `styles` were split out of core in 0.2.0, and the command below named

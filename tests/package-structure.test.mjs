@@ -151,9 +151,6 @@ const reexports = (body) => {
  * public is an accident too, or its row has outlived its reason.
  */
 const HELD = {
-  'packages/components/code-editor': 'names CodeMirror as a peer, and the zero-dependency page says no published package has a third party',
-  'packages/components/markdown-editor': 'names CodeMirror as a peer, as code-editor does',
-  'packages/components/rich-text-editor': 'names ProseMirror as a peer, and the zero-dependency page says the same of it',
 };
 
 /**

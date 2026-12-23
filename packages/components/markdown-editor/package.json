@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/markdown-editor",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "a Markdown editor over the textarea you write: formatting buttons, keys, list continuation and paste, with the textarea still the form's",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/rich-text-editor",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "a rich text editor over the textarea you write: blocks, a toolbar and plugins on ProseMirror, with the HTML in the textarea still the form's",
   "license": "MIT",
   "engines": {

@@ -48,7 +48,14 @@ test('a dependency counts as ours only by the exact name of a package published 
   assert.deepEqual(thirdParty(planted, OUR_NAMES), planted.slice(0, 3), 'a held package may name our private ones, and still no third party, typo or unknown name');
 });
 
-test('every published package declares zero third-party dependencies', () => {
+/** The packages that name a third party, each with whose: exactly these, and the document names each. */
+const WRAPS = {
+  '@vera-components/code-editor': /^@(?:codemirror|lezer)\//,
+  '@vera-components/markdown-editor': /^@(?:codemirror|lezer)\//,
+  '@vera-components/rich-text-editor': /^prosemirror-/,
+};
+
+test('every published package declares zero third-party dependencies, but for the editors that name theirs as peers', () => {
   assert.ok(packages.length >= 7, `only found ${packages.length} published packages`);
   const offenders = [];
   for (const manifest of packages) {
@@ -75,6 +82,12 @@ test('every published package declares zero third-party dependencies', () => {
       ...(Array.isArray(manifest.bundleDependencies) ? manifest.bundleDependencies : Object.keys(manifest.bundleDependencies ?? {})),
     ];
     const third = thirdParty(declared, HELD.has(manifest.name) ? OUR_NAMES : PUBLIC_NAMES);
+    const wrapped = Object.hasOwn(WRAPS, manifest.name) ? WRAPS[manifest.name] : null;
+    if (wrapped !== null) {
+      assert.ok(third.length > 0, `${manifest.name} names no third party now: take it off WRAPS, and off the document`);
+      const peers = Object.keys(manifest.peerDependencies ?? {});
+      third.splice(0, third.length, ...third.filter((name) => !wrapped.test(name) || !peers.includes(name)));
+    }
     if (third.length) offenders.push(`${manifest.name}: ${[...new Set(third)].join(', ')}`);
   }
   assert.deepEqual(offenders, [], `these published packages depend on third-party code:\n  ${offenders.join('\n  ')}`);
@@ -102,7 +115,10 @@ test('the document names every published package, and counts them right', () => 
     WORDS[framework.length],
     `the document says "${claimed[1]}" published packages and there are ${framework.length}`
   );
-  assert.equal(/All (\d+) `@vera-components\/` packages/.exec(doc)?.[1], String(components.length), 'the number of components in the document');
+  const [, all, none] = /Of the (\d+) `@vera-components\/` packages, (\d+) declare none/.exec(doc) ?? [];
+  const wrapping = Object.keys(WRAPS);
+  assert.deepEqual([all, none], [String(components.length), String(components.length - wrapping.length)], 'the numbers of components in the document');
+  for (const name of wrapping) assert.ok(doc.includes(`\`${name}\``), `the document names ${name}`);
 });
 
 /**
