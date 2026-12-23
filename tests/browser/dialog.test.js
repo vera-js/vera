@@ -314,7 +314,7 @@ it('a dialog closing in the page leaves it locked under one still open in a shad
   await until(() => !locked(), `${ON}: CONTROL, the last one unlocks`, 2000);
 });
 
-it('a page rule in a layer before ours that always shows the scrollbar does not undo the lock (CONTROL: it applies while nothing is open, and in no layer it does)', async () => {
+it('a page rule that always shows the scrollbar does not undo the lock, in no layer or in one (CONTROL: it applies while nothing is open)', async () => {
   const rule = document.head.appendChild(document.createElement('style'));
   made.push(rule);
   const always = 'html{overflow-y:scroll}';
@@ -329,7 +329,7 @@ it('a page rule in a layer before ours that always shows the scrollbar does not 
   expect(overflow(), ON).to.equal('hidden');
   expect(document.body.getBoundingClientRect().width, `${ON}: the page does not move (a bar of ${bar}px)`).to.equal(width);
   rule.textContent = always;
-  expect(overflow(), `${ON}: CONTROL, in no layer`).to.equal('scroll');
+  expect(overflow(), `${ON}: in no layer`).to.equal('hidden');
   dialogOf(el).close();
   await until(() => overflow() === 'scroll', `${ON}: CONTROL, after`, 2000);
 });

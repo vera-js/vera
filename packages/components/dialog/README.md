@@ -89,8 +89,7 @@ the placement.
 **A margin of your own** moves a centered dialog: from any rule in no layer that selects it, from an inline style, or in a document from a
 layer named after `vera`, which Tailwind's utilities (`mt-20`) are once your CSS states the order (`@layer theme, base, vera, components, utilities;`).
 A reset in no layer (`* { margin: 0 }`) moves it too, into the corner: put it in a layer named before `vera` (`@layer reset, vera;`).
-**The page's lock** is a rule of ours like the others, so in a document `html { overflow-y: scroll }` in no layer keeps the page scrolling behind
-a modal: put that rule in a layer named before `vera` too.
+**The page's lock** behind a modal is `!important` and in no layer, so an `html { overflow-y: scroll }` of yours does not undo it.
 
 **On a phone.** `placement-narrow="bottom"` is the placement in a window under 640 pixels wide, in CSS alone; `placement-narrow="center"` centers
 it there. For another width, write `placement` from a `matchMedia` of your own.

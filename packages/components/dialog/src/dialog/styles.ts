@@ -31,11 +31,12 @@ const D = ':where(dialog[data-vera-part="dialog"])';
 const HANDLE = ' > :where([data-vera-part="handle"])';
 
 /**
- * `:has` crosses no shadow boundary, so the lock keys on the root's own mark, set while a dialog is open. In `@layer vera` as every rule here, so a page's
- * `html{overflow-y:scroll}` in no layer undoes the lock, and one in a layer named before `vera` does not.
+ * `:has` crosses no shadow boundary, so the lock keys on the root's own mark, set while a dialog is open. Behavior, not look: `!important`, and so in no
+ * layer, because many pages have `html{overflow-y:scroll}`, which would undo it.
  */
-export const LOCK =
-  ':root[data-vera-locked]{overflow:hidden}' + ':root[data-vera-locked][data-vera-scrolled]{scrollbar-gutter:stable}';
+export const LOCK = ':root[data-vera-locked]{overflow:hidden!important}';
+/** The scrollbar's room, in the layer. */
+export const GUTTER = ':root[data-vera-locked][data-vera-scrolled]{scrollbar-gutter:stable}';
 
 /** Where `placement-narrow` is the placement. A media query reads no custom property, so the width is fixed. */
 export const NARROW = '(width<640px)';

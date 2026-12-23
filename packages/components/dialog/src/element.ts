@@ -16,7 +16,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, type Begin, borrowStyle, composing, dragOn, latePart, nextId } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOCK, LOCK_SHEET, LOOK, NARROW, SHEET } from './dialog/styles.js';
+import { GUTTER, LOCK, LOCK_SHEET, LOOK, NARROW, SHEET } from './dialog/styles.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-dialog', attributes: ['open'], ownsChildren: true } as const;
@@ -60,7 +60,7 @@ export const inside = (dialog: Element, event: PointerEvent): boolean => {
 /** The look into the host's root, and the page's lock rule into the document (a shadow root's sheet cannot reach :root). */
 const sheets = (host: Element): void => {
   adoptOwnSheet(host, SHEET, LOOK);
-  adoptOwnSheet(host.ownerDocument.documentElement, LOCK_SHEET, LOCK);
+  adoptOwnSheet(host.ownerDocument.documentElement, LOCK_SHEET, GUTTER, LOCK);
 };
 
 /**
