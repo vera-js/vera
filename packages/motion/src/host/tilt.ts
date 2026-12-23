@@ -7,17 +7,18 @@
  * The reading is `../tilt.ts`'s: the screen's frame (`screen.orientation.angle`), the neutral pose taken at the first
  * reading and again when the page comes back or the screen turns, a reading with no angles skipped. Each element settles
  * toward its target by the pointer driver's time constant and writes `--vm-p` as that driver does. A window's listeners
- * are attached with its first element and removed with its last.
+ * are attached with its first element and removed with its last, and while the visitor asks for less motion.
  */
 import { readTilt, tilt as reading, tiltValue, type Tilt } from '../tilt.js';
 import type { MotionKernelSeams, MotionPointerSource } from '../types.js';
+import { whileAllowed } from './allowed.js';
 import { needsKernel } from './kernel.js';
 
 /** One element: its token, its settle's time constant (seconds; 0 = none) and where it is now. */
 type Member = { readonly token: string; readonly tau: number; p: number };
 
 /** Per window: one reading, its elements and its listeners (page-wide state, as the pointer driver's scopes). */
-type View = { readonly members: Map<HTMLElement, Member>; readonly turn: (event: DeviceOrientationEvent) => void; readonly retake: () => void };
+type View = { readonly members: Map<HTMLElement, Member>; readonly end: () => void };
 const views = new Map<Window, View>();
 
 const open = (view: Window): View => {
@@ -45,10 +46,23 @@ const open = (view: Window): View => {
   };
   /** The neutral pose is taken again when the page comes back or the screen turns. */
   const retake = (): void => void (device.set = false);
-  view.addEventListener('deviceorientation', turn as EventListener);
-  view.document.addEventListener('visibilitychange', retake);
-  view.screen.orientation?.addEventListener('change', retake);
-  const entry: View = { members, turn, retake };
+  const entry: View = {
+    members,
+    end: whileAllowed(view, () => {
+      view.addEventListener('deviceorientation', turn as EventListener);
+      view.document.addEventListener('visibilitychange', retake);
+      view.screen.orientation?.addEventListener('change', retake);
+    }, () => {
+      view.removeEventListener('deviceorientation', turn as EventListener);
+      view.document.removeEventListener('visibilitychange', retake);
+      view.screen.orientation?.removeEventListener('change', retake);
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+      /** The device may be held another way by the time motion is allowed again. */
+      retake();
+      for (const [element, m] of members) element.style.setProperty('--vm-p', String((m.p = 0.5)));
+    }),
+  };
   views.set(view, entry);
   return entry;
 };
@@ -79,9 +93,7 @@ const source: MotionPointerSource = {
   stop(element) {
     for (const [view, entry] of views) {
       if (!entry.members.delete(element) || entry.members.size) continue;
-      view.removeEventListener('deviceorientation', entry.turn as EventListener);
-      view.document.removeEventListener('visibilitychange', entry.retake);
-      view.screen.orientation?.removeEventListener('change', entry.retake);
+      entry.end();
       views.delete(view);
     }
   },

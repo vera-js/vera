@@ -19,12 +19,13 @@
  * driver's fallback: this driver skips it.
  *
  * **Reduced motion**: no listener; the element rests at its source's rest (x, y centered, distance at the edge; a
- * module's source at its center), read when the element starts.
+ * module's source at its center). It follows a visitor who changes the setting while the page is open.
  *
  * ```js
  * wireDirectives([motionHost, pointer]);
  * ```
  */
+import { whileAllowed } from './allowed.js';
 import { writeKeyframes } from './deliver.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionPointerSource, MotionWrite } from '../types.js';
 import { needsKernel } from './kernel.js';
@@ -127,8 +128,8 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
 /** One element in a scope: its source, its settle's time constant (seconds; 0 = none) and where it is now. */
 type Member = { readonly source: string; readonly tau: number; p: number };
 
-/** A scope (an anchor element or the window): its elements and its one `pointermove`, attached while it has any. */
-type Scope = { readonly members: Map<HTMLElement, Member>; readonly move: (event: PointerEvent) => void; readonly view: Window };
+/** A scope (an anchor element or the window): its elements and its one `pointermove`, attached while it has any and motion is allowed. */
+type Scope = { readonly members: Map<HTMLElement, Member>; readonly end: () => void };
 
 /** Per scope, one listener of each kind its elements need, shared (Brian, 2026-12-20: page-wide state). */
 const scopes = new Map<Element | Window, Scope>();
@@ -174,8 +175,16 @@ const open = (scope: Element | Window, view: Window): Scope => {
     moved = true;
     frame ||= requestAnimationFrame(paint);
   };
-  const entry: Scope = { members, move, view };
-  view.addEventListener('pointermove', move, { passive: true });
+  const entry: Scope = {
+    members,
+    end: whileAllowed(view, () => view.addEventListener('pointermove', move, { passive: true }), () => {
+      view.removeEventListener('pointermove', move);
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+      moved = false;
+      for (const [element, m] of members) element.style.setProperty('--vm-p', String((m.p = REST[m.source]!)));
+    }),
+  };
   scopes.set(scope, entry);
   return entry;
 };
@@ -191,7 +200,7 @@ const start = (element: Element, compiled: MotionCompiled, _line: number, seams:
   const source = chain.find((s) => (s in REST ? fine : extra?.available(view, fine) === true)) ?? null;
   const rest = REST[source ?? chain[0]!] ?? 0.5;
   el.style.setProperty('--vm-p', String(rest));
-  if (source === null || view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (source === null) return;
   const anchor = compiled.anchor;
   if (!(source in REST)) return extra!.start(el, source, (compiled.inertia ?? 0.1) / 6);
   const scope = anchor === undefined ? view : anchor === 'self' ? el : el.ownerDocument.querySelector(anchor) ?? view;
@@ -203,7 +212,7 @@ const stop = (element: Element, seams: MotionKernelSeams): void => {
   (seams.seam(SOURCE) as MotionPointerSource | undefined)?.stop(element as HTMLElement);
   for (const [scope, entry] of scopes) {
     if (!entry.members.delete(element as HTMLElement) || entry.members.size) continue;
-    entry.view.removeEventListener('pointermove', entry.move as EventListener);
+    entry.end();
     scopes.delete(scope);
   }
 };

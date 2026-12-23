@@ -17,7 +17,17 @@ const page = async (body, media = { fine: true, reduce: false }, device = {}) =>
   const win = dom.window;
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
     'MutationObserver', 'Event', 'CustomEvent', 'CSSStyleSheet', 'getComputedStyle']) globalThis[k] = win[k];
-  win.matchMedia = (query) => ({ matches: query.includes('reduce') ? media.reduce : query.includes('pointer: fine') ? media.fine : false });
+  /** Live, as a page's are: `less(on)` is the visitor changing the setting while the page is open. */
+  const lists = new Set();
+  win.matchMedia = (query) => ({
+    get matches() { return query.includes('reduce') ? media.reduce : query.includes('pointer: fine') ? media.fine : false; },
+    addEventListener: (_type, fn) => void (query.includes('reduce') && lists.add(fn)),
+    removeEventListener: (_type, fn) => void lists.delete(fn),
+  });
+  const less = (on) => {
+    media.reduce = on;
+    for (const fn of [...lists]) fn({ matches: on });
+  };
   /** Every pointermove listener added and removed on this window, counted. */
   const listeners = { added: 0, removed: 0 };
   const add = win.addEventListener.bind(win);
@@ -31,6 +41,7 @@ const page = async (body, media = { fine: true, reduce: false }, device = {}) =>
   const frames = { count: 0 };
   /** Capped, so a frame loop that never stops fails its row by message instead of holding the file open. */
   globalThis.requestAnimationFrame = (fn) => (++frames.count > 400 ? 0 : setTimeout(() => fn(performance.now()), 16));
+  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
   const registered = [];
   globalThis.CSS = { registerProperty: (definition) => registered.push(definition.name), supports: (property, value) => value !== undefined && !property.startsWith('animation') };
@@ -44,7 +55,7 @@ const page = async (body, media = { fine: true, reduce: false }, device = {}) =>
   globalThis.screen = win.screen;
   const { kinetics } = await load('motion/kinetics', key);
   const doc = win.document;
-  return { win, kernel, motionHost, pointer, tilt, kinetics, doc, listeners, registered, key, frames, el: (id) => doc.getElementById(id) };
+  return { win, kernel, motionHost, pointer, tilt, kinetics, doc, listeners, registered, key, frames, less, lists, el: (id) => doc.getElementById(id) };
 };
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 25));
@@ -128,6 +139,48 @@ test('without a fine pointer, or under reduced motion, the element rests and not
   control.kernel.wireDirectives([control.motionHost, control.pointer]);
   await tick();
   assert.equal(control.listeners.added, 1, 'CONTROL: it listens');
+});
+
+test('a visitor who asks for less motion while the page is open: the element goes to its rest and nothing listens, and it follows again when they no longer do', async () => {
+  const SELF = `{ play: 'scroll', pointer: 'distance', anchor: 'self', inertia: 5, keyframes: { opacity: '0, 1' } }`;
+  const p = await page(`<div id="a" data-vd-motion="${X}"></div><div id="c" data-vd-motion="${SELF}"></div>`);
+  p.kernel.wireDirectives([p.motionHost, p.pointer]);
+  await tick();
+  const move = (x) => p.win.dispatchEvent(new p.win.MouseEvent('pointermove', { clientX: x, clientY: 0 }));
+  const value = (id) => Number(p.el(id).style.getPropertyValue('--vm-p'));
+  move(p.win.innerWidth);
+  await tick();
+  assert.equal(value('a'), 1, 'CONTROL: it follows the pointer');
+  p.less(true);
+  assert.deepEqual([value('a'), value('c')], [0.5, 1], 'at once, each at its own source\'s rest');
+  assert.equal(p.listeners.removed, p.listeners.added, 'nothing listens');
+  const { count } = p.frames;
+  move(0);
+  await tick();
+  assert.equal(value('a'), 0.5, 'the pointer moves it no more');
+  assert.equal(p.frames.count, count, 'and the settle that was running asks for no frame');
+  p.less(false);
+  await tick();
+  assert.equal(value('a'), 0.5, 'allowed again: at its rest until the pointer moves');
+  move(p.win.innerWidth);
+  await tick();
+  assert.equal(value('a'), 1, 'and it follows again');
+  p.el('a').remove();
+  p.el('c').remove();
+  await tick();
+  assert.equal(p.lists.size, 0, 'the last element to leave takes the watch on the setting with it');
+  assert.equal(p.listeners.removed, 4, 'and the two listeners, once each');
+});
+
+test('an element that starts under reduced motion rests, and follows the pointer once motion is allowed', async () => {
+  const p = await page(`<div id="a" data-vd-motion="${X}"></div>`, { fine: true, reduce: true });
+  p.kernel.wireDirectives([p.motionHost, p.pointer]);
+  await tick();
+  assert.equal(p.listeners.added, 0, 'CONTROL: nothing listens');
+  p.less(false);
+  p.win.dispatchEvent(new p.win.MouseEvent('pointermove', { clientX: p.win.innerWidth, clientY: 0 }));
+  await tick();
+  assert.equal(p.el('a').style.getPropertyValue('--vm-p'), '1');
 });
 
 test('without kinetics, pin and a chain it cannot read hold the element; the other kinetics keys are named and the element plays without them', async () => {
@@ -332,6 +385,31 @@ test('a reading with no angles writes nothing (no NaN); a fine pointer takes the
     await tick();
   });
   assert.equal(reduce.listeners.tiltAdded ?? 0, 0, 'reduced motion: no orientation listener');
+});
+
+test('tilt follows a change of the setting: at rest and unheard while motion is reduced, then from the pose the device is held in', async () => {
+  const p = await page(`<div id="y" data-vd-motion="${TY}"></div>`, { fine: false, reduce: false }, { tilt: true });
+  await quiet(async () => {
+    p.kernel.wireDirectives([p.motionHost, p.pointer, p.tilt]);
+    await tick();
+  });
+  orient(p, 10, 0);
+  orient(p, 55, 0);
+  await tick();
+  assert.equal(at(p, 'y'), 1, 'CONTROL: it follows the device');
+  p.less(true);
+  assert.equal(at(p, 'y'), 0.5, 'at rest at once');
+  assert.equal(p.listeners.tiltRemoved, p.listeners.tiltAdded, 'nothing listens');
+  orient(p, 10, 0);
+  await tick();
+  assert.equal(at(p, 'y'), 0.5, 'a reading moves it no more');
+  p.less(false);
+  orient(p, 90, 0);
+  await tick();
+  assert.equal(at(p, 'y'), 0.5, 'allowed again: the first reading is the new neutral pose');
+  orient(p, 112.5, 0);
+  await tick();
+  assert.equal(at(p, 'y'), 0.75, 'and it follows from there');
 });
 
 test('development names a tilt source where the engine asks permission for readings (Safari), once per document', { skip: isProduction && 'development-only' }, async () => {
