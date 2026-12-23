@@ -5,6 +5,11 @@
       "workflow": "release.yml",
       "read": "2026-12-05",
       "line": "type: github; id: 70fdad6c-e159-437d-b292-9bd66c97e2db; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
+    },
+    "@verajs/hooks": {
+      "workflow": "release.yml",
+      "read": "2026-12-22",
+      "line": "type: github; id: 94fc951f-c2b8-4848-92f0-d3e1754aefb4; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
     }
   }
 }

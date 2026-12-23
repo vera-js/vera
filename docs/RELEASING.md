@@ -154,29 +154,21 @@ A brand-new package needs **no changeset**. Changesets describe *changes to* a r
 first release has nothing to describe, and adding one would bump the package past the version you
 mean to publish before it has ever shipped.
 
-### The first publish of `@verajs/hooks`
+### After the first publish of `@verajs/hooks`
 
-`@verajs/hooks` is on `main` with `"private": true`, because CI cannot make a first publish: with the package public,
-`changeset publish` would try it on every push and fail. `@vera-components/select` depends on it, so
-`.changeset/config.json` ignores select until it is on npm: a version commit made before then leaves select, and its
-changesets, as they are. To release both, in this order:
+`@verajs/hooks` was first published by hand on 2026-12-22. Two steps are left, in this order:
 
-1. In one commit, not pushed yet: remove `"private": true` from `packages/hooks/package.json`, select from `ignore` in
-   `.changeset/config.json`, the "not on npm yet" notes in the hooks' README and
-   `docs/features/zero-dependencies.md` (which then counts sixteen), and select's `private-dependency` and `unimported-dependency` rows from
-   `tests/package-structure.test.mjs`. The tests are red until all of them go together.
-2. `npm install --package-lock-only` and `npm run build`. **A publish cannot be taken back, and this one comes before the
-   gate** (npm takes a trusted publisher only for a package that exists), so check first: both full node suites on that
-   commit (`npm test`, `npm run test:prod`); `packages/hooks/dist` byte-identical to the build of the last gated `main`,
-   since removing `private` moves no built byte (any difference stops it); and `npm publish --dry-run` in
-   `packages/hooks`, its file list read. Then the first publish by hand and its trusted publisher, as above. Enter the binding in `scripts/confirmed-publishers.json`, in the same commit.
-3. The gate on that commit, `node scripts/tag-release.mjs`, and the atomic push. CI finds `@verajs/hooks` already published.
-4. Then, and not before, the version commit that releases select. In it, the import map in select's README moves to
+1. The version commit that releases `@vera-components/select`. In it, the import map in select's README moves to
    `@verajs/hooks/listbox` and `@verajs/hooks/light-dismiss` (`dist/vera-hooks-listbox.min.js` and
    `dist/vera-hooks-light-dismiss.min.js`), at the version just published: select 0.1.1, which it maps now, imports the
    hooks by their old names.
-5. Once that select is on npm, `npm deprecate` the two packages it replaced, `@vera-hooks/listbox` and
+2. Once that select is on npm, `npm deprecate` the two packages it replaced, `@vera-hooks/listbox` and
    `@vera-hooks/light-dismiss`, naming `@verajs/hooks`. The select before it still installs them, so an earlier deprecation would warn its users.
+
+A package that another one depends on, and that is not on npm yet, stays `"private": true` on `main`, with its dependents
+in `ignore` in `.changeset/config.json`: CI cannot make a first publish, and would try on every push. Everything that says
+so goes in one commit; both node suites, a byte comparison of its `dist` with the last gated build and
+`npm publish --dry-run` come before the publish, which cannot be taken back; the gate comes after it.
 
 ## Invariants — breaking any of these breaks publishing
 
