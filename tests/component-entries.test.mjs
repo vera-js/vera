@@ -53,23 +53,27 @@ const importAll = (specifiers, first) =>
  * document has no body, so the read alone answers undefined and throws nothing.
  */
 const PLANTED = 'data:text/javascript,document.body.children';
-const failing = (answers) => Object.entries(answers).filter(([, error]) => error !== null).map(([specifier, error]) => `${specifier}: ${error}`);
+/** Every entry that failed with anything but one of `allowed`, whole messages, as `specifier: message`. */
+const refused = (answers, allowed = []) =>
+  Object.entries(answers).filter(([, error]) => error !== null && !allowed.includes(error)).map(([specifier, error]) => `${specifier}: ${error}`);
+
+/** Exact, so an entry that leaves the manifests, or one that is never imported, is noticed. A new entry raises it. */
+const MODULES = 161;
 
 test('every module entry can be imported on a server, beside @verajs/ssr', async () => {
   const answers = await importAll([...modules, PLANTED], '@verajs/ssr');
-  assert.notEqual(answers[PLANTED], null, 'CONTROL: a module that reads the page as it loads is told');
-  delete answers[PLANTED];
-  assert.equal(Object.keys(answers).length, modules.length);
-  assert.deepEqual(failing(answers), []);
+  assert.equal(Object.keys(answers).length, MODULES + 1, 'every entry, and the planted one, answered');
+  assert.deepEqual(refused(answers), [`${PLANTED}: Cannot read properties of undefined (reading 'children')`], 'the planted module alone is refused');
 });
 
 /** An entry that registers its element asks `customElements` first, and one that only defines a class needs `HTMLElement`. */
+const NO_DOM = ['HTMLElement is not defined', 'customElements is not defined'];
 test('without it, an entry imports or says HTMLElement or customElements is missing, and nothing else', async () => {
   const answers = await importAll([...modules, PLANTED]);
-  assert.match(answers[PLANTED], /document is not defined/, 'CONTROL');
-  delete answers[PLANTED];
-  assert.deepEqual(failing(answers).filter((line) => !/: (HTMLElement|customElements) is not defined$/.test(line)), []);
-  assert.ok(failing(answers).length >= 40, `CONTROL: ${failing(answers).length} define a class as they load`);
+  assert.equal(Object.keys(answers).length, MODULES + 1, 'every entry, and the planted one, answered');
+  assert.deepEqual(refused(answers, NO_DOM), [`${PLANTED}: document is not defined`], 'the planted module alone is refused');
+  for (const message of NO_DOM) assert.ok(Object.values(answers).includes(message), `CONTROL: an entry says "${message}"`);
+  assert.ok(refused(answers).length > 40, `CONTROL: ${refused(answers).length - 1} entries need a DOM as they load`);
 });
 
 /** What a strict app's compiler says of `files` (a path to its text, over what is on disk), with the consumer's own config. */
