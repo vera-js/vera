@@ -17,6 +17,7 @@ const TAG = /<(\/?)([a-z][^\t\n\f\r />]*)(?:[\t\n\f\r /]+[^\t\n\f\r />=]+(?:[\t\
 const VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
 /** Their text is no markup, so their end is not found here. */
 const RAW = new Set('script style textarea title xmp iframe noembed noframes noscript plaintext'.split(' '));
+const BOX = new Set(['table', 'td', 'th', 'caption']);
 
 type Span = { name: string; from: number; to: number };
 
@@ -24,6 +25,8 @@ type Span = { name: string; from: number; to: number };
 const spansOf = (html: string, begun: Map<string, number>): Span[] | null => {
   const spans: Span[] = [];
   const open: string[] = [];
+  /** Those of the open ones that say whether words are in a cell. */
+  const boxes: string[] = [];
   let at = 0;
   const top = (name: string, to: number): void => {
     if (open.length === 0) spans.push({ name, from: at, to });
@@ -47,8 +50,10 @@ const spansOf = (html: string, begun: Map<string, number>): Span[] | null => {
           begun.set(name, (begun.get(name) ?? 0) + 1);
           top(name, end);
           if (!VOID.has(name)) open.push(name);
+          if (BOX.has(name)) boxes.push(name);
         } else {
           if (open.pop() !== name) return null;
+          if (BOX.has(name)) boxes.pop();
           spans[spans.length - 1].to = end;
         }
         at = end;
@@ -59,7 +64,7 @@ const spansOf = (html: string, begun: Map<string, number>): Span[] | null => {
     const next = html.indexOf('<', at + 1);
     const end = next < 0 ? html.length : next;
     /** Words in a table and in no cell go before it, into the words that are there: the one case that makes no node more. */
-    if (open.filter((name) => /^(?:table|t[dh]|caption)$/.test(name)).pop() === 'table' && /[^\t\n\f\r ]/.test(html.slice(at, end))) return null;
+    if (boxes[boxes.length - 1] === 'table' && /[^\t\n\f\r ]/.test(html.slice(at, end))) return null;
     const last = spans[spans.length - 1];
     /** A sign that begins no tag is of the words before it. */
     if (open.length === 0 && last?.name === '#text') last.to = end;

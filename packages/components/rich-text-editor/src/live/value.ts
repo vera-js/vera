@@ -2,7 +2,7 @@
  * **The HTML both ways**: the textarea's text read into a document, and the document written back as HTML, block by block.
  *
  * A top-level node that did not change is the same object in the next document, so its HTML is kept by node and only the block that changed is
- * written again: in a document of 1,000 blocks a letter's value is the one block and a join (0.07 ms in Chromium, Windows).
+ * written again: in a document of 1,000 blocks a letter's value is the one block, two lookups for each other one and a join.
  *
  * **A block nobody changed is written in the page's own characters**, and so is what stands between two such blocks. The page's are found by the HTML the editor has for
  * the block, and not by its node: an undo gives an equal block, not the same one.
@@ -37,8 +37,8 @@ type Written = { before: string | undefined; ours: string; words: string | null;
 /** What is known of the text last read: another window's editor over the same text goes on with it. */
 export type Known = { nodes: WeakMap<ProseNode, Written>; pieces: Map<string, Piece> };
 
-/** A whole document, or a tag of one: the parser takes these for its own and none of them is in what it makes. */
-const WHOLE = /^(?:\s|<!--[^]*?-->)*<(!doctype|html|head|body)\b/i;
+/** A whole document, or a tag of one: the parser takes these for its own and none of them is in what it makes. A comment has one end here: with a second way to read it on, two dozen of them would hang the page. */
+const WHOLE = /^(?:\s|<!--(?:(?!-->)[^])*-->)*<(!doctype|html|head|body)\b/i;
 
 export const valueOf = (made: Made, lossy: () => boolean, doc: Document, known: Known, isTrusted: () => boolean): Value => {
   const { schema, harmless, drawings } = made;

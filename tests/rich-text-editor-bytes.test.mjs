@@ -215,6 +215,38 @@ const soupOf = (seed) => {
 };
 const bodyOf = (html) => new win.DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html').body;
 
+test('a text of many comments, or of many tags in one another, is read in its own time (CONTROL: it comes back as it was)', () => {
+  const timed = (html) => {
+    const field = fieldOf(html);
+    const start = performance.now();
+    const it = over(field);
+    const took = performance.now() - start;
+    it.typeAfter('Words');
+    assert.equal(field.value, html.replace('Words', 'Words!'));
+    end(it, field);
+    return took;
+  };
+  const post = (blocks) => '<!-- wp:paragraph -->\n<p>Words</p>\n<!-- /wp:paragraph -->\n\n'.repeat(blocks);
+  timed(post(1));
+  /** With a second way to read a comment's end each block doubled it: 24 took 1.8 seconds, and a page of them never ended. */
+  const few = timed(post(24));
+  assert.ok(few < 600, `24 blocks: ${few} ms`);
+  const comments = timed(`${'<!--a-->'.repeat(24)}<p>Words</p>`);
+  assert.ok(comments < 600, `24 comments: ${comments} ms`);
+  timed(post(400));
+});
+
+test('the places in a text of 8,000 tags in one another are found in no time', () => {
+  /** Each run of words asked every open tag whether it is in a cell: 1,030 ms. */
+  const html = `${'<div>a'.repeat(8000)}${'</div>'.repeat(8000)}`;
+  const body = win.document.createElement('div');
+  body.append(win.document.createElement('div'));
+  const start = performance.now();
+  placesOf(html, body);
+  const took = performance.now() - start;
+  assert.ok(took < 300, `${took} ms`);
+});
+
 test('a text whose tags say one thing and its nodes another has no places', () => {
   const sizeOf = (html) => {
     const body = bodyOf(html);
