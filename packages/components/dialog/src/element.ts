@@ -40,7 +40,7 @@ const REQUEST = typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogEle
  * A user close: the platform's `requestClose()`, which fires a cancelable `cancel` first. Where it is missing, the same
  * contract by hand: a cancelable `cancel`, then `close()` unless it was canceled.
  */
-const ask = (dialog: HTMLDialogElement): void => {
+export const ask = (dialog: HTMLDialogElement): void => {
   if (REQUEST) dialog.requestClose();
   else if (dialog.dispatchEvent(new (dialog.ownerDocument.defaultView as Window & typeof globalThis).Event('cancel', { cancelable: true }))) dialog.close();
 };
@@ -52,7 +52,7 @@ const FAST = 0.5;
 const WINDOW = 40;
 
 /** A point inside the dialog's own box (its border box: the backdrop is outside it, its scrollbar inside). */
-const inside = (dialog: Element, event: PointerEvent): boolean => {
+export const inside = (dialog: Element, event: PointerEvent): boolean => {
   const box = dialog.getBoundingClientRect();
   return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
 };
@@ -86,127 +86,48 @@ const focusOf = (dialog: Element): Element | null => {
 /** A layer whose own Escape this is, wherever it stands in the dialog's root: a menu opened from in here may be elsewhere. One with `popover="manual"` has none. */
 const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open'];
 
-const hasLayer = (dialog: Element): boolean => LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && (dialog.getRootNode() as Document | ShadowRoot).querySelector(layer) !== null);
+export const hasLayer = (dialog: Element): boolean => LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && (dialog.getRootNode() as Document | ShadowRoot).querySelector(layer) !== null);
 
 /** `dismiss="none"`: only the page closes it, or a button in it. */
 const staysOf = (host: Element): boolean => host.getAttribute('dismiss') === 'none';
-/** On a modal that was opened with `dismiss="none"` or `"ask"`. */
+/** On a modal that was opened to stay: the `closedby` it had, null for none. */
 const STAYS = '_$veraDialogStays$';
-type Watcher = { onclose: (() => void) | null; destroy: () => void };
-type Stay = {
-  /** The `closedby` it had, null for none. */
-  had: string | null;
-  /** `dismiss="ask"`: each try to leave asks the page. */
-  asks?: boolean;
-  /** A press began outside it. */
-  pressed?: boolean;
-  watcher?: Watcher | undefined;
-  /** Whether what lay over it was closed in this task. */
-  over?: { closed: () => boolean; release: () => void } | undefined;
-};
-type Staying = HTMLDialogElement & { [STAYS]?: Stay };
-type Realm = Window & { CloseWatcher?: new () => Watcher };
-const realmOf = (dialog: Element): Realm => dialog.ownerDocument.defaultView as Realm;
-
+type Staying = HTMLDialogElement & { [STAYS]?: string | null };
+/** On the class that the `./ask` entry registered: what development reads of it. */
+export const ASKS = '_$veraDialogAsks$';
+export type Asks = { [ASKS]?: boolean };
 /** At each opening, so a page that has something behind its dialog by then may let it go. */
 const hold = (dialog: Staying): void => {
-  const mode = dialog.parentElement!.getAttribute('dismiss');
-  const asks = mode === 'ask';
-  if (asks || mode === 'none') {
-    (dialog[STAYS] ??= { had: dialog.getAttribute('closedby') }).asks = asks;
+  const had = dialog[STAYS];
+  if (staysOf(dialog.parentElement!)) {
+    if (had === undefined) dialog[STAYS] = dialog.getAttribute('closedby');
     if (CLOSEDBY) dialog.setAttribute('closedby', 'none');
-    if (asks ? watcherOf(dialog) === undefined : !CLOSEDBY) realmOf(dialog).addEventListener('keydown', onEscape);
-    if (asks) for (const type of ['pointerdown', 'pointerup'] as const) dialog.addEventListener(type, onPress);
-  } else if (dialog[STAYS] !== undefined) {
-    const { had } = dialog[STAYS];
+    else dialog.ownerDocument.defaultView?.addEventListener('keydown', onEscape);
+  } else if (had !== undefined) {
     if (had === null) dialog.removeAttribute('closedby');
     else dialog.setAttribute('closedby', had);
     delete dialog[STAYS];
   }
 };
+/** The topmost modal of ours, when this Escape is its own: nothing in it wants the key, and no modal that is none of ours is over it. */
+export const escaped = (event: KeyboardEvent): HTMLDialogElement | undefined => {
+  if (event.key !== 'Escape' || composing(event)) return undefined;
+  const top = [...((event.currentTarget as Window).document.documentElement as Locked)[OPEN] ?? []].at(-1);
+  const around = event.composedPath().find((node) => (node as Partial<Element>).matches?.('dialog:modal'));
+  return top !== undefined && (around === undefined || around === top) && !hasLayer(top) ? top : undefined;
+};
 /**
- * Where the engine has no `closedby`, or for one that asks no `CloseWatcher` beside it: the key's own work is taken from Escape while one that stays is the topmost, after
- * whatever in it wanted the key. A canceled `cancel` would not do: the second Escape in a row asks nobody.
+ * Where the engine has no `closedby`: the key's own work is taken from Escape while one that stays is the topmost, after whatever in it wanted the key. A canceled
+ * `cancel` would not do: the second Escape in a row asks nobody.
  */
 const onEscape = (event: KeyboardEvent): void => {
-  if (event.key !== 'Escape' || composing(event)) return;
-  const top: Staying | undefined = [...((event.currentTarget as Window).document.documentElement as Locked)[OPEN] ?? []].at(-1);
-  const stay = top?.[STAYS];
-  if (top === undefined || stay === undefined || hasLayer(top)) return;
-  /** A modal that is none of ours is over it, and the key is that one's. */
-  const around = event.composedPath().find((node) => (node as Partial<Element>).matches?.('dialog:modal'));
-  if (around !== undefined && around !== top) return;
-  const taken = event.defaultPrevented;
-  event.preventDefault();
-  if (stay.asks === true && !taken && !event.repeat) ask(top);
-};
-/** What this rests on, and only both: with no `closedby` (Chromium 126 to 133) the platform's own watcher for the dialog is alive under ours, and closes it. */
-const watcherOf = (dialog: Element) => (CLOSEDBY ? realmOf(dialog).CloseWatcher : undefined);
-const OVER = ['cancel', 'beforetoggle'];
-/** The page's window, and the dialog's own root: neither event leaves a shadow root. */
-const overs = (dialog: Element): EventTarget[] => [realmOf(dialog), dialog.getRootNode()];
-/**
- * The platform's own way to hear Escape, a phone's back and a screen reader's dismissal, innermost first, so a menu or a select in the dialog has them before it.
- * Its own `cancel` is cancelable only once for each press on the page, so its `close` is the try, and one that was refused has a new watcher.
- *
- * Watchers made with no press between them are one group to the platform, and one key closes it all, from the last made on. So a question the page opened
- * over this one, closed by the same key, says that the key was not for this one: it is heard to close first, in the same task.
- */
-const watch = (dialog: Staying): void => {
-  const stay = dialog[STAYS];
-  const Watcher = watcherOf(dialog);
-  if (stay?.asks !== true || Watcher === undefined) return;
-  stay.watcher?.destroy();
-  if (stay.over === undefined) {
-    let closed = false;
-    const onOver = (event: Event): void => {
-      if (event.target === dialog || (event as ToggleEvent).newState === 'open') return;
-      closed = true;
-      realmOf(dialog).setTimeout(() => {
-        closed = false;
-      }, 0);
-    };
-    const on = overs(dialog);
-    for (const target of on) for (const type of OVER) target.addEventListener(type, onOver, true);
-    stay.over = {
-      closed: () => closed,
-      release: () => {
-        for (const target of on) for (const type of OVER) target.removeEventListener(type, onOver, true);
-      },
-    };
-  }
-  stay.watcher = new Watcher();
-  stay.watcher.onclose = () => {
-    /** The new one first: what the page opens as it is asked has to lie over it. */
-    watch(dialog);
-    if (!stay.over?.closed()) ask(dialog);
-    if (!dialog.open) unwatch(stay);
-  };
-};
-const unwatch = (stay: Stay | undefined): void => {
-  stay?.watcher?.destroy();
-  stay?.over?.release();
-  if (stay !== undefined) stay.watcher = stay.over = undefined;
-};
-/** One that asks: the platform's rule for a press outside, both its ends there. One that closes a layer in the dialog is that layer's. */
-const onPress = (event: PointerEvent): void => {
-  const dialog = event.currentTarget as Staying;
-  const stay = dialog[STAYS];
-  if (stay === undefined) return;
-  const out = event.target === dialog && !inside(dialog, event);
-  const both = stay.pressed === true && out;
-  stay.pressed = event.type === 'pointerdown' && out && !hasLayer(dialog);
-  if (both && event.type === 'pointerup' && stay.asks === true && dialog.open && dialog.getAttribute('role') !== 'alertdialog') ask(dialog);
+  if ((escaped(event) as Staying | undefined)?.[STAYS] !== undefined) event.preventDefault();
 };
 
 /** The page's lock goes once no modal of ours is open. */
 const unlock = (doc: Document): void => {
   const root = doc.documentElement as Locked;
-  for (const dialog of (root[OPEN] ?? []) as Set<Staying>)
-    if (!dialog.isConnected || dialog.ownerDocument !== doc || !dialog.matches(':modal')) {
-      root[OPEN]?.delete(dialog);
-      unwatch(dialog[STAYS]);
-    }
+  for (const dialog of root[OPEN] ?? []) if (!dialog.isConnected || dialog.ownerDocument !== doc || !dialog.matches(':modal')) root[OPEN]?.delete(dialog);
   if (!root[OPEN]?.size) {
     root.removeAttribute('data-vera-locked');
     doc.defaultView?.removeEventListener('keydown', onEscape);
@@ -512,12 +433,10 @@ const onToggle = (event: Event) => {
   if ((event as ToggleEvent).newState === 'open') {
     if (__DEV__ && staysOf(host) && dialog.querySelector('button, input[type="submit"], input[type="button"], [role="button"]') === null)
       warnOnce('dialog', '<vera-dialog>', 'dialog-stays-no-button', __DEV__ && PROSE['dialog-stays-no-button']());
+    if (__DEV__ && host.getAttribute('dismiss') === 'ask' && dialog.matches(':modal') && !(host.constructor as Asks)[ASKS])
+      warnOnce('dialog', '<vera-dialog>', 'dialog-no-ask', __DEV__ && PROSE['dialog-no-ask']());
     /** One the page shows with `show()` is no modal, and the host's `open` would make it one. */
-    if (dialog.matches(':modal')) {
-      if (!host.hasAttribute('open')) host.setAttribute('open', '');
-      /** After the platform's own watcher for it, which does nothing under `closedby="none"`: the last one made is asked first. */
-      watch(dialog);
-    }
+    if (dialog.matches(':modal') && !host.hasAttribute('open')) host.setAttribute('open', '');
   } else if (!dialog.open && host.hasAttribute('open')) host.removeAttribute('open');
 };
 

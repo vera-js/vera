@@ -40,6 +40,14 @@ export const PROSE: Record<string, Prose> = {
     'opened with dismiss="none" and no button in it, so nobody can close it.',
     'Put a button in it that ends it, such as <form method="dialog"><button>Done</button></form>.',
   ],
+  'dialog-ask-too-late': () => [
+    "was registered by '@vera-components/dialog' before '@vera-components/dialog/ask' was imported, so dismiss=\"ask\" does nothing.",
+    "Import '@vera-components/dialog/ask' first, or alone.",
+  ],
+  'dialog-no-ask': () => [
+    'opened with dismiss="ask", which this entry does not know: canceling cancel holds one Escape, and the next closes it unasked.',
+    "Import '@vera-components/dialog/ask' in place of '@vera-components/dialog'.",
+  ],
   'dialog-handle-no-button': () => [
     'has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.',
     'Put a close button in the dialog, such as <form method="dialog"><button>Close</button></form>.',

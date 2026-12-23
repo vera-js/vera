@@ -204,6 +204,7 @@ export const ENTRY = {
   'vera-components/toolbar/element': ['components/toolbar', 'vera-toolbar-element'],
   'vera-components/dialog': ['components/dialog', 'vera-dialog'],
   'vera-components/dialog/element': ['components/dialog', 'vera-dialog-element'],
+  'vera-components/dialog/ask': ['components/dialog', 'vera-dialog-ask'],
   'vera-components/dialog/confirm': ['components/dialog', 'vera-dialog-confirm'],
   'vera-components/menu': ['components/menu', 'vera-menu'],
   'vera-components/menu/element': ['components/menu', 'vera-menu-element'],

@@ -30,6 +30,11 @@
       "development": "./dist/development/vera-dialog-element.js",
       "default": "./dist/vera-dialog-element.min.js"
     },
+    "./ask": {
+      "types": "./dist/development/vera-dialog-ask.d.ts",
+      "development": "./dist/development/vera-dialog-ask.js",
+      "default": "./dist/vera-dialog-ask.min.js"
+    },
     "./confirm": {
       "types": "./dist/development/vera-dialog-confirm.d.ts",
       "development": "./dist/development/vera-dialog-confirm.js",
@@ -38,8 +43,15 @@
   },
   "sideEffects": [
     "./dist/development/vera-dialog.js",
-    "./dist/vera-dialog.min.js"
+    "./dist/vera-dialog.min.js",
+    "./dist/development/vera-dialog-ask.js",
+    "./dist/vera-dialog-ask.min.js"
   ],
+  "vera": {
+    "registers": [
+      "./ask"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },

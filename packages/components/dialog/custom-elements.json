@@ -23,7 +23,7 @@
             },
             {
               "name": "dismiss",
-              "description": "\"outside\", read at connect: a press and release both outside the dialog close it (closedby where the engine has it); not with nonmodal, and never for role=\"alertdialog\". \"none\", read at each opening: Escape does not close it either, only the page or a button does. \"ask\", read at each opening: every Escape and every press outside fires a cancelable cancel, the second in a row too."
+              "description": "\"outside\", read at connect: a press and release both outside the dialog close it (closedby where the engine has it); not with nonmodal, and never for role=\"alertdialog\". \"none\", read at each opening: Escape does not close it either, only the page or a button does. \"ask\", read at each opening, with the ./ask entry: every Escape and every press outside fires a cancelable cancel, the second in a row too."
             },
             {
               "name": "placement",

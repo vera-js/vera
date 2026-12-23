@@ -57,10 +57,16 @@ the platform's `closedby`, the element sets `closedby="any"`; elsewhere it appli
 Canceling `cancel` is not enough for that, by the rule above. Your script's `close()`, a form in it, the host's `open` taken off, and an invoker with `command="close"` or `"request-close"` do (the last fires `cancel` first,
 which you may cancel). So it must have a button that ends it; development says so where it has none. Where the engine has `closedby`, the element sets `closedby="none"`, and gives back what you had there.
 
-**One that asks each time:** `dismiss="ask"`, read at each opening. Every try to leave, by Escape or by a press and release outside, fires one `cancel` on the `<dialog>` that you may cancel, the second in a row too: cancel it to stay, and say
+**One that asks each time:** `dismiss="ask"`, read at each opening, with its own entry imported in place of the plain one (it registers the same element, with this too):
+
+```html
+<script type="module">import '@vera-components/dialog/ask';</script>
+```
+
+Every try to leave, by Escape or by a press and release outside, fires one `cancel` on the `<dialog>` that you may cancel, the second in a row too: cancel it to stay, and say
 or ask what you like; not canceled, it closes. An app that holds `open` in its own state cancels always, and changes its state. Where the browser has `CloseWatcher` and `closedby`, a phone's back is asked the same way (not tried by hand on a phone yet);
 elsewhere it may leave the page. An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is not asked by a press outside, and beside the page
-(`nonmodal`) Escape asks each time without it.
+(`nonmodal`) Escape asks each time with the plain entry too. With the plain entry a modal goes by the rule above, a second Escape closes it, and development says so.
 
 **Its name.** With no `aria-label` or `aria-labelledby`, the dialog is named by its first heading (or an element marked
 `data-vera-part="title"`), and described by an element marked `data-vera-part="description"`. An unnamed dialog makes

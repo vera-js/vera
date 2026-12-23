@@ -1,5 +1,5 @@
 /**
- * **@vera-components/dialog: its two entries, as a page and a server meet them** (written by `scripts/new-package.mjs`). `.` registers
+ * **@vera-components/dialog: its entries, as a page and a server meet them** (written by `scripts/new-package.mjs`). `.` registers
  * <vera-dialog> once however many copies load, and development says so once; `./element` registers nothing at import, and
  * its `defineAs` registers under the caller's tag; a server importing `.` through `@verajs/ssr` renders it.
  */
@@ -31,6 +31,36 @@ if (SCENARIO === 'ssr') {
     const a = await load('vera-components/dialog', '?copy=a');
     const b = await load('vera-components/dialog', '?copy=b');
     out.one = typeof a.element === 'function' && a.element === b.element && a.element === customElements.get(TAG);
+  } else if (['ask-first', 'ask-late', 'ask-twice'].includes(SCENARIO)) {
+    /** This DOM opens no modal: one is acted, with what the platform would say. */
+    const proto = dom.window.HTMLDialogElement.prototype;
+    const { matches } = proto;
+    const say = (dialog, type, fields) => dialog.dispatchEvent(Object.assign(new dom.window.Event(type), fields));
+    Object.assign(proto, {
+      matches(selector) {
+        return selector === ':modal' ? this.open : matches.call(this, selector);
+      },
+      showModal() {
+        say(this, 'beforetoggle', { newState: 'open' });
+        this.setAttribute('open', '');
+        say(this, 'toggle', { newState: 'open' });
+      },
+      close() {
+        this.removeAttribute('open');
+        say(this, 'close');
+      },
+    });
+    globalThis.HTMLDialogElement = dom.window.HTMLDialogElement;
+    const asks = ['vera-components/dialog/ask', '?copy=a'];
+    const plain = ['vera-components/dialog', '?copy=b'];
+    for (const entry of { 'ask-first': [asks, plain], 'ask-late': [plain, asks], 'ask-twice': [asks, [asks[0], '?copy=c']] }[SCENARIO]) await load(...entry);
+    document.body.innerHTML = `<vera-dialog dismiss="ask">${MARKUP}</vera-dialog>`;
+    flush();
+    const dialog = document.querySelector('dialog');
+    dialog.showModal();
+    out.open = dialog.getAttribute('closedby');
+    dialog.close();
+    out.closed = dialog.getAttribute('closedby');
   } else if (SCENARIO === 'element') {
     out.exports = Object.keys(await load('vera-components/dialog/element')).sort();
     out.untouched = customElements.get(TAG) === undefined;
@@ -92,6 +122,13 @@ if (SCENARIO === 'ssr') {
     assert.equal(lines.length, isProduction ? 0 : 1, said.join(' | '));
     assert.deepEqual(said.filter((line) => !line.includes('defined-twice')), [], 'nothing else is said');
     if (!isProduction) assert.match(lines[0], /^\[vera\] /);
+  });
+
+  test('"./ask" first: a dialog that asks is held, and given back as it closes, and "." stands down without a word; after "." it changes nothing and says so; two copies are named', () => {
+    const codes = ({ said }) => said.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
+    const [first, late, twice] = ['ask-first', 'ask-late', 'ask-twice'].map(run);
+    assert.deepEqual([first, late, twice].map(({ open, closed }) => [open, closed]), [['none', null], [null, null], ['none', null]]);
+    assert.deepEqual([first, late, twice].map(codes), isProduction ? [[], [], []] : [[], ['dialog-ask-too-late', 'dialog-no-ask'], ['defined-twice']]);
   });
 
   test('"./element" registers nothing at import, and exports only defineAs', () => {
