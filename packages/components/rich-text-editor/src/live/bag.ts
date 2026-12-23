@@ -8,6 +8,7 @@
  */
 import { Fragment, Slice } from 'prosemirror-model';
 import type { Attrs, DOMOutputSpec, Mark, Node as ProseNode, TagParseRule } from 'prosemirror-model';
+import { LOADS } from './markup-check.js';
 import { WORDS, isBetween, isShown, joined, keepsOf, ownOf } from './own.js';
 import type { Keeps, Own, Pair } from './own.js';
 
@@ -167,8 +168,6 @@ export const bagged = (rule: TagParseRule, { reading, keeps, holds, mark, drawin
  * `text-wrap`, which is part of `white-space` now: the engine needs the text laid out as typed.
  */
 const SHOWN = /^(?:color|background-color|font-.+|text-(?!wrap).+|line-height|letter-spacing|word-spacing|vertical-align|list-style-type|border-.+|padding-.+)$/;
-/** A value that takes an address, written out or by a function of its own. */
-const LOADS = /(?:url|src|image|image-set|cross-fade|element|paint)\s*\(/i;
 
 /** The declarations of a style that the editor shows, read by the engine's own parser on an element of a document that no window shows. */
 export const styling = (): ((text: string, picture: boolean) => string) => {

@@ -35,7 +35,7 @@ const draw = (answer) => {
   return node;
 };
 const plain = markupCheck();
-const { refused, badValue } = plain;
+const { refused } = plain;
 const clean = (html) => plain.clean(html, document);
 const cleaned = (html, check = plain) => check.clean(html, document).innerHTML;
 
@@ -100,10 +100,6 @@ test('3. a value from a document that is no text: refused as an attribute, and a
   assert.match(refused(['a', { href: ['/x'] }, 0]), /not text/);
   assert.match(refused(['a', { href: { toString: () => '/x' } }, 0]), /not text/);
   assert.match(refused(['p', JSON.parse('{"onclick":"x"}'), 0]), /onclick/);
-  assert.equal(badValue({ a: 'x', b: 1, c: null, d: true }, {}), null);
-  assert.equal(badValue({ a: 'x', b: ['img'] }, { b: {} }), 'b');
-  assert.equal(badValue({ b: ['img'] }, { b: { validate: () => undefined } }), null, 'its own validate answers for it');
-  assert.equal(badValue({ toString: {} }, {}), 'toString', 'no name of every object is a spec');
 });
 
 test('a drawing that is no array, or holds a node, is refused: what is in it is not seen', () => {

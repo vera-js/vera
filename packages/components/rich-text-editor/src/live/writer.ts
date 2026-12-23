@@ -25,7 +25,7 @@ const render = DOMSerializer.renderSpec as (doc: Document, drawing: DOMOutputSpe
 
 /** Development is told of what the last lock keeps out. */
 const leaveOut = (what: string, name: string): void => {
-  if (__DEV__) warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`${what} is left out of the text`), name);
+  warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`${what} is left out of the text`), name);
 };
 
 /**
@@ -67,7 +67,7 @@ export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'
   const put = (element: Element, attributes: readonly Pair[]): void => {
     for (const [name, value] of attributes) {
       if (!isKeepable(element.localName, name, value)) {
-        leaveOut(`the attribute ${name} on <${element.localName}>`, name);
+        if (__DEV__) leaveOut(`the attribute ${name} on <${element.localName}>`, name);
         continue;
       }
       const drawn = element.getAttribute(name);
@@ -99,7 +99,7 @@ export const writerOf = ({ nodes, marks }: Pick<DOMSerializer, 'nodes' | 'marks'
     holder.innerHTML = html;
     const refused = refusedIn(holder.content, () => false, false);
     if (refused.length === 0) return holder.content;
-    leaveOut(`the HTML held with ${refused.join(', ')}`, refused.join());
+    if (__DEV__) leaveOut(`the HTML held with ${refused.join(', ')}`, refused.join());
     return spare.createDocumentFragment();
   };
   const stand = (text: string | undefined, into: Node): void => {

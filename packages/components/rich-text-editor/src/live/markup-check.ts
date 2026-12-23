@@ -67,8 +67,11 @@ export const isSafeAddress = (value: string): boolean => {
 /** Whether an address is a picture written in the address itself: it runs nothing where a picture is drawn, an SVG's script among it. */
 export const isPictureData = (value: string): boolean => /^ *data:image\//i.test(value);
 
+/** A value that takes an address, written out or by a function of its own. */
+export const LOADS = /(?:url|src|image|image-set|cross-fade|element|paint)\s*\(/i;
+
 /** A custom property's value that can load nothing and end nothing: no quote, backslash, semicolon or brace, and no function that takes an address. */
-const isPlainStyle = (value: string): boolean => /^[\w#.%,\s()+*/-]+$/.test(value) && !/(?:url|src|image|image-set|cross-fade|element|paint)\s*\(/i.test(value) && !value.includes('/*');
+const isPlainStyle = (value: string): boolean => /^[\w#.%,\s()+*/-]+$/.test(value) && !LOADS.test(value) && !value.includes('/*');
 
 /** `style` has one door: custom properties, each with a value that passed the node's own `validate`. */
 const isStyle = (text: string, passed: (value: string) => boolean): boolean =>
@@ -78,13 +81,11 @@ const isStyle = (text: string, passed: (value: string) => boolean): boolean =>
     return found !== null && isPlainStyle(found[1]) && passed(found[1]);
   });
 
-const isPlain = (value: unknown): value is string | number | boolean | null => value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+export const isPlain = (value: unknown): value is string | number | boolean | null => value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 
 export type MarkupCheck = {
-  /** What is wrong with a drawing, in words for the plugin's author, or null. `passed` answers for a value that the node's own `validate` let through. */
+  /** What is wrong with a drawing, or null: words for the plugin's author, in production an empty text. `passed` answers for a value that the node's own `validate` let through. */
   refused: (answer: unknown, passed?: (value: string) => boolean) => string | null;
-  /** The first of a node's attributes that has no `validate` and is neither text, a number, a boolean nor null: an array from a document's JSON would be an element. */
-  badValue: (values: Readonly<Record<string, unknown>>, spec: Readonly<Record<string, { validate?: unknown } | undefined>>) => string | null;
   /**
    * The body of a document that loads and runs nothing, with only what is allowed in it. It is for an editor's parser, whose schema drops what it does not name, and
    * never for a page: `class` and `data-…` are kept, and a page's styles and libraries listen to them. Parsed by `doc`'s own window, the
@@ -127,23 +128,23 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
 
   const refused: MarkupCheck['refused'] = (answer, passed = () => false) => {
     if (typeof answer === 'string') return null;
-    if (!Array.isArray(answer)) return 'a drawing is an array, not a node or an object';
+    if (!Array.isArray(answer)) return __DEV__ ? 'a drawing is an array, not a node or an object' : '';
     const [tag, ...rest] = answer as unknown[];
-    if (typeof tag !== 'string' || !allowed.has(tag)) return `the element ${JSON.stringify(tag) ?? String(tag)} is not allowed`;
+    if (typeof tag !== 'string' || !allowed.has(tag)) return __DEV__ ? `the element ${JSON.stringify(tag) ?? String(tag)} is not allowed` : '';
     const [first] = rest;
     const hasOwn = typeof first === 'object' && first !== null && !Array.isArray(first);
     if (hasOwn) {
       /** A DOM node, or `{ dom }`: what is in it is not seen here. */
-      if ('nodeType' in first || 'dom' in first) return `a drawing of <${tag}> holds a node`;
+      if ('nodeType' in first || 'dom' in first) return __DEV__ ? `a drawing of <${tag}> holds a node` : '';
       /** With the inherited ones, as the one who draws reads them: a merged `__proto__` from a document's JSON has no name of its own. */
       for (const name in first) {
         const value = (first as Record<string, unknown>)[name];
         /** Not written by the one who draws. */
         if (value === null || value === undefined) continue;
-        if (!isPlain(value)) return `${name} of <${tag}> is not text`;
+        if (!isPlain(value)) return __DEV__ ? `${name} of <${tag}> is not text` : '';
         /** A picture in its own address: from the page's text alone, by a `validate` that let it through. */
         if (tag === 'img' && name === 'src' && isPictureData(String(value)) && passed(String(value))) continue;
-        if (name === 'style' ? !isStyle(String(value), passed) : !takes(tag, name, String(value))) return `${name}=${JSON.stringify(String(value))} of <${tag}> is not allowed`;
+        if (name === 'style' ? !isStyle(String(value), passed) : !takes(tag, name, String(value))) return __DEV__ ? `${name}=${JSON.stringify(String(value))} of <${tag}> is not allowed` : '';
       }
     }
     for (const child of hasOwn ? rest.slice(1) : rest) {
@@ -155,10 +156,6 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
 
   return {
     refused,
-    badValue: (values, spec) => {
-      for (const name in values) if (!isPlain(values[name]) && (Object.hasOwn(spec, name) ? spec[name]?.validate : undefined) === undefined) return name;
-      return null;
-    },
     clean: (html, doc) => {
       const body = parsedBy(html, doc);
       for (const { name } of [...body.attributes]) body.removeAttribute(name);

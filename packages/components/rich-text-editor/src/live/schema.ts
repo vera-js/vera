@@ -10,7 +10,7 @@ import type { AttributeSpec, Attrs, DOMSerializer, MarkSpec, Node as ProseNode, 
 import { misuse, warnOnce } from '@verajs/shared-utils';
 import type { RichTextPlugin } from '../element.js';
 import { PROSE } from '../diagnostics.js';
-import { markupCheck } from './markup-check.js';
+import { isPlain, markupCheck } from './markup-check.js';
 import type { MarkupCheck } from './markup-check.js';
 import { bagged, dressed, styling } from './bag.js';
 import type { Bagging, Reading, Tags } from './bag.js';
@@ -29,8 +29,6 @@ const CORE: Record<string, NodeSpec> = {
   paragraph: { content: 'inline*', group: 'block', parseDOM: [{ tag: 'p' }], toDOM: () => ['p', 0] },
 };
 const TEXT: NodeSpec = { group: 'inline' };
-
-const isPlain = (value: unknown): boolean => value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 
 /** Once a value, as `isOwn` below, so both stay calls. An attribute with no `validate` takes text, numbers, booleans and null alone: an array from a document's JSON would be drawn as an element. */
 const plainOnly = (name: string): ((value: unknown) => void) => (value) => {
@@ -82,26 +80,33 @@ const withOwn = (owner: string, name: string, attrs: Readonly<Record<string, Att
   };
 };
 
-const checkedNode = ({ check, styleOf, drawings, pages, schema }: Making, owner: string, name: string, spec: NodeSpec): NodeSpec => {
-  const draw = spec.toDOM;
+/**
+ * A node's or a mark's spec with its values, its drawing and its rules checked, and with `own`. One for both: a mark's drawing is told besides whether it is among
+ * words, and stands on a `span` where it is refused.
+ */
+const checked = <Spec extends NodeSpec | MarkSpec>({ check, styleOf, drawings, pages, schema }: Making, kind: 'nodes' | 'marks', owner: string, name: string, spec: Spec): Spec => {
+  const draw = spec.toDOM as ((of: ProseNode | Mark, inline?: boolean) => DOMOutputSpec) | undefined;
   if (draw === undefined) return { ...spec, attrs: guarded(spec.attrs) };
   const keeps = kept(check, spec);
-  const plain = (node: ProseNode): DOMOutputSpec => {
-    const answer = draw(node);
-    const why = check.refused(answer, passedBy(spec.attrs, node.attrs));
+  const plain = (of: ProseNode | Mark, inline?: boolean): DOMOutputSpec => {
+    const answer = draw(of, inline);
+    const why = check.refused(answer, passedBy(spec.attrs, of.attrs));
     if (why === null) return answer;
     refusedDrawing(owner, name, why);
-    return node.isLeaf ? (node.isInline ? ['span'] : ['div']) : [node.isInline ? 'span' : 'div', 0];
+    const { isLeaf = false, isInline = true } = of as Partial<ProseNode>;
+    const tag = isInline ? 'span' : 'div';
+    return isLeaf ? [tag] : [tag, 0];
   };
-  drawings.nodes[name] = plain;
-  const { content = '' } = spec;
-  pages.nodes[name] = {
+  (drawings[kind] as Record<string, typeof plain>)[name] = plain;
+  const mark = kind === 'marks';
+  const { content = '' } = spec as NodeSpec;
+  pages[kind][name] = {
     rules: spec.parseDOM ?? [],
     bagging: {
       keeps,
-      holds: /^\(?\s*paragraph\b/.test(content) ? 'item' : /^\(?\s*block\b/.test(content) ? 'blocks' : null,
-      mark: false,
-      drawing: blank((attrs) => plain(schema().nodes[name].create(attrs))),
+      holds: mark ? null : /^\(?\s*paragraph\b/.test(content) ? 'item' : /^\(?\s*block\b/.test(content) ? 'blocks' : null,
+      mark,
+      drawing: blank((attrs) => plain(schema()[kind][name].create(attrs), true)),
     },
   };
   return {
@@ -109,33 +114,9 @@ const checkedNode = ({ check, styleOf, drawings, pages, schema }: Making, owner:
     keeps,
     attrs: withOwn(owner, name, spec.attrs, keeps),
     parseDOM: keeps.pageOnly === true ? undefined : spec.parseDOM,
-    toDOM: (node: ProseNode): DOMOutputSpec => {
-      const own = ownOf(node.attrs);
-      return own === null ? plain(node) : dressed(plain(node), own, keeps, styleOf);
-    },
-  };
-};
-const checkedMark = ({ check, styleOf, drawings, pages, schema }: Making, owner: string, name: string, spec: MarkSpec): MarkSpec => {
-  const draw = spec.toDOM;
-  if (draw === undefined) return { ...spec, attrs: guarded(spec.attrs) };
-  const keeps = kept(check, spec);
-  const plain = (mark: Mark, inline: boolean): DOMOutputSpec => {
-    const answer = draw(mark, inline);
-    const why = check.refused(answer, passedBy(spec.attrs, mark.attrs));
-    if (why === null) return answer;
-    refusedDrawing(owner, name, why);
-    return ['span', 0];
-  };
-  drawings.marks[name] = plain;
-  pages.marks[name] = { rules: spec.parseDOM ?? [], bagging: { keeps, holds: null, mark: true, drawing: blank((attrs) => plain(schema().marks[name].create(attrs), true)) } };
-  return {
-    ...spec,
-    keeps,
-    attrs: withOwn(owner, name, spec.attrs, keeps),
-    parseDOM: keeps.pageOnly === true ? undefined : spec.parseDOM,
-    toDOM: (mark: Mark, inline: boolean): DOMOutputSpec => {
-      const own = ownOf(mark.attrs);
-      return own === null ? plain(mark, inline) : dressed(plain(mark, inline), own, keeps, styleOf);
+    toDOM: (of: ProseNode | Mark, inline?: boolean): DOMOutputSpec => {
+      const own = ownOf(of.attrs);
+      return own === null ? plain(of, inline) : dressed(plain(of, inline), own, keeps, styleOf);
     },
   };
 };
@@ -177,17 +158,17 @@ export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {
   const nodes: Record<string, NodeSpec> = {};
   const pages: Pages = { nodes: {}, marks: {} };
   const making: Making = { check, styleOf: styling(), drawings: { nodes: {}, marks: {} }, pages, schema: () => schema };
-  for (const [name, spec] of Object.entries(CORE)) nodes[name] = checkedNode(making, 'the core', name, spec);
+  for (const [name, spec] of Object.entries(CORE)) nodes[name] = checked(making, 'nodes', 'the core', name, spec);
   const marks: Record<string, MarkSpec> = {};
   const harmless = new Set<string>();
   for (const plugin of plugins) {
     for (const [name, spec] of Object.entries(plugin.nodes ?? {})) {
       claim('node', name, plugin.name, plugin.replaces);
-      nodes[name] = checkedNode(making, plugin.name, name, spec);
+      nodes[name] = checked(making, 'nodes', plugin.name, name, spec);
     }
     for (const [name, spec] of Object.entries(plugin.marks ?? {})) {
       claim('mark', name, plugin.name, plugin.replaces);
-      marks[name] = checkedMark(making, plugin.name, name, spec);
+      marks[name] = checked(making, 'marks', plugin.name, name, spec);
     }
     for (const name of Object.keys(plugin.commands ?? {})) claim('command', name, plugin.name, plugin.replaces);
     for (const tag of plugin.harmless ?? []) harmless.add(tag);

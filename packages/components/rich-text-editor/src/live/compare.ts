@@ -105,10 +105,10 @@ export const lossOf = (page: Iterable<Node>, ours: Iterable<Node>, alike: Alike)
     if (typeof one === 'object' && typeof other === 'object') {
       const name = one.localName === other.localName || alike.drawn.has(`${one.localName}>${other.localName}`) ? lostOf(one, other) : `<${one.localName}>`;
       if (name === null) continue;
-      return { what: name, at: one };
+      return { what: __DEV__ ? name : '', at: one };
     }
-    if (typeof one === 'object') return { what: `<${one.localName}>${one.parentElement === null ? '' : ` in <${one.parentElement.localName}>`}`, at: one };
-    return { what: one?.startsWith('<!--') === true ? 'a comment' : 'text', at: around(theirs, i) };
+    if (typeof one === 'object') return { what: __DEV__ ? `<${one.localName}>${one.parentElement === null ? '' : ` in <${one.parentElement.localName}>`}` : '', at: one };
+    return { what: __DEV__ ? (one?.startsWith('<!--') === true ? 'a comment' : 'text') : '', at: around(theirs, i) };
   }
   return null;
 };
