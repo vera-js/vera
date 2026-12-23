@@ -33,8 +33,8 @@ With no script it is a plain list and the buttons stay hidden.
   as it moves, a frame at a time, and a press's is its page at once; the change is still told once, at rest.
 - **`goTo(index)`** scrolls to a page, from 0.
 - **`carouselchange`** bubbles once the scroll has been still for 150 ms on another page: `detail` is `{ index, pages, reason }`, `reason`
-  `button`, `scroll` or `script`. A scroll of the user's that stalls for longer is taken as ended, and the rest of it is another change; one by a button or `goTo` is waited for, about a second. A change of size or of the slides fires nothing by itself; a press or a scroll of the user's that is under way is still told, and so is a scroll that starts together with one that leaves the slide shown where it was (a slide put at the end). One that starts together with a change that moves that slide (a slide put before it, a new width) is not.
-- **Said to a screen reader:** the page's name, once, after a button or the user's own scroll.
+  `button`, `scroll`, `script` or `autoplay`. A scroll of the user's that stalls for longer is taken as ended, and the rest of it is another change; one by a button or `goTo` is waited for, about a second. A change of size or of the slides fires nothing by itself; a press or a scroll of the user's that is under way is still told, and so is a scroll that starts together with one that leaves the slide shown where it was (a slide put at the end). One that starts together with a change that moves that slide (a slide put before it, a new width) is not.
+- **Said to a screen reader:** the page's name, once, after a button or the user's own scroll. A page `autoplay` turns is not said.
 - **One slide at a time:** the others are `inert` once the scroll is still, never one that holds focus. With several in view none
   is: focus brings a slide into sight. Whether the browser's find reaches an inert slide was not tested.
 - **A hidden slide** is none of the pages, and while there is one nothing is made inert.
@@ -45,4 +45,27 @@ With no script it is a plain list and the buttons stay hidden.
 - **Down:** where your CSS snaps the list on y (`scroll-snap-type: y mandatory`, or `block`), the pages go down it. The look is across, so
   write the rest too: the list `flex-direction: column; overflow-y: auto` and a `block-size`, and each slide its own `block-size`.
 - **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the page dots; the scrolling stays.
-- **Not in this version:** autoplay, an endless loop, dragging with a mouse.
+- **Not in this version:** an endless loop, dragging with a mouse.
+
+## Playing by itself
+
+`autoplay` turns the page every 5 seconds, and `autoplay="8000"` every 8, in milliseconds; 3000 is the least, whatever is written. After the
+last page comes the first. Think twice: many readers never see the second slide, and what matters belongs on the page.
+
+```html
+<vera-carousel aria-label="Rooms" autoplay="8000">
+  <button type="button" data-vera-part="pause" hidden>Pause</button>
+  <ul><li>Garden room</li><li>Sea room</li><li>Attic</li></ul>
+  <button type="button" data-vera-part="previous" hidden>Previous</button>
+  <button type="button" data-vera-part="next" hidden>Next</button>
+</vera-carousel>
+```
+
+- **Your pause button is needed** (WCAG 2.2.2): without one it does not play, and development says so. Write it before the slides, so that
+  the keyboard comes to it first. Its state is `aria-pressed`, true while paused, so its words stay the same: "Pause", not "Play" in turn. For an icon that changes, style
+  `[data-vera-part="pause"][aria-pressed="true"]`.
+- **It waits** while the pointer is on the carousel or the focus in it, while the page is hidden, and while the slides are out of sight. The page shown then has its whole time again.
+- **It stops for good** when the user turns the page, by a button or by a scroll, and when they press pause. Only the pause button starts it again, at once, though the
+  pointer and the focus are on it. `goTo` does not stop it.
+- **Reduced motion:** it does not play, and the button is hidden, also when the setting changes meanwhile. So it is with one page.
+- **A screen reader** hears no page the timer turned. Once it is stopped, or while the focus is in it, a page the user turns to is said as ever.

@@ -49,8 +49,9 @@ if (SCENARIO === 'ssr') {
     const { element: Class } = await load('vera-components/carousel');
     const element = document.createElement(TAG);
     element.setAttribute('aria-label', 'Rooms');
+    element.setAttribute('autoplay', '');
     element.innerHTML =
-      '<div data-vera-part="slides"><p>One</p><p>Two</p></div><button type="button" data-vera-part="previous" hidden>P</button><button type="button" data-vera-part="next" hidden>N</button><div data-vera-part="pages"></div>';
+      '<button type="button" data-vera-part="pause" hidden>Pause</button><div data-vera-part="slides"><p>One</p><p>Two</p></div><button type="button" data-vera-part="previous" hidden>P</button><button type="button" data-vera-part="next" hidden>N</button><div data-vera-part="pages"></div>';
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
@@ -58,7 +59,7 @@ if (SCENARIO === 'ssr') {
     out.states = { 'at rest': parts() };
     /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
     /** This DOM has no layout, so the boxes are given: two slides of 100px in a view of 100px make two pages, and so two page buttons. */
-    const list = element.firstElementChild;
+    const list = element.querySelector('[data-vera-part="slides"]');
     Object.defineProperties(list, { clientWidth: { value: 100 }, scrollWidth: { value: 200 } });
     [...list.children].forEach((slide, i) => (slide.getBoundingClientRect = () => ({ left: i * 100, right: i * 100 + 100, width: 100 })));
     list.append(...list.children);

@@ -10,12 +10,13 @@ import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, serveFound, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
+import { type Autoplay, autoplaying } from './carousel/autoplay.js';
 import { type Extent, nearest, pagesOf, ROUNDING } from './carousel/pages.js';
 import { LOOK, SHEET } from './carousel/sheet.js';
 import { PROSE } from './diagnostics.js';
 
-/** Why the page changed: a button of the element's, the user's own scroll, or `goTo`. */
-export type CarouselReason = 'button' | 'scroll' | 'script';
+/** Why the page changed: a button of the element's, the user's own scroll, `goTo`, or the timer. */
+export type CarouselReason = 'button' | 'scroll' | 'script' | 'autoplay';
 /** `carouselchange`'s detail: the page now shown, from 0, of how many. */
 export type CarouselChangeDetail = { index: number; pages: number; reason: CarouselReason };
 
@@ -50,7 +51,7 @@ const own = <T extends HTMLElement>(host: HTMLElement, part: string, list: HTMLE
 };
 const partsOf = (host: HTMLElement) => {
   const list = own(host, 'slides', null) ?? host.querySelector<HTMLElement>(':scope>:is(ul,ol)');
-  return { list, previous: own<HTMLButtonElement>(host, 'previous', list), next: own<HTMLButtonElement>(host, 'next', list), picker: own(host, 'pages', list) };
+  return { list, previous: own<HTMLButtonElement>(host, 'previous', list), next: own<HTMLButtonElement>(host, 'next', list), picker: own(host, 'pages', list), pause: host.hasAttribute('autoplay') ? own(host, 'pause', list) : null };
 };
 type Parts = ReturnType<typeof partsOf>;
 /** A slide and its extent along the axis. */
@@ -76,6 +77,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   let timer = 0;
   /** A hand came on it since it was last still. */
   let hand = false;
+  /** The timer's side, under `autoplay` with a pause button. */
+  let play: Autoplay | null = null;
 
   const rtl = (): boolean => win.getComputedStyle(list).direction === 'rtl';
   /** Down, where the page's CSS snaps the list on y (or on the block axis): Swiper's and Embla's vertical carousel. */
@@ -205,13 +208,16 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     rested = index === -1 ? undefined : { on, page: pages[index], edge };
     draw();
     if (was !== -1 && index !== was && index !== -1 && theirs) {
-      if (reason !== 'script') announce(host, label(index), { key: MARK });
+      if (reason === 'scroll') play?.stop();
+      /** What nobody asked for is not said: a reader would hear a page every few seconds. */
+      if (reason !== 'script' && reason !== 'autoplay') announce(host, label(index), { key: MARK });
       const detail: CarouselChangeDetail = { index, pages: pages.length, reason };
       host.dispatchEvent(new win.CustomEvent('carouselchange', { detail, bubbles: true }));
     }
     reason = 'scroll';
     resized = hand = false;
     fresh = false;
+    play?.rest();
   };
   const soon = (): void => {
     win.clearTimeout(timer);
@@ -253,6 +259,7 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     reason = why;
     resized = false;
     waits = 0;
+    if (why === 'button') play?.stop();
     const still = win.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
     const behavior = still ? 'instant' : 'smooth';
     list.scrollTo(down() ? { top: pages[target], behavior } : { left: pages[target] * (rtl() ? -1 : 1), behavior });
@@ -284,6 +291,19 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     if (target === null && !(hand && timer !== 0)) resized = true;
     soon();
   };
+  /** Read as it is served and when the attribute changes: without it nothing is looked for. */
+  const tune = (): void => {
+    const button = host.hasAttribute('autoplay') ? own<HTMLElement>(host, 'pause', list) : null;
+    if (button === null) {
+      play?.release();
+      play = null;
+    } else if (play !== null) play.rest();
+    else
+      play = /*@__NOINLINE__*/ autoplaying(host, list, button, marks, () => pages.length > 1, () => {
+        /** A scroll still under way is somebody's; its rest starts the time again. After the last page comes the first. */
+        if (timer === 0) go((index + 1) % pages.length, 'autoplay');
+      });
+  };
   /** The engine snaps again for a change along the axis alone. Across it (an image that loads, in a carousel across) it does not, nor at the observer's first reading, which may come late. */
   let wide = length();
   const onResize = (): void => {
@@ -306,16 +326,21 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
   host[GO] = (to) => go(to, 'script');
   const sizes = win.ResizeObserver === undefined ? null : new win.ResizeObserver(onResize);
   sizes?.observe(list);
-  const changes = new win.MutationObserver(onChange);
+  const changes = new win.MutationObserver(() => {
+    onChange();
+    tune();
+  });
   changes.observe(list, { childList: true });
-  changes.observe(host, { attributeFilter: ['rewind', 'page-label', 'dir'] });
+  changes.observe(host, { attributeFilter: ['rewind', 'page-label', 'dir', 'autoplay'] });
   list.addEventListener('scroll', onScroll, { passive: true });
   for (const type of HAND) list.addEventListener(type, onHand, { passive: true });
   previous?.addEventListener('click', onPrevious);
   next?.addEventListener('click', onNext);
   picker?.addEventListener('click', onPage);
   settle();
+  tune();
   return () => {
+    play?.release();
     win.clearTimeout(timer);
     win.cancelAnimationFrame(frame);
     sizes?.disconnect();
@@ -358,6 +383,7 @@ export const setup = (host: HTMLElement) => {
           const subject = `<${host.localName}>`;
           if (list === null) console.warn(diagnostic('carousel', subject, 'carousel-no-slides', __DEV__ && PROSE['carousel-no-slides']()));
           if (!host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) console.warn(diagnostic('carousel', subject, 'carousel-no-name', __DEV__ && PROSE['carousel-no-name']()));
+          if (host.hasAttribute('autoplay') && own(host, 'pause', list) === null) console.warn(diagnostic('carousel', subject, 'carousel-no-pause', __DEV__ && PROSE['carousel-no-pause']()));
         },
       );
       return () => {

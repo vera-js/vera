@@ -338,6 +338,7 @@ const CLAIMS = new Map([
   ['packages/components/select/README.md#824caeeb0f', 'pinned by tests/select-window.test.mjs: the active row is drawn after End, at an open on a row chosen far down, and before the window loads'], // The active option is always drawn, so `aria-activedescendant` always names one.
   ['packages/components/select/README.md#04a7f836ff', 'defined-twice'], // Two library versions on one page warn instead of silently forking — and `@vera-components/select/elemen
   ['packages/components/tabs/README.md#10207baee7', 'tabs-until-found-blocked'], // A page rule giving hidden elements `display: none` blocks this, and development says so.
+  ['packages/components/carousel/README.md#6cbbea515c', 'carousel-no-pause'], // **Your pause button is needed** …: without one it does not play, and development says so.
   ['packages/components/dialog/README.md#c70b13a873', 'dialog-no-label'], // **Its name.** … An unnamed dialog makes development say so.
   ['packages/components/dialog/README.md#ea422d327c', 'pinned by tests/dialog.test.mjs: an alertdialog without autofocus warns dialog-alert-no-autofocus, without a description dialog-alert-no-description, once each'], // An alert dialog … development says when either is missing.
   ['packages/components/dialog/README.md#b77204dae5', 'not a promise: the markup of a resizer bar, which names the dialog by aria-controls'], // **A drawer that can be resized** has a bar of `@vera-components/resizer` on its inner edge, which names the dialog:

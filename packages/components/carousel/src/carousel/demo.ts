@@ -9,12 +9,17 @@ const BUTTONS = '<button type="button" data-vera-part="previous" hidden>Previous
  * in the same change).
  */
 export const carouselDemo = {
-  ask: 'Swipe, scroll, press the buttons fast, and Tab through it. Judge whether the end is clear, and the dots: the current one is longer too.',
+  ask: 'Swipe, scroll, press the buttons fast, and Tab through it. Judge whether the end is clear, and the dots: the current one is longer too. Let the one that plays run, rest the pointer on it, and pause it.',
   states: [
     { title: 'One at a time, with dots', markup: `<vera-carousel aria-label="One at a time">${SLIDES}${BUTTONS}<div data-vera-part="pages"></div></vera-carousel>` },
     {
       title: 'Two and a half in view, rewinding, with its own words',
       markup: `<vera-carousel aria-label="Several" rewind page-label="Screen {n} of {count}" style="--vera-carousel-slide:40%;--vera-carousel-gap:8px">${SLIDES}${BUTTONS}</vera-carousel>`,
+    },
+    {
+      title: 'Playing by itself, with a pause button',
+      note: 'Stops for good once you move it; not at all under reduced motion',
+      markup: `<vera-carousel aria-label="Playing" autoplay="4000"><button type="button" data-vera-part="pause" hidden>Pause</button>${SLIDES}${BUTTONS}<div data-vera-part="pages"></div></vera-carousel>`,
     },
     { title: 'Look none, the slides in a box of another kind', markup: `<vera-carousel aria-label="Plain" data-vera-look="none"><div data-vera-part="slides"><p>One</p><p>Two</p></div>${BUTTONS}<div data-vera-part="pages"></div></vera-carousel>` },
   ],
