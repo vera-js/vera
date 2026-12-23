@@ -151,16 +151,16 @@
       "gzip": 17716
     },
     "motion": {
-      "raw": 18979,
-      "gzip": 7367
+      "raw": 19063,
+      "gzip": 7408
     },
     "motion-host": {
       "raw": 8003,
       "gzip": 3664
     },
     "motion-intersection": {
-      "raw": 2019,
-      "gzip": 971
+      "raw": 2103,
+      "gzip": 1009
     },
     "motion-kinetics": {
       "raw": 73389,
@@ -207,12 +207,12 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 23596,
-      "gzip": 9114
+      "raw": 23680,
+      "gzip": 9151
     },
     "motion-starter-lite": {
-      "raw": 15915,
-      "gzip": 6522
+      "raw": 15999,
+      "gzip": 6557
     },
     "motion-stagger": {
       "raw": 944,

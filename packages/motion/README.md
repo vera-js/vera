@@ -32,9 +32,9 @@ for the lean host's elements).
 | entry | size (min+gzip) | what |
 | --- | --- | --- |
 | `./ssr` | <!--size:motion-ssr.gzip.bytes-->17 716 B<!--/size:motion-ssr.gzip.bytes--> | `renderMotion(document)` — mark every in-scope element, emit one sheet per tree |
-| `@verajs/motion` | <!--size:motion.gzip.bytes-->7 367 B<!--/size:motion.gzip.bytes--> | the whole motion bundle: `motion` wires the lean host, `./intersection`, `./scroll`, `./pointer` and `./presets` in one entry; no kernel, so it wires into whichever directives entry the page loads |
+| `@verajs/motion` | <!--size:motion.gzip.bytes-->7 408 B<!--/size:motion.gzip.bytes--> | the whole motion bundle: `motion` wires the lean host, `./intersection`, `./scroll`, `./pointer` and `./presets` in one entry; no kernel, so it wires into whichever directives entry the page loads |
 | `./host` | <!--size:motion-host.gzip.bytes-->3 664 B<!--/size:motion-host.gzip.bytes--> | the lean host for `@verajs/directives/core`: `data-vd-motion` compiled into content-named rules in each element's own root (see [The lean host](#the-lean-host)) |
-| `./intersection` | <!--size:motion-intersection.gzip.bytes-->971 B<!--/size:motion-intersection.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
+| `./intersection` | <!--size:motion-intersection.gzip.bytes-->1 009 B<!--/size:motion-intersection.gzip.bytes--> | its play-once driver: plays an element as it scrolls into view, reverses it when it leaves through the bottom |
 | `./kinetics` | <!--size:motion-kinetics.gzip.bytes-->24 350 B<!--/size:motion-kinetics.gzip.bytes--> | its scrub driver: `play: 'scroll'` elements run on the classic motion runtime (tiers, inertia, `pin`, `anchor` and ranges, `progress`, `stagger`, `when`, `run-once`, tick functions), regions by `data-vd-motion-group` |
 | `./scroll` | <!--size:motion-scroll.gzip.bytes-->2 140 B<!--/size:motion-scroll.gzip.bytes--> | the small scrub driver: `play: 'scroll'` written as CSS on `view()` timelines, no script per frame (see `./scroll` below) |
 | `./pointer` | <!--size:motion-pointer.gzip.bytes-->1 859 B<!--/size:motion-pointer.gzip.bytes--> | the small pointer scrub driver: `play: 'scroll'` with a `pointer` source (the pointer's position) seeks the element's keyframes, written as CSS and settled by `inertia` |
@@ -47,8 +47,8 @@ for the lean host's elements).
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
-| `./starter` | <!--size:motion-starter.gzip.bytes-->9 114 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
-| `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->6 522 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
+| `./starter` | <!--size:motion-starter.gzip.bytes-->9 151 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->6 557 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
