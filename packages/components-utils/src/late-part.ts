@@ -10,6 +10,7 @@ type Effect = (fn: () => (() => void) | void | undefined, options?: { timing?: '
  *
  * `serve` makes its effects through `begin`: the setup is over by then, so each is owned by the host (it ends with the host,
  * and runs again when a kept host returns) and starts at once.
+ * On a host defined with `persist`, a part found as the host returns can have its effects run twice, their cleanup between.
  */
 export const latePart = <T extends Element>(
   effect: Effect,
