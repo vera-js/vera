@@ -205,6 +205,22 @@
       "fix": "Write debounce: 300, or leave it off."
     },
     {
+      "code": "fetch-bad-every",
+      "params": [
+        "given"
+      ],
+      "message": "every: '{given}' is not a list of waits, so this asks only on its trigger.",
+      "fix": "Write whole numbers with ms, s, m or h, separated by spaces: every: '30s 2m 5m'."
+    },
+    {
+      "code": "fetch-bad-idle",
+      "params": [
+        "given"
+      ],
+      "message": "idle: '{given}' is not a wait, so polling stops after 15 minutes without input.",
+      "fix": "Write a whole number with ms, s, m or h: idle: '5m'."
+    },
+    {
       "code": "fetch-failed",
       "params": [
         "url",
@@ -246,6 +262,20 @@
       ],
       "message": "place: \"{detail}\" is not a placement.",
       "fix": "Use 'append', 'prepend', or omit it for replace."
+    },
+    {
+      "code": "fetch-poll-method",
+      "params": [
+        "method"
+      ],
+      "message": "every polls a GET, and this is a {method}, so it asks only on its trigger: each tick would send it again.",
+      "fix": "Poll an address that only reads, and send the change on its own trigger."
+    },
+    {
+      "code": "fetch-poll-unwired",
+      "params": [],
+      "message": "`every` needs the poll module, and the page did not hand it to remote(), so this asks only on its trigger.",
+      "fix": "Import { poll } from '@verajs/directives/poll' and wire remote({ poll })."
     },
     {
       "code": "fetch-redirect-refused",

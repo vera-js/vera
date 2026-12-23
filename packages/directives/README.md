@@ -220,6 +220,32 @@ designed page.
   the region morphs old-to-new via `startViewTransition` — the leave animation removed content
   never had — and degrades to the instant swap wherever the door refuses (`on: 'load'` is
   establishment and never animates; no support and reduced-motion fall through).
+- **`poll`** — an entry of its own, `@verajs/directives/poll`, handed to the remote pack: a `data-vd-fetch` with `every`
+  asks again on its rhythm. A page that never polls does not load it.
+
+  ```js
+  import { wireDirectives, expressions, interactions, remote } from '@verajs/directives';
+  import { poll } from '@verajs/directives/poll';
+  wireDirectives([expressions, interactions, remote({ poll })]);
+  ```
+
+  ```html
+  <button data-vd-fetch="{ url: '/thread/7', every: '30s 2m 5m', into: '#thread' }">Check now</button>
+  <ul id="thread">…</ul>
+  ```
+
+  `every` is the waits in order, each a whole number with `ms`, `s`, `m` or `h`. The first call comes after the first wait,
+  since the page as served is the first answer; the last wait repeats. A body that differs from the last one starts the
+  rhythm again; the same one, a failure, or the very first (it has no other to differ from) steps on to the next wait.
+  A tick that brings the last body again leaves the page alone, so a reader keeps their focus and their typing; what the
+  element's own trigger brings is always applied. A body that could not be applied, because its target was missing, is not
+  tried again until it changes. A tick finds a request already out: it asks nothing and waits the same step again.
+
+  It stops while the page is hidden, while `when` is not true (`when: isOpen`, read from state), and once there has been no
+  input for `idle` (`idle: '5m'`; 15 minutes if you leave it out). Coming back starts the rhythm again, and asks at once if
+  the first wait has passed. It polls a GET only: any other method is refused (`fetch-poll-method`) and still runs on its
+  trigger. With `status`, the key reads `loading` during every tick; with `cache`, a tick inside the cached time gets the
+  same body, which is no news. Without the module `every` does nothing, and development says so (`fetch-poll-unwired`).
 
 Motion is its own package, `@verajs/motion`, built on this one: its pieces are wired into the kernel like any
 other directive, and nothing here depends on it.

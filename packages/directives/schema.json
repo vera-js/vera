@@ -50,6 +50,13 @@
           "description": "Sent with every request."
         },
         {
+          "name": "poll",
+          "kind": [
+            "function"
+          ],
+          "description": "poll, from @verajs/directives/poll: lets a GET ask again on a rhythm."
+        },
+        {
           "name": "redirects",
           "kind": [
             "boolean"

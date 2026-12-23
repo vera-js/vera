@@ -113,7 +113,8 @@ export const poll: Poll = () => {
 
     return {
       answer: (body, isTick) => {
-        if (signal.aborted) return false;
+        /** Its apply is over, and `on: 'load'` aborts nothing: a tick's answer is for an address no longer asked. */
+        if (signal.aborted) return isTick === true;
         const isSame = body === last;
         isNews = last !== undefined && !isSame;
         last = body;
