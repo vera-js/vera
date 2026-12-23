@@ -107,9 +107,34 @@ export type ComponentSurface = {
 };
 
 /**
+ * **A component with no element, as data**: `src/<name>/surface.ts` in each attribute package (`"vera": { "kind":
+ * "attribute" }`), declared `as const satisfies AttributeSurface` for the reason {@link ComponentSurface} gives. Every name a
+ * page can depend on is here, and `tests/attribute-surfaces.test.mjs` holds it to the source both ways.
+ *
+ * It has no `tag`, which is how the two are told apart: nothing is registered, so there is no manifest to generate.
+ */
+export type AttributeSurface = {
+  /** One paragraph: what it is, and what the page writes. */
+  readonly description: string;
+  /**
+   * What the page writes, the attribute that marks it first. `on` is the node that carries it. `values` is the complete
+   * list of the words it knows; without them the description says what goes in it.
+   */
+  readonly attributes: readonly (Described & { readonly on: string; readonly values?: readonly string[] })[];
+  /** What an entry exports. `entry` is the subpath of one that is not the main entry (`./resize`). */
+  readonly functions: readonly (Described & { readonly entry?: string })[];
+  readonly events: ComponentSurface['events'];
+  /** The `data-vera-part` names the page writes, or finds on a node the package makes. */
+  readonly parts: ComponentSurface['parts'];
+  /** What the package writes, to style by or to read. `on` names the node, and `['']` is an attribute that is there or not. */
+  readonly states: ComponentSurface['states'];
+  readonly tokens: ComponentSurface['tokens'];
+};
+
+/**
  * **The states a component is shown in, as data** — `src/<component>/demo.ts` in each component package, beside its
  * surface, declared `as const satisfies ComponentDemo`. The preview page is generated from every package's demo, and
- * `tests/component-demos.test.mjs` holds each one to its surface: every state renders with no warning, and every
+ * `tests/component-demos.test.mjs` (`tests/attribute-surfaces.test.mjs` for one with no element) holds each one to its surface: every state renders with no warning, and every
  * attribute and part the surface declares appears in some state. That check reads the RENDERED DOM, so a part the
  * user writes (a prefix the demo's markup supplies) counts, and so does a part that is present but hidden, but never
  * the user's markup parked out of sight by light-DOM slots.
