@@ -39,7 +39,7 @@ if (SCENARIO === 'ssr') {
     openNow.delete(this);
   };
   dom.window.Element.prototype.getClientRects = () => [1];
-  const MARKUP = '<label>City <input list="c"></label><button data-vera-part="trigger">Show</button><datalist id="c"><option value="Oslo">Norway</option></datalist>';
+  const MARKUP = '<label>City <input list="c"></label><button data-vera-part="trigger">Show</button><datalist id="c"><optgroup label="Europe"><option value="Oslo">Norway</option></optgroup></datalist>';
   const settle = async () => {
     flush();
     await new Promise((resolve) => dom.window.setTimeout(resolve, 0));

@@ -14,9 +14,10 @@ import type { Anchored } from '@verajs/hooks/anchor';
 import { announce } from '@verajs/hooks/announce';
 import { lightDismiss } from '@verajs/hooks/light-dismiss';
 import { adoptOwnSheet, flatText, fold, giveAttribute as give, isPopoverOpen as isOpen, labelName, languageOf, matching, nextId, optionNode, placeAfter, putAttribute as put, revealIn } from '@verajs/components-utils';
-import type { Suggestion as Row } from '@verajs/components-utils';
+import type { Suggestion } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { groupNode } from './combobox/groups.js';
 import { isSuggestion } from './combobox/rows.js';
 import { LOOK, SHEET } from './combobox/sheet.js';
 import { createRefusal } from './combobox/validity.js';
@@ -48,6 +49,10 @@ const WORDS = {
   'strict-message': 'Choose one of the suggestions.',
 } as const;
 
+/** A suggestion, and the `<optgroup>` it is in: its name, and which of that name it is, with a line break between. */
+interface Row extends Suggestion {
+  group: string | null;
+}
 /** What the author wrote that is served. Any of the three can come, go or be replaced later. */
 type Parts = { input: HTMLInputElement; rich: HTMLElement | null; trigger: HTMLButtonElement | null };
 type Served = Parts & {
@@ -114,6 +119,10 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   /** The whole root is watched, for a datalist that is named and missing. */
   let waiting = false;
   let rows: Row[] = [];
+  /** An `<optgroup>` was read. */
+  let grouped = false;
+  /** The groups drawn, by their rows' `group`. */
+  let groups = new Map<string, HTMLElement>();
   let matched: Row[] = [];
   let shown: Row[] = [];
   let active: Row | null = null;
@@ -219,23 +228,23 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     connect();
     const now = languageOf(input);
     if (!stale && now === language) return;
-    const keyOf = (value: string, label: string, disabled: boolean): string => `${value}\n${label}\n${disabled}`;
+    const keyOf = (value: string, label: string, disabled: boolean, group: string | null): string => `${value}\n${label}\n${disabled}\n${group}`;
     const old = new Map<unknown, Row>();
-    if (now === language) for (const row of rows) old.set(rich === null ? keyOf(row.value, row.label, row.disabled) : row.source, row);
-    stale = false;
+    if (now === language) for (const row of rows) old.set(rich === null ? keyOf(row.value, row.label, row.disabled, row.group) : row.source, row);
+    stale = grouped = false;
     language = now;
     const next: Row[] = [];
-    const add = (from: HTMLElement, written: string, label: string, disabled: boolean): void => {
+    const add = (from: HTMLElement, written: string, label: string, disabled: boolean, group: string | null): void => {
       /** A text input holds no line breaks. */
       const value = written.replace(/[\r\n]+/g, '');
       if (value === '') return;
-      const key = rich === null ? keyOf(value, label, disabled) : from;
+      const key = rich === null ? keyOf(value, label, disabled, group) : from;
       const known = old.get(key);
       old.delete(key);
       if (known !== undefined && known.value === value && known.label === label && known.disabled === disabled) {
         known.source = from;
         next.push(known);
-      } else next.push({ value, label, disabled, text: `${fold(value, language)}\n${fold(label, language)}`, source: from, node: rich === null ? null : from });
+      } else next.push({ value, label, disabled, text: `${fold(value, language)}\n${fold(label, language)}`, source: from, node: rich === null ? null : from, group });
     };
     if (rich !== null) {
       const present = new Set<Element>();
@@ -248,11 +257,28 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
         if (value === '') continue;
         present.add(child);
         take(child);
-        add(child, value, text, child.getAttribute('aria-disabled') === 'true');
+        add(child, value, text, child.getAttribute('aria-disabled') === 'true', null);
       }
       for (const node of [...taken.keys()]) if (!present.has(node)) letGo(node);
-    } else if (source !== null)
-      for (const option of source.querySelectorAll('option')) add(option, option.value, flatText(option.label), option.disabled || option.closest('optgroup')?.disabled === true);
+    } else if (source !== null) {
+      /** How many groups of each name were read: two of one name are two groups. */
+      const counted = new Map<string, number>();
+      let around: HTMLOptGroupElement | null = null;
+      let group: string | null = null;
+      for (const option of source.querySelectorAll('option')) {
+        const within = option.closest('optgroup');
+        if (within !== around) {
+          around = within;
+          /** One with no name has nothing to show: its rows stand by themselves. */
+          const name = flatText(within?.label ?? '');
+          const before = counted.get(name) ?? 0;
+          counted.set(name, before + 1);
+          group = name === '' ? null : `${name}\n${before}`;
+          grouped ||= group !== null;
+        }
+        add(option, option.value, flatText(option.label), option.disabled || within?.disabled === true, group);
+      }
+    }
     rows = next;
   };
 
@@ -264,7 +290,39 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     if (node === null) return input.removeAttribute('aria-activedescendant');
     node.setAttribute('aria-selected', 'true');
     input.setAttribute('aria-activedescendant', node.id);
+    /** A group's first row brings its heading: no key goes to a heading, so none else would scroll back to it. */
+    const above = grouped ? (node.previousElementSibling as HTMLElement | null) : null;
+    if (above?.getAttribute(MARK) === 'group-label') revealIn(list, above);
     revealIn(list, node);
+  };
+
+  /** Only when they differ: a row put back where it was would lose the press that is on it. */
+  const fill = (parent: HTMLElement, nodes: HTMLElement[]): void => {
+    if (parent.children.length !== nodes.length || nodes.some((node, at) => parent.children[at] !== node)) parent.replaceChildren(...nodes);
+  };
+  /** The rows' nodes, those of each `<optgroup>` put in a group. A group still shown keeps its node, so its rows stay where they are. */
+  const inGroups = (nodes: HTMLElement[]): HTMLElement[] => {
+    const before = groups;
+    groups = new Map();
+    const top: HTMLElement[] = [];
+    const filled: [HTMLElement, HTMLElement[]][] = [];
+    let last: string | null = null;
+    let inside = top;
+    for (const [at, node] of nodes.entries()) {
+      const { group } = shown[at] as Row;
+      if (group === null) inside = top;
+      else if (group !== last) {
+        const drawn = before.get(group) ?? /*@__NOINLINE__*/ groupNode(doc, MARK, group.split('\n')[0] as string);
+        groups.set(group, drawn);
+        top.push(drawn);
+        inside = [drawn.firstElementChild as HTMLElement];
+        filled.push([drawn, inside]);
+      }
+      last = group;
+      inside.push(node);
+    }
+    for (const [drawn, children] of filled) fill(drawn, children);
+    return top;
   };
 
   /** What the text finds, drawn. The active row follows its value, never its place; its value gone, nothing is active. */
@@ -278,8 +336,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
       if (list.lastElementChild !== more) list.append(more);
     } else {
       const nodes = shown.map((row) => (row.node ??= optionNode(doc, MARK, `${id}-${++count}`, row)));
-      /** Only when they differ: a row put back where it was would lose the press that is on it. */
-      if (list.children.length !== nodes.length + 1 || nodes.some((node, at) => list.children[at] !== node)) list.replaceChildren(...nodes, more);
+      fill(list, [...(grouped ? /*@__NOINLINE__*/ inGroups(nodes) : nodes), more]);
     }
     /** The author's own list says it for itself, and is where it is read. */
     if (rich === null) {

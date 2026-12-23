@@ -20,6 +20,12 @@ export const comboboxDemo = {
       markup:
         '<vera-combobox><label>Airport <input name="airport" list="demo-airports" value="OSL"></label><button data-vera-part="trigger" aria-label="Show airports">▾</button><datalist id="demo-airports"><option value="OSL">Oslo</option><option value="CDG" disabled>Paris, closed</option><option value="LIS">Lisbon</option></datalist></vera-combobox>',
     },
+    {
+      title: 'Groups',
+      note: 'Type "p": a group with no match is not shown. The arrows go past the headings.',
+      markup:
+        '<vera-combobox><label>Stop <input name="stop" list="demo-stops"></label><datalist id="demo-stops"><optgroup label="Europe"><option>Oslo</option><option>Paris</option><option>Porto</option></optgroup><optgroup label="South America"><option>Lima</option><option>Quito</option></optgroup><optgroup label="Asia, closed" disabled><option>Osaka</option><option>Seoul</option></optgroup></datalist></vera-combobox>',
+    },
     { title: 'More than are drawn', note: '412 suggestions: the last line says so.', markup: `<vera-combobox more-label="{shown} of {total} rooms" count-label="Rooms: {total}"><label>Room <input list="demo-rooms"></label><datalist id="demo-rooms">${MANY}</datalist></vera-combobox>` },
     {
       title: 'Rows of your own',
@@ -43,6 +49,8 @@ export const comboboxDemo = {
     { part: 'option', how: 'Press the input: each suggestion is one.' },
     { part: 'option-value', how: 'Press an input with a datalist: the first line of a suggestion.' },
     { part: 'option-label', how: 'Press the airport input: the second line of a suggestion.' },
+    { part: 'group', how: 'Press the stop input: each heading and the rows under it.' },
+    { part: 'group-label', how: 'Press the stop input: "Europe".' },
     { part: 'more', how: 'Press the room input and scroll to the end of its list.' },
   ],
 } as const satisfies ComponentDemo;

@@ -40,6 +40,8 @@ export const comboboxSurface = {
     { name: 'option', description: 'A suggestion, role="option".' },
     { name: 'option-value', description: "A datalist suggestion's value." },
     { name: 'option-label', description: "A datalist suggestion's label, where it is not the value." },
+    { name: 'group', description: 'The rows of one <optgroup> with a label, role="group", named by that label. Shown while one of its rows is.' },
+    { name: 'group-label', description: "A group's heading. No row: no key goes to it, and it is hidden from a screen reader, which is given the group's name." },
     { name: 'more', description: 'The last line: that there are more than are drawn, or that more is loading. Hidden from a screen reader, which is told.' },
     { name: 'trigger', description: 'The open button, when you write a button with this part, and name it. It shows every suggestion.' },
   ],

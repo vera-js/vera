@@ -742,3 +742,73 @@ test('development says what the markup lacks, and production nothing', async () 
     assert.deepEqual(codes(), isProduction ? [] : expected, markup);
   }
 });
+
+const STOPS =
+  '<option>Anywhere</option><optgroup label="Europe"><option>Oslo</option><option>Porto</option></optgroup><optgroup label="Asia" disabled><option>Osaka</option></optgroup><optgroup label="Europe"><option>Paris</option></optgroup><optgroup><option>Lima</option></optgroup>';
+/** The list as drawn: a group as its name and its rows. */
+const drawn = () =>
+  [...list().children]
+    .filter((node) => node.getAttribute('data-vera-part') !== 'more')
+    .map((node) => (node.getAttribute('role') === 'group' ? [node.getAttribute('aria-label'), ...[...node.querySelectorAll('[role="option"]')].map((row) => row.textContent)] : node.textContent));
+
+test('an <optgroup> is a named group: one with no match is not shown, two of one name stay two, one with no label adds nothing', async () => {
+  await fresh(COMBOBOX('', STOPS));
+  await press('ArrowDown', { altKey: true });
+  assert.deepEqual(drawn(), ['Anywhere', ['Europe', 'Oslo', 'Porto'], ['Asia', 'Osaka'], ['Europe', 'Paris'], 'Lima']);
+  const heading = list().querySelector('[data-vera-part="group-label"]');
+  assert.deepEqual([heading.textContent, heading.getAttribute('aria-hidden'), heading.hasAttribute('role'), heading.id], ['Europe', 'true', false, '']);
+  await type('p');
+  assert.deepEqual(drawn(), [['Europe', 'Porto'], ['Europe', 'Paris']]);
+  await type('europe');
+  assert.equal(isOpen(), false, 'a heading is not searched');
+  await fresh(COMBOBOX());
+  await press('ArrowDown', { altKey: true });
+  assert.deepEqual([drawn().length, list().querySelector('[role="group"]')], [4, null], 'CONTROL: no <optgroup>, no group');
+});
+
+test('the arrows go over the rows of every group in order, past the headings; a press on a heading takes nothing; a disabled group\'s row cannot be chosen', async () => {
+  const host = await fresh(COMBOBOX('', STOPS));
+  const log = heard(host);
+  const walked = [];
+  for (let i = 0; i < 7; i++) {
+    await press('ArrowDown');
+    walked.push(pointed());
+  }
+  assert.deepEqual(walked, ['Anywhere', 'Oslo', 'Porto', 'Osaka', 'Paris', 'Lima', null]);
+  await click(list().querySelector('[data-vera-part="group-label"]'));
+  assert.deepEqual([input().value, isOpen()], ['', true]);
+  for (let i = 0; i < 4; i++) await press('ArrowDown');
+  assert.equal(pointed(), 'Osaka', 'CONTROL');
+  await press('Enter');
+  assert.deepEqual([input().value, log], ['', []]);
+  await press('ArrowDown');
+  await press('Enter');
+  assert.equal(input().value, 'Paris', 'CONTROL: the next one is taken');
+});
+
+test('the count and the 100 drawn are of rows, not of groups', async () => {
+  const group = (name, count) => `<optgroup label="${name}">${Array.from({ length: count }, (_, at) => `<option>${name} ${at}</option>`).join('')}</optgroup>`;
+  await fresh(COMBOBOX('', group('Room', 60) + group('Hall', 352)));
+  await press('ArrowDown', { altKey: true });
+  assert.equal(rows().length, 100);
+  assert.deepEqual(drawn().map((each) => [each[0], each.length - 1]), [['Room', 60], ['Hall', 40]]);
+  assert.equal(list().querySelector('[data-vera-part="more"]').textContent, '100 of 412');
+});
+
+test('the same groups written again keep every node and the active row; a new label renames, and options taken out of a group leave it', async () => {
+  await fresh(COMBOBOX(' filter="none"', STOPS));
+  await press('ArrowDown');
+  await press('ArrowDown');
+  const nodes = () => [...list().querySelectorAll('*')];
+  const before = nodes();
+  $('datalist').innerHTML = STOPS;
+  await settle();
+  assert.equal(nodes().length === before.length && nodes().every((node, at) => node === before[at]), true, 'the same nodes, in the same places');
+  assert.equal(pointed(), 'Oslo');
+  $('optgroup').label = 'Nordic';
+  await settle();
+  assert.deepEqual([drawn()[1], pointed()], [['Nordic', 'Oslo', 'Porto'], 'Oslo']);
+  $('datalist').innerHTML = '<option>Oslo</option><option>Porto</option>';
+  await settle();
+  assert.deepEqual([drawn(), pointed(), list().querySelector('[role="group"]')], [['Oslo', 'Porto'], 'Oslo', null]);
+});

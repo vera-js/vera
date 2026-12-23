@@ -8,7 +8,7 @@
  *
  * The list's own are components-utils' `suggestionLook`, which mention-input has too.
  */
-import { BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SURFACE, suggestionLook } from '@verajs/components-utils';
+import { BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE, suggestionLook } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraComboboxLook$';
@@ -26,6 +26,7 @@ export const LOOK =
   `${part('trigger', ':disabled')}{opacity:.5;cursor:default}` +
   `${part('trigger', ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   LIST.look +
+  `${part('group-label')}{display:block;padding:8px 8px 4px;color:${FG_MUTED};font-size:.85em;font-weight:600}` +
   LIST.fade +
   '@media (forced-colors:active){' +
   `${part('trigger', ':disabled')}{opacity:1;color:GrayText;border-color:GrayText}` +

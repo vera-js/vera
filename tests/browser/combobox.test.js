@@ -404,4 +404,40 @@ describe('vera-combobox', () => {
     c.$('[role="option"]').setAttribute('aria-selected', 'maybe');
     expect(await run(), `${ON}: CONTROL`).to.include('aria-valid-attr-value');
   });
+
+  const HALLS = ['North', 'South', 'West'].map((name) => `<optgroup label="${name}">${Array.from({ length: 20 }, (_, at) => `<option>${name} ${at}</option>`).join('')}</optgroup>`).join('');
+
+  it('groups: the first row of one brings its heading into view, and a press on a heading takes nothing and keeps focus', async () => {
+    const c = await mount(COMBOBOX('', '', HALLS));
+    c.input.focus();
+    await sendKeys({ press: 'ArrowUp' });
+    await until(() => c.active()?.textContent === 'West 19', `${ON}: the last row`, 2000);
+    expect(c.list().scrollTop, `${ON}: CONTROL, the list scrolled`).to.be.greaterThan(0);
+    await sendKeys({ press: 'ArrowDown' });
+    await sendKeys({ press: 'ArrowDown' });
+    await until(() => c.active()?.textContent === 'North 0', `${ON}: the first row`, 2000);
+    const heading = c.$('[data-vera-part="group-label"]');
+    expect(heading.textContent, ON).to.equal('North');
+    const seen = () => heading.getBoundingClientRect().top >= c.list().getBoundingClientRect().top - 1;
+    await until(seen, `${ON}: its heading is in view`, 2000);
+    await press(heading);
+    expect([c.input.value, c.isOpen(), c.focused()], ON).to.deep.equal(['', true, true]);
+    await press(c.rows()[0]);
+    expect(c.input.value, `${ON}: CONTROL, a press on a row takes it`).to.equal('North 0');
+  });
+
+  it('axe: an open list of groups has no violation; CONTROL: a group with a role no listbox may hold has one', async () => {
+    const c = await mount(COMBOBOX('', '', HALLS));
+    c.input.focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(c.isOpen, `${ON}: open`, 2000);
+    const run = async () => {
+      const { violations } = await window.axe.run(c.holder, { runOnly: { type: 'rule', values: ['aria-allowed-attr', 'aria-required-children', 'aria-required-parent', 'aria-valid-attr-value'] } });
+      return violations.map(({ id }) => id);
+    };
+    expect(c.$('[role="group"]').getAttribute('aria-label'), `${ON}: CONTROL, there is a group`).to.equal('North');
+    expect(await run(), ON).to.deep.equal([]);
+    c.$('[role="group"]').setAttribute('role', 'region');
+    expect((await run()).length, `${ON}: CONTROL`).to.be.greaterThan(0);
+  });
 });

@@ -45,6 +45,20 @@ until the user presses an arrow. With `auto-highlight` the first match becomes a
 A press on the input opens the list too; one on its label only focuses the input. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
 left alone during a composition (an IME), and the suggestions follow the text all the same.
 
+**Groups**: an `<optgroup label="Europe">` around options in the datalist is a group with that heading (`role="group"`, named by the label).
+The arrows go past a heading, it is not in the count, and its text is not searched; a group with no match is not shown. `disabled` on the
+`<optgroup>` disables its options. One with no label adds nothing.
+
+```html
+<datalist id="stops">
+  <optgroup label="Europe"><option>Oslo</option><option>Paris</option></optgroup>
+  <optgroup label="Asia"><option>Osaka</option></optgroup>
+</datalist>
+```
+
+HTML's rules for a datalist name no `<optgroup>`, so a validator may object; by the standard its options are still suggestions of the platform's own
+list with no script. Whether an engine shows the headings there is not measured.
+
 **An open button** is yours to write, after the label, and to name:
 `<button data-vera-part="trigger" aria-label="Show cities">▾</button>`. It shows every suggestion, whatever the text, and is
 not a tab stop.
@@ -71,6 +85,9 @@ where its text is not. Write `popover="manual"` so that it is not shown before t
 </vera-combobox>
 ```
 
+Its rows are the list's own children, so it has no groups: a heading of yours (`<li role="presentation">`) is no row, and stays shown whatever
+is found.
+
 No links, buttons or fields in a row: a listbox cannot present them. The element shows and hides the rows with `hidden`, so take a row
 out of the list rather than hide it.
 
@@ -94,5 +111,5 @@ your own look, or put it in a `<vera-input>`.
 **The matched letters are not marked** in a row, as MUI and React Aria leave them to you too. With rows of your own, wrap
 them in `<mark>` as you write each row, on the input's `input` event.
 
-**Not yet:** groups, completion inside the text. Several values are a tag input's (`<vera-tag-input>`), which suggests
+**Not yet:** groups in a list of your own, completion inside the text. Several values are a tag input's (`<vera-tag-input>`), which suggests
 nothing yet. No screen reader and no IME has been tried.
