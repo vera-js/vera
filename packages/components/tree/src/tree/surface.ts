@@ -30,7 +30,14 @@ export const treeSurface = {
     { name: 'unmoved-message', description: 'Read when a put down is refused or Escape ends it. What is announced. Default "Not moved".' },
     { name: 'data-vera-guides', description: 'Read by the sheet. Present: a guide line down each group.' },
   ],
-  properties: [{ name: 'selection', type: 'string | null', description: 'The selection attribute.' }, { name: 'movable', type: 'string | null', description: 'The movable attribute.' }, { name: 'acceptsFiles', type: 'string | null', description: 'The accepts-files attribute.' }],
+  properties: [
+    { name: 'selection', type: 'string | null', description: 'The selection attribute.' },
+    { name: 'movable', type: 'string | null', description: 'The movable attribute.' },
+    { name: 'acceptsFiles', type: 'string | null', description: 'The accepts-files attribute.' },
+    { name: 'name', type: 'string | null', description: "With the ./form entry only. The field's name; null or undefined: it submits nothing." },
+    { name: 'required', type: 'string | boolean | null', description: 'With the ./form entry only. The required attribute; false, null or undefined: not required.' },
+    { name: 'requiredMessage', type: 'string | null', description: 'With the ./form entry only. The required-message attribute.' },
+  ],
   events: [
     { name: 'treetoggle', detail: "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' | 'script' }", description: 'A branch opened or closed, on the host, bubbling.' },
     { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'Before a selection changes, bubbling and cancelable: items is the selection it would make.' },

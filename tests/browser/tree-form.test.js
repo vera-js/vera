@@ -12,6 +12,7 @@ import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/tree/form';
 import { ON } from './engine.js';
+import { until } from './until.js';
 
 wire([renderer, styles]);
 
@@ -319,4 +320,26 @@ describe('tree-form', () => {
     expect(keptRef.deref() !== undefined, `${ON}: CONTROL, the kept tree lives`).to.equal(true);
     expect(droppedRef.deref() === undefined, `${ON}: the dropped tree is collected`).to.equal(true);
   });
+});
+
+it(`${ON}: a tree named by a property sends its choice, and again after a reset (CONTROL: with no name, nothing)`, async () => {
+  const form = document.createElement('form');
+  document.body.append(form);
+  made.push(form);
+  const all = () => JSON.stringify([...new FormData(form)]);
+  const entry = (...values) => JSON.stringify(values.map((value) => ['section', value]));
+  const tree = document.createElement('vera-tree');
+  tree.setAttribute('aria-label', 'Sections');
+  Object.assign(tree, { selection: 'single', name: 'section' });
+  tree.innerHTML = ITEMS;
+  form.append(tree);
+  await until(() => all() === entry('guide'), () => `the markup's choice: ${all()}`, 4000);
+  await press('news');
+  expect(all(), `${ON}: a choice`).to.equal(entry('news'));
+  form.reset();
+  expect(all(), `${ON}: a reset`).to.equal(entry('guide'));
+  tree.name = undefined;
+  await until(() => all() === entry(), () => `CONTROL: ${all()}`, 4000);
+  await press('news');
+  expect(all(), `${ON}: CONTROL, still none after a choice`).to.equal(entry());
 });

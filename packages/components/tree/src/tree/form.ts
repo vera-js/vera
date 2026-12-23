@@ -6,19 +6,35 @@
  * tree that is not one never attaches them. The `./form` entry's own: the plain tree's code is not touched, so this
  * record is the field's, beside the tree's.
  */
+import { untrack } from '@verajs/core';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { labelOf } from './items.js';
 
+/** What the form reads of its element. JSX writes these as properties, and a property is not always on the attribute, so no attribute is read. */
+export type FieldHost = HTMLElement & {
+  readonly selection: string | null;
+  /** The field's name in a form; null: the tree submits nothing. */
+  readonly name: string | null;
+  /** The attribute's text, or a boolean given as a property. */
+  readonly required: string | boolean | null;
+  /** The valueMissing message; null: "Choose an item". */
+  readonly requiredMessage: string | null;
+};
+
 /** One tree's form side, kept on the element for its life. `last`: the name, rule and values last written. */
 export type Field = {
-  readonly host: HTMLElement;
+  readonly host: FieldHost;
   /** The author's list; taken again at each connect, since a framework may have swapped it. */
   tree: HTMLElement;
   /** The state it wrote first, when it became a field: what a form's reset goes back to. Undefined: not a field yet. */
   defaults: string | undefined;
   last: string | undefined;
 };
+
+/** `undefined` is what JSX gives for a property left out. */
+export const fieldName = (host: FieldHost): string | null => host.name ?? null;
+export const isRequired = ({ required }: FieldHost): boolean => (required ?? false) !== false;
 
 /** What an item submits: its `data-value`, else its label's text. */
 export const valueOf = (item: Element): string => item.getAttribute('data-value') ?? (labelOf(item)?.textContent ?? '').trim();
@@ -74,12 +90,12 @@ export const syncForm = (field: Field, name: string | null, required: boolean, s
   } else form.setValidity({});
 };
 
-/** Writes the form from the host's attributes as they are now: for a caller outside the effect that subscribes to them. */
-export const fromHost = (field: Field): void => {
-  const { host } = field;
-  const selection = host.getAttribute('selection');
-  syncForm(field, host.getAttribute('name'), host.hasAttribute('required'), selection === 'single' || selection === 'multiple', host.getAttribute('required-message'));
-};
+/** Writes the form from the host's properties as they are now: for a caller outside the effect that subscribes to them. Untracked, since a page's own effect may reset the form. */
+export const fromHost = (field: Field): void =>
+  untrack(() => {
+    const { host } = field;
+    syncForm(field, fieldName(host), isRequired(host), host.selection === 'single' || host.selection === 'multiple', host.requiredMessage);
+  });
 
 /** Chooses exactly the items `chosen` answers for (no `beforetreeselect`/`treeselect`: a form's reset and restore fire no `change`), then writes the form. */
 const chooseOnly = (field: Field, chosen: (item: Element) => boolean): void => {
@@ -105,6 +121,6 @@ export const restoreForm = (field: Field, state: unknown): void => {
   const wanted = new Set(values.map(String));
   const items = new Set<Element>();
   for (const item of field.tree.querySelectorAll('li[aria-selected]')) if (wanted.has(valueOf(item))) items.add(item);
-  if (field.host.getAttribute('selection') === 'single') for (const extra of [...items].slice(1)) items.delete(extra);
+  if (untrack(() => field.host.selection) === 'single') for (const extra of [...items].slice(1)) items.delete(extra);
   chooseOnly(field, (item) => items.has(item));
 };

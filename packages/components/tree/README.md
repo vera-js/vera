@@ -60,7 +60,7 @@ An item with `aria-disabled="true"`, or inside a branch with it, is reached by t
 One you serve chosen stays chosen in multiple, whatever else is; in single, choosing another item replaces it. `selection="checkbox"` is reserved for a later checkbox tree and does nothing yet.
 
 **In a form** (opt-in: `import '@vera-components/tree/form'` in place of `@vera-components/tree`; the plain entry carries no
-form code, so its tree costs nothing for this and is in no `form.elements`). A selecting tree with a `name` is then a
+form code, so its tree costs nothing for this and is in no `form.elements`). A selecting tree with a `name`, given as an attribute or a property, is then a
 form field, as a `<select>` is: it submits one entry under that name
 per chosen item, in document order, each the item's `data-value`, else its label's text. Values in a form tree must be unique, since the form submits values, not items (development warns, `tree-value-twice`). Give items a `data-value`: a
 rename, a translation or an edited label changes the text, and development warns once (`tree-value-from-text`) when an

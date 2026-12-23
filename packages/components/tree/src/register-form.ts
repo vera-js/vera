@@ -12,16 +12,14 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { listOf, options, setup } from './element.js';
 import type { TreeHost } from './element.js';
-import { fromHost, resetForm, restoreForm, syncForm } from './tree/form.js';
-import type { Field } from './tree/form.js';
+import { fieldName, fromHost, isRequired, resetForm, restoreForm, syncForm } from './tree/form.js';
+import type { Field, FieldHost } from './tree/form.js';
 
 /** A tree that may be a field: the attributes and the state the form adds. */
 export interface TreeFieldHost extends TreeHost {
-  /** The field's name in a form; null: the tree submits nothing. */
-  name: string | null;
-  required: string | null;
-  /** The valueMissing message; null: "Choose an item". */
-  requiredMessage: string | null;
+  name: FieldHost['name'];
+  required: FieldHost['required'];
+  requiredMessage: FieldHost['requiredMessage'];
   /** Set by a `<fieldset disabled>` around it. */
   isDisabled: boolean;
 }
@@ -86,11 +84,11 @@ const serveField = (host: Kept, tree: HTMLElement, begin: Begin): void => {
   field.tree = tree;
   let locked = false;
   /** Its inputs are read here and passed on: the effect below is subscribed to them, and a used read survives the production build. */
-  const toForm = () => syncForm(field, host.name, host.required !== null, host.selection === 'single' || host.selection === 'multiple', host.requiredMessage);
+  const toForm = () => syncForm(field, fieldName(host), isRequired(host), host.selection === 'single' || host.selection === 'multiple', host.requiredMessage);
   begin(toForm);
   /** Only a field is held by a disabled fieldset: a tree with neither `name` nor `required` selects there as it always has. */
   begin(() => {
-    locked = host.isDisabled && (host.name !== null || host.required !== null);
+    locked = host.isDisabled && (fieldName(host) !== null || isRequired(host));
     if (locked) tree.setAttribute('aria-disabled', 'true');
     else tree.removeAttribute('aria-disabled');
   });
