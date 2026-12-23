@@ -322,6 +322,50 @@ test('clear-label makes a button that empties the input and closes; the page\'s 
   assert.deepEqual([both(), isOpen()], [['', ''], false], 'both ends of a range');
 });
 
+const PRESET = (value) => `<button type="button" data-vera-part="preset" value="${value}">${value}</button>`;
+const day = (offset) => {
+  const now = new Date();
+  const at = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset));
+  return at.toISOString().slice(0, 10);
+};
+
+test('a preset writes its days and closes, by date and by today; outside min and max it does nothing (CONTROL: inside it does)', async () => {
+  const one = (attributes, ...values) => fresh(`<vera-date-picker><input type="date" aria-label="A" ${attributes}><div data-vera-part="popup" popover><vera-calendar></vera-calendar>${values.map(PRESET).join('')}</div></vera-date-picker>`);
+  const preset = (value) => popup().querySelector(`button[value="${value}"]`);
+  await one('min="2026-12-07" max="2999-12-31"', '2026-12-24', '2026-12-01', 'today+400');
+  const log = heard();
+  await click(trigger());
+  assert.deepEqual([...popup().querySelectorAll('[data-vera-part="preset"]')].map((node) => node.getAttribute('aria-disabled')), [null, 'true', null]);
+  await click(preset('2026-12-01'));
+  assert.deepEqual([both(), isOpen(), log], [[''], true, []], 'outside');
+  await click(preset('2026-12-24'));
+  assert.deepEqual([both(), isOpen(), focused(), log], [['2026-12-24'], false, 'trigger', ['input input', 'change input']], 'CONTROL');
+  await click(trigger());
+  await click(preset('today+400'));
+  assert.deepEqual(both(), [day(400)]);
+  await fresh(`<vera-date-picker><input type="date" aria-label="A"><input type="date" aria-label="B"><div data-vera-part="popup" popover><vera-calendar></vera-calendar>${['today-6/today', '2026-12-24/2026-12-26'].map(PRESET).join('')}</div></vera-date-picker>`);
+  await click(trigger());
+  await click(preset('today-6/today'));
+  assert.deepEqual(both(), [day(-6), day(0)]);
+  await click(trigger());
+  await click(preset('2026-12-24/2026-12-26'));
+  assert.deepEqual([both(), said], [['2026-12-24', '2026-12-26'], []]);
+});
+
+test('a preset that names no days for its picker does nothing, and development says so', async () => {
+  for (const bad of ['', 'tomorrow', '2026-02-30', 'today/today', 'today+', '2026-12-24/']) {
+    await fresh(`<vera-date-picker><input type="date" aria-label="A"><div data-vera-part="popup" popover><vera-calendar></vera-calendar>${PRESET(bad)}</div></vera-date-picker>`);
+    await click(trigger());
+    await click(popup().querySelector('[data-vera-part="preset"]'));
+    assert.deepEqual([both(), isOpen()], [[''], true], bad);
+    assert.deepEqual(codes(), isProduction ? [] : ['date-picker-bad-preset'], bad);
+  }
+  await fresh(`<vera-date-picker><input type="date" aria-label="A"><input type="date" aria-label="B"><div data-vera-part="popup" popover><vera-calendar></vera-calendar>${PRESET('today/today-1')}</div></vera-date-picker>`);
+  await click(trigger());
+  await click(popup().querySelector('[data-vera-part="preset"]'));
+  assert.deepEqual([both(), isOpen()], [['', ''], true], 'the wrong way round');
+});
+
 test('a script\'s write is what the next opening shows, the month paged to before forgotten', async () => {
   await fresh(LABELED(' value="2026-12-16"'));
   await click(trigger());

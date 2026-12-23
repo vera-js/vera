@@ -113,6 +113,16 @@ describe('vera-date-picker', () => {
     await until(() => p.active() === p.trigger, `${ON}: focus is back on the button`, 2000);
   });
 
+  it('a preset pressed for real writes a range the form has, and focus comes back', async () => {
+    const p = await mount('<form><vera-date-picker><label>From <input type="date" name="a"></label><label>To <input type="date" name="b"></label><div data-vera-part="popup" popover><button type="button" data-vera-part="preset" value="2026-12-24/2026-12-26">Holidays</button><vera-calendar></vera-calendar></div></vera-date-picker></form>');
+    await press(p.trigger);
+    await until(() => p.isOpen(), `${ON}: open`, 2000);
+    await press(p.$('[data-vera-part="preset"]'));
+    await closed(p);
+    expect([...new FormData(p.$('form')).values()].join('/'), ON).to.equal('2026-12-24/2026-12-26');
+    await until(() => p.active() === p.trigger, `${ON}: focus is back on the button`, 2000);
+  });
+
   it('a second press on the button closes it', async () => {
     const p = await mount(PICKER());
     await press(p.trigger);

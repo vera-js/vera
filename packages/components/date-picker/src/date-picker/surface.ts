@@ -22,6 +22,7 @@ export const datePickerSurface = {
     { name: 'trigger', description: 'The button that opens the calendar. Yours, when you write a button with this part; you then name it.' },
     { name: 'popup', description: 'The popover, role="dialog". Yours, when you write it as a child of the host: put a <vera-calendar> in it to set that one up, and anything else beside it.' },
     { name: 'clear', description: 'The button that empties the input, or both of a range, and closes. Made with clear-label; or yours, a <button type="button"> with this part in your popover. Disabled while there is nothing to clear.' },
+    { name: 'preset', description: "A <button type=\"button\"> of yours in your popover, whose value is the days it writes: 2026-12-24, today, today+7, or two with a slash between for a range, today-6/today. aria-disabled while they are outside min and max." },
     { name: 'point', description: 'An empty aria-hidden node the popover is placed by where an ancestor is transformed, made then.' },
   ],
   states: [],

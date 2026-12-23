@@ -2,6 +2,15 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "date-picker-bad-preset",
+      "params": [
+        "value",
+        "count"
+      ],
+      "message": "has a preset whose value names no days for it ({value}), so the preset does nothing.",
+      "fix": "Its picker has {count} date inputs. Write one day for one input and two with a slash between for a range, the earlier first: 2026-12-24, today, today+7, today-6/today."
+    },
+    {
       "code": "date-picker-no-calendar",
       "params": [],
       "message": "cannot open: <vera-calendar> is not registered.",

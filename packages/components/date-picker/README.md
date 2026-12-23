@@ -47,6 +47,19 @@ With no time yet it writes 00:00, or the time in `min` or `max` where that day w
 range, as a user's edit does, and closes. In your own popover, write `<button type="button" data-vera-part="clear">` where you
 want it instead. It is disabled while there is nothing to clear.
 
+**Presets** are buttons of yours in your own popover, each with its days in `value`: a date, `today`, or `today` with days added
+or taken; for a range two with a slash between.
+
+```html
+<div data-vera-part="popup" popover>
+  <button type="button" data-vera-part="preset" value="today-6/today">Last 7 days</button>
+  <vera-calendar></vera-calendar>
+</div>
+```
+
+A press writes them and closes. One outside `min` and `max` is `aria-disabled` and does nothing. The calendar's `unavailable` is not asked:
+the days are yours. Today is the reader's own, read at the press.
+
 | Key | In | Does |
 | --- | --- | --- |
 | Space, F4, Alt+Down | the input | opens the calendar; the key is canceled, so the engine's own picker should not open (not tested) |
@@ -89,5 +102,5 @@ In a part of the page that runs the other way than the page, other rules of the 
 
 **`./element`** registers nothing: import `@vera-components/calendar` beside it.
 
-**Not in this version:** presets, typing in another format. **Not tested:** any screen reader,
+**Not in this version:** typing in another format. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

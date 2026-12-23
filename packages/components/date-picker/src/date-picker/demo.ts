@@ -23,6 +23,12 @@ export const datePickerDemo = {
     { title: 'A day and a time', note: 'The calendar changes the day; the time is typed, and stays.', markup: '<vera-date-picker><label>Pickup <input type="datetime-local" name="pickup" value="2026-12-16T14:30"></label></vera-date-picker>' },
     { title: 'With a clear button', markup: '<vera-date-picker clear-label="Clear"><label>Reminder <input type="date" value="2026-12-16"></label></vera-date-picker>' },
     {
+      title: 'Presets',
+      note: 'Buttons of the page, each with the days it means. They wear the page\'s own look.',
+      markup:
+        '<vera-date-picker><label>From <input type="date" name="from"></label><label>To <input type="date" name="to"></label><div data-vera-part="popup" popover><button type="button" data-vera-part="preset" value="today-6/today">Last 7 days</button> <button type="button" data-vera-part="preset" value="today-29/today">Last 30 days</button><vera-calendar></vera-calendar></div></vera-date-picker>',
+    },
+    {
       title: 'Your own popover',
       note: 'A calendar that starts on Monday, and a line under it.',
       markup:

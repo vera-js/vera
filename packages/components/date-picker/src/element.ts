@@ -13,7 +13,7 @@
  */
 import { effect, flush, isServer } from '@verajs/core';
 import type { StandIn } from '@verajs/components-utils';
-import { adoptOwnSheet, createStandIn, CROSSED, labelName, markCrossed, nextId } from '@verajs/components-utils';
+import { adoptOwnSheet, createStandIn, CROSSED, dayOf, isoOf, labelName, markCrossed, nextId, parseDay } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './date-picker/sheet.js';
@@ -29,6 +29,17 @@ const MARK = 'data-vera-date-picker';
 const FIELD = 'input:is([type="date"],[type="datetime-local"])';
 /** The day in an input's value, its `min` or its `max`: `YYYY-MM-DD`, or nothing. */
 const dayIn = (value: string): string => value.slice(0, 10);
+/** The days a preset's value names: ISO dates, or `today` with days added or taken, one or two with a slash between. Null for anything else. */
+const presetDays = (value: string, count: number): string[] | null => {
+  const now = new Date();
+  const today = dayOf(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = value.split('/').map((each) => {
+    const found = /^today([+-]\d{1,5})?$/.exec(each.trim());
+    return found === null ? parseDay(each.trim()) : today + +(found[1] ?? 0);
+  });
+  if (days.length !== count || days.includes(null) || days[0]! > days[count - 1]!) return null;
+  return days.map((day) => isoOf(day!));
+};
 /** What an input holds with another day: its time is kept, or the day's first, and either end of a limit that falls on that day holds. */
 const onDay = (input: HTMLInputElement, day: string): string => {
   if (input.type === 'date' || day === '') return day;
@@ -198,6 +209,17 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     }
     button.disabled = inputs.every((each) => each.value === '');
   };
+  /** The page's own buttons in its popover, each with the days it means. One outside `min` and `max` says so and does nothing. */
+  const presets = (): void => {
+    for (const button of popup.querySelectorAll<HTMLButtonElement>('button[data-vera-part="preset"]')) {
+      const days = presetDays(button.value, inputs.length);
+      if (__DEV__ && days === null) console.warn(diagnostic('date-picker', `<${host.localName}>`, 'date-picker-bad-preset', __DEV__ && PROSE['date-picker-bad-preset'](button.value, range ? 'two' : 'one')));
+      const min = dayIn(input.min);
+      const max = dayIn(last.max);
+      if (days === null || (min !== '' && days[0]! < min) || (max !== '' && days[inputs.length - 1]! > max)) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    }
+  };
   const focusInside = (): boolean => popup.contains((popup.getRootNode() as Document | ShadowRoot).activeElement);
 
   const onBeforeToggle = (event: Event) => {
@@ -223,6 +245,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     place();
     callIt();
     clearer();
+    presets();
     shown = true;
     markCrossed(popup);
   };
@@ -297,6 +320,13 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
       if (off()) return;
       popup.hidePopover();
       return write(inputs.map(() => ''));
+    }
+    const preset = event.type === 'click' ? (event.target as Element).closest?.<HTMLButtonElement>('button[data-vera-part="preset"]') : null;
+    if (preset) {
+      const days = presetDays(preset.value, inputs.length);
+      if (off() || days === null || preset.getAttribute('aria-disabled') === 'true') return;
+      popup.hidePopover();
+      return write(days);
     }
     const to = calendar();
     const cell = event.composedPath().find((node) => (node as Element).matches?.('td[data-date]')) as Element | undefined;
