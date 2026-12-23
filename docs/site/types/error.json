@@ -1,0 +1,11 @@
+{
+  "publish": { "field": "status" },
+  "template": "docs",
+  "titleField": "title",
+  "order": { "by": "title", "direction": "a-to-z" },
+  "fields": {
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "status": { "type": "status", "options": [{ "value": "draft" }, { "value": "published", "public": true }] }
+  }
+}

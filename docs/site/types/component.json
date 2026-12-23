@@ -1,0 +1,14 @@
+{
+  "publish": { "field": "status" },
+  "template": "component",
+  "titleField": "title",
+  "order": { "by": "title", "direction": "a-to-z", "field": "position" },
+  "fields": {
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "status": { "type": "status", "options": [{ "value": "draft" }, { "value": "published", "public": true }] },
+    "position": { "type": "number", "public": false },
+    "demo": { "type": "string" },
+    "package": { "type": "string" }
+  }
+}
