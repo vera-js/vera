@@ -141,6 +141,8 @@ An entry is `"@verajs/<name>": { "workflow": "release.yml", "read": "<the day>",
 gate and CI read the registry, which shows only who published the latest version; for a package whose only version was
 published by hand that is never the trusted publisher, so without the entry `check-publishers` is red and nothing
 publishes. The entry turns red itself once CI has published the package: remove it in the next commit.
+That also holds while a first publish is waiting: a release that publishes a package with an entry (a new version of
+`@verajs/hooks`, say) removes that entry in the commit after its publish, and the waiting commit is rebased on it.
 
 ```sh
 # One commit: scripts/confirmed-publishers.json, and the "on npm" sentences of llms.txt and README.md. It changes no shipped

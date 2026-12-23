@@ -232,9 +232,10 @@ test('the list: what npm has never seen, each after what it needs, and nothing p
   assert.deepEqual(order.map((each) => each.name), ['@t/date', '@t/a-form'], 'by name alone a-form would be first');
 });
 
-test('the list refuses a package with no public access, a need that is private here or not on npm, and a cycle', async () => {
+test('the list refuses a package with no public access or with provenance, a need that is private here or not on npm, and a cycle', async () => {
   const of = async (manifests) => (await planOf(checkout(manifests), { read: fakeNpm().read, confirmed: {} })).faults;
   assert.deepEqual(await of({ ...MANIFESTS, date: { peerDependencies: { '@t/old': '^0.1.0' } } }), ['@t/date: its manifest has no "publishConfig": { "access": "public" }']);
+  assert.deepEqual(await of({ ...MANIFESTS, date: { publishConfig: { access: 'public', provenance: true } } }), ['@t/date: its manifest asks for provenance, which a publish by hand cannot give']);
   assert.deepEqual(await of({ ...MANIFESTS, date: { ...OPEN, dependencies: { '@t/hidden': '^0.1.0' } } }), ['@t/date needs @t/hidden, which is private here']);
   assert.deepEqual(await of({ ...MANIFESTS, old: { ...OPEN, version: '0.2.0' } }), ['@t/date needs @t/old@0.2.0, which is not on npm']);
   assert.deepEqual(await of({ ...MANIFESTS, date: { ...OPEN, dependencies: { '@t/a-form': '^0.1.0' } } }), ['a cycle: @t/a-form needs @t/date needs @t/a-form']);

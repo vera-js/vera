@@ -17,13 +17,13 @@ const WORKFLOW = 'release.yml';
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
-/** Every public package of the tree: `{ name, version, dir, needs, open }`, `needs` its dependencies and peers by name. */
+/** Every public package of the tree: `{ name, version, dir, needs, open, provenance }`, `needs` its dependencies and peers by name. */
 export const publicPackages = (root) =>
   packageDirs(join(root, '/')).flatMap((dir) => {
     const manifest = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
     if (manifest.private) return [];
     const needs = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies, ...manifest.optionalDependencies });
-    return [{ name: manifest.name, version: manifest.version, dir, needs, open: manifest.publishConfig?.access === 'public' }];
+    return [{ name: manifest.name, version: manifest.version, dir, needs, open: manifest.publishConfig?.access === 'public', provenance: manifest.publishConfig?.provenance === true }];
   });
 
 /** Every package name of the tree, the private ones too: a dependency on one of these is ours to have published. */
@@ -94,6 +94,8 @@ export const planOf = async (root, { read, confirmed }) => {
   }
   for (const each of todo.values()) {
     if (each.action === 'publish' && !each.open) faults.push(`${each.name}: its manifest has no "publishConfig": { "access": "public" }`);
+    /** npm signs provenance in CI only, so a publish by hand would fail on it, and a dry run does not say so. */
+    if (each.action === 'publish' && each.provenance) faults.push(`${each.name}: its manifest asks for provenance, which a publish by hand cannot give`);
     for (const need of each.needs) {
       if (!ours.has(need) || todo.has(need)) continue;
       const there = byName.get(need);
