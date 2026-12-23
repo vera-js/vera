@@ -202,28 +202,29 @@ const LOOK = {
   '[data-vera-part=mark-note] button:focus-visible': { outline: `2px solid ${FOCUS}`, outlineOffset: '1px' },
 };
 
-/** Tells the page what a change did to the marks, and which ones the caret is in. */
-const telling = (): ((update: ViewUpdate) => void) => {
-  let current = '';
-  return ({ view, state, transactions, docChanged, selectionSet, startState }) => {
-    const gone: MarkName[] = [];
-    const back: MarkName[] = [];
-    for (const transaction of transactions) {
-      const value = transaction.state.field(MARKS);
-      if (value === transaction.startState.field(MARKS, false)) continue;
-      gone.push(...value.gone.map(nameOf));
-      back.push(...value.back.map(nameOf));
-    }
-    const moved = docChanged || selectionSet || state.field(MARKS) !== startState.field(MARKS, false);
-    const { head } = state.selection.main;
-    const marks = moved ? listOf(state.field(MARKS).marks, head, head).map(({ held }) => nameOf(held)) : [];
-    const now = moved ? JSON.stringify(marks) : current;
-    /** The first is said only where there is one. */
-    const other = now !== (current || '[]');
-    current = now;
-    if (gone.length + back.length > 0) tell(view, 'markschange', { gone, back });
-    if (other) tell(view, 'markcurrent', { marks });
-  };
+/** Those the caret is in. */
+const currentOf = (state: EditorState): MarkName[] => {
+  const { head } = state.selection.main;
+  const held = state.field(MARKS, false);
+  return held === undefined ? [] : listOf(held.marks, head, head).map((placed) => nameOf(placed.held));
+};
+
+/** Tells the page what a change did to the marks, and which ones the caret is in. Nothing is kept here: a page may give one extension to several editors. */
+const telling = ({ view, state, transactions, docChanged, selectionSet, startState }: ViewUpdate): void => {
+  const gone: MarkName[] = [];
+  const back: MarkName[] = [];
+  for (const transaction of transactions) {
+    const value = transaction.state.field(MARKS);
+    if (value === transaction.startState.field(MARKS, false)) continue;
+    gone.push(...value.gone.map(nameOf));
+    back.push(...value.back.map(nameOf));
+  }
+  if (docChanged || selectionSet || state.field(MARKS) !== startState.field(MARKS, false)) {
+    const marks = currentOf(state);
+    /** Before `markschange`: a page may give a new list in its handler, and that one's own `markcurrent` has to be the last heard. */
+    if (JSON.stringify(marks) !== JSON.stringify(currentOf(startState))) tell(view, 'markcurrent', { marks });
+  }
+  if (gone.length + back.length > 0) tell(view, 'markschange', { gone, back });
 };
 
 /**
@@ -251,7 +252,7 @@ export const marks = ({ label = 'Marked' }: MarksOptions = {}): Extension => [
     },
   }),
   hoverTooltip((view, at) => (view.state.field(MARKS).open === null ? noteAt(view.state, at) : null)),
-  EditorView.updateListener.of(telling()),
+  EditorView.updateListener.of(telling),
   EditorView.theme(LOOK),
 ];
 

@@ -101,6 +101,32 @@ for (const name of ['code-editor', 'markdown-editor']) {
     assert.deepEqual(words(host, 'a'), [['5', 'new']], 'places outside the text, and none');
   });
 
+  test(`${name}: one extension given to two editors tells each page its own current mark (CONTROL: and not again where it is the same)`, () => {
+    const mine = marks();
+    const current = ({ heard }) => heard.splice(0).filter(([event]) => event === 'markcurrent').map(([, { marks: list }]) => list.map(({ id }) => id).join());
+    const one = open('two one', mine);
+    setMarks(one.host, 'a', [mark('1', 4, 7)]);
+    assert.deepEqual(current(one), ['1']);
+    const other = open('two one', mine);
+    setMarks(other.host, 'a', [mark('1', 4, 7)]);
+    assert.deepEqual(current(other), ['1']);
+    setMarks(other.host, 'a', [mark('1', 4, 7)]);
+    assert.deepEqual(current(other), [], 'CONTROL');
+  });
+
+  test(`${name}: a page that gives a new list as it hears markschange hears the true current mark last`, () => {
+    const { host, live, heard } = open('one two three');
+    setMarks(host, 'a', [mark('1', 4, 7), mark('2', 8, 13)]);
+    live.view.dispatch({ selection: { anchor: 0 } });
+    heard.length = 0;
+    let given = 0;
+    host.addEventListener('markschange', () => given++ === 0 && setMarks(host, 'a', []));
+    live.view.dispatch({ changes: { from: 4, to: 8 }, selection: { anchor: 5 }, userEvent: 'delete' });
+    const last = heard.filter(([event]) => event === 'markcurrent').at(-1);
+    assert.deepEqual([given, marksOf(host, 'a'), last[1]], [1, [], { marks: [] }]);
+    assert.deepEqual(heard.filter(([event]) => event === 'markcurrent').map(([, { marks: list }]) => list.length), [1, 0], 'CONTROL: the older one was heard, before');
+  });
+
   test(`${name}: signs a command puts around a marked word leave the mark on it`, () => {
     const { host, field, live } = open('a word');
     setMarks(host, 'a', [mark('1', 2, 6)]);

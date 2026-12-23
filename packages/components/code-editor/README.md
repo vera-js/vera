@@ -41,6 +41,7 @@ document.body.innerHTML = `
   `editor.plugins = [{ name: 'marks', extensions: async () => (await import('@vera-components/code-editor/marks')).marks() }]`. From the same entry:
   - `setMarks(editor, 'comments', [{ id, from, to, kind, note, actions: [{ name, label }] }], { from })` puts a source's marks in place of the ones it gave before, and leaves the
     other sources'. `from` is the text the places are counted in, where that is older than the textarea's: each is moved past what was written since, and one whose words changed is left out.
+    False before the live editor is there, and nothing is kept: `await editor.ready()` first.
   - A mark stays on its words while the text changes; what is typed at its edge is outside it. It is never in the textarea's value.
   - `marksOf(editor, source)` says where they are now, `goToMark(editor, source, id)` selects one and opens its note, and `replaceMark(editor, source, id, text)` writes over its words, as one undo step.
   - **Events,** bubbling: `markaction` (`{ source, mark, action }`), a button in the note was pressed; `markschange` (`{ gone, back }`, each a list of `{ source, id }`),
