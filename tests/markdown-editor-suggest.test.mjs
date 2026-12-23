@@ -97,6 +97,8 @@ test('a sign opens it where it begins a word, and not in one, in code, an addres
   const cases = [
     ['', true], ['a ', true], ['(', true], ['**', true], ['> - [ ] ', true], ['# ', true], ['one\n', true], ['a < b ', true], ['`a` ', true], ['[a](b) ', true], ['```\na\n```\n', true],
     ['a', false], ['a/b', false], ['a**', false], ['\\', false], ['```\n', false], ['```\na ', false], ['\n    a ', false], ['[a](', false], ['[a]: ', false], ['<a href="', false],
+    /** Begun and not ended. */
+    ['`a ', false], ['<a\nhref="', false], ['---\na: ', false], ['[a](b "c (d ', false], ['<!-- a > ', false], ['[a][', false], ['\\`a ', true], ['---\n\na ', true], ['<b>a ', true],
   ];
   for (const [text, want] of cases) {
     const one = await open(text);

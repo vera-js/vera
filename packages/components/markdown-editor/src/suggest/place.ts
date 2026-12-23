@@ -1,10 +1,10 @@
 /**
  * **Where a trigger stands at the caret, and what a typed text finds**. No DOM: an editor's state in, places and items out.
  */
-import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import { BEFORE_TRIGGER, fold, matching } from '@verajs/components-utils';
-import { frontOf, lineAt } from '../markdown-editor/lines.js';
+import { lineAt } from '../markdown-editor/lines.js';
+import { isLiteral } from '../markdown-editor/literal.js';
 
 /** What opens a menu, and where it may. */
 export type SuggestSign = {
@@ -24,16 +24,6 @@ export type SuggestPlace<Sign> = { trigger: Sign; from: number; text: string };
 
 /** The most characters after a sign: a line may be a picture as data, a megabyte with a slash in every hundred. */
 const LONGEST = 100;
-const CODE = /Code|URL|Autolink|Link(?:Reference|Title|Label)/;
-/** An address or a tag that is still being written, so the tree has none yet. */
-const UNFINISHED = /\]\([^()]*$|<[a-z/!][^<>]*$/i;
-
-const isCode = (state: EditorState, line: string, at: number): boolean => {
-  if (UNFINISHED.test(line)) return true;
-  const tree = ensureSyntaxTree(state, at + 1, 20) ?? syntaxTree(state);
-  for (let node: ReturnType<typeof tree.resolveInner> | null = tree.resolveInner(at, 1); node !== null; node = node.parent) if (CODE.test(node.name)) return true;
-  return state.sliceDoc(0, 3) === '---' && at < frontOf(state.doc.toString());
-};
 
 const mayBegin = (line: string, at: number, begins: SuggestSign['begins']): boolean => {
   if (begins === 'anywhere') return true;
@@ -59,7 +49,7 @@ export const placeAt = <Sign extends SuggestSign>(state: EditorState, triggers: 
       if (found !== null && (from < found.from || (from === found.from && open.length <= found.trigger.open.length))) break;
       const text = line.slice(at + open.length);
       if (!spaces && /\s/.test(text)) break;
-      if (text.length < min || /^\s/.test(text) || !mayBegin(line, at, trigger.begins) || (trigger.inCode !== true && isCode(state, line.slice(0, at), from))) continue;
+      if (text.length < min || /^\s/.test(text) || !mayBegin(line, at, trigger.begins) || (trigger.inCode !== true && isLiteral(state, from))) continue;
       found = { trigger, from, text };
       break;
     }
