@@ -214,12 +214,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
         event.preventDefault();
         /** A menu a script opened is still gone into. */
         if (inert(event.currentTarget as Element) && !open()) return;
-        focusOnOpen = event.key === 'ArrowUp' ? 'last' : 'first';
-        if (open()) focusAt(focusOnOpen);
-        else {
-          standIn.over();
-          reveal();
-        }
+        host._$menuShow$?.(event.key === 'ArrowUp' ? 'last' : 'first');
       }
     };
     const onTriggerClick = (event: MouseEvent) => {
