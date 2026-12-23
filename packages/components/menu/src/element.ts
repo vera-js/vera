@@ -183,14 +183,11 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       skip,
     });
     const reachable = () => items().filter((item) => !skip(item));
-    const focusEnd = (end: 'first' | 'last') => {
-      const all = reachable();
-      const item = end === 'first' ? all[0] : all[all.length - 1];
-      if (item) roving.focus(item);
-    };
     const focusAt = (where: MenuFocus) => {
-      if (where === 'menu') menu.focus();
-      else if (where !== 'none') focusEnd(where);
+      if (where === 'menu') return menu.focus();
+      if (where === 'none') return;
+      const item = reachable().at(where === 'first' ? 0 : -1);
+      if (item) roving.focus(item);
     };
     /** Read from the popover itself: its `toggle` comes a task later. */
     const open = () => isPopoverOpen(menu);
@@ -218,7 +215,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
         /** A menu a script opened is still gone into. */
         if (inert(event.currentTarget as Element) && !open()) return;
         focusOnOpen = event.key === 'ArrowUp' ? 'last' : 'first';
-        if (open()) focusEnd(focusOnOpen);
+        if (open()) focusAt(focusOnOpen);
         else {
           standIn.over();
           reveal();
@@ -369,7 +366,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       }
       if (event.target === menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End')) {
         event.preventDefault();
-        focusEnd(event.key === 'ArrowUp' || event.key === 'End' ? 'last' : 'first');
+        focusAt(event.key === 'ArrowUp' || event.key === 'End' ? 'last' : 'first');
         return;
       }
       const item = (event.target as Element).closest?.(ITEM);
