@@ -82,6 +82,13 @@ export const continuing = (days: readonly SchedulerDay[], [first, last]: readonl
   return found;
 };
 
+/** What stands after a day in the list: a row a view put between two days is none. */
+const after = (item: Element): Element | null => {
+  let next = item.nextElementSibling;
+  while (next?.getAttribute(OWN)) next = next.nextElementSibling;
+  return next;
+};
+
 /** What one reading found: the days of the range in order, the page's earlier ones, and those of its days that are not on show. */
 export type Read = { days: SchedulerDay[]; before: SchedulerDay[]; out: HTMLElement[] };
 
@@ -111,7 +118,7 @@ export const readDays = (list: HTMLElement, [first, last]: readonly [number, num
     let item = pages.get(day);
     if (item === undefined) {
       item = own.get(day) ?? make(day);
-      if (item.parentNode !== list || item.nextElementSibling !== next) list.insertBefore(item, next);
+      if (item.parentNode !== list || after(item) !== next) list.insertBefore(item, next);
     }
     /** The language may have changed. */
     const head = isOwn(item) ? item.firstElementChild : null;

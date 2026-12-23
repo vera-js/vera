@@ -602,6 +602,38 @@ test('a view of the page: its range, its refresh and its release; a frame holds 
   assert.deepEqual(log.at(-1), ['release']);
 });
 
+test('a row a view puts between two days stays there when an event is added, and no day is moved around it', async () => {
+  await mount(day('2026-11-02', event('a')), 'date="2026-10-30" today="2026-10-30"');
+  const over = {
+    range: () => [Date.UTC(2026, 9, 30) / 864e5, Date.UTC(2026, 10, 2) / 864e5],
+    step: (from, by) => from + by * 4,
+    serve: ({ days }) => {
+      const row = document.createElement('li');
+      row.setAttribute('data-vera-own', 'month');
+      row.textContent = 'November';
+      days.find((each) => each.day === '2026-11-01').item.before(row);
+      return { placeAt: () => null, rectOf: () => null, next: () => null, refresh: () => {}, release: () => row.remove() };
+    },
+  };
+  host.views = { over };
+  host.view = 'over';
+  await settle();
+  const order = () => [...list().children].filter((each) => !each.hidden && !each.hasAttribute('data-vera-out')).map((each) => each.dataset.day ?? each.textContent);
+  const RIGHT = ['2026-10-30', '2026-10-31', 'November', '2026-11-01', '2026-11-02'];
+  assert.deepEqual(order(), RIGHT, 'CONTROL: as the view put it');
+  const moves = [];
+  const watch = new win.MutationObserver((records) => moves.push(...records.filter(({ target }) => target === list())));
+  watch.observe(list(), { childList: true });
+  item('2026-11-02').querySelector('ul').insertAdjacentHTML('beforeend', event('b'));
+  await settle();
+  assert.deepEqual([order(), moves.length], [RIGHT, 0]);
+  /** The page writes a day where ours was: only that one goes in and out. */
+  item('2026-11-01').insertAdjacentHTML('afterend', day('2026-11-01', event('c')));
+  await settle();
+  assert.deepEqual(order(), RIGHT);
+  watch.disconnect();
+});
+
 test('a working week of the page own, with hours: a cut event is led by its next, day by day where it answers none, and put with its time', async () => {
   const clock = (time, by) => {
     const minutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + by;

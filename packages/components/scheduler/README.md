@@ -121,6 +121,8 @@ document.body.append(scheduler);
 
 The same markup. An event with a `data-start` stands at its time; those at one time share the width; one shorter than half an hour, or with no end, is drawn as half an hour. Whole days stand in a strip on top. All 24 hours are there; `from` is the hour it opens at, and `from` to `to` is how high it is, up to 80% of the window. A whole day's event over several days is one bar in the strip; one with a time goes on in each later day. An event is put where its start is dragged to, wherever it was taken. Times go by half hours, by a press, a drag and the arrows. The list scrolls by itself; give it another height with a rule of yours on `vera-scheduler > ol`. `--vera-scheduler-hour` is an hour's height (`3rem`) and `--vera-scheduler-row` a bar's, in the month too (`1.6rem`).
 
+**Your own keys.** A `keydown` listener of yours on the list runs first, and the element leaves a key alone once you called `preventDefault()`: Enter on a day for a menu of yours, say.
+
 ## A view of your own
 
 `scheduler.views = { fortnight }`, then `view="fortnight"`. Make the view once, outside a render: a new object is a new view, and is served again. The type and the arithmetic are in `@vera-components/scheduler/views`, and the month is written against the same type. `MONTH` and `AGENDA` there are the spans of our own two views (the days they show, their step and their label), for a view of yours over the same days; `daysBetween(from, to)` is every day from one to the other, both with it, as `YYYY-MM-DD`.
