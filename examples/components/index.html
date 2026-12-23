@@ -4852,8 +4852,12 @@ root.addEventListener('click', ({ target }) =&gt; {
 
 <script type="module">
 {
+  let ready;
+  window.components = new Promise((resolve) => { ready = resolve; });
   const{wire}=await import('@verajs/core');const{renderer}=await import('@verajs/renderer');const{lists}=await import('@verajs/renderer/keyed');const{slots}=await import('@verajs/renderer/slots');const{styles}=await import('@verajs/styles');wire([renderer,lists,slots,styles]);
-  for (const name of ["alert","avatar","avatar-group","badge","breadcrumb","button","button-group","calendar","card","carousel","checkbox","chip","chip-group","code","code-editor","color-picker","color-swatch","combobox","command-palette","copy-button","data-grid","date-picker","dialog","disclosure","empty-state","error-summary","field","file-browser","file-input","format-number","gradient-editor","hover-card","icon","image","image-cropper","inline-edit","input","kanban","kbd","lightbox","listbox","local-time","markdown-editor","mention-input","menu","menubar","meter","nav","notification-center","otp-input","pagination","popover","progress","radio-group","range","rating","relative-time","repeater","resizer","rich-text-editor","scheduler","select","separator","signature-pad","skeleton","sortable-list","spinner","split-view","stat","steps","switch","table","tabs","tag-input","textarea","time-picker","timeline","toast","toc","toolbar","tooltip","tour","transfer-list","tree","virtual-list"]) await import('@vera-components/' + name);
+  /** Asked for all at once: one after another, each waited for the one before it. */
+  await Promise.all(["alert","avatar","avatar-group","badge","breadcrumb","button","button-group","calendar","card","carousel","checkbox","chip","chip-group","code","code-editor","color-picker","color-swatch","combobox","command-palette","copy-button","data-grid","date-picker","dialog","disclosure","empty-state","error-summary","field","file-browser","file-input","format-number","gradient-editor","hover-card","icon","image","image-cropper","inline-edit","input","kanban","kbd","lightbox","listbox","local-time","markdown-editor","mention-input","menu","menubar","meter","nav","notification-center","otp-input","pagination","popover","progress","radio-group","range","rating","relative-time","repeater","resizer","rich-text-editor","scheduler","select","separator","signature-pad","skeleton","sortable-list","spinner","split-view","stat","steps","switch","table","tabs","tag-input","textarea","time-picker","timeline","toast","toc","toolbar","tooltip","tour","transfer-list","tree","virtual-list"].map((name) => import('@vera-components/' + name)));
+  ready();
   for(const each of document.querySelectorAll('script[data-example]')){const made=document.createElement('script');made.type='module';made.textContent='const root=document.querySelector(\'[data-root="'+each.dataset.example+'"]\');\n'+each.textContent;document.head.append(made);}
   /**
    * A demo's form has nowhere to go: keep the page, let the component do its part. A form whose method is "dialog" is
@@ -4955,7 +4959,7 @@ pick();
 /**
  * Each component's size, measured here from the bundle this page runs: its production file, gzip-compressed by the
  * browser. The component's own bundle only; core and the renderer are shared by every component and counted once in
- * the total.
+ * the total. Read once the components are there: asked for beside them, every file of theirs stood in line with these.
  */
 const map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
 const gzip = async (url) => {
@@ -4964,6 +4968,7 @@ const gzip = async (url) => {
 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
 if (typeof CompressionStream === 'function') {
+  await window.components;
   const sizes = await Promise.all(Object.entries(map).map(async ([specifier, url]) => [specifier, await gzip(url)]));
   const bySpecifier = new Map(sizes);
   for (const pill of document.querySelectorAll('[data-size]')) {

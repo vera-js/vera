@@ -190,8 +190,12 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
 
 <script type="module">
 {
+  let ready;
+  window.components = new Promise((resolve) => { ready = resolve; });
   /*WIRING*/
-  for (const name of /*COMPONENTS*/[]) await import('@vera-components/' + name);
+  /** Asked for all at once: one after another, each waited for the one before it. */
+  await Promise.all(/*COMPONENTS*/[].map((name) => import('@vera-components/' + name)));
+  ready();
   /*SCRIPTS*/
   /**
    * A demo's form has nowhere to go: keep the page, let the component do its part. A form whose method is "dialog" is
@@ -293,7 +297,7 @@ pick();
 /**
  * Each component's size, measured here from the bundle this page runs: its production file, gzip-compressed by the
  * browser. The component's own bundle only; core and the renderer are shared by every component and counted once in
- * the total.
+ * the total. Read once the components are there: asked for beside them, every file of theirs stood in line with these.
  */
 const map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
 const gzip = async (url) => {
@@ -302,6 +306,7 @@ const gzip = async (url) => {
 };
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
 if (typeof CompressionStream === 'function') {
+  await window.components;
   const sizes = await Promise.all(Object.entries(map).map(async ([specifier, url]) => [specifier, await gzip(url)]));
   const bySpecifier = new Map(sizes);
   for (const pill of document.querySelectorAll('[data-size]')) {
