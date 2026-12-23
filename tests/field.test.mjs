@@ -157,6 +157,43 @@ test('a control the page swaps is wired again; the old one is released', async (
   host.remove();
 });
 
+const later = () => new Promise((resolve) => setTimeout(resolve, 0));
+test('a part that comes or goes after the field is there is wired and let go, and what the user has done stands (CONTROL: a node that is no part)', async () => {
+  const { host, field: f, control } = await field('<label>A</label><input required maxlength="10">');
+  const describedBy = () => (control.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+  const add = async (html) => {
+    f.insertAdjacentHTML('beforeend', html);
+    await later();
+    return f.lastElementChild;
+  };
+  const plain = await add('<p>no part</p>');
+  assert.deepEqual([describedBy(), plain.id], [[], ''], 'CONTROL');
+  const hint = await add('<small data-vera-part="hint">h</small>');
+  const count = await add('<small data-vera-part="count"></small>');
+  assert.deepEqual([describedBy(), count.textContent], [[hint.id, count.id], '0 / 10']);
+
+  const said = await add('<small data-vera-part="error" data-when="server">Not that one</small>');
+  assert.deepEqual([shown(f), describedBy().includes(said.id), control.getAttribute('aria-invalid')], [['Not that one'], true, 'true'], 'the page has judged it');
+  type(control, 'ab');
+  assert.deepEqual([shown(f), control.hasAttribute('aria-invalid')], [[], false], 'until the next edit');
+  const missing = await add('<small data-vera-part="error" data-when="valueMissing">Required.</small>');
+  assert.deepEqual(shown(f), [], 'the one that was ended stays so, and the new one is of a rule that holds');
+  type(control, '');
+  assert.deepEqual(shown(f), [], 'CONTROL: not tried yet');
+  blur(control);
+  assert.deepEqual(shown(f), ['Required.'], 'the edit before the part came counts');
+  const other = await add('<small data-vera-part="error" data-when="tooLong">Too long.</small>');
+  assert.deepEqual(shown(f), ['Required.'], 'and so does the try');
+
+  for (const part of [hint, count, said, missing, other]) part.remove();
+  await later();
+  assert.deepEqual([describedBy(), control.hasAttribute('aria-invalid'), f.querySelector('label').htmlFor === control.id], [[], false, true]);
+  f.querySelector('label').remove();
+  await add('<label>B</label>');
+  assert.equal(f.querySelector('label').htmlFor, control.id, 'a label drawn anew');
+  host.remove();
+});
+
 test('listeners are per root, not per field: 50 fields add one set; the last to leave removes it', async () => {
   const added = [];
   const removed = [];

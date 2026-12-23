@@ -339,9 +339,20 @@ const warnings = (field: Element, errors: readonly Element[]): void => {
   }
 };
 
-/** Wires the field's current control and parts; the user's error text is kept to restore and to show. */
-const wire = (field: Marked, control: Element): Wired => {
-  const errors = [...field.querySelectorAll('[data-vera-part="error"]')];
+const errorsOf = (field: Element): Element[] => [...field.querySelectorAll('[data-vera-part="error"]')];
+
+/** Whether the parts are still those `wired` was made of. */
+const same = (field: Element, { label, hint, count, errors }: Wired): boolean => {
+  const now = errorsOf(field);
+  return label === field.querySelector('label') && hint === part(field, 'hint') && count === part(field, 'count') && now.length === errors.length && now.every((error, index) => error === errors[index]);
+};
+
+/**
+ * Wires the field's current control and parts; the user's error text is kept to restore and to show. `before` is the same control's wiring, with
+ * other parts, released: what the user has done so far stands.
+ */
+const wire = (field: Marked, control: Element, before: Wired | null): Wired => {
+  const errors = errorsOf(field);
   for (const error of errors) (error as Error_)[TEXT] ??= (error.textContent ?? '').trim();
   const label = field.querySelector('label');
   const hint = part(field, 'hint');
@@ -355,10 +366,15 @@ const wire = (field: Marked, control: Element): Wired => {
    */
   const judged = control.getAttribute('aria-invalid') === 'true';
   const said = (error: Element) => !error.hasAttribute('hidden') && (error as Error_)[TEXT] !== '';
+  /** One that was there already has been judged: the user's edit may have ended it. */
+  const fresh = before === null ? errors : errors.filter((error) => !before.errors.includes(error));
   const standing =
-    errors.find((error) => error.getAttribute('data-when') === 'server' && said(error)) ??
-    (judged ? (errors.find((error) => !error.hasAttribute('data-when') && said(error)) ?? null) : null);
-  const wired: Wired = { control, label, hint, count, errors, wiring, tried: false, edited: false, forgets: false, spoken: 0, standing };
+    fresh.find((error) => error.getAttribute('data-when') === 'server' && said(error)) ??
+    (judged ? fresh.find((error) => !error.hasAttribute('data-when') && said(error)) : undefined) ??
+    errors.find((error) => error === before?.standing) ??
+    null;
+  const { tried, edited, forgets, spoken } = before ?? { tried: false, edited: false, forgets: false, spoken: 0 as Spoken };
+  const wired: Wired = { control, label, hint, count, errors, wiring, tried, edited, forgets, spoken, standing };
   render(wired);
   counted(field, wired, false);
   return wired;
@@ -368,7 +384,8 @@ const wire = (field: Marked, control: Element): Wired => {
  * The setup: no render (the field's children are the user's). An effect wires on connect and releases on removal; a
  * move to another window re-runs it there. A control the page swaps (a framework re-render, of the control or of a
  * wrapper around it) is caught as it happens by an observer of each ancestor from the control's parent up to the field,
- * childList only, so text changes in the field's other parts never wake it. With no control (removed, or not yet
+ * childList only, so text changes in the field's other parts never wake it. A part that comes or goes there is caught by it too; one inside
+ * another element beside the control is not. With no control (removed, or not yet
  * there), the field holds no wiring and watches its whole subtree until one appears.
  */
 export const setup = (host: HTMLElement) => {
@@ -399,13 +416,14 @@ export const setup = (host: HTMLElement) => {
       }
     };
     const track = (control: Element | null): void => {
-      if (wired !== null && control === wired.control) return;
+      const before = wired !== null && control === wired.control ? wired : null;
+      if (before !== null && same(field, before)) return;
       if (wired !== null) {
         wired.wiring.release();
         delete field[MARK];
         wired = null;
       }
-      if (control !== null) wired = field[MARK] = wire(field, control);
+      if (control !== null) wired = field[MARK] = wire(field, control, before);
       watch(control);
     };
     track(findControl(field));

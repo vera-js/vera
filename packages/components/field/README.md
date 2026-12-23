@@ -32,6 +32,9 @@ document.body.innerHTML = `
   no `data-when` is the catch-all, and one left empty shows the browser's `validationMessage`. Development warns for
   a `data-when` no key matches.
 
+A part may come and go as you render, such as an error your code decides on: give that one `data-when="server"` too. It is wired where it is a child of
+the field, or of an element around the control.
+
 **When errors show.** Not on first render: after the user has tried (an edit and a blur, or a submit). A user's failed
 submit focuses the first invalid control in tree order and shows one report, as native validation does; the field
 cancels the native bubble unless it has `native-messages`. A form reset hides the errors and forgets that the user

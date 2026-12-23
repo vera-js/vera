@@ -45,8 +45,8 @@ const PINS = {
   'packages/directives/dist/vera-directives-allow-refresh.min.js': 1, // new 2026-12-23: refreshTarget in the gate, run when a page writes a refresh's content
   'packages/directives/dist/vera-directives-core.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
   'packages/directives/dist/vera-directives.min.js': 33, // 34 → 33 (2026-12-22): the same, deactivateElement; 35 → 34 (2026-12-09): remote's resolveUrl judges the address that answered too, its second caller; 81 → 35 (2026-12-05): the motion pack left the root (directives carries no motion), and runAttrAssignments stays inline as before; 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
-  'packages/components/field/dist/vera-field-element.min.js': 11,
-  'packages/components/field/dist/vera-field.min.js': 11,
+  'packages/components/field/dist/vera-field-element.min.js': 12,
+  'packages/components/field/dist/vera-field.min.js': 12,
   'packages/components/icon/dist/vera-icon-element.min.js': 2,
   'packages/components/icon/dist/vera-icon.min.js': 2,
   'packages/components/kbd/dist/vera-kbd-element.min.js': 4,
