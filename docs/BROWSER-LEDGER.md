@@ -2221,6 +2221,14 @@ from another machine, or after that is undone, has a variable changed.
   Consequence: `refreshTarget` answers the base URL. It is what one engine does, and the base can be another site where a
   reload cannot, so a page's `allowRefresh` is asked about the farther of the two
   (`tests/browser/refresh-target.test.js`). (2026-12-23.)
+- **WebKit fires no `change` at the end of a range input's drag once a script has written the value in that drag.** Two inputs, a drag of
+  the low one from 20 to 95 with a listener that writes 60 back at each `input`: Chromium 159 and Firefox 159 fired `input` (95) and one
+  `change` (60) at the release, WebKit 27.2 the `input` alone, 3 of 3 pages (Playwright, headless, Windows 11, 2026-12-23; Safari on a Mac
+  was not measured). Consequence: `<vera-range>` with two thumbs fires the `change` itself, after the release, where the engine's has not come.
+- **Firefox can take a range input's drag back by itself.** A plain `<input type="range">` with no script on it, pressed 5 px from its thumb's
+  middle and dragged: 1 drag of 40 ended at the value it began with, by an `input` at the move, and 1 of 40 inside `<vera-range>`; Chromium
+  and WebKit 0 of 40 each (Playwright, headless, Windows 11, 2026-12-23; not tried with a hand). Under a full run of the browser suite it was
+  more often. Consequence: the rows that drag a thumb are repeated in Firefox (`tests/browser/range-two.test.js`).
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

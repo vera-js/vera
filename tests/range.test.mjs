@@ -401,6 +401,28 @@ test('neither thumb passes the other: a page listener on the input or above it r
   }
 });
 
+test('a thumb held at the other is told by one change once it is let go, where the engine fires none, as WebKit does (CONTROL: not beside the engine\'s own, nor for one that was not held)', async () => {
+  await fresh(two(' value="20"', ' value="80"'));
+  const [low] = document.querySelectorAll('input');
+  const heard = [];
+  document.querySelector('vera-range').addEventListener('change', (event) => heard.push([event.target === low, event.target.value]));
+  const letGo = (type) => {
+    document.dispatchEvent(new win.Event(type, { bubbles: true }));
+    advance();
+    return heard.splice(0);
+  };
+  for (const type of ['pointerup', 'keyup']) {
+    move(low, '95');
+    assert.deepEqual(letGo(type), [[true, '80']], type);
+    assert.deepEqual(letGo(type), [], 'once');
+  }
+  move(low, '95');
+  move(low, '95', 'change');
+  assert.deepEqual(letGo('pointerup'), [[true, '80']], 'CONTROL: the engine\'s own alone');
+  move(low, '30');
+  assert.deepEqual(letGo('pointerup'), [], 'CONTROL: not held');
+});
+
 test('values in the wrong order with nobody to say which moved trade places: as served, at a reset, at focus', async () => {
   await fresh(`<form>${two(' value="80"', ' value="20"')}</form>`);
   const [low, high] = document.querySelectorAll('input');

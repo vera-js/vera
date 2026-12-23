@@ -14,7 +14,7 @@
  * values in order, the one time it writes a `value`.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, holdsMarkup, labelName, languageOf, ownNodes } from '@verajs/components-utils';
+import { adoptOwnSheet, holdsMarkup, labelName, languageOf, ownNodes, tellField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { CUT, END, FROM, LOOK, PAIR, SHEET, TICKS, TO, tickStops } from './range/sheet.js';
@@ -43,6 +43,8 @@ const HEARD = ['type', 'value', 'min', 'max', 'step', 'list', 'variant', 'scale'
  * silence is not told the `aria-valuetext` of the old value.
  */
 const EVENTS = ['input', 'change', 'focusin'];
+/** What ends a drag, and a key's press. */
+const LET_GO = ['pointerup', 'keyup'];
 
 /** `formatRange` is in every engine the look is for, and in TypeScript's library from ES2023, one above this repo's. */
 interface NumberTexts extends Intl.NumberFormat {
@@ -293,11 +295,27 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
     show(host, served);
   };
   const reread = (): void => show(host, served);
+  /** A thumb that was held at the other's value, until its `change` is heard: WebKit fires none once a script has written the value in the drag. */
+  let owed: HTMLInputElement | null = null;
+  const pay = (): void => {
+    /** After the engine's own, which comes with the release. */
+    win.setTimeout(() => {
+      if (owed !== null) tellField(owed, 'change');
+      owed = null;
+    }, 0);
+  };
   const onEvent = (event: Event): void => {
     const { control, high } = served;
     const at = event.target === control ? control : event.target === high ? high : null;
+    if (at === null) return;
+    if (event.type === 'change') owed = null;
+    const { value } = at;
     /** Focus moves no thumb. */
-    if (at !== null) show(host, served, event.type === 'focusin' ? undefined : at);
+    show(host, served, event.type === 'focusin' ? undefined : at);
+    if (event.type === 'input' && at.value !== value) {
+      owed = at;
+      for (const type of LET_GO) win.addEventListener(type, pay, { capture: true, once: true });
+    }
   };
   /**
    * A reset writes the values after its event, so the read waits a task. The form is matched at the event, on the root,
@@ -317,6 +335,7 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
   win.addEventListener('pageshow', reread);
   return () => {
     observer.disconnect();
+    owed = null;
     for (const type of EVENTS) host.removeEventListener(type, onEvent, true);
     root.removeEventListener('reset', onReset);
     win.removeEventListener('pageshow', reread);
