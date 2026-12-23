@@ -89,7 +89,8 @@ bar in some, and your visitors lose that. With no `shortcut` there is none.
 
 **From a server**: `filter="none"`, and write the list again at `input`. Set `aria-busy="true"` on it while you wait, and take it
 off in the same task as you write the answer: **Enter on a busy list waits**, then runs the new first command. More typing, another key or closing
-forgets it, and one the user moved to by the arrows runs at once. The first
+forgets it, and one the user moved to by the arrows runs at once. A Ctrl+Enter that waited opens its page later than the key, and
+after a slow answer a browser may block it as a popup (not measured). The first
 command is then the active one, and one the user moved to stays active while one with the same value is there. Where an
 opening clears a text, the input fires `input`, so your results can follow.
 
