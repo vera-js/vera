@@ -514,18 +514,19 @@ const listened = new WeakSet<Window>();
  * then, and a navigation to the page it is on was 700 instructions dearer for settling its window (`listened` is a hash lookup).
  */
 export const followWindow = (): void => {
+  const was = state.window;
   let found: Window | undefined;
   for (const elementWeakRef of elements) {
     const element = elementWeakRef.deref();
     const view = element?.isConnected ? element.ownerDocument.defaultView : null;
     if (!view) continue;
-    /** A blank window (`window.open('')`, a `srcdoc` iframe) or a `blob:` one has no URL to move: its router keeps the page's. */
-    if (view !== globalThis.window && /^(about|blob):/.test(view.location.protocol)) continue;
+    /** A blank window (`window.open('')`, a `srcdoc` iframe) or a `blob:` one has no URL to move: its router keeps the page's.
+     *  The window already settled passed this, and is asked first: reading the global one costs every navigation 50 instructions. */
+    if (view !== was && view !== globalThis.window && /^(about|blob):/.test(view.location.protocol)) continue;
     if (found === undefined) found = view;
     else if (__DEV__ && view !== found) warnOnce('router', 'initRouter', 'router-two-windows', __DEV__ && (() => PROSE['router-two-windows']()));
     if (!__DEV__) break;
   }
-  const was = state.window;
   if (found === was) return;
   state.window = found as (Window & typeof globalThis) | undefined;
   if (found) attachWindowListeners(found);
