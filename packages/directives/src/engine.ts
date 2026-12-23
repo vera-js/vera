@@ -1177,6 +1177,7 @@ const dispatch = (root: Node, event: Event) => {
     /** Guarded operand first — `on-keydown-enter` beats a bare `on-keydown` (design §6). */
     let raw: string | null = null;
     let attr = '';
+    /** Not a module-level Set: one more module variable moves a later one past slot 255, where V8 reads it by a longer instruction. */
     if (type === 'keydown' || type === 'keyup') {
       attr = `${PREFIX}on-${type}-${keySuffix((event as KeyboardEvent).key ?? '')}`;
       raw = el.getAttribute(attr);

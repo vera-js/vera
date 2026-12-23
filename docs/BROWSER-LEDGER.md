@@ -1807,6 +1807,16 @@ from another machine, or after that is undone, has a variable changed.
   alone: a server render of 100 elements moved 1–2% between name sets with identical code (jsdom, Node 24, 2026-12-17).
   SpiderMonkey and JavaScriptCore: not measured. Consequence: `contentHash` writes a half below 2³¹ directly and splits
   one above it (a branch that costs a small half 0.13%). (2026-12-17.)
+- **V8 reads a module's variable by a longer instruction once its slot is past 255, so one added variable can lengthen
+  functions nobody touched.** Node 26.13.1 (V8 14.6), Windows 11, `--print-bytecode` over a click, a watch and a text update
+  of `vera-directives.min.js`: a function that reads one of its module's variables does it by `LdaImmutableContextSlot`, 4
+  bytes while the slot is at most 255, and by `LdaImmutableContextSlot.Wide`, 8 bytes, after that. The bundle was already
+  past the edge (slots up to 264 were read). One more module-level function moved each later variable up by one, 255 became
+  256, and two functions of the expression parser grew by 4 bytes each (885 to 889, 2,255 to 2,259) with their source
+  unchanged; taking one other module variable out put both back. No time was read, and SpiderMonkey and JavaScriptCore were
+  not measured. Consequence: bytecode length decides what V8 inlines, so a new module-level variable in a large bundle is
+  checked by the length of every function that runs, not only of the changed ones, and an avoidable one is avoided:
+  `dispatch` compares `keydown` and `keyup` instead of asking a Set. (2026-12-23.)
 
 ## Test environments
 
