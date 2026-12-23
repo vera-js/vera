@@ -28,6 +28,8 @@ const place = (html, attributes = '') => {
   return { host, field, bold: host.querySelector('[data-format="bold"]'), heading: host.querySelector('[data-format="heading"]') };
 };
 const settled = (host) => until(() => ['live', 'kept', 'failed'].includes(host.getAttribute('data-vera-state')), 'the load', 3000);
+/** Which of the value's paragraphs has these words, whatever stands between them. */
+const placeOf = (field, words) => [...new DOMParser().parseFromString(field.value, 'text/html').querySelectorAll('p')].findIndex((each) => each.textContent === words);
 const editorOf = (host) => host.querySelector('[data-vera-part="editor"]');
 /** The caret after the text `text`, by the engine's own selection. */
 const caretAfter = (host, text) => {
@@ -217,7 +219,7 @@ describe('rich-text-editor', () => {
   });
 
   it('a block dragged by its handle below another moves there in one step, and one undo puts it back', async () => {
-    const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
+    const { host, field } = place('<p>one</p>\n<p>two</p>\n<p>three</p>');
     host.style.display = 'block';
     host.style.paddingInlineStart = '4rem';
     await settled(host);
@@ -317,6 +319,7 @@ describe('rich-text-editor', () => {
     expect(h.right <= at.left, `${ON}: handle ${h.left}..${h.right}, block ${at.left}..${at.right}`).to.equal(true);
   });
 
+  /** Its text has no line break between the blocks, as the page wrote it: the two that stay have none after it, and the one that moved stands on a line of its own. */
   it('in a right-to-left editor a block dragged by its handle below another moves there in one step', async () => {
     const { host, field, handle, middle, hover } = await gutterOf('<p>one</p><p>two</p><p>three</p>', 'rtl');
     const [first, , third] = editorOf(host).children;
@@ -333,11 +336,11 @@ describe('rich-text-editor', () => {
     } finally {
       await sendMouse({ type: 'up' });
     }
-    await until(() => field.value === '<p>two</p>\n<p>three</p>\n<p>one</p>', 'moved below three', 2000);
+    await until(() => field.value === '<p>two</p><p>three</p>\n<p>one</p>', 'moved below three', 2000);
   });
 
   it('a document changed mid-drag ends the drag, and letting go moves nothing', async () => {
-    const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
+    const { host, field } = place('<p>one</p>\n<p>two</p>\n<p>three</p>');
     host.style.display = 'block';
     host.style.paddingInlineStart = '4rem';
     await settled(host);
@@ -381,7 +384,7 @@ describe('rich-text-editor', () => {
   });
 
   it('a document change that takes the editor down mid-drag ends it with nothing thrown or said', async () => {
-    const { host, field } = place('<p>one</p><p>two</p><p>three</p>');
+    const { host, field } = place('<p>one</p>\n<p>two</p>\n<p>three</p>');
     host.style.display = 'block';
     host.style.paddingInlineStart = '4rem';
     await settled(host);
@@ -459,8 +462,8 @@ describe('rich-text-editor', () => {
       await sendMouse({ type: 'up' });
     }
     await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
-    const order = field.value.split('\n');
-    expect(order.indexOf('<p>p0</p>') > seenBefore, `${ON}: landed at ${order.indexOf('<p>p0</p>')}, ${seenBefore} were seen`).to.equal(true);
+    const at = placeOf(field, 'p0');
+    expect(at > seenBefore, `${ON}: landed at ${at}, ${seenBefore} were seen`).to.equal(true);
     window.scrollTo(0, 0);
   });
 
@@ -495,8 +498,8 @@ describe('rich-text-editor', () => {
       await until(() => pane.scrollTop > 800, 'the pane scrolled while held at its edge', 3500);
       await sendMouse({ type: 'up' });
       await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
-      const order = field.value.split('\n');
-      expect(order.indexOf('<p>p0</p>') > seenBefore, `${ON}: landed at ${order.indexOf('<p>p0</p>')}, ${seenBefore} were seen`).to.equal(true);
+      const at = placeOf(field, 'p0');
+      expect(at > seenBefore, `${ON}: landed at ${at}, ${seenBefore} were seen`).to.equal(true);
     } finally {
       pane.style.cssText = '';
       window.scrollTo(0, 0);
@@ -534,8 +537,8 @@ describe('rich-text-editor', () => {
     await until(() => editor.scrollTop > 800, 'the editor scrolled while held at its edge', 3500);
     await sendMouse({ type: 'up' });
     await until(() => !field.value.startsWith('<p>p0</p>'), 'the block moved', 2000);
-    const order = field.value.split('\n');
-    expect(order.indexOf('<p>p0</p>') > seenBefore, `${ON}: landed at ${order.indexOf('<p>p0</p>')}, ${seenBefore} were seen`).to.equal(true);
+    const at = placeOf(field, 'p0');
+    expect(at > seenBefore, `${ON}: landed at ${at}, ${seenBefore} were seen`).to.equal(true);
   });
 
   it('held at an edge with nothing left to scroll, the drag asks for no frames until the pointer moves', async () => {
@@ -1095,13 +1098,14 @@ it('an attribute of any name comes back with a real key, and a style shows only 
 
 it('a directive kernel on the page starts nothing in the editor, the small one and the engine', async () => {
   const started = [];
-  const probe = (name) => ({ name, value: 'literal', setup: (element) => void started.push(`${name} ${element.id}`) });
+  /** The two spell a directive's start their own way: the small kernel's is `init`. */
+  const probe = (name, start) => ({ name, value: 'literal', [start]: (element) => void started.push(`${name} ${element.id}`) });
   const [small, engine] = await Promise.all([
     import('../../packages/directives/dist/development/vera-directives-core.js'),
     import('../../packages/directives/dist/development/vera-directives.js'),
   ]);
-  small.wireDirectives(probe('rte-small'));
-  engine.wireDirectives(probe('rte-engine'));
+  small.wireDirectives(probe('rte-small', 'init'));
+  engine.wireDirectives(probe('rte-engine', 'setup'));
   const both = (id) => `<p id="${id}" data-vd-rte-small="1" data-vd-rte-engine="1">${id}</p>`;
   const { host, field } = place(both('inside'));
   await settled(host);
@@ -1155,8 +1159,12 @@ it('a cut and a paste by real keys and the real clipboard bring back what the pa
   await sendKeys({ press: `${MOD}+v` });
   await until(() => field.value === '<p>one </p>\n<p>end<b class="b" id="j">two</b></p>', () => `the paste, in ${field.value}`, 2000);
   await sendKeys({ press: `${MOD}+v` });
-  await until(() => field.value.split('two').length === 3, () => `the second paste, in ${field.value}`, 2000);
-  expect([field.value.split('id="j"').length, field.value.split('class="b"').length], `${ON}: ${field.value}`).to.deep.equal([2, 3]);
+  /** Right after the first, the same words with the same marks are one run. */
+  await until(() => field.value === '<p>one </p>\n<p>end<b class="b" id="j">twotwo</b></p>', () => `the second paste, in ${field.value}`, 2000);
+  caretAfter(host, 'one ');
+  await frame();
+  await sendKeys({ press: `${MOD}+v` });
+  await until(() => field.value === '<p>one <b class="b">two</b></p>\n<p>end<b class="b" id="j">twotwo</b></p>', () => `the third, elsewhere, in ${field.value}`, 2000);
 });
 
 it('a table, a picture in a sentence and a comment are held by this engine too: none is live, a letter beside them leaves them as they were', async () => {
