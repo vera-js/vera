@@ -10,7 +10,7 @@
  */
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { nextId } from '@verajs/components-utils';
+import { idOf } from './ids.js';
 
 type Root = Document | ShadowRoot;
 
@@ -24,14 +24,7 @@ type Holder = { [ROOTS]?: Set<WeakRef<Root>> };
 /** The table's own name, as an attribute for the wrapper: its caption's id (given one when it has none), else its ARIA name. */
 const nameOf = (table: HTMLTableElement | null): readonly [string, string] | undefined => {
   const caption = table?.caption;
-  if (caption != null) {
-    if (caption.id === '') {
-      const root = caption.getRootNode() as Root;
-      do caption.id = nextId('vu');
-      while (root.getElementById(caption.id) !== caption);
-    }
-    return ['aria-labelledby', caption.id];
-  }
+  if (caption != null) return ['aria-labelledby', idOf(caption)];
   for (const name of ['aria-labelledby', 'aria-label']) {
     const value = table?.getAttribute(name);
     if (value) return [name, value];

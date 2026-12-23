@@ -4,28 +4,12 @@
  */
 import { flatText, languageOf } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
+import { columnOf, spansRows } from './columns.js';
 import { PROSE } from './diagnostics.js';
 import type { TableSortDirection } from './types.js';
 
 /** What moves as one: a row and the detail rows after it, with the row's value as text and, in a column of numbers or dates, as a number. */
 type Entry = { rows: Element[]; text: string; value: number };
-
-/** The column a header cell starts in, counted as the grid counts it: past the cells spanning in from the rows above. */
-const columnOf = (header: HTMLTableCellElement): number => {
-  /** For each column, how many more rows its last cell covers. */
-  const covered: number[] = [];
-  for (const row of (header.parentElement as Element).parentElement!.children) {
-    let at = 0;
-    for (const cell of row.children as unknown as Iterable<HTMLTableCellElement>) {
-      while (covered[at] > 0) at++;
-      if (cell === header) return at;
-      /** 0 spans to the end of the section. */
-      for (let left = cell.colSpan; left > 0; left--) covered[at++] = cell.rowSpan || Infinity;
-    }
-    for (let i = 0; i < covered.length; i++) covered[i]--;
-  }
-  return -1;
-};
 
 /** The cell of `row` in `column`; a body cell spans columns, never rows (those tables are refused). */
 const cellAt = (row: Element, column: number): Element | null => {
@@ -95,7 +79,7 @@ const place = (body: HTMLTableSectionElement, entries: readonly Entry[]): void =
 export const sort = (header: HTMLTableCellElement, direction: TableSortDirection): boolean => {
   const table = header.closest('table');
   if (table === null) return false;
-  if (table.querySelector(':scope>tbody>tr>[rowspan]:not([rowspan="1"])') !== null) {
+  if (spansRows(table)) {
     if (__DEV__) warnOnce('table', '<table>', 'table-sort-rowspan', __DEV__ && PROSE['table-sort-rowspan'](), table);
     return false;
   }
