@@ -30,11 +30,15 @@ const AS_TEXT = new Set([...RAW_TEXT_ELEMENTS, ...RAW_TEXT_TAGS, ...TEXT_ONLY_TA
 /** The tags the split is made at. */
 type Part = 'head' | '/head' | 'body' | '/body';
 
-/** What may sit outside the interiors: whitespace, comments, the doctype, and (before the head) the `<html>` tag. */
-const COMMENT = '<!--(?:>|->|[\\s\\S]*?--!?>)';
-const BEFORE = new RegExp(`^(?:\\s|${COMMENT}|<!doctype[^>]*>|<html(?:[\\t\\n\\f\\r /][^>]*)?>)*$`, 'i');
-const BETWEEN = new RegExp(`^(?:\\s|${COMMENT})*$`);
-const AFTER = new RegExp(`^(?:\\s|${COMMENT}|</html\\s*>)*$`, 'i');
+/**
+ * What may sit outside the interiors once the comments are out: whitespace, the doctype, and (before the head) the
+ * `<html>` tag. **The comments come out by the scan's own offsets, never by a pattern here**: one that matches a comment
+ * inside a repeated group can end it at any later `-->`, so a page with a stray character after n comments was tried
+ * 2^n ways (24 of them took 158 ms, each one more doubling it).
+ */
+const BEFORE = /^(?:\s|<!doctype[^>]*>|<html(?:[\t\n\f\r /][^>]*)?>)*$/i;
+const BETWEEN = /^\s*$/;
+const AFTER = /^(?:\s|<\/html\s*>)*$/i;
 
 const declined = (why: string): Error => own(new Error(ssrMisuse('ssr-page-declined', PROSE['ssr-page-declined']!(why))));
 
@@ -64,9 +68,11 @@ const nameAt = (html: string, from: number): string => {
 
 /**
  * The start and end offsets of the four split tags, found in one forward scan that steps over comments, the doctype
- * and every raw-text element's content (with the tokenizer's own closer search), so only real tags count.
+ * and every raw-text element's content (with the tokenizer's own closer search), so only real tags count. The comments
+ * it steps over are given back too, in order.
  */
-const splitAt = (html: string): Record<Part, [number, number]> => {
+const splitAt = (html: string): { at: Record<Part, [number, number]>; comments: [number, number][] } => {
+  const comments: [number, number][] = [];
   const found: Partial<Record<Part, [number, number]>> = {};
   const note = (part: Part, start: number, end: number): void => {
     if (found[part]) throw declined(`it has more than one <${part}>`);
@@ -74,8 +80,10 @@ const splitAt = (html: string): Record<Part, [number, number]> => {
   };
   for (let at = html.indexOf('<'); at !== -1; at = html.indexOf('<', at + 1)) {
     if (html.startsWith('<!--', at)) {
-      at = commentEnd(html, at) - 1;
-      if (at < 0) throw declined('a comment is never closed');
+      const end = commentEnd(html, at);
+      if (end <= 0) throw declined('a comment is never closed');
+      comments.push([at, end]);
+      at = end - 1;
       continue;
     }
     if (html[at + 1] === '!' || html[at + 1] === '?') {
@@ -101,7 +109,7 @@ const splitAt = (html: string): Record<Part, [number, number]> => {
   }
   if (!found.head || !found['/head'] || !found.body) throw declined('it needs an explicit <head>, </head> and <body>');
   if (!(found.head[1] <= found['/head'][0] && found['/head'][1] <= found.body[0])) throw declined('its <head> and <body> are out of order');
-  return found as Record<Part, [number, number]>;
+  return { at: found as Record<Part, [number, number]>, comments };
 };
 
 /**
@@ -136,15 +144,25 @@ const part = (name: 'head' | 'body', markup: string): ElementShim => {
 export const parsePage = (html: string): SsrPage => {
   if (typeof html !== 'string') throw declined('it is not a string');
   const page = html.replace(/\r\n?/g, '\n');
-  const at = splitAt(page);
+  const { at, comments } = splitAt(page);
+  /** The page from `from` to `to` with a space for each comment. */
+  const uncommented = (from: number, to: number): string => {
+    let text = '';
+    for (const [start, end] of comments) {
+      if (start < from || end > to) continue;
+      text += `${page.slice(from, start)} `;
+      from = end;
+    }
+    return text + page.slice(from, to);
+  };
   const bodyEnd = at['/body'] ? at['/body'][0] : page.search(/<\/html[\t\n\f\r ]*>/i) >= 0 ? page.search(/<\/html[\t\n\f\r ]*>/i) : page.length;
   if (at['/body'] && at['/body'][0] < at.body[1]) throw declined('its </body> comes before its <body>');
   const before = page.slice(0, at.head[1]);
   const between = page.slice(at['/head'][0], at.body[1]);
   const after = page.slice(bodyEnd);
-  if (!BEFORE.test(page.slice(0, at.head[0]))) throw declined('something other than the doctype, <html> and comments comes before <head>');
-  if (!BETWEEN.test(page.slice(at['/head'][1], at.body[0]))) throw declined('something other than whitespace and comments sits between </head> and <body>');
-  if (!AFTER.test(at['/body'] ? page.slice(at['/body'][1]) : after)) throw declined('something other than whitespace and comments follows </body>');
+  if (!BEFORE.test(uncommented(0, at.head[0]))) throw declined('something other than the doctype, <html> and comments comes before <head>');
+  if (!BETWEEN.test(uncommented(at['/head'][1], at.body[0]))) throw declined('something other than whitespace and comments sits between </head> and <body>');
+  if (!AFTER.test(uncommented(at['/body'] ? at['/body'][1] : bodyEnd, page.length))) throw declined('something other than whitespace and comments follows </body>');
   const headSource = page.slice(at.head[1], at['/head'][0]);
   const bodySource = page.slice(at.body[1], bodyEnd);
   const head = part('head', headSource);

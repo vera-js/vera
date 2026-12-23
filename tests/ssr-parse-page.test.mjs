@@ -213,3 +213,46 @@ test("the lean host's server pass takes the parsed page, converges on its own ou
   assert.deepEqual([over.rendered, over.problems.map(({ code }) => code)], [0, ['motion-ssr-served-twice']]);
   assert.equal(String(other), once, 'what the first call served is left as it is');
 });
+
+/**
+ * **A full document parsed from that string is known as served**: it has no mark on `<html>`, so the pass goes by the sheet
+ * in its head. Both orders of the two calls; CONTROL: the same page never served is served.
+ */
+test('a pass over the served string as a full document leaves it as it is, and names the first call', () => {
+  const FADE = `<p data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' } }">x</p>`;
+  const wire = [motionHost({ play: 0.6 }), intersection];
+  const plain = page('<title>t</title>', FADE);
+  const full = (html) => new JSDOM(html).window.document;
+  const read = ({ rendered, problems }) => [rendered, problems.map(({ code }) => code)];
+  assert.deepEqual([read(renderMotion(full(plain))), read(renderHostMotion(full(plain), { wire }))], [[1, []], [1, []]], 'CONTROL');
+
+  const byHost = parsePage(plain);
+  renderHostMotion(byHost, { wire });
+  assert.deepEqual(read(renderMotion(full(String(byHost)))), [0, ['motion-ssr-served-twice']]);
+  const byKinetics = parsePage(plain);
+  renderMotion(byKinetics);
+  assert.deepEqual(read(renderHostMotion(full(String(byKinetics)), { wire })), [0, ['motion-ssr-served-twice']]);
+});
+
+/**
+ * **Many comments and a stray character are declined at once**, at each of the three places. The planted pattern is the one
+ * this had: it tries every way to end each comment, so 24 of them already cost it more than 5,000 cost the page.
+ */
+test('5,000 comments with something stray after them are declined promptly, wherever they are', () => {
+  const many = '<!--a-->'.repeat(5000);
+  const at = (before, between, after) => `<!doctype html>${before}<html><head></head>${between}<body><p>a</p></body>${after}</html>`;
+  assert.equal(String(parsePage(at(many, many, many))), at(many, many, many), 'CONTROL: the comments alone are fine');
+  const time = (run) => {
+    const start = performance.now();
+    run();
+    return performance.now() - start;
+  };
+  let slowest = 0;
+  for (const html of [at(`${many}x`, '', ''), at('', `${many}x`, ''), at('', '', `${many}x`)]) {
+    slowest = Math.max(slowest, time(() => assert.throws(() => parsePage(html), /ssr-page-declined/)));
+  }
+  assert.ok(slowest < 1000, `each is declined within a second (${slowest.toFixed(1)} ms)`);
+  const PLANT = /^(?:\s|<!--(?:>|->|[\s\S]*?--!?>))*$/;
+  const doubled = [16, 22].map((n) => time(() => PLANT.test(`${'<!--a-->'.repeat(n)}x`)));
+  assert.ok(doubled[1] > doubled[0] * 8, `PLANT: six more comments cost the pattern far more (${doubled.map((ms) => ms.toFixed(2))} ms)`);
+});

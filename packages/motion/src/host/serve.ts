@@ -15,7 +15,7 @@
  * the host's settings, so each call takes the options its `wire` carries.
  */
 import { contentHash } from '../contentHash.js';
-import { inert } from '../ssr.js';
+import { holdsSheet, inert } from '../ssr.js';
 import { compile, isSetting, kindOf, kineticFrames, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
@@ -140,7 +140,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
     /** A root no server pass marked (no `data-vm-served`: `ssr.ts` `walk` gives the measurement) skips the sheets'
      *  text and the per-element mark read. */
     const host = root.nodeType === 9 ? (root as Document | MotionServerPage).documentElement : (root as ShadowRoot).host;
-    const served = host ? host.hasAttribute('data-vm-served') : true;
+    const served = host ? host.hasAttribute('data-vm-served') || holdsSheet(root) : true;
     let marked = 0;
     /** The names this call served here before (its own sheets): an element marked under any other name is another
      *  server call's (a standalone `renderMotion`), left as it is and named once. */

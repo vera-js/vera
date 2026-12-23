@@ -146,6 +146,14 @@ const sheetIn = (root: MotionServerTree, pass: string | null): HTMLStyleElement 
   return undefined;
 };
 
+/** Whether a server call wrote its sheet in this tree (`renderMotion`'s or either of `renderHostMotion`'s): its direct children only. */
+export const holdsSheet = (root: MotionServerTree): boolean => {
+  for (const child of (root.nodeType === 9 ? (root as Document | MotionServerPage).head : (root as ShadowRoot)).children) {
+    if (child.hasAttribute('data-vm-sheet')) return true;
+  }
+  return false;
+};
+
 /** A written `<style>` takes the page's nonce, one kept from an earlier run too: a nonce is one response's. */
 const withNonce = <E extends Element>(style: E, nonce: string | undefined): E => {
   if (nonce !== undefined) style.setAttribute('nonce', nonce);
@@ -314,10 +322,11 @@ export const serveMotion = (doc: Document | MotionServerPage, options: RenderMot
      * elements. The limit: served elements lifted out of their page into a new document carry their marks but not the
      * root's tag, so a pass there that finds the root untagged serves them again and names nothing (main never named
      * them either); catching that would put the per-element read back on every page. A page `parsePage` parsed has no
-     * `<html>` element to carry the mark, so there every element's own is read.
+     * `<html>` element to carry the mark, so there every element's own is read, and a later pass over its string as a full
+     * document knows it by the sheet in its head.
      */
     const host = root.nodeType === 9 ? (root as Document | MotionServerPage).documentElement : (root as ShadowRoot).host;
-    const served = host ? host.hasAttribute('data-vm-served') : true;
+    const served = host ? host.hasAttribute('data-vm-served') || holdsSheet(root) : true;
     let marked = 0;
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
       /** `only`: an element another pass serves (the lean host's play elements) is left to it, unmarked here. */
