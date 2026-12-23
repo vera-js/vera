@@ -191,11 +191,13 @@ designed page.
   feed hold one wire. `status` reports `connecting/open/error`; `event: 'score'` names SSE
   events; on a socket, `send: 'outbox'` makes writes to that key transmit (queued until open,
   wire-form-deduped, and a pre-seeded outbox never sends — establishment answers no one).
-  For `data-vd-fetch`, the answer's `content-type` says what it is: JSON (`application/json`, or any type ending in
+  For `data-vd-fetch`, the answer's `content-type` says what it is: JSON (`application/json`, `text/json`, or any type ending in
   `+json`) patches state, `text/html` swaps a region, and anything else, or no type, is refused (`fetch-not-html`) before
-  its body is read, with nothing written. A `new Response(html)` made by hand, as in a service worker or a test, is
-  `text/plain`: give it the header `content-type: text/html`. A server must send an uploaded file with the file's own
-  type, or `application/octet-stream`, and never as `text/html`. Markup is swapped same-origin only, always — judged by the address that ANSWERED, so a same-origin address
+  its body is read, with nothing written. Where there is nothing to show, answer 204: the page stays as it is and
+  `status` reads `idle`. A bare 200 with no type, or a `text/plain` "OK", is refused. A `new Response(html)` made by hand, as in a service worker or a test, is
+  `text/plain`: give it the header `content-type: text/html`. A server must send an uploaded file with a type from
+  its own list, by the file's name, or as `application/octet-stream`: never as `text/html`, and never with a type guessed
+  from what is in it. Markup is swapped same-origin only, always — judged by the address that ANSWERED, so a same-origin address
   that redirects to another site is that site's answer. Swapped markup carries your page's
   authority: script in it does not run, but a `<meta http-equiv="refresh">` in it navigates on
   every engine, so escape user content where the server writes the fragment; development warns

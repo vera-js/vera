@@ -1556,10 +1556,11 @@ other directive, and directives carries none of it.
 **remote pack** — `data-vd-fetch="{ url, on, into, place, body, method, status, debounce, animate }"`.
 `debounce: 250` holds the request until the trigger is quiet that long (the wire waits; the
 local state write stays instant). **The response
-decides, by its `content-type`**: JSON (`application/json`, or a type ending in `+json`) is a state patch (existing
+decides, by its `content-type`**: JSON (`application/json`, `text/json`, or a type ending in `+json`) is a state patch (existing
 reflections update themselves), `text/html` is markup swapped into `into`, and anything else, or no type, is refused
-(`fetch-not-html`) with nothing written. A server must send an uploaded file with its own type or
-`application/octet-stream`, never as `text/html`. Swapped markup is live immediately, because directives are never
+(`fetch-not-html`) with nothing written. Where there is nothing to show, answer 204 (nothing written, `status` idle):
+a bare 200 with no type, or a `text/plain` "OK", is refused. A server must send an uploaded file with a type from its own list, by
+the file's name, or `application/octet-stream`: never `text/html`, and never a type guessed from what is in it. Swapped markup is live immediately, because directives are never
 hydrated. Same-origin by default (`remote({ allowedOrigins, headers })` is the only way to widen,
 and it is JavaScript, never an attribute); **markup is swapped same-origin ONLY, always, and it runs with your page's
 authority: serve only markup you would put in the page yourself**. **An answer is judged by the address that

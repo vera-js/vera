@@ -17,12 +17,14 @@ const server = createServer((req, res) => {
   const { searchParams, pathname } = new URL(req.url, 'http://x');
   asked.push(req.url);
   const type = searchParams.get('type');
-  res.writeHead(200, type === null ? {} : { 'content-type': type });
+  const code = Number(searchParams.get('code') ?? 200);
+  res.writeHead(code, type === null ? {} : { 'content-type': type });
   if (pathname === '/endless') {
     res.write('<b class="arrived">x</b>');
     res.on('close', () => closed.add(searchParams.get('id')));
     return;
   }
+  if (code !== 200) return res.end();
   res.end(searchParams.get('as') === 'json' ? '{"total":7}' : '<b class="arrived">x</b>');
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -59,8 +61,8 @@ const until = async (probe, what) => {
 
 let id = 0;
 /** One address of its own per call, so no row is answered from another's cache. */
-const at = (type, { path = '/', as = '', origin = ORIGIN } = {}) =>
-  `${origin}${path}?id=${++id}&as=${as}${type === null ? '' : `&type=${encodeURIComponent(type)}`}`;
+const at = (type, { path = '/', as = '', code = 200, origin = ORIGIN } = {}) =>
+  `${origin}${path}?id=${++id}&as=${as}&code=${code}${type === null ? '' : `&type=${encodeURIComponent(type)}`}`;
 
 /** Mounts one box that fetches `url` on a click, clicks it, and answers what it holds once the request is over. */
 const ask = async (url, options = '') => {
@@ -82,7 +84,7 @@ const ask = async (url, options = '') => {
 };
 
 const REFUSED = ['application/pdf', 'audio/mpeg', 'image/gif', 'image/svg+xml', 'text/plain', 'text/plain; charset=utf-8', 'text/markdown',
-  'application/xhtml+xml', 'application/octet-stream', 'text/html5', 'text/plain; note=text/html', 'text/x; note=json', 'application/jsonp', '', null];
+  'application/xhtml+xml', 'application/octet-stream', 'text/html5', 'text/html-x', 'text/html, image/gif', 'text/plain; note=text/html', 'text/x; note=json', 'application/jsonp', '', null];
 /** By the network, by a request that may be replayed (`cache`), and added to what is there. */
 const WAYS = { replace: '', cache: ', cache: 60', append: ", place: 'append'", prepend: ", place: 'prepend'" };
 
@@ -113,7 +115,7 @@ for (const [way, options] of Object.entries(WAYS)) {
       }
       assert.equal(asked.filter((line) => ORIGIN + line === url).length, way === 'cache' ? 1 : 2, `${type}: under cache the second is the replay`);
     });
-    await each(['application/json', 'application/json; charset=utf-8', 'application/problem+json', 'Application/JSON'], async (type) => {
+    await each(['application/json', 'application/json; charset=utf-8', 'application/problem+json', 'Application/JSON', 'text/json'], async (type) => {
       const url = at(type, { as: 'json' });
       for (const turn of [1, 2]) {
         const got = await ask(url, options);
@@ -139,6 +141,20 @@ test('an answer from another origin that is not JSON keeps its own code, whateve
   }
   const data = await ask(at('application/json', { as: 'json', origin: FOREIGN }));
   assert.deepEqual([data.total, data.codes], ['7', []], 'CONTROL: its JSON patches');
+});
+
+test('204 and 205 say there is nothing to show: nothing is written or refused, and the status is idle', async () => {
+  const post = ", method: 'POST'";
+  for (const origin of [ORIGIN, FOREIGN]) for (const code of [204, 205]) for (const type of [null, 'text/html']) for (const options of [post, ', cache: 60']) {
+    const url = at(type, { code, origin });
+    for (const turn of [1, 2]) {
+      const got = await ask(url, options);
+      assert.deepEqual([got.codes, got.phase, got.kept, got.total], [[], 'idle', true, '1'], `${url}${options}, turn ${turn}`);
+    }
+    if (origin === ORIGIN) assert.equal(asked.filter((line) => ORIGIN + line === url).length, 2, 'not held for the next request');
+  }
+  const bare = await ask(at(null), post);
+  assert.deepEqual([bare.codes, bare.phase], [['fetch-not-html'], 'error'], 'CONTROL: a 200 with no type is refused');
 });
 
 test('the refusal names the type it was given and what to answer with', { skip: isProduction }, async () => {

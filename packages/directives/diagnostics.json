@@ -255,14 +255,14 @@
         "type"
       ],
       "message": "the answer has the content-type {type}, so it is neither HTML to swap in nor JSON to patch state with.",
-      "fix": "Answer a fragment with content-type: text/html, or data with content-type: application/json.",
+      "fix": "Answer a fragment with content-type: text/html, data with content-type: application/json, or status 204 where there is nothing to show.",
       "others": [
         {
           "without": [
             "type"
           ],
           "message": "the answer has no content-type, so it is neither HTML to swap in nor JSON to patch state with.",
-          "fix": "Answer a fragment with content-type: text/html, or data with content-type: application/json."
+          "fix": "Answer a fragment with content-type: text/html, data with content-type: application/json, or status 204 where there is nothing to show."
         }
       ]
     },
