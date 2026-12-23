@@ -80,9 +80,13 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
     field.after(made.view.dom);
     /**
      * The engine's own `input`, from the editable: the textarea tells each change, and a form around both would hear it twice. One from an input that a page put
-     * inside the editor goes on.
+     * inside the editor goes on. That one is editable too, by what it stands in, and says so by `isContentEditable`; only the engine's comes from an element that
+     * is made editable itself.
      */
-    made.view.dom.addEventListener('input', (event) => (event.target as HTMLElement).isContentEditable && event.stopPropagation());
+    made.view.dom.addEventListener('input', (event) => {
+      const { isContentEditable, contentEditable } = event.target as HTMLElement;
+      if (isContentEditable && contentEditable !== 'inherit') event.stopPropagation();
+    });
     look = borrowStyle(field);
     for (const [name, value] of Object.entries(UNSEEN)) look.write(name, value);
     marks.write(field, 'tabindex', '-1');

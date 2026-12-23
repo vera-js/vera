@@ -987,6 +987,21 @@ it('a form around the editor hears one input a letter, from the textarea', async
   expect(native.every(Boolean) && native.length > 0, `${ON}: CONTROL: the engine sent its own`).to.equal(true);
 });
 
+it('an input that a page put among the editor\'s words is heard by the form around it (CONTROL: it says it is editable, as the editor does)', async () => {
+  const { host, field } = place('<p>one</p>');
+  await settled(host);
+  const heard = [];
+  field.form.addEventListener('input', ({ target }) => heard.push(target.localName));
+  const input = document.createElement('input');
+  editorOf(host).querySelector('p').append(input);
+  const isEditable = input.isContentEditable;
+  /** Before the editor sees it there and draws its paragraph again. */
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  editorOf(host).dispatchEvent(new Event('input', { bubbles: true }));
+  expect([isEditable, editorOf(host).isContentEditable, heard], ON).to.deep.equal([true, true, ['input']]);
+  input.remove();
+});
+
 it('moved to another window, undo goes on there', async () => {
   const { host, field } = place('<p>one</p>');
   await settled(host);
