@@ -5,7 +5,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { ON } from './engine.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 const RULES =
   '*,::before,::after,::backdrop{box-sizing:border-box;margin:0;padding:0;border:0 solid}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}' +
@@ -14,8 +14,8 @@ const RESETS = { 'in a layer': `@layer base{${RULES}}`, 'in no layer': '*{margin
 
 /** On each axis, where a dialog lies in the window: in the middle, at an edge, or so far from the start. Not its margins: they change with what is written in it. */
 const lies = (from, to, room) => (Math.abs(from - (room - to)) <= 2 ? 'middle' : from < 1 ? 'start' : room - to < 1 ? 'end' : String(Math.round(from)));
-/** What the author wrote in a popup has the page's margins, reset or not. */
-const AUTHORS = ['title', 'description'];
+/** What the author wrote in a popup, a preset's button among it, has the page's margins, reset or not. */
+const AUTHORS = ['title', 'description', 'preset'];
 
 /** With the look off a page's own padding and border are what it asked for: only where the box is stays ours. */
 const PLACE = ['position', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left'];
@@ -45,6 +45,8 @@ it('every dialog and popover of the components page, open, is as it was before a
 
   const still = doc.head.appendChild(doc.createElement('style'));
   still.textContent = '*,::before,::after,::backdrop{transition:none!important;animation:none!important}';
+  /** A reset restyles all there is: with every plate left in, this row took a minute in WebKit, and the keys of the files beside it came late. */
+  for (const plate of doc.querySelectorAll('section.plate')) if (plate.querySelector('dialog, [popover]') === null) plate.remove();
   const plain = doc.body.appendChild(doc.createElement('dialog'));
   plain.id = 'plain';
   plain.textContent = 'Plain';
@@ -54,6 +56,8 @@ it('every dialog and popover of the components page, open, is as it was before a
   const nameOf = (el) => el.getAttribute('data-vera-part') ?? el.getAttribute('role') ?? el.getAttribute('slot') ?? el.localName;
   for (const popup of doc.querySelectorAll('dialog, [popover]')) {
     const host = [...ancestorsOf(popup)].find((el) => el.localName.startsWith('vera-')) ?? popup;
+    /** A popover that asks for nothing of ours has the page's look. */
+    if (host === popup && popup !== plain && !popup.getAttributeNames().some((name) => name.startsWith('data-vera-'))) continue;
     const open = () => (popup.localName === 'dialog' ? popup.open : popup.matches(':popover-open'));
     /** A manual one is opened by its component, which writes its place on it. Opened from here it would be a state that nobody sees. */
     if (open() || popup.getAttribute('popover') === 'manual') continue;
@@ -64,14 +68,18 @@ it('every dialog and popover of the components page, open, is as it was before a
       continue;
     }
     if (!open()) continue;
+    /** Some components mark and place their parts as they open: from an observer, or once `toggle` comes. */
+    await frames(2);
     if (popup !== plain) seen.add(host.localName);
     const bare = popup.closest('[data-vera-look="none"]') !== null;
-    /** The popup, and what the component drew or marked in it. */
-    const parts = [popup, ...[...popup.querySelectorAll('[data-vera-part],[role]')].filter((el) => !AUTHORS.includes(el.getAttribute('data-vera-part')))];
+    /** The popup, and what the component drew or marked in it. A list with no row in it is the page's own still: a component marks one by its rows. */
+    const parts = [popup, ...[...popup.querySelectorAll('[data-vera-part],[role]')].filter((el) => !AUTHORS.includes(el.getAttribute('data-vera-part')) && !(/^[uo]l$/.test(el.localName) && el.children.length === 0))];
     const box = popup.localName === 'dialog';
     const read = () =>
       parts.map((el, i) =>
         (bare ? (i === 0 ? PLACE : []) : LOOK).map((name) => {
+          /** Only an item has a marker: a list's own value is seen through its rows. */
+          if (name === 'list-style-type' && el.localName !== 'li') return '';
           if (!box || i > 0 || !name.startsWith('margin-')) return win.getComputedStyle(el).getPropertyValue(name);
           const { left, right, top, bottom } = el.getBoundingClientRect();
           return /top|bottom/.test(name) ? lies(top, bottom, win.innerHeight) : lies(left, right, doc.documentElement.clientWidth);
@@ -86,7 +94,7 @@ it('every dialog and popover of the components page, open, is as it was before a
       const names = bare ? PLACE : LOOK;
       now.forEach((values, i) =>
         values.forEach((value, k) => {
-          if (value !== before[i][k]) changes.push(`${popup === plain ? 'plain' : host.localName}${bare ? ' (look none)' : ''} ${nameOf(parts[i])} ${where}: ${names[k]} ${before[i][k]} -> ${value}`);
+          if (value !== before[i][k]) changes.push(`${popup === plain ? 'plain' : host === popup ? `${host.localName}#${popup.id || popup.closest('section.plate')?.id}` : host.localName}${bare ? ' (look none)' : ''} ${nameOf(parts[i])} ${where}: ${names[k]} ${before[i][k]} -> ${value}`);
         }),
       );
     }
@@ -94,7 +102,7 @@ it('every dialog and popover of the components page, open, is as it was before a
     else if (open()) popup.hidePopover();
   }
   const ours = [...new Set(changes.filter((change) => !change.startsWith('plain')))];
-  expect(changes.some((change) => change.startsWith('plain dialog in no layer: margin-top middle -> start')), `${ON}: CONTROL, a plain one changes`).to.equal(true);
+  expect(changes.some((change) => change.startsWith('plain dialog in no layer: margin-top middle -> start')), `${ON}: CONTROL, a plain one changes, not ${changes.filter((change) => change.startsWith('plain'))}`).to.equal(true);
   /** The `div` is a popover of an attribute's own; the other components make theirs as they open it. */
   expect([...seen].sort(), `${ON}: CONTROL, opened`).to.deep.equal(['div', 'vera-command-palette', 'vera-date-picker', 'vera-dialog', 'vera-file-browser', 'vera-menu', 'vera-notification-center']);
   expect(ours, ON).to.deep.equal([]);

@@ -114,7 +114,7 @@ it('a refused redirect leaves nothing in the cache: the second click asks again 
   });
 });
 
-it('another site\'s markup, cached, is refused again from the cache, and that site is asked once', async function () {
+it('another site\'s markup is not kept: the second click asks that site again and is refused again (CONTROL: its JSON is kept, and asked for once)', async function () {
   this.timeout(15000);
   const id = crypto.randomUUID();
   await withPage({ allowedOrigins: [OTHER] }, async (mount, d) => {
@@ -123,6 +123,14 @@ it('another site\'s markup, cached, is refused again from the cache, and that si
     await twice(d, box);
     expect(box.querySelector('#foreign') === null, `${ON}: no markup`).to.equal(true);
     expect(codes(d, box), ON).to.equal('fetch-foreign-markup,fetch-foreign-markup');
-    expect(await asked(id, 'GET '), `${ON}: the second click came from the cache`).to.equal(1);
+    expect(await asked(id, 'GET '), `${ON}: each click asked it, as a refused answer is held for nobody`).to.equal(2);
+
+    /** The same way there, the same `cache`, and an answer that may be applied: the second element's comes from the cache. */
+    const kept = crypto.randomUUID();
+    for (const which of ['the first', 'the second']) {
+      const other = await mount(`<p data-vd-fetch="{ url: '${hop(`${OTHER}/wtr-open/a.json?id=${kept}`)}', cache: 60, on: 'load' }"><b data-vd-text="total"></b></p>`);
+      await until(() => other.querySelector('b').textContent === '666', () => `${ON}: CONTROL, ${which} has the answer, not ${other.textContent}, ${codes(d, other.firstElementChild)}`, 4000);
+    }
+    expect(await asked(kept, 'GET '), `${ON}: CONTROL, asked once`).to.equal(1);
   });
 });
