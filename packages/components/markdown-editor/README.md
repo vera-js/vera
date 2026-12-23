@@ -63,6 +63,11 @@ document.body.innerHTML = `
   characters does nothing, and never half of it.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the
   text, at `detail.at`: the caret, or where they were dropped. `detail.text` is what was pasted beside them: Excel and Word copy a picture of the words too. With `accepts-files` a dropped file nobody takes does nothing.
+- **Pictures** of the text are drawn in it by a plugin in an entry of its own: `import { pictures } from '@vera-components/markdown-editor/pictures'`, then `editor.plugins = [pictures()]`. `![words](address)` is its picture while the caret is
+  not in it; with the caret in it the text stands there, and the picture behind it. A press selects the whole, so Backspace takes it out. One that cannot be loaded is shown as its text.
+  - `pictures({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. A picture from another site tells that site that the text
+    was opened, so refuse those where people write texts for each other.
+  - One in a drawn table, and one whose address stands elsewhere in the text (`![words][1]`), stays text. The look is `[data-vera-part="picture"]`.
 - **Uploads** are a plugin in an entry of its own. You send the file; it holds the place, shows that the file is on its way, and writes the address.
 
   ```js

@@ -24,11 +24,11 @@ const pointOf = (digits: string): string => {
   const code = Number(`${/^x/i.test(digits) ? '0' : ''}${digits}`);
   return code === 0 || code > 0x10ffff ? '\ufffd' : String.fromCodePoint(code);
 };
-/** The other way: the address a link in the text goes to. Of the names of signs only `&amp;` is read: another stays as it stands, and opens nothing by it. */
-export const readAddress = (text: string): string =>
-  text
-    .replace(/^<([^]*)>$/, '$1')
-    .replace(/\\([!-/:-@[-`{-~])|&(?:amp|#(\d{1,7}|x[\da-f]{1,6}));/gi, (_, sign?: string, digits?: string) => sign ?? (digits === undefined ? '&' : pointOf(digits)));
+/** Words of the text without their escapes. Of the names of signs only `&amp;` is read: another stays as it stands, and opens nothing by it. */
+export const unescaped = (text: string): string =>
+  text.replace(/\\([!-/:-@[-`{-~])|&(?:amp|#(\d{1,7}|x[\da-f]{1,6}));/gi, (_, sign?: string, digits?: string) => sign ?? (digits === undefined ? '&' : pointOf(digits)));
+/** The other way: the address a link in the text goes to. */
+export const readAddress = (text: string): string => unescaped(text.replace(/^<([^]*)>$/, '$1'));
 
 /** Words of the page's as they look, in a link's brackets. */
 export const shownAs = (words: string): string => words.replace(/\s+/g, ' ').replace(/&(?=#?\w+;)|[\\[\]*_`<|]/g, '\\$&');

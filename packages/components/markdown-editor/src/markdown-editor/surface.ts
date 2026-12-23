@@ -44,6 +44,7 @@ export const markdownEditorSurface = {
     { name: 'editor', description: 'The live editor, in the place of the textarea.' },
     { name: 'table', description: 'A table of the text, drawn while the caret is not in it.' },
     { name: 'task', description: 'The box of a task, a checkbox drawn over its [ ] while the caret is not on it.' },
+    { name: 'picture', description: 'A picture of the text, with the ./pictures plugin: an img in it, or, with data-state="failed", its text.' },
     { name: 'upload', description: 'A file on its way, with the ./uploads plugin: its data-state is waiting or failed.' },
     { name: 'link-card', description: 'Yours, with the ./link-card plugin: shown under the link the caret is in.' },
     { name: 'link-address', description: 'Yours, in the link card: an anchor that gets the link\'s address.' },

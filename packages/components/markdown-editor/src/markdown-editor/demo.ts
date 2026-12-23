@@ -51,6 +51,19 @@ editor.append(...root.childNodes);
 root.append(editor);`,
     },
     {
+      title: 'Pictures drawn in the text',
+      note: 'The ./pictures entry. Press the picture: its text stands before it, selected. The second one is not there.',
+      markup: `<textarea aria-label="Text with pictures" rows="8" cols="50">A leaf: ![A green leaf](leaf.svg "From the garden")\n\nAnd one that is gone: ![No leaf](gone.png)</textarea>`,
+      script: `import { pictures } from '@vera-components/markdown-editor/pictures';
+
+const LEAF = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Cpath d='M10 80C10 20 80 10 150 10 150 70 90 90 30 70' fill='%234a8f5a'/%3E%3C/svg%3E";
+// The plugins are read as the live editor loads, so they are there before the element is in the page.
+const editor = document.createElement('vera-markdown-editor');
+editor.plugins = [pictures({ address: (written) => (written === 'leaf.svg' ? LEAF : 'data:image/png,') })];
+editor.append(...root.childNodes);
+root.append(editor);`,
+    },
+    {
       title: 'Files, sent where they are put',
       note: 'The ./uploads entry. Paste a picture, drop files, or choose some. Nothing leaves this page: each takes two seconds, and every third fails.',
       markup:
@@ -124,6 +137,7 @@ before.replaceWith(editor);`,
     },
   ],
   interactive: [
+    { part: 'picture', how: 'In the editor with pictures, once it is there.' },
     { part: 'upload', how: 'In the editor with files, paste a picture or choose a file: it is there until the file is sent.' },
     { part: 'link-card', how: 'In the editor with a link, put the caret in it: the card is under it.' },
     { part: 'link-address', how: 'In that card: it opens the link.' },

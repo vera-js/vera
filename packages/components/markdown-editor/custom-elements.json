@@ -161,6 +161,10 @@
               "description": "The box of a task, a checkbox drawn over its [ ] while the caret is not on it."
             },
             {
+              "name": "picture",
+              "description": "A picture of the text, with the ./pictures plugin: an img in it, or, with data-state=\"failed\", its text."
+            },
+            {
               "name": "upload",
               "description": "A file on its way, with the ./uploads plugin: its data-state is waiting or failed."
             },
