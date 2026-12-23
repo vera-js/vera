@@ -125,7 +125,12 @@ inserted for you, so a Content-Security-Policy has nothing of ours to refuse.
 - **In a shadow root** the block is the block alone, as before: no layer, so a root's own CSS overrides a default by
   specificity.
 - **Names.** A page's own layer named `theme` or `base` sorts below the defaults, and an unlayered reset (Tailwind v3's
-  preflight, Bootstrap's reboot) beats them.
+  preflight, Bootstrap's reboot, a `* { padding: 0 }`) beats them. To keep a reset of your own below the defaults, put it in
+  a layer you state first: `@layer reset, vera;`.
+- **The `@vera-components` packages do the same**, with or without this module: in the document a component's look is in
+  `@layer vera`, so the order above lets a utility class change it. What a component needs to work, such as where a popup
+  or a dragged part stands, is in no layer: a layered class or a reset does not change it by accident, and it stays with
+  `data-vera-look="none"`. An attribute package's linked `.css` file holds the same layer, so state the order before that link.
 
 An engine without cascade layers (Chrome before 99, Firefox before 97, Safari before 15.4) ignores the whole block.
 

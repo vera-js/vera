@@ -543,7 +543,10 @@ its CSS, before the framework's import: `@layer theme, base, vera, components, u
 Tailwind's preflight and its utilities beat the defaults; without it `vera` is declared last (by the adopted sheet) and
 outranks `utilities`, and development warns (`layer-order`). Nothing is inserted to place it (no CSP concern);
 `@verajs/ssr`'s `styles` opens with the statement, so a server-rendered page needs nothing. A shadow root's block is
-unlayered, as before. Engines without cascade layers ignore the whole block.
+unlayered, as before. Engines without cascade layers ignore the whole block. The `@vera-components` packages do the same
+without the styles module: in the document a component's look is in `@layer vera` (the same order line lets a Tailwind
+utility change it, and an unlayered `* { padding: 0 }` reset beats it, so put a reset in a layer stated before `vera`),
+and what it needs to work (a popup's placement, a dragged part's position) is in no layer and stays with `data-vera-look="none"`.
 
 **Take `wire` from `@verajs/core`, never from `@verajs/inserts`.** A production `.min.js` inlines
 the registry into every bundle, so registering through your own copy writes to a map core never
