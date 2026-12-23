@@ -98,5 +98,6 @@ test('PLANTS: each rule catches its fault, by its own words', () => {
     assert.ok(found.some((one) => words.test(one)), `${words} is not among:\n${found.join('\n')}`);
   }
   assert.deepEqual(faults(inside('@keyframes vp-features-fade { to { opacity: 0; } }'), known), [], 'CONTROL: a name of its own is let through');
-  assert.match(faults(good, { ...known, owed: {} }).join('\n'), /reads aria-selected/, 'what is owed is let through by the list alone');
+  const owing = { ...OWED, tabs: [...(OWED.tabs ?? []), 'data-open'] };
+  assert.deepEqual(faults(inside('.vp-features h2[data-open] { margin: 0; }'), { ...known, owed: owing }), [], 'what is owed is let through by the list alone: the plant above is the same without it');
 });
