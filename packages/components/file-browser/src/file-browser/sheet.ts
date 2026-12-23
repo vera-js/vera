@@ -12,6 +12,9 @@ export const LOOK =
   `:where([data-vera-file-browser]${SHOWN}){display:block;container-type:inline-size}` +
   `${part('body', SHOWN)}{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(0,3fr);gap:1rem}` +
   `@container (width<36rem){${part('body')}{grid-template-columns:minmax(0,1fr)}${part('folders')}{max-block-size:12rem;overflow:auto}}` +
+  /** The engine's own for a dialog, which a page's reset takes away: the middle, and with our look a frame. */
+  `${part('dialog')},${part('conflict')}{margin:auto}` +
+  `${look('dialog')},${look('conflict')}{padding:1rem;border:1px solid ${BORDER};border-radius:${RADIUS}}` +
   `${part('contents')}{min-inline-size:0}` +
   `${part('tools', SHOWN)}{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:.5rem}` +
   `${part('rows')}>:where(ul){min-block-size:12rem;max-block-size:70vh}` +
