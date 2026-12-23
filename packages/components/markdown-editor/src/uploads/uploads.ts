@@ -45,7 +45,7 @@ const defaultWrite = (file: File, address: string): string => {
 
 /** What the page gave. */
 const OPTIONS = Facet.define<UploadOptions, UploadOptions | undefined>({ combine: ([options]) => options });
-const said = (view: EditorView, name: keyof typeof WORDS, all: readonly Sent[]) => EditorView.announce.of(all.map(({ file }) => wordOf(view, name, file.name)).join('. '));
+const spoken = (view: EditorView, name: keyof typeof WORDS, all: readonly Sent[]) => EditorView.announce.of(all.map(({ file }) => wordOf(view, name, file.name)).join('. '));
 
 const PLACES = StateField.define<readonly Placed[]>({
   create: () => [],
@@ -90,7 +90,7 @@ const SENDER = ViewPlugin.define((view) => {
       changes,
       /** A caret at the place goes on behind what came. */
       selection: state.selection.map(changes, 1),
-      effects: [removed.of(sent), said(view, 'done-label', [sent])],
+      effects: [removed.of(sent), spoken(view, 'done-label', [sent])],
       annotations: isolateHistory.of('full'),
       userEvent: 'input.upload',
     });
@@ -98,7 +98,7 @@ const SENDER = ViewPlugin.define((view) => {
     view.dispatch(change);
     return true;
   };
-  const fail = (sent: Sent): void => view.dispatch({ effects: [turned.of({ sent, failed: true }), said(view, 'failed-label', [sent])] });
+  const fail = (sent: Sent): void => view.dispatch({ effects: [turned.of({ sent, failed: true }), spoken(view, 'failed-label', [sent])] });
   const send = (sent: Sent): void => {
     const win = view.dom.ownerDocument.defaultView as Window & typeof globalThis;
     const stop = (sent.stop = new win.AbortController());
@@ -119,7 +119,7 @@ const SENDER = ViewPlugin.define((view) => {
   const add = (files: readonly File[], at: number): boolean => {
     const sent = files.filter(takes).map((file): Sent => ({ file, share: undefined, bar: null, stop: null }));
     if (sent.length === 0 || view.state.readOnly) return false;
-    view.dispatch({ effects: [added.of({ sent, at: Math.max(0, Math.min(at, view.state.doc.length)) }), said(view, 'label', sent)] });
+    view.dispatch({ effects: [added.of({ sent, at: Math.max(0, Math.min(at, view.state.doc.length)) }), spoken(view, 'label', sent)] });
     for (const each of sent) send(each);
     return true;
   };
@@ -198,7 +198,7 @@ class Line extends WidgetType {
       button(wordOf(view, 'retry-label', name), () => {
         view.focus();
         sent.share = undefined;
-        view.dispatch({ effects: [turned.of({ sent, failed: false }), said(view, 'label', [sent])] });
+        view.dispatch({ effects: [turned.of({ sent, failed: false }), spoken(view, 'label', [sent])] });
         view.plugin(SENDER)?.send(sent);
       });
     button(wordOf(view, 'cancel-label', name), () => giveUp(view, sent));
