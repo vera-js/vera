@@ -158,8 +158,8 @@ const resolveUrl = (raw: unknown): { href: string; sameOrigin: boolean } | null 
   return { href: url.href, sameOrigin };
 };
 
-/** GET responses held for `cache:` replay — keyed by resolved URL, shared across elements. */
-const responseCache = new Map<string, { at: number; type: string; body: string; sameOrigin: boolean }>();
+/** GET responses held for `cache:` replay — keyed by resolved URL, shared across elements. Only an answer that may be applied is held. */
+const responseCache = new Map<string, { at: number; json: boolean; body: string }>();
 
 
 /**
@@ -284,7 +284,7 @@ const fetchDirective: Directive = {
             if (cacheFor && method === 'GET') {
               const held = responseCache.get(target.href);
               if (held && Date.now() - held.at < cacheFor) {
-                if (!polling?.answer(held.body, tick)) applyResponse(held.type, held.body, held.sameOrigin);
+                if (!polling?.answer(held.body, tick)) applyResponse(held.json, held.body);
                 if (status) context.set(status, 'idle');
                 return;
               }
@@ -329,10 +329,32 @@ const fetchDirective: Directive = {
             }
             const own = answered.sameOrigin && response.type === 'basic';
 
-            const type = response.headers.get('content-type') ?? '';
+            /** The server says there is nothing to show (204, 205): a success with no body and no type, so nothing is written or held. */
+            if (response.status === 204 || response.status === 205) {
+              if (status) context.set(status, 'idle');
+              return;
+            }
+
+            /**
+             * **What the answer is, is what its type says**, without its parameters and in any case: JSON (the MIME standard's three forms) is a state patch,
+             * `text/html` is markup, and nothing else is either. Markup must also be this origin's own: swapped markup runs
+             * with this page's authority, so an allowlisted third party may send data and never a document. Decided here,
+             * once, before the body is read: a refused answer is not downloaded, and never reaches the cache, so a replay
+             * holds only what passed.
+             */
+            const type = (response.headers.get('content-type') ?? '').split(';', 1)[0]!.trim().toLowerCase();
+            const json = type === 'application/json' || type === 'text/json' || type.endsWith('+json');
+            if (!json && !(own && type === 'text/html')) {
+              if (status) context.set(status, 'error');
+              if (own) context.reject('fetch-not-html', [type]);
+              else context.reject('fetch-foreign-markup');
+              controller.abort();
+              return;
+            }
+
             const body = await response.text();
-            if (cacheFor && method === 'GET') responseCache.set(target.href, { at: Date.now(), type, body, sameOrigin: own });
-            if (!polling?.answer(body, tick)) applyResponse(type, body, own);
+            if (cacheFor && method === 'GET') responseCache.set(target.href, { at: Date.now(), json, body });
+            if (!polling?.answer(body, tick)) applyResponse(json, body);
             if (status) context.set(status, 'idle');
           } catch (error) {
             /** An abort is this pack's own doing — the successor request owns the outcome. */
@@ -353,8 +375,8 @@ const fetchDirective: Directive = {
 
         /** ONE RESPONSE LAW, both arrivals: the wire and the cache replay come through here,
          *  so a cached JSON patch or markup swap behaves exactly as its first landing did. */
-        const applyResponse = (type: string, body: string, sameOrigin: boolean): void => {
-            if (type.includes('json')) {
+        const applyResponse = (json: boolean, body: string): void => {
+            if (json) {
               /** A STATE PATCH. Every reflection already reads these keys, so nothing here
                *  renders anything — the page updates itself. */
               const data: unknown = JSON.parse(body);
@@ -368,17 +390,7 @@ const fetchDirective: Directive = {
                 context.reject('fetch-json-not-object');
               }
             } else {
-              /**
-               * MARKUP — and the same-origin rule is absolute here: swapped markup runs with this
-               * page's authority, so an allowlisted third party may send data and never a
-               * document. Refused after the response rather than before, because only the
-               * response says which kind it is.
-               */
-              if (!sameOrigin) {
-                if (status) context.set(status, 'error');
-                context.reject('fetch-foreign-markup');
-                return;
-              }
+              /** MARKUP, this origin's own (`run` refused any other). */
               const into = swapTarget(element, read('into'));
               if (!into) {
                 context.reject('fetch-target-missing', [String(read('into'))]);

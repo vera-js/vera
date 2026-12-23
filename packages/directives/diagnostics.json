@@ -250,6 +250,23 @@
       "fix": "Return a JSON object, like { \"items\": [] }: its keys are the state keys it writes."
     },
     {
+      "code": "fetch-not-html",
+      "params": [
+        "type"
+      ],
+      "message": "the answer has the content-type {type}, so it is neither HTML to swap in nor JSON to patch state with.",
+      "fix": "Answer a fragment with content-type: text/html, or data with content-type: application/json.",
+      "others": [
+        {
+          "without": [
+            "type"
+          ],
+          "message": "the answer has no content-type, so it is neither HTML to swap in nor JSON to patch state with.",
+          "fix": "Answer a fragment with content-type: text/html, or data with content-type: application/json."
+        }
+      ]
+    },
+    {
       "code": "fetch-not-object",
       "params": [],
       "message": "data-vd-fetch takes a braced object.",

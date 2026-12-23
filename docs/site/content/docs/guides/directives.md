@@ -80,7 +80,7 @@ wireDirectives([expressions, interactions, query]);
 
 ## Load part of a page
 
-The `remote` pack adds `data-vd-fetch`. It takes an object: `url`, `on` for the event that starts it, and `into` for the element to fill. An answer in JSON changes the state. Any other answer is put in the page as HTML.
+The `remote` pack adds `data-vd-fetch`. It takes an object: `url`, `on` for the event that starts it, and `into` for the element to fill. An answer sent as JSON changes the state. An answer sent as `text/html` is put in the page. Any other type is refused, and the page stays as it was.
 
 HTML is taken only from your own site, and it can do what your page can do. Send only markup you would write yourself.
 

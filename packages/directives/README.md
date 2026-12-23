@@ -191,15 +191,18 @@ designed page.
   feed hold one wire. `status` reports `connecting/open/error`; `event: 'score'` names SSE
   events; on a socket, `send: 'outbox'` makes writes to that key transmit (queued until open,
   wire-form-deduped, and a pre-seeded outbox never sends — establishment answers no one).
-  For `data-vd-fetch`: a JSON response patches state; a markup response swaps a region,
-  same-origin only, always — judged by the address that ANSWERED, so a same-origin address
+  For `data-vd-fetch`, the answer's `content-type` says what it is: JSON (`application/json`, or any type ending in
+  `+json`) patches state, `text/html` swaps a region, and anything else, or no type, is refused (`fetch-not-html`) before
+  its body is read, with nothing written. A `new Response(html)` made by hand, as in a service worker or a test, is
+  `text/plain`: give it the header `content-type: text/html`. A server must send an uploaded file with the file's own
+  type, or `application/octet-stream`, and never as `text/html`. Markup is swapped same-origin only, always — judged by the address that ANSWERED, so a same-origin address
   that redirects to another site is that site's answer. Swapped markup carries your page's
   authority: script in it does not run, but a `<meta http-equiv="refresh">` in it navigates on
   every engine, so escape user content where the server writes the fragment; development warns
   once per element when swapped markup holds one (`remote-swapped-refresh`). With `remote({ headers })` (your own;
   the pack's `x-vera-fetch` does not count), every redirect is refused (`fetch-redirect-refused`),
   so a token never reaches where a redirect points; `remote({ redirects: true })` follows them
-  again. A test that mocks `fetch` needs a `url` and a `basic` type on its `Response`, or a
+  again. A test that mocks `fetch` needs a `url`, a `basic` type and a `content-type` on its `Response`, or a
   served file. Every request carries `x-vera-fetch: 1`, which neither the entry nor `remote({ headers })` can
   change, so a server may rely on it to tell a directive's request from the app's own. That is
   `data-vd-fetch` alone: an event stream (`data-vd-stream`) is a GET that can carry no header, the pack's or yours, so a GET on

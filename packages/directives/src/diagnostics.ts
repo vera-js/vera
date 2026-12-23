@@ -146,6 +146,10 @@ export const PROSE: Record<string, Prose> = {
   'fetch-failed': (url: string, status: string) => [`${url} answered ${status}.`, 'Check the URL and what the server answers for it; the element keeps what it had.'],
   'fetch-foreign-markup': () => [`a cross-origin response may only be JSON — markup is never swapped from another origin.`, `Return application/json, or serve the fragment from this origin.`],
   'fetch-json-not-object': () => [`a JSON response must be an object of state keys.`, `Return a JSON object, like { "items": [] }: its keys are the state keys it writes.`],
+  'fetch-not-html': (type: string) => [
+    `the answer has ${type ? `the content-type ${type}` : 'no content-type'}, so it is neither HTML to swap in nor JSON to patch state with.`,
+    'Answer a fragment with content-type: text/html, data with content-type: application/json, or status 204 where there is nothing to show.',
+  ],
   'fetch-not-object': () => ['data-vd-fetch takes a braced object.', `Write data-vd-fetch="{ url: '/path', on: 'click' }".`],
   'fetch-place-unknown': (detail: string) => [`place: "${detail}" is not a placement.`, `Use 'append', 'prepend', or omit it for replace.`],
   'fetch-target-missing': (detail: string) => [`"${detail}" matched no element to swap into.`, 'Check the target selector, or add the element it names.'],

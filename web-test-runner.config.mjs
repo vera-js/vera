@@ -335,6 +335,12 @@ addEventListener('fetch', (e) => {
         return;
       }
       if (ctx.path === '/wtr-hops') { ctx.body = hops; return; }
+      /** One body, served as the type asked for: whether its image's handler ran says whether it was put in the page. */
+      if (ctx.path === '/wtr-typed') {
+        ctx.type = ctx.query.type;
+        ctx.body = '<img id="typed" src="data:," onerror="window.typedRan = (window.typedRan ?? 0) + 1">';
+        return;
+      }
       const open = ctx.path.startsWith('/wtr-open/');
       if (ctx.path !== '/wtr-hop' && !open) return next();
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
