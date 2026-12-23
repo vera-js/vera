@@ -55,6 +55,7 @@ const mountTier = (tier, draw) => {
 };
 const { renderInto } = await load('renderer');
 const { keyed, createSelector } = await load('renderer/keyed');
+const { allowRefresh } = await load('renderer/allow-refresh');
 const { tag, html: tagHtml } = await load('renderer/tag');
 const routerModule = await load('router');
 const { navigate } = routerModule;
@@ -86,6 +87,7 @@ const CASES = [
   ['mathml("markup")', () => core.mathml('<m/>'), /mathml: expected a template literal/],
   ['css("text")', () => styleModule.css('p{}'), /css: expected a template literal/],
   ['renderInto(result) with no container', () => renderInto({}), /renderInto: expected a container node/],
+  ['allowRefresh(neither true nor a function)', () => allowRefresh('true'), /allowRefresh: expected true or a function/],
   ['keyed(key) with no template', () => keyed('a'), /keyed: expected a template/],
   /** This file never wires `lists`, so the selector has no store kit to build on: it must say so, by name. */
   ['createSelector() before lists is wired', () => createSelector(() => 1), /createSelector: .*wired/],
