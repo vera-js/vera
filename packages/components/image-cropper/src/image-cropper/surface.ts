@@ -19,7 +19,7 @@ export const imageCropperSurface = {
   methods: [],
   slots: [],
   parts: [
-    { name: 'picture', description: 'Yours: the box around the <img>, as large as the picture.' },
+    { name: 'picture', description: 'Yours: the box around the <img>, as large as the picture. Two fingers on it zoom the crop.' },
     { name: 'left', description: 'Yours: the number field for the left edge, in percent of the width.' },
     { name: 'top', description: 'Yours: the number field for the top edge, in percent of the height.' },
     { name: 'width', description: 'Yours: the number field for the width, in percent.' },

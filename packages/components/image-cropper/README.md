@@ -53,6 +53,9 @@ document.body.innerHTML = `
   The buttons are shown once they work. After a press the `turned` part says "Turned to 90 degrees", which `turned-text` changes; without that part a
   screen reader is told nothing. A typed turn goes to the nearest quarter. Write the field as a number field: a form reset does not put a hidden one back.
   A picture on its side is as wide as it is high upright, or as its container. To keep a tall one short, give the picture box a `max-inline-size`.
+- **On a touch screen** two fingers on the picture zoom about the point between them and take the crop along as they move: apart is closer, so the crop gets
+  smaller, as with the range. It ends in one `change`. The page's own pinch zoom is off over the picture and works beside it. Not tried by hand
+  on a phone yet.
 - **Events are the fields' own:** `input` while it moves, `change` when it is let go. Listen on the element.
 - **Preview:** an `<img>` of the same picture in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element
   as `--vera-image-cropper-left`, `-top`, `-width`, `-height` and `-ratio`, and as `-turn` where there is that field; it writes them, the page reads them. Yours to set are
@@ -61,4 +64,4 @@ document.body.innerHTML = `
   than in the picture. It rejects where the engine cannot write the type, where others give a PNG under that name. A picture of another
   origin needs `crossorigin`.
 - **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. What places the frame stays.
-- **Not in this version:** turning by any angle (the numbers would be of a box larger than the picture, with empty corners), a pinch of two fingers on a touch screen, a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.
+- **Not in this version:** turning by any angle (the numbers would be of a box larger than the picture, with empty corners), a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.

@@ -109,3 +109,16 @@ export const zoomTo = (from: Crop, zoom: number, limits: Limits): Crop => {
     height,
   };
 };
+
+/** A point of the picture, in percent of its width and height. */
+export type Point = { x: number; y: number };
+/** The crop zoomed about a point instead: what lay at `at` when the fingers came down has the same place in the crop at `to`, where they are now. */
+export const pinched = (from: Crop, zoom: number, at: Point, to: Point, limits: Limits): Crop => {
+  const { width, height } = zoomTo(from, zoom, limits);
+  return {
+    left: clamp(to.x - ((at.x - from.left) * width) / from.width, 0, 100 - width),
+    top: clamp(to.y - ((at.y - from.top) * height) / from.height, 0, 100 - height),
+    width,
+    height,
+  };
+};

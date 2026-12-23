@@ -11,8 +11,8 @@ import { adoptOwnSheet, borrow, borrowStyle, dragOn, onReset, serveFound, tellFi
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { NUMBERS, partsIn, quartersOf, read, SIDES } from './image-cropper/parts.js';
-import { drag, fit, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
-import type { Crop, Limits } from './image-cropper/rect.js';
+import { drag, fit, pinched, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
+import type { Crop, Limits, Point } from './image-cropper/rect.js';
 import { ACROSS, LOOK, SHEET, UPRIGHT } from './image-cropper/sheet.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
@@ -20,6 +20,8 @@ export const options = { tag: 'vera-image-cropper', ownsChildren: true } as cons
 
 const MARK = 'data-vera-image-cropper';
 const HANDLES = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'] as const;
+/** What a finger does once it is down. */
+const FINGER = ['pointermove', 'pointerup', 'pointercancel'] as const;
 const FREE: Limits = { aspect: null, width: 1, height: 1 };
 
 /** Two decimals: a hundredth of a percent is half a pixel of a picture 5000 wide. */
@@ -97,13 +99,15 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
 
   /** The range is being moved by the user. */
   let sliding = false;
+  /** Two fingers on the picture: where they came down, how far apart, and what they found. */
+  let pinch: { from: Crop; at: Point & { far: number }; values: string[] } | null = null;
   /** The fields as a zoom or a turn found them: at its end each one it changed tells `change`, as after a drag. */
   let zoomFrom: string[] | null = null;
   const fixed = (field: HTMLInputElement): boolean => field.matches(':disabled') || field.readOnly;
   const off = (): boolean => SIDES.some((side) => fixed(fields[side]));
   const values = (): string[] => SIDES.map((side) => fields[side].value);
   const zoomed = (to: number): void => {
-    if (held !== null || off()) return;
+    if (held !== null || pinch !== null || off()) return;
     zoomFrom ??= values();
     put(zoomTo(fit(read(fields), '', limits()), to, limits()));
   };
@@ -115,13 +119,26 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       if (fields[side].value !== was[i]) tell(fields[side], 'change');
     });
   };
-  /** The same part of the picture, in numbers of the picture as it now lies. A drag under way ends where it is. */
+  /** A gesture is over: its fields as they are, or as it found them. */
+  const finish = (was: string[], back: boolean): void => {
+    const changed = SIDES.filter((side, i) => fields[side].value !== was[i]);
+    if (back) SIDES.forEach((side, i) => writeField(fields[side], was[i] as string));
+    for (const side of changed) tell(fields[side], back ? 'input' : 'change');
+    draw(fit(read(fields), '', limits()));
+  };
+  const pinchEnd = (back: boolean): void => {
+    if (pinch === null) return;
+    const was = pinch.values;
+    pinch = null;
+    finish(was, back);
+  };
+  /** The same part of the picture, in numbers of the picture as it now lies. A drag or a pinch under way ends where it is. */
   const turnTo = (to: number): void => {
     if (to === quarters) return;
     const was = limits();
     const from = fit(read(fields), '', was);
-    zoomFrom ??= held?.values ?? values();
-    held = null;
+    zoomFrom ??= (held ?? pinch)?.values ?? values();
+    held = pinch = null;
     const by = to - quarters;
     quarters = to;
     pose();
@@ -179,7 +196,8 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       return true;
     },
     move: (event) => {
-      if (held === null) return false;
+      /** A second finger came: this one goes on in the pinch, and stays captured. */
+      if (held === null) return pinch !== null;
       const { handle, x, y, from } = held;
       /** Read at each move, before anything is written: a scroll moves the picture under the pointer. */
       const box = picture.getBoundingClientRect();
@@ -187,19 +205,59 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       return true;
     },
     end: (back) => {
-      if (held === null) return;
+      if (held === null) return pinchEnd(back);
       const { values: was } = held;
       held = null;
-      const changed = SIDES.filter((side, i) => fields[side].value !== was[i]);
-      if (back) SIDES.forEach((side, i) => writeField(fields[side], was[i] as string));
-      for (const side of changed) tell(fields[side], back ? 'input' : 'change');
-      draw(fit(read(fields), '', limits()));
+      finish(was, back);
     },
   });
 
+  /**
+   * A pinch, from pointer events alone. A finger's are sent to what it came down on, so all of them pass the picture on their way up. Nothing is heard
+   * of a finger but its coming until one is down. Where one of two lifts, the pinch is over, and the other does nothing until a second comes again: no jump.
+   */
+  const fingers = new Map<number, PointerEvent>();
+  const hand = (): Point & { far: number } => {
+    const [a, b] = [...fingers.values()] as [PointerEvent, PointerEvent];
+    /** Read at each move, as in a drag. */
+    const box = picture.getBoundingClientRect();
+    return {
+      x: (100 * ((a.clientX + b.clientX) / 2 - box.left)) / box.width,
+      y: (100 * ((a.clientY + b.clientY) / 2 - box.top)) / box.height,
+      far: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+    };
+  };
+  const onFinger = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch' || fingers.size > 1) return;
+    fingers.set(event.pointerId, event);
+    if (fingers.size === 1) {
+      for (const type of FINGER) picture.addEventListener(type, onFingers);
+      return;
+    }
+    if (off()) return;
+    zoomEnd();
+    pinch = { from: fit(read(fields), '', limits()), at: hand(), values: held?.values ?? values() };
+    held = null;
+  };
+  const onFingers = (event: PointerEvent): void => {
+    if (!fingers.has(event.pointerId)) return;
+    if (event.type === 'pointermove') {
+      fingers.set(event.pointerId, event);
+      if (pinch === null) return;
+      /** Turned off meanwhile: what was written stays, and nothing more is. */
+      if (off()) return pinchEnd(false);
+      const { from, at } = pinch;
+      const to = hand();
+      return put(/*@__NOINLINE__*/ pinched(from, (zoomOf(from) * to.far) / at.far, at, to, limits()));
+    }
+    fingers.delete(event.pointerId);
+    if (fingers.size === 0) for (const type of FINGER) picture.removeEventListener(type, onFingers);
+    pinchEnd(event.type === 'pointercancel');
+  };
+
   /** What is sent is what the frame shows: with a `ratio` or a `min-width` the served numbers may not be a crop it allows. */
   const redraw = (): void => {
-    if (held !== null) return;
+    if (held !== null || pinch !== null) return;
     /** A turn that was served, reset or restored came with its own four numbers: they are of that turn already. */
     quarters = quartersOf(turn);
     pose();
@@ -215,7 +273,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
    */
   let still = 0;
   const onWheel = (event: WheelEvent): void => {
-    if (!event.ctrlKey || held !== null || off()) return;
+    if (!event.ctrlKey || held !== null || pinch !== null || off()) return;
     event.preventDefault();
     zoomed(zoomOf(fit(read(fields), '', limits())) * Math.exp(-wheelPixels(event) / 250));
     win.clearTimeout(still);
@@ -238,9 +296,12 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   host.addEventListener('input', onInput);
   host.addEventListener('change', onInput);
   picture.addEventListener('wheel', onWheel, { passive: false });
+  picture.addEventListener('pointerdown', onFinger);
   return () => {
-    held = null;
+    held = pinch = null;
     win.clearTimeout(still);
+    picture.removeEventListener('pointerdown', onFinger);
+    for (const type of FINGER) picture.removeEventListener(type, onFingers);
     for (const button of [turnLeft, turnRight]) button?.removeEventListener('click', onTurn);
     marks?.giveBack();
     if (status !== null && status.textContent !== spoken) writeText(status, spoken);

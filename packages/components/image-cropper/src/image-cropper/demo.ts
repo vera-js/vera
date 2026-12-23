@@ -16,7 +16,7 @@ const TURN =
  * in the same change).
  */
 export const imageCropperDemo = {
-  ask: 'Drag the frame and its handles, zoom with the range or Ctrl and the wheel, turn it with the buttons, then type in the fields. Judge whether the handles are easy to hit, and whether the fields read as the same thing.',
+  ask: 'Drag the frame and its handles, zoom with the range, Ctrl and the wheel or two fingers, turn it with the buttons, then type in the fields. Judge whether the handles are easy to hit, and whether the fields read as the same thing.',
   states: [
     { title: 'Free, with a preview', markup: `<vera-image-cropper>${inner(10, 10, 50, 60)}<label>Zoom <input type="range" data-vera-part="zoom" min="1" max="8" step="any"></label><div data-vera-part="preview" style="width:120px"><img src="${PICTURE}" alt=""></div></vera-image-cropper>` },
     { title: 'Turned a quarter, in its own words, with a preview', markup: `<vera-image-cropper turned-text="Now at {degrees}°">${inner(20, 10, 60, 50)}${TURN}<div data-vera-part="preview" style="width:120px"><img src="${PICTURE}" alt=""></div></vera-image-cropper>` },

@@ -36,7 +36,7 @@
           "cssParts": [
             {
               "name": "picture",
-              "description": "Yours: the box around the <img>, as large as the picture."
+              "description": "Yours: the box around the <img>, as large as the picture. Two fingers on it zoom the crop."
             },
             {
               "name": "left",

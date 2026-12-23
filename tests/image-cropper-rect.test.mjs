@@ -1,7 +1,7 @@
 /** **The crop's arithmetic** (`drag`, `fit`, `pixels`, the zoom and the turn): the edges, the aspect and the least size, by hand-counted cases and by a seeded sweep. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drag, fit, pixels, turned, turnedCrop, zoomOf, zoomTo } from '../packages/components/image-cropper/src/image-cropper/rect.ts';
+import { drag, fit, pinched, pixels, turned, turnedCrop, zoomOf, zoomTo } from '../packages/components/image-cropper/src/image-cropper/rect.ts';
 
 const crop = (left, top, width, height) => ({ left, top, width, height });
 const free = { aspect: null, width: 5, height: 5 };
@@ -98,4 +98,14 @@ test('a turned crop: the same part where it is free, and under a ratio its share
     for (let i = 0; i < 4; i++) now = turnedCrop(now, 1, limits(ratio, i % 2 === 1), limits(ratio, i % 2 === 0));
     for (const side of ['left', 'top', 'width', 'height']) assert.ok(Math.abs(now[side] - start[side]) < 1e-9, `${ratio}: ${side}: ${now[side]}, not ${start[side]}`);
   }
+});
+
+test('a pinch: the point between the fingers keeps its place in the crop, wherever they go, and the edges hold', () => {
+  const at = { x: 30, y: 60 };
+  assert.deepEqual(pinched(crop(20, 20, 40, 80), 1.25, at, at, free), crop(20, 20, 40, 80), 'CONTROL: no wider, no change');
+  /** A quarter across and half down, before and after. */
+  assert.deepEqual(pinched(crop(20, 20, 40, 80), 2.5, at, at, free), crop(25, 40, 20, 40));
+  assert.deepEqual(pinched(crop(20, 20, 40, 80), 2.5, at, { x: 40, y: 50 }, free), crop(35, 30, 20, 40), 'taken along');
+  assert.deepEqual(pinched(crop(20, 20, 40, 40), 2.5, at, { x: 0, y: 200 }, free), crop(0, 60, 40, 40), 'held at the edges');
+  assert.deepEqual(pinched(crop(40, 40, 20, 20), 100, { x: 50, y: 50 }, { x: 50, y: 50 }, square), crop(47.5, 47.5, 5, 5), 'no smaller than the least');
 });
