@@ -82,7 +82,15 @@
               "name": "--vera-surface"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "the control, while pending",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]

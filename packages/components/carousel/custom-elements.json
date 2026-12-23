@@ -92,6 +92,20 @@
           ],
           "vera-states": [
             {
+              "on": "previous",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            },
+            {
+              "on": "next",
+              "attribute": "aria-disabled",
+              "values": [
+                "true"
+              ]
+            },
+            {
               "on": "page",
               "attribute": "aria-current",
               "values": [

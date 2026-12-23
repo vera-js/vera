@@ -72,7 +72,15 @@ export const inputSurface = {
     { name: 'step-down', description: "With the stepper wired: steps a number input down by its step, repeating while held; a pointer's way only (the keyboard's is ArrowDown)." },
     { name: 'step-up', description: "With the stepper wired: steps a number input up by its step, repeating while held; a pointer's way only (the keyboard's is ArrowUp)." },
   ],
-  states: [],
+  states: [
+    { on: 'the input', attribute: 'aria-busy', values: ['true'] },
+    { on: 'reveal', attribute: 'aria-pressed', values: ['true', 'false'] },
+    { on: 'step-down', attribute: 'data-limit', values: [''] },
+    { on: 'step-up', attribute: 'data-limit', values: [''] },
+  ],
+  markup: [
+    { on: 'the input', name: 'aria-invalid', values: ['true'], description: "The box is drawn as one with an error, as it is for an input the user has left invalid." },
+  ],
   customStates: [],
   tokens: ['--vera-border-control', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;

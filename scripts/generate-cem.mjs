@@ -15,7 +15,8 @@
  * is a visible diff in review and a silent one fails the gate.
  *
  * Slots, CSS parts and CSS custom properties are first-class CEM fields; our `states` vocabulary rides along as a
- * `vera-states` extension field, because a `data-state` value is API too.
+ * `vera-states` extension field, because a `data-state` value is API too, and so does `markup`, as `vera-markup`: what the
+ * page writes on its own nodes inside the element.
  */
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -54,6 +55,7 @@ const moduleOf = (path, surface) => ({
       cssParts: surface.parts.map(({ name, description }) => ({ name, description })),
       cssProperties: surface.tokens.map((name) => ({ name })),
       'vera-states': surface.states,
+      ...(surface.markup && { 'vera-markup': surface.markup }),
       'vera-custom-states': surface.customStates ?? [],
     },
   ],

@@ -115,7 +115,31 @@
               "name": "--vera-surface"
             }
           ],
-          "vera-states": [],
+          "vera-states": [
+            {
+              "on": "dialog",
+              "attribute": "open",
+              "values": [
+                ""
+              ]
+            },
+            {
+              "on": "the trigger, with nonmodal",
+              "attribute": "aria-expanded",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            {
+              "on": "the element confirm() makes",
+              "attribute": "data-vera-confirm",
+              "values": [
+                "",
+                "danger"
+              ]
+            }
+          ],
           "vera-custom-states": []
         }
       ]

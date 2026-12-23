@@ -179,6 +179,24 @@
               ]
             }
           ],
+          "vera-markup": [
+            {
+              "on": "an <a> in actions",
+              "name": "data-vera-href",
+              "values": [
+                "picture"
+              ],
+              "description": "It takes the shown picture's href."
+            },
+            {
+              "on": "an action",
+              "name": "aria-disabled",
+              "values": [
+                "true"
+              ],
+              "description": "The action is off."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

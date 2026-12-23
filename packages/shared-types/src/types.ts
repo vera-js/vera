@@ -100,6 +100,11 @@ export type ComponentSurface = {
     readonly attribute: string;
     readonly values: readonly string[];
   }[];
+  /**
+   * What the page writes inside the element and the element reads: an attribute on a node of the author's own, `on` naming the
+   * node. The host's own are `attributes`, a marked node is a part or a slot; `values` are the words, where it has a list.
+   */
+  readonly markup?: readonly (Described & { readonly on: string; readonly values?: readonly string[] })[];
   /** `ElementInternals` custom states, reachable from CSS as `:state(name)`. */
   readonly customStates: readonly Described[];
   /** Every CSS custom property the component reads. */

@@ -38,6 +38,8 @@ export const carouselSurface = {
     { name: 'page', description: 'A button in pages.' },
   ],
   states: [
+    { on: 'previous', attribute: 'aria-disabled', values: ['true'] },
+    { on: 'next', attribute: 'aria-disabled', values: ['true'] },
     { on: 'page', attribute: 'aria-current', values: ['true'] },
     { on: 'pause', attribute: 'aria-pressed', values: ['true', 'false'] },
   ],

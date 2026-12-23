@@ -56,7 +56,19 @@ export const tabsSurface = {
       description: "The author's slot=\"tabs\" container, marked data-vera-part=\"tablist\": its ::after is the indicator under the selected tab.",
     },
   ],
-  states: [],
+  /** The roles are ARIA's own, and not listed as ours: style a tab by its slot and a panel by its key, which stand before the script runs. */
+  states: [
+    { on: 'a tab', attribute: 'aria-selected', values: ['true', 'false'] },
+    { on: 'a panel', attribute: 'hidden', values: ['', 'until-found'] },
+    { on: 'tablist', attribute: 'aria-orientation', values: ['vertical'] },
+  ],
+  markup: [
+    { on: 'a tab', name: 'value', description: "The tab's key; without one, its position." },
+    { on: 'a tab', name: 'aria-disabled', values: ['true'], description: 'The arrow keys reach the tab, and it cannot be chosen. A disabled one is passed over.' },
+    { on: 'a tab', name: 'aria-controls', description: 'The id of its panel, where the two are not paired by key.' },
+    { on: 'a panel', name: 'data-value', description: "The key of its tab. Where no pair has a key or an id, tabs and panels are paired in order." },
+    { on: 'a panel', name: 'hidden', description: 'On every panel but the first, so one shows before the script runs.' },
+  ],
   customStates: [],
   tokens: ['--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-accent', '--vera-focus', '--vera-radius'],
 } as const satisfies ComponentSurface;

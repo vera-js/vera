@@ -34,7 +34,11 @@ export const dialogSurface = {
     { name: 'cancel', description: 'With confirm() from @vera-components/dialog/confirm: the button that answers false, first focused when the question is dangerous.' },
     { name: 'confirm', description: 'With confirm() from @vera-components/dialog/confirm: the button that answers true.' },
   ],
-  states: [],
+  states: [
+    { on: 'dialog', attribute: 'open', values: [''] },
+    { on: 'the trigger, with nonmodal', attribute: 'aria-expanded', values: ['true', 'false'] },
+    { on: 'the element confirm() makes', attribute: 'data-vera-confirm', values: ['', 'danger'] },
+  ],
   customStates: [],
   tokens: [
     '--vera-accent',

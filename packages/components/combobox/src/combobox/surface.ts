@@ -51,6 +51,11 @@ export const comboboxSurface = {
     { on: 'option', attribute: 'aria-disabled', values: ['true'] },
     { on: 'trigger', attribute: 'aria-expanded', values: ['true', 'false'] },
   ],
+  markup: [
+    { on: 'an <li> of your own list', name: 'data-value', description: "The row's value, where its text is not it." },
+    { on: 'an <li> of your own list', name: 'aria-disabled', values: ['true'], description: 'The row is shown and cannot be chosen.' },
+    { on: 'the datalist, or your own list', name: 'aria-busy', values: ['true'], description: 'More rows are on their way, and the list says so.' },
+  ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-shadow', '--vera-surface'],
 } as const satisfies ComponentSurface;

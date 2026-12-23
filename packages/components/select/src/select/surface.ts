@@ -256,6 +256,11 @@ export const selectSurface = {
   states: [
     { on: 'menu', attribute: 'data-state', values: ['open', 'closed'] },
     { on: 'trigger', attribute: 'data-state', values: ['open', 'closed'] },
+    { on: 'menu', attribute: 'data-side', values: ['top', 'bottom'] },
+    { on: 'trigger', attribute: 'aria-disabled', values: ['true', 'false'] },
+    { on: 'the element (yours to write, or a field showing an error)', attribute: 'aria-invalid', values: ['true'] },
+    { on: 'option', attribute: 'aria-selected', values: ['true', 'false'] },
+    { on: 'option', attribute: 'aria-disabled', values: ['true', 'false'] },
     { on: 'option', attribute: 'data-active', values: ['(present while the row is the keyboard-active one)'] },
     { on: 'option', attribute: 'data-create', values: ['(present on the create row)'] },
     { on: 'empty', attribute: 'data-state', values: ['visible', 'hidden'] },

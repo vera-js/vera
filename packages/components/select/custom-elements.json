@@ -510,6 +510,45 @@
               ]
             },
             {
+              "on": "menu",
+              "attribute": "data-side",
+              "values": [
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "on": "trigger",
+              "attribute": "aria-disabled",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            {
+              "on": "the element (yours to write, or a field showing an error)",
+              "attribute": "aria-invalid",
+              "values": [
+                "true"
+              ]
+            },
+            {
+              "on": "option",
+              "attribute": "aria-selected",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            {
+              "on": "option",
+              "attribute": "aria-disabled",
+              "values": [
+                "true",
+                "false"
+              ]
+            },
+            {
               "on": "option",
               "attribute": "data-active",
               "values": [

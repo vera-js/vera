@@ -29,7 +29,8 @@ export const buttonSurface = {
   methods: [],
   slots: [],
   parts: [{ name: 'pending', description: 'The aria-hidden pending mark inside the control, there only while pending.' }],
-  states: [],
+  /** The control is drawn by `data-vera-variant`, `-appearance` and `-shape`, which only copy the element's own attributes: read those. */
+  states: [{ on: 'the control, while pending', attribute: 'aria-disabled', values: ['true'] }],
   customStates: [],
   tokens: ['--vera-accent', '--vera-accent-fg', '--vera-danger', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;
