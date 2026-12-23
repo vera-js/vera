@@ -210,11 +210,11 @@ const DEFAULTS = {
   },
   'autoloader.extension': async (options) => {
     const { autoloader } = await load('autoloader');
-    return new URL(autoloader(import.meta.url, 'components', options).url('x-a')).pathname.endsWith('/x-a.js');
+    return autoloader(import.meta.url, 'components', options).url('x-a').endsWith('/x-a.js');
   },
   'directiveLoader.extension': async (options) => {
     const { directiveLoader } = await load('autoloader');
-    return new URL(directiveLoader(import.meta.url, 'directives', options).url('glow')).pathname.endsWith('/glow.js');
+    return directiveLoader(import.meta.url, 'directives', options).url('glow').endsWith('/glow.js');
   },
   'renderer.shadow': async (options) => {
     const { core, renderer, mount } = await onRendererPage();
