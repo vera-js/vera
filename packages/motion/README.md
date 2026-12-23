@@ -287,8 +287,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   Each property is one paused animation seeked by a registered `--vm-p`, written from one listener per scope, and
   `inertia` (seconds, default 0.1, as `./kinetics` reads it) settles each value toward its target in script, its frames
   stopping on arrival; `inertia: 0` follows at once. With no source available the element rests (`x`, `y` and the
-  tilts centered, `distance` at the edge), as it does under reduced motion, with no listener, followed when the visitor
-  changes the setting while the page is open. Without `./kinetics`, a
+  tilts centered, `distance` at the edge), as it does under reduced motion, with no listener. It follows a visitor who
+  changes that setting while the page is open. Without `./kinetics`, a
   key only kinetics plays (`progress`, a `scroll` range, `when`, `run-once`, a stagger, `inertia-ease` and the
   per-property rates) is named in development (`motion-needs-kinetics`) and the element plays without it; `pin` holds
   it (`motion-held-for-kinetics`) until kinetics is wired.

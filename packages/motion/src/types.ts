@@ -1208,6 +1208,8 @@ export type MotionPointerSource = {
   readonly tokens: readonly string[];
   /** Whether this page has the source (`fine`: whether a precise hovering pointer exists, which wins over it). */
   readonly available: (view: Window, fine: boolean) => boolean;
+  /** Drives an element from now on. **Called under reduced motion too:** the source follows the setting itself, at rest with
+   *  nothing listening while the visitor asks for less motion, and on again when they no longer do. */
   readonly start: (element: HTMLElement, token: string, tau: number) => void;
   /** Stops an element it drives; a no-op for one it does not. */
   readonly stop: (element: HTMLElement) => void;
