@@ -1147,7 +1147,28 @@ it('Enter by a real key in the middle of a block leaves its id and the comment b
   await until(() => field.value.endsWith('<p class="c">x two</p>'), () => `the caret in the second, in ${field.value}`, 2000);
 });
 
-it('a cut and a paste by real keys and the real clipboard bring back what the page had on the words, and a second paste no second id', async () => {
+/** Whether what a page puts on the clipboard by itself comes back at a paste: with WebKit on Windows it is empty, in a page with nothing of ours too. */
+const pageClipboard = async () => {
+  const area = box.appendChild(document.createElement('textarea'));
+  const onCopy = (event) => {
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', 'given');
+  };
+  area.value = 'words';
+  area.focus();
+  area.select();
+  document.addEventListener('copy', onCopy, { once: true });
+  await sendKeys({ press: `${MOD}+c` });
+  let pasted;
+  area.addEventListener('paste', (event) => (pasted = event.clipboardData.getData('text/plain')), { once: true });
+  await sendKeys({ press: `${MOD}+v` });
+  await until(() => pasted !== undefined, 'CONTROL: a paste is heard', 2000);
+  area.remove();
+  expect(['given', ''], `${ON}: CONTROL, never the words themselves`).to.include(pasted);
+  return pasted === 'given';
+};
+it('a cut and a paste by real keys and the real clipboard bring back what the page had on the words, and a second paste no second id', async function () {
+  if (!(await pageClipboard())) return this.skip();
   const { host, field } = place('<p>one <b class="b" id="j">two</b></p>\n<p>end</p>');
   await settled(host);
   selectText(host, 'two');

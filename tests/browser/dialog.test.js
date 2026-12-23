@@ -279,7 +279,8 @@ for (const tall of [false, true])
     expect(getComputedStyle(root).scrollbarGutter, `${ON}: the root's gutter while open`).to.equal(tall ? 'stable' : 'auto');
     el.removeAttribute('open');
     await until(() => !dialogOf(el).open, 'closed', 2000);
-    expect(getComputedStyle(root).scrollbarGutter, `${ON}: no gutter after it closes`).to.equal('auto');
+    /** The page is let go at `close`, a task after. */
+    await until(() => getComputedStyle(root).scrollbarGutter === 'auto', `${ON}: no gutter after it closes`, 2000);
   });
 
 it('the page does not scroll while a dialog is open (CONTROL: it does again after)', async () => {

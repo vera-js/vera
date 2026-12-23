@@ -409,8 +409,16 @@ from another machine, or after that is undone, has a variable changed.
   a modal (`:modal`, the control: `showModal()`), and `command="request-close"`, `requestClose()` and Escape each fire
   a cancelable `cancel` that, canceled, keeps it open; uncanceled, `requestClose('bye')` closes it with that
   `returnValue`. Playwright's WebKit is newer than stable Safari, which (per the compat data) lacks `closedby`.
+  (Out of date, 2026-12-23: the compat data has it in Safari from 27.3; the next entry has the versions.)
   Consequence: `<vera-dialog>` routes every user close through `cancel` and keeps a fallback for each (a click for the
   trigger, the press-and-release rule for `dismiss="outside"`, a dispatched `cancel` then `close()`), none exercised here.
+- **Two dialogs opened with no press between them close by one Escape, where nothing turns that off.** The platform groups the
+  close watchers of what opened with no user activation since the last, and one Escape asks them all. `closedby="none"` takes a
+  dialog out of it. By the compat data (read 2026-12-23): `CloseWatcher` is in Chromium 126, Firefox 149 and Safari 27.3, `closedby`
+  in Chromium 134, Firefox 141 and Safari 27.3. So Chromium 126 to 133 alone has the rule and no way out of it. Seen on Chromium 159
+  with `closedBy` deleted from the page's own prototype, where both closed; with a press before the second, only the second did
+  (Playwright; both closing read on macOS, the press on Windows 11, 2026-12-23). Consequence: `<vera-dialog dismiss="ask">` holds its own watcher and sets `closedby="none"`; its README names the browsers where
+  one Escape still closes a question with its dialog (`tests/browser/dialog-ask-no-closedby.test.js` presses first).
 - **When what opened a dialog is gone, focus at `close` is on the body in Firefox and still inside the closed dialog in
   Chromium and WebKit.** A modal opened with focus on a button that is then removed, closed by Escape: at the dialog's
   `close` event `document.activeElement` is `<body>` on Firefox 159 and the dialog's focused `<input>` on Chromium 159
@@ -2060,6 +2068,11 @@ from another machine, or after that is undone, has a variable changed.
   enough on all three. Consequence: a row that needs keyboard focus presses Tab; a tooltip opened by `:focus-visible` may stay closed in Firefox for somebody who
   clicks a button and goes on with the arrow keys of a toolbar, where script moves focus (not measured there). (Web Test Runner with
   Playwright's Chromium 159, Firefox 159 and WebKit 27, headless, Windows 11, 2026-12-02.)
+- **Playwright's WebKit on Windows gives back nothing of what a page itself puts on the clipboard.** A `copy` listener that cancels the event and calls
+  `setData('text/plain', …)` and `setData('text/html', …)`: at the paste `clipboardData.types` has both and `text/uri-list`, and each `getData` is `''`; the
+  browser's own copy and cut come back whole. A page with nothing of ours, WebKit 27.2, headless and headed; Chromium 159 and Firefox 159 give both back (Windows 11,
+  2026-12-23). WebKit on macOS was not read for this. Consequence: an editor that writes the clipboard itself, as ProseMirror does, cannot be pasted from there, and the
+  row that cuts and pastes with real keys asks the engine first (`tests/browser/rich-text-editor.test.js`).
 - **A page-made `ClipboardEvent` has a copy of its `DataTransfer` in Firefox.** `new ClipboardEvent('copy', { clipboardData: data })`: what a listener set was
   in `event.clipboardData` on all three engines, and in `data` on Chromium and WebKit only. Consequence: a row reads the event's. (The same runs.)
 - **Playwright's WebKit on Windows has no color input.** `input.type = 'color'` read back as `text` there, and as `color` on Chromium and Firefox
