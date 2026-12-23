@@ -2,7 +2,7 @@
 
 ## The claim
 
-**A working VeraJS app is about <!--size:app.kb-->13.1 KB<!--/size:app.kb--> gzipped (<!--size:app.bytes-->13 402 B<!--/size:app.bytes-->) — <!--size:app.rank-->7th<!--/size:app.rank--> of
+**A working VeraJS app is about <!--size:app.kb-->13.2 KB<!--/size:app.kb--> gzipped (<!--size:app.bytes-->13 476 B<!--/size:app.bytes-->) — <!--size:app.rank-->7th<!--/size:app.rank--> of
 <!--size:app.count-->10<!--/size:app.count--> frameworks measured: above Lit and Preact + signals, level with petite-vue, and about 8x smaller than React.**
 
 ## The evidence
@@ -19,7 +19,7 @@ tree-shaken, gzipped:
 | Preact + signals | 6 031 B | 4.9x |
 | petite-vue | 7 258 B | 6.0x |
 | **VeraJS + lit-html** | **10 108 B** | 8.3x |
-| **VeraJS + own renderer** | **13 402 B** | 11.0x |
+| **VeraJS + own renderer** | **13 476 B** | 11.1x |
 | Alpine.js | 19 438 B | 15.9x |
 | Vue | 26 618 B | 21.8x |
 | React | 60 356 B | 49.5x |
@@ -33,7 +33,7 @@ signals, solid-js + solid-js/web). Every figure above comes from an app that act
 state on screen.
 
 This is also why the number is *lower* than the standalone bundles it replaces: `vera.min.js` plus
-`vera-renderer.min.js` is <!--size:stack.bytes-->14 998 B<!--/size:stack.bytes--> gzipped against the app's <!--size:app.bytes-->13 402 B<!--/size:app.bytes-->, because a bundler
+`vera-renderer.min.js` is <!--size:stack.bytes-->15 092 B<!--/size:stack.bytes--> gzipped against the app's <!--size:app.bytes-->13 476 B<!--/size:app.bytes-->, because a bundler
 drops the core exports an app does not use.
 
 ## Measured on a list, not only a counter
@@ -45,10 +45,10 @@ the thing reconciliation exists for:
 
 | | gzipped |
 | --- | ---: |
-| VeraJS + `@verajs/renderer` + `/keyed` | **<!--size:list.bytes-->13 991 B<!--/size:list.bytes-->** |
+| VeraJS + `@verajs/renderer` + `/keyed` | **<!--size:list.bytes-->14 070 B<!--/size:list.bytes-->** |
 | Lit + `directives/repeat` | <!--size:list.lit.bytes-->6 826 B<!--/size:list.lit.bytes--> |
 
-Lit minus VeraJS: <!--size:list.vs-lit.bytes-->-7 165 B<!--/size:list.vs-lit.bytes--> (negative means VeraJS is the larger). Both numbers are real and both are
+Lit minus VeraJS: <!--size:list.vs-lit.bytes-->-7 244 B<!--/size:list.vs-lit.bytes--> (negative means VeraJS is the larger). Both numbers are real and both are
 published: which one is representative depends entirely on whether the app renders a list.
 
 Sizes are gzipped with `zlib.gzipSync`, and **KB means 1024 bytes**. The `gzip` command-line tool is
@@ -64,9 +64,9 @@ It is not what every page loads. `createProxy` is **37% of core's minified bytes
 drops it for a component that never creates a store — a marketing page, a server-rendered article,
 anything progressively enhanced rather than driven by state. Measured the same way, tree-shaken:
 
-**<!--size:app.static.kb-->13.1 KB<!--/size:app.static.kb--> gzipped
-(<!--size:app.static.bytes-->13 404 B<!--/size:app.static.bytes-->) —
-Lit minus VeraJS: <!--size:app.static.underlit-->-7 533 B<!--/size:app.static.underlit--> (negative means VeraJS is the larger).**
+**<!--size:app.static.kb-->13.2 KB<!--/size:app.static.kb--> gzipped
+(<!--size:app.static.bytes-->13 477 B<!--/size:app.static.bytes-->) —
+Lit minus VeraJS: <!--size:app.static.underlit-->-7 606 B<!--/size:app.static.underlit--> (negative means VeraJS is the larger).**
 
 Two things this is not. It is **not the same app** as the rows in the table above — it renders once
 and updates nothing, where every one of those renders reactive state, so it is a page against their
@@ -76,7 +76,7 @@ already produces from the same package when the code does not reach for a store.
 
 ## The honest framing
 
-**There is no smaller honest number than <!--size:app.kb-->13.1 KB<!--/size:app.kb-->.** Core ships no
+**There is no smaller honest number than <!--size:app.kb-->13.2 KB<!--/size:app.kb-->.** Core ships no
 renderer — a component with none registered warns and paints nothing — so "core alone" is not a tier
 anyone can ship. Quoting core's standalone <!--size:core.gzip-->8.22 KB<!--/size:core.gzip--> as an
 app size would be a bait-and-switch.
@@ -90,11 +90,11 @@ claim to be smallest. Both are fair trades to explain: Van.js has no keyed recon
 list change rebuilds the list; Solid needs its compiler.
 
 **The Solid comparison, stated precisely:** Solid is <!--size:app.solid.bytes-->4 642 B<!--/size:app.solid.bytes--> and requires its compiler;
-VeraJS + own renderer is <!--size:app.bytes-->13 402 B<!--/size:app.bytes--> and requires nothing. That is the price of needing no
+VeraJS + own renderer is <!--size:app.bytes-->13 476 B<!--/size:app.bytes--> and requires nothing. That is the price of needing no
 toolchain — say it exactly that way, because a reader who checks will find the numbers.
 
 **VeraJS is above Lit — say it precisely.** VeraJS + own renderer
-(<!--size:app.bytes-->13 402 B<!--/size:app.bytes-->) is above Lit
+(<!--size:app.bytes-->13 476 B<!--/size:app.bytes-->) is above Lit
 (<!--size:app.lit.bytes-->5 871 B<!--/size:app.lit.bytes-->) and Preact + signals
 (<!--size:app.preact-signals.bytes-->6 031 B<!--/size:app.preact-signals.bytes-->); the lit-html pairing
 (<!--size:app.verajs-lit-html.bytes-->10 108 B<!--/size:app.verajs-lit-html.bytes-->) is a different trade, not a smaller VeraJS — read it in the table. This paragraph said "level with Lit" long after
@@ -123,16 +123,16 @@ describing the bytes honestly.)*
 | Module | gzip | |
 | --- | ---: | --- |
 | `@verajs/core` | 8 413 B | state (incl. Map and Set), hooks, lifecycle, render |
-| `@verajs/lite` | 4 316 B | the lite tier: `define`, `signal`, `html`, a renderer that patches in place |
-| `@verajs/static` | 1 783 B | the static tier: `define` and `html` rendered once into markup, values never code |
-| `@verajs/renderer` | 6 585 B | keyed template renderer, refs, `hold` |
+| `@verajs/lite` | 4 309 B | the lite tier: `define`, `signal`, `html`, a renderer that patches in place |
+| `@verajs/static` | 1 863 B | the static tier: `define` and `html` rendered once into markup, values never code |
+| `@verajs/renderer` | 6 679 B | keyed template renderer, refs, `hold` |
 | `@verajs/router` | 4 637 B | nested routes, params, wildcards, redirects, scroll memory |
 | `@verajs/autoloader` | 1 911 B | lazy component discovery |
 | `@verajs/styles` | 1 570 B | `static styles` adoption, shadow and light DOM |
 | `@verajs/styles/css` | 4 061 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
 | `@verajs/styles/css-served` | 887 B | `data-vd-css` for rules a server wrote: counted and removed after the last user |
-| `@verajs/renderer/spread` | 1 704 B | `${spread(props)}` — runtime-named bindings |
-| `@verajs/renderer/tag` | 2 471 B | `<${tag}>` — runtime tag names, in templates and JSX |
+| `@verajs/renderer/spread` | 1 782 B | `${spread(props)}` — runtime-named bindings |
+| `@verajs/renderer/tag` | 2 552 B | `<${tag}>` — runtime tag names, in templates and JSX |
 | `@verajs/store` | 925 B | the standalone store — subscriptions without components |
 | `@verajs/jsx` | 6 031 B | the JSX transform + Vite plugin — build-time, never shipped to a page |
 | `@verajs/jsx/standalone` | 2 138 B | JSX in the browser with no build — the CodePen path |
@@ -149,9 +149,9 @@ describing the bytes honestly.)*
 | `@verajs/renderer/hydration` | 3 586 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
-| `@verajs/directives/reactivity` | 7 025 B | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | 13 081 B | the engine with its own store, for a page running no vera |
-| `@verajs/directives/core` | 2 009 B | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/reactivity` | 7 165 B | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | 13 218 B | the engine with its own store, for a page running no vera |
+| `@verajs/directives/core` | 2 056 B | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/untrusted` | 274 B | data-vd-untrusted refuses (opt-in) |
 | `@verajs/directives/expressions` | 2 452 B | the expression tier — arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | 5 154 B | the interaction pack — events, reflections, state |
@@ -162,7 +162,7 @@ describing the bytes honestly.)*
 | `@verajs/motion` | 7 367 B | the whole motion bundle — the lean host, play-once, scroll and pointer drivers and presets, wired by motion; no kernel |
 | `@verajs/motion/host` | 3 664 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/intersection` | 971 B | the play-once driver — the trigger and the transition rules |
-| `@verajs/motion/kinetics` | 24 236 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
+| `@verajs/motion/kinetics` | 24 350 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/pointer` | 1 859 B | the pointer scrub as CSS — a paused animation per property seeked by a registered --vm-p |
 | `@verajs/motion/tilt` | 819 B | the device tilt as pointer sources |
 | `@verajs/motion/scroll` | 2 140 B | the native-only scrub driver — view() through @keyframes, the finished state where an engine has none |
@@ -173,8 +173,8 @@ describing the bytes honestly.)*
 | `@verajs/motion/host-ssr` | 5 574 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
 | `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
-| `@verajs/motion/starter` | 9 067 B | the reveal page in one file: the kernel and the whole motion bundle |
-| `@verajs/motion/starter-lite` | 6 481 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
+| `@verajs/motion/starter` | 9 114 B | the reveal page in one file: the kernel and the whole motion bundle |
+| `@verajs/motion/starter-lite` | 6 522 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 519 B | staggered children for the lean host |
 | `@vera-components/select` | 11 358 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/listbox |
 | `@vera-components/select/elements` | 11 295 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |

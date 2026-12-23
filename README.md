@@ -9,16 +9,16 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | Module | Standalone | gzipped |
 | --- | ---: | ---: |
 | `@verajs/core` | 21.39 KB | **8.22 KB** |
-| `@verajs/lite` | 9.68 KB | 4.21 KB |
-| `@verajs/static` | 3.51 KB | 1.74 KB |
-| `@verajs/renderer` | 15.40 KB | 6.43 KB |
+| `@verajs/lite` | 9.63 KB | 4.21 KB |
+| `@verajs/static` | 3.69 KB | 1.82 KB |
+| `@verajs/renderer` | 15.64 KB | 6.52 KB |
 | `@verajs/router` | 10.99 KB | 4.53 KB |
 | `@verajs/autoloader` | 4.29 KB | 1.87 KB |
 | `@verajs/styles` | 3.20 KB | 1.53 KB |
 | `@verajs/styles/css` | 9.02 KB | 3.97 KB |
 | `@verajs/styles/css-served` | 1.60 KB | 887 B |
-| `@verajs/renderer/spread` | 3.36 KB | 1.66 KB |
-| `@verajs/renderer/tag` | 4.96 KB | 2.41 KB |
+| `@verajs/renderer/spread` | 3.55 KB | 1.74 KB |
+| `@verajs/renderer/tag` | 5.15 KB | 2.49 KB |
 | `@verajs/store` | 1.80 KB | 925 B |
 | `@verajs/jsx` | 15.42 KB | 5.89 KB |
 | `@verajs/jsx/standalone` | 4.46 KB | 2.09 KB |
@@ -35,9 +35,9 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives/reactivity` | 17.75 KB | 6.86 KB |
-| `@verajs/directives/standalone` | 34.58 KB | 12.77 KB |
-| `@verajs/directives/core` | 4.33 KB | 1.96 KB |
+| `@verajs/directives/reactivity` | 18.20 KB | 7.00 KB |
+| `@verajs/directives/standalone` | 35.04 KB | 12.91 KB |
+| `@verajs/directives/core` | 4.41 KB | 2.01 KB |
 | `@verajs/directives/untrusted` | 370 B | 274 B |
 | `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
 | `@verajs/directives/interactions` | 13.22 KB | 5.03 KB |
@@ -48,7 +48,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion` | 18.53 KB | 7.19 KB |
 | `@verajs/motion/host` | 7.82 KB | 3.58 KB |
 | `@verajs/motion/intersection` | 1.97 KB | 971 B |
-| `@verajs/motion/kinetics` | 71.39 KB | 23.67 KB |
+| `@verajs/motion/kinetics` | 71.65 KB | 23.78 KB |
 | `@verajs/motion/pointer` | 3.56 KB | 1.82 KB |
 | `@verajs/motion/tilt` | 1.45 KB | 819 B |
 | `@verajs/motion/scroll` | 4.47 KB | 2.09 KB |
@@ -59,8 +59,8 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/host-ssr` | 14.81 KB | 5.44 KB |
 | `@verajs/motion/presets` | 1.32 KB | 490 B |
 | `@verajs/motion/springs` | 523 B | 389 B |
-| `@verajs/motion/starter` | 22.96 KB | 8.85 KB |
-| `@verajs/motion/starter-lite` | 15.46 KB | 6.33 KB |
+| `@verajs/motion/starter` | 23.04 KB | 8.90 KB |
+| `@verajs/motion/starter-lite` | 15.54 KB | 6.37 KB |
 | `@verajs/motion/stagger` | 944 B | 519 B |
 | `@vera-components/select` | 34.65 KB | 11.09 KB |
 | `@vera-components/select/elements` | 34.46 KB | 11.03 KB |
@@ -79,12 +79,12 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 
 Some rows are one file that imports others, and what it imports is not counted: `@verajs/store`, `@verajs/store/resource`, `@verajs/renderer/portal`, `@verajs/directives/reactivity`, `@vera-components/select`, `@vera-components/select/elements`, `@vera-components/select/window` and `@verajs/hooks/listbox`.
 
-A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.1 KB<!--/size:app.kb--> gzipped**. For
+A typical app — core plus a renderer, bundled and tree-shaken — is **about <!--size:app.kb-->13.2 KB<!--/size:app.kb--> gzipped**. For
 comparison, `react` + `react-dom` is roughly <!--size:react.kb-->59 KB<!--/size:react.kb--> gzipped.
 
 `@verajs/core` ships **no renderer of its own** — a component without one warns (in every build) and
 displays nothing. A renderer is the one module every app needs, which is why
-<!--size:app.kb-->13.1 KB<!--/size:app.kb--> is quoted for core *plus* a renderer rather than for core alone.
+<!--size:app.kb-->13.2 KB<!--/size:app.kb--> is quoted for core *plus* a renderer rather than for core alone.
 Reproduce it with `cd bench && npm install`, then `npm run build && node bench/size.mjs` from the
 repository root.
 

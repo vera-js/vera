@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-22",
+  "taken": "2026-12-23",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -7,16 +7,16 @@
       "gzip": 8413
     },
     "lite": {
-      "raw": 9914,
-      "gzip": 4316
+      "raw": 9862,
+      "gzip": 4309
     },
     "static": {
-      "raw": 3598,
-      "gzip": 1783
+      "raw": 3779,
+      "gzip": 1863
     },
     "renderer": {
-      "raw": 15767,
-      "gzip": 6585
+      "raw": 16020,
+      "gzip": 6679
     },
     "router": {
       "raw": 11249,
@@ -39,12 +39,12 @@
       "gzip": 887
     },
     "spread": {
-      "raw": 3443,
-      "gzip": 1704
+      "raw": 3632,
+      "gzip": 1782
     },
     "tag": {
-      "raw": 5082,
-      "gzip": 2471
+      "raw": 5271,
+      "gzip": 2552
     },
     "store": {
       "raw": 1844,
@@ -111,16 +111,16 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 18171,
-      "gzip": 7025
+      "raw": 18633,
+      "gzip": 7165
     },
     "directives-standalone": {
-      "raw": 35413,
-      "gzip": 13081
+      "raw": 35876,
+      "gzip": 13218
     },
     "directives-core": {
-      "raw": 4431,
-      "gzip": 2009
+      "raw": 4515,
+      "gzip": 2056
     },
     "directives-untrusted": {
       "raw": 370,
@@ -163,8 +163,8 @@
       "gzip": 971
     },
     "motion-kinetics": {
-      "raw": 73101,
-      "gzip": 24236
+      "raw": 73368,
+      "gzip": 24350
     },
     "motion-pointer": {
       "raw": 3642,
@@ -207,12 +207,12 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 23510,
-      "gzip": 9067
+      "raw": 23596,
+      "gzip": 9114
     },
     "motion-starter-lite": {
-      "raw": 15829,
-      "gzip": 6481
+      "raw": 15915,
+      "gzip": 6522
     },
     "motion-stagger": {
       "raw": 944,
@@ -347,8 +347,8 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer",
-      "raw": 33318,
-      "gzip": 13402,
+      "raw": 33547,
+      "gzip": 13476,
       "deps": 1,
       "depsThirdParty": 0,
       "depsThirdPartyNames": [],
@@ -423,16 +423,16 @@
     {
       "name": "VeraJS + own renderer",
       "note": "core + @verajs/renderer + /keyed",
-      "raw": 34719,
-      "gzip": 13991
+      "raw": 34948,
+      "gzip": 14070
     }
   ],
   "variants": [
     {
       "name": "VeraJS, no reactive state",
       "note": "core + @verajs/renderer, tree-shaken — renders once, updates nothing",
-      "raw": 33321,
-      "gzip": 13404
+      "raw": 33550,
+      "gzip": 13477
     }
   ]
 }
