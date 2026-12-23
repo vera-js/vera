@@ -194,8 +194,12 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
   window.components = new Promise((resolve) => { ready = resolve; });
   /*WIRING*/
   /** Asked for all at once: one after another, each waited for the one before it. */
-  await Promise.all(/*COMPONENTS*/[].map((name) => import('@vera-components/' + name)));
-  ready();
+  try {
+    await Promise.all(/*COMPONENTS*/[].map((name) => import('@vera-components/' + name)));
+  } finally {
+    /** With one that did not load too: the sizes are still read. */
+    ready();
+  }
   /*SCRIPTS*/
   /**
    * A demo's form has nowhere to go: keep the page, let the component do its part. A form whose method is "dialog" is
