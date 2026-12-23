@@ -2,6 +2,14 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "input-bad-shortcut",
+      "params": [
+        "written"
+      ],
+      "message": "cannot hear the shortcut {written}, so no key moves focus to its input.",
+      "fix": "Write one key, alone or after modifiers joined by \"+\": \"/\", \"Mod+K\", \"F2\". A named key is spelled as ARIA spells it, such as \"ArrowDown\"."
+    },
+    {
       "code": "input-inner-border",
       "params": [],
       "message": "draws a border on the input inside its box, from a page rule stronger than the look (an id or !important), so the box shows a box inside it.",

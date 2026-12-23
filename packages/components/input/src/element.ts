@@ -21,6 +21,7 @@ import { inputOf, isOurs, put, typeOf } from './input/served.js';
 import { LOOK, SHEET } from './input/sheet.js';
 import { firstText, followDefault, giveWaiting, handOver, takeOver, textBefore } from './input/value.js';
 import type { InputHost } from './types.js';
+import { hearing } from './input/shortcut.js';
 
 /**
  * The tag and the element's declared attributes, handed to core's `define` by `register.ts`. Not `value`: its property is
@@ -30,7 +31,7 @@ export const options = {
   tag: 'vera-input',
   /** `define` builds the class and `register` (`input/value.ts`) registers it, once `value` is on it. */
   register: false,
-  attributes: [...FOLLOWED, 'clearable', 'clear-label', 'loading', 'reveal', 'reveal-label', 'caps-lock-hint', 'caps-lock-message', 'scale'],
+  attributes: [...FOLLOWED, 'clearable', 'clear-label', 'loading', 'reveal', 'reveal-label', 'caps-lock-hint', 'caps-lock-message', 'scale', 'shortcut'],
   /** The parts written beside the input are this element's own, never a render's: a re-render keeps them. */
   foreignNodes: 'preserve',
   /** Its children are the author's (an input, a label): a page wiring light-DOM slots must not park them. */
@@ -343,8 +344,12 @@ export const setup = (host: InputHost) => {
        * input's creation pays, number or not. Not wired, the input keeps the engine's own spinner.
        */
       const unstep = typeOf(host, input) === 'number' ? steppers()?.(input, host) : undefined;
+      /** Here for the same reason. */
+      const shortcut = host.shortcut ?? null;
+      const unhear = shortcut === null ? undefined : /*@__NOINLINE__*/ hearing(host, input, shortcut);
       return () => {
         unstep?.();
+        unhear?.();
         host.removeAttribute('data-vera-input-host');
         if (before === null) input.removeAttribute('data-vera-input');
         else input.setAttribute('data-vera-input', before);

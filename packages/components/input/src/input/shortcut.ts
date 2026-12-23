@@ -1,0 +1,49 @@
+import { ariaShortcut, borrow, composing, ownNodes, platformOf, shortcutPress, WRITABLE } from '@verajs/components-utils';
+import { diagnostic, quoted } from '@verajs/shared-utils';
+import { PROSE } from '../diagnostics.js';
+
+/**
+ * **The key that moves focus to the input, while `shortcut` is set** ("/", "Mod+K"): one `keydown` listener on the document,
+ * `aria-keyshortcuts` on the input, and the author's own `shortcut` part shown. The part is `aria-hidden`: the input says the key
+ * itself, and inside a `<label>` the part would be read as the end of the input's name. Returns the release.
+ *
+ * **The platform answers whether the input can be reached.** A disabled input, one that is hidden, inert or behind an open
+ * modal takes no focus, so the focus is asked for and then read, and the key is left to the page (or to another field with the
+ * same shortcut) where it did not come.
+ */
+export const hearing = (host: HTMLElement, input: HTMLInputElement, written: string): (() => void) | undefined => {
+  const doc = input.ownerDocument;
+  const apple = platformOf(doc.defaultView?.navigator ?? {}) === 'apple';
+  /** A shortcut nobody could be told of is not heard either. */
+  const said = ariaShortcut(written, apple);
+  const pressed = said === null ? null : shortcutPress(said, apple, true);
+  if (pressed === null) {
+    if (__DEV__) console.warn(diagnostic('input', `<${host.localName}>`, 'input-bad-shortcut', __DEV__ && PROSE['input-bad-shortcut'](quoted(written))));
+    return undefined;
+  }
+  const lent = borrow();
+  if (!input.hasAttribute('aria-keyshortcuts')) lent.write(input, 'aria-keyshortcuts', said);
+  for (const hint of ownNodes(host, '[data-vera-part="shortcut"]')) {
+    lent.write(hint, 'hidden', null);
+    lent.write(hint, 'aria-hidden', 'true');
+  }
+  /** The key now held down was ours: its repeats come to the input, and are not typed in it. */
+  let held = false;
+  const onKeydown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || composing(event) || !pressed(event)) return;
+    if (!event.repeat) {
+      /** Where it was pressed, also inside a shadow root that is open. A select takes letters too. */
+      held = !(event.composedPath()[0] as Element).closest?.(`${WRITABLE},select`);
+      if (held) {
+        input.focus();
+        held = (input.getRootNode() as Document | ShadowRoot).activeElement === input;
+      }
+    }
+    if (held) event.preventDefault();
+  };
+  doc.addEventListener('keydown', onKeydown);
+  return () => {
+    doc.removeEventListener('keydown', onKeydown);
+    lent.giveBack();
+  };
+};

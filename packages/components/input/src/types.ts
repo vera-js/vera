@@ -15,6 +15,7 @@ export interface InputHost extends HTMLElement {
   capsLockHint: string | null;
   capsLockMessage: string | null;
   scale: string | null;
+  shortcut: string | null;
   /** A server's input beside the author's nodes, served as it is and never rendered over. `_$`, so no build mangles it, nor the next three. */
   _$inputKept$?: HTMLInputElement | null;
   /** A text given to `value` while there is no input for it. Undefined until one is given or the default input is drawn, null after. */

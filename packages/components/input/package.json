@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "A text input in the user's own <input>: optional prefix and suffix, a clear button that keeps undo, a password reveal, a caps-lock hint and a loading mark, all options; the input stays the form participant.",
+  "description": "A text input in the user's own <input>: optional prefix and suffix, a clear button that keeps undo, a password reveal, a caps-lock hint, a loading mark and a key that goes to the field, all options; the input stays the form participant.",
   "license": "MIT",
   "engines": {
     "node": ">=20"

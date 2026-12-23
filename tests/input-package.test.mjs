@@ -116,6 +116,14 @@ if (SCENARIO === 'ssr') {
     await Promise.resolve();
     flush();
     out.states['a password input with reveal and caps-lock-hint'] = [...new Set([...secret.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
+    const reached = document.createElement(TAG);
+    reached.setAttribute('shortcut', '/');
+    reached.innerHTML = '<input aria-label="Search"><kbd data-vera-part="shortcut" hidden>/</kbd>';
+    document.body.append(reached);
+    flush();
+    await Promise.resolve();
+    flush();
+    out.states['an input with a shortcut and its hint'] = [...new Set([...reached.querySelectorAll('[data-vera-part]:not([hidden])')].map((node) => node.getAttribute('data-vera-part')))].sort();
     /** The stepper's parts render only with its module wired: wired here, before the number input is served. */
     wire([(await load('vera-components/input/stepper')).stepper]);
     const number = document.createElement(TAG);

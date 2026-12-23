@@ -19,6 +19,10 @@ export const PROSE: Record<string, Prose> = {
     'has a size attribute, which <vera-input> does not read (on <input> it means a width in characters).',
     'Use scale="sm|md|lg" for the size, or put size on the <input> itself.',
   ],
+  'input-bad-shortcut': (written) => [
+    `cannot hear the shortcut ${written}, so no key moves focus to its input.`,
+    'Write one key, alone or after modifiers joined by "+": "/", "Mod+K", "F2". A named key is spelled as ARIA spells it, such as "ArrowDown".',
+  ],
   'input-inner-border': () => [
     'draws a border on the input inside its box, from a page rule stronger than the look (an id or !important), so the box shows a box inside it.',
     'Scope that rule away from inputs inside <vera-input>, or set data-vera-look="none" on the host to style the input yourself.',

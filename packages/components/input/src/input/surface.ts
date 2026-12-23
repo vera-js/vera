@@ -8,7 +8,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const inputSurface = {
   tag: 'vera-input',
   description:
-    "Wraps the user's own <input> (the form participant: autofill, validity, reset and disabled stay the platform's), with optional prefix and suffix parts of the user's. With no <input> inside it renders one, server-side too, from its name, type, placeholder and autocomplete, which it follows, with the value attribute as its default text. The value property is the current text of the input inside, yours or the rendered one. Options add a clear button that keeps the input's undo history, a password reveal, a caps-lock hint (shown and announced), and a loading mark with aria-busy on the input. It never labels: put it in a <label> or a <vera-field>.",
+    "Wraps the user's own <input> (the form participant: autofill, validity, reset and disabled stay the platform's), with optional prefix and suffix parts of the user's. With no <input> inside it renders one, server-side too, from its name, type, placeholder and autocomplete, which it follows, with the value attribute as its default text. The value property is the current text of the input inside, yours or the rendered one. Options add a clear button that keeps the input's undo history, a password reveal, a caps-lock hint (shown and announced), a loading mark with aria-busy on the input, and a key that moves focus to it. It never labels: put it in a <label> or a <vera-field>.",
   attributes: [
     {
       name: 'clearable',
@@ -29,6 +29,11 @@ export const inputSurface = {
     },
     { name: 'caps-lock-message', description: 'What the hint shows and says. Default "Caps Lock is on". Observed.' },
     { name: 'scale', description: 'sm, md or lg: the box\'s font size, which the input and its parts follow, md the page\'s and sm and lg around it; none is the page\'s too (never size, which <input size> already means).' },
+    {
+      name: 'shortcut',
+      description:
+        'A key that moves focus to the input: "/", "Mod+K" (Mod is Command on Apple systems and Control elsewhere). Never taken while somebody types in a field or in editable text, nor where the input can take no focus. Said by aria-keyshortcuts on the input. Observed.',
+    },
     { name: 'name', description: "The rendered input's name, the form field's. Observed. An input you wrote is never written with it." },
     { name: 'type', description: "The rendered input's type. Observed. An input you wrote is never written with it." },
     {
@@ -62,6 +67,7 @@ export const inputSurface = {
     { name: 'loading', description: 'The loading mark, with loading; aria-hidden (aria-busy on the input carries it).' },
     { name: 'reveal', description: 'The show/hide button, with reveal on a password input.' },
     { name: 'caps-lock', description: 'The caps-lock hint, with caps-lock-hint; hidden while Caps Lock is off.' },
+    { name: 'shortcut', description: 'Yours, with shortcut: a <kbd> that shows the key. Write it hidden; the element shows it. aria-hidden: the input says the key itself.' },
     { name: 'stepper', description: "With @vera-components/input/stepper wired, on a number input: the aria-hidden holder of step-down and step-up; the engine's own spinner is hidden in that box." },
     { name: 'step-down', description: "With the stepper wired: steps a number input down by its step, repeating while held; a pointer's way only (the keyboard's is ArrowDown)." },
     { name: 'step-up', description: "With the stepper wired: steps a number input up by its step, repeating while held; a pointer's way only (the keyboard's is ArrowUp)." },

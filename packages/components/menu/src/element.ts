@@ -19,7 +19,7 @@
  * A `<vera-menu>` among the items is a submenu (`menu/submenu.ts`): its trigger is an item here, and its own items are its own.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound, shortcutModifier, type ShortcutModifier } from '@verajs/components-utils';
+import { adoptOwnSheet, ariaShortcut, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound, WRITABLE } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
@@ -60,30 +60,7 @@ export type MenuActionDetail = { item: Element; value: string; checked: boolean 
 
 const ITEM = 'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
 const CHECKABLE = /^menuitem(checkbox|radio)$/;
-/** What the user types in, whose native menu has paste and spelling: an input that holds text, a textarea, or rich text. */
-const WRITABLE = 'textarea,input:not([type="button"],[type="checkbox"],[type="color"],[type="file"],[type="image"],[type="radio"],[type="range"],[type="reset"],[type="submit"]),[contenteditable]:not([contenteditable="false"])';
 const inert = (item: Element): boolean => item.getAttribute('aria-disabled') === 'true';
-
-/** Each modifier by ARIA's name. The words an author may write for one are components-utils' (`Mod` is Meta on Apple platforms, Control elsewhere). */
-const ARIA_MODIFIER: Readonly<Record<ShortcutModifier, string>> = { ctrl: 'Control', alt: 'Alt', shift: 'Shift', meta: 'Meta' };
-/**
- * A shown shortcut in `aria-keyshortcuts`' form ("Control+Shift+K"), or null when it does not parse as words: glyphs
- * such as ⌘ are not guessed. The last part is one character (upper-cased), a function key, or a key name of one word.
- */
-const shortcut = (text: string, mac: boolean): string | null => {
-  const parts = text.trim().split(/\s*\+\s*/);
-  const key = parts.pop() ?? '';
-  const said: string[] = [];
-  for (const part of parts) {
-    const modifier = shortcutModifier(part, mac);
-    if (modifier === undefined) return null;
-    said.push(ARIA_MODIFIER[modifier]);
-  }
-  if (/^[!-~]$/.test(key)) said.push(key.toUpperCase());
-  else if (/^(F([1-9]|1\d|2[0-4])|[A-Z][a-z]+([A-Z][a-z]+)*)$/.test(key)) said.push(key);
-  else return null;
-  return said.join('+');
-};
 
 type Parts = { menu: HTMLElement | null; trigger: HTMLElement | null; target: HTMLElement | null };
 /** The host's own parts, read again whenever its children change: a menu, trigger or target may come after connect. */
@@ -184,7 +161,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       const shown = item.querySelector(':scope > kbd, :scope > vera-kbd');
       if (shown === null) continue;
       lent.write(shown, 'aria-hidden', 'true');
-      const said = shortcut(shown.localName === 'vera-kbd' ? (shown.getAttribute('keys') ?? '') : (shown.textContent ?? ''), mac);
+      const said = ariaShortcut(shown.localName === 'vera-kbd' ? (shown.getAttribute('keys') ?? '') : (shown.textContent ?? ''), mac);
       if (said !== null && !item.hasAttribute('aria-keyshortcuts')) lent.write(item, 'aria-keyshortcuts', said);
     }
   };

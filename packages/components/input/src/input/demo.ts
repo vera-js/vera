@@ -6,9 +6,14 @@ import type { ComponentDemo } from '@verajs/shared-types';
  * check reads the rendered DOM, so they count.
  */
 export const inputDemo = {
-  ask: "The box is ours: the shared border, radius, surface and focus tokens, with your input borderless inside it and the parts beside it. Try clearing (and undoing with Ctrl/Cmd+Z), revealing the password, Escape on the search, and holding a step button on the number.",
+  ask: "The box is ours: the shared border, radius, surface and focus tokens, with your input borderless inside it and the parts beside it. Try clearing (and undoing with Ctrl/Cmd+Z), revealing the password, Escape on the search, the / key from outside a field, and holding a step button on the number.",
   states: [
     { title: 'Search, clearable', note: 'Escape clears a search input', markup: '<label>Search <vera-input clearable clear-label="Clear search"><input type="search" name="q" value="vera"></vera-input></label>' },
+    {
+      title: 'A key that goes to the field',
+      note: 'Press / anywhere but in a field',
+      markup: '<label>Search the docs <vera-input shortcut="/"><input type="search" name="docs"><kbd data-vera-part="shortcut" hidden>/</kbd></vera-input></label>',
+    },
     {
       title: 'With a prefix and a suffix',
       markup: '<label>Amount <vera-input><span data-vera-part="prefix">$</span><input name="amount" inputmode="decimal" value="12"><span data-vera-part="suffix">.00</span></vera-input></label>',

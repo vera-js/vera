@@ -10,14 +10,13 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet, borrow, borrowStyle, fold, labelName, languageOf, matching, nextId, ownLabel, platformOf, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, fold, labelName, languageOf, matching, nextId, ownLabel, platformOf, type Shortcut, words } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf, ranked } from './command-palette/commands.js';
 import type { Command } from './command-palette/commands.js';
 import { LOOK, SHEET } from './command-palette/sheet.js';
 import { parseShortcut } from './command-palette/shortcut.js';
-import type { Shortcut } from './command-palette/shortcut.js';
 
 /** What `define` hands the setup: the element, with the opening its method calls while it is connected. `_$`, so no build mangles it. */
 export interface PaletteHost extends HTMLElement {

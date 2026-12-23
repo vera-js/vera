@@ -1,7 +1,8 @@
 # @vera-components/input
 
 `<vera-input>` wraps your own `<input>` and adds what a text field usually needs around it: your prefix and suffix, a
-clear button that keeps the input's undo history, a password reveal, a caps-lock hint and a loading state. Your input stays the form participant, so
+clear button that keeps the input's undo history, a password reveal, a caps-lock hint, a loading state and a key that
+goes to the field. Your input stays the form participant, so
 autofill, password managers, validity, form reset, `<fieldset disabled>` and the back-forward cache are all the
 browser's.
 
@@ -63,6 +64,7 @@ it does on a plain input: with `type="file"` any text but `''` throws.
 | `reveal-label` | The reveal button's accessible name. Default `"Show password"`. |
 | `caps-lock-hint` | A hint after the input while Caps Lock is on, shown and announced. |
 | `caps-lock-message` | What the hint shows and says. Default `"Caps Lock is on"`. |
+| `shortcut` | A key that moves focus to the input, such as `/` or `Mod+K`. See [A key that goes to the field](#a-key-that-goes-to-the-field). |
 | `scale` | `sm`, `md` or `lg`: the box's font size, which the input and its parts follow: `md` the page's, `sm` and `lg` smaller and larger than it; with no `scale` the page's size too. Not `size`, which on `<input>` already means a width in characters (development warns on a host `size`). |
 
 Each option adds its part when it is set and removes it, with its listeners, when it is removed. With no option set,
@@ -103,6 +105,69 @@ says so.
 The hint reads Caps Lock from the input's own key events, the only reliable source, so it appears at the first key
 pressed with Caps Lock on, not at focus. It is announced once per focus, through `@verajs/hooks/announce`, and is never
 only visual.
+
+## A key that goes to the field
+
+`shortcut="/"` moves focus to the input when `/` is pressed anywhere on the page, and `shortcut="Mod+K"` with Command+K on
+Apple systems and Control+K elsewhere. The hint is your own `<kbd>`, written `hidden` so that a page with no script promises no
+key; the element shows it:
+
+```html
+<label>Search <vera-input shortcut="/">
+  <input type="search" name="q">
+  <kbd data-vera-part="shortcut" hidden>/</kbd>
+</vera-input></label>
+```
+
+For `Mod+K` a `<vera-kbd keys="Mod+K" data-vera-part="shortcut" hidden></vera-kbd>` spells the key for the reader's system.
+
+- **It never takes a key from somebody who types**: not in a field, a `<select>` or editable text (this input too), not while
+  an input method composes, and not after a listener of yours called `preventDefault()`. What is typed inside a component with a
+  closed shadow root cannot be seen from outside: call `preventDefault()` or stop the event there.
+- **Only where the input can take focus**: disabled, hidden, inert or behind an open modal dialog, it leaves the key alone.
+  Of two fields with one shortcut, the first that can be reached has it.
+- **A screen reader is told** by `aria-keyshortcuts` on the input (one you wrote stays), and the hint is `aria-hidden`, so it is
+  no part of the input's name.
+- A key alone (`/`, a letter) can be pressed by accident, above all by speech input. WCAG 2.1.4 asks for a way to turn such a
+  key off or change it: a setting of yours that removes or rewrites the attribute, which is followed at once. One with Mod,
+  Ctrl or Alt needs none.
+- Write one key, alone or after modifiers joined by `+`; a named key is spelled as ARIA spells it (`F2`, `ArrowDown`). Development says so
+  when it cannot read one, and then no key is heard.
+
+## A new password: how strong it is
+
+The element says nothing of a password's strength, and guesses none: a rule of thumb calls `Password1!` strong, and the user
+believes it. Where your page has a real answer (a check such as zxcvbn, or your server's), show it with your own `<meter>` and
+a line of text. It needs nothing from the element:
+
+```html
+<label for="new">New password</label>
+<vera-input reveal><input id="new" type="password" autocomplete="new-password" aria-describedby="strength"></vera-input>
+<meter id="bar" min="0" max="4" low="2" high="3" optimum="4" value="0" aria-hidden="true"></meter>
+<p id="strength" role="status"></p>
+```
+
+```js
+import { rate } from './your-password-check.js'; // answers 0 to 4
+
+const field = document.querySelector('#new');
+const words = ['Very easy to guess', 'Easy to guess', 'Could be better', 'Good', 'Strong'];
+let rest;
+field.addEventListener('input', () => {
+  const score = field.value === '' ? null : rate(field.value);
+  document.querySelector('#bar').value = score ?? 0;
+  clearTimeout(rest);
+  rest = setTimeout(() => {
+    const text = score === null ? '' : words[score];
+    const line = document.querySelector('#strength');
+    if (line.textContent !== text) line.textContent = text;
+  }, 800);
+});
+```
+
+The text is written once typing rests, and only when it changes, so a screen reader hears "Good" and not each key. The
+`<meter>` repeats it for the eye alone. The words are yours, in the page's language, and the color is never the only sign.
+`@vera-components/meter` gives the `<meter>` the shared look.
 
 ## Number inputs
 

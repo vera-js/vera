@@ -352,6 +352,7 @@ const CLAIMS = new Map([
   ['packages/components/badge/README.md#560ad3c0bc', 'not a promise: --vera-warning is a token the page sets'], // They are the shared tokens (… --vera-warning …)
   ['packages/components/lightbox/README.md#b3c837cf59', 'not a promise: a picture that does not load says so on screen, pinned by tests/browser/lightbox.test.js'], // One that does not load says so, with a link to it and a button to try again.
   ['packages/components/meter/README.md#bc13bc39fa', 'not a promise: --vera-warning is the fill one region from the optimum'], // in the optimum region --vera-success, one region away --vera-warning …
+  ['packages/components/input/README.md#954d2fa9a0', 'input-bad-shortcut'], // Development says so when it cannot read one, …
   ['packages/components/input/README.md#66aa381822', 'input-no-name'], // Development warns when the input has no accessible name.
   ['packages/components/input/README.md#0d3725c949', 'input-size-on-host'], // not size (development warns on a host size)
   ['packages/components/input/README.md#a94af9870c', 'input-reveal-not-password'], // reveal on another type does nothing, and development says so
