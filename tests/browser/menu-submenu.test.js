@@ -9,7 +9,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/menu';
-import { until } from './until.js';
+import { ever, until } from './until.js';
 import { ON } from './engine.js';
 
 wire([renderer, styles]);
@@ -49,8 +49,11 @@ const center = (node) => {
 const press = (...keys) => keys.reduce((before, key) => before.then(() => sendKeys({ press: key })), Promise.resolve());
 const settles = (menus, focus) => until(() => opened() === menus && focused() === focus, () => `${ON}: open "${menus}", focus on ${focus} (open "${opened()}", focus on ${focused()})`, 3000);
 const move = (node) => sendMouse({ type: 'move', position: center(node) });
-/** Longer than the wait to open or to close. */
-const rest = () => new Promise((resolve) => setTimeout(resolve, 600));
+/** The open menus stay these at every poll of a time longer than the wait to open or to close. */
+const stays = async (menus, what) => {
+  let seen = menus;
+  expect(await ever(() => (seen = opened()) !== menus, 600), `${ON}: ${what} (open "${seen}", not "${menus}")`).to.equal(false);
+};
 
 it('ArrowRight goes in to the first item, ArrowLeft and Escape come back out one menu at a time', async () => {
   item('file').focus();
@@ -106,8 +109,7 @@ it('a canceled choice keeps every menu open', async () => {
   await press('ArrowDown', 'ArrowRight');
   await settles('file share', 'mail');
   await press('Enter');
-  await rest();
-  expect(opened(), ON).to.equal('file share');
+  await stays('file share', 'canceled');
   expect(chosen).to.deep.equal(['share:mail']);
 });
 
@@ -129,11 +131,9 @@ it('a mouse resting on the item opens the submenu, resting on another closes it,
   await move(item('share'));
   await until(() => isOpen('share'), `${ON}: the resting mouse opened it`, 3000);
   await sendMouse({ type: 'click', position: center(item('share')) });
-  await rest();
-  expect(opened(), `${ON}: a press on its item does not close it`).to.equal('file share');
+  await stays('file share', 'a press on its item does not close it');
   await move(item('mail'));
-  await rest();
-  expect(opened(), `${ON}: the mouse went in`).to.equal('file share');
+  await stays('file share', 'the mouse went in');
   await move(item('close'));
   await until(() => opened() === 'file', () => `${ON}: resting on another item closed it (open "${opened()}")`, 3000);
   expect(chosen).to.deep.equal([]);
@@ -146,10 +146,9 @@ it('an aria-disabled item opens no submenu, by key, press or mouse', async () =>
   await settles('file', 'new');
   await press('ArrowDown', 'ArrowRight', 'Enter');
   await move(item('share'));
-  await rest();
+  await stays('file', 'a resting mouse opens nothing');
   await sendMouse({ type: 'click', position: center(item('share')) });
-  await rest();
-  expect(opened(), ON).to.equal('file');
+  await stays('file', 'a press opens nothing');
 });
 
 it('show() on a submenu opens the menus around it first', async () => {

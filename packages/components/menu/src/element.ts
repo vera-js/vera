@@ -234,7 +234,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     };
 
     /** The whole stack: hiding the first menu hides every submenu in it. */
-    const closeAll = () => (topOf(host as StackHost)._$menuClose$ ?? close)();
+    const closeAll = () => (/*@__NOINLINE__*/ topOf(host as StackHost)._$menuClose$ ?? close)();
 
     /** The trigger: the platform toggles the popover; the keys and the click only say where focus goes. */
     const onTriggerKey = (event: KeyboardEvent) => {
@@ -463,7 +463,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     const unhover =
       list === null
         ? undefined
-        : hoverOpens(host, list, win, {
+        : /*@__NOINLINE__*/ hoverOpens(host, list, win, {
             isOpen: open,
             opens: () => trigger !== null && !skip(trigger) && !inert(trigger),
             open: () => {
