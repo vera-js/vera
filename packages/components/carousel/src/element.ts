@@ -103,7 +103,8 @@ const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }
     const pad = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart) || 0;
     placed = slides().flatMap((slide) => {
       const drawn = slide.getBoundingClientRect();
-      return drawn[side] === 0 ? [] : [{ slide, start: ((drawn[edge] - box[edge]) * sign) / scale + at - pad, size: drawn[side] / scale }];
+      const size = drawn[side];
+      return size === 0 ? [] : [{ slide, start: ((drawn[edge] - box[edge]) * sign) / scale + at - pad, size: size / scale }];
     });
     const view = vertical ? list.clientHeight : list.clientWidth;
     pages = pagesOf(placed, view, (vertical ? list.scrollHeight : list.scrollWidth) - view);
