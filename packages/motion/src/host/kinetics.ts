@@ -397,7 +397,7 @@ const seam: MotionKinetics = {
    * `{ frames }` object); and, played, a list a transition cannot pass through (`shapesLost`). `text-shadow` and
    * `clip-path` are real CSS and stay the CSS path's.
    */
-  takes: (parsed, need, kind) => need !== undefined || kineticFrames(parsed) || (kind === 'play' && shapesLost(parsed).length > 0),
+  takes: (parsed, need, kind) => need !== undefined || /*@__NOINLINE__*/ kineticFrames(parsed) || (kind === 'play' && /*@__NOINLINE__*/ shapesLost(parsed).length > 0),
   attach,
   /** The classic runtime's own override, reached only through the host's development-only `enableMotion()`. */
   force: __DEV__ ? forceClassic : undefined,

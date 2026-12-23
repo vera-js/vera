@@ -448,7 +448,7 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
     /** Held at its start (`hold: 'start'`): its own name, whose reduce rule writes the base. Only a held motion's text
      *  changes, so every other name is what it was, and no element carries a mark or a second rule for it. */
     const held = parsed.settings['hold'] === 0;
-    const still = when === null ? null : unhovered(when);
+    const still = when === null ? null : /*@__NOINLINE__*/ unhovered(when);
     const gated = (selector: string): string => `:where(${selector})[data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls}${inDelay} }`;
     const hash = contentHash(`${baseDecls} ${longhands}||${activeDecls}||${when ?? ''}${held ? '||held' : ''}`);
 

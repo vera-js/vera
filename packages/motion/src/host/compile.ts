@@ -132,7 +132,7 @@ const format = (value: number): string => String(Math.round(value * 1000) / 1000
  * knows only two states, passes through every stop. Null when the ends are equal (no progress to map onto).
  */
 const linearFor = (frames: readonly Stop[]): string | null => {
-  const value = (f: Stop): number => num(f.value) ?? 0;
+  const value = (f: Stop): number => /*@__NOINLINE__*/ num(f.value) ?? 0;
   const v0 = value(frames[0]!);
   const vN = value(frames[frames.length - 1]!);
   if (v0 === vN) return null;

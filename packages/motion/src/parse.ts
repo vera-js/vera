@@ -806,7 +806,7 @@ export const parseMotion = (
     /** Longest first — `focus` before `focus-within` matched the shorter
      *  one and reported `:focus` for a `:focus-within` selector. */
     const blind = /:(hover|active|focus-within|focus-visible|focus|target|checked|visited)\b/i.exec(when);
-    if (blind && (/:visited\b/i.test(when) || !gateInCss(animations, settings))) {
+    if (blind && (/:visited\b/i.test(when) || /*@__NOINLINE__*/ gateInCss(animations, settings) === false)) {
       delete settings['when'];
       rejected.push({ code: 'motion-when-blind', args: [when, String(blind[0])] });
     }
