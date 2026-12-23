@@ -682,6 +682,8 @@ const served = String(page);                    // the page back
   `<body>`, a second one of them, content between the parts that a browser would move elsewhere, and markup this
   parser will not guess at. A browser infers missing tags and moves stray content; this does not guess. Parse
   such a page with a full DOM (jsdom) instead.
+- **It reads as a browser with scripting on does**: a `<noscript>`'s content is one text, so a query finds no element in
+  it, and it comes back as written.
 - It holds no state between calls and touches no request's document, so concurrent requests each parse their own.
 
 ## Also exported

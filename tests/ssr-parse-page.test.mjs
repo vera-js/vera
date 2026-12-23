@@ -154,6 +154,15 @@ test('an edit lands where it was made, and nothing else moves', () => {
   assert.equal(parsed.nodeType, 9);
 });
 
+test("a <noscript>'s content is text, as in a browser with scripting on: no query finds an element in it", () => {
+  const html = page('', '<noscript><p>enable JS</p></noscript><p>x</p>');
+  const parsed = parsePage(html);
+  assert.equal(parsed.querySelector('noscript').textContent, '<p>enable JS</p>');
+  assert.equal(parsed.querySelectorAll('p').length, 1, 'CONTROL: the paragraph beside it is found, and it alone');
+  parsed.querySelector('p').setAttribute('id', 'x');
+  assert.equal(String(parsed), html.replace('<p>x', '<p id="x">x'), 'an edit beside it leaves it as written');
+});
+
 test('an edit rewrites what it touched: the texts beside it, and the interior nobody edited, keep their own bytes', () => {
   const html = page('<title>&copy; A</title>', '<p>&mdash; x</p>');
   const parsed = parsePage(html);
