@@ -216,6 +216,7 @@ const CLAIMS = new Map([
   ['packages/check/README.md#9f61be898c', 'check-wire-order'],
   ['packages/check/README.md#2659caa83b', 'check-no-renderer'],
   ['packages/check/README.md#fd78e0d492', 'check-unknown-option'], // A warning where nothing says which version the app uses.
+  ['packages/check/README.md#9d6afc5f0b', 'unknown-option'], // … but not in `init()` or `define()`, which a wired module may add options to: development names those on the page.
   ['packages/check/README.md#5457fc25c0', 'check-old-init'], // A warning where nothing says core's version.
   ['packages/check/README.md#44c0b9ae1f', 'check-two-cores'],
   ['packages/directives/README.md#df9dcc1592', 'kernel-twice'], // A second kernel on one page (a one-tag standalone beside the modular files, or two copies of the package) shares
