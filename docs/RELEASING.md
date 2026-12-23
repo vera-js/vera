@@ -126,13 +126,20 @@ entered in `scripts/confirmed-publishers.json` (below).
 node scripts/gate.mjs                       # green, on that commit; it records the commit and the bytes it built
 
 node scripts/first-publish.mjs              # the plan: every check, each package packed and dry-run, nothing sent
-node scripts/first-publish.mjs --publish    # in a real terminal: npm asks for the second factor in the browser
+node scripts/first-publish.mjs --publish    # in a real terminal: sends every package, and waits for none
+# Ten minutes later, when npm lists them:
+node scripts/first-publish.mjs --publish    # reads each one back, compares its bytes, and binds it
 ```
 
-The script publishes every public package npm has never seen, one at a time, each after the ones it needs. It reads each
+**It takes two runs, because npm takes a new package at once and lists it minutes later.** The first sends every public
+package npm has never seen, one after another, each after the ones it needs, and waits for none. The second reads each
 one back, compares its bytes, binds it to `release.yml` with `npm trust github`, reads the binding with `npm trust list`
-and enters it in `scripts/confirmed-publishers.json`, under `bindings`. After the first four it shows what
-npm holds for them and asks before it goes on. It stops at the first failure; run again, it takes up where it stopped. `main` stays frozen from the gate until the push at the end.
+and enters it in `scripts/confirmed-publishers.json`, under `bindings`. A package npm does not list yet is left for
+another run, and none is sent twice. The script stops at the first failure; run again, it takes up where it stopped. Its
+last line says whether to run it again. `main` stays frozen from the gate until the push at the end.
+
+npm asks for the second factor in the browser, and offers there to skip it for the next few minutes: **tick that box every time it
+asks**, or it asks again for each package and each binding.
 
 The gate prints each package npm has never seen as owed, and is green on it; CI is red on the same commit, so a push made
 before the publish stops there and not in the release.
@@ -157,7 +164,7 @@ Order matters only in that the manual publish must happen before the push. `chan
 skips any version already on the registry, so CI sees the new package as done and publishes the
 others — no conflict, no failed job.
 
-The script publishes one package at a time. `changeset publish` runs them in parallel, which races several
+The script sends one package at a time. `changeset publish` runs them in parallel, which races several
 browser approvals at once and fails; that is what made the original bootstrap awkward.
 
 A brand-new package needs **no changeset**. Changesets describe *changes to* a released package; a
