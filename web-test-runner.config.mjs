@@ -168,7 +168,9 @@ const productionSkips = async (ctx, next) => {
   ctx.body = JSON.stringify(production ? PRODUCTION_SKIPS.map(({ title }) => title) : []);
   return undefined;
 };
-export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js'];
+/** The components whose rows run in it too: the `.min` bundles are what people install. All of a component's files, none left out. */
+export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'kbd', 'listbox', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
+export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js', ...PRODUCTION_COMPONENTS.flatMap((name) => [`tests/browser/${name}.test.js`, `tests/browser/${name}-*.test.js`])];
 const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
 /**
  * Rewritten where the import is resolved, not where the file is served, so a page that reaches one bundle both by its

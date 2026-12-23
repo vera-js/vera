@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { posix } from '../scripts/fs-path.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const { PRODUCTION_SKIPS, PRODUCTION_FILES } = await import(new URL('../web-test-runner.config.mjs', import.meta.url));
+const { PRODUCTION_SKIPS, PRODUCTION_COMPONENTS, PRODUCTION_FILES } = await import(new URL('../web-test-runner.config.mjs', import.meta.url));
 /** Exactly the development-only rows the pass skips today: each one's reason is in the config. */
 const SKIPS = 16;
 
@@ -25,7 +25,9 @@ test('the production skip list holds exactly its declared rows, each with a reas
 
 test('each skipped title is a row in its own file, once, and in no other file the production pass runs', () => {
   const files = globSync(PRODUCTION_FILES, { cwd: root }).map(posix);
-  assert.ok(files.length >= 9, `CONTROL: the pass's files were found (${files.length})`);
+  const unmatched = PRODUCTION_COMPONENTS.filter((name) => !files.some((file) => file === `tests/browser/${name}.test.js` || file.startsWith(`tests/browser/${name}-`)));
+  assert.deepEqual(unmatched, [], 'each name in PRODUCTION_COMPONENTS has a file: one renamed would leave the pass in silence');
+  assert.ok(files.length >= 56, `CONTROL: the pass's files were found (${files.length})`);
   for (const { file, title } of PRODUCTION_SKIPS) {
     const own = readFileSync(`${root}/${file}`, 'utf8');
     assert.equal(own.split(`it('${title}'`).length - 1, 1, `${file} has the row "${title}" once`);
