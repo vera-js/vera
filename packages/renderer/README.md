@@ -1343,7 +1343,9 @@ relative and path-absolute URL after it resolves against it, a module script's `
 chooses where the page's code comes from. Write the base into the template, or give the router its prefix with its `base`
 option (`router({ base: '/app' })`). A bound `http-equiv`, and a bound `content` on a `<meta>` that has an `http-equiv`
 (written before or after it), are refused too (`meta-instruction`): the meta is then an instruction to the browser, and a
-refresh's `content` navigates with no click. `<meta name="description" content=${…}>` binds. There is no opt-out for URLs. `@verajs/ssr` applies the same rule, so a server never serves a link the client refuses.
+refresh's `content` navigates with no click. `<meta name="description" content=${…}>` binds. The element is read once, when
+its binding is set up: a script that adds an `http-equiv` to it later has made the instruction itself, and the binding
+writes on. There is no opt-out for URLs. `@verajs/ssr` applies the same rule, so a server never serves a link the client refuses.
 Development builds name each refusal.
 
 **Security: a value enters a `<script>` only as a JSON data block.** A value in a script's text is code: on a page
