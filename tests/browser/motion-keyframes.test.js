@@ -162,6 +162,25 @@ describe('multi-step plays and loops in a real engine', () => {
     expect(await ever(() => across(el) > 0 && across(el) < 90, 900), 'opened later: it plays').to.equal(true);
   });
 
+  it('a list that has played does not play again when reduced motion is turned on and off; its gate still plays it anew', async () => {
+    host.className = 'shut';
+    const el = mount("{ play: 0.4, ease: 'linear', when: '.open *', keyframes: { translate-x: '0, 60, 100' } }");
+    await until(() => el.hasAttribute('data-vm-on'), 'it to be seen', 3000);
+    host.className = 'open';
+    await until(() => el.getAnimations()[0]?.playState === 'finished', 'its play', 3000);
+    const events = [];
+    el.addEventListener('animationstart', () => events.push('start'));
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => el.getAnimations().length === 0, 'CONTROL: the animation gone', 1000);
+    await emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await ever(() => Math.abs(across(el) - 100) > 0.5, 300), 'it stays at its end').to.equal(false);
+    expect(events.length > 0, 'CONTROL: the rules did bring a new animation').to.equal(true);
+    host.className = 'shut';
+    await until(() => el.getAnimations().length === 0, 'the gate shut', 1000);
+    host.className = 'open';
+    await until(() => across(el) > 5 && across(el) < 95, 'it to play again', 1000);
+  });
+
   it('reduced motion: a loop shows its end and nothing runs, for every motion on the page', async () => {
     await emulateMedia({ reducedMotion: 'reduce' });
     const first = mount(HOP);

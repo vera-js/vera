@@ -295,6 +295,7 @@ const settle = (element: Element, state: Live): void => {
  */
 const leave = (element: HTMLElement, state: Live): void => {
   element.removeAttribute(HELD);
+  played.delete(element);
   element.setAttribute(BACK, '');
   const animation = animationOf(element, state);
   const effect = animation?.effect;
@@ -400,6 +401,30 @@ const began = ({ target, currentTarget }: Event): void => {
   }
 };
 
+/**
+ * **A list that has played stays played when motion is allowed again.** Reduced motion takes its animation away, and the
+ * rules bring a new one afterwards, from the beginning: it is put at its end at once, before a paint. The elements whose
+ * last animation ran to its end, which a new start (a gate, a return) takes out again; held only while they are live.
+ */
+const played = new Set<Element>();
+let less: MediaQueryList | null = null;
+const allowed = ({ matches }: MediaQueryListEvent): void => {
+  if (!matches) for (const element of played) animationOf(element, live.get(element)!)?.finish();
+};
+const ran = ({ type, target, currentTarget, animationName }: AnimationEvent): void => {
+  const element = target as Element;
+  const state = target === currentTarget && live.get(element);
+  if (!state || animationName !== state.name) return;
+  /** The end of a way back is no played list. */
+  if (type !== 'animationend' || !state.on) return void played.delete(element);
+  played.add(element);
+  if (!less && typeof matchMedia === 'function') {
+    less = matchMedia('(prefers-reduced-motion: reduce)');
+    less.addEventListener('change', allowed);
+  }
+};
+const RUNS = ['animationstart', 'animationend'] as const;
+
 const parentOf = (element: Element): Element | null => element.parentElement ?? (element.getRootNode() as ShadowRoot).host ?? null;
 
 /** Watch a loop's own box and its parent's; answers the undoing. */
@@ -458,11 +483,14 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   live.set(element, state);
   watchMarks(element);
   const unwatch = loop ? watchBoxes(element) : undefined;
+  if (!loop) for (const type of RUNS) (element as HTMLElement).addEventListener(type, ran);
   driver.start(element, compiled, lineOf(parsed) ?? 100, seams);
   return () => {
     live.delete(element);
     clearTimeout(state.timer);
     unwatch?.();
+    for (const type of RUNS) (element as HTMLElement).removeEventListener(type, ran);
+    played.delete(element);
     driver.stop(element, seams);
     element.removeAttribute(BACK);
     element.removeAttribute(HELD);
