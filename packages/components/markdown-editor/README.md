@@ -48,6 +48,7 @@ document.body.innerHTML = `
 - **Tables** are drawn as tables while the caret is not in them. A press in a cell, or the caret coming in, shows the text. One in a quote or a list stays text.
 - **Tasks** have a checkbox in the place of `[ ]`, but where the caret is on it. A press ticks it: the text is changed, in one undo step, and the textarea fires its `input`. By
   key it is the `tick` command. In a read-only text the box is disabled.
+- **Two directions:** a line goes the way of its own first letter, so Arabic and English lines stand each at their own side. A `dir` on the textarea decides for all.
 - **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
   after it are not changed: Markdown counts from the first.
 - **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block and goes from cell to cell in a table, until the last, and Escape lets the next Tab leave.

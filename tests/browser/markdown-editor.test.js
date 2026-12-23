@@ -379,6 +379,27 @@ it('a table is drawn without the caret in it; a press in a cell, or the arrow ke
   expect(field.value, ON).to.equal(text);
 });
 
+it('an Arabic line and an English one stand each at their own side, and the caret goes along each (CONTROL: with a dir all at one)', async () => {
+  for (const [more, sides] of [['', ['left', 'right', 'left']], ['dir="rtl"', ['right', 'right', 'right']]]) {
+    const { view } = await place('One line\n\u0645\u0631\u062d\u0628\u0627 \u0628\u0643\nTwo', '', more);
+    const { left, right } = view.contentDOM.getBoundingClientRect();
+    const sideOf = (line) => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const words = range.getBoundingClientRect();
+      return words.left - left < right - words.right ? 'left' : 'right';
+    };
+    expect([...view.dom.querySelectorAll('.cm-line')].map(sideOf), `${ON} ${more}`).to.deep.equal(sides);
+    if (more !== '') continue;
+    select(view, 9);
+    await sendKeys({ press: 'ArrowLeft' });
+    expect(view.state.selection.main.head, `${ON}: left goes on in a line written to the left`).to.equal(10);
+    select(view, 0);
+    await sendKeys({ press: 'ArrowRight' });
+    expect(view.state.selection.main.head, `${ON}: and right in one written to the right`).to.equal(1);
+  }
+});
+
 it("a press on a task's box ticks it: the caret and the focus stay, the form hears one input, and the arrow keys come to its text", async () => {
   const made = await place('one\n\n- [ ] milk\n\nend');
   const { view, field } = made;

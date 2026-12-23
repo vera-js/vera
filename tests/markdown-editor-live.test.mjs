@@ -132,6 +132,17 @@ test('a table is drawn while the caret is not in it, its place is the cell\'s af
   assert.equal(drawn(), null, 'symbols: all is text');
 });
 
+test('a line goes the way of its own first letter; one with none goes the text\'s way, and a dir on the textarea decides for all (CONTROL: auto)', () => {
+  const ways = () => [...live.view.dom.querySelectorAll('.cm-line')].map((line) => line.getAttribute('dir'));
+  open('# Title\n\n\u0645\u0631\u062d\u0628\u0627\n---');
+  assert.deepEqual([ways(), live.view.contentDOM.getAttribute('dir')], [['auto', null, 'auto', null], 'auto'], 'CONTROL');
+  live.view.dispatch({ changes: { from: 8, insert: 'x' } });
+  assert.deepEqual(ways(), ['auto', 'auto', 'auto', null]);
+  field.dir = 'rtl';
+  live.follow();
+  assert.deepEqual([ways(), live.view.contentDOM.getAttribute('dir')], [[null, null, null, null], 'rtl']);
+});
+
 test("a task's box is a checkbox over its [ ], named by its words; a press ticks it in the text, once told and once undone", () => {
   const text = 'x\n\n- [ ] milk *and* tea\n- [X] bread\n\n```\n- [ ] code\n```';
   const heard = [];

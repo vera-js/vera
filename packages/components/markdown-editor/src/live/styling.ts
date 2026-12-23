@@ -44,6 +44,10 @@ const LINES: Record<string, Decoration> = {
   Blockquote: line('quote'),
 };
 const HIDDEN = Decoration.replace({});
+/** Read in the direction of its own first letter. A line with no letter (an empty one, a divider) goes the way of the whole text. */
+const OWN_WAY = Decoration.line({ attributes: { dir: 'auto' } });
+/** Where the textarea has a `dir` of its own, every line goes that way. */
+const ownWay = (state: EditorState): boolean => state.facet(EditorView.contentAttributes).some((each) => typeof each === 'object' && each.dir === 'auto');
 
 /** A sign that goes out of sight, and what it belongs to: with the caret in that, it is there. */
 export type Sign = {
@@ -145,7 +149,7 @@ const plugin = ViewPlugin.fromClass(
     }
     update(update: ViewUpdate): void {
       const { view, state, startState } = update;
-      if (update.docChanged || update.viewportChanged || syntaxTree(state) !== syntaxTree(startState) || state.readOnly !== startState.readOnly) {
+      if (update.docChanged || update.viewportChanged || syntaxTree(state) !== syntaxTree(startState) || state.readOnly !== startState.readOnly || ownWay(state) !== ownWay(startState)) {
         this.key = '';
         this.read(view);
       } else if (update.selectionSet || update.focusChanged || state.facet(symbolsShown) !== startState.facet(symbolsShown)) this.pick(view);
@@ -153,10 +157,17 @@ const plugin = ViewPlugin.fromClass(
     read(view: EditorView): void {
       const looks: Range<Decoration>[] = [];
       this.signs = [];
+      const { doc } = view.state;
+      const own = ownWay(view.state);
       for (const { from, to } of view.visibleRanges) {
         const marks = marksOf(view.state, from, to);
         looks.push(...marks.looks);
         this.signs.push(...marks.signs);
+        for (let at = from; own && at <= to; ) {
+          const each = doc.lineAt(at);
+          if (/\p{L}/u.test(each.text)) looks.push(OWN_WAY.range(each.from));
+          at = each.to + 1;
+        }
       }
       this.looks = Decoration.set(looks, true);
       this.pick(view);
@@ -179,6 +190,7 @@ const plugin = ViewPlugin.fromClass(
 /** The live look, as one extension. */
 export const styling = (): Extension => [
   plugin,
+  EditorView.perLineTextDirection.of(true),
   EditorView.decorations.of((view) => view.plugin(plugin)?.looks ?? Decoration.none),
   EditorView.decorations.of((view) => view.plugin(plugin)?.hidden ?? Decoration.none),
   EditorView.atomicRanges.of((view) => view.plugin(plugin)?.hidden ?? RangeSet.empty),
