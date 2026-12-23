@@ -44,7 +44,7 @@ const rtl = (header: Header): boolean => header.matches(':dir(rtl)');
 /** The headers around `header` with no fixed one between, the shown ones: a hidden column is passed over. */
 const runOf = (header: Header): Header[] => {
   const cells = [...(header.parentElement as HTMLTableRowElement).cells];
-  const free = (cell: Header | undefined): boolean => cell !== undefined && (cell.hidden || cell.hasAttribute('data-movable'));
+  const free = (cell: Header | undefined): boolean => cell !== undefined && (!!cell.hidden || cell.hasAttribute('data-movable'));
   let first = cells.indexOf(header);
   let last = first;
   while (free(cells[first - 1])) first--;
