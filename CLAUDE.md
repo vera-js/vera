@@ -41,7 +41,8 @@ a more intelligent way that takes way less time."
 - **Every changed byte is raced; unchanged bytes are not.** A cmp of every module a cell loads against main's decides
   the cells (a client cell loads its bundles; a server cell loads ssr's dist and every package it imports at runtime):
   every cell that loads a changed module, on every engine that runs it, and none that loads only identical modules. The
-  bar lists the changed files.
+  bar lists the changed files. A min that `node scripts/bundle-diff.mjs <main's> <the change's> --same-program` shows to
+  be the same program counts as unchanged; the bar names the pair and the command's output (Brian, 2026-12-22).
 - **The race tools are balanced and check themselves**: arms rotate through every position (a constant shuffle seed
   gave every arm the same slots, and position read as loss, 2026-11-22), N is a multiple of the arm count or
   the run is refused, and the position and sample counts are asserted before any reading. Every cell has a byte copy
