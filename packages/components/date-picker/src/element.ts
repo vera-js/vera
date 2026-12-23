@@ -40,9 +40,11 @@ const presetDays = (value: string, count: number): string[] | null => {
   if (days.length !== count || days.includes(null) || days[0]! > days[count - 1]!) return null;
   return days.map((day) => isoOf(day!));
 };
+/** By the attribute: an engine that has no date input (WebKit on Windows and Linux) says "text" for its `type`. */
+const isDay = (input: Element): boolean => input.matches('[type="date"]');
 /** What an input holds with another day: its time is kept, or the day's first, and either end of a limit that falls on that day holds. */
 const onDay = (input: HTMLInputElement, day: string): string => {
-  if (input.type === 'date' || day === '') return day;
+  if (day === '' || isDay(input)) return day;
   const value = `${day}T${input.value.slice(11) || '00:00'}`;
   return input.min !== '' && value < input.min ? input.min : input.max !== '' && value > input.max ? input.max : value;
 };
@@ -307,7 +309,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
   const write = (days: readonly string[]) => {
     const next = inputs.map((each, i) => onDay(each, days[i]!));
     /** Both on one day, each with its own time: the end is no earlier than the start. A day alone has no time to raise. */
-    if (range && last.type === input.type && next[1]! < next[0]!) next[1] = next[0]!;
+    if (range && isDay(last) === isDay(input) && next[1]! < next[0]!) next[1] = next[0]!;
     const changed = inputs.filter((each, i) => each.value !== next[i]);
     /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
     const { set } = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!;
