@@ -47,7 +47,7 @@
             },
             {
               "name": "name",
-              "description": "The form field name. The value is submitted under it; with none chosen, nothing is."
+              "description": "Observed. The form field name. The value is submitted under it; with none chosen, nothing is."
             },
             {
               "name": "disabled",
@@ -126,6 +126,14 @@
                 "text": "string | null"
               },
               "description": "The next-label attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The form field name. A write sets the attribute, and null or undefined removes it."
             },
             {
               "kind": "field",

@@ -31,6 +31,7 @@ export * from './late-part.js';
 export * from './platform.js';
 export * from './shortcut-words.js';
 export * from './ranging.js';
+export * from './reflect-name.js';
 export * from './rims.js';
 export * from './scroll-whole.js';
 export * from './serve-found.js';

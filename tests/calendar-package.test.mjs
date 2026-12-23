@@ -17,7 +17,10 @@ if (SCENARIO === 'ssr') {
   const { html } = await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { value: '2026-12-02', lang: 'en-US' } });
   const { html: unknown } = await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { lang: 'en-US' } });
   const { html: wordless } = await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { value: '2026-12-02' } });
-  process.stdout.write(JSON.stringify({ html, unknown, wordless }));
+  const named = [];
+  for (const more of [{ props: { name: 'when' } }, { attributes: { name: 'when' } }, {}, { props: { name: undefined } }])
+    named.push(/<vera-calendar[^>]*>/.exec((await renderToString(distUrl('vera-components/calendar'), { tag: TAG, ...more })).html)[0]);
+  process.stdout.write(JSON.stringify({ html, unknown, wordless, named }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -121,5 +124,10 @@ if (SCENARIO === 'ssr') {
       assert.ok(empty.includes(`<${TAG}`), empty);
       assert.ok(!empty.includes('<table'), empty);
     }
+  });
+
+  test('a server writes the name it was given as a property on the tag (CONTROL: as an attribute; none, or undefined, writes none)', () => {
+    const { named } = run('ssr');
+    assert.deepEqual(named.map((tag) => / name="([^"]*)"/.exec(tag)?.[1] ?? null), ['when', 'when', null, null], named.join(' '));
   });
 }

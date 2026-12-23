@@ -397,3 +397,43 @@ test('development says what cannot be read, and production nothing', async () =>
   assert.deepEqual(await said('<div lang="fr"><vera-calendar></vera-calendar></div>'), expected('calendar-english-labels'));
   if (!isProduction) assert.match(warned[0], /^\[vera\] /);
 });
+
+test('a name given as a property is on the element as it connects, follows it, and goes with null and undefined', async () => {
+  document.body.innerHTML = '';
+  await settle();
+  const host = document.createElement('vera-calendar');
+  host.name = 'when';
+  document.body.append(host);
+  assert.equal(host.getAttribute('name'), 'when', 'in the same task');
+  host.name = 'until';
+  await settle();
+  assert.equal(host.getAttribute('name'), 'until');
+  host.setAttribute('name', 'from');
+  await settle();
+  assert.deepEqual([host.name, host.getAttribute('name')], ['from', 'from'], 'an attribute written later is the name');
+  for (const none of [null, undefined]) {
+    host.name = 'when';
+    await settle();
+    assert.equal(host.getAttribute('name'), 'when', 'CONTROL');
+    host.name = none;
+    await settle();
+    assert.equal(host.hasAttribute('name'), false, String(none));
+  }
+  for (const none of [null, undefined]) {
+    const other = document.createElement('vera-calendar');
+    other.name = none;
+    document.body.append(other);
+    await settle();
+    assert.equal(other.hasAttribute('name'), false, `${none} at first`);
+  }
+});
+
+test('a name in the markup stays, through a move and a return too', async () => {
+  const host = await fresh('<vera-calendar name="when"></vera-calendar>');
+  assert.deepEqual([host.name, host.getAttribute('name')], ['when', 'when']);
+  host.remove();
+  await settle();
+  document.body.append(host);
+  await settle();
+  assert.deepEqual([host.name, host.getAttribute('name')], ['when', 'when']);
+});

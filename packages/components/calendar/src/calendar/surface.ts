@@ -18,7 +18,7 @@ export const calendarSurface = {
     { name: 'first-day', description: "Observed. The first day of the week: sun, mon, tue, wed, thu, fri or sat. Absent: the language's." },
     { name: 'previous-label', description: 'Observed. The name of the button that shows the month before. Default "Previous month".' },
     { name: 'next-label', description: 'Observed. The name of the button that shows the month after. Default "Next month".' },
-    { name: 'name', description: 'The form field name. The value is submitted under it; with none chosen, nothing is.' },
+    { name: 'name', description: 'Observed. The form field name. The value is submitted under it; with none chosen, nothing is.' },
     { name: 'disabled', description: 'No day can be focused or chosen, and nothing is submitted. A disabled fieldset around it does the same.' },
     { name: 'aria-label', description: 'Read at connect. Names the calendar, which is then role="group" unless you wrote a role.' },
     { name: 'data-vera-look', description: '"none" on the host: no look at all, and the behavior stays.' },
@@ -32,6 +32,7 @@ export const calendarSurface = {
     { name: 'firstDay', type: 'string | null', description: "The first-day attribute's value." },
     { name: 'previousLabel', type: 'string | null', description: "The previous-label attribute's value." },
     { name: 'nextLabel', type: 'string | null', description: "The next-label attribute's value." },
+    { name: 'name', type: 'string | null', description: 'The form field name. A write sets the attribute, and null or undefined removes it.' },
     {
       name: 'unavailable',
       type: '((date: string) => boolean) | null',

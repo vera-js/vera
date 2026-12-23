@@ -9,7 +9,7 @@
  */
 import { effect, html, isServer, signal, untrack } from '@verajs/core';
 import type { Week } from '@verajs/components-utils';
-import { adoptOwnSheet, dateOf, dayIn, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, monthOf, monthStart, parseDay, weekdayOf, weekIn } from '@verajs/components-utils';
+import { adoptOwnSheet, dateOf, dayIn, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, monthOf, monthStart, parseDay, reflectName, weekdayOf, weekIn } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './calendar/sheet.js';
@@ -24,6 +24,7 @@ export interface CalendarHost extends HTMLElement {
   firstDay: string | null;
   previousLabel: string | null;
   nextLabel: string | null;
+  name: string | null;
   unavailable: ((date: string) => boolean) | null;
   isDisabled: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
@@ -33,7 +34,7 @@ export interface CalendarHost extends HTMLElement {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label'],
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name'],
   props: { unavailable: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
@@ -119,6 +120,7 @@ const warn = (host: CalendarHost): void => {
 
 export const setup = (host: CalendarHost) => {
   const server = isServer();
+  if (server) reflectName(host);
   host.setAttribute('data-vera-calendar', '');
   /** A name on the element names the whole; the table is named by the month it shows. */
   if (!host.hasAttribute('role') && (host.hasAttribute('aria-label') || host.hasAttribute('aria-labelledby'))) host.setAttribute('role', 'group');
@@ -250,6 +252,7 @@ export const setup = (host: CalendarHost) => {
     /** Both before the render (50), so a value or a month a script wrote is shown in that same render. */
     effect(
       () => {
+        reflectName(host);
         const value = host.value;
         const day = parseDay(value);
         form?.setFormValue?.(day === null ? null : value);

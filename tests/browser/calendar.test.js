@@ -9,6 +9,7 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import { hydration } from '../../packages/renderer/dist/development/vera-renderer-hydration.js';
 import '../../packages/components/calendar/dist/development/vera-calendar.js';
 import { ON } from './engine.js';
+import { until } from './until.js';
 
 wire([renderer, hydration]);
 
@@ -196,5 +197,28 @@ it('calendar: what the author hides is hidden, though the look sets a display (C
     node.hidden = true;
     expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
     box.remove();
+  }
+});
+
+it('calendar: a name given as a property is sent, changed and taken off (CONTROL: the attribute)', async () => {
+  const form = document.body.appendChild(document.createElement('form'));
+  try {
+    const sent = () => JSON.stringify([...new FormData(form)]);
+    const entry = (name) => JSON.stringify(name === null ? [] : [[name, '2026-12-02']]);
+    form.innerHTML = '<vera-calendar name="attribute" value="2026-12-02"></vera-calendar>';
+    expect(sent(), `${ON}: CONTROL`).to.equal(entry('attribute'));
+    const host = document.createElement('vera-calendar');
+    host.name = 'when';
+    host.value = '2026-12-02';
+    form.replaceChildren(host);
+    expect(sent(), `${ON}: as it connects`).to.equal(entry('when'));
+    for (const none of [null, undefined]) {
+      host.name = 'until';
+      await until(() => sent() === entry('until'), () => `the new name: ${sent()}`, 4000);
+      host.name = none;
+      await until(() => sent() === entry(null), () => `no entry at ${none}: ${sent()}`, 4000);
+    }
+  } finally {
+    form.remove();
   }
 });
