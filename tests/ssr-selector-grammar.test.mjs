@@ -21,7 +21,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { ENGINES_ALONE, REFUSED, TAKEN, UNANSWERED, takes } from './fixtures/selector-grammar.mjs';
+import { CHROMIUM_REFUSES, ENGINES_ALONE, REFUSED, TAKEN, UNANSWERED, takes } from './fixtures/selector-grammar.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>');
 const realDocument = dom.window.document;
@@ -126,7 +126,7 @@ test('the answerable refusals really are answerable, so the boundary is this mat
 test('the server takes and refuses what the engines do, but for what it cannot answer', () => {
   const differ = [];
   /** Each kind's answer asked of a fragment that holds nothing, and of one that holds an element. */
-  for (const [rows, ofNothing, ofOne] of [[TAKEN, true, true], [UNANSWERED, true, false], [REFUSED, false, false], [ENGINES_ALONE, false, false]])
+  for (const [rows, ofNothing, ofOne] of [[TAKEN, true, true], [UNANSWERED, true, false], [CHROMIUM_REFUSES, true, false], [REFUSED, false, false], [ENGINES_ALONE, false, false]])
     for (const selector of rows)
       for (const [filled, expected] of [[false, ofNothing], [true, ofOne]]) {
         const got = takes(shimDocument, selector, filled);

@@ -2240,6 +2240,9 @@ from another machine, or after that is undone, has a variable changed.
   of the page that came later, while one lower down did. Cleared during the event, every press was heard. We take it for the validation bubble,
   which stays up; headless shows none, so that part was not seen (Playwright, headless, Firefox 159, Windows 11, 2026-12-23). Consequence: a component that
   writes a value itself clears its custom error before that value's `input` event is over (`tests/browser/combobox.test.js`, the `strict` row).
+- **Chromium's `:lang()` takes one bare name.** `:lang(en, fr)` and `:lang("fr")`, both in the specification, are a `SyntaxError` there; Firefox and
+  WebKit take them (Chromium 159, Firefox 159, WebKit 27.2, Playwright, macOS, 2026-12-23). Consequence: the server's DOM knows them for selectors, and
+  `tests/browser/selector-grammar.test.js` holds the difference, so it goes red the day Chromium takes them.
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):
