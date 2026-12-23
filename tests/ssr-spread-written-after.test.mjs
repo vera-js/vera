@@ -136,11 +136,6 @@ test('adopted: the served element is kept, nothing is said, and it is as a clien
   const wrong = [];
   let asked = 0;
   CASES.forEach((one, i) => {
-    /**
-     * Not asked: a spread BEFORE a binding of one of its own names. Adoption leaves the binding's served value and then
-     * commits the spread over it, whether or not the tag writes the name too; the served markup is right (above).
-     */
-    if (one.what === 'bound, then written') return;
     asked++;
     const client = document.createElement('div');
     quiet(() => draw(one, client));

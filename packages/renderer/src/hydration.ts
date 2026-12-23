@@ -388,8 +388,12 @@ const primitive = (value: unknown) => value === null || (typeof value !== 'objec
  * **One element binding, adopted** — seeded now (DOM reads only), its commit QUEUED. The seedable kinds are ATTR and BOOLEAN — ONLY those: their server DOM can
  * be compared to the client value without running user code, and seeding anything else (an EVENT's handler, a
  * setter) would skip work the client must do. Seeded with the CLIENT value, and only on exact equality.
+ *
+ * `spreadFirst`: a spread stands before it in the tag. Its keys are written when the queue runs, over whatever is served
+ * now, so an attribute after it is not seeded but queued, and commits after it as on a client render. Answers whether
+ * this binding is such a spread.
  */
-const commitBinding = (into: Adoption, i: number, kind: number, live: Element) => {
+const commitBinding = (into: Adoption, i: number, kind: number, live: Element, spreadFirst: boolean): boolean => {
   const { template, bindings, values } = into;
   const slot = i * 2;
   const name = template.$N[i];
@@ -406,13 +410,17 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element) =
    */
   if (kind === SELECT || kind === SELECT_INDEX || ((kind === LIVE || kind === PROPERTY) && /*@__NOINLINE__*/ isPersonState(live, name))) {
     bindings[slot + 1] = raw;
-    return;
+    return false;
   }
   /** An element-position value applying itself is told it is adopting — a form control the user typed in stands. */
   if ((kind === REF || kind === SELECT_REF) && raw != null && typeof (raw as Applies)._$apply$ === 'function') {
     bindings[slot + 1] = raw;
     later(APPLY, raw, live, bindings[slot]);
-    return;
+    return true;
+  }
+  if (spreadFirst && kind <= BOOLEAN) {
+    later(COMMIT, template, bindings, i, kind, values);
+    return false;
   }
   if (kind === ATTR || kind >= RAW_STYLE) {
     const parts = template.$J[i];
@@ -438,7 +446,7 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element) =
       if (text !== undefined && kind !== RAW_ENCODED && live.textContent === /*@__NOINLINE__*/ closedRawText(text ?? '', kind === RAW_JSON)) {
         /** As the base's commit stores it: a lone value itself, a composed text otherwise. */
         bindings[slot + 1] = parts === null ? raw : text;
-        return;
+        return false;
       }
     } else if (text !== undefined) {
       const server = live.getAttribute(name);
@@ -450,15 +458,16 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element) =
        */
       if (server === text) {
         bindings[slot + 1] = parts === null ? raw : text;
-        if (template.$L[i] === 0) return;
+        if (template.$L[i] === 0) return false;
       } else if (text === null) bindings[slot + 1] = server;
       /** ↑ The client writes nothing and the server wrote something: a non-UNSET seed so the base REMOVES it. */
     }
   } else if (kind === BOOLEAN && live.hasAttribute(name) === !!raw) {
     bindings[slot + 1] = raw;
-    if (template.$L[i] === 0) return;
+    if (template.$L[i] === 0) return false;
   }
   later(COMMIT, template, bindings, i, kind, values);
+  return false;
 };
 
 /**
@@ -470,6 +479,7 @@ const adoptElement = (canonical: Element, live: Element, into: Adoption, owned: 
   let sole = -1;
   /** A content property (`.innerHTML`, `.textContent`…) writes this element's children itself — see below. */
   let content = false;
+  let spreadFirst = false;
   if (owned !== undefined)
     for (const i of owned) {
       const kind = into.template.$K[i];
@@ -477,7 +487,7 @@ const adoptElement = (canonical: Element, live: Element, into: Adoption, owned: 
       else {
         /** …and a style's or JSON block's text binding writes its element's text: no children to walk. */
         if (((kind === PROPERTY || kind === LIVE) && CONTENT_PROPERTY.test(into.template.$N[i])) || kind >= RAW_STYLE) content = true;
-        commitBinding(into, i, kind, live);
+        if (commitBinding(into, i, kind, live, spreadFirst)) spreadFirst = true;
       }
     }
   /**
