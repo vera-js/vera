@@ -195,6 +195,9 @@ The element may be any `HTMLElement`; `LifecycleElement` is the type of one core
 
 An Escape pressed while text is being composed (an IME) is left to the input method.
 
+An Escape that closes the region goes no further than the element, so a form around it that closes on Escape stays open. Where
+the engine has `CloseWatcher`, a page's listener still hears it in the capture phase, or with the focus outside the element.
+
 It imports nothing from `@verajs/core`: it reaches core only through the element's structural cleanup contract.
 
 ## `@verajs/hooks/roving-focus`

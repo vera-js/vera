@@ -44,9 +44,10 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
   const onPointerDown = (event: Event) => {
     if (!event.composedPath().includes(element)) onDismiss();
   };
+  /** Not the input method's, while text is being composed; 229 is what Safari gives the key that ends it. */
+  const isEscape = (event: KeyboardEvent): boolean => event.key === 'Escape' && !event.isComposing && event.keyCode !== 229;
   const onKeyDown = (event: KeyboardEvent) => {
-    /** The input method's, while text is being composed; 229 is what Safari gives the key that ends it. */
-    if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
+    if (!isEscape(event)) return;
     /**
      * FALLBACK PATH (no CloseWatcher — older engines, jsdom): Escape is consumed — preventDefault
      * and stopPropagation — so a page-level handler (a modal underneath) does not also act on the
@@ -63,12 +64,20 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
   /**
    * CLOSE-WATCHER PATH: the UA owns Escape arbitration (innermost-first, exactly like native
    * <dialog>), and the same close request also arrives from platform gestures a keydown listener
-   * never sees — Android back, VoiceOver's dismiss (two-finger scrub). Two deliberate semantic
-   * shifts from the fallback: the Escape KEYDOWN still propagates to the page (the platform
-   * contract — dialogs behave identically), and a SYNTHETIC Escape no longer dismisses, because
-   * CloseWatcher ignores untrusted events — which is why the browser suite drives this with real
-   * keys (sendKeys) and jsdom exercises the fallback.
+   * never sees — Android back, VoiceOver's dismiss (two-finger scrub). A SYNTHETIC Escape does not
+   * dismiss here, because CloseWatcher ignores untrusted events — which is why the browser suite
+   * drives this with real keys (sendKeys) and jsdom exercises the fallback.
+   *
+   * **The key stops at the element.** It went on to the page, so a form that closes on Escape closed
+   * together with a list open in it, in the engines with a CloseWatcher and in no other. Stopped on
+   * the way UP, so whatever is inside still hears it, and never canceled: a canceled key does not
+   * reach the watcher. One that something inside canceled goes on, since it closes nothing. A key
+   * pressed with the focus outside the element does not pass here, and a listener of the page's in
+   * the capture phase has heard it before.
    */
+  const onOwnKeyDown = (event: KeyboardEvent) => {
+    if (event.isTrusted && !event.defaultPrevented && isEscape(event)) event.stopPropagation();
+  };
   let watcher: CloseWatcherLike | null = null;
   /** The document the listeners went on at activation, so deactivation removes them from that one. */
   let doc: Document | null = null;
@@ -78,6 +87,7 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
     active = false;
     doc?.removeEventListener('pointerdown', onPointerDown, true);
     doc?.removeEventListener('keydown', onKeyDown, true);
+    element.removeEventListener('keydown', onOwnKeyDown);
     doc = null;
     watcher?.destroy();
     watcher = null;
@@ -92,6 +102,7 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
     doc.addEventListener('pointerdown', onPointerDown, true);
     if (view?.CloseWatcher) {
       watcher = new view.CloseWatcher();
+      element.addEventListener('keydown', onOwnKeyDown);
       /** The close request carries no KeyboardEvent; a shaped one keeps the callback's contract
        *  (an event means "keyboard-like dismissal, refocus the trigger"), made by the same window. */
       const Keyboard = view.KeyboardEvent;
