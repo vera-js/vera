@@ -178,6 +178,7 @@ describing the bytes honestly.)*
 | `@verajs/motion/starter` | 9 151 B | the reveal page in one file: the kernel and the whole motion bundle |
 | `@verajs/motion/starter-lite` | 6 557 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 519 B | staggered children for the lean host |
+| `@verajs/motion/keyframes` | 0 B | multi-step plays and loops for the lean host |
 | `@vera-components/select` | 12 034 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
 | `@vera-components/select/elements` | 11 967 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |

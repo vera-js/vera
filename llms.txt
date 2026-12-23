@@ -1731,7 +1731,9 @@ wireDirectives([motionHost({ play: 0.6 }), intersection, scroll, kinetics]);
   `./kinetics` takes no tilt. Safari needs the page to call `DeviceOrientationEvent.requestPermission()` in a tap; the
   module never asks (`motion-tilt-permission`, development).
 - **Opt-in modules:** `./presets` (`data-vd-motion="fade-up"`, or `{ preset: 'fade-up', … }` with your keys laid over
-  it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), and for scroll elements `./paint`
+  it), `./springs` (`ease: 'spring(0.3)'`), `./stagger` (a parent's `stagger: 10`), `./keyframes`
+  (played lists a transition cannot pass through, `'0, -20, 0'`, and `loop: 'infinite alternate gap 0.5'`: a count or
+  `infinite`, then `alternate`, then `gap` and seconds; wire it in the host's call), and for scroll elements `./paint`
   (colors), `./path` (`offset-path`), `./sequence` (an image sequence on a canvas) and `./split` (`data-vd-split`).
 - **`./starter` is a reveal page in one file:** the kernel and the whole motion bundle (`@verajs/motion`) built
   together, with the kernel's whole API; `./starter-lite` is the kernel and `motionLite` (`./host`, `./intersection` and

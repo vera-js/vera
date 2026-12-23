@@ -47,6 +47,7 @@ for the lean host's elements).
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
+| `./keyframes` | <!--size:motion-keyframes.gzip.bytes-->0 B<!--/size:motion-keyframes.gzip.bytes--> | opt-in: played lists of three stops or more (`'0, -20, 0'`), and `loop`, as a CSS animation |
 | `./starter` | <!--size:motion-starter.gzip.bytes-->9 151 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 | `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->6 557 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
 
@@ -209,6 +210,30 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   motion (scroll elements included, when `./kinetics` is wired), in development only; production carries none of it.
 - **Opt-in modules,** wired in the same array: `presets` (`data-vd-motion="fade-up"`), `springs` and `stagger`.
   Without its module, a preset name, a spring or a `stagger` is refused by name in development.
+- **`./keyframes` plays what a transition cannot**: a list that ends where it began (`'0, -20, 0'`), three colors, or two
+  keys of one CSS property with stops of their own. Wire it in the same call as the host; every other element stays
+  with the play driver. Without it such a list is named in development (`motion-needs-keyframes`). `./kinetics` plays
+  these lists too; with both wired, `./keyframes` takes them, and leaves the settings only kinetics has to kinetics.
+
+  ```js
+  import { keyframes } from '@verajs/motion/keyframes';
+
+  wireDirectives([motionHost({ play: 0.6 }), intersection, keyframes]);
+  ```
+
+  Lists of three stops or more run straight between their stops; an `ease` you write shapes each step. It also adds
+  **`loop`**: a whole number or `'infinite'`, then `alternate` (every second pass backwards), then `gap` and its seconds:
+
+  ```html
+  <i data-vd-motion="{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { rotate: '0, 360' } }"></i>
+  <i data-vd-motion="{ play: 0.8, loop: 'infinite alternate gap 0.5', keyframes: { translate-y: '0, -8' } }"></i>
+  ```
+
+  A loop starts where the play would, pauses while its parent is off the screen, and plays back to its start when it
+  leaves through the bottom. A `when` gate that closes puts it back at its start at once, with no way back. Under
+  reduced motion it does not run: the element rests at its end, or at `hold: 'start'`. It is left out, and named, beside
+  `run-once`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). WCAG 2.2.2 asks for a way to
+  stop anything that moves for more than five seconds beside other content: give an endless loop one, a `when` gate for example.
 - **A stagger can be edited live**: changing a parent's `stagger`, or taking it away, starts its children again with the new
   offsets. A `stagger` added to a parent that had none reaches a child when that child next starts.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page
