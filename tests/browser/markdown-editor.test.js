@@ -299,6 +299,40 @@ it('an address pasted over words is their link, pasted files are offered, and a 
   expect([paste((data) => data.setData('text/plain', 'https://a.b')), field.value], `${ON}: a plugin's paste`).to.deep.equal([true, 'P']);
 });
 
+it('linkCard: under the link the caret is in, in the top layer; Enter in its field changes the address, a press on its button unlinks, and focus comes back', async () => {
+  const { linkCard } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-link-card.js');
+  const { host, field, view } = await place('see [this](https://a.b/c "T") now', '', '', (editor) => {
+    editor.plugins = [linkCard()];
+    editor.insertAdjacentHTML('beforeend', '<div data-vera-part="link-card" style="display:flex" hidden><a data-vera-part="link-address"></a><input data-vera-part="link-input" aria-label="Address"><button type="button" data-format="link">Unlink</button></div>');
+  });
+  const card = host.querySelector('[data-vera-part="link-card"]');
+  const input = card.querySelector('input');
+  const isShown = () => card.matches(':popover-open') && card.getBoundingClientRect().height > 0;
+  view.focus();
+  host.select(0);
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  expect([isShown(), getComputedStyle(card).display], `${ON}: CONTROL, the caret is in no link`).to.deep.equal([false, 'none']);
+  host.select(6);
+  await until(isShown, `${ON}: the card`, 3000);
+  const link = view.coordsAtPos(4);
+  const box = card.getBoundingClientRect();
+  expect([Math.abs(box.top - link.bottom - 4) <= 1, input.value, card.querySelector('a').href], ON).to.deep.equal([true, 'https://a.b/c', 'https://a.b/c']);
+  input.focus();
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  expect(isShown(), `${ON}: focus is in the card`).to.equal(true);
+  input.value = 'https://a.b/d';
+  let sent = 0;
+  field.form.addEventListener('submit', (event) => (event.preventDefault(), sent++));
+  await sendKeys({ press: 'Enter' });
+  await until(() => field.value === 'see [this](https://a.b/d "T") now', `${ON}: the address`, 3000);
+  expect([view.hasFocus, sent], ON).to.deep.equal([true, 0]);
+  await until(isShown, `${ON}: the card, on the new address`, 3000);
+  const button = card.querySelector('button').getBoundingClientRect();
+  await sendMouse({ type: 'click', position: [Math.round(button.left + button.width / 2), Math.round(button.top + button.height / 2)] });
+  await until(() => field.value === 'see this now' && !isShown(), `${ON}: unlinked`, 3000);
+  expect(view.hasFocus, ON).to.equal(true);
+});
+
 it('richPaste: formatting becomes Markdown, in one undo step, and runs nothing; plain words are the browser\'s own paste (CONTROL)', async () => {
   const { richPaste } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-paste.js');
   const made = await place('one ', '', '', (host) => (host.plugins = [richPaste()]));

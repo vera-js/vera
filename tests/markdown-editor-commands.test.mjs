@@ -34,6 +34,10 @@ const CASES = [
   ['link', undefined, '[[https://a.b/c]]', '[|](https://a.b/c)', null],
   ['link', undefined, '[wo|rds](https://a.b)', 'wo|rds', null],
   ['link', undefined, '|', '[|](url)', null],
+  ['link', 'https://x.y/z', '[wo|rds](https://a.b "T")', '[wo|rds](https://x.y/z "T")', null],
+  ['link', 'https://x.y/(z', '[wo|rds](https://a.b)', '[wo|rds](<https://x.y/(z>)', null],
+  ['link', '/a b', 'see [[this]]', 'see [[[this]]](</a b>)', null],
+  ['link', 'https://x.y', '|', '[[[https://x.y]]](https://x.y)', null],
   ['heading', '2', 'ti|tle', '## ti|tle'],
   ['heading', '3', '# ti|tle', '### ti|tle', 'ti|tle'],
   ['heading', '2', '|', '## |'],
@@ -206,4 +210,10 @@ test('random texts: a change lies in the text, and its selection in the new one'
     }
   }
   assert.ok(changed > 20000 * seeds.length, `CONTROL: ${changed} changes`);
+});
+
+test('link takes no address that would run something, nor one of two lines (CONTROL: the same press with a safe one)', () => {
+  const state = read('see [[this]]');
+  for (const address of ['javascript:alert(1)', ' JavaScript:x', 'java\tscript:x', '\u0001javascript:x', 'data:text/html,x', 'vbscript:x', 'a\nb']) assert.equal(formatted(state, 'link', address), null, JSON.stringify(address));
+  assert.notEqual(formatted(state, 'link', 'x/y:z'), null, 'CONTROL');
 });

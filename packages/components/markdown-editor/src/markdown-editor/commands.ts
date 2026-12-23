@@ -2,6 +2,7 @@
  * **The commands: what a press makes of a text and its selection.** Each is a pure function that returns one replacement and
  * where the selection is after it, or null where it has nothing to do. None knows what shows the text.
  */
+import { isOpenable, written } from './address.js';
 import { spansOf } from './inline.js';
 import type { InlineKind, Span } from './inline.js';
 import { endOf, fencesOf, frontOf, lineAt, linesOf, startOf } from './lines.js';
@@ -130,21 +131,28 @@ const code = (state: MarkdownState): MarkdownChange | null => {
 };
 
 const ADDRESS = /^(?:https?:\/\/|mailto:)\S+$/i;
-/** As a link's address: one with brackets or angles in it is written so that it ends where it ends. */
-const written = (address: string): string => (/[()<>]/.test(address) ? `<${address.replace(/</g, '%3C').replace(/>/g, '%3E')}>` : address);
 
-const link = (state: MarkdownState): MarkdownChange | null => {
+/** With an address as its value, the link at the caret goes there from now on, or the words become a link to it. With none it is on or off. */
+const link = (state: MarkdownState, value = ''): MarkdownChange | null => {
   const { text, from, to } = state;
+  const address = value.trim();
+  if (address.includes('\n') || !isOpenable(address)) return null;
   const line = lineAt(text, from);
   if (to > line.to) return null;
   const at = Math.max(from, line.words);
   const span = holding(spansOf(text, line.words, line.to), 'link', at, Math.max(at, to));
   if (span !== undefined) {
-    const edits = [drop(span.open), drop(span.close)];
+    const [end] = span.close;
+    /** What follows the address, a title, stays. */
+    const edits = address === '' ? [drop(span.open), drop(span.close)] : [{ from: end + 2, to: end + 2 + /^(?:<[^<>\n]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)/.exec(text.slice(end + 2, span.close[1] - 1))![0].length, insert: written(address) }];
     return joined(text, edits, [moved(edits, from, true), moved(edits, to, true)]);
   }
   const [a, b] = partsOf(state)[0]?.slice(1) as [number, number] | undefined ?? (from === to ? wordAt(text, at, line) : [at, at]);
   const words = text.slice(a, b);
+  if (address !== '') {
+    const shown = words === '' ? address.replace(/[\\[\]*_`<]/g, '\\$&') : words;
+    return { from: a, to: b, insert: `[${shown}](${written(address)})`, select: from === to && words !== '' ? [from + 1, from + 1] : [a + 1, a + 1 + shown.length] };
+  }
   if (words === '') return { from: a, to: a, insert: '[](url)', select: [a + 1, a + 1] };
   if (ADDRESS.test(words)) return { from: a, to: b, insert: `[](${written(words)})`, select: [a + 1, a + 1] };
   return { from: a, to: b, insert: `[${words}](url)`, select: [a + words.length + 3, a + words.length + 6] };

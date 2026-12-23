@@ -26,5 +26,22 @@ export const markdownEditorDemo = {
       title: 'The signs stay in sight, and the editor is there at once',
       markup: `<label for="md-three">Text</label> <vera-markdown-editor symbols load="eager">${BAR}<textarea id="md-three" rows="6" cols="50">## A heading\n\nSome **bold** words.</textarea></vera-markdown-editor>`,
     },
+    {
+      title: 'A card for the link the caret is in',
+      note: 'Put the caret in the link. Change the address and press Enter.',
+      markup: `<textarea aria-label="Text" rows="4" cols="50">Tea is grown in [many places](https://www.example.com/tea "A title"), and so is coffee.</textarea> <div data-vera-part="link-card" role="group" aria-label="Link" hidden><a data-vera-part="link-address" target="_blank" rel="noopener noreferrer"></a> <input data-vera-part="link-input" aria-label="Address"> ${button('link', 'Unlink')}</div>`,
+      script: `import { linkCard } from '@vera-components/markdown-editor/link-card';
+
+// The plugins are read as the live editor loads, so they are there before the element is in the page.
+const editor = document.createElement('vera-markdown-editor');
+editor.plugins = [linkCard()];
+editor.append(...root.childNodes);
+root.append(editor);`,
+    },
+  ],
+  interactive: [
+    { part: 'link-card', how: 'In the last editor, put the caret in the link: the card is under it.' },
+    { part: 'link-address', how: 'In that card: it opens the link.' },
+    { part: 'link-input', how: 'In that card: type another address and press Enter.' },
   ],
 } as const satisfies ComponentDemo;

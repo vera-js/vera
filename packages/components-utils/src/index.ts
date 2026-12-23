@@ -35,6 +35,7 @@ export * from './ranging.js';
 export * from './reflect-name.js';
 export * from './rims.js';
 export * from './scroll-whole.js';
+export * from './scroller.js';
 export * from './serve-found.js';
 export * from './served-text.js';
 export * from './stand-in.js';

@@ -30,6 +30,8 @@ export default [
   defaultRollupConfig(`${pkg.filename}-marks`, external, mangle, { input: 'src/marks/marks.ts', alwaysExternal: external }),
   /** `./suggestions`: changes somebody else suggests, accepted or refused one by one. */
   defaultRollupConfig(`${pkg.filename}-suggestions`, external, mangle, { input: 'src/suggestions/suggestions.ts', alwaysExternal: external }),
+  /** `./link-card`: a card for the link the caret is in. */
+  defaultRollupConfig(`${pkg.filename}-link-card`, external, mangle, { input: 'src/link-card/link-card.ts', alwaysExternal: external }),
   /** `./paste`: a paste with formatting, as Markdown. */
   defaultRollupConfig(`${pkg.filename}-paste`, external, mangle, { input: 'src/paste/paste.ts', alwaysExternal: external }),
 ];

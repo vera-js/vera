@@ -35,7 +35,8 @@ document.body.innerHTML = `
   script wrote are both kept, and each is an undo step of its own. Where a script changed two places of one line at once, a
   letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
   Line breaks come back as `\n`, whatever the text had: a textarea holds them so. What the textarea's own undo knew is gone once the editor is in its place.
-- **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link`, `heading` (`value` is the
+- **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link` (with an address as its `value`, the link at
+  the caret goes there from now on, or the words become a link to it; an address that would run something is refused), `heading` (`value` is the
   level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `tick` (the box of a task), `quote`, `divider`, `table`
   (`value` is how many columns), `indent`, `outdent`, `move-up` and `move-down`. A second press takes
   a format off, and what was selected stays selected. `heading`, the lists and `quote` leave front
@@ -77,6 +78,19 @@ document.body.innerHTML = `
   A key runs a command by its name, with a value after a space. `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
   editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
+- **A card for a link** is a plugin in an entry of its own: `import { linkCard } from '@vera-components/markdown-editor/link-card'`, then `editor.plugins = [linkCard()]`. The card is yours, in the element after the textarea:
+
+  ```html
+  <div data-vera-part="link-card" role="group" aria-label="Link" hidden>
+    <a data-vera-part="link-address" target="_blank" rel="noopener noreferrer"></a>
+    <input data-vera-part="link-input" aria-label="Address">
+    <button type="button" data-format="link">Unlink</button>
+  </div>
+  ```
+
+  While the caret is in a link and the editor or the card has the focus, it is in the top layer under the link, or over it where there is no room below. The anchor opens the link, and is shown without
+  its scheme or `www.`. Enter in the field changes the address, an empty one takes the link off, and Escape goes back to the text. Leave out any part you do not want, and give the field no `name`, or your form sends it. An address that
+  would run something (`javascript:`) is shown and does not open. Not for a link whose address is elsewhere in the text (`[words][1]`).
 - **A paste with formatting,** from a web page, Word or Google Docs, becomes Markdown with a plugin in an entry of its own: `import { richPaste } from '@vera-components/markdown-editor/paste'`,
   then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept; colors, fonts and pictures that come as data are
   not. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of

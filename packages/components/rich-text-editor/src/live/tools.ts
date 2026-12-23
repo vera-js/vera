@@ -10,9 +10,9 @@
 import type { Node as ProseNode } from 'prosemirror-model';
 import { NodeSelection, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
+import { scrollerOf, shownOf } from '@verajs/components-utils';
 import { dropAt, moved } from './features.js';
 import { hoveredOf, isFocused, letGo, movableAt, setLifted } from './marks.js';
-import { scrollerOf, shownOf } from './scroller.js';
 
 /**
  * The start of the block the tools are for: the hovered one, else, while the editor has focus, the node a node selection holds or the block

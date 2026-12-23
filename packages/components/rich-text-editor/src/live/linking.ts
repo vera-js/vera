@@ -14,9 +14,9 @@
 import { Plugin, TextSelection } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { scrollerOf, shownOf } from '@verajs/components-utils';
 import { linkAt } from './features.js';
 import { floater, type Lend } from './floating.js';
-import { scrollerOf, shownOf } from './scroller.js';
 
 /** One address and nothing else, with a scheme: a relative path pasted as text is text. */
 const ADDRESS = /^(?:https?:\/\/|mailto:|tel:)\S+$/i;
