@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-color-picker",
           "name": "VeraColorPicker",
-          "description": "A color, typed or picked: your text field, and an area, a hue and an alpha slider that write one CSS color into it.",
+          "description": "A color, typed or picked: your text field, an area, a hue and an alpha slider that write one CSS color into it, and your own swatches.",
           "attributes": [
             {
               "name": "format",
@@ -50,6 +50,10 @@
           "events": [],
           "slots": [],
           "cssParts": [
+            {
+              "name": "swatches",
+              "description": "Yours, not needed: a group of radio buttons, each with a color as its value. One that is chosen is written as a drag is, and the one of the color there is stays checked."
+            },
             {
               "name": "panel",
               "description": "Made after your own children: all the rest is in it."

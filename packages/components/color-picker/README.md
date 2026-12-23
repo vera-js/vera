@@ -28,9 +28,26 @@ document.body.innerHTML = `
 - **Gray keeps its hue** and black its saturation, so a drag through them comes back.
 - **Keys:** every slider is a native range, the area two of them. In the area Left and Right are saturation, Up and Down
   brightness, from either one, and Shift goes by ten. Escape in a drag puts the color back.
+- **Swatches** are radio buttons of yours, each with a color as its value:
+
+  ```html
+  <fieldset data-vera-part="swatches">
+    <legend>Brand colors</legend>
+    <label><input type="radio" name="brand-swatch" value="#e11d48"> Rose</label>
+    <label><input type="radio" name="brand-swatch" value="#0d9488"> Sea</label>
+  </fieldset>
+  ```
+
+  Write it inside the element. One that is chosen, by a press or by the group's arrow keys, is written into the field in its format, with one `input` and one
+  `change`. The one of the color there is stays checked, however that color came, and with any other color none is.
+  Name each in words: a screen reader says the label. For a look, `data-vera-color-swatch` of `@vera-components/color-swatch` on each label draws the
+  color, with a ring around the chosen one.
+  With no script they are a choice sent under their own name. A server takes the radio where one is sent, and the text field where none is: with the
+  script the two are the same color. The radio buttons' own events reach your listeners too, so look at `event.target`.
+  Without `alpha` a swatch's opacity is dropped.
 - **Events are the field's own:** `input` while it moves, `change` when it is done. The sliders' stay inside.
 - **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
 - **The screen's colors:** a button, only where the engine has `EyeDropper`.
 - **Words:** `saturation-text`, `brightness-text`, `hue-text`, `alpha-text` and `pick-text`, read when it is served.
 - **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. The color is on the element as `--vera-color-picker-color`.
-- **Not in this version:** a popup (put it in a popover of yours), an OKLCH area, a list of swatches. Not tried by hand yet: a screen reader.
+- **Not in this version:** a popup (put it in a popover of yours), an OKLCH area. Not tried by hand yet: a screen reader.

@@ -48,7 +48,7 @@ if (SCENARIO === 'ssr') {
     const { element: Class } = await load('vera-components/color-picker');
     const element = document.createElement(TAG);
     element.setAttribute('alpha', '');
-    element.innerHTML = '<input value="#3366ff">';
+    element.innerHTML = '<input value="#3366ff"><div role="radiogroup" aria-label="Brand" data-vera-part="swatches"><label><input type="radio" name="s" value="#3366ff"> Blue</label></div>';
     /** jsdom has no eyedropper; with one the button is made. */
     dom.window.EyeDropper = class {};
     document.body.append(element);

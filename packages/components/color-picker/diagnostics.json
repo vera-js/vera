@@ -6,6 +6,22 @@
       "params": [],
       "message": "has no text field, so there is nothing to pick for.",
       "fix": "Write one in it: <label>Color <input name=\"color\" value=\"#3366ff\"></label>."
+    },
+    {
+      "code": "color-picker-swatch-color",
+      "params": [
+        "value"
+      ],
+      "message": "has a swatch whose value is no color: \"{value}\".",
+      "fix": "Give the radio button a color as its value: <input type=\"radio\" name=\"swatch\" value=\"#e11d48\">."
+    },
+    {
+      "code": "color-picker-swatch-name",
+      "params": [
+        "value"
+      ],
+      "message": "has a swatch with no name: {value}. A screen reader would say only that it is a radio button.",
+      "fix": "Write its name in words in its <label>: \"Rose\", not the hex."
     }
   ]
 }

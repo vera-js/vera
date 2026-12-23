@@ -6,11 +6,11 @@
  * the panel is a native range, so keys, screen readers and `disabled` are the engine's; the area is drawn over two of them.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, dragOn, labelName, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, dragOn, labelName, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { toHsva, toText } from './color-picker/color.js';
-import type { Format, Hsva } from './color-picker/color.js';
+import type { Format, Hsva, Rgba } from './color-picker/color.js';
 import { parse } from './color-picker/parse.js';
 import { LOOK, SHEET } from './color-picker/sheet.js';
 
@@ -30,7 +30,11 @@ type EyeDropperLike = new () => { open: () => Promise<{ sRGBHex: string }> };
 /** Ours are ranges, so the first text field is the author's. */
 const fieldIn = (host: Element): HTMLInputElement | null => [...host.querySelectorAll('input')].find((input) => input.type === 'text') ?? null;
 
-const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
+/** The author's radio buttons, each with a color as its value. */
+const swatchesIn = (host: Element): HTMLElement | null => host.querySelector('[data-vera-part="swatches"]');
+const radiosIn = (swatches: Element): NodeListOf<HTMLInputElement> => swatches.querySelectorAll('input[type="radio"]');
+
+const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement | null): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name: string, parent: Element): HTMLElementTagNameMap[K] => {
@@ -88,13 +92,39 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     const given = host.getAttribute('format');
     return given === 'rgb' || given === 'oklch' ? given : 'hex';
   };
+  /** What a swatch stands for, by its value: read once, since a color that is no hex is read from a canvas. */
+  const palette = new Map<string, { rgba: Rgba; hex: string } | null>();
+  const swatch = (value: string): { rgba: Rgba; hex: string } | null => {
+    let one = palette.get(value);
+    if (one === undefined) {
+      const found = parse(doc, value);
+      if (found !== null && !host.hasAttribute('alpha')) found.a = 1;
+      one = found && { rgba: found, hex: toText(toHsva(found), 'hex') };
+      palette.set(value, one);
+    }
+    return one;
+  };
+  const marks = swatches === null ? null : /*@__NOINLINE__*/ borrow();
+  /** The radio of the color there is, or none: the engine says and shows which. They are asked for each time, so one that is added later is served. */
+  const mark = (group: Element, now: string, still: boolean): void => {
+    let one: HTMLInputElement | null = null;
+    for (const radio of radiosIn(group)) {
+      /** Of two of one color, the one that was chosen. */
+      if (swatch(radio.value)?.hex === now && (one === null || radio.checked)) one = radio;
+      else radio.checked = false;
+      if (still) marks?.write(radio, 'disabled', '');
+      else marks?.undo(radio, 'disabled');
+    }
+    if (one !== null) one.checked = true;
+  };
   const draw = (): void => {
     const opaque = toText({ ...color, a: 1 }, 'hex');
     const now = toText(color, 'hex');
     /** The field's own two: a `<fieldset>` around it turns ours off itself, and nothing is heard when it is enabled again. */
     const still = field.disabled || field.readOnly;
     /** No color is none, not black: the checked ground alone. */
-    const values = [known && field.value.trim() !== '' ? now : 'transparent', opaque, String(color.h), `${color.s * 100}%`, `${(1 - color.v) * 100}%`];
+    const shown = known && field.value.trim() !== '' ? now : 'transparent';
+    const values = [shown, opaque, String(color.h), `${color.s * 100}%`, `${(1 - color.v) * 100}%`];
     SETS.forEach((each, i) => styles.write(each, values[i] as string));
     for (const [channel, input] of ranges) {
       const value = String(Math.round(color[channel] * (channel === 'h' ? 1 : 100)));
@@ -104,6 +134,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
       input.disabled = still;
     }
     if (pick !== null) pick.disabled = still;
+    if (swatches !== null) /*@__NOINLINE__*/ mark(swatches, shown, still);
   };
   /** The field's text, where it is a color and not the one we already stand for. */
   const read = (): boolean => {
@@ -152,6 +183,14 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     text = now;
     writeField(field, now);
     tellField(field, 'input');
+  };
+  /** A swatch chosen, by a press or by its group's arrow keys: written as a drag's color is. */
+  const onSwatch = (event: Event): void => {
+    const one = swatch((event.target as HTMLInputElement).value);
+    /** No color, or none to be written: the mark goes back to the one there is. */
+    if (one === null || off()) return draw();
+    write(toHsva(one.rgba, color));
+    settle();
   };
   /** A range's own events stay here: the page listens to its field. */
   const onRange = (event: Event): void => {
@@ -261,6 +300,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     panel.addEventListener(type, onRange);
   }
   panel.addEventListener('click', onClick);
+  swatches?.addEventListener('change', onSwatch);
   area.addEventListener('keydown', onPad);
   pick?.addEventListener('click', onPick);
   return () => {
@@ -271,6 +311,8 @@ const serve = (host: HTMLElement, field: HTMLInputElement): (() => void) => {
     dropDrag();
     observer.disconnect();
     for (const type of ['input', 'change'] as const) field.removeEventListener(type, onField);
+    swatches?.removeEventListener('change', onSwatch);
+    marks?.giveBack();
     panel.remove();
     styles.giveBack();
   };
@@ -287,11 +329,16 @@ export const setup = (host: HTMLElement) => {
       host.setAttribute(MARK, '');
       const release = serveFound(
         host,
-        () => ({ field: fieldIn(host) }),
-        ({ field }) => (field === null ? null : serve(host, field)),
-        ({ field }) => {
+        () => ({ field: fieldIn(host), swatches: swatchesIn(host) }),
+        ({ field, swatches }) => (field === null ? null : serve(host, field, swatches)),
+        ({ field, swatches }) => {
           if (!__DEV__) return;
           if (field === null) console.warn(diagnostic('color-picker', `<${host.localName}>`, 'color-picker-no-field', __DEV__ && PROSE['color-picker-no-field']()));
+          if (swatches === null) return;
+          for (const radio of radiosIn(swatches)) {
+            if (parse(host.ownerDocument, radio.value) === null) console.warn(diagnostic('color-picker', `<${host.localName}>`, 'color-picker-swatch-color', __DEV__ && PROSE['color-picker-swatch-color'](radio.value)));
+            if (labelName(radio) === '') console.warn(diagnostic('color-picker', `<${host.localName}>`, 'color-picker-swatch-name', __DEV__ && PROSE['color-picker-swatch-name'](radio.value)));
+          }
         },
       );
       return () => {

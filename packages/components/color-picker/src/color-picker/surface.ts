@@ -7,7 +7,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
  */
 export const colorPickerSurface = {
   tag: 'vera-color-picker',
-  description: 'A color, typed or picked: your text field, and an area, a hue and an alpha slider that write one CSS color into it.',
+  description: 'A color, typed or picked: your text field, an area, a hue and an alpha slider that write one CSS color into it, and your own swatches.',
   attributes: [
     { name: 'format', description: 'The text that is written: "hex" (default), "rgb" or "oklch".' },
     { name: 'alpha', description: 'Adds the opacity slider. Read when the field is served.' },
@@ -23,6 +23,7 @@ export const colorPickerSurface = {
   methods: [],
   slots: [],
   parts: [
+    { name: 'swatches', description: 'Yours, not needed: a group of radio buttons, each with a color as its value. One that is chosen is written as a drag is, and the one of the color there is stays checked.' },
     { name: 'panel', description: 'Made after your own children: all the rest is in it.' },
     { name: 'area', description: 'Saturation across and brightness up, for the pointer.' },
     { name: 'saturation', description: 'A native range, in the area.' },

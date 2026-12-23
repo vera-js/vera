@@ -11,7 +11,7 @@ import { until } from './until.js';
 let box;
 let host;
 let events;
-const field = () => host.querySelector('input:not([type="range"])');
+const field = () => host.querySelector('input:not([type="range"],[type="radio"])');
 const part = (name) => host.querySelector(`[data-vera-part="${name}"]`);
 const place = async (value = '#3366ff', attributes = '', more = '') => {
   box.innerHTML = `<form style="margin:0"><vera-color-picker ${attributes}><input name="color" value="${value}" ${more}></vera-color-picker><button>Send</button></form>`;
@@ -338,4 +338,50 @@ it('a reset that is canceled changes nothing (CONTROL: one that is not is follow
   expect(part('hue').value, 'the text is not read by a reset that was none').to.equal('0');
   box.querySelector('form').reset();
   await until(() => part('hue').value === '225', 'CONTROL: the reset', 4000);
+});
+
+const SWATCHES =
+  '<fieldset data-vera-part="swatches"><legend>Brand</legend>' +
+  [['Rose', '#e11d48'], ['Teal', 'teal'], ['Sky', 'hsl(200 100% 50%)']].map(([name, value]) => `<label><input type="radio" name="swatch" value="${value}"> ${name}</label>`).join('') +
+  '</fieldset>';
+const placeSwatches = async (value = '#e11d48') => {
+  box.innerHTML = `<form style="margin:0"><vera-color-picker><input name="color" value="${value}">${SWATCHES}</vera-color-picker><button>Send</button></form>`;
+  host = box.querySelector('vera-color-picker');
+  await until(() => part('hue') !== null, 'the panel', 4000);
+  events = [];
+  for (const type of ['input', 'change']) host.addEventListener(type, (event) => event.target === field() && events.push(`${type} ${field().value}`));
+};
+const chosen = () => host.querySelector('input[type="radio"]:checked')?.value ?? null;
+
+it('a swatch pressed writes its color as a drag does, a drag takes the mark off, and a color of another spelling puts it on', async () => {
+  await placeSwatches();
+  expect(chosen(), `${ON}: the served color`).to.equal('#e11d48');
+  const press = async (name) => {
+    const rect = [...host.querySelectorAll('label')].find((each) => each.textContent.includes(name)).querySelector('input').getBoundingClientRect();
+    await sendMouse({ type: 'click', position: [Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)] });
+  };
+  await press('Teal');
+  expect([field().value, chosen(), events], ON).to.deep.equal(['#008080', 'teal', ['input #008080', 'change #008080']]);
+  await press('Teal');
+  expect(events.length, 'pressed again it is no change').to.equal(2);
+  slide('hue', '10');
+  expect(chosen(), `${ON}: a slider`).to.equal(null);
+  field().value = '#00aaff';
+  field().dispatchEvent(new Event('input', { bubbles: true }));
+  expect(chosen(), `${ON}: typed`).to.equal('hsl(200 100% 50%)');
+});
+
+it("the group's own arrow keys choose, and what is sent of the two is one color", async () => {
+  await placeSwatches();
+  host.querySelector('input[type="radio"]').focus();
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => field().value === '#008080', () => `${ON}: the next swatch, not ${field().value}`, 4000);
+  expect(document.activeElement.value, `${ON}: focus goes along`).to.equal('teal');
+  const sent = () => {
+    const data = new FormData(box.firstElementChild);
+    return [data.get('color'), data.get('swatch')];
+  };
+  expect(sent()).to.deep.equal(['#008080', 'teal']);
+  slide('hue', '10');
+  expect(sent()[1], 'CONTROL: of no swatch, none is sent').to.equal(null);
 });

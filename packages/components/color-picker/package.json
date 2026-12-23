@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "A color, typed or picked: your text field, and an area, a hue and an alpha slider that write one CSS color into it.",
+  "description": "A color, typed or picked: your text field, an area, a hue and an alpha slider that write one CSS color into it, and your own swatches.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
