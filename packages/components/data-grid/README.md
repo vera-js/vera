@@ -64,6 +64,12 @@ are the handle's, as that package's README has them, and **Escape goes back to t
 to the button and Tab on to the handle. The handle is no tab stop of its own. This is how the ARIA Authoring Practices have a grid cell whose control needs
 the arrows. A drag or a double click on the handle opens no cell and sorts nothing; an open cell is kept first, as by any press elsewhere.
 
+## Moving columns
+
+With `@vera-components/table/move` imported, a header marked `data-movable` is dragged to another place, or stepped there by **Shift and Left or Right** with the focus
+on it. It is said where the column went. An open edit, the focus, the sort and the checked rows go with their cells. That package's
+README has the rest: what stays in place, the events, and what a framework does.
+
 ## Editing
 
 `data-editable` on a column's `<th>` makes its body cells editable; its value is the input's type (`number`, `date`; empty is text). For a
@@ -105,5 +111,5 @@ The field's own `input` and `change` reach your listeners on the element too. It
 ## Not here
 
 - **`colspan` and `rowspan`**: such a table is left a plain one, and development says so. A body row of one cell across all ("No orders") is fine.
-- Virtual rows, ranges of cells, moving columns, copy and paste, filtering.
+- Virtual rows, ranges of cells, copy and paste, filtering.
 - **If you scroll while a cell is open**, its field follows the cell and is not cut off at the edge of the scroller.

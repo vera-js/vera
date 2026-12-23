@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper, rows that stack where it is narrow), with sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their details, and, by an entry of its own, columns resized by a handle. No element.",
+  "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper, rows that stack where it is narrow), with sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their details, and, by entries of their own, columns resized by a handle and columns moved. No element.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -30,6 +30,11 @@
       "development": "./dist/development/vera-table-resize.js",
       "default": "./dist/vera-table-resize.min.js"
     },
+    "./move": {
+      "types": "./dist/development/vera-table-move.d.ts",
+      "development": "./dist/development/vera-table-move.js",
+      "default": "./dist/vera-table-move.min.js"
+    },
     "./table.css": "./dist/vera-table.css"
   },
   "sideEffects": [
@@ -37,15 +42,21 @@
     "./dist/vera-table.min.js",
     "./dist/vera-table.css",
     "./dist/development/vera-table-resize.js",
-    "./dist/vera-table-resize.min.js"
+    "./dist/vera-table-resize.min.js",
+    "./dist/development/vera-table-move.js",
+    "./dist/vera-table-move.min.js"
   ],
+  "dependencies": {
+    "@verajs/hooks": "^0.2.0"
+  },
   "files": [
     "dist"
   ],
   "vera": {
     "kind": "attribute",
     "installs": [
-      "./resize"
+      "./resize",
+      "./move"
     ]
   },
   "scripts": {

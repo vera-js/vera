@@ -8,18 +8,6 @@
       "fix": "Write <tr data-vera-part=\"detail\"> right after it, or add it on beforetableexpand."
     },
     {
-      "code": "table-resize-no-column",
-      "params": [],
-      "message": "cannot resize its column: the header spans several, or is not in the first header row of a table with no <col> for each column.",
-      "fix": "Write a <colgroup> with one <col> a column, and the handle in the header of one."
-    },
-    {
-      "code": "table-resize-not-separator",
-      "params": [],
-      "message": "lacks role=\"separator\", tabindex or aria-orientation=\"vertical\", so a keyboard or a screen reader cannot use it.",
-      "fix": "Write role=\"separator\" tabindex=\"0\" aria-orientation=\"vertical\" and an aria-label on it."
-    },
-    {
       "code": "table-scroll-unnamed",
       "params": [],
       "message": "scrolls and takes focus, and has no name to say what it is: its table has no <caption>, aria-label or aria-labelledby.",
@@ -42,6 +30,30 @@
       "params": [],
       "message": "is marked data-stacked and will not stack: a cell in its body spans several rows, and would stand in the first of them alone.",
       "fix": "Repeat the cell in each row, or take data-stacked off."
+    },
+    {
+      "code": "table-resize-no-column",
+      "params": [],
+      "message": "cannot resize its column: the header spans several, or is not in the first header row of a table with no <col> for each column.",
+      "fix": "Write a <colgroup> with one <col> a column, and the handle in the header of one."
+    },
+    {
+      "code": "table-resize-not-separator",
+      "params": [],
+      "message": "lacks role=\"separator\", tabindex or aria-orientation=\"vertical\", so a keyboard or a screen reader cannot use it.",
+      "fix": "Write role=\"separator\" tabindex=\"0\" aria-orientation=\"vertical\" and an aria-label on it."
+    },
+    {
+      "code": "table-move-no-key",
+      "params": [],
+      "message": "can be moved by a pointer alone: nothing in it takes the focus, so there is nowhere to press Shift and an arrow.",
+      "fix": "Write a <button> in it (a sort button does), or put the table in <vera-data-grid>."
+    },
+    {
+      "code": "table-move-spans",
+      "params": [],
+      "message": "has a cell across several columns or rows, so none of its columns was moved: the cells under one header are not one to a row.",
+      "fix": "Repeat the cell in each row and column, or move the columns yourself on beforetablecolumnmove."
     }
   ]
 }

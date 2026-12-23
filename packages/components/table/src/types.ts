@@ -17,3 +17,6 @@ export type TableExpandDetail = { row: HTMLTableRowElement; open: boolean };
  * that shows, first to last, to save and serve; none where the columns went back to the page's own CSS. In whole pixels.
  */
 export type TableResizeDetail = { header: HTMLTableCellElement; width: number; widths: number[] };
+
+/** `beforetablecolumnmove`'s and `tablecolumnmove`'s `detail`: the column's header cell, where it stood among the cells of its row, and where it goes. */
+export type TableColumnMoveDetail = { header: HTMLTableCellElement; from: number; to: number };

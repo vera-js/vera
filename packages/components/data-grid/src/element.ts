@@ -6,9 +6,9 @@
  * sorting and row selection are `@vera-components/table`'s, on the same table; the grid calls nothing of it.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrow, composing } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, composing, hasSpans, SPANS } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { along, cellIn, cellOf, endRow, hasSpans, headerOf, inSight, isEditable, nextRow, shown, SPANS } from './data-grid/cells.js';
+import { along, cellIn, cellOf, endRow, headerOf, inSight, isEditable, nextRow, shown } from './data-grid/cells.js';
 import { createEditor, TYPES } from './data-grid/editor.js';
 import { LOOK, SHEET } from './data-grid/sheet.js';
 import { PROSE } from './diagnostics.js';
@@ -294,7 +294,9 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     /** The editor's field has the focus for the cell under it. */
     const had = held || (open !== null && root.activeElement === editor.field());
     const before = place;
-    if (open !== null && !inSight(table, open)) {
+    /** Its row or its column may have moved, and the table be as large as before: nothing else would tell the editor. */
+    if (open !== null && inSight(table, open)) editor.move(open);
+    else if (open !== null) {
       const to = again(was.key, was.column);
       /** `again` answers the nearest cell where that column is hidden or gone: the focus may go there, what was typed may not. */
       if (to === null || to.cellIndex !== was.column || !isEditable(table, to)) editor.drop('removed');

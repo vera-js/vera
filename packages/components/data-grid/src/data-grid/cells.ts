@@ -77,15 +77,3 @@ export const isEditable = (table: HTMLTableElement, cell: Cell): boolean =>
   cell.getAttribute('data-editable') !== 'false' &&
   !cell.hasAttribute('colspan') &&
   headerOf(table, cell)?.hasAttribute('data-editable') === true;
-
-/** What `hasSpans` looks for, anywhere: cheap to ask of a row that comes. */
-export const SPANS = '[colspan]:not([colspan="1"]),[rowspan]:not([rowspan="1"])';
-
-/**
- * The table's own spans: with one, a cell's index in its row is no longer its column. A body row of one cell across all ("No orders") is none:
- * every column of it is that cell.
- */
-export const hasSpans = (table: HTMLTableElement): boolean =>
-  [...table.querySelectorAll<Cell>(SPANS)].some(
-    (cell) => cell.closest('table') === table && (cell.rowSpan !== 1 || cell.parentElement!.childElementCount > 1 || cell.closest('thead') !== null),
-  );

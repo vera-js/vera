@@ -210,6 +210,8 @@ const PINS = {
   'packages/components/table/dist/vera-table.min.js': 5,
   /** New (2026-12-23): one-caller helpers of a press, a key or a focus on a handle; none runs in a move of a drag. By reading the source, not counted from a build yet. */
   'packages/components/table/dist/vera-table-resize.min.js': 5,
+  /** New (2026-12-23): one-caller helpers of a press, a key, a drag's start or its end; the two a drag's move calls are kept calls by annotation. By reading the source, not counted from a build yet. */
+  'packages/components/table/dist/vera-table-move.min.js': 8,
   'packages/components/tag-input/dist/vera-tag-input-element.min.js': 4,
   'packages/components/tag-input/dist/vera-tag-input.min.js': 4,
   'packages/components/time-picker/dist/vera-time-picker-element.min.js': 14,

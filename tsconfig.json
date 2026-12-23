@@ -98,6 +98,9 @@
       "@vera-components/*/resize": [
         "./packages/components/*/src/resize.ts"
       ],
+      "@vera-components/*/move": [
+        "./packages/components/*/src/move.ts"
+      ],
       "@vera-components/*/look": [
         "./packages/components/*/src/look.ts"
       ],

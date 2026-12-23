@@ -1,7 +1,7 @@
 # @vera-components/table
 
 A look for your own `<table>`, sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their
-details, and, by an entry of its own, columns resized by a handle.
+details, and, by entries of their own, columns resized by a handle and columns moved.
 
 <!-- recipe -->
 ```js
@@ -256,10 +256,65 @@ own there, and Escape goes back.
   <colgroup><col style="width: 180px"><col style="width: 240px"></colgroup>
 ```
 
+## Moving columns
+
+An entry of its own too, `@vera-components/table/move`. Import it beside the table's, and write `data-movable` on each `<th>` whose column may move:
+
+```html
+<script type="module">
+  import '@vera-components/table';
+  import '@vera-components/table/move';
+</script>
+<table data-vera-table data-sticky="column">
+  <thead><tr>
+    <th scope="col">Order</th>
+    <th scope="col" data-movable><button type="button" data-vera-part="sort">Customer</button></th>
+    <th scope="col" data-movable><button type="button" data-vera-part="sort">Total</button></th>
+  </tr></thead>
+  …
+```
+
+**Drag the header**, by its button too: a line shows the edge the column would stand at. Escape puts it back. **Shift and the Left or Right arrow** move
+it one place with the focus in its header, which stays there. The place is said: "Total, column 2 of 3".
+
+- **A column changes places only with those beside it that are movable.** One without the attribute stays where it is, and nothing passes it: leave it off a
+  sticky first column. A `hidden` column is passed over.
+- **The keys need something in the header that takes the focus**: its sort button, or a `<vera-data-grid>` around the table. For people who can neither drag nor
+  press two keys, put a menu in the header with "Move left" and "Move right", and call `moveColumn` from it.
+- **Your DOM is the order.** The cells move in every row, and the `<col>`s with them if the table has one for each column. A row with another number of cells (a
+  row's details, "No orders") stays as it is. Nothing remembers the order, so **rows you add later must come with their cells in it**, and so
+  must the page you serve next time.
+- **A table with a `colspan` or a `rowspan`** beyond such a row is left as it is.
+- **On a touch screen** a finger on a movable header moves the column and does not scroll the table sideways; anywhere else it still does.
+- **To a column out of view**: the next one comes into view as you pass one. Farther, turn the wheel as you hold, or use the keys.
+- **The words** are `data-moved-message` on the table, by default `{column}, column {place} of {count}`; empty says nothing. A column's name is its header's
+  `abbr`, else its text.
+
+**Events**, on the table, bubbling: `beforetablecolumnmove`, which `preventDefault()` stops, then `tablecolumnmove` once the cells are in place. `detail` is
+`{ header, from, to }`: the header cell, and its old and new place among the cells of its row, from 0, hidden ones counted.
+`moveColumn(header, 2)` moves one from a script, tells you whether it did, and fires neither: use it to put back an order you saved.
+
+**When a framework renders the rows** it would not know that the cells moved. Stop the event, change your own list of columns, and say where the
+column went once it is drawn:
+
+```js
+import { sayColumn } from '@vera-components/table/move';
+
+table.addEventListener('beforetablecolumnmove', async (event) => {
+  event.preventDefault();
+  const { header, from, to } = event.detail;
+  await setColumns((columns) => columns.toSpliced(from, 1).toSpliced(to, 0, columns[from]));
+  sayColumn(header);
+});
+```
+
+Render the columns by a key, so the header keeps its element, and with it the focus. While it is dragged the header has `data-vera-lifted`, and the one
+whose place it would take `data-vera-drop="left"` or `"right"`, for a look of your own.
+
 ## Not here
 
 Shift and a press on a row's box to check a run of rows (as in Gmail and MUI's data grid) is the page's: each box fires its
 own `click`, so a listener of yours can check the run and call `syncSelection(table)`.
 
-Virtual rows, editing in cells, filtering, column reordering, arrow keys between cells: those belong to a data grid,
+Virtual rows, editing in cells, filtering, arrow keys between cells: those belong to a data grid,
 whose `role="grid"` changes how a screen reader works in it. This stays a table.

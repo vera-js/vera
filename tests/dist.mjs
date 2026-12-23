@@ -154,6 +154,7 @@ export const ENTRY = {
   'vera-components/error-summary': ['components/error-summary', 'vera-error-summary'],
   'vera-components/table': ['components/table', 'vera-table'],
   'vera-components/table/resize': ['components/table', 'vera-table-resize'],
+  'vera-components/table/move': ['components/table', 'vera-table-move'],
   'vera-components/sortable-list': ['components/sortable-list', 'vera-sortable-list'],
   'vera-components/sortable-list/element': ['components/sortable-list', 'vera-sortable-list-element'],
   'vera-components/otp-input': ['components/otp-input', 'vera-otp-input'],
