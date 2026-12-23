@@ -229,6 +229,7 @@ export const ENTRY = {
   'renderer/native-elements': ['renderer', 'vera-renderer-native-elements'],
   'renderer/multi-window': ['renderer', 'vera-renderer-multi-window'],
   'renderer/until': ['renderer', 'vera-renderer-until'],
+  'renderer/allow-refresh': ['renderer', 'vera-renderer-allow-refresh'],
   'renderer/slots': ['renderer', 'vera-renderer-slots'],
   'renderer/namespaces': ['renderer', 'vera-renderer-namespaces'],
   'renderer/elements': ['renderer', 'vera-renderer-elements'],
@@ -244,6 +245,7 @@ export const ENTRY = {
   /** The directive kernel alone: find, wire, watch, rebuild, tear down. */
   'directives/core': ['directives', 'vera-directives-core'],
   'directives/interactions': ['directives', 'vera-directives-interactions'],
+  'directives/allow-refresh': ['directives', 'vera-directives-allow-refresh'],
   'motion/internal': ['motion', 'vera-motion-internal'],
   'motion/ssr': ['motion', 'vera-motion-ssr'],
   /** The package root: the motion base, no kernel. */

@@ -48,6 +48,11 @@
       "development": "./dist/development/vera-directives-interactions.js",
       "default": "./dist/vera-directives-interactions.min.js"
     },
+    "./allow-refresh": {
+      "types": "./dist/development/vera-directives-allow-refresh.d.ts",
+      "development": "./dist/development/vera-directives-allow-refresh.js",
+      "default": "./dist/vera-directives-allow-refresh.min.js"
+    },
     "./untrusted": {
       "types": "./dist/development/vera-directives-untrusted.d.ts",
       "development": "./dist/development/vera-directives-untrusted.js",

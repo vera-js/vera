@@ -6,7 +6,8 @@
  * setup-only or setup+apply. Nothing here touches the renderer — adjectives, never nouns.
  */
 import { dual } from './dual.js';
-import { refusesUrl } from '@verajs/shared-utils';
+import { diagnostic, isRefreshGate, refusesUrl, SHARED } from '@verajs/shared-utils';
+import type { RefreshGate } from '@verajs/shared-utils';
 import { isObject, sameValue } from './parse.js';
 import type { Ctx, Directive } from './types.js';
 
@@ -293,6 +294,34 @@ const bind: Directive = {
         ),
     };
   },
+};
+
+/**
+ * `bind` where the page allows its bound refreshes (`interactions({ allowRefresh })`): a `<meta>`'s `content` is asked about
+ * at each write, so an `http-equiv` the element gains later counts too. Everything else is `bind`'s own, which a page
+ * without the option keeps as it is.
+ */
+const bindRefresh = (gate: RefreshGate): Directive => {
+  if (!isRefreshGate(gate)) {
+    console.warn(diagnostic('directives', 'interactions()', 'refresh-gate', __DEV__ && SHARED.refreshGate('@verajs/directives/allow-refresh')));
+    return bind;
+  }
+  return {
+    ...bind,
+    setup(el, ctx) {
+      const { target } = ctx.selection as { target: string };
+      if (target.toLowerCase() !== 'content' || el.localName !== 'meta') return bind.setup!(el, ctx);
+      return {
+        apply: (element: Element, value: unknown) => {
+          if (value === false || value === null || value === undefined) element.removeAttribute(target);
+          else {
+            const content = value === true ? '' : String(value);
+            if (gate(content, element)) element.setAttribute(target, content);
+          }
+        },
+      };
+    },
+  };
 };
 
 /**
@@ -1024,17 +1053,21 @@ const on: Directive = {
  * the engine's, not a pack's). That absence is also what keeps this module importing nothing
  * from the engine, which is what makes the additive single-file build possible at all.
  */
-const interactionDirectives = (styleDirective: Directive): Directive[] => [
-  show, classDirective, styleDirective, text, bind, init, every, watch, sync, persist,
+const interactionDirectives = (styleDirective: Directive, bindDirective: Directive): Directive[] => [
+  show, classDirective, styleDirective, text, bindDirective, init, every, watch, sync, persist,
   focusOn, focusTrap, focusReturn, docClass, scrollLock, copy, scrollTo, on, allowDevices,
 ];
 
 /** `interactions({ allowUrls: true })`: `data-vd-style` writes URL-loading values too. Set in author code, never markup. */
-export type InteractionsOptions = { readonly allowUrls?: boolean };
+export type InteractionsOptions = {
+  readonly allowUrls?: boolean;
+  /** `allowRefresh(true)` or `allowRefresh((url, element) => …)`, from `@verajs/directives/allow-refresh`: a bound refresh's target. */
+  readonly allowRefresh?: RefreshGate;
+};
 
 /**
  * The interactions pack, callable by either host (`bridge.ts`), bare or configured (`dual.ts`):
  * `wireDirectives([interactions])` refuses URL-loading style values, `interactions({ allowUrls: true })` writes them.
  */
 export const interactions = dual<InteractionsOptions>('interactions', (options) =>
-  interactionDirectives(options?.allowUrls ? styleOpen : style));
+  interactionDirectives(options?.allowUrls ? styleOpen : style, options?.allowRefresh ? /*@__NOINLINE__*/ bindRefresh(options.allowRefresh) : bind));

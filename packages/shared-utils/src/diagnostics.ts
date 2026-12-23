@@ -124,6 +124,16 @@ export const metaInstruction: Prose = (written) => [
   `binds \`${written}\` on a <meta>, where an http-equiv makes the content an instruction to the browser (a refresh navigates with no click) — refused.`,
   'Write the instruction into the template (it is then the author\'s own); a <meta name>\'s content binds.',
 ];
+/** `allowRefresh()`'s gate: a bound refresh it did not let through. `detail` is built there. */
+export const refreshRefused: Prose = (content, detail) => [
+  `the content ${content} was not written: ${detail}.`,
+  'The element keeps what it had.',
+];
+/** The renderer and the directives: `allowRefresh` given anything but the gate. `entry` is where to import it from. */
+export const refreshGate: Prose = (entry) => [
+  '`allowRefresh` takes the gate of that name, so it was ignored and a bound refresh stays refused.',
+  `Import it: \`import { allowRefresh } from '${entry}'\`, then \`{ allowRefresh: allowRefresh(true) }\` or \`allowRefresh((url) => …)\`.`,
+];
 /** Every emitter and the server: a bound URL on a `<script>` (`src`, SVG's `href`). `written` is the binding as written. */
 export const scriptSource: Prose = (written) => [
   `binds \`${written}\` on a <script>, whose URL chooses the code it runs — refused.`,

@@ -36,4 +36,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-sensors`, [], /^_[a-z]/, { input: 'src/sensors.ts' }),
   defaultRollupConfig(`${pkg.filename}-expressions`, [], /^_[a-z]/, { input: 'src/expressions.ts' }),
   defaultRollupConfig(`${pkg.filename}-untrusted`, [], /^_[a-z]/, { input: 'src/untrusted.ts' }),
+  /** Additive: the gate `interactions({ allowRefresh })` takes; imports nothing and holds no state. */
+  defaultRollupConfig(`${pkg.filename}-allow-refresh`, [], /^_[a-z]/, { input: 'src/allow-refresh.ts' }),
 ];

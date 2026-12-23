@@ -114,5 +114,7 @@ export default [
   defaultRollupConfig(`${pkg.filename}-portal`, ['@verajs/core'], /^_[a-z]/, { input: 'src/portal.ts', alwaysExternal: ['@verajs/core'] }),
   /** Additive: a `_$child$` applier on the renderer's protocol; imports nothing. */
   defaultRollupConfig(`${pkg.filename}-until`, [], /^_[a-z]/, { input: 'src/until.ts' }),
+  /** Additive: the gate `renderer({ allowRefresh })` takes; imports nothing and holds no state. */
+  defaultRollupConfig(`${pkg.filename}-allow-refresh`, [], /^_[a-z]/, { input: 'src/allow-refresh.ts' }),
   ...(isProduction ? [] : [defaultRollupConfig(`${pkg.filename}-profiler`, [], /^_[a-z]/, { input: 'src/profiler.ts' })]),
 ];

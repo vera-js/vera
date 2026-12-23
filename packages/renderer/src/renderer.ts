@@ -34,6 +34,7 @@ import {
   SCRIPT_URL_ITEM,
   URL_SINK,
   refusedMeta,
+  isRefreshGate,
   dataBlock,
   JSON_BLOCK,
   closedRawText,
@@ -52,10 +53,10 @@ import {
   eventNameGuess,
 } from '@verajs/shared-utils';
 import { PROSE } from './renderer-diagnostics.js';
-import type { Untracked, PropertyHost } from '@verajs/shared-utils';
+import type { RefreshGate, Untracked, PropertyHost } from '@verajs/shared-utils';
 
 import type { InstanceHook, TemplateResult } from './types.js';
-import { PROTOCOL, IGNORED, CHILD, SOLE, ATTR, PROPERTY, BOOLEAN, EVENT, REF, SELECT_REF, ADOPT, LIVE, SELECT, LIVE_CUSTOM, REFUSED, SELECT_INDEX, RAW_STYLE, RAW_JSON, RAW_ENCODED, EMPTY, TEXT, TEMPLATE, LIST, NODE } from './kinds.js';
+import { PROTOCOL, IGNORED, CHILD, SOLE, ATTR, PROPERTY, BOOLEAN, EVENT, REF, SELECT_REF, ADOPT, LIVE, SELECT, LIVE_CUSTOM, REFUSED, SELECT_INDEX, RAW_STYLE, RAW_JSON, RAW_ENCODED, REFRESH, EMPTY, TEXT, TEMPLATE, LIST, NODE } from './kinds.js';
 
 export type { TemplateResult } from './types.js';
 
@@ -539,8 +540,8 @@ class Template {
             console.warn(diagnostic('renderer', `<${local}>`, 'srcdoc-attribute', __DEV__ && SHARED.srcdocAttribute("`.srcdoc=${…}` (in JSX, `.srcdoc={…}`; in TSX, which cannot parse the dot, spread it: `{...{ '.srcdoc': … }}`)")));
         } else if (kind !== EVENT && local === 'meta' && /*@__NOINLINE__*/ refusedMeta(real, el.hasAttribute('http-equiv'))) {
           /** A `<meta>`'s instruction (`refusedMeta`): a refresh's `content` navigates with no click. */
-          kind = REFUSED;
-          if (__DEV__) console.warn(diagnostic('renderer', '<meta>', 'meta-instruction', __DEV__ && SHARED.metaInstruction(written)));
+          kind = kind === ATTR && real.toLowerCase() === 'content' && (registry as Registry | null)?.$A ? REFRESH : REFUSED;
+          if (__DEV__ && kind === REFUSED) console.warn(diagnostic('renderer', '<meta>', 'meta-instruction', __DEV__ && SHARED.metaInstruction(written)));
         } else if (kind === ATTR && INLINE_HANDLER.test(real)) {
           /** A bound inline handler runs its value as code: refused, as spread and the server refuse it. */
           kind = REFUSED;
@@ -581,7 +582,7 @@ class Template {
         kinds[i] = kind;
         names[i] = real;
         statics[i] = value.length === 2 && value[0] === '' && value[1] === '' ? null : value;
-        present[i] = kind === ATTR && el.hasAttribute(real);
+        present[i] = (kind === ATTR || kind === REFRESH) && el.hasAttribute(real);
         /**
          * A custom element's `src` or `data` PROPERTY is its own business — often an object (`.data=${rows}`) —
          * so only a string is checked there (1), and nothing else is converted; everywhere else the value is converted
@@ -1027,6 +1028,18 @@ const commit = (template: Template, bindings: unknown[], i: number, kind: number
     if (kind === SELECT_INDEX) {
       bindings[slot + 1] = values[i];
       (pendingSelects ??= []).push(LATER, [node, values[i]]);
+    } else if (kind === REFRESH) {
+      const parts = template.$J[i];
+      let value = values[i];
+      if (parts !== null) {
+        value = parts[0];
+        for (let p = 1; p < parts.length; p++) value += toText(values[i + p - 1]) + parts[p];
+      } else if (value != null) value = `${value}`;
+      /** Asked again only for another text: the page's function runs once for each. */
+      if (value === committed) return;
+      bindings[slot + 1] = value;
+      if (value == null) (node as Element).removeAttribute('content');
+      else if ((registry as Registry).$A!(value as string, node as Element)) (node as Element).setAttribute('content', value as string);
     } else if (kind !== REFUSED) {
       const parts = template.$J[i];
       let text: string;
@@ -2093,7 +2106,7 @@ const connectTo = (given: { get(name: never): unknown }) => {
  */
 const onServer = (globalThis as { _$ssr$?: boolean })._$ssr$ === true;
 
-type Registry = { get(name: never): unknown; $S?: unknown; $F?: unknown };
+type Registry = { get(name: never): unknown; $S?: unknown; $F?: unknown; $A?: RefreshGate };
 /**
  * What a consumer's TypeScript sees — the shape `wire` accepts (`Wireable`, structurally: this package imports no
  * types from `@verajs/inserts`): a DESCRIPTOR, `on: 'render'`, callable with options to give `[renderer, a connector]`.
@@ -2124,7 +2137,7 @@ type RendererModule = ((options?: { shadow?: 'open' | 'closed' | false | ShadowR
  * to both sides. Development says so once per process.
  */
 export const renderer = Object.assign(
-  (given?: { shadow?: unknown } | Registry) => {
+  (given?: { shadow?: unknown; allowRefresh?: RefreshGate } | Registry) => {
     if ((given as Registry | undefined)?.get) {
       connectTo(given as Registry);
       /** Development: the decline is said once per process. */
@@ -2137,13 +2150,17 @@ export const renderer = Object.assign(
     }
     if (__DEV__)
       for (const key in given as object)
-        if (key !== 'shadow' && key !== 'foreignNodes')
-          console.warn(diagnostic('renderer', 'renderer()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'foreignNodes, shadow')));
+        if (key !== 'shadow' && key !== 'foreignNodes' && key !== 'allowRefresh')
+          console.warn(diagnostic('renderer', 'renderer()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'allowRefresh, foreignNodes, shadow')));
     const shadow = (given as { shadow?: unknown } | undefined)?.shadow;
     const foreignNodes = (given as { foreignNodes?: unknown } | undefined)?.foreignNodes;
+    const refresh = (given as { allowRefresh?: unknown } | undefined)?.allowRefresh;
+    const gate = isRefreshGate(refresh) ? refresh : undefined;
+    if (refresh && !gate) console.warn(diagnostic('renderer', 'renderer()', 'refresh-gate', __DEV__ && SHARED.refreshGate('@verajs/renderer/allow-refresh')));
     return [
       renderer,
       (registry: Registry) => {
+        if (gate) registry.$A = gate;
         if (shadow !== undefined) registry.$S = shadow;
         if (foreignNodes !== undefined) registry.$F = foreignNodes;
       },

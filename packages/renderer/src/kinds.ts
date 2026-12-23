@@ -48,6 +48,8 @@ export const RAW_JSON = 16;
  * (markup) — holds no value that can end the element or add an attribute.
  */
 export const RAW_ENCODED = 17;
+/** A `<meta http-equiv>`'s bound `content` where the page allows it (`renderer({ allowRefresh })`): asked at each write that changes it. */
+export const REFRESH = 18;
 
 
 /** A child part's mode: what its range currently holds. */

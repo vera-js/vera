@@ -79,6 +79,11 @@
       "development": "./dist/development/vera-renderer-portal.js",
       "default": "./dist/vera-renderer-portal.min.js"
     },
+    "./allow-refresh": {
+      "types": "./dist/development/vera-renderer-allow-refresh.d.ts",
+      "development": "./dist/development/vera-renderer-allow-refresh.js",
+      "default": "./dist/vera-renderer-allow-refresh.min.js"
+    },
     "./until": {
       "types": "./dist/development/vera-renderer-until.d.ts",
       "development": "./dist/development/vera-renderer-until.js",
