@@ -21,3 +21,6 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 - **The track** is an 8px pill, `--vera-meter-width` wide (10em without it), with an edge that holds 3:1 against the page.
 - **Forced colors** keep it, in the system's colors. `data-vera-look="none"` on it, or around it, drops the look.
 - For a task's progress, use `<progress>` and `@vera-components/progress`, not a meter.
+
+**The look as a file.** `@vera-components/meter/meter.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

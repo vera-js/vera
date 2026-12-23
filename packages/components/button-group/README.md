@@ -24,6 +24,9 @@ document.body.innerHTML = `
 - **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press).
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
 
+**The look as a file.** `@vera-components/button-group/button-group.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.
+
 ## Split button
 
 A main action with a menu of others beside it is a group around a button and `@vera-components/menu`. It needs no component of its own.

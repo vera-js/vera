@@ -30,3 +30,6 @@ is `<vera-dialog>`.
 
 **Look.** Every look rule has zero specificity, so yours win. `data-vera-look="none"` on the popover or around it drops them and
 keeps the placement.
+
+**The look as a file.** `@vera-components/popover/popover.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

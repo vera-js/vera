@@ -25,3 +25,6 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 - **It is text**, with no role. A badge that tells of something new (a count of unread messages) needs words a screen reader
   can hear, such as `aria-label` on what it sits in; if it changes while the page is open, that is your live region.
 - **Forced colors** draw its edge in every variant. `data-vera-look="none"` on it, or around it, drops the look.
+
+**The look as a file.** `@vera-components/badge/badge.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

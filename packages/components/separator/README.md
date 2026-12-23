@@ -23,3 +23,6 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 - **With words:** a marked element that holds text has the line either side of it ("or", "Today"). Give it
   `role="separator"` when it divides content, or nothing when the words are only a heading.
 - **Forced colors** draw it in the system's color. `data-vera-look="none"` on it, or around it, drops the look.
+
+**The look as a file.** `@vera-components/separator/separator.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

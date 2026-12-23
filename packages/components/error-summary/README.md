@@ -65,3 +65,6 @@ around the heading and the list.
 `<title>` with "Error: "; nothing here touches the title. For a date in three fields, mark one field, so there is one message.
 
 **Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the container drops it and keeps the behavior.
+
+**The look as a file.** `@vera-components/error-summary/error-summary.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

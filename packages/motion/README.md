@@ -136,7 +136,10 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   tick functions, a path), or a played value whose trigger the play driver cannot express (two `scroll` halves, an
   anchor, an alignment), is handed whole to kinetics, which parses it, delivers its rules in its own sheet
   (`data-vm-sheet="motion"`, beside the host's `"host"`) and drives it; every other element stays the CSS driver's.
-  Tick functions (`function: 'name'`) are registered with this entry's own `wireFunctions`. A region of the page with
+  Tick functions (`function: 'name'`) are registered with this entry's own `wireFunctions`. Its `EVENTS` holds the names of
+  the events it fires on an element, which bubble: `vd:motion:active` and `vd:motion:idle` as the element enters and leaves the
+  update loop, which reaches past the viewport, so neither says it was seen; and `vd:motion:complete`, once, when a
+  `run-once` motion has played through. A region of the page with
   its own axis, scroller or defaults is a `data-vd-motion-group` on a container. Kinetics' problems are reported once,
   in its own words. Wired in any order, wired later included: an element already playing on CSS moves to it. Kinetics
   wired with no scroll or pointer driver plays nothing, and development says which to wire

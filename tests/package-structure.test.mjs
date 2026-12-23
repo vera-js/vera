@@ -261,7 +261,8 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   if (manifest.scripts?.build !== undefined && !regs.build.includes(`./${dir}:build`)) say('build-edge', `root package.json's build does not depend on ./${dir}:build`);
   if (!pathsFor(regs.paths, own).some((target) => target.startsWith(`./${dir}/src/`))) say('tsconfig-path', `tsconfig.json paths do not map ${own} into ./${dir}/src`);
   if (!regs.dist.includes(`['${short}',`)) say('dist-entry', `tests/dist.mjs ENTRY has no ['${short}', …] entry`);
-  if (!regs.docsImports.includes(`'${own}'`)) say('docs-imports', `tests/docs-imports.test.mjs does not resolve '${own}'`);
+  /** The components are read there from their manifests (`tests/component-exports.mjs`), so what is held is that it reads them. */
+  if (!regs.docsImports.includes(`'${own}'`) && !regs.docsImports.includes('...Object.fromEntries(COMPONENT_MODULES')) say('docs-imports', `tests/docs-imports.test.mjs does not resolve '${own}'`);
   if (typeof files['README.md'] === 'string' && files['README.md'].includes('<!-- recipe -->') && !regs.docsRecipes.includes(`'${own}'`))
     say('docs-recipes', `README has a recipe, and tests/docs-recipes.test.mjs PACKAGES does not map '${own}'`);
 

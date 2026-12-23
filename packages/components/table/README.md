@@ -54,6 +54,9 @@ them keeps the look and the switch on the table itself. Turning the look off fro
 once. No
 rule changes the `display` of a table, a row or a cell, and there is no stacked layout for narrow screens: use the wrapper.
 
+**The look as a file.** `@vera-components/table/table.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.
+
 **Sticky** follows the nearest scroller. In the wrapper below, a sticky header needs the wrapper to be the one that scrolls: give it
 a `max-block-size`. Without the wrapper it sticks to the page. A control that takes focus keeps 3.5em clear of a sticky header;
 for a taller one, set `scroll-margin-block-start` on your controls. The caption does not stick.

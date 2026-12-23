@@ -34,6 +34,9 @@
   places an anchored popover where its trigger would be without the transform. Read on plain popovers and on
   `<vera-menu>` and `<vera-select>`; this package uses the same placement and was not measured there itself.
 
+**The look as a file.** `@vera-components/tooltip/tooltip.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.
+
 <!-- recipe -->
 ```js
 import { adopt } from '@vera-components/tooltip';

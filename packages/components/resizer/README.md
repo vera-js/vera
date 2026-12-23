@@ -62,4 +62,4 @@ at the end it is put back and nothing is told. Inside a `transform: scale()` the
 **Off:** `aria-disabled="true"` on the bar.
 
 **The look** is a line of 1 pixel in `--vera-border` with a wider place to press, wider still for touch, and `--vera-focus` when focused.
-`data-vera-look="none"` on the bar or around it leaves the cursor. `resizer.css` in the package is the same sheet for a `<link>`.
+`data-vera-look="none"` on the bar or around it leaves the cursor. `@vera-components/resizer/resizer.css` is the same sheet for a `<link>`.

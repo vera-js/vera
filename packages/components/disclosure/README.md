@@ -43,3 +43,6 @@ motion.
 
 **Look.** Every rule has zero specificity, so yours win; a rule on the chevron (`summary::after`) weighs one pseudo-element.
 `data-vera-look="none"` on a `<details>` or on the accordion drops it.
+
+**The look as a file.** `@vera-components/disclosure/disclosure.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

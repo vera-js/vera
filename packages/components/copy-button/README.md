@@ -26,3 +26,6 @@ document.body.innerHTML = `
   cancel the click, or set `aria-disabled="true"`.
 - **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the click).
 - **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
+
+**The look as a file.** `@vera-components/copy-button/copy-button.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

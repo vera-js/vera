@@ -27,3 +27,6 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 - **It fits its box**: roomier in a box 30em wide or more, tighter in a narrow panel or a card, whatever the screen.
   Directly in a card it adds no padding of its own.
 - `data-vera-look="none"` drops the look.
+
+**The look as a file.** `@vera-components/empty-state/empty-state.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

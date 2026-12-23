@@ -28,3 +28,6 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 - **The face** is the system's monospace (`ui-monospace`, then Menlo, Consolas, Courier New): set `font-family` on the
   element to use your own.
 - **Forced colors** keep an edge around it. `data-vera-look="none"` on it, or around it, drops the look.
+
+**The look as a file.** `@vera-components/code/code.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

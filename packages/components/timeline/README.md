@@ -32,5 +32,8 @@ content: in a flex row or anything else that shrinks to fit, give it a width.
 `data-vera-look="none"` on the list drops it. A list inside an event is yours and is not touched. A marker of your own
 (an icon, a number) is one rule of yours on the `li::before`, which wins over ours.
 
+**The look as a file.** `@vera-components/timeline/timeline.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.
+
 **Not served:** a timeline laid across the page (PrimeReact's horizontal layout), and a sign of its own for an event still
 to come (Ant's pending). An event still to come is an event whose words say so.

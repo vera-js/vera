@@ -53,3 +53,6 @@ no `:has()` does not fade a disabled one.
 
 **Look.** Every rule has zero specificity, so yours win; a drawn sign weighs one pseudo-element. `data-vera-look="none"` on the chip
 drops it.
+
+**The look as a file.** `@vera-components/chip/chip.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

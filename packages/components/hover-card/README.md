@@ -31,3 +31,6 @@ is no room.
 **Screen readers.** No role and no relation to the link is written in this version.
 
 **Look.** Every look rule has zero specificity, so yours win. `data-vera-look="none"` on the card or around it drops them.
+
+**The look as a file.** `@vera-components/hover-card/hover-card.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

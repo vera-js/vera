@@ -297,6 +297,9 @@ const root = document.body.appendChild(document.createElement('div')).attachShad
 adopt(root);
 root.innerHTML = '<div data-vera-${name}></div>';
 \`\`\`
+
+**The look as a file.** \`${own}/${name}.css\`, in a \`<link rel="stylesheet">\` or a bundler's \`import\`, gives a
+served page the look at its first paint, before any script. It is the look alone.
 `;
   const readme = `# ${own}
 
@@ -495,7 +498,8 @@ await attributePackage('${name}', import.meta.url);
   const edits = [
     ...(shelved ? [{ file: 'package.json', anchor: '"./packages/shared-types:build",', line: `        "./${dir}:build",`, where: 'before' }] : []),
     { file: 'tests/dist.mjs', anchor: 'export const ENTRY = {', line: `  '${key}': ['${short}', '${filename}'],${component ? `\n  '${key}/element': ['${short}', '${filename}-element'],` : ''}` },
-    { file: 'tests/docs-imports.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${key}',`, where: 'before' },
+    /** A component is read there from its manifest (`tests/component-exports.mjs`); a hook is on the list. */
+    ...(shelved ? [] : [{ file: 'tests/docs-imports.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${key}',`, where: 'before' }]),
     { file: 'tests/docs-recipes.test.mjs', anchor: "'@verajs/core': 'core',", line: `  '${own}': '${key}',`, where: 'before' },
     /** A hook's export, its bundle and its README row, in the one hooks package. */
     ...(shelved

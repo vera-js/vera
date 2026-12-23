@@ -19,6 +19,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { ENTRY, NO_PRODUCTION_BUILD } from './dist.mjs';
 import { packageDirs } from '../scripts/packages.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
+import { COMPONENT_MODULES, COMPONENT_SHEETS, LOADED_BY_ITS_COMPONENT } from './component-exports.mjs';
 
 const root = fsPath(new URL('..', import.meta.url));
 
@@ -29,7 +30,8 @@ const NOT_A_MODULE_SURFACE = {
   '@verajs/tsconfig/base.json': 'JSON, not a module',
   '@verajs/tsconfig/package.json': 'JSON, not a module',
   '@verajs/jsx/standalone': 'a side-effect script for a browser — it exports nothing to document',
-  '@vera-components/select/window': 'select loads it itself once its options pass 200; what it exports is select\'s own protocol with it, not an API for a page',
+  '@verajs/motion/internal': "the seam Vera's own tools and tests read, with no promise of stability",
+  ...LOADED_BY_ITS_COMPONENT,
 };
 
 const declared = [];
@@ -43,12 +45,18 @@ for (const dir of packageDirs()) {
 }
 
 /** The two scopes a public package is named in (the hooks' among the framework's); a row below holds every declared name to it. */
-const NAME = String.raw`@(?:verajs|vera-components)\/[a-z0-9/-]+`;
+const NAME = String.raw`@(?:verajs|vera-components)\/[a-z0-9/.-]+`;
 
-/** The `PACKAGES` / `SOURCE_PACKAGES` maps out of a test file, by their literal keys. */
+/** What a test file reads from the components' manifests, by the names it imports for it and uses. */
+const derivedIn = (text) => [
+  ...(/\.\.\.Object\.fromEntries\(COMPONENT_MODULES\b/.test(text) ? COMPONENT_MODULES : []),
+  ...(/\b(?:unnamed\(COMPONENT_SHEETS|declaresSheet\(specifier\))/.test(text) ? COMPONENT_SHEETS : []),
+];
+
+/** The `PACKAGES` / `SOURCE_PACKAGES` maps out of a test file: their literal keys, and the components they read. */
 const specifiersIn = (file) => {
   const text = readFileSync(`${root}tests/${file}`, 'utf8');
-  return [...text.matchAll(new RegExp(`'(${NAME})'\\s*:`, 'g'))].map(([, specifier]) => specifier);
+  return [...derivedIn(text), ...[...text.matchAll(new RegExp(`'(${NAME})'\\s*:`, 'g'))].map(([, specifier]) => specifier)];
 };
 
 test('the declared entry points were actually found', () => {
@@ -63,6 +71,9 @@ test('every declared entry is named in a scope these scans read', () => {
   for (const name of ['@verajs/not-there', '@vera-components/not-there', '@verajs/hooks/not-there'])
     assert.ok(whole.test(name), `CONTROL: the scan reads ${name}`);
   assert.equal(whole.test('@someone-else/not-there'), false, 'CONTROL: and not any scope at all');
+  assert.ok(whole.test('@vera-components/not-there/not-there.css'), 'CONTROL: a stylesheet entry is read whole');
+  assert.ok(COMPONENT_MODULES.length >= 150 && COMPONENT_SHEETS.length >= 25, `CONTROL: ${COMPONENT_MODULES.length} modules and ${COMPONENT_SHEETS.length} stylesheets read`);
+  assert.deepEqual(derivedIn('const PACKAGES = {};'), [], 'CONTROL: a file that reads no manifest covers no component');
 });
 
 test('every published entry point is covered by the documentation checks', () => {

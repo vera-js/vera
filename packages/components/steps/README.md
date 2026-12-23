@@ -36,3 +36,6 @@ the number would be read, since the drawn numbers are silent. This was not teste
 
 **Look.** Every rule has zero specificity, so yours win; a marker (`li::before`) weighs one pseudo-element.
 `data-vera-look="none"` on the list drops it.
+
+**The look as a file.** `@vera-components/steps/steps.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

@@ -31,3 +31,6 @@ is. No number is worked out here: your server knows it.
 leave `scale` off the avatars. Leave the status dot off too: the next face is over it. `data-shape="rounded"` on the list is for faces that are not circles.
 
 **Look.** Every rule has zero specificity, so yours win; `data-vera-look="none"` on the list drops them.
+
+**The look as a file.** `@vera-components/avatar-group/avatar-group.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

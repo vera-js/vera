@@ -29,3 +29,6 @@ direction; `data-separator="slash"` on the `<nav>` is a slash.
 
 **Look.** Every rule has zero specificity, so yours win; a separator (`li::before`) weighs one pseudo-element.
 `data-vera-look="none"` on the `<nav>` drops it.
+
+**The look as a file.** `@vera-components/breadcrumb/breadcrumb.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

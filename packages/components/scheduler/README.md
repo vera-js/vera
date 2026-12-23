@@ -126,7 +126,7 @@ The same markup. An event with a `data-start` stands at its time; those at one t
 
 ## A view of your own
 
-`scheduler.views = { fortnight }`, then `view="fortnight"`. Make the view once, outside a render: a new object is a new view, and is served again. The type and the arithmetic are in `@vera-components/scheduler/views`, and the month is written against the same type.
+`scheduler.views = { fortnight }`, then `view="fortnight"`. Make the view once, outside a render: a new object is a new view, and is served again. The type and the arithmetic are in `@vera-components/scheduler/views`, and the month is written against the same type. `MONTH` and `AGENDA` there are the spans of our own two views (the days they show, their step and their label), for a view of yours over the same days; `daysBetween(from, to)` is every day from one to the other, both with it, as `YYYY-MM-DD`.
 
 <!-- recipe -->
 ```js

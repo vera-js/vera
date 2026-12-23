@@ -52,3 +52,6 @@ is a typed page as one there is, a whole number from 1 to `total`, in the page's
 number, so nothing moves. With `total` not known yet (`Infinity`) it is only kept above 0. Check both on the server too.
 
 **Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the `<nav>` drops it.
+
+**The look as a file.** `@vera-components/pagination/pagination.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.

@@ -25,3 +25,6 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
   its direction itself**: "+4.1%", "down 3", "No change".
 - **When up is bad** (a cost, an error rate), `data-vera-sense="inverse"` on the change, or on the whole list, swaps the colors.
 - In a card it takes the card's padding. `data-vera-look="none"` drops the look.
+
+**The look as a file.** `@vera-components/stat/stat.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
+served page the look at its first paint, before any script. It is the look alone.
