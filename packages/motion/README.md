@@ -75,7 +75,7 @@ from the frame after the element's motion starts. `finished` settles when nothin
 and never rejects; **an endless loop has no end, so its `finished` waits until something stops the loop**. A finite loop
 paused out of view waits too, until it has been seen again and has completed its count. Every call does
 nothing, and `finished` settles at once, on an element with no motion and on a scroll or pointer scrub. An element kinetics
-plays frame by frame (a list of three stops or more on a page without `./keyframes`, a `function`) is not controlled either, but
+plays frame by frame (without `./keyframes`: several transform keys of three stops or more, a list that ends where it began; with or without it: a `function`) is not controlled either, but
 its `finished` waits for that play, except in another window's document, where it settles at once. Under reduced motion nothing plays and `finished` settles at once; `play` and `reverse` still
 set the state the element shows once motion is allowed again. `rate` holds for what is playing and for what these calls start;
 a play that scrolling starts later runs as written. Scrolling still plays an element as before: one you held goes back when it

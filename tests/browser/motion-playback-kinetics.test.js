@@ -2,7 +2,7 @@
  * **`@verajs/motion/playback`'s `finished` on an element kinetics plays frame by frame.** Such a play has no browser
  * animation, so `finished` asks kinetics (`vm:motion:wait`) and settles when the play arrives or is stopped. Without the
  * asking it settled at once, while the element was still moving. A file of its own: this page has kinetics and no
- * `./keyframes`, so a list of three stops is kinetics'.
+ * `./keyframes`, and two transform keys of three stops, which no one transition carries, so kinetics plays them frame by frame.
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
@@ -17,7 +17,7 @@ import { playback } from '../../packages/motion/dist/development/vera-motion-pla
 
 const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
 /** Out past its end and back to 100, so the place it rests at is neither its start nor its farthest. */
-const LIST = "keyframes: { translate-x: '0, 200, 100' }";
+const LIST = "keyframes: { translate-x: '0, 200, 100', translate-y: '0, 4, 2' }";
 
 /**
  * The page's pointer, turned coarse by a row: with `disableOnTouch` that is the shipped way to switch motion off while it
@@ -150,7 +150,7 @@ describe('finished on an element kinetics plays', () => {
   it('an edited value plays again, and finished waits for the new play', async () => {
     const el = await moving(add(`{ play: 4, ${LIST} }`));
     const run = watch(el);
-    el.setAttribute('data-vd-motion', "{ play: 0.6, ease: 'linear', keyframes: { translate-x: '0, 200, 60' } }");
+    el.setAttribute('data-vd-motion', "{ play: 0.6, ease: 'linear', keyframes: { translate-x: '0, 200, 60', translate-y: '0, 4, 2' } }");
     expect(await ever(() => run.settled, 150), 'the new play').to.equal(false);
     await run.done;
     expect(across(el)).to.be.closeTo(60, 0.5);
