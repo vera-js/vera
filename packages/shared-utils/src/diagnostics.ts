@@ -124,6 +124,8 @@ export const metaInstruction: Prose = (written) => [
   `binds \`${written}\` on a <meta>, where an http-equiv makes the content an instruction to the browser (a refresh navigates with no click) — refused.`,
   'Write the instruction into the template (it is then the author\'s own); a <meta name>\'s content binds.',
 ];
+/** `allowRefresh()` given neither `true` nor a function. */
+export const refreshRule: Prose = (rule) => [`expected true or a function, got ${rule}.`];
 /** `allowRefresh()`'s gate: a bound refresh it did not let through. `detail` is built there. */
 export const refreshRefused: Prose = (content, detail) => [
   `the content ${content} was not written: ${detail}.`,

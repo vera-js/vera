@@ -1,5 +1,5 @@
 import { refreshTarget } from './refresh-target.js';
-import { diagnostic, quoted } from './diagnostic.js';
+import { diagnostic, misuse, quoted } from './diagnostic.js';
 import * as SHARED from './diagnostics.js';
 
 /** What a page allows its bound refreshes: every http(s), blob or other ordinary target, or the ones this answers `true` for. */
@@ -30,7 +30,7 @@ const CARRIES_CODE = /^(?:javascript|data|vbscript):$/;
  * It is an entry of its own, so a page that never binds a refresh carries none of this.
  */
 export const allowRefresh = (rule: RefreshRule): RefreshGate => {
-  if (rule !== true && typeof rule !== 'function') throw new TypeError(`allowRefresh: ${__DEV__ ? `expected true or a function, got ${String(rule)}. ` : ''}(refresh-rule)`);
+  if (rule !== true && typeof rule !== 'function') throw new TypeError(misuse('allowRefresh', 'refresh-rule', __DEV__ && SHARED.refreshRule(String(rule))));
   const refused = (content: string, detail: string): false => {
     console.warn(diagnostic('allowRefresh', '<meta>', 'refresh-refused', __DEV__ && SHARED.refreshRefused(quoted(content), detail)));
     return false;
