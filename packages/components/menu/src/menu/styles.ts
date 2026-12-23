@@ -19,12 +19,18 @@ const MENU = ':where([data-vera-part="menu"][data-vera-menu])';
 /** The menu is the host's child: one in another's target is asked for its own host's look. */
 const look = (selector: string): string => `:where([data-vera-menu]:not([data-vera-look="none"])) > ${selector}`;
 const ITEM = `${MENU} :where([role^="menuitem"])`;
+/** The element writes `data-placement` on a submenu it finds with none; one of the author's own places it too. */
+const SUB = `${MENU}:where([data-placement="inline-end"])`;
+/** An item that opens a submenu, found by the slot it fills in the submenu's host. */
+const OPENER = `${MENU} :where([data-vera-menu] > [slot="trigger"])`;
 
 export const PLACE =
   '@supports (position-anchor:--a){' +
   `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);` +
   'position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;' +
   'max-block-size:calc(100dvh - 16px);overflow-y:auto}' +
+  /** A submenu: beside its item, its first item level with it (our padding and edge above that), else on the other side, else under it. */
+  `${SUB}{margin:-5px 2px;position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
   /** It runs the other way than the page. */
   `${crossedRules(MENU, 'block-end')}}`;
 
@@ -43,6 +49,11 @@ export const LOOK =
   `${look(`${ITEM}[aria-checked]::before`)}{content:"";inline-size:1em;text-align:center}` +
   `${look(`${ITEM}[aria-checked="true"]::before`)}{content:"\\2713";content:"\\2713" / ""}` +
   `${look(`${ITEM}[role="menuitemradio"][aria-checked="true"]::before`)}{content:"\\2022";content:"\\2022" / ""}` +
+  /** The way in: a corner of the item's own color, turned toward the submenu. */
+  `${look(`${OPENER}::after`)}{content:"";flex:none;box-sizing:border-box;inline-size:.45em;block-size:.45em;margin-inline-start:auto;border:solid currentColor;border-width:1.5px 1.5px 0 0;rotate:45deg}` +
+  `${look(`${OPENER}:dir(rtl)::after`)}{rotate:225deg}` +
+  `${look(`${MENU} :where([data-vera-menu]:has(> [slot="menu"]:popover-open) > [slot="trigger"])`)}{background:${HOVER}}` +
+  `${look(`${MENU} :where([data-vera-menu]:not([data-vera-part],[hidden]))`)}{display:block}` +
   `${look(`${MENU} :where(hr)`)}{margin:4px 0;border:0;border-block-start:1px solid ${BORDER}}` +
   '@media (prefers-reduced-motion:no-preference){' +
   `${look(MENU)}{transition:opacity 120ms ease,display 120ms allow-discrete,overlay 120ms allow-discrete}` +

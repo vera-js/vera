@@ -15,6 +15,8 @@
  * first (the author's handler), then a bubbling, cancelable `menuaction` on the host (canceling keeps the menu open; it
  * cannot undo the click). Enter and a pointer close the menu; Space on a checkbox or radio item toggles it and keeps the
  * menu open (React Aria's split, the APG's), and an item marked `data-keep-open` always stays.
+ *
+ * A `<vera-menu>` among the items is a submenu (`menu/submenu.ts`): its trigger is an item here, and its own items are its own.
  */
 import { effect } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound, shortcutModifier, type ShortcutModifier } from '@verajs/components-utils';
@@ -23,6 +25,7 @@ import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './menu/styles.js';
+import { hoverOpens, listOf, outerOf, topOf, type StackHost } from './menu/submenu.js';
 
 /** Where focus goes as the menu opens: an item, the menu itself, or nowhere (it stays where it is). */
 export type MenuFocus = 'first' | 'last' | 'menu' | 'none';
@@ -46,6 +49,8 @@ export interface MenuHost extends HTMLElement {
   show(focus?: MenuFocus): void;
   /** The connected setup's own opening, for `show()`. `_$`, so no build mangles it. */
   _$menuShow$?: (focus: MenuFocus) => void;
+  /** Closes the menu and gives focus back, for a submenu whose item was chosen. */
+  _$menuClose$?: () => void;
 }
 
 /** Why an item was chosen. */
@@ -120,6 +125,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   const lent = borrow();
   const menuStyle = borrowStyle(menu);
   const triggerStyle = trigger === null ? null : borrowStyle(trigger);
+  /** The menu this one is a submenu of. A context menu is opened from its target, never from an item. */
+  const outer = trigger === null ? null : outerOf(host);
   const id = nextId('vm');
   const name = `--_vera-menu-${id}`;
   if (!menu.id) lent.write(menu, 'id', `${id}-menu`);
@@ -129,6 +136,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   lent.write(menu, 'tabindex', '-1');
   if (!menu.hasAttribute('popover')) lent.write(menu, 'popover', 'auto');
   lent.write(menu, 'hidden', null);
+  if (outer !== null && !menu.hasAttribute('data-placement')) lent.write(menu, 'data-placement', 'inline-end');
   const use = (anchorName: string) => menuStyle.write('--_vera-menu-anchor', anchorName);
   use(name);
 
@@ -150,14 +158,16 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     const unseen = item.closest('[hidden]');
     return unseen !== null && menu.contains(unseen);
   };
+  /** Whether a node is this menu's own, and not a submenu's. */
+  const own = (node: Element): boolean => listOf(node) === menu;
   /** The items, roles set: `menuitem` unless the author wrote a checkable role; `<hr>` a separator. Written only where it differs: each key asks for them. */
   const items = (): HTMLElement[] => {
-    const all = [...menu.querySelectorAll<HTMLElement>(ITEM)];
+    const all = [...menu.querySelectorAll<HTMLElement>(ITEM)].filter(own);
     for (const item of all) {
       const role = item.getAttribute('role');
       if (role === null || !role.startsWith('menuitem')) lent.write(item, 'role', 'menuitem');
     }
-    for (const rule of menu.querySelectorAll('hr')) lent.write(rule, 'role', 'separator');
+    for (const rule of menu.querySelectorAll('hr')) if (own(rule)) lent.write(rule, 'role', 'separator');
     return all;
   };
   const mac = platformOf(win.navigator) === 'apple';
@@ -212,6 +222,9 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     const open = () => isPopoverOpen(menu);
     /** With its trigger as the source, so the platform ties the two as it does for a press. */
     const reveal = () => menu.showPopover(trigger === null ? undefined : { source: trigger });
+    /** The arrow that goes into a submenu, and the one that comes back out of it. */
+    const inward = () => (menu.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight');
+    const outward = () => (menu.matches(':dir(rtl)') ? 'ArrowRight' : 'ArrowLeft');
     /** Focus goes back only from the menu, or from nowhere: a command that moved it (to a rename field, into a dialog) keeps it. */
     const close = () => {
       const back = menu.contains((menu.getRootNode() as Document | ShadowRoot).activeElement) || doc.activeElement === null || doc.activeElement === doc.body;
@@ -219,9 +232,13 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       if (back) (trigger ?? target)?.focus();
     };
 
+    /** The whole stack: hiding the first menu hides every submenu in it. */
+    const closeAll = () => (topOf(host as StackHost)._$menuClose$ ?? close)();
+
     /** The trigger: the platform toggles the popover; the keys and the click only say where focus goes. */
     const onTriggerKey = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      /** On a submenu's item, Up and Down are the outer menu's. */
+      if (outer === null ? event.key === 'ArrowDown' || event.key === 'ArrowUp' : event.key === inward()) {
         event.preventDefault();
         /** A menu a script opened is still gone into. */
         if (inert(event.currentTarget as Element) && !open()) return;
@@ -237,6 +254,11 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       /** Focusable and inert: the platform's own opening runs after this event, and not after a canceled one. A menu a script opened still closes. */
       if (inert(event.currentTarget as Element) && !open()) return event.preventDefault();
       focusOnOpen = event.detail === 0 ? 'first' : 'menu';
+      /** A submenu the mouse has already opened is gone into: the platform's own action would close it. */
+      if (outer !== null && open()) {
+        event.preventDefault();
+        return focusAt(focusOnOpen);
+      }
       /** Before the platform's own `popovertarget` action, which runs after this event. */
       if (!open()) standIn.over();
     };
@@ -354,7 +376,14 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
 
     /** In the menu: from the menu itself the first arrow reaches an item; Tab closes and moves on; typing jumps. */
     const onMenuKey = (event: KeyboardEvent) => {
+      /** A submenu's keys come through here too. */
+      if (!own(event.target as Element)) return;
       if (event.key === 'Tab') {
+        closeAll();
+        return;
+      }
+      if (outer !== null && event.key === outward()) {
+        event.preventDefault();
         close();
         return;
       }
@@ -383,6 +412,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     /** An item chosen: its own click has run (it is this event); then `menuaction`, then close unless kept open. */
     const onMenuClick = (event: MouseEvent) => {
       const item = (event.target as Element).closest?.(ITEM);
+      /** A submenu answers for its own items. */
+      if (item && !own(item)) return;
       /** A pointer's click has a count: a key whose click never came (it was let go elsewhere) says nothing about this one. */
       const key = event.detail === 0 ? pressed : null;
       pressed = null;
@@ -391,12 +422,14 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
         event.preventDefault();
         return;
       }
+      /** A submenu's item opens it, and is no choice. */
+      if (item.getAttribute('slot') === 'trigger') return;
       const role = item.getAttribute('role') ?? '';
       let checked: boolean | null = null;
       if (CHECKABLE.test(role)) {
         if (role === 'menuitemradio') {
           const group = item.closest('[role="group"], fieldset') ?? menu;
-          for (const other of group.querySelectorAll('[role="menuitemradio"]')) other.setAttribute('aria-checked', String(other === item));
+          for (const other of group.querySelectorAll('[role="menuitemradio"]')) if (own(other)) other.setAttribute('aria-checked', String(other === item));
           checked = true;
         } else {
           checked = item.getAttribute('aria-checked') !== 'true';
@@ -407,7 +440,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       const detail: MenuActionDetail = { item, value: item.getAttribute('value') ?? itemText(item), checked, reason };
       const go = host.dispatchEvent(new win.CustomEvent('menuaction', { detail, bubbles: true, cancelable: true }));
       const stay = !go || item.hasAttribute('data-keep-open') || (key === ' ' && checked !== null);
-      if (!stay) close();
+      if (!stay) closeAll();
     };
 
     host._$menuShow$ = (where) => {
@@ -416,9 +449,27 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       focusOnOpen = where;
       if (open()) return focusAt(where);
       if (target !== null) return show();
+      /** A submenu is shown in an open menu. */
+      const list = outer?.querySelector<HTMLElement>(':scope > [slot="menu"]') ?? null;
+      if (list !== null && !isPopoverOpen(list)) outer?._$menuShow$?.('none');
       standIn.over();
       reveal();
     };
+    host._$menuClose$ = close;
+    const list = outer === null ? null : listOf(host.parentElement as Element);
+    const unhover =
+      list === null
+        ? undefined
+        : hoverOpens(host, list, win, {
+            isOpen: open,
+            opens: () => trigger !== null && !skip(trigger) && !inert(trigger),
+            open: () => {
+              focusOnOpen = 'none';
+              standIn.over();
+              reveal();
+            },
+            close,
+          });
     trigger?.addEventListener('keydown', onTriggerKey);
     trigger?.addEventListener('click', onTriggerClick);
     target?.addEventListener('contextmenu', onContext);
@@ -431,6 +482,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     menu.addEventListener('click', onMenuClick);
     return () => {
       host._$menuShow$ = undefined;
+      host._$menuClose$ = undefined;
+      unhover?.();
       trigger?.removeEventListener('keydown', onTriggerKey);
       trigger?.removeEventListener('click', onTriggerClick);
       target?.removeEventListener('contextmenu', onContext);

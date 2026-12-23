@@ -25,7 +25,7 @@ export const menuSurface = {
   ],
   slots: [
     { name: 'trigger', description: 'A direct child <button> that opens the menu (popovertarget). Not used with opener="context".' },
-    { name: 'menu', description: 'A direct child container of the items: <button>, <a href>, <hr>, and groups (role="group" or <fieldset>).' },
+    { name: 'menu', description: 'A direct child container of the items: <button>, <a href>, <hr>, groups (role="group" or <fieldset>), and a <vera-menu> for a submenu.' },
     { name: 'target', description: 'With opener="context": the direct child whose context menu opens the menu.' },
   ],
   parts: [

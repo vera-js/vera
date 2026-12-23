@@ -78,7 +78,28 @@ Shift+F10 and the ContextMenu key on the focused target open it at the target's 
 edge right to left), with the first item focused, on every engine. A text field inside the target keeps its native menu (paste, spelling), and a `contextmenu` your
 page prevented opens nothing. Give the container an `aria-label`, since no trigger names it.
 
-Submenus are not in this version. Every name is in `custom-elements.json`.
+**Submenus.** A `<vera-menu>` among the items is one: its trigger is an item of the menu it is in.
+
+```html
+<div slot="menu">
+  <button value="copy">Copy</button>
+  <vera-menu>
+    <button slot="trigger">Share</button>
+    <div slot="menu">
+      <button value="mail">By mail</button>
+      <button value="link">Copy a link</button>
+    </div>
+  </vera-menu>
+</div>
+```
+
+ArrowRight on its item goes in, to the first item, and ArrowLeft or Escape comes back to it (the arrows swap right to left); a press goes
+in too. A mouse that rests on the item opens it, and closes it once it has rested on another item. It opens beside its item, on the
+other side where there is no room, and under it where there is none on either; `data-placement="block-end"` on its `slot="menu"` always opens it under. A choice in
+a submenu fires `menuaction` on the submenu's host, which bubbles, so one listener on the outer menu hears every choice; then
+every menu closes and focus goes back to the first trigger. Submenus nest to any depth. On a server the markup is as you wrote it.
+
+Every name is in `custom-elements.json`.
 
 **Theming.** `<vera-menu>`'s look reads the same `--vera-*` tokens every Vera component reads (`--vera-accent`,
 `--vera-radius`, `--vera-surface`, `--vera-fg` and the rest its `custom-elements.json` lists), so one `:root` block

@@ -18,6 +18,13 @@ export const menuDemo = {
         '<button value="delete" aria-disabled="true">Delete</button></div></vera-menu>',
     },
     {
+      title: 'Submenus',
+      note: 'Two deep. Try ArrowRight and ArrowLeft, a resting mouse, and a slanted way into the submenu.',
+      markup:
+        '<vera-menu><button slot="trigger">File</button><div slot="menu"><button value="new">New</button><vera-menu><button slot="trigger">Share</button><div slot="menu"><button value="mail">By mail</button><button value="link">Copy a link</button>' +
+        '<vera-menu><button slot="trigger">Export as</button><div slot="menu"><button value="pdf">PDF</button><button value="png">PNG</button></div></vera-menu></div></vera-menu><button value="close">Close</button></div></vera-menu>',
+    },
+    {
       title: 'Context menu',
       note: 'Right click the area, or focus it and press Shift+F10.',
       markup:
