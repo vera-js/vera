@@ -134,6 +134,49 @@ test('a window whose routers are gone is let go: the page is the router\'s again
   outside.close();
 });
 
+/** `window.open('', 'panel')` and an iframe with no address: `location` is `about:blank` and the base is the opener's. */
+test('a window with no URL of its own keeps the opener\'s: navigate and a link both route', async (t) => {
+  const frame = opener.document.body.appendChild(opener.document.createElement('iframe'));
+  const blank = frame.contentWindow;
+  const { element, seen, close } = routerIn(opener);
+  t.after(() => (close(), frame.remove()));
+  await navigate('/');
+  blank.document.body.appendChild(element);
+  assert.equal(element.ownerDocument.defaultView.location.href, 'about:blank', 'CONTROL: it moved, and that window has no URL');
+  assert.equal(await navigate('/b'), true);
+  const link = element.appendChild(blank.document.createElement('a'));
+  link.setAttribute('route', '');
+  link.setAttribute('href', '/child');
+  const click = new blank.MouseEvent('click', { bubbles: true, cancelable: true });
+  link.dispatchEvent(click);
+  await settle();
+  assert.equal(click.defaultPrevented, true, 'the router took the click');
+  assert.deepEqual(seen, ['/', '/b', '/child']);
+  assert.equal(opener.location.pathname, '/child');
+});
+
+/** Each way the routers' window changes under a navigation, and the route's own wait it changes under. */
+const deleted = ['its last router is deleted', ({ router }) => router.deleteRouter()];
+const removed = ['its element is removed and a router starts on the page', ({ element }) => (element.remove(), routerIn(opener).close)];
+for (const [wait, how, leave] of [['load', ...deleted], ['component', ...deleted], ['load', ...removed], ['component', ...removed]])
+  test(`a navigation waiting for its ${wait} when ${how} is dropped, and the opener's history does not move`, async (t) => {
+    const child = open('http://localhost/child');
+    const inside = routerIn(child);
+    t.after(inside.close);
+    let loaded;
+    inside.router.addRoutes([{ path: '/slow', [wait]: () => new Promise((resolve) => (loaded = resolve)) }]);
+    await navigate('/a');
+    const was = [opener.location.href, opener.history.length];
+    const pending = navigate('/slow');
+    await settle();
+    assert.equal(typeof loaded, 'function', 'CONTROL: the route is waiting');
+    t.after(leave(inside) ?? (() => {}));
+    loaded();
+    assert.equal(await pending, false);
+    assert.deepEqual([opener.location.href, opener.history.length], was);
+    assert.equal(child.location.pathname, '/a');
+  });
+
 test('CONTROL: a router in the window the module was loaded in works as it did', async () => {
   const { seen, close } = routerIn(opener);
   await navigate('/b');

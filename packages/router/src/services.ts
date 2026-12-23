@@ -519,6 +519,8 @@ export const followWindow = (): void => {
     const element = elementWeakRef.deref();
     const view = element?.isConnected ? element.ownerDocument.defaultView : null;
     if (!view) continue;
+    /** A blank window (`window.open('')`, a `srcdoc` iframe) or a `blob:` one has no URL to move: its router keeps the page's. */
+    if (view !== globalThis.window && /^(about|blob):/.test(view.location.protocol)) continue;
     if (found === undefined) found = view;
     else if (__DEV__ && view !== found) warnOnce('router', 'initRouter', 'router-two-windows', __DEV__ && (() => PROSE['router-two-windows']()));
     if (!__DEV__) break;
@@ -530,6 +532,8 @@ export const followWindow = (): void => {
   if ((found ?? globalThis.window) === (was ?? globalThis.window)) return;
   state.currentPath = '';
   state.params = {};
+  /** A navigation still waiting on a route belongs to the window left behind: it would commit its URL to this one. */
+  navigationId++;
 };
 /** The window settled for a new router, and its Back heard even while no router is connected yet. */
 export const enterWindow = (): void => {

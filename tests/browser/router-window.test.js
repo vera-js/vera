@@ -10,6 +10,34 @@ setRouterRenderer((template, container) => {
   container.innerHTML = typeof template === 'string' ? template : '';
 });
 
+/** Neither has a URL: `location` is `about:…` and the base is this page's. */
+for (const [kind, open] of [
+  ["window.open('')", () => { const popup = window.open('', '', 'width=300,height=200'); return { inner: popup, close: () => popup.close() }; }],
+  ['an iframe with no address', () => { const frame = document.body.appendChild(document.createElement('iframe')); return { inner: frame.contentWindow, close: () => frame.remove() }; }],
+])
+  it(`a router moved into ${kind} keeps the page's URL: navigate and a link both route`, async () => {
+    const outside = location.href;
+    const element = document.body.appendChild(document.createElement('div'));
+    const view = element.appendChild(document.createElement('main'));
+    const router = initRouter(element, { view, handleInitial: false, focusView: false });
+    router.addRoutes(['/blank/one', '/blank/two'].map((path) => ({ path, component: () => `<h1>${path}</h1><a route href="/blank/two">two</a>` })));
+    const { inner, close } = open();
+    try {
+      inner.document.body.append(element);
+      expect(inner.location.protocol).to.equal('about:', 'CONTROL: that window has no URL');
+      expect(await navigate('/blank/one')).to.equal(true);
+      expect(location.pathname).to.equal('/blank/one');
+      view.querySelector('a').click();
+      await until(() => location.pathname === '/blank/two' && view.querySelector('h1').textContent === '/blank/two', 'the link routed', 5000);
+      expect(inner.location.protocol).to.equal('about:');
+    } finally {
+      router.deleteRouter();
+      close();
+      element.remove();
+      history.replaceState(null, '', outside);
+    }
+  });
+
 it("a router in an iframe moves the iframe's URL and scroll, follows its Back, and leaves the page alone", async () => {
   const frame = document.createElement('iframe');
   frame.width = '320';

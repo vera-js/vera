@@ -248,7 +248,8 @@ Every router on the page follows every navigation, because they all share one UR
 entry per user navigation, and none for back/forward or the initial load.
 
 That URL is the one of the window the routers' elements are in, so a router started on an element in an iframe or a
-popped-out window moves that window and leaves the page that started it alone. One window at a time: with routers
+popped-out window moves that window and leaves the page that started it alone. A blank window (`window.open('')`, a `srcdoc`
+iframe) has no URL to move, so a router in one keeps the page's. One window at a time: with routers
 connected in two, all follow the window of the first, and development says so. Load the module in each window to route both.
 
 Browsers cap history writes (Chromium and Firefox 200, WebKit 100, per 10 seconds), and the router
