@@ -6,7 +6,8 @@
       "params": [
         "name"
       ],
-      "message": "{name}() had no element to build a context from."
+      "message": "{name}() had no element to build a context from.",
+      "fix": "Call it from a directive on an element, such as a data-vd-on-* handler."
     },
     {
       "code": "action-outside-handler",
@@ -62,17 +63,20 @@
     {
       "code": "class-not-object",
       "params": [],
-      "message": "data-vd-class takes a braced object of name: expression."
+      "message": "data-vd-class takes a braced object of name: expression.",
+      "fix": "Write data-vd-class=\"{ active: open }\"."
     },
     {
       "code": "copy-refused",
       "params": [],
-      "message": "the clipboard write was refused."
+      "message": "the clipboard write was refused.",
+      "fix": "The page lacks clipboard permission, or the copy ran outside a user gesture: run it from a click handler."
     },
     {
       "code": "copy-unavailable",
       "params": [],
-      "message": "the Clipboard API is unavailable here."
+      "message": "the Clipboard API is unavailable here.",
+      "fix": "The Clipboard API needs a secure context (https or localhost) and a browser that offers it."
     },
     {
       "code": "core-protocol",
@@ -91,7 +95,8 @@
     {
       "code": "doc-class-not-object",
       "params": [],
-      "message": "data-vd-doc-class takes a braced object."
+      "message": "data-vd-doc-class takes a braced object.",
+      "fix": "Write data-vd-doc-class=\"{ dark: theme == 'dark' }\"."
     },
     {
       "code": "elect-no-id",
@@ -104,19 +109,22 @@
       "params": [
         "key"
       ],
-      "message": "\"{key}\" is not a positive whole number of milliseconds."
+      "message": "\"{key}\" is not a positive whole number of milliseconds.",
+      "fix": "Write the interval as a whole number of milliseconds, like data-vd-every=\"{ 1000: { tick: tick + 1 } }\"."
     },
     {
       "code": "every-entry-not-object",
       "params": [
         "ms"
       ],
-      "message": "the value for {ms} must be a braced assignments object."
+      "message": "the value for {ms} must be a braced assignments object.",
+      "fix": "Write { {ms}: { key: value } }."
     },
     {
       "code": "every-not-object",
       "params": [],
-      "message": "data-vd-every takes { interval: { assignments } }."
+      "message": "data-vd-every takes { interval: { assignments } }.",
+      "fix": "Write data-vd-every=\"{ 1000: { tick: tick + 1 } }\"."
     },
     {
       "code": "expr-empty",
@@ -185,14 +193,16 @@
       "params": [
         "given"
       ],
-      "message": "cache: {given} is not a positive number of seconds."
+      "message": "cache: {given} is not a positive number of seconds.",
+      "fix": "Write cache: 60 for a minute, or leave it off."
     },
     {
       "code": "fetch-bad-debounce",
       "params": [
         "given"
       ],
-      "message": "debounce: {given} is not a positive number of milliseconds."
+      "message": "debounce: {given} is not a positive number of milliseconds.",
+      "fix": "Write debounce: 300, or leave it off."
     },
     {
       "code": "fetch-failed",
@@ -200,7 +210,8 @@
         "url",
         "status"
       ],
-      "message": "{url} answered {status}."
+      "message": "{url} answered {status}.",
+      "fix": "Check the URL and what the server answers for it; the element keeps what it had."
     },
     {
       "code": "fetch-feed-depth",
@@ -219,7 +230,8 @@
     {
       "code": "fetch-json-not-object",
       "params": [],
-      "message": "a JSON response must be an object of state keys."
+      "message": "a JSON response must be an object of state keys.",
+      "fix": "Return a JSON object, like { \"items\": [] }: its keys are the state keys it writes."
     },
     {
       "code": "fetch-not-object",
@@ -248,7 +260,8 @@
       "params": [
         "detail"
       ],
-      "message": "\"{detail}\" matched no element to swap into."
+      "message": "\"{detail}\" matched no element to swap into.",
+      "fix": "Check the target selector, or add the element it names."
     },
     {
       "code": "fetch-threw",
@@ -275,7 +288,8 @@
     {
       "code": "handler-not-object",
       "params": [],
-      "message": "an on-* value is a braced assignments object."
+      "message": "an on-* value is a braced assignments object.",
+      "fix": "Write data-vd-on-click=\"{ open: !open }\"."
     },
     {
       "code": "in-view-bad-line",
@@ -369,7 +383,8 @@
       "params": [
         "selector"
       ],
-      "message": "\"{selector}\" is not a selector."
+      "message": "\"{selector}\" is not a selector.",
+      "fix": "Write a CSS selector, like '.card'."
     },
     {
       "code": "list-not-object",
@@ -526,7 +541,8 @@
     {
       "code": "persist-unavailable",
       "params": [],
-      "message": "storage is unavailable — running live-only."
+      "message": "storage is unavailable — running live-only.",
+      "fix": "Storage is blocked here (a private window, or a storage policy); state still works, and is not kept between visits."
     },
     {
       "code": "prose-duplicate",
@@ -559,7 +575,8 @@
     {
       "code": "scroll-to-missing",
       "params": [],
-      "message": "the scroll target matched nothing."
+      "message": "the scroll target matched nothing.",
+      "fix": "Check the selector, or add the element it names."
     },
     {
       "code": "sensor-no-key",
@@ -596,14 +613,16 @@
     {
       "code": "state-reseed-ignored",
       "params": [],
-      "message": "the state declaration changed after activation; live state kept."
+      "message": "the state declaration changed after activation; live state kept.",
+      "fix": "Write to the state with a handler instead of editing the attribute."
     },
     {
       "code": "state-reserved-key",
       "params": [
         "key"
       ],
-      "message": "\"{key}\" is reserved."
+      "message": "\"{key}\" is reserved.",
+      "fix": "Rename the key: reserved names belong to the engine."
     },
     {
       "code": "stream-foreign-markup",
@@ -614,7 +633,8 @@
     {
       "code": "stream-json-not-object",
       "params": [],
-      "message": "a JSON message must be an object of state keys."
+      "message": "a JSON message must be an object of state keys.",
+      "fix": "Push a JSON object, like { \"count\": 3 }: its keys are the state keys it writes."
     },
     {
       "code": "stream-not-object",
@@ -647,14 +667,16 @@
       "params": [
         "detail"
       ],
-      "message": "\"{detail}\" matched no element to swap into."
+      "message": "\"{detail}\" matched no element to swap into.",
+      "fix": "Check the target selector, or add the element it names."
     },
     {
       "code": "stream-unavailable",
       "params": [
         "api"
       ],
-      "message": "{api} is unavailable here, so the stream never opened."
+      "message": "{api} is unavailable here, so the stream never opened.",
+      "fix": "This environment lacks it; use data-vd-fetch on a timer where a stream cannot open."
     },
     {
       "code": "stream-url-refused",
@@ -694,7 +716,8 @@
     {
       "code": "style-not-object",
       "params": [],
-      "message": "data-vd-style takes a braced object of prop: expression."
+      "message": "data-vd-style takes a braced object of prop: expression.",
+      "fix": "Write data-vd-style=\"{ 'background-color': color }\"."
     },
     {
       "code": "style-url-refused",
@@ -709,19 +732,22 @@
       "params": [
         "name"
       ],
-      "message": "\"{name}\" is not a direction — use left, right, up or down."
+      "message": "\"{name}\" is not a direction — use left, right, up or down.",
+      "fix": "Rename the key to one of the four directions."
     },
     {
       "code": "swipe-entry-not-object",
       "params": [
         "name"
       ],
-      "message": "the value for \"{name}\" must be a braced assignments object."
+      "message": "the value for \"{name}\" must be a braced assignments object.",
+      "fix": "Write { {name}: { key: value } }."
     },
     {
       "code": "swipe-not-object",
       "params": [],
-      "message": "data-vd-swipe takes { left: { … }, right: { … } }."
+      "message": "data-vd-swipe takes { left: { … }, right: { … } }.",
+      "fix": "Write data-vd-swipe=\"{ left: { page: page + 1 } }\"."
     },
     {
       "code": "sync-not-a-control",
@@ -881,7 +907,8 @@
       "params": [
         "key"
       ],
-      "message": "the value watched for \"{key}\" must be a braced assignments object."
+      "message": "the value watched for \"{key}\" must be a braced assignments object.",
+      "fix": "Write { {key}: { other: value } }."
     },
     {
       "code": "watch-loop",

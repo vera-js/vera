@@ -125,7 +125,10 @@ export const metaInstruction: Prose = (written) => [
   'Write the instruction into the template (it is then the author\'s own); a <meta name>\'s content binds.',
 ];
 /** `allowRefresh()` given neither `true` nor a function. */
-export const refreshRule: Prose = (rule) => [`expected true or a function, got ${rule}.`];
+export const refreshRule: Prose = (rule) => [
+  `expected true or a function, got ${rule}.`,
+  'Pass true to let every bound refresh through, or a function that answers true for each one it allows.',
+];
 /** `allowRefresh()`'s gate: a bound refresh it did not let through. `detail` is built there. */
 export const refreshRefused: Prose = (content, detail) => [
   `the content ${content} was not written: ${detail}.`,

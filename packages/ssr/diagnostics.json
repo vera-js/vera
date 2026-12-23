@@ -104,6 +104,14 @@
       "fix": "The options are {options}."
     },
     {
+      "code": "ssr-page-declined",
+      "params": [
+        "why"
+      ],
+      "message": "parsePage will not parse this page: {why}.",
+      "fix": "It parses a page with an explicit <head>, </head> and <body> and guesses at nothing a browser would infer or move; add the missing tags, or parse the page with a full DOM such as jsdom (new JSDOM(html).window.document)."
+    },
+    {
       "code": "ssr-plaintext",
       "params": [],
       "message": "a `<plaintext>` never ends — no end tag closes it, so everything after it on the page would be its text.",

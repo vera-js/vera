@@ -278,7 +278,8 @@
       "params": [
         "rule"
       ],
-      "message": "expected true or a function, got {rule}."
+      "message": "expected true or a function, got {rule}.",
+      "fix": "Pass true to let every bound refresh through, or a function that answers true for each one it allows."
     },
     {
       "code": "script-property",
