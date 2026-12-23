@@ -471,7 +471,7 @@ const watch: Directive = {
              * for good (the engine's quarantine), and one bad change would leave it silent for every later one. A body is
              * the author's handler, and an `on-*` handler that threw runs at its next event too.
              */
-            ctx.reject(.../*@__NOINLINE__*/ thrownRefusal(error, 'directive-threw'));
+            ctx.reject(.../*@__NOINLINE__*/ thrownRefusal(error));
           } finally {
             running = outer;
           }

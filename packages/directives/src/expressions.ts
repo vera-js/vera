@@ -426,9 +426,10 @@ const runAction = (name: string, args: unknown[]): unknown => {
    * answer than the parse failure this replaced.
    */
   if (!resolve) {
-    const error = new Error(name) as Error & { code?: string; args?: string[] };
+    const error = new Error(name) as Error & { code?: string; refused?: string[] };
     error.code = 'unknown-action';
-    error.args = [name, ''];
+    /** The engine's mark of a refusal of ours (`thrown.ts`). */
+    error.refused = [name, ''];
     throw error;
   }
   return resolve(name, args, evaluatingFor);

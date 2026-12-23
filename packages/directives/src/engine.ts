@@ -850,13 +850,13 @@ const payloadValue = (name: string, tail: number): unknown => {
  * word. A refusal that names itself keeps its name however far it is thrown.
  */
 const rejectThrown = (el: Element, attr: string, error: unknown): void =>
-  reject(el, attr, ...thrownRefusal(error, 'directive-threw'));
+  reject(el, attr, ...thrownRefusal(error));
 
 /** A refusal that travels as a throw — see `payloadValue`. */
-const refusal = (code: string, args: string[]): ValueError & { args?: string[] } => {
-  const error = new Error(code) as ValueError & { args?: string[] };
+const refusal = (code: string, args: string[]): Error => {
+  const error = new Error(code) as Error & { code: string; refused: string[] };
   error.code = code;
-  error.args = args;
+  error.refused = args;
   return error;
 };
 
@@ -924,8 +924,8 @@ const runAttrAssignments = (el: Element, attr: string): void => {
     if (isObject(parsed)) runEvent(el, parsed);
     else reject(el, attr, 'handler-not-object');
   } catch (error) {
-    /** A `$` refusal carries its own arguments; a parse failure carries the text it choked on. */
-    reject(el, attr, ...thrownRefusal(error, 'value-bad', raw));
+    /** The handler's own throw, or a parse failure with the text it choked on. */
+    reject(el, attr, ...thrownRefusal(error, raw));
   }
 };
 
@@ -1202,7 +1202,7 @@ const dispatch = (root: Node, event: Event) => {
       } else reject(el, attr, 'handler-not-object');
     } catch (error) {
       /** As `runAttrAssignments` reports it. */
-      reject(el, attr, ...thrownRefusal(error, 'value-bad', raw));
+      reject(el, attr, ...thrownRefusal(error, raw));
     }
   }
 };

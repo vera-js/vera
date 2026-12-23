@@ -24,7 +24,7 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { wireDirectives, expressions, interactions, wireActions, describeActions, settled,
+const { wireDirectives, expressions, interactions, wireActions, compileExpression, describeActions, settled,
   rejections, stateOf } = await load('directives');
 wireDirectives([expressions, interactions]);
 
@@ -182,15 +182,30 @@ test('scroll-lock compensates the vanished scrollbar and RESTORES the author\'s 
 });
 
 /**
- * **What an author's code throws is reported under one of ours.** A `DOMException`'s `code` is a number, and it was
- * taken as the refusal's own (a bad selector was filed under `12`); `null` has no `code` to read, and the TypeError that
- * reading it raised left the `catch`. Three catches in the engine: a delegated event, `init`, a directive's own apply.
+ * **What an author's code throws is reported under one of our codes, whatever code it brings.** A `DOMException`'s is a
+ * number (a bad selector was filed under `12`), Node's and many libraries' are strings (`ENOENT`), and `null` has none to
+ * read: the TypeError that reading it raised left the `catch`. Four catches: a delegated event, `init`, a watch, a
+ * directive's own apply. Each row: what is thrown, what development says of it, and our own code where it is a refusal of
+ * ours thrown on through an author's code.
  */
+const ourRefusal = () => {
+  try { compileExpression('nowhere()')(); } catch (error) { return error; }
+  assert.fail('CONTROL: it was refused');
+};
 const THROWN = {
   DOMException: [() => new dom.window.DOMException('not a selector', 'SyntaxError'), 'not a selector'],
   null: [() => null, 'null'],
   undefined: [() => undefined, 'undefined'],
-  'an error with a code of its own': [() => Object.assign(new Error('mine'), { code: 'my-code' }), 'mine', 'my-code'],
+  string: [() => 'only words', 'only words'],
+  symbol: [() => Symbol('odd'), 'Symbol(odd)'],
+  'object without a prototype': [() => Object.create(null), 'object'],
+  'getter that throws': [() => ({ get code() { throw new Error('again'); } }), 'object'],
+  'error with a string code': [() => Object.assign(new Error('no such file'), { code: 'ENOENT' }), 'ENOENT: no such file'],
+  'error whose message has its code': [() => Object.assign(new Error('ENOENT: no such file'), { code: 'ENOENT' }), 'ENOENT: no such file'],
+  'error with a code and arguments': [() => Object.assign(new Error('reverted'), { code: 'CALL_EXCEPTION', args: ['one', 'two'] }), 'CALL_EXCEPTION: reverted'],
+  'error with a mark like ours': [() => Object.assign(new Error('no'), { code: 'E_DENIED', refused: true }), 'E_DENIED: no'],
+  'error with a code and a place': [() => Object.assign(new Error('bad'), { code: 'E_PARSE', at: '3' }), 'E_PARSE: bad'],
+  'refusal of ours': [ourRefusal, 'nowhere', 'unknown-action'],
 };
 wireActions({ fail: (_ctx, _event, what) => { throw THROWN[what][0](); } });
 wireDirectives({ name: 'fail-now', value: 'literal', docs: { summary: 'Throws what it is asked to.', example: 'data-vd-fail-now="null"' }, apply: (_el, what) => { throw THROWN[what][0](); } });
@@ -205,6 +220,7 @@ for (const [what, [make, text, own]] of Object.entries(THROWN)) {
         <button id="event" data-vd-on-click="{ out: fail('${what}') }">go</button>
         <button id="good" data-vd-on-click="{ after: 1 }">go</button>
         <i id="apply" data-vd-fail-now="${what}"></i>
+        <i id="watch" data-vd-state="{ n: 0, seen: 0 }" data-vd-watch="{ n: { seen: box.bad } }"></i>
       </div>`);
     /** No action runs in `init` (there is no event), so its throw is a getter's. */
     stateOf(host.querySelector('[data-vd-state]')).box = { get bad() { throw make(); } };
@@ -212,14 +228,15 @@ for (const [what, [make, text, own]] of Object.entries(THROWN)) {
     late.id = 'init';
     late.setAttribute('data-vd-init', '{ out: box.bad }');
     host.querySelector('[data-vd-state]').append(late);
+    stateOf(host.querySelector('#watch')).n = 1;
     click(host, 'event');
     click(host, 'good');
     await settled();
     dom.window.removeEventListener('error', onError);
-    for (const [id, fallback] of [['event', 'value-bad'], ['init', 'value-bad'], ['apply', 'directive-threw']]) {
+    for (const id of ['event', 'init', 'apply', 'watch']) {
       const said = rejections(host.querySelector(`#${id}`));
-      assert.deepEqual(said.map((r) => r.code), [own ?? fallback], `${id}: one refusal, under a code of ours`);
-      if (!isProduction && !own) assert.ok(said[0].message.includes(text), `${id}: and it says what was thrown: ${said[0].message}`);
+      assert.deepEqual(said.map((r) => r.code), [own ?? 'directive-threw'], `${id}: one refusal, under a code of ours`);
+      if (!isProduction) assert.equal(said[0].message.split(text).length - 1, 1, `${id}: and it says what was thrown, once: ${said[0].message}`);
     }
     assert.deepEqual(loud, [], 'nothing left a catch');
     assert.equal(stateOf(host.querySelector('[data-vd-state]')).after, 1, 'and the next handler ran');
@@ -227,3 +244,14 @@ for (const [what, [make, text, own]] of Object.entries(THROWN)) {
     await settled();
   });
 }
+
+test('a handler that cannot be parsed keeps the parser\'s code, and says the text it choked on', async () => {
+  const host = await mount('<div data-vd-state="{ n: 0 }"><button id="bad" data-vd-on-click="{ n: ( 1 }">go</button></div>');
+  click(host, 'bad');
+  const [said, ...more] = rejections(host.querySelector('button'));
+  assert.equal(said.code, 'expr-unclosed-paren');
+  assert.equal(more.length, 0);
+  if (!isProduction) assert.match(said.message, /\{ n: \( 1 \}.*expected "\)"/);
+  host.remove();
+  await settled();
+});
