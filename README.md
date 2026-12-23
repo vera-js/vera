@@ -12,7 +12,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/lite` | 9.63 KB | 4.21 KB |
 | `@verajs/static` | 3.69 KB | 1.82 KB |
 | `@verajs/renderer` | 15.64 KB | 6.52 KB |
-| `@verajs/router` | 10.99 KB | 4.53 KB |
+| `@verajs/router` | 11.32 KB | 4.68 KB |
 | `@verajs/autoloader` | 4.29 KB | 1.87 KB |
 | `@verajs/styles` | 3.20 KB | 1.53 KB |
 | `@verajs/styles/css` | 9.02 KB | 3.97 KB |
@@ -35,12 +35,12 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/hydration` | 8.25 KB | 3.50 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives/reactivity` | 18.20 KB | 7.00 KB |
-| `@verajs/directives/standalone` | 35.04 KB | 12.91 KB |
+| `@verajs/directives/reactivity` | 18.40 KB | 7.08 KB |
+| `@verajs/directives/standalone` | 35.24 KB | 12.97 KB |
 | `@verajs/directives/core` | 4.41 KB | 2.01 KB |
 | `@verajs/directives/untrusted` | 370 B | 274 B |
 | `@verajs/directives/expressions` | 5.77 KB | 2.39 KB |
-| `@verajs/directives/interactions` | 13.22 KB | 5.03 KB |
+| `@verajs/directives/interactions` | 13.41 KB | 5.11 KB |
 | `@verajs/directives/query` | 7.55 KB | 3.18 KB |
 | `@verajs/directives/sensors` | 7.86 KB | 3.13 KB |
 | `@verajs/directives/remote` | 10.09 KB | 4.09 KB |

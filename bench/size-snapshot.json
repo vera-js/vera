@@ -19,8 +19,8 @@
       "gzip": 6679
     },
     "router": {
-      "raw": 11249,
-      "gzip": 4637
+      "raw": 11587,
+      "gzip": 4789
     },
     "autoloader": {
       "raw": 4392,
@@ -111,12 +111,12 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 18633,
-      "gzip": 7165
+      "raw": 18843,
+      "gzip": 7249
     },
     "directives-standalone": {
-      "raw": 35876,
-      "gzip": 13218
+      "raw": 36085,
+      "gzip": 13286
     },
     "directives-core": {
       "raw": 4515,
@@ -131,8 +131,8 @@
       "gzip": 2452
     },
     "directives-interactions": {
-      "raw": 13542,
-      "gzip": 5154
+      "raw": 13734,
+      "gzip": 5234
     },
     "directives-query": {
       "raw": 7733,
