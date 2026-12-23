@@ -95,8 +95,8 @@ it('every dialog and popover of the components page, open, is as it was before a
     await frames(2);
     if (popup !== plain) seen.add(host.localName);
     const bare = popup.closest('[data-vera-look="none"]') !== null;
-    /** The popup, and what the component drew or marked in it. A list with no row in it is the page's own still: a component marks one by its rows. */
-    const parts = [popup, ...[...popup.querySelectorAll('[data-vera-part],[role]')].filter((el) => !AUTHORS.includes(el.getAttribute('data-vera-part')) && !(/^[uo]l$/.test(el.localName) && el.children.length === 0))];
+    /** The popup, and what the component drew or marked in it. */
+    const parts = [popup, ...[...popup.querySelectorAll('[data-vera-part],[role]')].filter((el) => !AUTHORS.includes(el.getAttribute('data-vera-part')))];
     const box = popup.localName === 'dialog';
     /**
      * At the top of the page: a reset makes it shorter, and where it was scrolled near its end WebKit moves the scroll back but reads a fixed box where it was
