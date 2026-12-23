@@ -1,7 +1,8 @@
 /**
  * **<vera-transfer-list>'s sheet**, adopted into the host's own root. Zero specificity, and `data-vera-look="none"` on the host drops
  * it. The two lists stand side by side where both have room and one above the other where not, with no query of any box. The
- * look of each list is its own element's; here are only what an entry adds and the note shown while nothing is chosen.
+ * look of each list is its own element's; here are only what an entry adds, the note shown while nothing is chosen, and a checkbox `max`
+ * holds back.
  */
 import { FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
 
@@ -18,6 +19,8 @@ export const LOOK =
   `${on(`${REMOVE}:disabled`)}{opacity:.4;background:none;cursor:default}` +
   `${on(`${REMOVE}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${on(' [data-vera-part="empty"]')}{color:${FG_MUTED}}` +
+  /** The box alone: in a `<vera-listbox>` it is hidden, and the option has that element's own look for it. */
+  `${on(' li input[type="checkbox" i][aria-disabled="true"]')}{opacity:.5;cursor:not-allowed}` +
   `@media (forced-colors:active){${on(`${REMOVE}:disabled`)}{opacity:1;color:GrayText}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   `:where([data-vera-transfer-list],[data-vera-transfer-list]${REMOVE}):where([hidden]:not([hidden="until-found"])){display:none}`;

@@ -102,3 +102,66 @@ it('axe finds nothing (CONTROL: a remove button with no name is found)', async (
   remove.textContent = '';
   expect(await run(), `${ON}: CONTROL`).to.include('button-name');
 });
+
+const spoken = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
+const hush = () => document.querySelectorAll('[data-vera-announce]').forEach((region) => region.replaceChildren());
+
+it('at max an option held back is reached by the keys, and a press or Space on it chooses nothing and says why (CONTROL: with room it is chosen)', async () => {
+  await place();
+  const host = holder.querySelector('vera-transfer-list');
+  host.setAttribute('max', '2');
+  await until(() => option('Date').getAttribute('aria-disabled') === 'true', `${ON}: held back`, 2000);
+  for (const act of [() => press(option('Date')), () => sendKeys({ press: 'Space' })]) {
+    hush();
+    await act();
+    await until(() => spoken().includes('No more than 2 can be chosen'), () => `${ON}: said, not ${spoken().join(' | ')}`, 4000);
+    expect(data(), ON).to.deep.equal(['size', 'name']);
+    expect(document.activeElement === option('Date'), `${ON}: focus`).to.equal(true);
+  }
+  host.setAttribute('max', '3');
+  await until(() => option('Date').getAttribute('aria-disabled') !== 'true', `${ON}: room`, 2000);
+  await press(option('Date'));
+  await until(() => is('size', 'name', 'date'), `${ON}: CONTROL`, 2000);
+});
+
+it('at max a press on a plain checkbox, on its label too, leaves it unticked, with no change, and Space keeps focus on it', async () => {
+  holder = document.body.appendChild(document.createElement('div'));
+  holder.innerHTML = `<form><vera-transfer-list max="1"><ul>${row('a', 'A', ' checked')}${row('b', 'B')}</ul><ol data-vera-part="chosen"></ol></vera-transfer-list></form>`;
+  form = holder.firstElementChild;
+  await until(() => entries().length === 1, `${ON}: served`, 2000);
+  const box = holder.querySelector('[value="b"]');
+  let changes = 0;
+  let clicks = 0;
+  box.addEventListener('change', () => changes++);
+  box.addEventListener('click', () => clicks++);
+  await press(box);
+  await until(() => clicks === 1, `${ON}: pressed`, 2000);
+  box.focus();
+  await sendKeys({ press: 'Space' });
+  await until(() => clicks === 2, `${ON}: Space`, 2000);
+  expect(document.activeElement === box, `${ON}: it keeps focus`).to.equal(true);
+  await press(box.parentElement);
+  await until(() => clicks === 3, `${ON}: its label`, 2000);
+  expect([box.checked, changes, data().join()], ON).to.deep.equal([false, 0, 'a']);
+  entries()[0].querySelector('[data-vera-part="remove"]').click();
+  await press(box);
+  await until(() => is('b'), `${ON}: CONTROL`, 2000);
+});
+
+it("with the chosen searched, an entry moved by its handle's keys passes the hidden one, which keeps its place", async () => {
+  await place();
+  option('Date').setAttribute('data-vera-label', 'Size of the date');
+  await press(option('Date'));
+  await until(() => is('size', 'name', 'date'), `${ON}: three`, 2000);
+  const field = document.createElement('input');
+  field.type = 'search';
+  field.setAttribute('aria-label', 'Find');
+  field.setAttribute('data-vera-part', 'search-chosen');
+  holder.querySelector('vera-transfer-list').append(field);
+  field.focus();
+  await sendKeys({ type: 'size' });
+  expect(entries().map((entry) => entry.getBoundingClientRect().height > 0), `${ON}: CONTROL, the middle one is hidden`).to.deep.equal([true, false, true]);
+  entries()[0].querySelector('[data-vera-part="handle"]').focus();
+  for (const key of ['Space', 'ArrowDown', 'Space']) await sendKeys({ press: key });
+  await until(() => is('name', 'date', 'size'), () => `${ON}: moved, not ${data().join()}`, 2000);
+});

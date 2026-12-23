@@ -14,6 +14,10 @@
           "description": "An ordered choice, over your own list of checkboxes and your own second list: each ticked row has an entry there, and the order of the entries is what the form submits. It goes around a <vera-listbox> and a <vera-sortable-list>, or plain lists.",
           "attributes": [
             {
+              "name": "max",
+              "description": "The most that can be chosen. At that many the other rows cannot be ticked and a press on one says why. What is already chosen past it stays. Check on the server too."
+            },
+            {
               "name": "move-text",
               "description": "The name of the default entry's handle. {item} is filled in, here and below. Default \"Move {item}\"."
             },
@@ -39,7 +43,11 @@
             },
             {
               "name": "found-message",
-              "description": "Said as the search narrows the rows, {count} how many show. Default \"{count} found\"."
+              "description": "Said as either search narrows its list, {count} how many show. Default \"{count} found\"."
+            },
+            {
+              "name": "limit-message",
+              "description": "Said when the last one max allows is ticked, and at a press that asks for one more. {count} is max. Default \"No more than {count} can be chosen\"."
             },
             {
               "name": "data-vera-look",
@@ -75,16 +83,24 @@
               "description": "Your <input type=\"search\">: rows whose name does not hold it are hidden, case and accents aside. Optional."
             },
             {
+              "name": "search-chosen",
+              "description": "Your <input type=\"search\"> over the chosen: entries whose name does not hold it are hidden, keep their place and are still submitted. Optional."
+            },
+            {
               "name": "choose-all",
-              "description": "Your <button hidden>, shown by the script: ticks every row that shows and is not disabled. Optional."
+              "description": "Your <button hidden>, shown by the script: ticks every row that shows and is not disabled, up to max. Optional."
             },
             {
               "name": "remove-all",
-              "description": "Your <button hidden>, shown by the script: unticks every row chosen. Optional."
+              "description": "Your <button hidden>, shown by the script: unticks every row chosen, hidden or not. Optional."
             },
             {
               "name": "empty",
               "description": "Your note, shown while nothing is chosen. Optional."
+            },
+            {
+              "name": "limit",
+              "description": "Your note, shown while no more can be chosen. Write it hidden. Optional."
             },
             {
               "name": "description",

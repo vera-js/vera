@@ -385,3 +385,139 @@ test('choose-all ticks what shows and is not disabled, each by its own click, in
   assert.deepEqual([all.hidden, all.hasAttribute('aria-disabled')], [true, false], 'the buttons given back');
   assert.deepEqual(shown(), ['name', 'size', 'date', 'off'], "the rows the search hid are shown, the page's own stays hidden");
 });
+
+const held = (value) => box(value).getAttribute('aria-disabled');
+const press = (value) => {
+  box(value).click();
+  return box(value).checked;
+};
+const NOTE = '<p data-vera-part="limit" hidden>No more</p>';
+
+test('at max the other rows cannot be ticked, are aria-disabled and say why; one taken away frees them (CONTROL: without max all are ticked)', async () => {
+  await mount();
+  assert.deepEqual([press('size'), press('date'), held('name')], [true, true, null], 'CONTROL');
+  await mount(ROWS, { attributes: 'max="2"', more: NOTE });
+  const note = host.querySelector('[data-vera-part="limit"]');
+  assert.deepEqual([held('size'), held('date'), note.hidden], [null, null, true], 'below it');
+  const changes = [];
+  host.addEventListener('change', (event) => changes.push(event.target.value));
+  assert.equal(press('size'), true, 'the last one there is room for');
+  assert.equal(await heard('No more than 2 can be chosen'), true, said());
+  assert.deepEqual([held('name'), held('size'), held('date'), note.hidden], [null, null, 'true', false]);
+  document.querySelectorAll('[aria-live]').forEach((region) => region.replaceChildren());
+  assert.equal(press('date'), false);
+  assert.equal(box('date').disabled, false, 'it stays reachable');
+  assert.deepEqual([data(), labels(), changes], [['name', 'size'], ['Name', 'Size'], ['size']], 'nothing came of it');
+  assert.equal(await heard('No more than 2 can be chosen'), true, said());
+  entries()[0].querySelector('[data-vera-part="remove"]').click();
+  assert.deepEqual([held('date'), note.hidden], [null, true]);
+  assert.equal(press('date'), true);
+  assert.deepEqual(data(), ['size', 'date']);
+});
+
+test('what is served or set by a script past max is not cut, and nothing more is ticked until there is room', async () => {
+  await mount(row('a', 'A', ' checked') + row('b', 'B', ' checked') + row('c', 'C') + row('d', 'D'), { attributes: 'max="1"' });
+  assert.deepEqual([data(), held('c')], [['a', 'b'], 'true']);
+  box('c').checked = true;
+  assert.deepEqual(data(), ['a', 'b', 'c'], 'a script');
+  assert.equal(press('d'), false);
+  assert.equal(press('a'), false, 'one can be taken away');
+  assert.equal(press('a'), false, 'and there is still no room to put it back');
+  press('b');
+  press('c');
+  assert.deepEqual([press('d'), data()], [true, ['d']]);
+});
+
+test("a checked a script wrote counts before it has an entry, and the page's own disabled and aria-disabled come back as they were", async () => {
+  await mount(row('a', 'A', ' checked') + row('b', 'B') + row('c', 'C', ' disabled') + row('d', 'D', ' aria-disabled="true"') + row('e', 'E'), { attributes: 'max="2"' });
+  box('b').checked = true;
+  assert.equal(press('e'), false, 'counted from the checkboxes');
+  assert.deepEqual(data(), ['a', 'b']);
+  assert.deepEqual(['a', 'b', 'c', 'd', 'e'].map(held), [null, null, 'true', 'true', 'true'], 'CONTROL: held back');
+  host.removeAttribute('max');
+  await settle();
+  assert.deepEqual(['a', 'b', 'c', 'd', 'e'].map(held), [null, null, null, 'true', null], 'max gone');
+  assert.deepEqual([box('c').disabled, box('e').disabled], [true, false]);
+  host.setAttribute('max', '2');
+  await settle();
+  assert.equal(held('e'), 'true', 'max set later');
+  const inside = host;
+  const freed = box('e');
+  inside.remove();
+  await settle();
+  assert.equal(freed.hasAttribute('aria-disabled'), false, 'the element gone');
+});
+
+test('choose-all ticks until max and says so, a row the page refuses taking no room; at max the button is off (CONTROL: with room for all, all are added)', async () => {
+  const rows = row('a', 'A') + row('b', 'B') + row('c', 'C') + row('d', 'D');
+  await mount(rows, { attributes: 'max="4"', more: ALL });
+  const all = () => host.querySelector('[data-vera-part="choose-all"]');
+  all().click();
+  assert.deepEqual(data(), ['a', 'b', 'c', 'd'], 'CONTROL');
+  assert.equal(await heard('All added, 4 chosen'), true, said());
+  await mount(rows, { attributes: 'max="2"', more: ALL });
+  document.querySelectorAll('[aria-live]').forEach((region) => region.replaceChildren());
+  host.addEventListener('click', (event) => {
+    if (event.target.value === 'a') event.preventDefault();
+  });
+  assert.equal(all().getAttribute('aria-disabled'), null, 'CONTROL');
+  all().click();
+  assert.deepEqual([data(), all().getAttribute('aria-disabled')], [['b', 'c'], 'true']);
+  assert.equal(await heard('No more than 2 can be chosen'), true, said());
+  assert.equal(said().includes('All added'), false);
+});
+
+const find = (text) => {
+  const field = host.querySelector('[data-vera-part="search-chosen"]');
+  field.value = text;
+  field.dispatchEvent(new win.Event('input', { bubbles: true }));
+  return field;
+};
+const showing = () => entries().filter((each) => !each.hidden).map((each) => each.querySelector('[data-vera-part="label"]').textContent);
+const CHOSEN = row('name', 'Name', ' checked') + row('size', 'Size', ' checked') + row('date', 'Fécha', ' checked') + row('kind', 'Kind');
+const FIND = '<input type="search" data-vera-part="search-chosen">';
+
+test('a search of the chosen hides entries and leaves their order, the form and the rows alone; one ticked meanwhile is searched too (CONTROL: cleared, all show)', async () => {
+  await mount(CHOSEN, { more: ALL + FIND });
+  const field = find('FECH');
+  assert.deepEqual([showing(), data(), shown()], [['Fécha'], ['name', 'size', 'date'], ['name', 'size', 'date', 'kind']]);
+  assert.equal(await heard('1 found'), true, said());
+  box('kind').click();
+  assert.deepEqual([showing(), data()], [['Fécha'], ['name', 'size', 'date', 'kind']]);
+  search('size');
+  assert.deepEqual([showing(), shown()], [['Fécha'], ['size']], 'the two are apart');
+  const enter = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  field.dispatchEvent(enter);
+  assert.equal(enter.defaultPrevented, true, 'Enter in it sends nothing');
+  find('');
+  assert.deepEqual(showing(), ['Name', 'Size', 'Fécha', 'Kind'], 'CONTROL');
+});
+
+test('an entry moved while others are hidden keeps them in place, and one taken away hands focus past them, then to the search', async () => {
+  await mount(row('a', 'Red one', ' checked') + row('b', 'Blue', ' checked') + row('c', 'Red two', ' checked') + row('d', 'Green', ' checked'), { more: FIND });
+  const field = find('red');
+  const [a, , c] = entries();
+  /** As a sortable list moves one: right after the shown entry it passes. */
+  c.after(a);
+  await settle();
+  assert.deepEqual([data(), showing()], [['b', 'c', 'a', 'd'], ['Red two', 'Red one']]);
+  const remove = (entry) => entry.querySelector('[data-vera-part="remove"]');
+  remove(a).focus();
+  remove(a).click();
+  assert.equal(document.activeElement === remove(c), true, 'not the hidden one after it');
+  remove(c).click();
+  assert.equal(document.activeElement === field, true, 'none that shows is left');
+  assert.deepEqual(data(), ['b', 'd']);
+});
+
+test('a reset that empties a search, or its field taken away, shows everything again (CONTROL: it was hidden)', async () => {
+  for (const act of [() => form.reset(), () => host.querySelectorAll('input[type="search"]').forEach((each) => each.remove())]) {
+    await mount(CHOSEN, { more: ALL + FIND });
+    find('size');
+    search('size');
+    assert.deepEqual([showing(), shown()], [['Size'], ['size']], 'CONTROL');
+    act();
+    await settle();
+    assert.deepEqual([showing(), shown()], [['Name', 'Size', 'Fécha'], ['name', 'size', 'date', 'kind']]);
+  }
+});

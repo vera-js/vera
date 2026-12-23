@@ -70,7 +70,16 @@ above the other. A checkbox outside any `<li>` (a "select all" of yours) is left
 typed, in any order ("smith john" finds "John Smith"), case and accents aside in the field's language, and says how many show (`found-message`); the listbox passes hidden rows over, and Enter in it sends nothing. A
 row you hid stays hidden. `<button type="button" data-vera-part="choose-all" hidden>` ticks every row that shows and is not disabled, and
 `data-vera-part="remove-all"` unticks every one chosen: write them `hidden`, since with no script they do nothing, and the script shows them.
-Each is `aria-disabled` where there is nothing to do. Every row is ticked by its own click, so a `click` you cancel refuses that one and
+Each is `aria-disabled` where there is nothing to do. `remove-all` takes hidden ones too. Every row is ticked by its own click, so a `click` you cancel refuses that one and
 `change` follows the others, and it is one pass and one message (`all-added-message`, `all-removed-message`).
 
-**Not yet:** a limit on how many, a search of the chosen list, and several hundred rows ticked one by one, which is one pass for each.
+**A search of the chosen** is a second field, `<input type="search" data-vera-part="search-chosen">`, by the same matching. The entries it hides keep their
+place in the order and are still submitted. In a `<vera-sortable-list>` an entry moves past the next one that shows: it lands right beside that one, and
+the hidden ones keep their order among themselves. A row ticked meanwhile whose name does not match is chosen and hidden. A form reset that empties a search shows all again.
+
+**A limit:** `max="3"`. At three the other checkboxes are `aria-disabled`: they can still be reached, and a press on one is canceled, so no `change` comes, and
+says why (`limit-message`, whose `{count}` is `max`). It is said too when the third is ticked. A note marked `data-vera-part="limit"`, written `hidden`, shows
+while no more can be chosen. `choose-all` ticks from the top until the limit. The page's own `disabled` is never touched. What is served or set by a script past the limit
+stays chosen and is submitted, and nothing more can be ticked until enough are removed. With no script there is no limit, so check on the server too.
+
+**Not yet:** several hundred rows ticked one by one, which is one pass for each.

@@ -26,9 +26,16 @@ const WORDS = {
   'all-added-message': 'All added, {count} chosen',
   'all-removed-message': 'All removed',
   'found-message': '{count} found',
+  /** Here `{count}` is `max`. */
+  'limit-message': 'No more than {count} can be chosen',
 } as const;
 
 const part = (name: string): string => `[data-vera-part="${name}"]`;
+
+/** The author's two search fields: over the rows, and over the entries. */
+const SEARCHES = ['search', 'search-chosen'] as const;
+type Search = (typeof SEARCHES)[number];
+const SEARCH = `input:is(${part('search')},${part('search-chosen')})`;
 
 /** The author's list of entries: their own `<ul>` or `<ol>`, inside a `<vera-sortable-list>` or not. */
 const chosenIn = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(`:is(ul,ol)${part('chosen')}`);
@@ -53,6 +60,13 @@ const nameOf = (box: HTMLInputElement): string => {
   return row.getAttribute('data-vera-label') ?? (labelName(box, [...row.querySelectorAll(part('description'))]) || box.value);
 };
 
+/** The nearest entry on one side that shows. */
+const beside = (node: Element, way: 'nextElementSibling' | 'previousElementSibling'): HTMLElement | null => {
+  let at = node[way] as HTMLElement | null;
+  while (at?.hidden) at = at[way] as HTMLElement | null;
+  return at;
+};
+
 type Entry = {
   node: HTMLElement;
   /** The row's name as it was last written, and where it goes: the label, and each `aria-label` with its `{item}` in it. */
@@ -74,7 +88,20 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
 
   /** `{count}` in the page's numerals, and `-one`, `-few` and the rest where a language counts in forms. */
   const words = (key: keyof typeof WORDS, item: string, count = entries.size): string => wordsOf(host, key, WORDS[key], { item, count });
-  /** What it writes on the author's nodes: a row the search hides, and the state of the two buttons that choose or remove all. */
+  const tell = (text: string, key = 'vera-transfer-list'): void => {
+    if (text !== '') announce(host, text, { key });
+  };
+  /** The most that can be chosen: no limit without a `max`. */
+  const most = (): number => {
+    const given = parseInt(host.getAttribute('max') ?? '', 10);
+    return given >= 0 ? given : Infinity;
+  };
+  /** A key of its own, so it is heard after the row just added. */
+  const tellLimit = (): void => tell(words('limit-message', '', most()), 'vera-transfer-list-limit');
+  /**
+   * What it writes on the author's nodes: a row or an entry a search hides, the state of the two buttons that choose or remove all, and at
+   * `max` the checkboxes held back and the note that says so.
+   */
   const lent = borrow();
   /** Ticking or unticking all: each box's own click, so the page can refuse one, and one pass and one message at the end. */
   let bulk = false;
@@ -82,30 +109,75 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   const choosable = (): HTMLInputElement[] =>
     boxesIn(host, list).filter((box) => !box.checked && !box.matches(':disabled') && rowOf(box).closest('[hidden]') === null);
   const removable = (): HTMLInputElement[] => boxesIn(host, list).filter((box) => box.checked && !box.matches(':disabled'));
-  const searchField = (): HTMLInputElement | null => host.querySelector<HTMLInputElement>(`input${part('search')}`);
+  /** The searches that hide something now: a field that a reset empties, or that is taken away, fires no `input`. */
+  const narrowed = new Set<Search>();
   /**
-   * Hides the rows whose name does not hold each word searched, in any order ("smith john" finds "John Smith"), case and accents aside
-   * in the field's language; answers how many show. A row the page hid stays hidden.
+   * Hides the nodes whose name does not hold each word searched, in any order ("smith john" finds "John Smith"), case and accents aside
+   * in the field's language; answers how many show. One the page hid stays hidden.
    */
-  const filter = (): number => {
-    const field = searchField();
+  const narrow = <T>(name: Search, field: HTMLInputElement | undefined, items: readonly T[], nodeOf: (item: T) => HTMLElement, textOf: (item: T) => string): number => {
     const query = field?.value.trim() ?? '';
-    const language = field === null ? undefined : languageOf(field);
-    const rows = boxesIn(host, list).map((box) => ({ box, text: query === '' ? '' : fold(nameOf(box), language) }));
+    const language = field === undefined ? undefined : languageOf(field);
+    const rows = items.map((item) => ({ node: nodeOf(item), text: query === '' ? '' : fold(textOf(item), language) }));
     const hits = new Set(query === '' ? rows : matching(rows, query, language));
     let shown = 0;
     for (const each of rows) {
-      const row = rowOf(each.box);
+      const { node } = each;
       const found = hits.has(each);
-      if (found && lent.isOurs(row, 'hidden')) lent.undo(row, 'hidden');
-      else if (!found && !row.hidden) lent.write(row, 'hidden', '');
-      if (!row.hidden) shown++;
+      if (found && lent.isOurs(node, 'hidden')) lent.undo(node, 'hidden');
+      else if (!found && !node.hidden) lent.write(node, 'hidden', '');
+      if (!node.hidden) shown++;
     }
+    if (query === '') narrowed.delete(name);
+    else narrowed.add(name);
     return shown;
+  };
+  const filter = (name: Search, field: HTMLInputElement | undefined): number =>
+    name === 'search'
+      ? narrow(name, field, boxesIn(host, list), rowOf, nameOf)
+      : narrow(name, field, [...entries.values()], ({ node }) => node, ({ item }) => item ?? '');
+
+  /** At `max`, or past it by what was served. */
+  let capped = false;
+  /**
+   * `aria-disabled` and not `disabled` on what cannot be ticked: it stays reachable, a press on it says why, and the page's own `disabled` is
+   * never touched. What is ticked stays ticked, however many. A box that has left the page is given back too, or it would be kept.
+   */
+  const cap = (boxes: readonly HTMLInputElement[]): void => {
+    const full = entries.size >= most();
+    if (!full && !capped) return;
+    capped = full;
+    lent.giveBack((node) => !host.contains(node));
+    for (const box of boxes)
+      if (full && !box.checked) lent.write(box, 'aria-disabled', 'true');
+      else lent.undo(box, 'aria-disabled');
+    for (const note of host.querySelectorAll(part('limit')))
+      if (full) lent.write(note, 'hidden', null);
+      else lent.undo(note, 'hidden');
+  };
+  /**
+   * Answers whether a press asks for one more than `max`, and says so. On the checkbox it is canceled, so no `change` comes. In a
+   * `<vera-listbox>` a row held back passes no click on to its checkbox, so the press or the key on the row itself is heard. Counted from the
+   * checkboxes: a `checked` a script wrote has no entry yet.
+   */
+  const refuse = (event: Event): boolean => {
+    const max = most();
+    if (max === Infinity) return false;
+    const path = event.composedPath();
+    const boxes = boxesIn(host, list);
+    const box = boxes.find((each) => path.includes(rowOf(each)));
+    if (box === undefined) return false;
+    /** The click of a checkbox comes with its new state, any other event with the old one. */
+    const own = path[0] === box;
+    if (box.checked !== own || box.matches(':disabled') || boxes.filter((each) => each.checked && each !== box).length < max) return false;
+    if (own ? event.defaultPrevented : rowOf(box).getAttribute('role') !== 'option') return false;
+    if (own) event.preventDefault();
+    tellLimit();
+    return true;
   };
   /** The two buttons are shown by the script, since with none they do nothing, and are off where there is nothing to do. */
   const buttons = (): void => {
-    for (const [name, may] of [['choose-all', choosable().length > 0], ['remove-all', removable().length > 0]] as const)
+    for (const [name, may] of [['choose-all', entries.size < most() && choosable().length > 0], ['remove-all', removable().length > 0]] as const)
       for (const button of host.querySelectorAll<HTMLButtonElement>(`button${part(name)}`)) {
         lent.write(button, 'hidden', null);
         lent.write(button, 'aria-disabled', may ? null : 'true');
@@ -114,13 +186,21 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
   const every = (choose: boolean): void => {
     const boxes = choose ? choosable() : removable();
     if (boxes.length === 0) return;
+    const max = choose ? most() : Infinity;
+    /** Kept by count: reading every checkbox at each click would be a pass over them all for each. */
+    let room = max === Infinity ? max : max - boxesIn(host, list).filter((box) => box.checked).length;
     bulk = true;
-    for (const box of boxes) box.click();
+    for (const box of boxes) {
+      if (room <= 0) break;
+      box.click();
+      if (box.checked) room--;
+    }
     bulk = false;
     theirs = true;
     sync();
-    const text = words(choose ? 'all-added-message' : 'all-removed-message', '');
-    if (text !== '') announce(host, text, { key: 'vera-transfer-list' });
+    /** Stopped by `max`, it has not added all. */
+    if (room <= 0 && choosable().length > 0) tellLimit();
+    else tell(words(choose ? 'all-added-message' : 'all-removed-message', ''));
   };
 
   const button = (name: 'handle' | 'remove', key: 'move-text' | 'remove-text'): HTMLButtonElement => {
@@ -193,6 +273,7 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     for (const [box, { node }] of [...entries])
       if (!ticked.has(box)) {
         entries.delete(box);
+        lent.undo(node, 'hidden');
         node.remove();
       }
     const order = standing();
@@ -223,8 +304,13 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
       empty = note === null ? null : { node: note, was: note.hidden };
     }
     if (note !== null && note.hidden !== entries.size > 0) note.hidden = entries.size > 0;
-    /** A row the page adds while something is searched is searched too. */
-    if ((searchField()?.value.trim() ?? '') !== '') filter();
+    /** What comes while something is searched is searched too, and once nothing is, all show again. */
+    const fields = [...host.querySelectorAll<HTMLInputElement>(SEARCH)];
+    for (const name of SEARCHES) {
+      const field = fields.find((each) => each.matches(part(name)));
+      if ((field?.value.trim() ?? '') !== '' || narrowed.has(name)) filter(name, field);
+    }
+    /*@__NOINLINE__*/ cap(boxes);
     buttons();
     observer?.takeRecords();
   };
@@ -269,14 +355,19 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     theirs = true;
     sync();
     if (had === entries.has(box)) return;
-    const text = words(had ? 'removed-message' : 'added-message', nameOf(box));
-    if (text !== '') announce(host, text, { key: 'vera-transfer-list' });
+    tell(words(had ? 'removed-message' : 'added-message', nameOf(box)));
+    if (!had && entries.size >= most()) tellLimit();
   };
   /** A click on the checkbox, so the page hears the platform's own events and can refuse it. */
   const onClick = (event: MouseEvent): void => {
+    /** Choosing all counts for itself. */
+    if (!bulk && refuse(event)) return;
     const all = event.composedPath().find((node) => (node as Element).matches?.(`button:is(${part('choose-all')},${part('remove-all')})`)) as HTMLButtonElement | undefined;
     if (all !== undefined) {
-      if (!event.defaultPrevented && all.getAttribute('aria-disabled') !== 'true') every(all.matches(part('choose-all')));
+      if (event.defaultPrevented) return;
+      const choose = all.matches(part('choose-all'));
+      if (all.getAttribute('aria-disabled') !== 'true') every(choose);
+      else if (choose && entries.size >= most()) tellLimit();
       return;
     }
     const pressed =event.composedPath().find((node) => (node as Element).matches?.(`button${part('remove')}`)) as HTMLButtonElement | undefined;
@@ -285,13 +376,14 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
     if (found === undefined) return;
     const [box, { node }] = found;
     event.preventDefault();
-    const next = (node.nextElementSibling ?? node.previousElementSibling) as HTMLElement | null;
+    const next = beside(node, 'nextElementSibling') ?? beside(node, 'previousElementSibling');
     const focused = hasFocus(node);
     box.click();
     if (entries.has(box) || !focused) return;
-    /** Focus goes on: to the entry that took its place, else back to where choices are made. */
+    /** Focus goes on: to the entry that took its place, else to the search that hides the others, else back to where choices are made. */
     const to =
       next?.querySelector<HTMLElement>(`button${part('remove')}:not(:disabled)`) ??
+      (next === null && narrowed.has('search-chosen') && entries.size > 0 ? host.querySelector<HTMLElement>(`input${part('search-chosen')}`) : null) ??
       host.querySelector<HTMLElement>('[role="option"][tabindex="0"]') ??
       boxesIn(host, list).find((each) => !each.matches(':disabled'));
     to?.focus();
@@ -314,21 +406,23 @@ const serve = (host: HTMLElement, list: HTMLElement): (() => void) => {
 
   /** What is searched, at each key; the count found is said, as a list that narrows says nothing of itself. */
   const onInput = (event: Event): void => {
-    if (event.target !== searchField()) return;
-    const shown = filter();
+    const field = event.target as HTMLInputElement;
+    const name = SEARCHES.find((each) => field.matches(`input${part(each)}`));
+    if (name === undefined) return;
+    const shown = filter(name, field);
     buttons();
     observer?.takeRecords();
-    const text = words('found-message', '', shown);
-    if (text !== '') announce(host, text, { key: 'vera-transfer-list-found' });
+    tell(words('found-message', '', shown), 'vera-transfer-list-found');
   };
-  /** Enter in the search would send the form, by the browser's rule for a form's one field. */
+  /** Enter in a search would send the form, by the browser's rule for a form's one field. */
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Enter' && !event.isComposing && event.target === searchField()) event.preventDefault();
+    if (event.key === 'Enter' && !event.isComposing && (event.target as Element).matches(SEARCH)) event.preventDefault();
+    else if (event.key === ' ' && !event.repeat) refuse(event);
   };
 
   sync();
   observer = new win.MutationObserver(sync);
-  observer.observe(host, { childList: true, subtree: true, characterData: true, attributeFilter: ['aria-label', 'checked', 'data-vera-label', 'disabled'] });
+  observer.observe(host, { childList: true, subtree: true, characterData: true, attributeFilter: ['aria-label', 'checked', 'data-vera-label', 'disabled', 'max'] });
   host.addEventListener('change', onChange);
   host.addEventListener('click', onClick);
   host.addEventListener('input', onInput);
