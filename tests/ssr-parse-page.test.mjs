@@ -13,6 +13,9 @@ import { parsePage } from '@verajs/ssr';
 import { load } from './dist.mjs';
 
 const { renderMotion } = await load('motion/ssr');
+const { renderHostMotion } = await load('motion/host-ssr');
+const { motionHost } = await load('motion/host');
+const { intersection } = await load('motion/intersection');
 
 const KEPT_WHOLE = new Set(['template', 'svg', 'math']);
 /** A node as data: what a parser decided, in a form two DOMs can be compared in. */
@@ -184,4 +187,29 @@ test("motion's server pass takes the parsed page: the element is marked and the 
   const out = String(parsed);
   assert.match(out, /^<!doctype html><html lang="en"><head><style data-vm-sheet="motion">/);
   assert.match(out, /<app-shell data-vd-motion="[^"]*" data-vm-motion="[^"]+">/);
+});
+
+/**
+ * **The page's own `wire`, and the string served again.** The page object has no `<html>` to carry the root's served mark, so
+ * each element's own is read: the same call over its own output changes nothing, and another server call over it leaves the
+ * elements as they are and names it once.
+ */
+test("the lean host's server pass takes the parsed page, converges on its own output, and is not served over", () => {
+  const FADE = `<p data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' } }">x</p>`;
+  const wire = [motionHost({ play: 0.6 }), intersection];
+  const first = parsePage(page('<title>t</title>', FADE + FADE));
+  const report = renderHostMotion(first, { wire });
+  assert.equal(report.rendered, 2, `CONTROL: both elements are served, ${JSON.stringify(report.problems)}`);
+  const once = String(first);
+  assert.match(once, /<style data-vm-sheet="host">[^<]*opacity/);
+  assert.equal(once.match(/data-vm-motion="vm[0-9a-z]{14}"/g)?.length, 2);
+
+  const again = parsePage(once);
+  assert.equal(renderHostMotion(again, { wire }).rendered, 2);
+  assert.equal(String(again), once, 'a second run converges');
+
+  const other = parsePage(once);
+  const over = renderMotion(other);
+  assert.deepEqual([over.rendered, over.problems.map(({ code }) => code)], [0, ['motion-ssr-served-twice']]);
+  assert.equal(String(other), once, 'what the first call served is left as it is');
 });
