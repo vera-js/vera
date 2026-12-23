@@ -12,6 +12,11 @@ const RULES =
   'ol,ul,menu{list-style:none}button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}';
 const RESETS = { 'in a layer': `@layer base{${RULES}}`, 'in no layer': '*{margin:0;padding:0}' };
 
+/** On each axis, where a dialog lies in the window: in the middle, at an edge, or so far from the start. Not its margins: they change with what is written in it. */
+const lies = (from, to, room) => (Math.abs(from - (room - to)) <= 2 ? 'middle' : from < 1 ? 'start' : room - to < 1 ? 'end' : String(Math.round(from)));
+/** What the author wrote in a popup has the page's margins, reset or not. */
+const AUTHORS = ['title', 'description'];
+
 /** With the look off a page's own padding and border are what it asked for: only where the box is stays ours. */
 const PLACE = ['position', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left'];
 const LOOK = [
@@ -33,7 +38,9 @@ it('every dialog and popover of the components page, open, is as it was before a
   const { contentDocument: doc, contentWindow: win } = frame;
   const tags = [...doc.querySelectorAll('section.plate:not([data-kind="attribute"])')].map((plate) => `vera-${plate.id}`);
   expect(tags.length > 50, 'CONTROL: the page has its plates').to.equal(true);
-  await until(() => win.customElements.get('vera-dialog') && win.customElements.get('vera-menu') && win.customElements.get('vera-tour'), 'the page is defined', 15000);
+  /** Every element around a popup: one read before its element served it has no look yet. */
+  const hosts = () => [...new Set([...doc.querySelectorAll('dialog, [popover]')].flatMap((popup) => [...ancestorsOf(popup)].map((el) => el.localName).filter((name) => name.startsWith('vera-'))))];
+  await until(() => hosts().every((name) => win.customElements.get(name)), () => `the page is defined, but ${hosts().filter((name) => !win.customElements.get(name))}`, 15000);
   await until(() => doc.querySelector('vera-date-picker [popover]') !== null, 'the date picker made its popover', 5000);
 
   const still = doc.head.appendChild(doc.createElement('style'));
@@ -48,7 +55,8 @@ it('every dialog and popover of the components page, open, is as it was before a
   for (const popup of doc.querySelectorAll('dialog, [popover]')) {
     const host = [...ancestorsOf(popup)].find((el) => el.localName.startsWith('vera-')) ?? popup;
     const open = () => (popup.localName === 'dialog' ? popup.open : popup.matches(':popover-open'));
-    if (open()) continue;
+    /** A manual one is opened by its component, which writes its place on it. Opened from here it would be a state that nobody sees. */
+    if (open() || popup.getAttribute('popover') === 'manual') continue;
     try {
       if (popup.localName === 'dialog') popup.showModal();
       else popup.showPopover();
@@ -59,8 +67,16 @@ it('every dialog and popover of the components page, open, is as it was before a
     if (popup !== plain) seen.add(host.localName);
     const bare = popup.closest('[data-vera-look="none"]') !== null;
     /** The popup, and what the component drew or marked in it. */
-    const parts = [popup, ...popup.querySelectorAll('[data-vera-part],[role]')];
-    const read = () => parts.map((el, i) => (bare ? (i === 0 ? PLACE : []) : LOOK).map((name) => win.getComputedStyle(el).getPropertyValue(name)));
+    const parts = [popup, ...[...popup.querySelectorAll('[data-vera-part],[role]')].filter((el) => !AUTHORS.includes(el.getAttribute('data-vera-part')))];
+    const box = popup.localName === 'dialog';
+    const read = () =>
+      parts.map((el, i) =>
+        (bare ? (i === 0 ? PLACE : []) : LOOK).map((name) => {
+          if (!box || i > 0 || !name.startsWith('margin-')) return win.getComputedStyle(el).getPropertyValue(name);
+          const { left, right, top, bottom } = el.getBoundingClientRect();
+          return /top|bottom/.test(name) ? lies(top, bottom, win.innerHeight) : lies(left, right, doc.documentElement.clientWidth);
+        }),
+      );
     const before = read();
     for (const [where, css] of Object.entries(RESETS)) {
       const reset = doc.head.insertBefore(doc.createElement('style'), doc.head.firstChild);
@@ -78,7 +94,7 @@ it('every dialog and popover of the components page, open, is as it was before a
     else if (open()) popup.hidePopover();
   }
   const ours = [...new Set(changes.filter((change) => !change.startsWith('plain')))];
-  expect(changes.some((change) => change.startsWith('plain dialog in no layer: margin-top')), `${ON}: CONTROL, a plain one changes`).to.equal(true);
+  expect(changes.some((change) => change.startsWith('plain dialog in no layer: margin-top middle -> start')), `${ON}: CONTROL, a plain one changes`).to.equal(true);
   expect(seen.size >= 8, `${ON}: CONTROL, opened: ${[...seen]}`).to.equal(true);
   expect(ours, ON).to.deep.equal([]);
 });
