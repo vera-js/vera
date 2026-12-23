@@ -22,6 +22,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const OWN = [
   ['avatar', '[data-vera-avatar-fallback]:not([data-vera-look="none"])', 'element.ts writes the initials'],
   ['calendar', '[data-vera-part="header"]', 'element.ts writes the header'],
+  ['calendar', '[data-vera-part="menus"]', 'element.ts writes the two menus'],
+  ['calendar', '[data-vera-part="months"]', 'element.ts writes the months side by side'],
   ['carousel', '[data-vera-part="page"]', 'element.ts writes a dot a page'],
   ['error-summary', 'ul>li>a', 'index.ts writes a link an error'],
   ['error-summary', 'ol>li>a', 'index.ts writes a link an error'],
@@ -40,6 +42,7 @@ const OWN = [
 
 /** Files that write `display:` and hold no sheet, with what it is. */
 const NO_SHEET = {
+  'color-picker/src/color-picker/demo.ts': 'the inline style of a swatch the demo page writes',
   'select/src/fonts.ts': 'the inline style of a font preview, a node it makes',
   'tabs/src/diagnostics.ts': 'the words of a warning',
 };
@@ -295,4 +298,4 @@ test('the shipped tabs sheet with its key taken out is named', () => {
 
 /** Sheets read, and selectors in them that show something and let `hidden` hide it. */
 const SHEETS = 71;
-const COVERED = 246;
+const COVERED = 250;

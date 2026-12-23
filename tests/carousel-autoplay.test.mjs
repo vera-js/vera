@@ -75,7 +75,10 @@ const lay = (list) => {
   Object.defineProperties(list, {
     clientWidth: { value: 100 },
     scrollWidth: { get: () => list.children.length * 100 },
-    scrollLeft: { get: () => left, set: (to) => ((left = to), list.dispatchEvent(new win.Event('scroll'))) },
+    scrollLeft: { get: () => left, set: (to) => {
+      left = to;
+      list.dispatchEvent(new win.Event('scroll'));
+    } },
     scrollTo: { value: (to) => (list.scrollLeft = to.left) },
   });
   for (const slide of list.children) slide.getBoundingClientRect = () => ({ left: [...list.children].indexOf(slide) * 100 - left, width: 100 });

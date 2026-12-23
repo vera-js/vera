@@ -52,13 +52,17 @@ export const fit = (typed: Crop, by: string, limits: Limits): Crop => {
   return { left: clamp(number(typed.left, 0), 0, 100 - width), top: clamp(number(typed.top, 0), 0, 100 - height), width, height };
 };
 
+/** Quarter turns as 0 to 3, whichever way they were counted; what is no number is none. */
+// eslint-disable-next-line no-bitwise -- the last two bits ARE the turns left over, for a negative count and for NaN too, where % keeps the sign
+export const quarter = (turns: number): number => turns & 3;
+
 /**
  * A part of a picture of `across` by `down` where it lies once that picture is turned by `quarters`, clockwise; a negative one turns it back.
  * In percent as it stands, in pixels with the picture's own.
  */
 export const turned = (part: Crop, quarters: number, across = 100, down = 100): Crop => {
   let { left, top, width, height } = part;
-  for (let i = quarters & 3; i > 0; i--) {
+  for (let i = quarter(quarters); i > 0; i--) {
     [left, top, width, height] = [down - top - height, left, height, width];
     [across, down] = [down, across];
   }

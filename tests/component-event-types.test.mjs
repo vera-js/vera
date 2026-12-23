@@ -35,11 +35,11 @@ const declared = (text) => {
 const sent = (text, file) =>
   [...withoutComments(text, file).matchAll(/(?:\bCustomEvent\)?(?:<\w+>)?|\b(?:fire|send))\((?:table, )?'([a-z]+)'/g)].map(([, name]) => name);
 
-/** Every name more than one package claims, as `name: owner, owner`. */
+/** Every name more than one package claims, as `name: owner, owner`. Two entries of one package may both type a name: they compile together, so the compiler holds them to one detail. */
 const clashes = (all) => {
   const owners = new Map();
-  for (const { file, text } of all) for (const name of declared(text).global) owners.set(name, [...(owners.get(name) ?? []), owner(file)]);
-  return [...owners].filter(([, by]) => by.length > 1).map(([name, by]) => `${name}: ${by.join(', ')}`);
+  for (const { file, text } of all) for (const name of declared(text).global) owners.set(name, (owners.get(name) ?? new Set()).add(owner(file)));
+  return [...owners].filter(([, by]) => by.size > 1).map(([name, by]) => `${name}: ${[...by].join(', ')}`);
 };
 
 /** Every name sent that its own package declares nowhere, as `owner: name`. */

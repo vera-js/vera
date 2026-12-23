@@ -23,3 +23,11 @@ if (taken === undefined || (__DEV__ && (taken as unknown as Record<symbol, unkno
 
 /** The class that serves the tag: the registered one, so `instanceof` tells the truth under a stand-down. */
 export const element = customElements.get(options.tag);
+
+declare global {
+  /** The tag of the plain entry, which a page with this one does not import. */
+  // eslint-disable-next-line no-restricted-syntax -- HTMLElementTagNameMap is the DOM library's interface; only an interface merges into it
+  interface HTMLElementTagNameMap {
+    'vera-color-picker': HTMLElement;
+  }
+}

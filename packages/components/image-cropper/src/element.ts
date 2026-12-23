@@ -11,7 +11,7 @@ import { adoptOwnSheet, borrow, borrowStyle, dragOn, onReset, serveFound, tellFi
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { NUMBERS, partsIn, quartersOf, read, SIDES } from './image-cropper/parts.js';
-import { drag, fit, pinched, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
+import { drag, fit, pinched, quarter, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
 import type { Crop, Limits, Point } from './image-cropper/rect.js';
 import { ACROSS, LOOK, SHEET, UPRIGHT } from './image-cropper/sheet.js';
 
@@ -149,7 +149,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     /** A button with no `type` would submit. */
     event.preventDefault();
     if (off() || fixed(turn)) return;
-    const to = (quarters + (event.currentTarget === turnLeft ? 3 : 1)) & 3;
+    const to = quarter(quarters + (event.currentTarget === turnLeft ? 3 : 1));
     /** Before the four, which are heard at once and are of the picture as it is turned. */
     writeField(turn, String(to * 90));
     turnTo(to);

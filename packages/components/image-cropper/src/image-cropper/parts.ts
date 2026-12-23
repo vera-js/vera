@@ -1,4 +1,5 @@
 /** **The author's parts**, as the element and the export both find them. */
+import { quarter } from './rect.js';
 import type { Crop } from './rect.js';
 
 export const SIDES = ['left', 'top', 'width', 'height'] as const;
@@ -44,7 +45,7 @@ export const partsIn = (host: Element) => {
 };
 
 /** How many quarters the picture is turned, clockwise, from 0 to 3: the nearest to the field's degrees, and none where it holds no number. */
-export const quartersOf = (turn: HTMLInputElement | null): number => (turn === null ? 0 : Math.round(Number(turn.value) / 90) & 3);
+export const quartersOf = (turn: HTMLInputElement | null): number => (turn === null ? 0 : quarter(Math.round(Number(turn.value) / 90)));
 
 /** The four numbers as they stand; NaN where a field holds none. */
 export const read = (fields: Fields): Crop => ({
