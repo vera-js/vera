@@ -66,8 +66,8 @@ export const optionNode = (doc: Document, mark: string, id: string, { value, lab
   return node;
 };
 
-/** The part of a selector that drops the look: `data-vera-look="none"` on the node itself or on the component's own host. Another component's around it, a dialog's, is not this one's. */
-export const lookedUnder = (host: string): string => `:not([data-vera-look="none"],${host}[data-vera-look="none"] *)`;
+/** The part of a selector that drops the look: `data-vera-look="none"` on the node itself, on the component's own host, or on anything between them. What is around the host, a dialog, takes nothing. */
+export const lookedUnder = (host: string): string => `:not([data-vera-look="none"],${host}[data-vera-look="none"] *,${host} [data-vera-look="none"] *)`;
 
 /**
  * The list's rules: the one kept under `data-vera-look="none"`, the look, and the look in forced colors, for its place in a

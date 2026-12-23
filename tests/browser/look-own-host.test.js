@@ -1,5 +1,5 @@
 /**
- * **`data-vera-look="none"` counts on a component's own host, and on a part where its README says so.** On something else around
+ * **`data-vera-look="none"` counts on a component's own host, and on a part, with what is inside it, where its README says so.** On something else around
  * it, a dialog with its look off, it takes nothing. One table over the components with a host of their own; the marked nodes with
  * none (badge, card, …) promise the opposite, and two of them are the last row.
  */
@@ -26,14 +26,14 @@ beforeEach(() => {
 });
 afterEach(() => box.remove());
 
-/** By tag: the markup inside its host, the node whose look is read, whether that node may carry the attribute too, and what brings it. */
+/** By tag: the markup inside its host, the node whose look is read, the part around that node that may carry the attribute for it (true: the node itself), and what brings it. */
 const TABLE = [
-  ['command-palette', '<dialog aria-label="C"><input type="search" aria-label="F"><ul><li><button type="button">New</button></li></ul></dialog>', '[data-vera-command-palette="option"]', true, (host) => host.querySelector('dialog').showModal()],
+  ['command-palette', '<dialog aria-label="C"><input type="search" aria-label="F"><ul><li><button type="button">New</button></li></ul></dialog>', '[data-vera-command-palette="option"]', 'ul', (host) => host.querySelector('dialog').showModal()],
   ['date-picker', '<label>D <input type="date"></label>', '[data-vera-date-picker="trigger"]', false],
   ['file-input', '<label>F <input type="file"></label>', 'input', false],
   ['input', '<input aria-label="N" type="search">', 'input', true],
-  ['kbd', '', '[data-vera-part="key"]', true, undefined, 'keys="Mod+K"'],
-  ['notification-center', '<button type="button" data-vera-part="read-all">All</button><ul role="list"><li data-unread>A</li></ul>', '[data-vera-notification-center="row"]', true],
+  ['kbd', '', '[data-vera-part="key"]', '[data-vera-part="combo"]', undefined, 'keys="Mod+K"'],
+  ['notification-center', '<button type="button" data-vera-part="read-all">All</button><ul role="list"><li data-unread>A</li></ul>', '[data-vera-notification-center="row"]', 'ul'],
   ['otp-input', '<input aria-label="C" autocomplete="one-time-code" maxlength="4">', 'input', true],
   ['tag-input', '<fieldset><legend>T</legend><ul data-vera-part="list"><li><input type="checkbox" name="t" value="a" checked aria-label="a"></li></ul><label>Add <input name="t"></label></fieldset>', '[data-vera-tag-input="tag"]', false],
   ['time-picker', '<label>T <input type="time"></label>', '[data-vera-time-picker="trigger"]', false],
@@ -55,9 +55,11 @@ for (const [tag, inside, selector, onPart, open, given = ''] of TABLE)
       return { node, now: look(node) };
     };
     const { node, now: plain } = await read('', '');
-    if (onPart) {
-      node.setAttribute('data-vera-look', 'none');
-      expect(look(node), `${ON}: off on the part`).to.not.equal(plain);
+    for (const part of onPart ? [node, ...(onPart === true ? [] : [node.closest(onPart)])] : []) {
+      part.setAttribute('data-vera-look', 'none');
+      expect(look(node), `${ON}: off on ${part.localName}`).to.not.equal(plain);
+      part.removeAttribute('data-vera-look');
+      expect(look(node), `${ON}: CONTROL, on again`).to.equal(plain);
     }
     expect((await read(OFF, '')).now, `${ON}: off around it`).to.equal(plain);
     expect((await read('', OFF)).now, `${ON}: off on its own host`).to.not.equal(plain);
