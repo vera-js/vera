@@ -10,6 +10,7 @@ import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sourceReader } from '../packages/check/dist/source.js';
+import { posix } from './fs-path.mjs';
 import { ROOT, packageDirs } from './packages.mjs';
 
 /** Components that import core's `html` for a part only some of them show, so an empty one is not what is seen: input, for its stepper. */
@@ -24,7 +25,7 @@ export const known = async (directories = packageDirs(), root = ROOT) => {
   const from = new Map();
   for (const directory of directories) {
     const { name, version, private: hidden, exports } = JSON.parse(readFileSync(`${root}${directory}/package.json`, 'utf8'));
-    const files = globSync(['dist/*.min.js', 'dist/development/*.js'], { cwd: root + directory }).map((file) => file.replaceAll('\\', '/')).sort();
+    const files = globSync(['dist/*.min.js', 'dist/development/*.js'], { cwd: root + directory }).map(posix).sort();
     const schema = existsSync(`${root}${directory}/schema.json`) ? JSON.parse(readFileSync(`${root}${directory}/schema.json`, 'utf8')) : undefined;
     const isLoaded = JSON.stringify(exports ?? '').includes('.min.js');
     if (hidden || !(isLoaded || schema)) continue;

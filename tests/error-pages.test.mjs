@@ -78,6 +78,9 @@ test('a page says what its entry says: the message, the fix, and the lines as pr
       if (name === '@verajs/ssr') {
         assert.ok(text.includes(`[vera] ssr: {subject} — ${sentence} (${code})`), `${code}: ssr's line keeps its words in every build`);
         assert.ok(!text.includes('Production'), `${code}: ssr has no production line of its own`);
+      } else if (name === '@verajs/check') {
+        assert.ok(text.includes(`{file}:{line}  ${sentence} (${code})`), `${code}: the command's line`);
+        assert.ok(!text.includes('Production'), `${code}: a command has no production build`);
       } else {
         assert.ok(text.includes(`[vera] {area}: {subject} — https://verajs.dev/e/${code}\n`), `${code}: the production line`);
         assert.ok(text.includes(`{function}: https://verajs.dev/e/${code}\n`), `${code}: the production error`);

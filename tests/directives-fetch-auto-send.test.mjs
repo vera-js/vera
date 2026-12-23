@@ -10,6 +10,7 @@ import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 import { printed } from './console-args.mjs';
 import { posix } from '../scripts/fs-path.mjs';
+import { withoutComments } from './source-comments.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://127.0.0.1/' });
 for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element',
@@ -190,8 +191,7 @@ test('no pack acts in a person\'s place: none clicks or submits', () => {
   const files = ['directives', 'shared-utils', 'motion'].flatMap((name) =>
     readdirSync(new URL(`${name}/src/`, packages), { recursive: true }).map((file) => `${name}/src/${posix(file)}`)).filter((file) => file.endsWith('.ts'));
   assert.ok(files.length > 40, `${files.length} files`);
-  /** Comments may name the calls; code may not. */
-  const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
-  assert.deepEqual(files.filter((file) => ACTS.test(code(readFileSync(new URL(file, packages), 'utf8')))), []);
-  assert.ok(ACTS.test(code('el.click();')) && ACTS.test(code('form.requestSubmit()')), 'a planted one is seen');
+  assert.deepEqual(files.filter((file) => ACTS.test(withoutComments(readFileSync(new URL(file, packages), 'utf8')))), []);
+  assert.ok(ACTS.test(withoutComments('el.click(); // said')) && ACTS.test('form.requestSubmit()'), 'a planted one is seen');
+  assert.ok(!ACTS.test(withoutComments('/* el.click() */ go();')), 'a comment may name the calls');
 });

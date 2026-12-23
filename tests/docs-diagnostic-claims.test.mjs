@@ -205,6 +205,14 @@ const CLAIMS = new Map([
   ['packages/core/README.md#e8129f5cea', 'not a promise: says nothing can warn'], // Without the guard the component still renders, because a custom-element reaction that thro
   ['packages/core/README.md#b9d5123713', 'not a promise: says there is no warning'], // **Every ID-based ARIA relationship resolves within a single tree, so a shadow root breaks 
   ['packages/core/README.md#10b78df7ea', 'upgrade-clobber'], // An element that never calls `init()` (a plain custom element a vera template binds) keeps 
+  ['packages/check/README.md#d30cbc1aea', 'pinned by tests/check-command.test.mjs: a finding has its file, its line and its sentence'], // Reads a folder that uses VeraJS and names the mistakes it finds …
+  ['packages/check/README.md#22bb67d087', 'pinned by tests/check-command.test.mjs: without the parser it reads the pages and the lockfile, says what it did not read and the command that adds it'], // **`@babel/parser` is optional.** …
+  ['packages/check/README.md#c689ee9a3c', 'check-import-map'], // A warning where only an `import()` asks for it.
+  ['packages/check/README.md#9f61be898c', 'check-wire-order'],
+  ['packages/check/README.md#2659caa83b', 'check-no-renderer'],
+  ['packages/check/README.md#fd78e0d492', 'check-unknown-option'], // A warning where nothing says which version the app uses.
+  ['packages/check/README.md#5457fc25c0', 'check-old-init'], // A warning where nothing says core's version.
+  ['packages/check/README.md#44c0b9ae1f', 'check-two-cores'],
   ['packages/directives/README.md#df9dcc1592', 'kernel-twice'], // A second kernel on one page (a one-tag standalone beside the modular files, or two copies of the package) shares
   ['packages/directives/README.md#bcea86b39f', 'unknown-directive'], // The engine asks the page before it reports a name it does not know, so one the kernel runs is not reported; a name nobody runs is, once the page has loaded
   ['packages/directives/README.md#d23452afc6', 'pinned by tests/directives-two-kernels.test.mjs: a kernel wired after load, one that answers only the old question, and the starters, which hold no answer'], // Two cases are still reported although the directive runs

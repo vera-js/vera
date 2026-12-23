@@ -1,0 +1,71 @@
+{
+  "url": "https://verajs.dev/e/",
+  "entries": [
+    {
+      "code": "check-import-map",
+      "params": [
+        "specifier",
+        "from"
+      ],
+      "message": "This page loads `{specifier}` (from {from}), and its import map gives no address for it.",
+      "fix": "Add it to the map's `imports`."
+    },
+    {
+      "code": "check-import-map-ignored",
+      "params": [
+        "why"
+      ],
+      "message": "The browser ignores this import map whole: {why}.",
+      "fix": "Until it is mended, no name in it is found."
+    },
+    {
+      "code": "check-no-renderer",
+      "params": [
+        "page"
+      ],
+      "message": "This component draws with `html`, and nothing {page} loads imports `wire`, so nothing puts it on the page.",
+      "fix": "Call `wire([renderer])` once, before the first component is defined: `import { renderer } from '@verajs/renderer'`."
+    },
+    {
+      "code": "check-old-init",
+      "params": [],
+      "message": "Since core 0.4 `init`'s second argument is the setup, so these options are ignored.",
+      "fix": "Write `init({ host: this, shadow: 'open' }, setup)`."
+    },
+    {
+      "code": "check-two-cores",
+      "params": [
+        "where",
+        "copies"
+      ],
+      "message": "Two copies of `@verajs/core` are {where}: {copies}. A store from one does not update a component of the other.",
+      "fix": "Keep one, unless the two are meant to stay apart."
+    },
+    {
+      "code": "check-unknown-option",
+      "params": [
+        "option",
+        "call",
+        "against",
+        "options"
+      ],
+      "message": "`{option}` is not an option of `{call}` in {against}, the version read against, so it is ignored.",
+      "fix": "The options are {options}."
+    },
+    {
+      "code": "check-wire-from-inserts",
+      "params": [],
+      "message": "`wire` is imported from `@verajs/inserts`, a registry core does not read in production.",
+      "fix": "Import it from `@verajs/core`."
+    },
+    {
+      "code": "check-wire-order",
+      "params": [
+        "tag",
+        "page"
+      ],
+      "message": "`<{tag}>` is defined before `wire` runs, since static imports run first, and it is already in {page}: it draws nothing there until something it reads changes.",
+      "fix": "Put the wiring in a module of its own and import that first: `import './wire.js'`."
+    }
+  ]
+}

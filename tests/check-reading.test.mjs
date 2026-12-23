@@ -75,7 +75,7 @@ for (const [what, page] of [
     assert.deepEqual(scanned(page), want);
   });
 
-/** Pieces a scanner goes wrong on, in any order. An `<svg>` is whole: one its parent's end tag closes is not modelled. */
+/** Pieces a scanner goes wrong on, in any order. An `<svg>` is whole: one its parent's end tag closes is not modeled. */
 const PIECES = ['<x-a>', '</x-a>', '<X-B c="d>" e>', "<x-c d='<x-a>'/>", '<x-d e=f/>', '<x-e f=>', '<x-f = g>', '<x-g a=1 A=2 b = "3">', '<!--', '-->', '<!-->', '--!>', '<!-- <x-a> -->',
   '<script>', '</script>', '<script src=a></script>', '<script/>', '</script >', '<scripty>', '<title>', '</title>', '<style>', '</style>', '<textarea>', '</textarea>', '<template>', '</template>',
   '<p>', '</p>', '<div>', '</div>', '<', '</', '</ x>', '<!x>', '<?x>', '<3', '>', '"', "'", '=', ' ', '\n', 'a',

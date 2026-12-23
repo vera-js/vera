@@ -144,7 +144,7 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
     }
     return late.get(file);
   };
-  const site = { root: posix.join(root.replaceAll('\\', '/'), '/').replace(/^\.?\/$/, ''), module: moduleAt, bundles, notRead: leave };
+  const site = { root: posix.join(root.split(sep).join('/'), '/').replace(/^\.?\/$/, ''), module: moduleAt, bundles, notRead: leave };
 
   /** **One app is what its nearest `package.json` holds**, or the folder asked for where there is none. */
   const appOf = ({ file }: Module): string => apps.filter((app) => file.startsWith(app)).reduce((a, b) => (b.length > a.length ? b : a), '');
