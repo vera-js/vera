@@ -59,7 +59,6 @@ export type MenuActionReason = 'pointer' | 'keyboard';
 export type MenuActionDetail = { item: Element; value: string; checked: boolean | null; reason: MenuActionReason };
 
 const ITEM = 'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
-const CHECKABLE = /^menuitem(checkbox|radio)$/;
 const inert = (item: Element): boolean => item.getAttribute('aria-disabled') === 'true';
 
 type Parts = { menu: HTMLElement | null; trigger: HTMLElement | null; target: HTMLElement | null };
@@ -409,17 +408,15 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       }
       /** A submenu's item opens it, and is no choice. */
       if (item.getAttribute('slot') === 'trigger') return;
-      const role = item.getAttribute('role') ?? '';
+      const role = item.getAttribute('role');
       let checked: boolean | null = null;
-      if (CHECKABLE.test(role)) {
-        if (role === 'menuitemradio') {
-          const group = item.closest('[role="group"], fieldset') ?? menu;
-          for (const other of group.querySelectorAll('[role="menuitemradio"]')) if (own(other)) other.setAttribute('aria-checked', String(other === item));
-          checked = true;
-        } else {
-          checked = item.getAttribute('aria-checked') !== 'true';
-          item.setAttribute('aria-checked', String(checked));
-        }
+      if (role === 'menuitemradio') {
+        const group = item.closest('[role="group"], fieldset') ?? menu;
+        for (const other of group.querySelectorAll('[role="menuitemradio"]')) if (own(other)) other.setAttribute('aria-checked', String(other === item));
+        checked = true;
+      } else if (role === 'menuitemcheckbox') {
+        checked = item.getAttribute('aria-checked') !== 'true';
+        item.setAttribute('aria-checked', String(checked));
       }
       const reason: MenuActionReason = event.detail === 0 ? 'keyboard' : 'pointer';
       const detail: MenuActionDetail = { item, value: item.getAttribute('value') ?? itemText(item), checked, reason };
