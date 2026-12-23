@@ -192,10 +192,12 @@ test('a kernel directive wired into the engine is refused with where it belongs'
   await page('');
   const engine = await load('directives', '?two-kernels-words');
   const { motion } = await load('motion');
-  assert.throws(
-    () => engine.wireDirectives([engine.interactions, motion()]),
-    (error) => (isProduction ? /./ : /"motion" has an `init`, so it is a directive of @verajs\/directives\/core/).test(error.message),
-  );
+  /** Motion says it first, in its own words; any other directive of the kernel's is told by the engine. */
+  for (const [what, item, words] of [
+    ['motion', motion(), /Import wireDirectives from '@verajs\/directives\/core'.*\(motion-needs-kernel\)/s],
+    ['another', { name: 'slide', init() {} }, /"slide" has an `init`, so it is a directive of @verajs\/directives\/core/],
+  ])
+    assert.throws(() => engine.wireDirectives([engine.interactions, item]), (error) => (isProduction ? /./ : words).test(error.message), what);
   if (!isProduction)
     assert.throws(() => engine.wireDirectives({ name: 'plain' }), /got undefined\. It says what apply\(\) receives/, 'CONTROL: any other is told of `value`');
 });

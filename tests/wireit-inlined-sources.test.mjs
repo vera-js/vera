@@ -103,7 +103,7 @@ const configsOf = async (dir, mode) => {
 };
 
 /** The exact count of (script, bundle, inlined package) edges on this tree: a new or lost edge is a reviewed change. */
-const EDGES = 753; // 737 → 753 (2026-12-23): the search entries of field-editor, code-editor and markdown-editor inline components-utils and shared-utils, the last two field-editor as well, in each mode; 733 → 737 (2026-12-23): the renderer's and directives' allow-refresh entries inline shared-utils, in each mode; 729 → 733 (2026-12-21): ./starter-lite inlines directives core and shared-utils, in each mode; 727 → 729: the package root's bundle inlines shared-utils, in each mode
+const EDGES = 769; // 753 → 769 (2026-12-23): motion's ./keyframes and ./tween, new, and its presets, springs, stagger, tilt, paint and path entries inline shared-utils, whose diagnostics their development check for the kernel speaks through, in each mode; 737 → 753 (2026-12-23): the search entries of field-editor, code-editor and markdown-editor inline components-utils and shared-utils, the last two field-editor as well, in each mode; 733 → 737 (2026-12-23): the renderer's and directives' allow-refresh entries inline shared-utils, in each mode; 729 → 733 (2026-12-21): ./starter-lite inlines directives core and shared-utils, in each mode; 727 → 729: the package root's bundle inlines shared-utils, in each mode
 
 /** Each script that bundles, its mode, and every (bundle, inlined package) edge it builds, with whether it sees it. */
 const edges = [];

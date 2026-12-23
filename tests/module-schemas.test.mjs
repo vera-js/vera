@@ -183,7 +183,8 @@ const callers = async () => {
     renderMotion: (options) => renderMotion(window.document, options),
     renderHostMotion: (options) => renderHostMotion(window.document, options),
     init: (options) => component(options),
-    effect: (options) => effect(() => {}, options),
+    /** In a setup, since a hook with no owner is refused outside one. */
+    effect: (options) => component({}, () => { effect(() => {}, options); return () => 'a'; }),
     signal: (options) => signal(0, options),
     /** Registered whatever the case says: its options are read when an element of it connects. */
     define: (options) => defined({ ...options, register: true }),

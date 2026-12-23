@@ -6,6 +6,7 @@
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
+import { frames, until } from './until.js';
 import { tween } from '../../packages/motion/dist/development/vera-motion-tween.js';
 
 /** Each value, with the frame's own time. */
@@ -51,13 +52,12 @@ describe('a number over time in a real engine', () => {
     const stop = new AbortController();
     const seen = [];
     const run = tween(0, 100, { duration: 5, ease: 'linear', signal: stop.signal, onUpdate: (value) => { seen.push(value); } });
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await until(() => seen.length > 1, 'CONTROL: it has begun', 3000);
     stop.abort();
     expect(await run).to.equal(false);
     const count = seen.length;
-    expect(count, 'CONTROL: it had begun').to.be.above(1);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(seen.length, 'no frame after it').to.equal(count);
+    await frames(5);
+    expect(seen.length, 'no call in the frames after it').to.equal(count);
     const { values, whole } = await record(0, 1, { signal: stop.signal });
     expect([values, whole]).to.deep.equal([[], false]);
   });
