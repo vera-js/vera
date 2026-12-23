@@ -98,6 +98,9 @@
       "@vera-components/*/typography": [
         "./packages/components/*/src/typography/typography.ts"
       ],
+      "@vera-components/*/unseen": [
+        "./packages/components/*/src/unseen/unseen.ts"
+      ],
       "@vera-components/*/marks": [
         "./packages/components/*/src/marks/marks.ts"
       ],

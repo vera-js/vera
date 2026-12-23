@@ -243,11 +243,12 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
       const before = view.state.doc;
       /** Only what differs, so a mark or a fold on the words a command leaves as they are stays. */
       const changes = changesBetween(before.sliceString(from, to), asHeld(insert)).map((edit) => ({ from: from + edit.from, to: from + edit.to, insert: edit.insert }));
-      view.dispatch({ changes, userEvent: 'input.format', annotations: isolateHistory.of('full') });
+      const transaction = view.state.update({ changes, userEvent: 'input.format', annotations: isolateHistory.of('full') });
+      view.dispatch(transaction);
       if (view.state.doc.eq(before)) return false;
-      /** The selection comes in a second step: a filter may refuse the change, and then its place could be outside the text. */
+      /** The selection comes in a second step: a filter may refuse the change, and then its place could be outside the text. One that made another change of it has set its own. */
       const { length } = view.state.doc;
-      view.dispatch({ selection: EditorSelection.single(Math.min(select[0], length), Math.min(select[1], length)), scrollIntoView: true });
+      if (transaction.selection === undefined) view.dispatch({ selection: EditorSelection.single(Math.min(select[0], length), Math.min(select[1], length)), scrollIntoView: true });
       view.focus();
       return true;
     },

@@ -17,6 +17,7 @@ registerHooks({
     if (specifier === '@verajs/components-utils') return next(at('../packages/components-utils/src/index.ts'), context);
     if (specifier === '@verajs/field-editor') return next(at('../packages/field-editor/src/index.ts'), context);
     if (specifier === '@verajs/shared-utils') return next(at('../packages/shared-utils/src/index.ts'), context);
+    if (specifier === '@vera-components/markdown-editor/unseen') return next(at('../packages/components/markdown-editor/src/unseen/unseen.ts'), context);
     if (specifier === LIVE) {
       loads++;
       if (broken) throw new Error('not there');
@@ -230,6 +231,28 @@ test('a reset is followed, and symbols is read again when it changes', async () 
   await turn();
   assert.notEqual(signs(), hidden);
   assert.match(signs(), /\*\*b\*\*/);
+});
+
+test('symbols="never" brings its rules, at once or later, and any other value takes them away', async () => {
+  open();
+  host.setAttribute('symbols', 'never');
+  await swap.load();
+  /** The key's own work: with the rules a letter goes, and with the signs in sight a sign. */
+  const backspace = () => {
+    swap.live.set('a **bc** d');
+    const { view } = swap.live;
+    view.dispatch({ selection: { anchor: 8 } });
+    view.dispatch({ changes: { from: 7, to: 8 }, userEvent: 'delete.backward' });
+    return swap.live.state.text;
+  };
+  assert.equal(backspace(), 'a **b** d');
+  for (const [value, want] of [['', 'a **bc* d'], ['never', 'a **b** d'], [null, 'a **bc* d']]) {
+    if (value === null) host.removeAttribute('symbols');
+    else host.setAttribute('symbols', value);
+    await turn();
+    await turn();
+    assert.equal(backspace(), want, String(value));
+  }
 });
 
 test('a composition in the textarea is waited out, and one released meanwhile brings no editor', async () => {

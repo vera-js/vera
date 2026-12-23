@@ -8,6 +8,7 @@ import pkg from './package.json' with { type: 'json' };
 const external = [
   '@verajs/core',
   '@vera-components/markdown-editor/live',
+  '@vera-components/markdown-editor/unseen',
   '@codemirror/commands',
   '@codemirror/lang-markdown',
   '@codemirror/language',
@@ -46,4 +47,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-tables`, external, mangle, { input: 'src/tables/tables.ts', alwaysExternal: external }),
   /** `./typography`: the quotes of the text's language, dashes and an ellipsis, as one types. */
   defaultRollupConfig(`${pkg.filename}-typography`, external, mangle, { input: 'src/typography/typography.ts', alwaysExternal: external }),
+  /** `./unseen`: editing beside signs that are never seen, loaded by the element for `symbols="never"`. */
+  defaultRollupConfig(`${pkg.filename}-unseen`, external, mangle, { input: 'src/unseen/unseen.ts', alwaysExternal: external }),
 ];

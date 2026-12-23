@@ -11,7 +11,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import type { MarkdownPlugin } from '../element.js';
 import { readAddress, unescaped } from '../markdown-editor/address.js';
-import { hostOf } from '../markdown-editor/host-of.js';
+import { hostOf, symbolsOf } from '../markdown-editor/host-of.js';
 
 export type PictureOptions = {
   /** The address to load for the one in the text; null draws none, and the text stays. Default: the same. */
@@ -157,9 +157,9 @@ const drawing = ({ address: given = (written) => written }: PictureOptions): Ext
         destroy: (): void => win.clearTimeout(timer),
       };
       const pick = (isTyped: boolean, isRested: boolean): void => {
-        /** With no focus there is no caret, and `symbols` keeps every sign in sight. */
+        /** With no focus there is no caret, and `symbols` keeps every sign in sight. With `never` too the text is there at the caret: its address is written in it. */
         const { ranges } = view.state.selection;
-        const isOpen = ({ from, to }: Picture): boolean => hostOf(view)?.hasAttribute('symbols') === true || (view.hasFocus && ranges.some((range) => range.from <= to && range.to >= from));
+        const isOpen = ({ from, to }: Picture): boolean => symbolsOf(hostOf(view)) === 'always' || (view.hasFocus && ranges.some((range) => range.from <= to && range.to >= from));
         const looks: Range<Decoration>[] = [];
         const over: Range<Decoration>[] = [];
         const open = pictures.filter(isOpen);

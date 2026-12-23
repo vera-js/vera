@@ -330,7 +330,7 @@ test('in the editor: one undo step, and the page\'s buttons say what is on and w
   const plugin = tableTools();
   const state = { text: value, from: value.indexOf('f'), to: value.indexOf('f') };
   assert.equal(plugin.commands['row-up'](state), null, 'before the editor is there');
-  const live = createLive({ field, label: 'Text', symbols: false, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await plugin.extensions() });
+  const live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await plugin.extensions() });
   host.append(live.view.dom);
   const [left, up, down, bold] = host.querySelectorAll('button');
   const said = async (place) => {

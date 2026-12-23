@@ -89,6 +89,11 @@
       "types": "./dist/development/vera-markdown-editor-typography.d.ts",
       "development": "./dist/development/vera-markdown-editor-typography.js",
       "default": "./dist/vera-markdown-editor-typography.min.js"
+    },
+    "./unseen": {
+      "types": "./dist/development/vera-markdown-editor-unseen.d.ts",
+      "development": "./dist/development/vera-markdown-editor-unseen.js",
+      "default": "./dist/vera-markdown-editor-unseen.min.js"
     }
   },
   "sideEffects": [

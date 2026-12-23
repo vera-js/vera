@@ -44,7 +44,7 @@ const make = async (text, { card = CARD, box = { left: 10, right: 60, top: 100, 
   const field = host.querySelector('textarea');
   field.value = text;
   const no = () => false;
-  const live = createLive({ field, label: 'Text', symbols: false, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await linkCard().extensions() });
+  const live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await linkCard().extensions() });
   const asked = [];
   host.format = (name, value) => {
     asked.push([name, value]);

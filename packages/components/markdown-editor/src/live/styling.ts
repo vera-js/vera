@@ -13,8 +13,9 @@ import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { TaskBox } from './task-box.js';
 
-/** Whether the signs are always in sight: the host's `symbols`. */
-export const symbolsShown = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) });
+/** When the signs are in sight, by the host's `symbols`: where the caret is, always, or never. */
+export type Symbols = 'caret' | 'always' | 'never';
+export const symbolsShown = Facet.define<Symbols, Symbols>({ combine: ([given = 'caret']) => given });
 
 const words = (part: string): Decoration => Decoration.mark({ class: `vera-markdown-${part}`, attributes: { 'data-vera-part': part } });
 /** The part a look of `marksOf` gives. */
@@ -56,6 +57,8 @@ export type Sign = {
   owner: [from: number, to: number];
   /** What is drawn in its place, where something is. */
   box?: TaskBox;
+  /** The `## ` a heading's line begins with. */
+  opens?: boolean;
 };
 export type Marks = {
   looks: Range<Decoration>[];
@@ -91,11 +94,11 @@ export const marksOf = (state: EditorState, from: number, to: number): Marks => 
         const { from: first, to: last } = state.doc.lineAt(start);
         /** The underline of a heading written with one stays: it is a line of its own. */
         if (node.parent?.name.startsWith('ATX') !== true) return;
-        /** With the space between it and the words. */
+        /** With the space between it and the words; more of them are there to see, and to take out. */
         const opens = node.parent.from === start;
         const text = state.sliceDoc(opens ? end : first, opens ? last : start);
-        const space = opens ? (/^[ \t]*/.exec(text) as RegExpExecArray)[0].length : (/[ \t]*$/.exec(text) as RegExpExecArray)[0].length;
-        signs.push({ from: opens ? start : start - space, to: opens ? end + space : end, owner: [first, last] });
+        const space = opens ? (/^[ \t]?/.exec(text) as RegExpExecArray)[0].length : (/[ \t]*$/.exec(text) as RegExpExecArray)[0].length;
+        signs.push({ from: opens ? start : start - space, to: opens ? end + space : end, owner: [first, last], opens });
       } else if (name === 'TaskMarker')
         /** A long line's first words are name enough. */
         signs.push({ from: start, to: end, owner: [start, end], box: new TaskBox(state.sliceDoc(start + 1, end - 1) !== ' ', state.sliceDoc(end, Math.min(state.doc.lineAt(end).to, end + 200)).trim(), state.readOnly) });
@@ -130,6 +133,24 @@ const joined = (signs: Sign[]): Sign[] => {
 /** The signs out of sight: those whose owner no selection touches. */
 export const hiddenSigns = (signs: readonly Sign[], ranges: readonly SelectionRange[]): Sign[] =>
   signs.filter(({ owner: [from, to] }) => !ranges.some((range) => range.from <= to && range.to >= from));
+
+/**
+ * Those that are never seen, with `symbols="never"`: all but the signs of what has no words yet, `****` or `[](/a)`, which would be nothing to see or to
+ * press, a `#` that no space has made a heading, and those of what the caret is in a sign of, as in an address one types between its brackets.
+ */
+export const unseenSigns = ({ doc, selection }: EditorState, signs: readonly Sign[]): Sign[] => {
+  const written = signs.filter(({ from, to }) => selection.ranges.some(({ head }) => head > from && head < to)).map(({ owner }) => owner.join());
+  return signs.filter(({ from, to, owner: [start, end], opens }) => {
+    if (written.includes(`${start},${end}`)) return false;
+    return opens === undefined ? signs.reduce((rest, sign) => rest - Math.max(0, Math.min(end, sign.to) - Math.max(start, sign.from)), end - start) > 0 : !opens || to < end || /\s/.test(doc.sliceString(from, to));
+  });
+};
+
+/** Those on the line of a place, for `./unseen`. A task's box is no sign there: it is drawn, and pressed. */
+export const unseenAt = (state: EditorState, at: number): Sign[] => {
+  const { from, to } = state.doc.lineAt(at);
+  return unseenSigns(state, marksOf(state, from, to).signs).filter(({ box }) => box === undefined);
+};
 
 type Drawn = {
   looks: DecorationSet;
@@ -175,7 +196,8 @@ const plugin = ViewPlugin.fromClass(
     pick(view: EditorView): void {
       const { state } = view;
       /** Without focus there is no caret to show them for. */
-      const signs = state.facet(symbolsShown) ? [] : hiddenSigns(this.signs, view.hasFocus ? state.selection.ranges : []);
+      const shown = state.facet(symbolsShown);
+      const signs = shown === 'always' ? [] : shown === 'never' ? unseenSigns(state, this.signs) : hiddenSigns(this.signs, view.hasFocus ? state.selection.ranges : []);
       const key = signs.map(({ from, to }) => `${from}-${to}`).join();
       if (key === this.key && key !== '') return;
       this.key = key;

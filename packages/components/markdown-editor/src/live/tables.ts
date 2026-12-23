@@ -169,7 +169,7 @@ type Drawing = {
   set: DecorationSet;
 };
 const draw = (state: EditorState, tables: Table[], focus: boolean): DecorationSet =>
-  state.facet(symbolsShown)
+  state.facet(symbolsShown) === 'always'
     ? Decoration.none
     : Decoration.set(
         tables

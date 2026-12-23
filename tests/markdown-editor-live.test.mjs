@@ -111,7 +111,7 @@ const open = (text = '', attributes = {}, prepare = () => {}, extensions = []) =
   prepare(field);
   moves = 0;
   const no = () => false;
-  live = createLive({ field, label: 'Text', symbols: false, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => moves++, extensions });
+  live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => moves++, extensions });
   document.querySelector('div').append(live.view.dom);
   return live;
 };
@@ -128,7 +128,7 @@ test('a table is drawn while the caret is not in it, its place is the cell\'s af
   /** Without the focus this DOM has no word of, the caret draws nothing back: the browser suite has that. */
   assert.equal(live.state.from, doc().indexOf('**2**'));
   assert.equal(field.value, `more ${text}`);
-  live.showSymbols(true);
+  live.showSymbols('always', null);
   assert.equal(drawn(), null, 'symbols: all is text');
 });
 
@@ -159,7 +159,7 @@ test("a task's box is a checkbox over its [ ], named by its words; a press ticks
   assert.deepEqual([field.value, boxes()[0].checked], [`more ${text}`, false]);
   boxes()[1].click();
   assert.equal(field.value, `more ${text.replace('[X]', '[ ]')}`);
-  live.showSymbols(true);
+  live.showSymbols('always', null);
   assert.equal(boxes().length, 0, 'symbols: all is text');
 });
 

@@ -10,7 +10,7 @@ export const markdownEditorSurface = {
   description: 'A Markdown editor over your own textarea: formatting buttons, keys, lists that continue and links by paste, with undo kept and the textarea still the form\'s.',
   attributes: [
     { name: 'tab-indents', description: 'Tab and Shift+Tab indent in a list or a code block, and go from cell to cell in a table. Escape lets the next Tab leave. Without it Tab always leaves.' },
-    { name: 'symbols', description: 'Shows the Markdown signs, which are out of sight but where the caret is.' },
+    { name: 'symbols', description: 'When the Markdown signs are in sight: with no value always, with `never` not at the caret either. Without the attribute they are where the caret is.' },
     { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
     { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },
     { name: 'upload-label', description: 'With the ./uploads entry: shown and said while a file is on its way. Default "Uploading {name}".' },

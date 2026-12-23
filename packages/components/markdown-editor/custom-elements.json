@@ -19,7 +19,7 @@
             },
             {
               "name": "symbols",
-              "description": "Shows the Markdown signs, which are out of sight but where the caret is."
+              "description": "When the Markdown signs are in sight: with no value always, with `never` not at the caret either. Without the attribute they are where the caret is."
             },
             {
               "name": "load",

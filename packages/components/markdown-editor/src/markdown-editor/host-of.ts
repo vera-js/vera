@@ -13,3 +13,9 @@ export const hostOf = (view: EditorView): MarkdownHost | null => {
 };
 /** Null before the live editor is there. */
 export const liveIn = (host: Element | null): Live | null => (host as MarkdownHost | null)?.[CONTROLS]?.live() ?? null;
+
+/** When the signs are in sight, by the element's `symbols`. */
+export const symbolsOf = (host: Element | null): 'caret' | 'always' | 'never' => {
+  const given = host?.getAttribute('symbols') ?? null;
+  return given === null ? 'caret' : given === 'never' ? 'never' : 'always';
+};

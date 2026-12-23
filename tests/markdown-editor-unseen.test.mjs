@@ -1,0 +1,285 @@
+/**
+ * **Editing beside signs that are never seen** (`symbols="never"`, `./unseen`), in jsdom, from source: what a key takes out, where a letter goes, and that no sign is
+ * left alone in the text. `|` is the caret, `[` and `]` in `‹›` the ends of a selection. Then seeded edits, held to what a reader sees. Real keys are the browser suite's.
+ */
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { extendSeeds } from './fuzz-seeds.mjs';
+
+registerHooks({
+  resolve: (specifier, context, next) => {
+    const own = /^@verajs\/([\w-]+)$/.exec(specifier)?.[1];
+    if (own !== undefined) return next(new URL(`../packages/${own}/src/index.ts`, import.meta.url).href, context);
+    return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
+  },
+});
+globalThis.__DEV__ = true;
+
+const dom = new JSDOM('<!doctype html><body><textarea></textarea><div></div></body>', { url: 'http://localhost/', pretendToBeVisual: true });
+const win = dom.window;
+for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range', 'Window'])
+  globalThis[key] = win[key];
+if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
+win.Range.prototype.getClientRects = () => [];
+win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+
+const { EditorState } = await import('@codemirror/state');
+const { ensureSyntaxTree, indentUnit } = await import('@codemirror/language');
+const { runScopeHandlers } = await import('@codemirror/view');
+const { deleteCharBackward, deleteCharForward, insertNewline, undo } = await import('@codemirror/commands');
+const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
+const { createLive } = await import(new URL('live/live.ts', SRC).href);
+const { unseenAt } = await import(new URL('live/styling.ts', SRC).href);
+const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
+
+/** Backspace takes one space at a line's start too, where a heading's sign stands before it or does not. */
+const BY_ONE = indentUnit.of(' ');
+let live;
+/** `a|b`, or `a‹b›c`: the selection from one to the other. */
+const open = (marked, symbols = 'never') => {
+  live?.release();
+  const field = document.querySelector('textarea');
+  const from = marked.search(/[|‹]/);
+  const to = marked.replace('‹', '').search(/[|›]/);
+  field.value = marked.replace(/[|‹›]/g, '');
+  const no = () => false;
+  live = createLive({ field, label: 'Text', symbols, rules: symbols === 'never' ? unseen : null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: BY_ONE });
+  document.querySelector('div').replaceChildren(live.view.dom);
+  const { view } = live;
+  ensureSyntaxTree(view.state, view.state.doc.length, 1000);
+  view.dispatch({ selection: { anchor: from, head: to } });
+  return view;
+};
+const show = ({ state }) => {
+  const { from, to } = state.selection.main;
+  const text = state.doc.toString();
+  return from === to ? `${text.slice(0, from)}|${text.slice(from)}` : `${text.slice(0, from)}‹${text.slice(from, to)}›${text.slice(to)}`;
+};
+const press = (key, mods = {}) => (view) => runScopeHandlers(view, new win.KeyboardEvent('keydown', { key, ...mods }), 'editor');
+const [left, right] = [press('ArrowLeft'), press('ArrowRight')];
+const type = (view, text) => {
+  for (const letter of text) {
+    const { from, to } = view.state.selection.main;
+    if (letter === '\n') insertNewline(view);
+    else view.dispatch({ changes: { from, to, insert: letter }, selection: { anchor: from + 1 }, userEvent: 'input.type' });
+  }
+};
+const hiddenIn = (state) => Array.from({ length: state.doc.lines }, (_, n) => state.doc.line(n + 1).from).flatMap((from) => unseenAt(state, from));
+/** The text as it is seen, and the caret's place in it. */
+const seen = ({ state }) => {
+  const text = state.doc.toString();
+  const hidden = hiddenIn(state);
+  const cut = (end) => hidden.reduceRight((rest, { from, to }) => rest.slice(0, from) + rest.slice(Math.min(to, end)), text.slice(0, end));
+  return { text: cut(text.length), at: cut(state.selection.main.head).length };
+};
+
+test('a key takes out what is seen, and signs go with the last of their words', () => {
+  for (const [text, run, want] of [
+    ['a **bc**| d', deleteCharBackward, 'a **b|** d'],
+    ['a **bc|** d', deleteCharBackward, 'a **b|** d'],
+    ['a **b|** d', deleteCharBackward, 'a | d'],
+    ['a **b**| d', deleteCharBackward, 'a | d'],
+    ['a |**bc** d', deleteCharForward, 'a |**c** d'],
+    ['a **|b** d', deleteCharForward, 'a | d'],
+    ['a **|bc** d', deleteCharBackward, 'a|**bc** d'],
+    ['a ***b***| d', deleteCharBackward, 'a | d'],
+    ['a **b*c***| d', deleteCharBackward, 'a **b|** d'],
+    ['a [b](/c)| d', deleteCharBackward, 'a | d'],
+    ['a [bb](/c)| d', deleteCharBackward, 'a [b|](/c) d'],
+    ['a `b`| d', deleteCharBackward, 'a | d'],
+    ['a \\*| d', deleteCharBackward, 'a | d'],
+    ['**a‹b** c› d', deleteCharBackward, '**a|** d'],
+    ['a ‹b **c›d**', deleteCharBackward, 'a |**d**'],
+    ['‹**ab**› c', deleteCharBackward, '| c'],
+    ['# |a', deleteCharBackward, '|a'],
+    ['# a|', deleteCharBackward, '# |'],
+    ['b|\n# a', deleteCharForward, 'b|a'],
+    ['|\n# a', deleteCharForward, '|# a'],
+    ['|# ab', deleteCharForward, '|# b'],
+    ['# **|a**', deleteCharBackward, '|**a**'],
+    ['b\n|c', deleteCharBackward, 'b|c'],
+    ['**a|** **b**', deleteCharForward, '**a|b**'],
+    ['**a** |**b**', deleteCharBackward, '**a|b**'],
+    ['`a`| `b`', deleteCharForward, '`a|b`'],
+    ['**`a`**| **`b`**', deleteCharForward, '**`a|b`**'],
+    ['~~a|~~\n## b', deleteCharForward, '~~a|~~b'],
+    ['**👍🏽**|', deleteCharBackward, '|'],
+  ]) {
+    const view = open(text);
+    run(view);
+    assert.equal(show(view), want, text);
+    if (want.replace('|', '') !== text.replace(/[|‹›]/g, '')) {
+      undo(view);
+      assert.equal(view.state.doc.toString(), text.replace(/[|‹›]/g, ''), `${text}: one step back`);
+    }
+  }
+  const plain = open('a **bc**| d', 'always');
+  deleteCharBackward(plain);
+  assert.equal(show(plain), 'a **bc*| d', 'CONTROL: where the signs are seen, one goes');
+});
+
+test('an arrow goes over a letter and never over nothing, and the caret stays in the look it came from', () => {
+  const view = open('a|**bc**d');
+  const places = [];
+  for (let i = 0; i < 4; i++) places.push((right(view), show(view)));
+  assert.deepEqual(places, ['a**b|c**d', 'a**bc|**d', 'a**bc**d|', 'a**bc**d|']);
+  places.length = 0;
+  for (let i = 0; i < 4; i++) places.push((left(view), show(view)));
+  assert.deepEqual(places, ['a**bc**|d', 'a**b|c**d', 'a**|bc**d', '|a**bc**d']);
+  const end = open('**b|**');
+  right(end);
+  assert.equal(show(end), '**b**|', 'at the end of the text the key leads out of the look');
+  const chosen = open('a|**bc**d');
+  press('ArrowRight', { shiftKey: true })(chosen);
+  assert.equal(show(chosen), 'a‹**b›c**d');
+});
+
+test('a space at the end of a look stands outside it, and the look goes on with the next letter', () => {
+  const view = open('**a|** d');
+  type(view, ' ');
+  assert.equal(show(view), '**a** | d');
+  type(view, 'b');
+  assert.equal(show(view), '**a b|** d');
+  type(view, ' ');
+  deleteCharBackward(view);
+  assert.equal(show(view), '**a b|** d', 'the space taken out again');
+  type(view, 'c');
+  assert.equal(show(view), '**a bc|** d');
+  type(view, '  x');
+  assert.equal(show(view), '**a bc  x|** d');
+  type(view, ' ');
+  left(view);
+  right(view);
+  type(view, 'y');
+  assert.equal(show(view), '**a bc  x** y| d', 'a caret that went elsewhere has left it');
+  for (const [text, words, want] of [['***a|***', ' b', '***a b|***'], ['~~a|~~', ' b', '~~a b|~~'], ['`a|`', ' ', '`a |`'], ['**a**|', ' b', '**a** b|'], ['**|a**', ' ', ' **|a**']]) {
+    const each = open(text);
+    type(each, words);
+    assert.equal(show(each), want, text);
+  }
+});
+
+test('a letter taken out beside a space leaves the look what it was', () => {
+  for (const [text, run, want] of [
+    ['**a b|** d', deleteCharBackward, '**a** | d'],
+    ['x **|a b** d', deleteCharForward, 'x | **b** d'],
+    ['***a b|***', deleteCharBackward, '***a*** |'],
+  ]) {
+    const view = open(text);
+    run(view);
+    assert.equal(show(view), want, text);
+    type(view, 'z');
+    if (run === deleteCharBackward) assert.equal(show(view), text.replace('b|', 'z|'), `${text}: typed over`);
+  }
+});
+
+test('a letter typed against a look that Markdown would not read beside it goes in with it', () => {
+  for (const [text, want] of [['|**(a)**', '**x|(a)**'], ['**(a)**|', '**(a)x|**'], ['_a_|', '_ax|_'], ['|**_a_**', '**_x|a_**'], ['**a**|', '**a**x|'], ['|**a**', 'x|**a**'], ['|**`a`**', '**x|`a`**'], ['|[a](/b)', 'x|[a](/b)']]) {
+    const view = open(text);
+    type(view, 'x');
+    assert.equal(show(view), want, text);
+  }
+});
+
+test('Enter ends a look and begins it again, and at its edge leaves it whole', () => {
+  for (const [text, want] of [
+    ['**a|b**', '**a**\n**|b**'],
+    ['**a |b**', '**a** \n**|b**'],
+    ['***a|b***', '***a***\n***|b***'],
+    ['**a *b|c* d**', '**a *b***\n***|c* d**'],
+    ['[a|b](/c)', '[a](/c)\n[|b](/c)'],
+    ['`a|b`', '`a`\n`|b`'],
+    ['**ab|**', '**ab**\n|'],
+    ['**ab**|', '**ab**\n|'],
+    ['**|ab**', '\n**|ab**'],
+    ['**a‹b›c**', '**a**\n**|c**'],
+    ['# a|b', '# a\n|b'],
+    ['**a|b\nc\nd**', '**a\n|b\nc\nd**'],
+    ['a|b', 'a\n|b'],
+    ['|# a', '\n|# a'],
+  ]) {
+    const view = open(text);
+    insertNewline(view);
+    assert.equal(show(view), want, text);
+  }
+  const list = open('- **a|b**');
+  live.apply(live.entered());
+  assert.equal(show(list), '- **a**\n- **|b**', 'the next item of a list');
+});
+
+test('what is typed over words takes their look; what is not words yet is seen', () => {
+  const view = open('**‹ab›** c');
+  type(view, 'x');
+  assert.equal(show(view), '**x|** c');
+  for (const [text, want] of [['#|', '#'], ['# |', ''], ['****|', '****'], ['[](/a)|', '[](/a)'], ['[a](/|b)', '[a](/b)'], ['[**a**](/|b)', '[a](/b)'], ['[a](/b)|', 'a'], ['**a**|', 'a'], ['## a|', 'a'], ['- [ ] a|', '- [ ] a']])
+    assert.equal(seen(open(text)).text, want, text);
+});
+
+/** Lines of words with looks in one another. */
+const textOf = (next) => {
+  const inside = (depth) => {
+    let out = '';
+    for (let count = 1 + next(3); count > 0; count--) {
+      const word = 'abcdefg'[next(7)] + 'hijk'[next(4)];
+      const look = depth < 2 ? next(9) : 9;
+      const its = look < 5 ? inside(depth + 1) : '';
+      out += (out === '' ? '' : ' ') + (look === 0 && !its.includes('**') ? `**${its}**` : look === 1 && !its.includes('_') ? `_${its}_` : look === 2 && !its.includes('~') ? `~~${its}~~` : look === 3 && !its.includes('[') ? `[${its}](/${word})` : look === 4 ? `\`${word}\`` : word);
+    }
+    return out;
+  };
+  return Array.from({ length: 1 + next(3) }, () => ['', '', '# ', '## ', '- '][next(5)] + inside(0)).join('\n\n');
+};
+const seeds = extendSeeds(Array.from({ length: 150 }, (_, i) => i + 1));
+test('seeded keys: what is seen loses and gains what the key says and nothing else, and no sign comes in sight', () => {
+  let edits = 0;
+  let limits = 0;
+  for (const seed of seeds) {
+    let state = seed;
+    const next = (below) => {
+      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+      return Math.floor((state / 0x80000000) * below);
+    };
+    const view = open(`|${textOf(next)}`);
+    for (let step = 0; step < 25; step++) {
+      const text = view.state.doc.toString();
+      if (next(4) === 0) view.dispatch({ selection: { anchor: next(text.length + 1) } });
+      /** A caret in the middle of a sign shows it: a person cannot put one there. */
+      if (hiddenIn(view.state).length !== hiddenIn(view.state.update({ selection: { anchor: 0 } }).state).length) view.dispatch({ selection: { anchor: 0 } });
+      const before = seen(view);
+      const was = show(view);
+      let key = next(5);
+      /** Four spaces at a line's start are a code block, whose signs are its text. */
+      if (key === 3 && /(?:^|\n)[\s#-]*$/.test(before.text.slice(0, before.at))) key = 2;
+      const said = `seed ${seed}, step ${step}, ${['Backspace', 'Delete', 'x', 'space', 'ArrowRight'][key]} in ${JSON.stringify(was)} made ${'{now}'}`;
+      if (key === 0) deleteCharBackward(view);
+      else if (key === 1) deleteCharForward(view);
+      else if (key === 2) type(view, 'x');
+      else if (key === 3) type(view, ' ');
+      else right(view);
+      ensureSyntaxTree(view.state, view.state.doc.length, 1000);
+      const now = seen(view);
+      const message = said.replace('{now}', JSON.stringify(show(view)));
+      edits++;
+      /** A letter brought against such a look by taking out what stood between: Markdown has no way to write that. */
+      if (key < 2 && /[*_~`\]]/.test(now.text) && /[\p{L}\p{N}](?:[*~_]*_|[*~]+[^\p{L}\p{N}\s*~])|(?:_[*~_]*|[^\p{L}\p{N}\s*~][*~]+)[\p{L}\p{N}]|~\*|\*~|^(?: {4}|\t)/mu.test(view.state.doc.toString())) {
+        limits++;
+        break;
+      }
+      assert.doesNotMatch(now.text, /[*_~`\]]/, message);
+      const { text: a, at } = before;
+      if (key === 2 || key === 3) assert.equal(now.text, a.slice(0, at) + (key === 2 ? 'x' : ' ') + a.slice(at), message);
+      else if (key === 4) assert.equal(now.text, a, message);
+      else {
+        /** The same key in an editor that knows no Markdown, over what was seen. */
+        let plain = EditorState.create({ doc: a, selection: { anchor: at }, extensions: BY_ONE });
+        (key === 0 ? deleteCharBackward : deleteCharForward)({ state: plain, dispatch: (transaction) => (plain = transaction.state) });
+        /** At the start of a heading Backspace takes the heading. */
+        const isHeading = key === 0 && /(?:^|\n)#+ [*_~`[]*\|/.test(was);
+        assert.equal(now.text, isHeading ? a : plain.doc.toString(), message);
+      }
+    }
+  }
+  assert.ok(edits > seeds.length * 15 && limits < seeds.length / 2, `CONTROL: ${edits} edits, and ${limits} texts at Markdown's own limit`);
+});

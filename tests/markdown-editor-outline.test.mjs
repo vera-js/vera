@@ -122,7 +122,7 @@ test('in the nav: nested by level, the one the caret is under marked, a press go
   field.value = '# One\n\nx\n\n### Three\n\n# \n';
   const no = () => false;
   const plugin = outline(nav);
-  const live = createLive({ field, label: 'Text', symbols: false, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await plugin.extensions() });
+  const live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await plugin.extensions() });
   host.append(live.view.dom);
   const items = () => [...nav.querySelectorAll('[data-vera-part="outline-item"]')];
   const now = () => nav.querySelector('[aria-current="location"]')?.textContent ?? null;

@@ -27,8 +27,16 @@ document.body.innerHTML = `
   element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then nothing of the
   element's is in the page's first paint: it watches the textarea and its buttons from two frames on, and `ready()` called sooner starts it at
   once. A press on a button before the editor is there waits for it: each button once, in the order they were pressed.
+- **`symbols="never"`** keeps the signs out of sight at the caret too, for people who don't know Markdown. The text is the same Markdown. Its rules for editing are an entry of their own,
+  `@vera-components/markdown-editor/unseen`, which the element imports with the live one; with no bundler, map it too.
+  - **A key takes out what is seen:** Backspace behind a bold word takes its last letter, and the signs go with the last letter of what they are about. Backspace at the start of a heading makes it plain words.
+  - **At the edge of bold** the caret stays in what it came from. Written on from the last letter, words are bold; from the space after it, plain; Right at the very end of the text leads out. A space typed at the
+    end of bold stands outside the signs, and the next letter goes in with it. Enter ends bold and begins it again in the next line.
+  - **A link's address** is not seen, so give people the link card (`./link-card`, below), which shows it, opens it and takes another one. An address one types by hand is in sight while the caret is in it.
+  - **Still seen:** the signs of lists, quotes and code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
+    case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
-  `live` entry in the page's import map.
+  `live` entry in the page's import map (and `unseen`, for `symbols="never"`).
 - **Where it cannot load** the textarea stays as a plain one, the `data-format` buttons are hidden, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
 - **The textarea is written before the page hears of a change**, so read it, and listen to its `input` and `change`, as before. A value your script
   writes on it is taken in at the next letter, when focus comes or goes, when a command runs or the form is submitted: what was typed and what the

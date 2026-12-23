@@ -27,6 +27,11 @@ export const markdownEditorDemo = {
       markup: `<label for="md-three">Text</label> <vera-markdown-editor symbols load="eager">${BAR}<textarea id="md-three" rows="6" cols="50">## A heading\n\nSome **bold** words.</textarea></vera-markdown-editor>`,
     },
     {
+      title: 'The signs are never seen',
+      note: 'Write on in the bold word, take its letters out one by one, press Enter in the middle of it. No sign comes in sight.',
+      markup: `<label for="md-unseen">Text</label> <vera-markdown-editor symbols="never" load="eager">${BAR}<textarea id="md-unseen" rows="6" cols="50">## A heading\n\nSome **bold words** and *others*.</textarea></vera-markdown-editor>`,
+    },
+    {
       title: 'A card for the link the caret is in',
       note: 'Put the caret in the link. Change the address and press Enter.',
       markup: `<textarea aria-label="Text" rows="4" cols="50">Tea is grown in [many places](https://www.example.com/tea "A title"), and so is coffee.</textarea> <div data-vera-part="link-card" role="group" aria-label="Link" hidden><a data-vera-part="link-address" target="_blank" rel="noopener noreferrer"></a> <input data-vera-part="link-input" aria-label="Address"> ${button('link', 'Unlink')}</div>`,
