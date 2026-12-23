@@ -420,13 +420,14 @@ describe('vera-combobox', () => {
     expect(heading.textContent, ON).to.equal('North');
     const seen = () => heading.getBoundingClientRect().top >= c.list().getBoundingClientRect().top - 1;
     await until(seen, `${ON}: its heading is in view`, 2000);
-    await press(heading);
-    expect([c.input.value, c.isOpen(), c.focused()], ON).to.deep.equal(['', true, true]);
     /** On the window, with where each went: a press that the engine gave to another node, or to none, is told apart. */
     const heard = [];
     const told = new AbortController();
     for (const type of ['pointermove', 'pointerdown', 'pointerup', 'click', 'scroll'])
-      window.addEventListener(type, ({ target }) => heard.push(`${type} ${target.localName ?? 'document'} ${target.textContent.slice(0, 12)}`), { capture: true, signal: told.signal });
+      window.addEventListener(type, ({ target }) => heard.push(`${type} ${target.localName ?? 'document'} ${target.textContent?.slice(0, 12) ?? ''}`), { capture: true, signal: told.signal });
+    await press(heading);
+    expect(heard.some((line) => line.startsWith('pointerdown')), `${ON}: CONTROL, the heading is pressed (heard ${heard})`).to.equal(true);
+    expect([c.input.value, c.isOpen(), c.focused()], ON).to.deep.equal(['', true, true]);
     const [row] = c.rows();
     const [x, y] = center(row);
     const hit = document.elementFromPoint(x, y)?.textContent.slice(0, 20);
