@@ -41,7 +41,7 @@ With no script it is a plain list and the buttons stay hidden.
 - **Right to left** follows the list's direction.
 - **Down:** where your CSS snaps the list on y (`scroll-snap-type: y mandatory`, or `block`), the pages go down it. The look is across, so
   write the rest too: the list `flex-direction: column; overflow-y: auto` and a `block-size`, and each slide its own `block-size`.
-- **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the page dots; the scrolling stays.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look of the page dots; the scrolling stays.
 - **Not in this version:** an endless loop, dragging with a mouse.
 
 ## Playing by itself

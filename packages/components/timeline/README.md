@@ -28,7 +28,7 @@ content: in a flex row or anything else that shrinks to fit, give it a width.
 
 **Write `role="list"`**: Safari is said to stop announcing a list drawn without its own markers (not tested with a screen reader).
 
-**Look.** Every rule has zero specificity, so yours win; a marker (`li::before`) and a line (`li::after`) weigh one pseudo-element.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A marker (`li::before`) and a line (`li::after`) weigh one pseudo-element.
 `data-vera-look="none"` on the list drops it. A list inside an event is yours and is not touched. A marker of your own
 (an icon, a number) is one rule of yours on the `li::before`, which wins over ours.
 

@@ -22,7 +22,7 @@ document.body.innerHTML = `
   (cancelable), then `buttongrouptoggle`, on the button and bubbling, with `detail.on`. Leave it out where your framework
   renders `aria-pressed` from its own state. For one choice of many, use radio buttons, which submit with a form.
 - **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press). A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
-- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.
 
 **The look as a file.** `@vera-components/button-group/button-group.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.

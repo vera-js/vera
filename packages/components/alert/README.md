@@ -38,4 +38,4 @@ document.body.innerHTML = `
 - **Presets of your own:** any other `variant` is yours, colored by one rule setting `--vera-alert-accent`:
   `vera-alert[variant="brand"]{--vera-alert-accent:rebeccapurple}`. Give it a `variant-label` too: a variant of yours has no
   word of its own, and color is never the only sign.
-- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.

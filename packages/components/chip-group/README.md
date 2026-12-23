@@ -46,7 +46,7 @@ in its place, else the one before. A focus your code moved itself is left where 
 it to whatever adds chips.
 
 **Look.** The host, or a list that is its child, is a wrapping row with a gap, and a list loses its markers: write
-`<ul role="list">`, since Safari is said to stop announcing a list with none (not tested). Zero specificity, so your rules win;
+`<ul role="list">`, since Safari is said to stop announcing a list with none (not tested). In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 `data-vera-look="none"` on the host drops it.
 
 **Development warns** (once, with a code) when the group has no `aria-label` or `aria-labelledby`.

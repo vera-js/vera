@@ -27,7 +27,7 @@ direction; `data-separator="slash"` on the `<nav>` is a slash.
 
 **A long one wraps.** To fold the middle, put a `<vera-menu>` of the hidden links in an `<li>` of its own.
 
-**Look.** Every rule has zero specificity, so yours win; a separator (`li::before`) weighs one pseudo-element.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A separator (`li::before`) weighs one pseudo-element.
 `data-vera-look="none"` on the `<nav>` drops it.
 
 **The look as a file.** `@vera-components/breadcrumb/breadcrumb.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

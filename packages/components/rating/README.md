@@ -26,5 +26,5 @@ the words visually and keep them in the page. Development warns where there are 
 number of stars, 5 unless you say. At most 20 are drawn, and the value is scaled to them. The element does not write the words, so change them with the value.
 
 **Look.** `font-size` is the size. `--vera-rating-glyph` is any CSS shape (`circle(45%)`, `polygon(…)`, `path(…)`). An empty star is an
-outline, its middle in `--vera-surface`. Every rule has zero specificity, so yours win, and `data-vera-look="none"` drops them
+outline, its middle in `--vera-surface`. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops them
 all. A server renders the stars' markup; the look arrives with the script.

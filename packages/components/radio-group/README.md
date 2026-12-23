@@ -61,6 +61,6 @@ row shows what a press would choose. `--vera-radio-group-glyph` is any CSS shape
 an image. An empty glyph is the same shape with a smaller one in `--vera-surface` over it. Add `deselect` to let the rating be
 taken back; on a touch screen that is a second tap on the same star. There are no half steps yet.
 
-The looks key on a radio that is a direct child of its `<label>`. Every rule has zero specificity, so yours win, and
+The looks key on a radio that is a direct child of its `<label>`. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 `data-vera-look="none"` on the element drops them all. The segmented pill is placed by CSS anchor positioning; where the engine
 lacks it the chosen segment fills itself, and Firefox moves the pill without animating it. Segments do not wrap.

@@ -86,7 +86,7 @@ language is the nearest `lang`, read at each render. `first-day="mon"` overrides
 nothing around it is rendered with it). Otherwise it is left empty, for the client. The reader's today is marked only in
 the browser, just after hydration. If the server's and the browser's language data differ, hydration renders afresh and says so.
 
-**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` on the element drops them all. Each day has its
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops them all. Each day has its
 date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, and a range's days
 `data-range` (`start`, `middle`, `end`; `preview` beside them until it is made).
 

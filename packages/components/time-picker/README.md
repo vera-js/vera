@@ -77,7 +77,7 @@ inside the element, or use `for`: with a label around the whole element, the but
 **The engine's own picker.** The look hides its button by `::-webkit-calendar-picker-indicator`. An engine that has another kind
 keeps it, beside ours. A tap on the input is left to the engine, and our button opens the list. None of this is tested yet.
 
-**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element drops it, and keeps the placement.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops it, and keeps the placement.
 
 **`./element`** registers nothing: `defineAs('my-time-picker')` registers it under your tag.
 

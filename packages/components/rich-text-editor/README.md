@@ -22,6 +22,8 @@ document.body.innerHTML = `
 
 - **The textarea stays the form's.** Its text is HTML, and the form, the label, validation, reset and restore are its own. With no script it is
   a textarea, and the buttons do nothing.
+- **Its CSS is yours:** the element adopts no sheet, so nothing of it is in a cascade layer, and the page styles the toolbar, the menus and the text by
+  their parts. What places a menu or a handle is inline style.
 - **The live editor** takes the textarea's place to the eye. It is ProseMirror, in an entry of its own, `@vera-components/rich-text-editor/live`,
   which the element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. At connect
   it writes only what a page styles (the host's `data-vera-state="loading"`, its mark, the toolbar's part), so the first paint is the styled

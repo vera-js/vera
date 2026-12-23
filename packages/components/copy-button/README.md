@@ -25,7 +25,7 @@ document.body.innerHTML = `
   prompt off, add a credit) or cancel to copy nothing; then `copydone` (`detail.text`) or `copyfail` (`detail.error`). Give it `type="button"` inside a form. To keep it from copying,
   cancel the click, or set `aria-disabled="true"`.
 - **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the click). A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
-- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.
 
 **The look as a file.** `@vera-components/copy-button/copy-button.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.

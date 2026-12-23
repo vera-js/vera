@@ -60,7 +60,7 @@ ticked keeps its entry, submits nothing, and its remove button is disabled.
 **Words.** `move-text`, `remove-text`, `added-message` and `removed-message`, English by default, with `{item}` and, in the messages, `{count}` in the page's numerals (`added-message-one`, `-few` and the rest for a language's plural forms). An empty message
 says nothing. A note marked `data-vera-part="empty"` is hidden while something is chosen.
 
-**Look.** Zero specificity, and `data-vera-look="none"` drops it. The two lists stand side by side where both have 14em, else one
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. The two lists stand side by side where both have 14em, else one
 above the other. A checkbox outside any `<li>` (a "select all" of yours) is left alone.
 
 **Search and all at once.** An `<input type="search" data-vera-part="search">` in the element hides the rows whose name does not hold each word

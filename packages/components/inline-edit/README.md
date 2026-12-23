@@ -32,4 +32,4 @@ document.querySelector('vera-inline-edit').addEventListener('inlineeditsave', (e
 - **A form** submits the field as always. Enter saves instead of submitting. A reset makes the reset value the saved one.
 - **Said to a screen reader:** "Saving", "Saved" and "Not saved". `saving-label`, `saved-label` and `failed-label` give
   your own words.
-- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` on the field drops the look.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the field drops the look.

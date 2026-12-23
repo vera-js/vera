@@ -68,8 +68,7 @@ a tick, never a bar that was served full, and never twice for one `<progress>`: 
 
 The bar fills its container; set a `width` on the `<progress>` for less. `--vera-progress-size` is the bar's thickness
 or the ring's diameter. The colors are the shared tokens: `--vera-accent`, `--vera-fg`, `--vera-danger`,
-`--vera-border` (the track), `--vera-border-control` (the bar's edge), `--vera-surface` (the stripes). Every selector is
-zero specificity (a pseudo-element's rule weighs that pseudo-element), so any rule of yours wins.
+`--vera-border` (the track), `--vera-border-control` (the bar's edge), `--vera-surface` (the stripes). In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 
 Busy is a sliding segment or a turning ring. Under reduced motion it is a segment in the middle, or a ring in three
 parts, pulsing slowly: still busy, and unlike any value. The slide moves a background, which the engine repaints; the

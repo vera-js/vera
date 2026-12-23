@@ -28,7 +28,7 @@ positioning it opens in the middle, as the platform does. The popover needs an `
 **Not in this version:** refusing a close (the platform's `beforetoggle` cannot be canceled on hide), an arrow, and a modal, which
 is `<vera-dialog>`.
 
-**Look.** Every look rule has zero specificity, so yours win. `data-vera-look="none"` on the popover or around it drops them and
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the popover or around it drops them and
 keeps the placement.
 
 **The look as a file.** `@vera-components/popover/popover.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

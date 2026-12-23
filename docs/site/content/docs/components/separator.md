@@ -38,7 +38,7 @@ Write the word inside an element that isn't an `<hr>`. The line runs on both sid
 
 ## Change the look
 
-The line takes its color from `--vera-border`. Any rule of your own wins over this look, so you can set the margins in your CSS as usual.
+The line takes its color from `--vera-border`. In a document a rule of your own outside a layer wins over this look, so you can set the margins in your CSS as usual.
 
 To take the look off one line, add `data-vera-look="none"` to it.
 

@@ -64,5 +64,5 @@ element.addEventListener('fileinputchange', ({ detail }) => {
 at once if you dispatch `change`. Where an engine cannot make a `DataTransfer` (Safari before 14.1, by MDN), there is no drop zone
 and there are no remove buttons.
 
-**Look.** Shared tokens only, zero specificity, `data-dragging` on the element while files are over it, `data-invalid` on a row,
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, `data-dragging` on the element while files are over it, `data-invalid` on a row,
 and `data-vera-look="none"` drops it all. Every string is an attribute (`remove-label`, `size-message`, …).

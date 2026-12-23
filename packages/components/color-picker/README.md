@@ -58,5 +58,5 @@ document.body.innerHTML = `
 - **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
 - **The screen's colors:** a button, only where the engine has `EyeDropper`.
 - **Words:** `saturation-text`, `brightness-text` (in OKLCH the chroma's and the lightness's), `hue-text`, `alpha-text` and `pick-text`, read when it is served.
-- **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. The color is on the element as `--vera-color-picker-color`.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. The color is on the element as `--vera-color-picker-color`.
 - **Not in this version:** a popup (put it in a popover of yours), colors outside sRGB, an OKLCH area under a tag of your own. Not tried by hand yet: a screen reader.

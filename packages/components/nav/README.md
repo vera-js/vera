@@ -32,7 +32,7 @@ opens inside the bar and pushes it apart.
 **A panel of your own inside an item** keeps its own look, but a `<details>` in a list item there is drawn as a group: use
 `data-vera-look="none"` on a `<nav>` of its own, or other markup.
 
-**Look.** Every rule has zero specificity, so yours win; the chevron (`summary::after`) weighs one pseudo-element.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. The chevron (`summary::after`) weighs one pseudo-element.
 `data-vera-look="none"` on the `<nav>` drops it.
 
 **The look as a file.** `@vera-components/nav/nav.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

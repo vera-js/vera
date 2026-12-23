@@ -18,6 +18,7 @@
 '@vera-components/combobox': minor
 '@vera-components/command-palette': minor
 '@vera-components/copy-button': minor
+'@vera-components/data-grid': minor
 '@vera-components/date-picker': minor
 '@vera-components/dialog': minor
 '@vera-components/disclosure': minor
@@ -36,6 +37,7 @@
 '@vera-components/kbd': minor
 '@vera-components/lightbox': minor
 '@vera-components/listbox': minor
+'@vera-components/markdown-editor': minor
 '@vera-components/mention-input': minor
 '@vera-components/menu': minor
 '@vera-components/menubar': minor
@@ -61,6 +63,7 @@
 '@vera-components/stat': minor
 '@vera-components/steps': minor
 '@vera-components/switch': minor
+'@vera-components/table': patch
 '@vera-components/tabs': minor
 '@vera-components/tag-input': minor
 '@vera-components/textarea': minor
@@ -73,11 +76,13 @@
 '@vera-components/tour': minor
 '@vera-components/transfer-list': minor
 '@vera-components/tree': minor
+'@vera-components/virtual-list': minor
 ---
 
-In a document a component's look is now in the cascade layer `vera`, so your own CSS changes it more easily.
+In a document all of a component's CSS is now in the cascade layer `vera`, so your own CSS overrides any of it.
 
-- A class of a layered framework changes a look once your CSS states the order before the framework's import. For Tailwind v4: `@layer theme, base, vera, components, utilities;`. Without that line `vera` comes last and the look wins over the utilities, as it did before.
-- **Breaking:** any rule of yours in no layer now wins over a look, a `* { padding: 0 }` or a `:where()` one too, which used to lose to it. Put a reset in a layer stated first to keep the looks as they were: `@layer reset, vera;`.
-- What a component needs to work, such as where a popup or a dragged part stands, is in no layer, and stays with `data-vera-look="none"`.
+- A class of a layered framework wins once your CSS states the order before the framework's import. For Tailwind v4: `@layer theme, base, vera, components, utilities;`. A margin utility on a dialog needs no `!` then. Without that line `vera` comes last and wins over the utilities, as it did before.
+- **Breaking:** in a document any rule of yours in no layer now wins, a `* { padding: 0 }` or a `:where()` one too, which used to lose. An old reset in no layer takes our margins and paddings, and the places of popups, dialogs and dragged parts. Put it in a layer named before ours: `@layer reset, vera;`.
+- **Breaking:** in a document `html { overflow-y: scroll }` in no layer now undoes the page's lock behind a modal dialog, and `input { border: … }` in no layer draws a border inside `<vera-input>`'s box. A layer named before `vera` is the way out of both.
+- Only our `!important` rules are in no layer. `overflow-anchor: none` (kanban, sortable-list) and `box-sizing: border-box` on split-view's panes are no longer `!important`.
 - In a shadow root nothing changes.

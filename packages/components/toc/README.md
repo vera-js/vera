@@ -32,6 +32,6 @@ document.body.innerHTML = `
 - **A long list** that scrolls in a box of its own is scrolled to keep the current link in sight. The page never is.
 - **Headings** are found by id, in the element's own root and then in the document, at each read: ones that come later need nothing.
   The links are read again when the list changes.
-- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look. The bullets go only inside a
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look. The bullets go only inside a
   `<nav>`.
 - **Left out:** building the list from the headings, which a server or a build does with no flash.

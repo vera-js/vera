@@ -29,7 +29,7 @@
   `"inline-end"` picks another side.
 - **In a shadow root**, call `adopt(root)` once: a move between two elements of one shadow tree never reaches the
   document. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
-- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` on the tooltip or around it
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the tooltip or around it
   drops the look and keeps the placement.
 - **Known gap, Firefox:** inside an ancestor moved or scaled with CSS (`transform`, `translate`, `scale`), Firefox 159
   places an anchored popover where its trigger would be without the transform. Read on plain popovers and on

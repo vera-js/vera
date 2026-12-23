@@ -71,7 +71,7 @@ null, and `files` is an upload's); `filebrowsererror` `{ action, error }`.
 **Words.** Each has an attribute, English by default, listed in `custom-elements.json`. Those with `{count}` ask the plural form of the
 language first: `removed-message-one`, `removed-message-few`.
 
-**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` drops it. Below 36rem of its own width the folders stand above the contents.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. Below 36rem of its own width the folders stand above the contents.
 
 **What a page downloads.** It is made of `<vera-tree>`, `<vera-listbox>`, `<vera-menu>` and the breadcrumb, each its own package. Under a tag of
 your own (`./element`), import those yourself.

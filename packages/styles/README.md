@@ -127,10 +127,19 @@ inserted for you, so a Content-Security-Policy has nothing of ours to refuse.
 - **Names.** A page's own layer named `theme` or `base` sorts below the defaults, and an unlayered reset (Tailwind v3's
   preflight, Bootstrap's reboot, a `* { padding: 0 }`) beats them. To keep a reset of your own below the defaults, put it in
   a layer you state first: `@layer reset, vera;`.
-- **The `@vera-components` packages do the same**, with or without this module: in the document a component's look is in
-  `@layer vera`, so the order above lets a utility class change it. What a component needs to work, such as where a popup
-  or a dragged part stands, is in no layer: a layered class or a reset does not change it by accident, and it stays with
-  `data-vera-look="none"`. An attribute package's linked `.css` file holds the same layer, so state the order before that link.
+- **The `@vera-components` packages do the same**, with or without this module: in the document all of a component's CSS is in
+  `@layer vera`, so your own CSS overrides everything of ours, a Tailwind utility too once the order above is stated. Only our
+  few `!important` rules are in no layer: a layer turns importance around, and in one they would beat your own `!important`. An
+  attribute package's linked `.css` file holds the same layer, so state the order before that link.
+- **An old reset in no layer** (`* { margin: 0; padding: 0 }`) now wins over the components too, in the document. It takes their
+  margins and paddings, and also the places of popups, dialogs and dragged parts. Put it in a layer named before `vera`:
+
+  ```css
+  @layer reset, vera;
+  @layer reset { * { margin: 0; padding: 0; box-sizing: border-box } }
+  ```
+- **A theme of a CodeMirror editor** (`<vera-code-editor>`, `<vera-markdown-editor>`) stays in no layer, as
+  CodeMirror's own does. Change what is inside the editor through the `--vera-*` tokens.
 
 An engine without cascade layers (Chrome before 99, Firefox before 97, Safari before 15.4) ignores the whole block.
 

@@ -94,7 +94,7 @@ their bullets off, and Safari may then not say that it is a list (not tested).
 **What is written on your nodes** is taken off when they leave or the element goes, where it is still as the element wrote it. A copy of a served
 element (`cloneNode(true)`) brings the hidden words along.
 
-**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element or on a part drops it, and keeps the placement.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element or on a part drops it, and keeps the placement.
 
 **`./element`** registers nothing: `defineAs('my-inbox')` registers it under your tag.
 

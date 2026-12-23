@@ -40,5 +40,5 @@ document.body.innerHTML = `
   `close`, `escape` or `script`. Open the tab or menu a step is about in `beforetourstep`. Where that takes time, cancel it and call `start(index)` after.
 - **A step's nodes are moved,** not copied, and go back: your listeners stay. An `<iframe>` in a step loads again.
 - **A target in a modal dialog** needs the tour in that dialog: everything outside it is inert.
-- **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops the panel's. The outline is `[data-vera-tour-target]`.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the panel's. The outline is `[data-vera-tour-target]`.
 - **Not in this version:** a dimmed page, a step that blocks it, waiting for a press on the target. Not tried by hand yet: a screen reader.

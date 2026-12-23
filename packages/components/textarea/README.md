@@ -24,7 +24,7 @@
   the shared ones (`--vera-border-control`, `--vera-radius`, `--vera-surface`, `--vera-fg`, `--vera-fg-muted`,
   `--vera-focus`, `--vera-danger`).
 - **Scale:** `data-vera-textarea="sm"` or `"lg"` sets the size around the page's; any other value, or none, is `md`.
-- **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` on the textarea or around it drops
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the textarea or around it drops
   the look.
 - **Resize** is vertical only, and off while disabled.
 

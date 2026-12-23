@@ -62,5 +62,5 @@ document.body.innerHTML = `
   `{number}` and `{count}`.
 - **A form reset** puts values back and leaves the rows as they are.
 - **`add()`** adds a row from a script and leaves focus alone.
-- **Your rules win:** the only look is the focus ring of a row, with zero specificity. `data-vera-look="none"` drops it.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. The only look is the focus ring of a row. `data-vera-look="none"` drops it.
 - **Not in this version:** one button that folds every row. Not tried by hand yet: a screen reader on add, remove and the new number.

@@ -33,8 +33,7 @@ is yours.
 ## The look
 
 Drawn on the input itself (`appearance: none`), from the platform's own states (`:checked`, `:indeterminate`,
-`:disabled`, `:focus-visible`), so it follows the input whatever changed it. Every selector is zero specificity, so
-any rule of yours wins. The input's own box is a target of at least 24 × 24 CSS px at any font size (WCAG 2.2, 2.5.8):
+`:disabled`, `:focus-visible`), so it follows the input whatever changed it. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. The input's own box is a target of at least 24 × 24 CSS px at any font size (WCAG 2.2, 2.5.8):
 a transparent ring around the visible box makes up the difference. In forced colors every color is a system color.
 `data-vera-look="none"` on the element (or the input) leaves the engine's own control; the element's is read when the
 input is served, so to change it later, set it on the input.

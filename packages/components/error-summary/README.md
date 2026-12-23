@@ -64,7 +64,7 @@ around the heading and the list.
 **Where it goes**: at the top of `<main>`, above the `<h1>`, as GOV.UK does. When your server sends the page with errors, start its
 `<title>` with "Error: "; nothing here touches the title. For a date in three fields, mark one field, so there is one message.
 
-**Look.** Every rule has zero specificity, so yours win. `data-vera-look="none"` on the container drops it and keeps the behavior.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the container drops it and keeps the behavior.
 
 **The look as a file.** `@vera-components/error-summary/error-summary.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.

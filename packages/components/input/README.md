@@ -233,12 +233,12 @@ edits, use a text input with `inputmode="decimal"` (the phone shows a number pad
   placeholder), `--vera-focus` (the ring), `--vera-hover` (a step part under the pointer) and `--vera-danger`. Set them on `:root` to restyle every component at once;
   dark mode follows the page's `color-scheme` (`:root { color-scheme: light dark }`). The look needs `light-dark()`
   (Chromium 123, Firefox 120, Safari 17.5); below that, a token you have not set is left unset.
-- Every rule is at zero specificity (`:where`) and keyed on the parts, never the tag, so `defineAs('my-input')` looks
-  the same and any rule of yours wins, a utility class on a part included. A hidden part stays hidden. One exception:
-  the input inside the box keeps its border, background, padding, font and outline reset above a page's ordinary
-  `input` rules (a reset's, a framework's `.form-control`), because a rule styling the input inside the box draws a box
-  inside the box. To style the input yourself, set `data-vera-look="none"` on the host. Development warns when a rule
-  stronger still (an id, `!important`) draws a border on the input inside the box.
+- Every rule is keyed on the parts, never the tag, so `defineAs('my-input')` looks the same. A hidden part stays hidden.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
+- **A rule of yours for every `input`** (a framework's `.form-control`, `input { border: … }`) in no layer draws a box inside the
+  box. Put it in a layer named before `vera`, keep it off inputs inside `<vera-input>`, or set `data-vera-look="none"` on the host to
+  style the input yourself. In a shadow root ours stays above an ordinary `input` rule. Development warns when a rule of the page
+  draws a border on the input inside the box.
 - `data-vera-look="none"` on the host or on a part drops our look; the parts stay.
 
 ## Before the script runs

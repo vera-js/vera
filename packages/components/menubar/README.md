@@ -40,6 +40,6 @@ document.querySelector('vera-menubar').addEventListener('menuaction', (event) =>
 - **Disabled:** a `disabled` item is passed over. An `aria-disabled="true"` one takes focus and opens nothing.
 - **Right to left** swaps Left and Right.
 - **Too narrow:** the bar wraps onto a second line.
-- **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the look of the bar; the menus keep their own.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look of the bar; the menus keep their own.
 - **Not in this version:** a "More" item, a vertical bar, opening by a press that is held and let go on an item. Not tried by hand
   yet: Safari with VoiceOver, where another library's menu bar has an open fault.

@@ -89,7 +89,7 @@ do not name it. Development says so.
 **In a `<vera-field>`** mark the element `data-vera-part="control"`: without it the field takes your first checkbox, which is hidden. The
 field's label names the list, its hint and error describe it, and its error replaces the browser's bubble.
 
-**Look.** Shared tokens only, zero specificity, and `data-vera-look="none"` drops it. The list scrolls past 20em; set
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, and `data-vera-look="none"` drops it. The list scrolls past 20em; set
 `max-block-size` on your list to change that.
 
 **Not yet:** a virtual list, dragging to reorder, a mode where a press replaces the choice for rows with checkboxes.

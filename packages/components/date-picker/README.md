@@ -101,7 +101,7 @@ whole element it would hold our button too, and the button's name would be read 
 **The engine's own picker.** The look hides its button by `::-webkit-calendar-picker-indicator`. Firefox documents no way to hide its own, so
 expect two there. Safari on a Mac may open its own calendar at a press in the field, whatever is hidden. A tap on the input is left to the engine, and our button opens ours. None of this is tested yet.
 
-**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element drops it, and keeps the placement.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops it, and keeps the placement.
 In a part of the page that runs the other way than the page, other rules of the sheet place the popup, and those have a specificity of their own.
 
 **`./element`** registers nothing: import `@vera-components/calendar` beside it.

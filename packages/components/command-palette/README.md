@@ -102,7 +102,7 @@ shown while nothing is found.
 `autocomplete`, `hidden`. It is given back when the element goes, where it is still as the element wrote it. An element taken out while
 its own dialog is open closes it.
 
-**Look.** Zero specificity, so your rules win. `data-vera-look="none"` on the element or on a part drops it, and the list still scrolls inside
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element or on a part drops it, and the list still scrolls inside
 itself. A dialog around the element keeps its own look. `--vera-command-palette-backdrop` is the backdrop's color.
 
 **`./element`** registers nothing: `defineAs('my-palette')` registers it under your tag.

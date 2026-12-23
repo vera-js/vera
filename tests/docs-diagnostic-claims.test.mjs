@@ -364,7 +364,7 @@ const CLAIMS = new Map([
   ['packages/components/input/README.md#0d3725c949', 'input-size-on-host'], // not size (development warns on a host size)
   ['packages/components/input/README.md#a94af9870c', 'input-reveal-not-password'], // reveal on another type does nothing, and development says so
   ['packages/components/input/README.md#dbceab3fc5', 'pinned by tests/browser/input.test.js: the glyph is shown, hides with the part, and another component of the same part name gets none'], // glyphs as generated content with empty alt text; named by the label
-  ['packages/components/input/README.md#93b8b9cb9f', 'input-inner-border'], // Development warns when a rule stronger still draws a border on the input inside the box.
+  ['packages/components/input/README.md#2999df3e50', 'input-inner-border'], // Development warns when a rule of the page draws a border on the input inside the box.
   ['packages/components/button/README.md#9fc16c6466', 'button-no-control'], // development warns when there is no control inside
   ['packages/components/button/README.md#e4fcc98a6f', 'button-href-on-host'], // an href on <vera-button> does nothing, and development says so
   ['packages/components/button/README.md#8d06cec0ca', 'pinned by tests/button-element.test.mjs: the accessible-name corpus says exactly its codes, and production says nothing'], // computes the accessible name and warns, once per cause

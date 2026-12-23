@@ -123,7 +123,7 @@ page's digits.
 **What is written on your markup** is taken off again when the element leaves: the input's role and ARIA, `autocomplete="off"`
 (unless you wrote one; browsers do not all obey it), the button's, and your own rows'.
 
-**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` on the element drops them all. The input has
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops them all. The input has
 your own look, or put it in a `<vera-input>`.
 
 **The matched letters are not marked** in a row, as MUI and React Aria leave them to you too. With rows of your own, wrap

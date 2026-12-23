@@ -544,9 +544,12 @@ Tailwind's preflight and its utilities beat the defaults; without it `vera` is d
 outranks `utilities`, and development warns (`layer-order`). Nothing is inserted to place it (no CSP concern);
 `@verajs/ssr`'s `styles` opens with the statement, so a server-rendered page needs nothing. A shadow root's block is
 unlayered, as before. Engines without cascade layers ignore the whole block. The `@vera-components` packages do the same
-without the styles module: in the document a component's look is in `@layer vera` (the same order line lets a Tailwind
-utility change it, and an unlayered `* { padding: 0 }` reset beats it, so put a reset in a layer stated before `vera`),
-and what it needs to work (a popup's placement, a dragged part's position) is in no layer and stays with `data-vera-look="none"`.
+without the styles module: in the document ALL of a component's CSS is in `@layer vera`, so an app's own unlayered CSS overrides
+everything of ours (a `:where()` rule too), and so does a Tailwind utility once the order line is stated. Only our few `!important`
+rules are in no layer. So an old unlayered reset (`* { margin: 0; padding: 0 }`) must go in a layer named before `vera`
+(`@layer reset, vera;`): in no layer it takes our margins and paddings AND the places of popups, dialogs and dragged parts. In a
+shadow root our CSS has no layer, and yours wins by specificity. The themes inside the CodeMirror editors are in no layer: change
+those through the `--vera-*` tokens.
 
 **Take `wire` from `@verajs/core`, never from `@verajs/inserts`.** A production `.min.js` inlines
 the registry into every bundle, so registering through your own copy writes to a map core never

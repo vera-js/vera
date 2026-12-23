@@ -172,8 +172,7 @@ select.options = fontOptions(select.options);
   themes everything; dark mode follows the page's `color-scheme` (Theming, below).
 - **Override anything**: every internal node carries a `part`, so `vera-select::part(trigger)`
   reaches it in shadow mode — and in light mode (`<vera-select light>`) the same `[part="trigger"]`
-  is a plain selector. Component selectors are wrapped in `:where()`, held at zero specificity:
-  any rule you write wins, no `!important`.
+  is a plain selector. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 - **Own the markup**: supply any part by slot (`<button slot="trigger" class="…">`) and it is wired
   with the same handlers and ARIA as the built-in one. Slotted content lives in your light DOM —
   your stylesheet and your Tailwind utilities style it normally, with no scanner configuration,

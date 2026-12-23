@@ -60,7 +60,7 @@ script, put a small form in each card with a `<select>` of the columns and a but
 `refused-message` with the first two; `over-message` with `{column}` and `{limit}`. English by default; an empty one says nothing. A card's
 name is its `data-vera-label`, else its text without its controls', else its handle's name.
 
-**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` drops it. What a drag needs stays: the handle's touch rules,
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. What a drag needs stays: the handle's touch rules,
 no scroll snapping while a card is held, and a least height for a column, since one with no height cannot be dropped on.
 
 **Columns that scroll.** The board may scroll sideways, and the page down. A column with its own `overflow` clips a card that is

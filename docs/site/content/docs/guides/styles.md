@@ -98,6 +98,13 @@ If your CSS uses layers, as Tailwind 4 does, state the order first.
 
 Without that line, the component's rules beat your utilities, and the console says `layer-order`.
 
+A reset outside a layer beats them too: `* { margin: 0 }` would move a component's popups and dialogs. Put it in a layer named before `vera`.
+
+```css
+@layer reset, vera;
+@layer reset { * { margin: 0; padding: 0; } }
+```
+
 ## Keep user text out of css
 
 A value inside `` css`…` `` is read as CSS, so it can add rules of its own. Put only your own constants there. A user's value goes in a custom property: `el.style.setProperty('--accent', value)`.

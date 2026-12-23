@@ -51,8 +51,8 @@ On the server, and before script runs, nothing is announced: the busy state is v
 - Under `prefers-reduced-motion: reduce` the arc pulses slowly instead of turning, so "busy" stays visible. In forced
   colors it keeps two system colors, so it is still seen to move.
 - `data-vera-look="none"` on the host or on a part drops our look; the parts stay.
-- Every rule is at zero specificity (`:where`), and keyed on the parts, never the tag, so `defineAs('my-spinner')`
-  draws the same and any rule of yours wins.
+- Every rule is keyed on the parts, never the tag, so `defineAs('my-spinner')` draws the same.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 
 ## Parts
 

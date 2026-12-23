@@ -45,7 +45,7 @@ With no script it is the field alone, and the buttons stay hidden.
   `pad-label`, `empty-label`, `drawn-label`, `cleared-label`, `undone-label`, `redone-label` and `required-label` are your own words.
 - **On a touch screen** a finger on the pad draws and does not scroll; beside it the page scrolls.
 - **A scale or a zoom around it** is taken into account. A rotation is not: the line is then off from the pen.
-- **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the border, corners and surface; it still draws.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the border, corners and surface; it still draws.
 - **A picture file in the page:** `toFile(element or value, { type, quality, width, color, background, name })` from
   `@vera-components/signature-pad/export`: the whole pad, `width` pixels wide (1000 by default) and two fifths of it high. The ink is black by
   default, whatever the page's theme, since the file leaves the page; a PNG has no background unless you give one, and a JPEG with none comes out black. It rejects

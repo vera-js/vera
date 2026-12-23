@@ -88,5 +88,7 @@ document.body.innerHTML = `
   (one number puts the cursor), and `editor.reveal(at)` scrolls a place to the middle and leaves the selection. Neither takes the focus: call `editor.querySelector('textarea').focus()`
   for that. Both answer false before the live editor is there, so `await editor.ready()` first. Places are counted as a problem's are.
 - **Not corrected:** the text runs left to right, and nothing is capitalized, corrected or spell checked unless the textarea's own attributes ask for it.
-- **The look** reads the shared `--vera-*` tokens, in light and in dark.
+- **The look** reads the shared `--vera-*` tokens, in light and in dark: change the inner parts through those. All of it (the frame, the notes, the marks,
+  the panel) is a CodeMirror theme, in no cascade layer, as CodeMirror's own is; in one it would lose to that. So a rule of yours in no layer wins by
+  specificity, and a class of a layer (a Tailwind utility) does not.
 - **Not tried by hand yet:** a screen reader, a phone, an input method.

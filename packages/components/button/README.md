@@ -72,8 +72,8 @@ Production builds carry none of this.
   `--vera-accent-fg`, `--vera-danger`, `--vera-radius`, `--vera-focus`. Each has a light and a dark default
   (`light-dark()`), so set `color-scheme` on your page for the dark one. A filled button hovers at 90% of its intent.
 - The rules are adopted by the element itself, so the look is there whether or not the app wired `@verajs/styles`.
-  Every rule is at zero specificity (`:where`) and keyed on marks written onto your control, never the tag, so
-  `defineAs('my-button')` looks the same and any rule of yours wins.
+  Every rule is keyed on marks written onto your control, never the tag, so `defineAs('my-button')` looks the same.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 - `data-vera-look="none"` on the host or on the control drops the look; pending still works.
 
 ## Before the script runs

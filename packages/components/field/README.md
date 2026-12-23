@@ -50,5 +50,5 @@ through a shadow root's host too, by `Intl.PluralRules`: `count-message-one`, `-
 The label is in the text color at weight 500, the hint and the count in the muted text color, the shown error in the
 danger color. While an error shows, the control is marked `aria-invalid="true"`, and a control with a look draws that
 itself (`<vera-input>`'s box turns the danger color); the field never styles the control. It reads
-the shared tokens `--vera-fg`, `--vera-fg-muted` and `--vera-danger`, every rule is at zero specificity and keyed on the
-field's own mark, never its tag, and `data-vera-look="none"` on the field drops all of it.
+the shared tokens `--vera-fg`, `--vera-fg-muted` and `--vera-danger`, every rule is keyed on the
+field's own mark, never its tag, and `data-vera-look="none"` on the field drops all of it. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.

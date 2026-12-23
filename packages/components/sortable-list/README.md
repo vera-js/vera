@@ -70,7 +70,7 @@ it go.
 `{position}` and `{count}`; an empty one says nothing. An item's name is its `data-vera-label`, else its text without its controls',
 else its handle's name.
 
-**Look.** Zero specificity, so your rules win, and `data-vera-look="none"` drops it. A `<ul>` loses its bullets and gets
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. A `<ul>` loses its bullets and gets
 `role="list"`, which Safari would otherwise drop; an `<ol>` keeps its numbers. While an item is held the host has
 `data-vera-sorting` and the item `data-vera-lifted`. Rows move by the `translate` property, so your own `transform` stays, and a `translate` from your stylesheet is replaced while an item is held;
 with reduced motion they move at once. One rule is `!important`: `touch-action: none` on a handle, since a page's own

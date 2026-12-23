@@ -63,8 +63,9 @@ corners a share of the shared `--vera-radius` (.35 of it, 3.5px by default, so o
 Every other length is in `em` (the borders keep a 1px and 2px floor, so the depth survives pixel rounding), so a key follows
 the text around it at any size, and a key is an inline box, so in running
 text it never pushes its line apart. The combo takes the page's font, not the browser's `monospace` for `<kbd>`; one
-rule of your own brings mono keycaps back, since every rule is at zero specificity (`:where`). Forced colors keep the
+rule of your own brings mono keycaps back, by the rule below. Forced colors keep the
 border in the system's color. `data-vera-look="none"` on the element (or a key) drops the look; the words stay.
+In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 The look only reaches this element's own keys, never a plain `<kbd>` elsewhere on the page.
 
 ## Spelling without the element

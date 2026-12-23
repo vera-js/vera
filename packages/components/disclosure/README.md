@@ -41,7 +41,7 @@ screen reader still lists it as a heading there differs by reader and browser, a
 **Motion.** The height moves where the engine can animate to `auto` (Chromium, opening and closing; Playwright's WebKit 27.2 on Windows, opening only: it closes at once) and opens at once elsewhere, and under reduced
 motion.
 
-**Look.** Every rule has zero specificity, so yours win; a rule on the chevron (`summary::after`) weighs one pseudo-element.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A rule on the chevron (`summary::after`) weighs one pseudo-element.
 `data-vera-look="none"` on a `<details>` or on the accordion drops it.
 
 **The look as a file.** `@vera-components/disclosure/disclosure.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

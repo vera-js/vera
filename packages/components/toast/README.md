@@ -61,4 +61,4 @@ A message from the server needs no script call; it shows when the element connec
 - **Presets of your own:** `toast.with(defaults)` returns a `toast()` with those options, and a call's own options win:
   `const saved = toast.with({ variant: 'brand', duration: 3000 })`, then `saved('Draft saved')`. Any other `variant` is
   yours, colored by one rule setting `--vera-toast-accent`: `[data-variant="brand"]{--vera-toast-accent:rebeccapurple}`.
-- **Your rules win:** every look rule has zero specificity, and `data-vera-look="none"` drops the look.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.

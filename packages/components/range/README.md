@@ -127,8 +127,7 @@ private properties that may change. A value part beside the slider shows the sam
 The slider fills its container; a vertical one is `10em` tall. Set `inline-size` on the input for another length, which
 is its length either way. `--vera-range-size` is the thumb's diameter, and the track is three tenths of it. The colors are
 the shared tokens: `--vera-accent`, `--vera-fg`, `--vera-border` (the track), `--vera-border-control` (its edge and the
-ticks), `--vera-surface` (the thumb), `--vera-focus`. Every selector is zero specificity (a pseudo-element's rule weighs
-that pseudo-element), so any rule of yours wins. Nothing is animated. Forced colors keep it in system colors.
+ticks), `--vera-surface` (the thumb), `--vera-focus`. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Nothing is animated. Forced colors keep it in system colors.
 
 `data-vera-look="none"` on the element or the input leaves the engine's own slider. Before the script runs, and in server
 markup, the slider is the engine's own too, so its width changes when the element is defined unless you set one.

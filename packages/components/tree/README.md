@@ -298,7 +298,7 @@ off its group, and the wait ends, 0 is announced, and the branch is one with not
 served: change the items in it, or put in a new `<vera-tree>`.
 
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
-each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.
+each group. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.
 
 **Not in this version:** interactive content of yours inside items that the keyboard reaches (put actions in a `<vera-menu opener="context">` over the tree
 or a toolbar), and a flat or virtualized mode for very large trees. Every name is in

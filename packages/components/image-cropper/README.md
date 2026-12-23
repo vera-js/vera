@@ -60,5 +60,5 @@ document.body.innerHTML = `
 - **A file in the page:** `toFile(element, { type, quality, max, name })` from `@vera-components/image-cropper/export`. Turned as you see it, in whole pixels, rounded inward, never larger
   than in the picture. It rejects where the engine cannot write the type, where others give a PNG under that name. A picture of another
   origin needs `crossorigin`.
-- **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. What places the frame stays.
+- **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. What places the frame stays.
 - **Not in this version:** turning by any angle (the numbers would be of a box larger than the picture, with empty corners), a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.

@@ -66,7 +66,7 @@ alone: `online` is a disc, `away` a crescent, `busy` has a bar, `offline` is a r
   better in light and dark. `--vera-avatar-bg` and `--vera-avatar-fg` replace it: set them as a pair.
 - `--vera-avatar-status` is the dot's color. The shared tokens read are `--vera-accent`, `--vera-danger`,
   `--vera-fg-muted`, `--vera-hover`, `--vera-radius` and `--vera-surface`.
-- Every selector is zero specificity, so any rule of yours wins. In forced colors the initials get an edge and the dot
+- In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. In forced colors the initials get an edge and the dot
   system colors.
 - `data-vera-look="none"` on the element drops all of it, placement included: a failed picture then shows the
   browser's own `alt` text beside the initials, until you hide one (`img[data-vera-avatar="failed"]`). On the `<img>`

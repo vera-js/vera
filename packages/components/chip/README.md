@@ -51,7 +51,7 @@ no `:has()` does not fade a disabled one.
 
 **In a list**, write `<ul role="list">` if you take its markers away: Safari is said to stop announcing such a list (not tested).
 
-**Look.** Every rule has zero specificity, so yours win; a drawn sign weighs one pseudo-element. `data-vera-look="none"` on the chip
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A drawn sign weighs one pseudo-element. `data-vera-look="none"` on the chip
 drops it.
 
 **The look as a file.** `@vera-components/chip/chip.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

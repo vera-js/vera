@@ -27,6 +27,9 @@ document.body.innerHTML = `
   element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then nothing of the
   element's is in the page's first paint: it watches the textarea and its buttons from two frames on, and `ready()` called sooner starts it at
   once. A press on a button before the editor is there waits for it: each button once, in the order they were pressed.
+- **Its CSS.** In a document the menu of `./suggest` is in `@layer vera`, as every component's sheet is, so your own CSS changes it. The rest (the text, the
+  notes, the marks, a file's line) is a CodeMirror theme, in no cascade layer, as CodeMirror's own is: a rule of yours in no layer wins over it by
+  specificity, and a class of a layer (a Tailwind utility) does not. Change those inner parts through the `--vera-*` tokens.
 - **`symbols="never"`** keeps the signs out of sight at the caret too, for people who don't know Markdown. The text is the same Markdown. Its rules for editing are an entry of their own,
   `@vera-components/markdown-editor/unseen`, which the element imports with the live one; with no bundler, map it too.
   - **A key takes out what is seen:** Backspace behind a bold word takes its last letter, and the signs go with the last letter of what they are about. Backspace at the start of a heading makes it plain words.
@@ -189,7 +192,7 @@ document.body.innerHTML = `
     an input method's. Focus stays in the text, at a press too. Only typing opens it: an arrow into an old `@ann` does not.
   - **A choice** is one undo step and one `input`. Before it `beforesuggest`, bubbling and cancelable, says `{ open, query, item, change }`, and a command fires its `beforeformat` as well.
   - **The words** are the element's attributes: `suggest-label`, `suggest-count-label`, `suggest-more-label`, `suggest-empty-label`, `suggest-loading-label`. A hundred rows are drawn at most.
-  - **The look** follows the shared tokens (`--vera-surface`, `--vera-fg`, `--vera-fg-muted`, `--vera-border`, `--vera-hover`, `--vera-accent`, `--vera-radius`, `--vera-shadow`), and any rule of yours wins over it:
+  - **The look** follows the shared tokens (`--vera-surface`, `--vera-fg`, `--vera-fg-muted`, `--vera-border`, `--vera-hover`, `--vera-accent`, `--vera-radius`, `--vera-shadow`). In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. By part:
     `[data-vera-part="suggest-list"]`, and in it `option`, `option-icon`, `option-value`, `option-label` (the note), `group`, `group-label` and `more` (the line of what is found, or not).
   - Not tried by hand: a screen reader, an input method, and a phone, where its keyboard may cover the list.
 - **Typographic signs** as one types, `“` for `"` and `—` for `---`, are a plugin in an entry of its own: `import { typography } from '@vera-components/markdown-editor/typography'`, then `editor.plugins = [typography()]`.
