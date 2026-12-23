@@ -411,6 +411,53 @@ test('now keeps to step, min and max, and stays out of the author\'s own slots',
   }
 });
 
+test('clear-label puts a row before the times that empties the input as an edit does; with nothing to clear it cannot be chosen', async () => {
+  const back = clockAt(14, 9);
+  try {
+    await fresh(PICKER(' value="09:00"', ' clear-label="<b>Clear</b>"'));
+    const log = heard();
+    const state = () => [items()[0].getAttribute('aria-disabled'), items()[0].getAttribute('aria-selected')];
+    await click(trigger());
+    assert.deepEqual([texts().slice(0, 2), state(), focused()], [['<b>Clear</b>', spoken('00:00')], [null, 'false'], spoken('09:00')], 'a word, never markup');
+    await click(items()[0]);
+    assert.deepEqual([input().value, isOpen(), log.splice(0)], ['', false, ['input input', 'change input']]);
+    await click(trigger());
+    assert.deepEqual([state(), focused()], [['true', 'false'], spoken('00:00')], 'the first time has the focus, not the row');
+    await click(items()[0]);
+    assert.deepEqual([isOpen(), log], [true, []], 'nothing to clear');
+    input().value = '09:00';
+    input().dispatchEvent(new win.Event('input', { bubbles: true }));
+    assert.deepEqual(state(), [null, 'false'], 'typed while it is open');
+    await press('Home');
+    await press('Enter');
+    assert.deepEqual([input().value, isOpen()], ['', false], 'by the keys');
+
+    await fresh(PICKER('', ' clear-label="Clear" now-label="Now"'));
+    await click(trigger());
+    assert.deepEqual([texts().slice(0, 3), focused()], [['Now', 'Clear', spoken('00:00')], 'Now']);
+    await fresh(PICKER(' value="13:58"', ' clear-label="Clear" now-label="Now"'));
+    await click(trigger());
+    assert.equal(focused(), spoken('14:00'), 'never the nearest');
+    await fresh(PICKER(' value="09:15" list="s"', ' clear-label="Clear"', '<datalist id="s"><option value="09:15"></option></datalist>'));
+    await click(trigger());
+    assert.deepEqual(texts(), ['Clear', spoken('09:15')], 'before the author\'s own slots too');
+    await fresh(PICKER(' value="09:00" min="14:08:30" max="14:08:40"', ' clear-label="Clear"'));
+    await click(trigger());
+    assert.equal(isOpen(), false, 'not alone');
+    await fresh(PICKER(' value="09:00" readonly', ' clear-label="Clear"'));
+    await click(trigger());
+    assert.equal(isOpen(), false, 'a read-only input opens no list');
+    await fresh(PICKER(' value="09:00"'));
+    await click(trigger());
+    assert.equal(texts()[0], spoken('00:00'), 'CONTROL: without it the first row is a time');
+    $('vera-time-picker').setAttribute('clear-label', 'Clear');
+    await settle();
+    assert.deepEqual([texts()[0], focused()], ['Clear', spoken('09:00')], 'written while it is open');
+  } finally {
+    back();
+  }
+});
+
 test('what is typed while it is open is followed, and a reset', async () => {
   await fresh(`<form>${PICKER(' value="09:00"')}</form>`);
   const selected = () => items().find((each) => each.getAttribute('aria-selected') === 'true')?.textContent;
