@@ -59,6 +59,7 @@ const PROD = {
   'directives-expressions': 'packages/directives/dist/vera-directives-expressions.min.js',
   'directives-untrusted': 'packages/directives/dist/vera-directives-untrusted.min.js',
   'directives-allow-refresh': 'packages/directives/dist/vera-directives-allow-refresh.min.js',
+  'directives-poll': 'packages/directives/dist/vera-directives-poll.min.js',
   'directives-interactions': 'packages/directives/dist/vera-directives-interactions.min.js',
   'directives-query': 'packages/directives/dist/vera-directives-query.min.js',
   'directives-sensors': 'packages/directives/dist/vera-directives-sensors.min.js',

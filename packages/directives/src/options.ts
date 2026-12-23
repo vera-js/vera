@@ -23,6 +23,7 @@ export const REMOTE = {
     allowAutoSend: { kind: ['boolean', 'function'], default: false, description: 'Let a fetch that runs with nobody acting send, not only read: all, or those a rule allows.' },
     allowedOrigins: { kind: ['array'], description: "Origins besides the page's own that may be asked for data." },
     headers: { kind: ['object'], description: 'Sent with every request.' },
+    poll: { kind: ['function'], description: 'poll, from @verajs/directives/poll: lets a GET ask again on a rhythm.' },
     redirects: { kind: ['boolean'], default: false, description: 'Follow a redirect even when headers is set.' },
     socketMarkup: { kind: ['boolean'], default: false, description: 'Swap in markup that a same-origin WebSocket sends.' },
   },

@@ -54,6 +54,7 @@ export const MODULES = [
   { pkg: 'directives-allow-refresh', dir: 'directives', dist: 'packages/directives/dist/vera-directives-allow-refresh.min.js', what: '`allowRefresh(rule)` for `interactions({ allowRefresh })`' },
   { pkg: 'directives-expressions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-expressions.min.js', what: 'the expression tier — arithmetic, comparisons, calls' },
   { pkg: 'directives-interactions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-interactions.min.js', what: 'the interaction pack — events, reflections, state' },
+  { pkg: 'directives-poll', dir: 'directives', dist: 'packages/directives/dist/vera-directives-poll.min.js', what: '`poll` for `remote({ poll })`: a fetch that asks again on a rhythm' },
   { pkg: 'directives-query', dir: 'directives', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
   { pkg: 'directives-sensors', dir: 'directives', dist: 'packages/directives/dist/vera-directives-sensors.min.js', what: 'the sensors pack — environment to state' },
   { pkg: 'directives-remote', dir: 'directives', dist: 'packages/directives/dist/vera-directives-remote.min.js', what: 'the remote pack — server-driven interactions' },

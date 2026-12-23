@@ -248,6 +248,7 @@ export const ENTRY = {
   'directives/core': ['directives', 'vera-directives-core'],
   'directives/interactions': ['directives', 'vera-directives-interactions'],
   'directives/allow-refresh': ['directives', 'vera-directives-allow-refresh'],
+  'directives/poll': ['directives', 'vera-directives-poll'],
   'motion/internal': ['motion', 'vera-motion-internal'],
   'motion/ssr': ['motion', 'vera-motion-ssr'],
   /** The package root: the motion base, no kernel. */

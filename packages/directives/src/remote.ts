@@ -83,22 +83,34 @@ export type RemoteOptions = {
    * `true` allows: a rule that answers a promise, or throws, does not.
    */
   readonly allowAutoSend?: boolean | ((url: URL, method: string, element: Element) => boolean);
-  /** `poll` from `@verajs/directives/poll`: a GET with `every` then asks again on its rhythm. */
+  /** `poll`, from `@verajs/directives/poll`: a GET with `every` then asks again on its rhythm. */
   readonly poll?: Poll;
 };
 
-/**
- * What `poll` gives a fetch: one of these per element, kept across re-applies, so a rhythm outlives the state change that
- * paused it.
- */
-export type Poll = () => {
-  /** This apply's configuration, and its request: `call` starts one and answers false while one is under way. Nothing given: no timer and no listener is left. */
-  use(given?: { element: Element; context: Ctx; read: (key: string) => unknown; method: string; href: string; call: () => boolean }): void;
-  /** An answer's body, before it is applied; true when it is a tick's own and says nothing new, so it is not applied. */
-  answer(body: string): boolean;
-  /** The request is over, answered or not. */
-  end(): void;
+/** One apply's request, as a polling module needs it. */
+export type PolledFetch = {
+  readonly element: Element;
+  readonly context: Ctx;
+  /** The directive's value, its entries still to be evaluated. */
+  readonly cfg: Readonly<Record<string, unknown>>;
+  readonly method: string;
+  readonly href: string;
+  /** Asks again, as a tick; nothing while a request is under way. */
+  readonly call: () => unknown;
 };
+/**
+ * What `poll` answers for one apply. After `stop` the other two do nothing: a request that outlives its apply (`on:
+ * 'load'` is not aborted) says nothing about the next one.
+ */
+export type Polling = {
+  /** An answer's body, before it is applied; true when a tick brought what is there already, so it is left alone. */
+  readonly answer: (body: string, tick?: boolean) => boolean;
+  /** The request is over, answered or not. */
+  readonly end: () => void;
+  readonly stop: () => void;
+};
+/** `poll`: called once per element, then once per apply; what outlives an apply (the step, the last body) is kept between. */
+export type Poll = () => (request: PolledFetch) => Polling | undefined;
 
 /** Page-level policy, set by the factory before any element activates. */
 let allowedOrigins: string[] = [];
@@ -182,7 +194,7 @@ const fetchDirective: Directive = {
     example: "data-vd-fetch=\"{ url: '/cart/add', on: 'click', body: { id: 7 } }\"",
   },
   setup() {
-    const polling = poll?.();
+    const polled = poll?.();
     return {
       /**
        * The configuration arrives as the directive's VALUE, so an edit re-runs this — which is
@@ -259,7 +271,8 @@ const fetchDirective: Directive = {
          *  can never land after a fast one and write stale state. */
         let inflight: AbortController | null = null;
 
-        const run = async (event?: Event): Promise<void> => {
+        let polling: Polling | undefined;
+        const run = async (event?: Event, tick?: boolean): Promise<void> => {
           /** A form's own navigation is not what was asked for. */
           if (event && trigger === 'submit') event.preventDefault();
           inflight?.abort();
@@ -271,7 +284,7 @@ const fetchDirective: Directive = {
             if (cacheFor && method === 'GET') {
               const held = responseCache.get(target.href);
               if (held && Date.now() - held.at < cacheFor) {
-                if (!polling?.answer(held.body)) applyResponse(held.type, held.body, held.sameOrigin);
+                if (!polling?.answer(held.body, tick)) applyResponse(held.type, held.body, held.sameOrigin);
                 if (status) context.set(status, 'idle');
                 return;
               }
@@ -319,7 +332,7 @@ const fetchDirective: Directive = {
             const type = response.headers.get('content-type') ?? '';
             const body = await response.text();
             if (cacheFor && method === 'GET') responseCache.set(target.href, { at: Date.now(), type, body, sameOrigin: own });
-            if (!polling?.answer(body)) applyResponse(type, body, own);
+            if (!polling?.answer(body, tick)) applyResponse(type, body, own);
             if (status) context.set(status, 'idle');
           } catch (error) {
             /** An abort is this pack's own doing — the successor request owns the outcome. */
@@ -467,16 +480,18 @@ const fetchDirective: Directive = {
           held = setTimeout(() => { held = null; void run(); }, debounce);
         };
 
-        polling?.use({ element, context, read, method, href: target.href, call: () => !inflight && (void run(), true) });
+        polling = polled?.({ element, context, cfg, method, href: target.href, call: () => inflight ?? run(undefined, true) });
+        if (__DEV__ && !polled && cfg['every'] !== undefined)
+          warnOnce('directives', 'data-vd-fetch', 'fetch-poll-unwired', __DEV__ && (() => PROSE['fetch-poll-unwired']!()), element);
 
         /** `on: 'load'` means AT ACTIVATION — the same word, and the same meaning, `on-load` has. */
         if (trigger === 'load') {
           void run();
-          return polling && (() => polling.use());
+          return polling?.stop;
         }
         element.addEventListener(trigger, fire);
         return () => {
-          polling?.use();
+          polling?.stop();
           if (held) clearTimeout(held);
           inflight?.abort();
           element.removeEventListener(trigger, fire);

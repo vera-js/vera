@@ -177,6 +177,7 @@ const PACKAGES = {
   '@verajs/directives/sensors': 'directives/sensors',
   '@verajs/directives/interactions': 'directives/interactions',
   '@verajs/directives/allow-refresh': 'directives/allow-refresh',
+  '@verajs/directives/poll': 'directives/poll',
   '@verajs/directives/expressions': 'directives/expressions',
   '@verajs/directives/untrusted': 'directives/untrusted',
   '@verajs/directives/query': 'directives/query',

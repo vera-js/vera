@@ -39,4 +39,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-untrusted`, [], /^_[a-z]/, { input: 'src/untrusted.ts' }),
   /** Additive: the gate `interactions({ allowRefresh })` takes; imports nothing and holds no state. */
   defaultRollupConfig(`${pkg.filename}-allow-refresh`, [], /^_[a-z]/, { input: 'src/allow-refresh.ts' }),
+  /** Additive: what `remote({ poll })` takes; its state is per element. */
+  defaultRollupConfig(`${pkg.filename}-poll`, [], /^_[a-z]/, { input: 'src/poll.ts' }),
 ];
