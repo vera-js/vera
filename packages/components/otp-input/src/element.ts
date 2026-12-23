@@ -162,7 +162,7 @@ const serve = (host: HTMLElement): (() => void) => {
    */
   const onReset = (event: Event) => {
     if (entry === null || event.target !== entry.form) return;
-    if (undone?.defaultPrevented !== false) undone = event;
+    if (!undone || undone.defaultPrevented) undone = event;
     win.clearTimeout(resetting);
     resetting = win.setTimeout(() => {
       held = entry?.value ?? '';

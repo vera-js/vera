@@ -239,6 +239,21 @@ test('a reset and then a disconnect leave the plain list: no button comes back (
   form.remove();
 });
 
+test('two resets, a disconnect and a return before their tasks leave each tag one button (CONTROL: the return alone does)', async () => {
+  for (const resets of [0, 2]) {
+    const el = await mount();
+    const form = el.closest('form');
+    for (let i = 0; i < resets; i++) form.reset();
+    el.remove();
+    for (let i = 0; i < 5; i++) await flush();
+    assert.equal(el.querySelectorAll('[data-vera-part="remove"]').length, 0, 'CONTROL: it was taken down');
+    form.append(el);
+    await settle();
+    assert.equal(el.querySelectorAll('[data-vera-part="remove"]').length, 2, resets ? 'after two resets' : 'CONTROL');
+    form.remove();
+  }
+});
+
 test('a reset the page cancels keeps the refusal, on the form or as late as the window (CONTROL: one that goes through clears it)', async () => {
   const el = await mount();
   const form = el.closest('form');
@@ -257,14 +272,14 @@ test('a reset the page cancels keeps the refusal, on the form or as late as the 
   done(el);
 });
 
-test('a reset canceled after one that went through leaves that one read (CONTROL: canceled alone, the refusal stays)', async () => {
+test('a reset canceled as late as the window, after one that went through, leaves that one read (CONTROL: canceled alone, the refusal stays)', async () => {
   const el = await mount();
   const form = el.closest('form');
   for (const [first, text] of [[false, 'css is already there'], [true, '']]) {
     enter(el, 'css');
     assert.equal(refusal(el), 'css is already there');
     if (first) form.reset();
-    form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    dom.window.addEventListener('reset', (event) => event.preventDefault(), { once: true });
     form.reset();
     await settle();
     assert.equal(refusal(el), text, first ? 'after one that went through' : 'CONTROL');
