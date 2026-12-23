@@ -17,6 +17,7 @@ document.body.innerHTML = `
     <vera-signature-pad name="signature">
       <label>Type your full name to sign <input name="signed-by" required autocomplete="name"></label>
       <button type="button" data-vera-part="undo" hidden>Undo</button>
+      <button type="button" data-vera-part="redo" hidden>Redo</button>
       <button type="button" data-vera-part="clear" hidden>Clear</button>
     </vera-signature-pad>
   </form>`;
@@ -35,14 +36,16 @@ With no script it is the field alone, and the buttons stay hidden.
 - **In a form** it is sent under the element's `name`, given as an attribute or a property. A pad never drawn on sends nothing; one cleared again sends an empty value. A
   reset goes back to the `value` attribute, or to nothing. `disabled`, on it or on a fieldset around it, stops it and
   drops a stroke being drawn. So does swapping the field or a button.
-- **`input` and `change`** bubble from the element after a stroke, an undo or a clear. The field's own bubble too: look at
+- **`input` and `change`** bubble from the element after a stroke, an undo, a redo or a clear. The field's own bubble too: look at
   `event.target`.
-- **The buttons** are yours. With nothing drawn they are `aria-disabled` and keep focus. Ctrl or Cmd+Z on either is an undo; in the
-  field it is the field's own.
+- **The buttons** are yours, each optional. With nothing to do they are `aria-disabled` and keep focus. Ctrl or Cmd+Z on any of them is an undo,
+  with Shift a redo, and so is Ctrl or Cmd+Y; in the field these are the field's own.
+- **Redo** puts back the strokes undone, one at a time, until something else changes the drawing: a new stroke, a clear, a value you write. A
+  clear cannot be undone.
 - **The line** is wider under pressure where the pen gives any, else where the hand is slow. `thinning="0"` keeps one width, and
   `pen-width` sets it in the pad's units.
-- **Said to a screen reader:** the pad is an image named "Signature, empty" or "Signature, drawn"; an undo and a clear are said once.
-  `pad-label`, `empty-label`, `drawn-label`, `cleared-label`, `undone-label` and `required-label` are your own words.
+- **Said to a screen reader:** the pad is an image named "Signature, empty" or "Signature, drawn"; an undo, a redo and a clear are said once.
+  `pad-label`, `empty-label`, `drawn-label`, `cleared-label`, `undone-label`, `redone-label` and `required-label` are your own words.
 - **On a touch screen** a finger on the pad draws and does not scroll; beside it the page scrolls.
 - **A scale or a zoom around it** is taken into account. A rotation is not: the line is then off from the pen.
 - **Your rules win:** every look rule has zero specificity. `data-vera-look="none"` drops the border, corners and surface; it still draws.
@@ -51,5 +54,5 @@ With no script it is the field alone, and the buttons stay hidden.
   default, whatever the page's theme, since the file leaves the page; a PNG has no background unless you give one, and a JPEG needs one. It rejects
   where nothing is drawn, and where the engine cannot write the type. Its name is `signature.png`, or `.jpg` and so on by the type, unless you
   give one. On the server the value is all you need: it is SVG path data.
-- **Not in this version:** the raw points, a redo. Not tried by hand yet: an iPad with
+- **Not in this version:** the raw points. Not tried by hand yet: an iPad with
   Scribble, a pen, a phone.

@@ -80,7 +80,7 @@ if (SCENARIO === 'ssr') {
     const { element: Class } = await load('vera-components/signature-pad');
     const element = document.createElement(TAG);
     element.innerHTML =
-      '<label>Name <input></label><button type="button" data-vera-part="undo" hidden>U</button><button type="button" data-vera-part="clear" hidden>C</button>';
+      '<label>Name <input></label><button type="button" data-vera-part="undo" hidden>U</button><button type="button" data-vera-part="redo" hidden>R</button><button type="button" data-vera-part="clear" hidden>C</button>';
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();

@@ -1,7 +1,7 @@
 import type { ComponentDemo } from '@verajs/shared-types';
 
 const FIELD = '<label>Type your full name <input autocomplete="name"></label>';
-const BUTTONS = '<button type="button" data-vera-part="undo" hidden>Undo</button> <button type="button" data-vera-part="clear" hidden>Clear</button>';
+const BUTTONS = '<button type="button" data-vera-part="undo" hidden>Undo</button> <button type="button" data-vera-part="redo" hidden>Redo</button> <button type="button" data-vera-part="clear" hidden>Clear</button>';
 const DRAWN = 'M200 200L500 120L800 200L500 140Z';
 
 /**
@@ -17,7 +17,7 @@ export const signaturePadDemo = {
     { title: 'Disabled', markup: `<vera-signature-pad value="${DRAWN}" disabled>${FIELD}${BUTTONS}</vera-signature-pad>` },
     {
       title: 'A drawing required, in its own words, look none',
-      markup: `<vera-signature-pad data-vera-look="none" required-drawing required-label="Please draw it" pad-label="Your mark" empty-label="nothing yet" drawn-label="there" cleared-label="Gone" undone-label="One less">${FIELD}${BUTTONS}</vera-signature-pad>`,
+      markup: `<vera-signature-pad data-vera-look="none" required-drawing required-label="Please draw it" pad-label="Your mark" empty-label="nothing yet" drawn-label="there" cleared-label="Gone" undone-label="One less" redone-label="One more">${FIELD}${BUTTONS}</vera-signature-pad>`,
     },
   ],
 } as const satisfies ComponentDemo;

@@ -21,7 +21,7 @@ const sent = () => new FormData(form).getAll('signature');
 const place = async (attributes = '', style = '') => {
   box.innerHTML = `<form><vera-signature-pad name="signature" ${attributes} style="display:block;inline-size:250px;${style}">
     <label>Name <input name="signed-by"></label>
-    <button type="button" data-vera-part="undo" hidden>U</button><button type="button" data-vera-part="clear" hidden>C</button></vera-signature-pad></form>`;
+    <button type="button" data-vera-part="undo" hidden>U</button><button type="button" data-vera-part="redo" hidden>R</button><button type="button" data-vera-part="clear" hidden>C</button></vera-signature-pad></form>`;
   form = box.firstElementChild;
   host = form.firstElementChild;
   await until(() => part('pad') !== null, 'the pad', 4000);
@@ -330,5 +330,45 @@ it('a name given as a property is sent, changed and taken off (CONTROL: the attr
     form.replaceChildren(bare);
     await until(() => bare.querySelector('path') !== null, 'the drawing', 4000);
     expect([bare.hasAttribute('name'), all()], `${ON}: ${none} at first`).to.deep.equal([false, entry(null)]);
+  }
+});
+
+const off = (name) => part(name).getAttribute('aria-disabled');
+it('redo puts the strokes undone back, last undone first, in the form and said, and keeps focus; the keys do it on a button', async () => {
+  await place();
+  stroke(LINE);
+  const one = host.value;
+  stroke([[0.2, 0.2], [0.8, 0.2]]);
+  const two = host.value;
+  expect(off('redo'), 'CONTROL: nothing is undone yet').to.equal('true');
+  part('undo').click();
+  part('undo').click();
+  expect([host.value, off('undo'), off('redo')]).to.deep.equal(['', 'true', null]);
+  part('redo').focus();
+  fired = [];
+  part('redo').click();
+  expect([host.value, sent(), fired]).to.deep.equal([one, [one], ['input', 'change']]);
+  await until(() => said().includes('Stroke put back'), 'it to be said', 4000);
+  const press = (init) => part('redo').dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, bubbles: true, cancelable: true, ...init }));
+  press({ key: 'Z', shiftKey: true });
+  expect([host.value, off('redo'), document.activeElement === part('redo')]).to.deep.equal([two, 'true', true]);
+  press({ key: 'z' });
+  expect(host.value, 'CONTROL: without Shift, an undo').to.equal(one);
+  press({ key: 'y' });
+  expect(host.value).to.equal(two);
+});
+
+it('a new stroke, a clear or a value of the page leaves nothing to redo (CONTROL: after the undo there was)', async () => {
+  for (const change of [() => stroke([[0.5, 0.8]]), () => part('clear').click(), () => (host.value = 'M1 2L3 4Z')]) {
+    await place();
+    stroke(LINE);
+    stroke([[0.2, 0.2], [0.8, 0.2]]);
+    part('undo').click();
+    expect(off('redo'), 'CONTROL').to.equal(null);
+    change();
+    await until(() => off('redo') === 'true', 'redo to have nothing', 4000);
+    const { value } = host;
+    part('redo').click();
+    expect(host.value, 'and a press does nothing').to.equal(value);
   }
 });

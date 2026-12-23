@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-signature-pad",
           "name": "VeraSignaturePad",
-          "description": "Your own field for a typed name, with a pad to draw a signature beside it: strokes kept as paths, so a resize, a zoom and a print keep them, with undo and clear.",
+          "description": "Your own field for a typed name, with a pad to draw a signature beside it: strokes kept as paths, so a resize, a zoom and a print keep them, with undo, redo and clear.",
           "attributes": [
             {
               "name": "name",
@@ -19,23 +19,23 @@
             },
             {
               "name": "value",
-              "description": "The drawing it starts with, and goes back to at a reset: path data from an earlier value. Observed."
+              "description": "The drawing it starts with, and goes back to at a reset: path data from an earlier value."
             },
             {
               "name": "disabled",
-              "description": "Nothing is drawn, undone, cleared or sent. A disabled fieldset around it does the same."
+              "description": "Nothing is drawn, undone, redone, cleared or sent. A disabled fieldset around it does the same."
             },
             {
               "name": "pen-width",
-              "description": "The pen's width in the pad's units (1000 by 400). Default 8. Read at each stroke."
+              "description": "The pen's width in the pad's units (1000 by 400). Default 8. A change holds from the next stroke."
             },
             {
               "name": "thinning",
-              "description": "How much pressure, or speed where there is none, changes the width: 0 not at all. Default 1. Read at each stroke."
+              "description": "How much pressure, or speed where there is none, changes the width: 0 not at all. Default 1. A change holds from the next stroke."
             },
             {
               "name": "required-drawing",
-              "description": "The element is invalid until something is drawn, and a blocked submit focuses the text field. Observed. Development warns: a drawing cannot be made from a keyboard."
+              "description": "The element is invalid until something is drawn, and a blocked submit focuses the text field. Offer another way to sign beside it: a drawing cannot be made from a keyboard."
             },
             {
               "name": "required-label",
@@ -62,8 +62,12 @@
               "description": "Said once at an undo. Default: Last stroke removed."
             },
             {
+              "name": "redone-label",
+              "description": "Said once at a redo. Default: Stroke put back."
+            },
+            {
               "name": "data-vera-look",
-              "description": "\"none\" drops the border, corners and surface of the pad; it still draws. Read by the sheet."
+              "description": "\"none\" drops the border, corners and surface of the pad; it still draws."
             }
           ],
           "members": [
@@ -90,7 +94,7 @@
               "type": {
                 "text": "CustomEvent<none>"
               },
-              "description": "Bubbling, from the element, after a stroke, an undo or a clear. The text field fires its own."
+              "description": "Bubbling, from the element, after a stroke, an undo, a redo or a clear. The text field fires its own."
             },
             {
               "name": "change",
@@ -107,12 +111,16 @@
               "description": "Yours: the button that takes the last stroke off. Write it hidden; the element shows it."
             },
             {
+              "name": "redo",
+              "description": "Yours: the button that puts the last stroke undone back. Write it hidden, as undo."
+            },
+            {
               "name": "clear",
-              "description": "Yours: the button that takes all of them off, as undo."
+              "description": "Yours: the button that takes all of them off. Write it hidden, as undo."
             },
             {
               "name": "pad",
-              "description": "The box to draw in, made by the element, before the first of the two buttons that is its child."
+              "description": "The box to draw in, made by the element, before the first of your buttons that is its child."
             }
           ],
           "cssProperties": [

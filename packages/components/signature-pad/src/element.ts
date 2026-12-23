@@ -59,16 +59,17 @@ const NEAR = 1;
 const partsOf = (host: HTMLElement) => ({
   field: [...host.querySelectorAll('input')].find(({ type }) => type === 'text') ?? null,
   undo: host.querySelector<HTMLButtonElement>('[data-vera-part="undo"]'),
+  redo: host.querySelector<HTMLButtonElement>('[data-vera-part="redo"]'),
   clear: host.querySelector<HTMLButtonElement>('[data-vera-part="clear"]'),
 });
 type Parts = ReturnType<typeof partsOf>;
 
-const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void) => {
+const serve = (host: SignatureHost, { field, undo, redo, clear }: Parts): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const own = kept(host);
   const form = (own.form ??= host.attachInternals?.());
-  const buttons = [undo, clear].filter((button) => button !== null);
+  const buttons = [undo, redo, clear].filter((button) => button !== null);
   const marks = borrow();
   const word = (name: string, words: string): string => host.getAttribute(name) ?? words;
   const number = (name: string, or: number): number => {
@@ -85,6 +86,9 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
   svg.setAttribute('aria-hidden', 'true');
   host.insertBefore(pad, buttons.find((button) => button.parentNode === host) ?? null);
 
+  /** The strokes undone, the last one undone last, and the value they were taken from: any other value, and they are no longer what comes next. */
+  let undone: string[] = [];
+  let left = '';
   let points: Point[] = [];
   let pointer: number | null = null;
   let live: SVGPathElement | null = null;
@@ -129,11 +133,12 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
     /** A pad cleared again sends an empty value, one never drawn on sends none. */
     own.touched ||= !none;
     const value = all.join(' ');
+    if (value !== left) undone = [];
     form?.setFormValue?.(own.touched ? value : null, value);
     ask(host.hasAttribute('required-drawing'), none);
     pad.setAttribute('aria-label', `${word('pad-label', 'Signature')}, ${none ? word('empty-label', 'empty') : word('drawn-label', 'drawn')}`);
     /** `aria-disabled`, not `disabled`: the button that cleared the pad keeps focus. */
-    for (const button of buttons) marks.write(button, 'aria-disabled', none || own.disabled ? 'true' : null);
+    for (const button of buttons) marks.write(button, 'aria-disabled', own.disabled || (button === redo ? undone.length === 0 : none) ? 'true' : null);
   };
 
   /**
@@ -203,17 +208,26 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
 
   const run = (button: HTMLButtonElement): void => {
     if (button.getAttribute('aria-disabled') === 'true') return;
-    commit(button === clear ? [] : strokes().slice(0, -1));
-    announce(host, button === clear ? word('cleared-label', 'Signature cleared') : word('undone-label', 'Last stroke removed'), { key: MARK });
+    const all = strokes();
+    const next = button === clear ? [] : button === undo ? all.slice(0, -1) : [...all, ...undone.slice(-1)];
+    if (button !== clear) {
+      undone = button === undo ? [...undone, ...all.slice(-1)] : undone.slice(0, -1);
+      left = next.join(' ');
+    }
+    commit(next);
+    announce(host, button === clear ? word('cleared-label', 'Signature cleared') : button === undo ? word('undone-label', 'Last stroke removed') : word('redone-label', 'Stroke put back'), { key: MARK });
   };
   const onButton = (event: Event): void => {
     if (!event.defaultPrevented) run(event.currentTarget as HTMLButtonElement);
   };
-  /** On the two buttons only: in the field the keys are the field's own undo. */
+  /** On the buttons only: in the field the keys are the field's own undo and redo. */
   const onKey = (event: KeyboardEvent): void => {
-    if (undo === null || event.defaultPrevented || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
+    if (event.defaultPrevented || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+    const key = event.key.toLowerCase();
+    const button = key === 'z' ? (event.shiftKey ? redo : undo) : key === 'y' && !event.shiftKey ? redo : null;
+    if (button === null) return;
     event.preventDefault();
-    run(undo);
+    run(button);
   };
 
   const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
