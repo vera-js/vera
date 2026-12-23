@@ -363,6 +363,8 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
     });
     draw();
     let last = shownIn(view.state);
+    /** The sign's line goes the other way than the text. */
+    let isTurned = false;
     return {
       dom,
       update: () => {
@@ -371,10 +373,14 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
         last = now;
         draw();
       },
+      /** Asked while the editor measures. The offset is asked as it writes, where a line's direction may not be read. */
+      getCoords: (at) => {
+        isTurned = view.textDirectionAt(at) !== view.textDirection;
+        return view.coordsAtPos(at)!;
+      },
       /** It begins where the sign does, on a line that goes the other way than the text too. */
       get offset() {
-        const menu = shownIn(view.state);
-        return { x: menu === null || view.textDirectionAt(menu.from) === view.textDirection ? 0 : -dom.offsetWidth, y: 4 };
+        return { x: isTurned ? -dom.offsetWidth : 0, y: 4 };
       },
     };
   };

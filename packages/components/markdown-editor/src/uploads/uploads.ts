@@ -26,6 +26,13 @@ export type Upload = { file: File; failed: boolean };
 /** `uploadschange`: how many are on their way, and how many could not be sent and still say so. */
 export type UploadsChangeDetail = { waiting: number; failed: number };
 
+declare global {
+  // eslint-disable-next-line no-restricted-syntax -- GlobalEventHandlersEventMap is the DOM library's interface; only an interface merges into it
+  interface GlobalEventHandlersEventMap {
+    uploadschange: CustomEvent<UploadsChangeDetail>;
+  }
+}
+
 /** Its share is drawn as it comes, with no transaction for each. */
 type Sent = { file: File; share: number | undefined; bar: HTMLProgressElement | null; stop: AbortController | null };
 type Placed = { sent: Sent; at: number; failed: boolean };

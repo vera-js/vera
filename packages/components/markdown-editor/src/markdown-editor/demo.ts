@@ -176,6 +176,7 @@ for (const field of root.querySelectorAll('textarea')) {
     },
   ],
   interactive: [
+    { part: 'task', how: 'In a task list, once the editor is there: the box in the place of `[ ]`.' },
     { part: 'picture', how: 'In the editor with pictures, once it is there.' },
     { part: 'upload', how: 'In the editor with files, paste a picture or choose a file: it is there until the file is sent.' },
     { part: 'link-card', how: 'In the editor with a link, put the caret in it: the card is under it.' },

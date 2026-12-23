@@ -161,7 +161,8 @@ document.body.innerHTML = `
 - **A paste with formatting,** from a web page, Word or Google Docs, becomes Markdown with a plugin in an entry of its own: `import { richPaste } from '@vera-components/markdown-editor/paste'`,
   then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept; colors, fonts and pictures that come as data are
   not. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of
-  several looks touch with no space between, Markdown may have no signs for all of them: some looks are left out then, never a word.
+  several looks touch with no space between, Markdown may have no signs for all of them: some looks are left out then, never a word. `markdownOf(html)`, from the same entry, is that reading alone: the
+  Markdown of some HTML, or null where it has no formatting.
 - **A menu at the caret,** opened by a sign you name (`/` for blocks, `:` for emoji, `@` for people, `[[` for pages), is a plugin in an entry of its own. You give the items; it has the list, the keys,
   the place and the writing. (`./suggestions`, below, is another thing: changes to the text that somebody suggests.)
 
