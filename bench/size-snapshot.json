@@ -115,16 +115,16 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 18845,
-      "gzip": 7253
+      "raw": 19234,
+      "gzip": 7417
     },
     "directives-standalone": {
-      "raw": 36085,
-      "gzip": 13299
+      "raw": 36471,
+      "gzip": 13444
     },
     "directives-core": {
-      "raw": 4515,
-      "gzip": 2056
+      "raw": 4651,
+      "gzip": 2100
     },
     "directives-untrusted": {
       "raw": 370,
@@ -135,12 +135,12 @@
       "gzip": 672
     },
     "directives-expressions": {
-      "raw": 5911,
-      "gzip": 2452
+      "raw": 5914,
+      "gzip": 2453
     },
     "directives-interactions": {
-      "raw": 14197,
-      "gzip": 5409
+      "raw": 14320,
+      "gzip": 5463
     },
     "directives-query": {
       "raw": 7733,
@@ -151,8 +151,8 @@
       "gzip": 3203
     },
     "directives-remote": {
-      "raw": 10337,
-      "gzip": 4185
+      "raw": 10712,
+      "gzip": 4348
     },
     "motion-ssr": {
       "raw": 52556,

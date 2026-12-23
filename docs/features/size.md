@@ -150,16 +150,16 @@ describing the bytes honestly.)*
 | `@verajs/renderer/hydration` | 3 586 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
-| `@verajs/directives/reactivity` | 7 253 B | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | 13 299 B | the engine with its own store, for a page running no vera |
-| `@verajs/directives/core` | 2 056 B | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/reactivity` | 7 417 B | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | 13 444 B | the engine with its own store, for a page running no vera |
+| `@verajs/directives/core` | 2 100 B | the kernel alone: find, wire, watch, rebuild, tear down |
 | `@verajs/directives/untrusted` | 274 B | data-vd-untrusted refuses (opt-in) |
 | `@verajs/directives/allow-refresh` | 672 B | `allowRefresh(rule)` for `interactions({ allowRefresh })` |
-| `@verajs/directives/expressions` | 2 452 B | the expression tier — arithmetic, comparisons, calls |
-| `@verajs/directives/interactions` | 5 409 B | the interaction pack — events, reflections, state |
+| `@verajs/directives/expressions` | 2 453 B | the expression tier — arithmetic, comparisons, calls |
+| `@verajs/directives/interactions` | 5 463 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
-| `@verajs/directives/remote` | 4 185 B | the remote pack — server-driven interactions |
+| `@verajs/directives/remote` | 4 348 B | the remote pack — server-driven interactions |
 | `@verajs/motion/ssr` | 17 716 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 7 408 B | the whole motion bundle — the lean host, play-once, scroll and pointer drivers and presets, wired by motion; no kernel |
 | `@verajs/motion/host` | 3 664 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
