@@ -1,7 +1,8 @@
 import type { AutoloaderInstance, AutoloaderOptions } from './types.js';
-import { diagnostic, thrownMessage } from '@verajs/shared-utils';
+import { diagnostic, thrownMessage, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { entry } from './entry.js';
+import { AUTOLOADER } from './options.js';
 
 /**
  * `src` with `vera-retry=<n>` added to its query (a hash kept where it was): a URL the engine has not seen, for a retry
@@ -68,7 +69,8 @@ export const autoloader = (
   componentsDir?: string,
   options?: AutoloaderOptions
 ): AutoloaderInstance => {
-  const [base, extension] = entry('autoloader', rootDir, options, ['extension', 'resolve']);
+  const [base, extension] = entry('autoloader', rootDir, options);
+  if (__DEV__) warnUnknownOptions('autoloader', 'options', options, AUTOLOADER);
 
   /**
    * `dir/tag.ext` is one layout, and a component library is as likely to use `tag/tag.js`,

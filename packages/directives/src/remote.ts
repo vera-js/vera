@@ -33,8 +33,9 @@
  * the first, so a fast-typing search box cannot have an early response land after a late one and
  * write stale state — the bug every hand-rolled version of this has.
  */
-import { diagnostic, hasWarned, SHARED, warnOnce } from '@verajs/shared-utils';
+import { hasWarned, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
 import { dual } from './dual.js';
+import { REMOTE } from './options.js';
 import { PROSE } from './remote-diagnostics.js';
 import { claimCommit, commitFlip } from './flip.js';
 import { isObject } from './parse.js';
@@ -777,14 +778,7 @@ const streamDirective: Directive = {
  * pack imports nothing from the engine.
  */
 const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
-  /** An option this pack does not have is a mistake, and silence about it is the bug (the
-   *  router's rule, applied here by the enforcement-homes enumeration — this dual and sensors'
-   *  were the two silent ones; motion already warned). */
-  if (__DEV__ && options) {
-    for (const key of Object.keys(options))
-      if (key !== 'allowedOrigins' && key !== 'headers' && key !== 'redirects' && key !== 'socketMarkup')
-        console.warn(diagnostic('directives', 'remote()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'allowedOrigins, headers, redirects, socketMarkup')));
-  }
+  if (__DEV__) warnUnknownOptions('directives', 'remote()', options, REMOTE);
   allowedOrigins = [];
   for (const entry of options?.allowedOrigins ?? []) {
     try {

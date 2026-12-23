@@ -11,6 +11,7 @@ export * from './scoped-css.js';
 export * from './tag-shape.js';
 export * from './define-checks.js';
 export * from './dev-values.js';
+export * from './unknown-options.js';
 export * from './utils.js';
 export * from './value-grammar.js';
 export type * from './types.js';

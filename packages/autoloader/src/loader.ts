@@ -34,9 +34,10 @@
  * exactly the autoloader's posture with URLs; the ASKER memoizes refusals, this memoizes loads.
  */
 import type { DirectiveLoaderInstance, DirectiveLoaderOptions } from './types.js';
-import { diagnostic, misuse, thrownMessage } from '@verajs/shared-utils';
+import { diagnostic, misuse, thrownMessage, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { entry } from './entry.js';
+import { DIRECTIVE_LOADER } from './options.js';
 
 /** The refusals this loader throws itself — already coded, so `load` forwards them as they are (routing). */
 const ours = new WeakSet<object>();
@@ -55,7 +56,8 @@ export const directiveLoader = (
   directivesDir?: string,
   options?: DirectiveLoaderOptions
 ): DirectiveLoaderInstance => {
-  const [base, extension] = entry('directiveLoader', rootDir, options, ['extension', 'alias', 'resolve']);
+  const [base, extension] = entry('directiveLoader', rootDir, options);
+  if (__DEV__) warnUnknownOptions('directiveLoader', 'options', options, DIRECTIVE_LOADER);
   const alias = options?.alias;
   const resolve = options?.resolve;
   const dir = (directivesDir ?? '.').replace(/\/+$/, '') || '.';

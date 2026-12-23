@@ -6,7 +6,8 @@
  * setup-only or setup+apply. Nothing here touches the renderer — adjectives, never nouns.
  */
 import { dual } from './dual.js';
-import { diagnostic, isRefreshGate, refusesUrl, SHARED } from '@verajs/shared-utils';
+import { INTERACTIONS } from './options.js';
+import { diagnostic, isRefreshGate, refusesUrl, SHARED, warnUnknownOptions } from '@verajs/shared-utils';
 import type { RefreshGate } from '@verajs/shared-utils';
 import { isObject, sameValue } from './parse.js';
 import type { Ctx, Directive } from './types.js';
@@ -1069,5 +1070,7 @@ export type InteractionsOptions = {
  * The interactions pack, callable by either host (`bridge.ts`), bare or configured (`dual.ts`):
  * `wireDirectives([interactions])` refuses URL-loading style values, `interactions({ allowUrls: true })` writes them.
  */
-export const interactions = dual<InteractionsOptions>('interactions', (options) =>
-  interactionDirectives(options?.allowUrls ? styleOpen : style, options?.allowRefresh ? /*@__NOINLINE__*/ bindRefresh(options.allowRefresh) : bind));
+export const interactions = dual<InteractionsOptions>('interactions', (options) => {
+  if (__DEV__) warnUnknownOptions('directives', 'interactions()', options, INTERACTIONS);
+  return interactionDirectives(options?.allowUrls ? styleOpen : style, options?.allowRefresh ? /*@__NOINLINE__*/ bindRefresh(options.allowRefresh) : bind);
+});

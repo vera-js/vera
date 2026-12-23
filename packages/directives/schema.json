@@ -1,0 +1,75 @@
+{
+  "package": "@verajs/directives",
+  "calls": [
+    {
+      "call": "interactions",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "allowUrls",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Let data-vd-style write values that load a URL."
+        },
+        {
+          "name": "allowRefresh",
+          "kind": [
+            "function"
+          ],
+          "description": "What allowRefresh() returns, for a bound refresh's target."
+        }
+      ]
+    },
+    {
+      "call": "remote",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "allowedOrigins",
+          "kind": [
+            "array"
+          ],
+          "description": "Origins besides the page's own that may be asked for data."
+        },
+        {
+          "name": "headers",
+          "kind": [
+            "object"
+          ],
+          "description": "Sent with every request."
+        },
+        {
+          "name": "redirects",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Follow a redirect even when headers is set."
+        },
+        {
+          "name": "socketMarkup",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Swap in markup that a same-origin WebSocket sends."
+        }
+      ]
+    },
+    {
+      "call": "sensors",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "pointer",
+          "kind": [
+            "string"
+          ],
+          "description": "The state key that follows the pointer over the whole page."
+        }
+      ]
+    }
+  ]
+}

@@ -17,8 +17,9 @@ let window;
 let transitions = 0;
 const openPage = () => {
   ({ window } = new JSDOM('<!doctype html><body><div><main></main></div></body>', { url: 'http://localhost/', pretendToBeVisual: true }));
-  for (const k of ['window', 'document', 'location', 'history', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'PopStateEvent', 'MouseEvent']) globalThis[k] = window[k];
+  for (const k of ['window', 'document', 'location', 'history', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'PopStateEvent', 'MouseEvent', 'KeyboardEvent', 'Element', 'DocumentFragment', 'Text', 'Comment', 'MutationObserver', 'CSSStyleSheet', 'customElements']) globalThis[k] = window[k];
   globalThis.requestAnimationFrame = window.requestAnimationFrame.bind(window);
+  globalThis.cancelAnimationFrame = window.cancelAnimationFrame.bind(window);
   window.scrollTo = () => {};
   window.matchMedia = () => ({ matches: false });
   window.document.startViewTransition = (update) => {
@@ -40,10 +41,8 @@ const said = async (run) => {
   }
   return lines;
 };
-const callNamed = (schema, name) => schema.calls.find(({ call }) => call === name);
-const names = (call) => call.keys.map(({ name }) => name);
 
-/** The router's settings are page-wide and some never go back, so each case gets a copy of the module. */
+/** These modules keep page-wide settings and some never go back, so each case gets a page and a copy of the module. */
 let copies = 0;
 const freshRouter = async () => {
   openPage();
@@ -51,6 +50,21 @@ const freshRouter = async () => {
   router.setRouterRenderer((template, view) => { view.innerHTML = template; });
   return { ...router, element: window.document.body.firstChild, view: window.document.querySelector('main') };
 };
+
+const freshDirectives = async () => {
+  openPage();
+  const copy = `?copy=${copies++}`;
+  const module = await load('directives', copy);
+  const wireAll = async (packs, markup) => {
+    module.wireDirectives([module.expressions, ...packs]);
+    window.document.body.innerHTML = markup;
+    await module.settled();
+    return window.document.body;
+  };
+  return { ...module, wireAll };
+};
+/** A few turns, for what a stand-in's answer sets going. */
+const turns = () => new Promise((r) => setTimeout(r, 20));
 
 test('the check names a stale file and a missing one, and is content with the committed ones', async () => {
   assert.deepEqual(await problemsIn(), []);
@@ -64,44 +78,60 @@ test('the check names a stale file and a missing one, and is content with the co
 });
 
 /**
- * Every unknown-option warning takes its list from a table. A call still typing its own is listed here until its package
- * has one, so a new list typed by hand is red, and so is an entry left behind when its call is converted.
+ * Every unknown-option warning takes its list from a table, through `warnUnknownOptions`. A call still writing its own is
+ * listed here until its package has a table, so a new list typed by hand is red, and so is an entry left behind.
  */
 const TYPED_BY_HAND = [
-  'packages/autoloader/src/entry.ts',
   'packages/core/src/modules/init.ts',
-  'packages/directives/src/remote.ts',
-  'packages/directives/src/sensors.ts',
   'packages/motion/src/host/kinetics.ts',
   'packages/renderer/src/renderer.ts',
   'packages/renderer/src/slots.ts',
 ];
-const typedByHand = (source) => /SHARED\.unknownOption\(/.test(source) && !/Object\.keys\([A-Z_]+\.keys\)/.test(source);
 test('no unknown-option warning keeps a list of its own, but for the calls named here', () => {
-  assert.equal(typedByHand("warn(SHARED.unknownOption(key, 'animate, base'))"), true, 'the scan sees a typed list');
-  assert.equal(typedByHand("const known = Object.keys(ROUTER.keys);\nwarn(SHARED.unknownOption(key, known.join(', ')))"), false);
-  const files = packageFiles('src/**/*.ts').filter((file) => typedByHand(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')));
-  assert.deepEqual(files, TYPED_BY_HAND);
+  const files = packageFiles('src/**/*.ts').filter((file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes('SHARED.unknownOption('));
+  assert.deepEqual(files, [...TYPED_BY_HAND, 'packages/shared-utils/src/unknown-options.ts']);
 });
 
-test('router: each listed key is taken in silence, and a made-up one is named with exactly the list', { skip: isProduction }, async () => {
-  const schema = await schemaOf('packages/router');
-  const value = { element: () => window.document.querySelector('main'), string: () => '/a', boolean: () => false, function: () => () => {}, array: () => [], object: () => ({}) };
-  const allOf = (call) => Object.fromEntries(call.keys.map(({ name, kind }) => [name, value[kind[0]]()]));
+/** Every call with a schema, as a function of its options. */
+const callers = async () => {
   const { initRouter, router, element } = await freshRouter();
-  const [init, module, routes] = ['initRouter', 'router', 'addRoutes'].map((name) => callNamed(schema, name));
   let methods;
-  const calls = [
-    [init, (options) => { methods = initRouter(element, options); }],
-    [module, (options) => router(options)],
-    [routes, (options) => methods.addRoutes([options])],
-  ];
-  for (const [call, run] of calls) {
-    assert.deepEqual(await said(() => run(allOf(call))), [], call.call);
-    const lines = await said(() => run({ ...allOf(call), name: undefined, madeUp: 1 }));
-    const about = lines.filter((line) => line.includes('madeUp'));
-    assert.equal(about.length, 1, `${call.call}: ${lines}`);
-    assert.ok(about[0].includes(names(call).join(', ')), about[0]);
+  const { autoloader, directiveLoader } = await load('autoloader');
+  const { interactions, remote, sensors } = await load('directives');
+  return {
+    initRouter: (options) => { methods = initRouter(element, options); },
+    addRoutes: (options) => methods.addRoutes([options]),
+    router,
+    autoloader: (options) => autoloader(import.meta.url, 'components', options),
+    directiveLoader: (options) => directiveLoader(import.meta.url, 'directives', options),
+    interactions,
+    /** These two read their options when they are connected. */
+    remote: (options) => connect(remote(options)),
+    sensors: (options) => connect(sensors(options)),
+  };
+};
+/** A host that takes each pack's connector and connects it at once. */
+const connect = (pack) => pack({ seam: () => ({ push: (connector) => connector({ directive() {}, reject() {} }) }) });
+/** A value of each kind, and of the one option that takes a function only its own module makes. */
+const { allowRefresh } = await load('directives/allow-refresh');
+const gate = allowRefresh(true);
+const VALUE = { element: () => window.document.querySelector('main'), string: () => 'a', boolean: () => false, function: () => () => {}, array: () => [], object: () => ({}), allowRefresh: () => gate };
+
+test('each listed key is taken in silence, and a made-up one is named with exactly the list', { skip: isProduction }, async () => {
+  const run = await callers();
+  const calls = [];
+  for (const directory of withTables()) calls.push(...(await schemaOf(directory)).calls);
+  /** `addRoutes` is a method of what `initRouter` returns, so a call that is `on` another comes after it. */
+  calls.sort((a, b) => Number(a.on !== undefined) - Number(b.on !== undefined));
+  assert.deepEqual(calls.map(({ call }) => call).sort(), Object.keys(run).sort());
+  for (const { call, keys } of calls) {
+    const options = Object.fromEntries(keys.map(({ name, kind }) => [name, (VALUE[name] ?? VALUE[kind[0]])()]));
+    assert.deepEqual(await said(() => run[call](options)), [], call);
+    /** The route's `name` twice would be a warning of its own. */
+    const lines = await said(() => run[call]({ ...options, ...(call === 'addRoutes' ? { name: 'b' } : {}), madeUp: 1 }));
+    assert.equal(lines.length, 1, `${call}: ${lines}`);
+    assert.match(lines[0], /`?madeUp`?/);
+    assert.ok(lines[0].includes(keys.map(({ name }) => name).join(', ')), lines[0]);
   }
 });
 
@@ -137,6 +167,45 @@ const DEFAULTS = {
     assert.equal(await navigate('/a'), true);
     return transitions > before;
   },
+  'autoloader.extension': async (options) => {
+    const { autoloader } = await load('autoloader');
+    return new URL(autoloader(import.meta.url, 'components', options).url('x-a')).pathname.endsWith('/x-a.js');
+  },
+  'directiveLoader.extension': async (options) => {
+    const { directiveLoader } = await load('autoloader');
+    return new URL(directiveLoader(import.meta.url, 'directives', options).url('glow')).pathname.endsWith('/glow.js');
+  },
+  'interactions.allowUrls': async (options) => {
+    const { interactions, wireAll } = await freshDirectives();
+    let body;
+    await said(async () => { body = await wireAll([interactions(options)], `<p data-vd-state="{ to: 'url(/a.png)' }" data-vd-style="{ color: 'red', '--x': to }"></p>`); });
+    assert.equal(body.firstChild.style.color, 'red', 'CONTROL: the directive ran');
+    return body.firstChild.style.getPropertyValue('--x') !== '';
+  },
+  'remote.redirects': async (options) => {
+    const asked = [];
+    /** With the address it answers from, which the pack judges and a Response made by hand leaves empty. */
+    globalThis.fetch = async (url, init) => {
+      asked.push(init.redirect);
+      return Object.defineProperty(new Response('{}', { headers: { 'content-type': 'application/json' } }), 'url', { value: String(url) });
+    };
+    const { interactions, remote, wireAll } = await freshDirectives();
+    const body = await wireAll([interactions, remote({ headers: { 'x-token': 't' }, ...options })], `<div data-vd-state="{ a: 1 }"><button data-vd-fetch="{ url: '/a', on: 'click' }">a</button></div>`);
+    body.querySelector('button').click();
+    await turns();
+    assert.equal(asked.length, 1, 'CONTROL: it asked');
+    return asked[0];
+  },
+  'remote.socketMarkup': async (options) => {
+    let socket;
+    globalThis.WebSocket = class { readyState = 1; constructor() { socket = this; } send() {} close() {} };
+    const { interactions, remote, wireAll } = await freshDirectives();
+    const body = await wireAll([interactions, remote(options)], `<div data-vd-state="{ a: 1 }"><b data-vd-text="a"></b><p id="zone" data-vd-stream="{ url: 'ws://localhost/live', into: '#zone' }"></p></div>`);
+    socket.onopen?.();
+    await said(async () => { socket.onmessage({ data: '{"a": 2}' }); socket.onmessage({ data: '<i>new</i>' }); await turns(); });
+    assert.equal(body.querySelector('b').textContent, '2', 'CONTROL: the socket delivers');
+    return body.querySelector('#zone i') !== null;
+  },
 };
 test('every stated default is what leaving the key out does, and has its case here', async () => {
   const stated = [];
@@ -148,14 +217,17 @@ test('every stated default is what leaving the key out does, and has its case he
     const run = DEFAULTS[id];
     const left = await run({});
     assert.equal(left, await run({ [name]: value }), `${id}: left out, it does what ${value} does`);
-    assert.notEqual(left, await run({ [name]: !value }), `${id}: and not what ${!value} does`);
+    const opposite = typeof value === 'boolean' ? !value : `${value}x`;
+    assert.notEqual(left, await run({ [name]: opposite }), `${id}: and not what ${opposite} does`);
   }
 });
 
 test('production carries no table', { skip: !isProduction }, async () => {
-  const text = readFileSync(new URL(distUrl('router')), 'utf8');
-  const { calls } = await schemaOf('packages/router');
-  const found = calls.flatMap(({ keys }) => keys).filter(({ description }) => text.includes(description));
-  assert.deepEqual(found, []);
-  assert.ok(text.includes('handleInitial'), 'CONTROL: the bundle was read');
+  for (const directory of withTables()) {
+    const name = directory.slice('packages/'.length);
+    const text = readFileSync(new URL(distUrl(name)), 'utf8');
+    const keys = (await schemaOf(directory)).calls.flatMap((call) => call.keys);
+    assert.deepEqual(keys.filter(({ description }) => text.includes(description)), [], name);
+    assert.ok(keys.some((key) => text.includes(key.name)), `CONTROL: ${name}'s bundle was read`);
+  }
 });

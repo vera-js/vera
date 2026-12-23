@@ -192,8 +192,8 @@ export const styleObject: Prose = (example) => [
   `Build the string: ${example}.`,
 ];
 /**
- * An option a module or loader does not have — autoloader(), directiveLoader(), router(), and the directives packs
- * remote(), sensors(), motion(). One fact and one fix; the module is the line's SUBJECT and the list is its own.
+ * An option a module or loader does not have: autoloader(), directiveLoader(), router(), renderer(), and the directives
+ * packs. One fact and one fix; the module is the line's SUBJECT and the list is its own (`warnUnknownOptions`).
  */
 export const unknownOption: Prose = (key, list) => [
   `\`${key}\` is not an option, so it was ignored.`,

@@ -5,7 +5,7 @@ import type { Inserts } from '@verajs/inserts';
 import { elements, elementsData, names, pageWindow, routers, routerSettings, state } from './state.js';
 import { emitEvent, focusView, pageOf, removeHashFragment } from './utils.js';
 import { warnStringVerdict } from './events.js';
-import { diagnostic, hasWarned, misuse, SHARED, stripTrailingSlash, warnOnce } from '@verajs/shared-utils';
+import { diagnostic, hasWarned, misuse, stripTrailingSlash, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { ROUTER } from './options.js';
 import type { Renderer } from '@verajs/shared-types';
@@ -55,12 +55,7 @@ export const router = (given: Inserts | RouterModuleOptions): void | ((registry:
     return;
   }
   const options = (given ?? {}) as RouterModuleOptions;
-  if (__DEV__) {
-    const known = Object.keys(ROUTER.keys);
-    for (const key of Object.keys(options))
-      if (!known.includes(key))
-        console.warn(diagnostic('router', 'router()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, known.join(', '))));
-  }
+  if (__DEV__) warnUnknownOptions('router', 'router()', options, ROUTER);
   /** Applied immediately, not in the returned connector: the no-core path (`setRouterRenderer`)
    *  never wires the connector and must still be able to opt in. */
   if (options.animate === true) animateNavigations = true;

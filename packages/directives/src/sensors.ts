@@ -28,8 +28,9 @@
  *    engine, a server, a test DOM), the sensor reports the READABLE answer — in view, measured
  *    once — because content the page cannot sense must still be content the reader can see.
  */
-import { diagnostic, SHARED } from '@verajs/shared-utils';
+import { warnUnknownOptions } from '@verajs/shared-utils';
 import { dual } from './dual.js';
+import { SENSORS } from './options.js';
 import { isObject } from './parse.js';
 import type { Directive, Ctx, EngineConnector } from './types.js';
 
@@ -738,12 +739,7 @@ export type SensorsOptions = {
 };
 
 const connect = (options?: SensorsOptions): EngineConnector => (seams) => {
-  /** Same rule as remote's, same enumeration find. */
-  if (__DEV__ && options) {
-    for (const key of Object.keys(options))
-      if (key !== 'pointer')
-        console.warn(diagnostic('directives', 'sensors()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'pointer')));
-  }
+  if (__DEV__) warnUnknownOptions('directives', 'sensors()', options, SENSORS);
   for (const directive of [inView, size, pointer, scrollProgress, scrollDirection, swipe]) seams.directive(directive);
   const ambient = options?.pointer;
   if (typeof ambient === 'string' && ambient !== '' && typeof document !== 'undefined') {

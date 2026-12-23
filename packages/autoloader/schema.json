@@ -1,0 +1,54 @@
+{
+  "package": "@verajs/autoloader",
+  "calls": [
+    {
+      "call": "autoloader",
+      "argument": 2,
+      "keys": [
+        {
+          "name": "extension",
+          "kind": [
+            "string"
+          ],
+          "default": ".js",
+          "description": "The file extension after a component's tag name."
+        },
+        {
+          "name": "resolve",
+          "kind": [
+            "function"
+          ],
+          "description": "Builds a tag's module URL in place of the default layout."
+        }
+      ]
+    },
+    {
+      "call": "directiveLoader",
+      "argument": 2,
+      "keys": [
+        {
+          "name": "extension",
+          "kind": [
+            "string"
+          ],
+          "default": ".js",
+          "description": "The file extension after a directive's name."
+        },
+        {
+          "name": "alias",
+          "kind": [
+            "object"
+          ],
+          "description": "The module path for a name, for several names in one file."
+        },
+        {
+          "name": "resolve",
+          "kind": [
+            "function"
+          ],
+          "description": "Builds a name's module path in place of the default layout."
+        }
+      ]
+    }
+  ]
+}
