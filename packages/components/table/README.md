@@ -288,7 +288,7 @@ it one place with the focus in its header, which stays there. The place is said:
 - **On a touch screen** a finger on a movable header moves the column and does not scroll the table sideways; anywhere else it still does.
 - **To a column out of view**: the next one comes into view as you pass one. Farther, turn the wheel as you hold, or use the keys.
 - **The words** are `data-moved-message` on the table, by default `{column}, column {place} of {count}`; empty says nothing. A column's name is its header's
-  `abbr`, else its text, its sort button's with it and other buttons' without.
+  `abbr`, else its `data-vera-label`, else its text, its sort button's with it and other buttons' without.
 - **Stacked, with its headers on more than one line**, the keys alone move a column.
 
 **Events**, on the table, bubbling: `beforetablecolumnmove`, which `preventDefault()` stops, then `tablecolumnmove` once the cells are in place. `detail` is

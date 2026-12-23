@@ -118,7 +118,8 @@ export const readNames = (files) => {
   for (const [, text] of files) {
     for (const [, list] of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(?:@verajs\/components-utils|\.\/tokens\.js)'/g))
       for (const item of list.split(',').map((s) => s.trim())) if (constants.has(item)) names.add(constants.get(item));
-    for (const [name] of text.matchAll(/--vera-[a-z][a-z0-9-]*/g)) names.add(name);
+    /** One that ends in a hyphen is the start of a name made at runtime (popover's anchor names), which no page sets. */
+    for (const [name] of text.matchAll(/--vera-[a-z][a-z0-9-]*/g)) if (!name.endsWith('-')) names.add(name);
   }
   return [...names].sort();
 };
@@ -224,13 +225,9 @@ for (const name of components)
     assert.deepEqual(found, [], `${name}: move these onto packages/components-utils/src/tokens.ts`);
     const src = join(ROOT, 'packages/components', name, 'src');
     const folders = readdirSync(src).filter((entry) => existsSync(join(src, entry, 'surface.ts')));
-    /** An attribute has no element and so no surface (package-structure's rule); a component without one is a find. */
-    if (folders.length === 0) {
-      const kind = JSON.parse(readFileSync(join(ROOT, 'packages/components', name, 'package.json'), 'utf8')).vera?.kind;
-      assert.equal(kind, 'attribute', `${name}: no src/*/surface.ts, and it is not an attribute`);
+    assert.ok(folders.length > 0, `${name}: no src/*/surface.ts`);
+    if (JSON.parse(readFileSync(join(ROOT, 'packages/components', name, 'package.json'), 'utf8')).vera?.kind === 'attribute')
       assert.equal(readNames(files).length === 0, DRAWS_NOTHING.includes(name), `CONTROL: ${name}'s look reads a token, or is listed as drawing nothing`);
-      return;
-    }
     /** A package with two tags has two surfaces over one look: together they name what it reads. Which tag reads which is not seen. */
     const declared = new Set();
     for (const folder of folders) {

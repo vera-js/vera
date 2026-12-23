@@ -6,8 +6,8 @@
  *   node scripts/new-package.mjs attribute <name> "<description>"      → packages/components/<name>, @vera-components/<name>, no element
  *
  * An **attribute** package is a component with no element: a `data-vera-*` attribute on markup the author writes
- * (`<textarea data-vera-textarea>`), carrying a look and, where it needs one, delegated behavior: no tag, no surface,
- * no manifest. Its `package.json` says so (`"vera": { "kind": "attribute" }`);
+ * (`<textarea data-vera-textarea>`), carrying a look and, where it needs one, delegated behavior: no tag and
+ * no manifest. Its `package.json` says so (`"vera": { "kind": "attribute" }`), and its surface is an `AttributeSurface`;
  * its `.` entry adopts its sheet once into the document on import (its one side effect) and exports `adopt(root)` for a
  * shadow root. It joins the same registries as a component, its README recipe included.
  *
@@ -150,6 +150,7 @@ ${component
 
   /** The surface's export: `datePickerSurface` for `date-picker`, as select's is `selectSurface`. */
   const surfaceName = `${name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())}Surface`;
+  const demoName = surfaceName.replace(/Surface$/, 'Demo');
   const sources = component
     ? {
         'src/element.ts': `/**
@@ -242,7 +243,7 @@ export const ${surfaceName} = {
  * \`tests/component-demos.test.mjs\` holds it to the surface, so an attribute or part added to the element is shown here
  * in the same change).
  */
-export const ${surfaceName.replace(/Surface$/, 'Demo')} = {
+export const ${demoName} = {
   ask: 'What the reviewer should judge: the look, the wording, the behavior worth trying.',
   states: [{ title: 'Default', markup: '<${tag}></${tag}>' }],
 } as const satisfies ComponentDemo;
@@ -272,6 +273,33 @@ if (typeof document !== 'undefined') adopt(document);
 export const SHEET = '_$vera${name.replace(/(?:^|-)([a-z0-9])/g, (_, c) => c.toUpperCase())}Look$';
 
 export const LOOK = ':where([data-vera-${name}]:not([data-vera-look="none"])){box-sizing:border-box}';
+`,
+          [`src/${name}/surface.ts`]: `import type { AttributeSurface } from '@verajs/shared-types';
+
+/** **[data-vera-${name}]'s declared surface: every name a page can depend on, as data**, held to the source by \`tests/attribute-surfaces.test.mjs\`. */
+export const ${surfaceName} = {
+  description: ${JSON.stringify(description?.trim() ?? '')},
+  attributes: [
+    { name: 'data-vera-${name}', on: 'the element', description: 'Marks the element.' },
+    { name: 'data-vera-look', on: 'the element', values: ['none'], description: 'Drops the look.' },
+  ],
+  functions: [{ name: 'adopt', description: 'Adopts the look into a shadow root, or another document, once. The document has it from the import.' }],
+  events: [],
+  parts: [],
+  states: [],
+  tokens: [],
+} as const satisfies AttributeSurface;
+`,
+          [`src/${name}/demo.ts`]: `import type { ComponentDemo } from '@verajs/shared-types';
+
+/** **[data-vera-${name}]'s states, as the preview page shows them**, held to the surface by \`tests/attribute-surfaces.test.mjs\`. */
+export const ${demoName} = {
+  ask: 'What the reviewer should judge: the look, the wording, the behavior worth trying.',
+  states: [
+    { title: 'Default', markup: '<div data-vera-${name}>${name}</div>' },
+    { title: 'Our look dropped', markup: '<div data-vera-${name} data-vera-look="none">${name}</div>' },
+  ],
+} as const satisfies ComponentDemo;
 `,
         }
       : { 'index.ts': `/** **${own}: a headless hook.** Re-exports only. */\nexport {};\n` };

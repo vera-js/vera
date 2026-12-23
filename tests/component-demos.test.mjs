@@ -4,7 +4,8 @@
  * than ships, and one that warns shows a misused component. Per component, in its own process (one registry each):
  * every state renders, through the real bundle, with nothing said on the console; and every attribute and part the
  * surface declares appears in some state's RENDERED DOM (present counts, hidden or not; a part the user's markup
- * writes counts), or is listed in the demo's `interactive` with how to reach it. And none of the author's markup is
+ * writes counts), or is listed in the demo's `interactive` with how to reach it (a package with no element, an attribute,
+ * is held by `tests/attribute-surfaces.test.mjs`). And none of the author's markup is
  * PARKED: wired with light-DOM slots, a light component that does not declare `ownsChildren` has its children moved
  * into `<ins hidden data-vm-unassigned>`, present but never shown (field, icon and input rendered nothing on the
  * preview page that way, 2026-11-25, while "present counts" passed them). Runs against both builds.
@@ -12,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { load } from './dist.mjs';
 
@@ -23,6 +24,8 @@ const ROOT = new URL('../packages/components/', import.meta.url);
  * checkbox's second tag, is its own package); a one-tag package's key is its name.
  */
 const components = readdirSync(ROOT).flatMap((name) => {
+  const manifest = new URL(`${name}/package.json`, ROOT);
+  if (existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).vera?.kind === 'attribute') return [];
   const src = new URL(`${name}/src/`, ROOT);
   /** Sorted, so the rows' order is the same on every filesystem. */
   const folders = existsSync(src) ? readdirSync(src).filter((entry) => existsSync(new URL(`${entry}/surface.ts`, src))).sort() : [];

@@ -43,6 +43,7 @@ const OWN = [
 /** Files that write `display:` and hold no sheet, with what it is. */
 const NO_SHEET = {
   'color-picker/src/color-picker/demo.ts': 'the inline style of a swatch the demo page writes',
+  'resizer/src/resizer/demo.ts': 'the inline style of the rows a bar stands in',
   'select/src/fonts.ts': 'the inline style of a font preview, a node it makes',
   'tabs/src/diagnostics.ts': 'the words of a warning',
 };
