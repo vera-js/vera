@@ -87,6 +87,7 @@ editor.plugins = [pictures({ address: (written) => new URL(written, 'https://my.
 
 - A picture is drawn in place of its Markdown. With the cursor in it, the Markdown shows too. A press selects it, and Backspace deletes it.
 - `address` gets the address in the text and returns the one to load. Return `null` to load none. Leave `address` out to load each as it is written.
+- If `address` throws, that one picture stays text, and the console shows the error. `new URL` throws while someone types `http://`.
 - A picture from another site tells that site that someone opened the text. If people write texts for each other, return `null` for those.
 
 ## Edit a table's rows and columns
