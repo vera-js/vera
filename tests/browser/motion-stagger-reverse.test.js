@@ -367,7 +367,8 @@ it('a long frame hides a whole ramp: the old reader reads a short order, this on
 });
 
 it('two children first seen in one frame: the block still runs, and hides 0; the rule before never ran it', async function () {
-  this.timeout(READ_ROW_MS);
+  /** One read of the rule now, up to READS of the one before. */
+  this.timeout((READS + 1) * 4000);
   const c = fixture.cases[1];
   const read = async (rule) => {
     const group = await build(c);
@@ -378,12 +379,17 @@ it('two children first seen in one frame: the block still runs, and hides 0; the
   };
   const now = await read(FIRST_SEEN);
   expect(now.together, `${ON}: CONTROL: 2 and 1 first seen in one frame (frames ${now.frames})`).to.equal(true);
-  const before = await read(SEEN_ALONE);
+  /** The plant's own frames must be too short to hide a child: read again while the runner draws one as long as the ramp. */
+  const spent = [];
+  let before = await read(SEEN_ALONE);
+  while (before.longestMs >= c.play * 1000) {
+    spent.push(before.longestMs);
+    if (spent.length === READS) throw new Error(`${ON}: unreadable: ${READS} reads of the rule before each held a frame of at least the ramp (${spent.join(', ')} ms)`);
+    before = await read(SEEN_ALONE);
+  }
   expect(before.together, `${ON}: CONTROL: and under the rule before (frames ${before.frames})`).to.equal(true);
   /** The plant: CI's red, where the row's own precondition, a child was hidden, was false. */
-  if (before.longestMs < c.play * 1000) expect(before.missing, `${ON}: the rule before hid no child (frames ${before.frames})`).to.deep.equal([]);
-  /** It ran no block: 600 ms in one frame is the block's alone, unless the runner had a frame as long. */
-  else expect(before.longestMs, `${ON}: only the runner's own frame could hide one (frames ${before.frames})`).to.be.below(600);
+  expect(before.missing, `${ON}: the rule before hid no child (frames ${before.frames})`).to.deep.equal([]);
   /** A runner slow enough to show 0 in that same frame leaves nothing to hide. */
   if (!now.zeroWithThem) expect(now.missing, `${ON}: 0 is hidden (frames ${now.frames})`).to.deep.equal([0]);
 });
