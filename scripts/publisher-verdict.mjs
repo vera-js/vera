@@ -87,13 +87,13 @@ export const entry = (record, version) => (record.versions && Object.hasOwn(reco
  * here. **An entry is red once the latest version came from the trusted publisher**: CI has shown the binding by then,
  * and an entry left behind would stand for a binding nobody reads again.
  *
- * @param {string} name
- * @param {string} version
- * @param {null | { 'dist-tags'?: { latest?: string }, versions?: Record<string, { _npmUser?: { name?: string, trustedPublisher?: unknown } }> }} record
  * **`firstByHand`: a package npm has never seen is `owed`, not red.** The commit that makes a package public is gated before
  * its first publish and pushed after it, so that gate meets exactly such packages. Only the gate asks for it; CI does not,
  * so a push made before the publish is red there. Every other verdict is the same.
  *
+ * @param {string} name
+ * @param {string} version
+ * @param {null | { 'dist-tags'?: { latest?: string }, versions?: Record<string, { _npmUser?: { name?: string, trustedPublisher?: unknown } }> }} record
  * @param {unknown} [confirmed]
  * @param {{ firstByHand?: boolean }} [options]
  * @returns {{ verdict: 'skip' | 'ok' | 'owed' | 'red', why: string }}
