@@ -63,12 +63,15 @@ const listOf = (marks: DecorationSet, from = 0, to?: number): Placed[] => {
   marks.between(from, to ?? 1e9, (start, end, value) => void found.push({ held: heldOf(value), from: start, to: end }));
   return found;
 };
-/** Those a change takes the words of, where they were. */
-const lostTo = (marks: DecorationSet, changes: ChangeDesc): Placed[] => {
+/** The mark whose words are written over: its own words are replaced, so by its places alone it would stay on the new ones. */
+const done = StateEffect.define<Held>();
+/** Those a change takes the words of, or writes new ones over, where they were. */
+const lostTo = (marks: DecorationSet, { changes, effects }: { changes: ChangeDesc; effects: readonly StateEffect<unknown>[] }): Placed[] => {
+  const over = new Set(effects.flatMap((effect) => (effect.is(done) ? [effect.value] : [])));
   const left = marks.map(changes);
-  if (left.size === marks.size) return [];
+  if (left.size === marks.size && over.size === 0) return [];
   const kept = new Set(listOf(left).map(({ held }) => held));
-  return listOf(marks).filter(({ held }) => !kept.has(held));
+  return listOf(marks).filter(({ held }) => !kept.has(held) || over.has(held));
 };
 
 const MARKS = StateField.define<State>({
@@ -78,8 +81,10 @@ const MARKS = StateField.define<State>({
     let gone: readonly Held[] = [];
     const back: Held[] = [];
     if (transaction.docChanged && marks.size > 0) {
-      gone = lostTo(marks, transaction.changes).map(({ held }) => held);
+      const lost = new Set(lostTo(marks, transaction).map(({ held }) => held));
+      gone = [...lost];
       marks = marks.map(transaction.changes);
+      if (lost.size > 0) marks = marks.update({ filter: (_from, _to, mark) => !lost.has(heldOf(mark)) });
     }
     for (const effect of transaction.effects) {
       if (effect.is(give)) {
@@ -167,10 +172,14 @@ const telling = ({ view, state, transactions, docChanged, selectionSet, startSta
  */
 export const marks = ({ label = 'Marked' }: MarksOptions = {}): Extension => [
   MARKS,
-  invertedEffects.of(({ startState, changes, docChanged }) => {
-    const { marks: before, turns } = startState.field(MARKS);
-    if (!docChanged || before.size === 0) return [];
-    return lostTo(before, changes).map((placed) => putBack.of({ ...placed, turn: turns[placed.held.source] }));
+  invertedEffects.of((transaction) => {
+    if (!transaction.docChanged) return [];
+    const { marks: before, turns } = transaction.startState.field(MARKS);
+    return [
+      ...lostTo(before, transaction).map((placed) => putBack.of({ ...placed, turn: turns[placed.held.source] })),
+      /** For redo: what undo brings back is taken away again. */
+      ...transaction.effects.flatMap((effect) => (effect.is(putBack) ? [done.of(effect.value.held)] : [])),
+    ];
   }),
   keymap.of([{ key: 'F8', run: step(label, false), shift: step(label, true) }]),
   NOTE.extension,
@@ -226,6 +235,6 @@ export const replaceMark = (editor: Element, source: string, id: string, text: s
   if (found === null || found.view.state.readOnly) return false;
   const { view, placed } = found;
   const before = view.state.doc;
-  view.dispatch({ changes: { from: placed.from, to: placed.to, insert: text }, userEvent: 'input.replace', annotations: isolateHistory.of('full') });
+  view.dispatch({ changes: { from: placed.from, to: placed.to, insert: text }, effects: done.of(placed.held), userEvent: 'input.replace', annotations: isolateHistory.of('full') });
   return !view.state.doc.eq(before);
 };

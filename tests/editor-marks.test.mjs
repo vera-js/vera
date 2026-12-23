@@ -32,6 +32,7 @@ win.Range.prototype.getClientRects = () => [];
 win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
 
 const { redo, undo } = await import('@codemirror/commands');
+const { EditorState } = await import('@codemirror/state');
 const { runScopeHandlers } = await import('@codemirror/view');
 const { createFieldEditor } = await import(at('../packages/field-editor/src/index.ts'));
 
@@ -159,6 +160,30 @@ for (const name of ['code-editor', 'markdown-editor']) {
     assert.equal(host.querySelector('textarea').value, 'one two tree');
     undo(live.view);
     assert.equal(host.querySelector('textarea').value, 'one two three', 'one step');
+  });
+
+  test(`${name}: the mark whose words were written over goes with them, back by undo and gone by redo, and the page hears it; another's on the same words stays`, () => {
+    const { host, live, heard } = open('one tow three');
+    setMarks(host, 'a', [mark('1', 4, 7), mark('2', 8, 13)]);
+    setMarks(host, 'b', [mark('1', 4, 7)]);
+    const told = () => heard.splice(0).filter(([event]) => event === 'markschange').map(([, detail]) => detail);
+    const it = { source: 'a', id: '1' };
+    assert.equal(replaceMark(host, 'a', '1', 'two'), true);
+    assert.deepEqual([words(host, 'a'), words(host, 'b'), told()], [[['2', 'three']], [['1', 'two']], [{ gone: [it], back: [] }]]);
+    undo(live.view);
+    assert.deepEqual([words(host, 'a'), words(host, 'b'), told()], [[['1', 'tow'], ['2', 'three']], [['1', 'tow']], [{ gone: [], back: [it] }]]);
+    redo(live.view);
+    assert.deepEqual([words(host, 'a'), words(host, 'b'), told()], [[['2', 'three']], [['1', 'two']], [{ gone: [it], back: [] }]]);
+    undo(live.view);
+    assert.equal(replaceMark(host, 'a', '1', ''), true);
+    assert.deepEqual(words(host, 'a'), [['2', 'three']], 'with no text at all');
+    assert.equal(told().at(-1).gone.filter(({ source }) => source === 'a').length, 1, 'told once');
+  });
+
+  test(`${name}: a mark whose new words are refused stays`, () => {
+    const { host } = open('one tow', [marks(), EditorState.changeFilter.of(() => false)]);
+    setMarks(host, 'a', [mark('1', 4, 7)]);
+    assert.deepEqual([replaceMark(host, 'a', '1', 'two'), words(host, 'a')], [false, [['1', 'tow']]]);
   });
 
   test(`${name}: Mod with the period goes to the note's button and Escape back; both are the page's where there is no note (CONTROL)`, () => {

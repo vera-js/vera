@@ -234,7 +234,7 @@ document.body.innerHTML = `
     other sources'. `from` is the text the places are counted in, where that is older than the textarea's: each is moved past what was written since, and one whose words changed is left out.
     False before the live editor is there, and nothing is kept: `await editor.ready()` first.
   - A mark stays on its words while the text changes; what is typed at its edge is outside it. It is never in the textarea's value.
-  - `marksOf(editor, source)` says where they are now, `goToMark(editor, source, id)` selects one and opens its note, and `replaceMark(editor, source, id, text)` writes over its words, as one undo step.
+  - `marksOf(editor, source)` says where they are now, `goToMark(editor, source, id)` selects one and opens its note, and `replaceMark(editor, source, id, text)` writes over its words and takes the mark away, as one undo step.
   - **Events,** bubbling: `markaction` (`{ source, mark, action }`), a button in the note was pressed; `markschange` (`{ gone, back }`, each a list of `{ source, id }`),
     their words were taken out, or undo brought them back; `markcurrent` (`{ marks }`), those the caret is in now.
   - **The note** is text, with a button for each action. It opens under the pointer, at a press, and by F8, which goes to the next mark (Shift+F8 to the one before) and tells it to a screen
