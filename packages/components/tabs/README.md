@@ -44,7 +44,8 @@ this, and development says so.
 
 **A panel takes focus** when it holds nothing Tab stops on (`tabindex="0"`; a disabled control or one
 with `tabindex="-1"` does not count), so a keyboard user reaches its text. Once you put a control in the shown panel, the
-panel is no Tab stop any more; while it has the focus itself, that waits until the focus leaves it.
+panel is no Tab stop any more; while it has the focus itself, that waits until the focus leaves it. The other way is not watched: a shown panel whose
+last control you take out becomes a Tab stop when it is next shown. Give one that loses its controls while it shows a `tabindex="0"` of your own.
 
 **The indicator** under the selected tab is the tablist's own `::after`, anchored to that tab with CSS anchor
 positioning: it follows a tab's resize with no measurement, and slides between tabs on Chromium and WebKit (Firefox
