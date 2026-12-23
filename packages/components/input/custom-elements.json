@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-input",
           "name": "VeraInput",
-          "description": "Wraps the user's own <input> (the form participant: autofill, validity, reset and disabled stay the platform's), with optional prefix and suffix parts of the user's. With no <input> inside it renders one, server-side too, from its name, type, value, placeholder and autocomplete, read once. Options add a clear button that keeps the input's undo history, a password reveal, a caps-lock hint (shown and announced), and a loading mark with aria-busy on the input. It never labels: put it in a <label> or a <vera-field>.",
+          "description": "Wraps the user's own <input> (the form participant: autofill, validity, reset and disabled stay the platform's), with optional prefix and suffix parts of the user's. With no <input> inside it renders one, server-side too, from its name, type, placeholder and autocomplete, which it follows, with the value attribute as its default text. The value property is the current text of the input inside, yours or the rendered one. Options add a clear button that keeps the input's undo history, a password reveal, a caps-lock hint (shown and announced), and a loading mark with aria-busy on the input. It never labels: put it in a <label> or a <vera-field>.",
           "attributes": [
             {
               "name": "clearable",
@@ -47,26 +47,67 @@
             },
             {
               "name": "name",
-              "description": "Copied to the default input once, at render; not observed."
+              "description": "The rendered input's name, the form field's. Observed. An input you wrote is never written with it."
             },
             {
               "name": "type",
-              "description": "Copied to the default input once, at render; not observed."
+              "description": "The rendered input's type. Observed. An input you wrote is never written with it."
             },
             {
               "name": "value",
-              "description": "Copied to the default input once, at render; not observed."
+              "description": "The rendered input's default text, as on a plain input: it is what a form reset returns to, and a change of it moves the text only until the user has typed. An input you wrote is never written with it."
             },
             {
               "name": "placeholder",
-              "description": "Copied to the default input once, at render; not observed."
+              "description": "The rendered input's placeholder. Observed. An input you wrote is never written with it."
             },
             {
               "name": "autocomplete",
-              "description": "Copied to the default input once, at render; not observed."
+              "description": "The rendered input's autocomplete. Observed. An input you wrote is never written with it."
             }
           ],
-          "members": [],
+          "members": [
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "The current text of the input inside, yours or the rendered one, '' with none. A write fires no event. Given before the first draw, it is the rendered input's default text too."
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The type attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The placeholder attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "autocomplete",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The autocomplete attribute's value."
+            }
+          ],
           "events": [],
           "slots": [],
           "cssParts": [

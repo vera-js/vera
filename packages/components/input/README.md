@@ -23,11 +23,10 @@ Development warns when the input has no accessible name.
 
 The input is yours, read where it is and never moved; `[data-vera-part="prefix"]` and `[data-vera-part="suffix"]` are
 your own content around it. With no `<input>` inside, the element renders one, `[data-vera-part="input"]`, from its own
-`name`, `type`, `value`, `placeholder` and `autocomplete`, and only those (never markup). A server renders it too.
+`name`, `type`, `placeholder` and `autocomplete`, and only those (never markup). A server renders it too.
 
-**Those five are read once, when the default input is rendered.** From then on the input is the source of truth: a later
-change to the host's `placeholder` (say) does not reach it, and development says so. Change the input itself, or write
-your own.
+**The rendered input follows those four**, given as attributes or as properties, so `<vera-input type="email" name="e" />`
+works in JSX too. An `<input>` you wrote yourself is never written with them: set them on it.
 
 An input the page replaces (a framework's re-render, of the input or of a wrapper around it) is followed: every part
 moves beside the new input, and the old one is let go.
@@ -36,6 +35,20 @@ The input served is the first `<input>` in the element that is not inside anothe
 another custom element is that element's, not the field's (a component in your prefix keeps its own, and so does a
 wrapper element of your own, so write your input outside it). An input that arrives after the element connected (a renderer that appends a parent before its
 children, or a page parsed after the definition ran) takes over from the default one, which is dropped.
+
+## The value
+
+`value` is what it is on a plain `<input>`:
+
+- **The property `el.value` is the current text**, read and written, of the rendered input or of yours. A write fires no
+  `input` event, and the clear button follows it. With no input inside, it is `''`.
+- **The attribute `value` is the rendered input's default text**: a form's reset returns to it, and changing it moves
+  the text only until the user has typed. It is never written to an input of yours.
+
+A value given as a property before the element is first drawn (`value="a"` in JSX, or `el.value = 'a'` before you append
+it) is the rendered input's default too, so a reset returns to it and a server's HTML carries it. Drawing the same value
+again leaves what the user has typed; `el.value = 'a'` in your own code writes it again. The browser takes the write as
+it does on a plain input: with `type="file"` any text but `''` throws.
 
 ## Options
 
@@ -65,7 +78,8 @@ Focus ends in the input.
 The button follows a value your code writes too (`input.value = 'x'`), with no event: the stylesheet shows it by
 `:placeholder-shown`. For that, an input with no placeholder has `placeholder=" "` (one space) while `clearable` is on. An
 input type that shows no placeholder, such as `date` in Chromium and Firefox, is read at `input`, at its form's reset, and
-when the page comes back from the back/forward cache; after writing its value in code, dispatch an `input` event.
+when the page comes back from the back/forward cache; write its value in code through the element (`el.value`), or
+dispatch an `input` event after it.
 
 ## Loading
 

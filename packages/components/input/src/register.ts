@@ -5,8 +5,11 @@
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
+import { register } from './input/value.js';
+import type { InputElement } from './types.js';
 
-if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
+if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true))
+  /*@__NOINLINE__*/ register(options.tag, define(options, setup));
 else if (__DEV__ && typeof console !== 'undefined')
   console.warn(diagnostic('input', `<${options.tag}>`, 'defined-twice', __DEV__ && SHARED.definedTwice('@vera-components/input', 'element')));
 
@@ -20,6 +23,6 @@ declare global {
    */
   // eslint-disable-next-line no-restricted-syntax -- HTMLElementTagNameMap is the DOM library's interface; only an interface merges into it
   interface HTMLElementTagNameMap {
-    'vera-input': Parameters<typeof setup>[0];
+    'vera-input': InputElement;
   }
 }

@@ -2,14 +2,6 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
-      "code": "input-host-changed",
-      "params": [
-        "name"
-      ],
-      "message": "had {name} changed after it rendered its default input, which keeps the value it was made with.",
-      "fix": "Change the input itself (it is the source of truth once rendered), or write your own <input> inside."
-    },
-    {
       "code": "input-inner-border",
       "params": [],
       "message": "draws a border on the input inside its box, from a page rule stronger than the look (an id or !important), so the box shows a box inside it.",

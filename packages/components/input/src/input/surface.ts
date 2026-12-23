@@ -8,7 +8,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const inputSurface = {
   tag: 'vera-input',
   description:
-    "Wraps the user's own <input> (the form participant: autofill, validity, reset and disabled stay the platform's), with optional prefix and suffix parts of the user's. With no <input> inside it renders one, server-side too, from its name, type, value, placeholder and autocomplete, read once. Options add a clear button that keeps the input's undo history, a password reveal, a caps-lock hint (shown and announced), and a loading mark with aria-busy on the input. It never labels: put it in a <label> or a <vera-field>.",
+    "Wraps the user's own <input> (the form participant: autofill, validity, reset and disabled stay the platform's), with optional prefix and suffix parts of the user's. With no <input> inside it renders one, server-side too, from its name, type, placeholder and autocomplete, which it follows, with the value attribute as its default text. The value property is the current text of the input inside, yours or the rendered one. Options add a clear button that keeps the input's undo history, a password reveal, a caps-lock hint (shown and announced), and a loading mark with aria-busy on the input. It never labels: put it in a <label> or a <vera-field>.",
   attributes: [
     {
       name: 'clearable',
@@ -29,13 +29,28 @@ export const inputSurface = {
     },
     { name: 'caps-lock-message', description: 'What the hint shows and says. Default "Caps Lock is on". Observed.' },
     { name: 'scale', description: 'sm, md or lg: the box\'s font size, which the input and its parts follow, md the page\'s and sm and lg around it; none is the page\'s too (never size, which <input size> already means).' },
-    { name: 'name', description: 'Copied to the default input once, at render; not observed.' },
-    { name: 'type', description: 'Copied to the default input once, at render; not observed.' },
-    { name: 'value', description: 'Copied to the default input once, at render; not observed.' },
-    { name: 'placeholder', description: 'Copied to the default input once, at render; not observed.' },
-    { name: 'autocomplete', description: 'Copied to the default input once, at render; not observed.' },
+    { name: 'name', description: "The rendered input's name, the form field's. Observed. An input you wrote is never written with it." },
+    { name: 'type', description: "The rendered input's type. Observed. An input you wrote is never written with it." },
+    {
+      name: 'value',
+      description:
+        "The rendered input's default text, as on a plain input: it is what a form reset returns to, and a change of it moves the text only until the user has typed. An input you wrote is never written with it.",
+    },
+    { name: 'placeholder', description: "The rendered input's placeholder. Observed. An input you wrote is never written with it." },
+    { name: 'autocomplete', description: "The rendered input's autocomplete. Observed. An input you wrote is never written with it." },
   ],
-  properties: [],
+  properties: [
+    {
+      name: 'value',
+      type: 'string',
+      description:
+        "The current text of the input inside, yours or the rendered one, '' with none. A write fires no event. Given before the first draw, it is the rendered input's default text too.",
+    },
+    { name: 'name', type: 'string | null', description: "The name attribute's value." },
+    { name: 'type', type: 'string | null', description: "The type attribute's value." },
+    { name: 'placeholder', type: 'string | null', description: "The placeholder attribute's value." },
+    { name: 'autocomplete', type: 'string | null', description: "The autocomplete attribute's value." },
+  ],
   events: [],
   methods: [],
   slots: [],

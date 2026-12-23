@@ -4,69 +4,38 @@
  *
  * The input is the user's own `<input>`, read where it is and never moved: it is the form participant, so autofill,
  * validity, reset, `<fieldset disabled>` and bfcache stay the platform's. Only when the user wrote no input does the
- * element render one (`[data-vera-part="input"]`, server-side too), from the host's listed attributes read ONCE. The
- * parts it adds (clear, the loading mark) are its own, written beside the input after render, so a render never owns
- * the user's children.
+ * element render one (`[data-vera-part="input"]`, server-side too), whose name, type, placeholder and autocomplete follow
+ * the host's; `value` is the input's text, as on a plain one (`input/value.ts`). The parts it adds (clear, the loading
+ * mark) are its own, written beside the input after render, so a render never owns the user's children.
  */
 import { effect, html, inserts, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet, beginsAlone, borrow, labelName } from '@verajs/components-utils';
+import { adoptOwnSheet, beginsAlone, borrow, labelName, writeField } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { clearShown, COPIED, copiedFrom, escapeClears, warnings } from './input/decide.js';
+import { clearShown, escapeClears, FOLLOWED, warnings } from './input/decide.js';
 import type { ClearState } from './input/decide.js';
 import { capsHint } from './input/caps.js';
 import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
+import { inputOf, isOurs, put, typeOf } from './input/served.js';
 import { LOOK, SHEET } from './input/sheet.js';
+import { firstText, followDefault, giveWaiting, handOver, takeOver } from './input/value.js';
+import type { InputHost } from './types.js';
 
-/** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
+/**
+ * The tag and the element's declared attributes, handed to core's `define` by `register.ts`. Not `value`: its property is
+ * the input's text, not the attribute's.
+ */
 export const options = {
   tag: 'vera-input',
-  attributes: ['clearable', 'clear-label', 'loading', 'reveal', 'reveal-label', 'caps-lock-hint', 'caps-lock-message', 'scale'],
+  /** `define` builds the class and `register` (`input/value.ts`) registers it, once `value` is on it. */
+  register: false,
+  attributes: [...FOLLOWED, 'clearable', 'clear-label', 'loading', 'reveal', 'reveal-label', 'caps-lock-hint', 'caps-lock-message', 'scale'],
   /** The parts written beside the input are this element's own, never a render's: a re-render keeps them. */
   foreignNodes: 'preserve',
   /** Its children are the author's (an input, a label): a page wiring light-DOM slots must not park them. */
   ownsChildren: true,
 } as const;
-
-/** What `define` hands the setup: the element, with its declared attributes as props. */
-interface InputHost extends HTMLElement {
-  clearable: string | null;
-  clearLabel: string | null;
-  loading: string | null;
-  reveal: string | null;
-  revealLabel: string | null;
-  capsLockHint: string | null;
-  capsLockMessage: string | null;
-  scale: string | null;
-  /** A server's input beside the author's nodes, served as it is and never rendered over. `_$`, so no build mangles it. */
-  _$inputKept$?: HTMLInputElement | null;
-}
-
-/**
- * **The input the element serves: the user's own, else the default one it rendered.** The first `<input>` in the host,
- * in tree order, that is not inside another custom element (an affix holding another component, a light-DOM select's
- * search box, is that component's); the user's is preferred over ours, so an input the user adds after connect (a
- * renderer that appends a parent before its children) takes over from the default one.
- */
-const inputOf = (host: Element): HTMLInputElement | null => {
-  let ours: HTMLInputElement | null = null;
-  for (const input of host.querySelectorAll('input')) {
-    let nested = false;
-    for (let at = input.parentElement; at !== null && at !== host; at = at.parentElement)
-      if (at.localName.includes('-')) {
-        nested = true;
-        break;
-      }
-    if (nested) continue;
-    if (input.getAttribute('data-vera-part') !== 'input') return input;
-    ours ??= input;
-  }
-  return ours;
-};
-
-/** Ours: the default input this element rendered (or a server rendered for it), never the user's. */
-const isOurs = (input: Element | null): boolean => input !== null && input.getAttribute('data-vera-part') === 'input';
 
 /** The clear decision's view of the input, read now. `:disabled` covers a disabled `<fieldset>` around it. */
 const stateOf = (input: HTMLInputElement): ClearState => ({
@@ -98,7 +67,7 @@ const clear = (input: HTMLInputElement): void => {
   const win = doc.defaultView;
   if (win === null) return;
   /** The prototype's setter, not the instance's: React 19 tracks a controlled value through an own-property setter. */
-  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')?.set?.call(input, '');
+  writeField(input, '');
   input.dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
   input.dispatchEvent(new win.Event('change', { bubbles: true }));
 };
@@ -163,9 +132,11 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
  *
  * **Where the sheet is adopted it decides** (`CLEAR_GONE`), since a value a script writes fires no event: empty is `:placeholder-shown`,
  * for which an input with no placeholder is lent one space. The listeners are for what it cannot say: an input type that shows no
- * placeholder (a date), and a root that took no sheet.
+ * placeholder (a date), and a root that took no sheet. A text written through the host's `value` is read at once, for those.
+ *
+ * `lends` is false where the host gives our input a placeholder of its own.
  */
-const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
+const clearing = (host: InputHost, input: HTMLInputElement, lends: boolean): (() => void) => {
   const doc = input.ownerDocument;
   const win = doc.defaultView;
   const button = makeClear(doc);
@@ -175,7 +146,7 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
     const state = stateOf(input);
     const sheet = SHEET in input.getRootNode();
     /** Here, not once: a page that renders its own `placeholder=""` again has taken it off. */
-    if (sheet && input.placeholder === '') lent.write(input, 'placeholder', ' ');
+    if (lends && sheet && input.placeholder === '') lent.write(input, 'placeholder', ' ');
     button.hidden = sheet ? state.value === '' && !input.matches(':placeholder-shown') : !clearShown(state);
   };
   const onClick = (): void => {
@@ -205,6 +176,7 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
   const root = input.getRootNode();
   place(input, button);
   show();
+  host._$inputShow$ = show;
   button.addEventListener('click', onClick);
   button.addEventListener('mousedown', keepFocus);
   input.addEventListener('input', show);
@@ -212,6 +184,7 @@ const clearing = (host: InputHost, input: HTMLInputElement): (() => void) => {
   root.addEventListener('reset', onReset);
   win?.addEventListener('pageshow', onPageshow);
   return () => {
+    host._$inputShow$ = undefined;
     button.removeEventListener('click', onClick);
     button.removeEventListener('mousedown', keepFocus);
     input.removeEventListener('input', show);
@@ -258,8 +231,8 @@ const busy = (input: HTMLInputElement): (() => void) => {
  * **The current input, kept true while connected.** While the user's input is served: an observer of each ancestor from
  * its parent up to the host, childList only, so typing and the element's own parts beside it never wake it. While no
  * input or only ours is served: the host's whole subtree, since the user's may still arrive anywhere inside (a
- * renderer appends an empty wrapper, then the input into it; the wrapper's arrival alone finds nothing). Writes the
- * input into `current` only when it changes. Returns the release.
+ * renderer appends an empty wrapper, then the input into it; the wrapper's arrival alone finds nothing), and the host's
+ * `value` attribute, our input's default text. Writes the input into `current` only when it changes. Returns the release.
  */
 const tracking = (
   host: InputHost,
@@ -268,7 +241,11 @@ const tracking = (
 ): (() => void) | undefined => {
   const win = host.ownerDocument.defaultView;
   if (win === null) return undefined;
-  const observer = new win.MutationObserver(() => track());
+  const observer = new win.MutationObserver((records) => {
+    /** The filter reads every element in the host: only its own attribute is the default. */
+    if (records.some(({ type, target }) => type === 'attributes' && target === host)) /*@__NOINLINE__*/ followDefault(host);
+    track();
+  });
   const track = (): void => {
     const input = inputOf(host);
     /** Read untracked: the effect that runs this first call must not subscribe to its own write. */
@@ -280,25 +257,25 @@ const tracking = (
       host._$inputKept$ = null;
     }
     observer.disconnect();
-    if (input === null || isOurs(input)) {
-      observer.observe(host, { childList: true, subtree: true });
-      return;
-    }
-    /** The chain ends at the host: the input was found inside it. */
-    for (let at = input.parentNode; at !== null; at = at.parentNode) {
-      observer.observe(at, { childList: true });
-      if (at === host) break;
-    }
+    if (input === null || isOurs(input)) observer.observe(host, { childList: true, subtree: true, attributeFilter: ['value'] });
+    else
+      /** The chain ends at the host: the input was found inside it. */
+      for (let at = input.parentNode; at !== null; at = at.parentNode) {
+        observer.observe(at, { childList: true });
+        if (at === host) break;
+      }
+    /** Last: the write may throw, as the platform's does. */
+    if (input !== null) giveWaiting(host, input);
   };
   track();
   return () => observer.disconnect();
 };
 
 /**
- * The setup: with the user's own input, no render (their children are theirs); with none, one default input, rendered
- * from the host's listed attributes read once here. A server-rendered default input carries `data-vera-part="input"`,
- * so the client renders the same template over it and hydrates rather than reading it as the user's. A host that
- * connects before its children exist (a renderer appending top-down, the parser after an early definition) renders
+ * The setup: with the user's own input, no render (their children are theirs); with none, one default input, whose render
+ * reads the host's name, type, placeholder and autocomplete, so it follows them. A server-rendered default input carries
+ * `data-vera-part="input"`, so the client renders the same template over it and hydrates rather than reading it as the
+ * user's. A host that connects before its children exist (a renderer appending top-down, the parser after an early definition) renders
  * the default input first; when the user's input then arrives, the render drops ours and every part moves to theirs.
  *
  * Each option is its own effect reading its own prop and the CURRENT input, so turning one on or off adds or removes
@@ -306,6 +283,7 @@ const tracking = (
  * part beside the new one: each effect's release takes its part and listeners off the old input first.
  */
 export const setup = (host: InputHost) => {
+  if (Object.hasOwn(host, 'value')) /*@__NOINLINE__*/ handOver(host);
   const supplied = inputOf(host);
   const ours = supplied === null || isOurs(supplied);
   /**
@@ -322,6 +300,8 @@ export const setup = (host: InputHost) => {
   /** Read once: a host given its own input at connect never renders, so its children are never a render's. */
   const renders = ours && !host._$inputKept$;
   let late = renders && !alone;
+  /** Null once a draw was made: what is here then is this element's own, from before it was taken out. */
+  if (ours && supplied !== null && host._$inputWaiting$ !== null) /*@__NOINLINE__*/ takeOver(host, supplied);
   const own = signal(ours && !late);
   if (!isServer()) {
     /**
@@ -336,6 +316,12 @@ export const setup = (host: InputHost) => {
       },
       { timing: 'layout' },
     );
+    /** The server's input kept beside the author's nodes is in no render of ours: written as a render would. */
+    const kept = host._$inputKept$;
+    if (kept) {
+      put(kept, 'value', firstText(host, kept.getAttribute('value')));
+      for (const name of FOLLOWED) effect(() => put(kept, name, host[name]));
+    }
     const current = signal<HTMLInputElement | null>(null);
     effect(() => tracking(host, current, own));
     /**
@@ -352,11 +338,11 @@ export const setup = (host: InputHost) => {
       /** The host is the look's box while it serves an input, valued with the scale the box's font follows. */
       host.setAttribute('data-vera-input-host', host.scale ?? '');
       /**
-       * A number input gets the stepper when `@vera-components/input/stepper` is wired (its type read now, as reveal
-       * reads it), in this effect rather than one of its own: an effect is a cost every input's creation pays, number or
-       * not. Not wired, the input keeps the engine's own spinner.
+       * A number input gets the stepper when `@vera-components/input/stepper` is wired (its type read as reveal reads it:
+       * our input's again when the host's changes), in this effect rather than one of its own: an effect is a cost every
+       * input's creation pays, number or not. Not wired, the input keeps the engine's own spinner.
        */
-      const unstep = input.type === 'number' ? steppers()?.(input, host) : undefined;
+      const unstep = typeOf(host, input) === 'number' ? steppers()?.(input, host) : undefined;
       return () => {
         unstep?.();
         host.removeAttribute('data-vera-input-host');
@@ -366,7 +352,10 @@ export const setup = (host: InputHost) => {
     });
     effect(() => {
       const input = current.value;
-      return input !== null && host.clearable !== null ? clearing(host, input) : undefined;
+      /** The type is read here so that this runs again when ours changes: another type may show no placeholder, which the button goes by. */
+      return input !== null && host.clearable !== null && typeOf(host, input) !== 'hidden'
+        ? clearing(host, input, !isOurs(input) || !host.placeholder)
+        : undefined;
     });
     effect(() => {
       const input = current.value;
@@ -375,9 +364,13 @@ export const setup = (host: InputHost) => {
     /** Reveal only on a password input (read now: reveal itself switches the type); anywhere else development warns. */
     effect(() => {
       const input = current.value;
-      return input !== null && host.reveal !== null && input.type === 'password'
-        ? revealing(input, host.revealLabel ?? 'Show password')
-        : undefined;
+      if (input === null || host.reveal === null || typeOf(host, input) !== 'password') return undefined;
+      const release = revealing(input, host.revealLabel ?? 'Show password');
+      return () => {
+        /** It leaves a password input behind, also where the host's new type is what ended it. */
+        release();
+        if (isOurs(input)) put(input, 'type', host.type);
+      };
     });
     effect(() => {
       const input = current.value;
@@ -389,24 +382,17 @@ export const setup = (host: InputHost) => {
         const win = host.ownerDocument.defaultView;
         if (input === null || win === null) return undefined;
         const timer = win.setTimeout(() => warn(host, input), 0);
-        /** The default input keeps what it was made with; a later change on the host is the two-sources bug. */
-        const observer = own.value
-          ? new win.MutationObserver((records) => {
-              for (const record of records)
-                console.warn(diagnostic('input', `<${host.localName}>`, 'input-host-changed', __DEV__ && PROSE['input-host-changed'](String(record.attributeName))));
-            })
-          : null;
-        observer?.observe(host, { attributes: true, attributeFilter: [...COPIED] });
-        return () => {
-          win.clearTimeout(timer);
-          observer?.disconnect();
-        };
+        return () => win.clearTimeout(timer);
       });
   }
   if (!renders) return undefined;
-  const copied = new Map(copiedFrom((name) => host.getAttribute(name)));
-  return () =>
-    !own.value
-      ? null
-      : html`<input data-vera-part="input" name=${copied.get('name') ?? null} type=${copied.get('type') ?? null} value=${copied.get('value') ?? null} placeholder=${copied.get('placeholder') ?? null} autocomplete=${copied.get('autocomplete') ?? null} />`;
+  /** The text, not the input: a render that held it would keep a removed one alive. */
+  const before = supplied === null ? null : supplied.getAttribute('value');
+  let text: string | null | undefined;
+  return () => {
+    if (!own.value) return null;
+    /** One text for the element's life: a later write is the input's own, and a later `value` attribute goes to it directly. */
+    if (text === undefined) text = firstText(host, before);
+    return html`<input data-vera-part="input" name=${host.name} type=${host.type} value=${text} placeholder=${host.placeholder} autocomplete=${host.autocomplete} />`;
+  };
 };

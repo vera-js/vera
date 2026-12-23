@@ -335,7 +335,6 @@ const CLAIMS = new Map([
   ['packages/components/lightbox/README.md#b3c837cf59', 'not a promise: a picture that does not load says so on screen, pinned by tests/browser/lightbox.test.js'], // One that does not load says so, with a link to it and a button to try again.
   ['packages/components/meter/README.md#bc13bc39fa', 'not a promise: --vera-warning is the fill one region from the optimum'], // in the optimum region --vera-success, one region away --vera-warning …
   ['packages/components/input/README.md#66aa381822', 'input-no-name'], // Development warns when the input has no accessible name.
-  ['packages/components/input/README.md#99a0978f84', 'input-host-changed'], // the five are read once; a later host change does not reach the input, and development says so
   ['packages/components/input/README.md#0d3725c949', 'input-size-on-host'], // not size (development warns on a host size)
   ['packages/components/input/README.md#a94af9870c', 'input-reveal-not-password'], // reveal on another type does nothing, and development says so
   ['packages/components/input/README.md#dbceab3fc5', 'pinned by tests/browser/input.test.js: the glyph is shown, hides with the part, and another component of the same part name gets none'], // glyphs as generated content with empty alt text; named by the label

@@ -1,5 +1,5 @@
 /**
- * **<vera-input>'s decisions, pure: what shows and what is copied, from values read off the input and the host** (no
+ * **<vera-input>'s decisions, pure: what shows and what follows, from values read off the input and the host** (no
  * DOM read, no state). The element reads, these decide, the element writes.
  */
 
@@ -27,23 +27,10 @@ export const escapeClears = (type: string, state: ClearState): boolean =>
   type.toLowerCase() === 'search' && clearShown(state);
 
 /**
- * **The host attributes a default input is made from, read ONCE at render.** Only these names, never markup: after the
- * render the input is the source of truth and later host changes are not mirrored (development warns when one changes).
+ * **The host's attributes that go on the input the element renders, and follow.** Only these names, never markup.
+ * `value` is not one of them: it is the default text, and the property is the current one (`value.ts`).
  */
-export const COPIED = ['name', 'type', 'value', 'placeholder', 'autocomplete'] as const;
-
-/** One host attribute a default input copies. */
-export type Copied = (typeof COPIED)[number];
-
-/** The copied attributes present on the host, in `COPIED`'s order, each value as the host has it. */
-export const copiedFrom = (read: (name: Copied) => string | null): [Copied, string][] => {
-  const out: [Copied, string][] = [];
-  for (const name of COPIED) {
-    const value = read(name);
-    if (value !== null) out.push([name, value]);
-  }
-  return out;
-};
+export const FOLLOWED = ['name', 'type', 'placeholder', 'autocomplete'] as const;
 
 /** The development warnings a host and its input call for, by code, each decided from values alone. */
 export type Warning = 'input-no-name' | 'input-reveal-not-password' | 'input-size-on-host';

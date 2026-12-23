@@ -20,7 +20,7 @@ export const inputDemo = {
     { title: 'Loading', note: 'aria-busy on the input; nothing announced', markup: '<label>Email <vera-input loading><input type="email" name="e" value="a@b.c"></vera-input></label>' },
     {
       title: 'The default input',
-      note: 'No input written: the element renders one from name, type, value, placeholder and autocomplete, read once',
+      note: 'No input written: the element renders one from name, type, placeholder and autocomplete, and value is its default text',
       markup: '<label>Default input <vera-input name="d" type="email" value="hello@example.com" placeholder="rendered by the element" autocomplete="email" clearable></vera-input></label>',
     },
     {

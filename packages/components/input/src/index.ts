@@ -5,6 +5,7 @@
  */
 import { define } from '@verajs/core';
 import { options, setup } from './element.js';
+import { register } from './input/value.js';
 
 /** Registers the element under `tag` and returns the class that serves it. */
-export const defineAs = (tag: string) => define({ ...options, tag }, setup);
+export const defineAs = (tag: string) => /*@__NOINLINE__*/ register(tag, define({ ...options, tag }, setup));
