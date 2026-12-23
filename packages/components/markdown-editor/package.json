@@ -55,6 +55,11 @@
       "development": "./dist/development/vera-markdown-editor-link-card.js",
       "default": "./dist/vera-markdown-editor-link-card.min.js"
     },
+    "./outline": {
+      "types": "./dist/development/vera-markdown-editor-outline.d.ts",
+      "development": "./dist/development/vera-markdown-editor-outline.js",
+      "default": "./dist/vera-markdown-editor-outline.min.js"
+    },
     "./paste": {
       "types": "./dist/development/vera-markdown-editor-paste.d.ts",
       "development": "./dist/development/vera-markdown-editor-paste.js",

@@ -78,6 +78,7 @@ export const ENTRY = {
   'vera-components/markdown-editor/marks': ['components/markdown-editor', 'vera-markdown-editor-marks'],
   'vera-components/markdown-editor/search': ['components/markdown-editor', 'vera-markdown-editor-search'],
   'vera-components/markdown-editor/link-card': ['components/markdown-editor', 'vera-markdown-editor-link-card'],
+  'vera-components/markdown-editor/outline': ['components/markdown-editor', 'vera-markdown-editor-outline'],
   'vera-components/markdown-editor/paste': ['components/markdown-editor', 'vera-markdown-editor-paste'],
   'vera-components/markdown-editor/suggestions': ['components/markdown-editor', 'vera-markdown-editor-suggestions'],
   'vera-components/rich-text-editor': ['components/rich-text-editor', 'vera-rich-text-editor'],

@@ -91,6 +91,11 @@ document.body.innerHTML = `
   While the caret is in a link and the editor or the card has the focus, it is in the top layer under the link, or over it where there is no room below. The anchor opens the link, and is shown without
   its scheme or `www.`. Enter in the field changes the address, an empty one takes the link off, and Escape goes back to the text. Leave out any part you do not want, and give the field no `name`, or your form sends it. An address that
   would run something (`javascript:`) is shown and does not open. Not for a link whose address is elsewhere in the text (`[words][1]`).
+- **An outline** is a plugin in an entry of its own: `import { outline } from '@vera-components/markdown-editor/outline'`, then `editor.plugins = [outline(document.querySelector('#outline'))]`. In a `<nav id="outline" aria-label="Outline">`
+  of yours, anywhere in the page, it writes an ordered list of the headings, nested by level: each a `<button type="button" data-vera-part="outline-item" data-level="2">`, the one the caret is under
+  with `aria-current="location"`. A press goes to the heading. An empty one says "Empty heading" and carries `data-empty`; `outline(nav, { empty })` gives the words. The look is yours, and the nav is given back when the editor goes.
+  - Its commands `section-up` and `section-down`, for buttons of yours, take the heading the caret is under, with all that is under it, past its neighbor of the same level. Among those under the same heading
+    only, and one in a quote or a list has no section.
 - **A paste with formatting,** from a web page, Word or Google Docs, becomes Markdown with a plugin in an entry of its own: `import { richPaste } from '@vera-components/markdown-editor/paste'`,
   then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept; colors, fonts and pictures that come as data are
   not. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of

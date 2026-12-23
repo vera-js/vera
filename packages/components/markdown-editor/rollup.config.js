@@ -32,6 +32,8 @@ export default [
   defaultRollupConfig(`${pkg.filename}-suggestions`, external, mangle, { input: 'src/suggestions/suggestions.ts', alwaysExternal: external }),
   /** `./link-card`: a card for the link the caret is in. */
   defaultRollupConfig(`${pkg.filename}-link-card`, external, mangle, { input: 'src/link-card/link-card.ts', alwaysExternal: external }),
+  /** `./outline`: the headings in a nav of the page's, and a section's move. */
+  defaultRollupConfig(`${pkg.filename}-outline`, external, mangle, { input: 'src/outline/outline.ts', alwaysExternal: external }),
   /** `./paste`: a paste with formatting, as Markdown. */
   defaultRollupConfig(`${pkg.filename}-paste`, external, mangle, { input: 'src/paste/paste.ts', alwaysExternal: external }),
 ];

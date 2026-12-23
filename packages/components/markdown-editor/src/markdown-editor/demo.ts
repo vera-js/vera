@@ -38,9 +38,21 @@ editor.plugins = [linkCard()];
 editor.append(...root.childNodes);
 root.append(editor);`,
     },
+    {
+      title: 'An outline beside it, and sections that move',
+      note: 'Press a heading in the list. Put the caret in a section and move it.',
+      markup: `<nav aria-label="Outline"></nav> ${button('section-up', 'Section up')} ${button('section-down', 'Section down')} <textarea aria-label="Text" rows="8" cols="50"># Tea\n\n## Green\n\nNot oxidized.\n\n## Black\n\nOxidized.</textarea>`,
+      script: `import { outline } from '@vera-components/markdown-editor/outline';
+
+// The nav may be anywhere; the plugins are there before the element is in the page.
+const editor = document.createElement('vera-markdown-editor');
+editor.plugins = [outline(root.querySelector('nav'))];
+editor.append(...root.childNodes);
+root.append(editor);`,
+    },
   ],
   interactive: [
-    { part: 'link-card', how: 'In the last editor, put the caret in the link: the card is under it.' },
+    { part: 'link-card', how: 'In the editor with a link, put the caret in it: the card is under it.' },
     { part: 'link-address', how: 'In that card: it opens the link.' },
     { part: 'link-input', how: 'In that card: type another address and press Enter.' },
   ],

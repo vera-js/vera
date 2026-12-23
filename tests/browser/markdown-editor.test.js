@@ -333,6 +333,34 @@ it('linkCard: under the link the caret is in, in the top layer; Enter in its fie
   expect(view.hasFocus, ON).to.equal(true);
 });
 
+it('outline: a press on a heading brings it to the top of what is seen, with the caret on its line and focus in the editor; a section moves as one undo step', async () => {
+  const { outline } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-outline.js');
+  const nav = document.createElement('nav');
+  document.body.prepend(nav);
+  const text = `# One\n\n${'words\n\n'.repeat(60)}# Two\n\n${'more\n\n'.repeat(60)}`;
+  const { host, field, view } = await place(text, '', '', (editor) => {
+    editor.plugins = [outline(nav)];
+    document.head.insertAdjacentHTML('beforeend', '<style id="low">[data-vera-part="editor"] { max-block-size: 200px }</style>');
+  });
+  try {
+    const items = [...nav.querySelectorAll('[data-vera-part="outline-item"]')];
+    expect(items.map(({ textContent }) => textContent), ON).to.deep.equal(['One', 'Two']);
+    await press(items[1]);
+    const at = text.indexOf('# Two');
+    const above = () => view.coordsAtPos(at).top - view.scrollDOM.getBoundingClientRect().top;
+    await until(() => above() >= 0 && above() < 40, () => `${ON}: at the top, and it is ${above()}`, 3000);
+    expect([view.hasFocus, host.selection.from, items[1].getAttribute('aria-current')], ON).to.deep.equal([true, at, 'location']);
+    expect(host.format('section-up'), ON).to.equal(true);
+    expect([field.value.startsWith('# Two'), host.selection.from], ON).to.deep.equal([true, 0]);
+    await until(() => nav.textContent === 'TwoOne', `${ON}: the list`, 3000);
+    await sendKeys({ press: 'ControlOrMeta+z' });
+    expect(field.value, ON).to.equal(text);
+  } finally {
+    document.querySelector('#low').remove();
+    nav.remove();
+  }
+});
+
 it('richPaste: formatting becomes Markdown, in one undo step, and runs nothing; plain words are the browser\'s own paste (CONTROL)', async () => {
   const { richPaste } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-paste.js');
   const made = await place('one ', '', '', (host) => (host.plugins = [richPaste()]));

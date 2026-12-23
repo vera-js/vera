@@ -304,7 +304,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/markdown-editor.test.js',
-    566,
+    594,
     'await new Promise((resolve) => setTimeout(resolve, 60));',
     "the press is held as a hand holds it: CodeMirror hears of a lost focus 10 ms later",
   ],
