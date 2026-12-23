@@ -200,10 +200,30 @@ export const finish = async (root, each, tarball, { npm, read, wait, say, day })
   say(`${name}@${version}: up, and bound`);
 };
 
-/** Takes the list in order and stops at the first failure: what is done, and what is left. */
+/** How many packages go up before a person looks at them on npm: each run stops there once, when more are left. */
+export const LOOK_AFTER = 4;
+
+/** What npm holds for `each`, as anybody reads it: one line, for the person who looks. */
+const heldLine = async (read, { name, version }) => {
+  const record = await read(name);
+  const up = record === null ? undefined : entry(record, version);
+  return up === undefined
+    ? `${name}@${version}: npm does not show it`
+    : `${name}@${version}: latest ${record['dist-tags']?.latest}, ${up.dist?.fileCount ?? '?'} files, ${up.dist?.unpackedSize ?? '?'} B unpacked, https://www.npmjs.com/package/${name}`;
+};
+
+/**
+ * Takes the list in order and stops at the first failure: what is done, and what is left. After the first `LOOK_AFTER`
+ * it prints what npm holds for them and asks `goOn()`; a no ends the run there, with nothing half done, and a later run
+ * takes up the rest.
+ */
 export const publishAll = async (root, order, tarballs, seams) => {
   const done = [];
   for (const each of order) {
+    if (done.length === LOOK_AFTER) {
+      for (const up of order.slice(0, LOOK_AFTER)) seams.say(await heldLine(seams.read, up));
+      if (!(await seams.goOn(order.length - LOOK_AFTER))) return { done, stopped: true, left: order.slice(LOOK_AFTER).map(({ name }) => name) };
+    }
     try {
       await finish(root, each, tarballs.get(each.name), seams);
     } catch (error) {

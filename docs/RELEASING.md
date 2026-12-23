@@ -131,8 +131,8 @@ node scripts/first-publish.mjs --publish    # in a real terminal: npm asks for t
 
 The script publishes every public package npm has never seen, one at a time, each after the ones it needs. It reads each
 one back, compares its bytes, binds it to `release.yml` with `npm trust github`, reads the binding with `npm trust list`
-and enters it in `scripts/confirmed-publishers.json`, under `bindings`. It stops at the first failure; run again, it takes
-up where it stopped. `main` stays frozen from the gate until the push at the end.
+and enters it in `scripts/confirmed-publishers.json`, under `bindings`. After the first four it shows what
+npm holds for them and asks before it goes on. It stops at the first failure; run again, it takes up where it stopped. `main` stays frozen from the gate until the push at the end.
 
 The gate prints each package npm has never seen as owed, and is green on it; CI is red on the same commit, so a push made
 before the publish stops there and not in the release.

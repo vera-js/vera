@@ -6,9 +6,10 @@
  *   node scripts/first-publish.mjs --publish   # the publish, in a real terminal: npm asks for the second factor itself
  *
  * What it publishes comes from the manifests alone: every public package npm has never seen, each after the ones it
- * needs. To publish a few first, the commit makes only those public. Run it on that commit, gated and NOT pushed. One at
+ * needs. Run it on that commit, gated and NOT pushed. One at
  * a time it publishes the packed tarball, reads it back and compares its integrity, binds the package to `release.yml`,
- * and enters the binding in `scripts/confirmed-publishers.json`. It stops at the first failure; run again, it takes up
+ * and enters the binding in `scripts/confirmed-publishers.json`. After the first four it shows what npm holds for them and
+ * asks before it goes on. It stops at the first failure; run again, it takes up
  * where the registry says it stopped. It reads and stores no token.
  *
  * `VERA_NPM_REGISTRY` names another registry, for the plan's reads only: with `--publish` it is refused.
@@ -90,13 +91,25 @@ if (!publishing) {
   process.exit(0);
 }
 
-const ask = createInterface({ input: process.stdin, output: process.stdout });
-const word = await ask.question('A publish cannot be taken back. Type publish to begin: ');
-ask.close();
-if (word.trim() !== 'publish') stop(['nothing was sent']);
+/** One question, and whether the answer is exactly `word`. Its reader is closed at once: npm needs the terminal to itself. */
+const typed = async (question, word) => {
+  const ask = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await ask.question(question);
+  ask.close();
+  return answer.trim() === word;
+};
+if (!(await typed('A publish cannot be taken back. Type publish to begin: ', 'publish'))) stop(['nothing was sent']);
 const now = new Date();
 const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
-const ended = await publishAll(root, plan.order, tarballs, { npm, read, wait, day, say: (line) => console.log(line) });
+const ended = await publishAll(root, plan.order, tarballs, {
+  npm, read, wait, day,
+  say: (line) => console.log(line),
+  goOn: (left) => typed(`Look at them on npm. Type go on for the other ${left}, anything else to stop here: `, 'go on'),
+});
 console.log(`${ended.done.length} of ${plan.order.length} done.`);
 if (ended.failed) stop([ended.why, `left: ${ended.left.join(', ')}`]);
+if (ended.stopped) {
+  console.log(`Stopped as asked. Run this again for the other ${ended.left.length}; until then ${CONFIRMED_LIST} is changed and stays uncommitted.`);
+  process.exit(0);
+}
 console.log(`Next: commit ${CONFIRMED_LIST}, node scripts/tag-release.mjs, and one atomic push (docs/RELEASING.md).`);

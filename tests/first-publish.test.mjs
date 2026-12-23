@@ -97,14 +97,14 @@ const fakeNpm = (on = () => undefined) => {
   return { npm, calls, waits, records, bound, read: async (name) => records.get(name) ?? null, wait: async (ms) => void waits.push(ms) };
 };
 /** A whole run, from the plan to the end, as the script makes it. */
-const run = async (root, fake) => {
+const run = async (root, fake, goOn = () => assert.fail('a short list is never asked about')) => {
   const confirmed = JSON.parse(readFileSync(join(root, CONFIRMED_LIST), 'utf8')).bindings;
   const { order, faults } = await planOf(root, { read: fake.read, confirmed });
   assert.deepEqual(faults, []);
   const tarballs = new Map();
   for (const each of order) tarballs.set(each.name, await pack(root, each, tarballDir(root), fake.npm));
   const said = [];
-  const ended = await publishAll(root, order, tarballs, { npm: fake.npm, read: fake.read, wait: fake.wait, day: '2026-12-23', say: (line) => said.push(line) });
+  const ended = await publishAll(root, order, tarballs, { npm: fake.npm, read: fake.read, wait: fake.wait, day: '2026-12-23', say: (line) => said.push(line), goOn });
   return { ...ended, order: order.map((each) => `${each.action} ${each.name}`), said };
 };
 const confirmedIn = (root) => JSON.parse(readFileSync(join(root, CONFIRMED_LIST), 'utf8'));
@@ -273,6 +273,33 @@ test('a failure in the middle stops there, says whether the registry has it, and
   broken = false;
   const second = await run(root, fake);
   assert.deepEqual([second.order, second.done], [['publish @t/a-form'], ['@t/a-form']]);
+});
+
+/** Six packages in a row of needs, so their order is one. */
+const SIX = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((name, i, all) => [name, { ...OPEN, ...(i ? { dependencies: { [`@t/${all[i - 1]}`]: '^0.1.0' } } : {}) }]));
+test('after four it shows what npm holds for them and asks; a yes goes on to the end, asked once', async () => {
+  const fake = fakeNpm();
+  const asked = [];
+  const ended = await run(checkout(SIX), fake, async (left) => {
+    asked.push([left, fake.calls.filter((call) => call.startsWith('publish')).length, fake.bound.size]);
+    return true;
+  });
+  assert.deepEqual(asked, [[2, 4, 4]], 'two are left, four are up and bound');
+  assert.deepEqual([ended.done.length, ended.left, ended.stopped], [6, [], undefined]);
+  const shown = ended.said.filter((line) => line.includes('https://www.npmjs.com/package/'));
+  assert.deepEqual(shown.map((line) => line.split(':')[0]), ['@t/a@0.1.0', '@t/b@0.1.0', '@t/c@0.1.0', '@t/d@0.1.0']);
+});
+
+test('a no after four stops with nothing half done, and a second run takes up the other two', async () => {
+  const root = checkout(SIX);
+  const fake = fakeNpm();
+  const ended = await run(root, fake, async () => false);
+  assert.deepEqual([ended.done, ended.left, ended.stopped, ended.failed], [['@t/a', '@t/b', '@t/c', '@t/d'], ['@t/e', '@t/f'], true, undefined]);
+  assert.equal(fake.calls.filter((call) => call.startsWith('publish')).length, 4);
+  assert.equal(Object.keys(confirmedIn(root).bindings).length, 4);
+  assert.deepEqual(faultsOf(root), [], 'the checkout may still publish');
+  const second = await run(root, fake);
+  assert.deepEqual([second.order, second.done], [['publish @t/e', 'publish @t/f'], ['@t/e', '@t/f']]);
 });
 
 test('a limit stops the run at once: the refused publish is not tried again', async () => {
