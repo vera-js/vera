@@ -31,6 +31,8 @@ export interface CalendarHost extends HTMLElement {
   weekNumbers: string | null;
   /** How many months are shown, 1 to 12; `month` is the first of them. */
   months: string | null;
+  /** Not null: the title is two menus, of months and of years. */
+  monthMenus: string | null;
   unavailable: ((date: string) => boolean) | null;
   isDisabled: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
@@ -40,7 +42,7 @@ export interface CalendarHost extends HTMLElement {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months'],
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
   props: { unavailable: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
@@ -109,8 +111,10 @@ type Words = {
   spoken: Intl.DateTimeFormat;
   weekday: Intl.DateTimeFormat;
   digits: Intl.NumberFormat;
-  /** The language's own word for a week, made only for a calendar that shows them. */
+  /** The language's own words for a week, a month and a year, made only for a calendar that shows them. */
   names?: Intl.DisplayNames;
+  /** The menus' own: a month alone, a year alone, and whether the language writes the year first. */
+  menus?: { month: Intl.DateTimeFormat; year: Intl.DateTimeFormat; yearFirst: boolean };
 };
 /** Gregorian and UTC whatever the language's own calendar and the reader's zone: the dates are day numbers. */
 const formatter = (language: string | undefined, parts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
@@ -123,6 +127,14 @@ const wordsIn = (language: string | undefined): Words => ({
   weekday: formatter(language, { weekday: 'short' }),
   digits: new Intl.NumberFormat(language),
 });
+
+const namesIn = (words: Words): Intl.DisplayNames => (words.names ??= new Intl.DisplayNames(words.language, { type: 'dateTimeField' }));
+const menusIn = (words: Words): NonNullable<Words['menus']> =>
+  (words.menus ??= {
+    month: formatter(words.language, { month: 'long' }),
+    year: formatter(words.language, { year: 'numeric' }),
+    yearFirst: words.heading.formatToParts(0).find(({ type }) => type === 'year' || type === 'month')?.type === 'year',
+  });
 
 /** Development: what the attributes hold that cannot be read. Each code is named literally at its call. */
 const warn = (host: CalendarHost): void => {
@@ -213,13 +225,22 @@ export const setup = (host: CalendarHost) => {
   };
   /** The day that holds the tab stop when `first` comes first: the one that does, or its date in the nearest month shown. */
   const within = (first: number): number => dayIn(clamp(monthOf(at.value), first, first + countOf(host) - 1), dateOf(at.value));
-  /** The buttons: the months shown move by one, and none past `min` or `max` is reached. */
+  /** Another month first, and none past `min` or `max`. */
+  const open = (month: number): void => {
+    const next = clamp(month, monthOf(lowest()), ending());
+    move(within(next), next);
+  };
+  /** The buttons: the months shown move by one. One given past the ends turns back only. */
   const turn = (by: number): void => {
     const before = leading(at.value);
-    const first = monthOf(lowest());
-    if (by < 0 ? before <= first : before >= ending()) return;
-    const next = clamp(before + by, first, ending());
-    move(within(next), next);
+    if (by < 0 ? before > monthOf(lowest()) : before < ending()) open(before + by);
+  };
+  /** The years listed where `min` or `max` names no end: a hundred before the first day shown, and ten after. */
+  const born = Math.floor(monthOf(at.value) / 12);
+  /** A menu's events are its own: the page hears `change` for a chosen day only. */
+  const onMenu = (event: Event): void => {
+    event.stopPropagation();
+    if (event.type === 'change') open(+(event.target as HTMLSelectElement).value);
   };
   /** Days stop at the ends of the months that hold `min` and `max`, so every day shown can be reached. */
   const step = (days: number): void => move(clamp(at.value + days, monthStart(monthOf(lowest())), dayIn(monthOf(highest()), 31)));
@@ -315,8 +336,9 @@ export const setup = (host: CalendarHost) => {
   const live = (how: 'off' | 'polite'): void => host.querySelector('[data-vera-part="heading"]')?.setAttribute('aria-live', how);
   const onFocusIn = (event: FocusEvent): void => {
     const day = parseDay(cellOf(event)?.getAttribute('data-date'));
+    /** A menu says its own new choice too. */
+    if (day !== null || (event.target as Element).localName === 'select') live('off');
     if (day === null) return;
-    live('off');
     if (day !== at.value) show(day);
   };
   /** The render took the focused cell's place from the month, and with its `tabindex` an engine takes the focus. */
@@ -419,7 +441,7 @@ export const setup = (host: CalendarHost) => {
     const title = count === 1 ? heading.format(monthStart(shown) * MS) : heading.formatRange(monthStart(shown) * MS, monthStart(shown + count - 1) * MS);
 
     const names: unknown[] = [];
-    const weekName = host.weekNumbers === null ? null : (said.names ??= new Intl.DisplayNames(said.language, { type: 'dateTimeField' })).of('weekOfYear');
+    const weekName = host.weekNumbers === null ? null : namesIn(said).of('weekOfYear');
     if (weekName !== null) names.push(html`<td></td>`);
     /** Day 3, 1970-01-04, was a Sunday. */
     for (let i = 0; i < 7; i++) names.push(html`<th scope="col" data-vera-part="weekday">${weekday.format((3 + start + i) * MS)}</th>`);
@@ -462,14 +484,32 @@ export const setup = (host: CalendarHost) => {
       const all: unknown[] = [];
       for (let month = shown; month < shown + count; month++) {
         const title = heading.format(monthStart(month) * MS);
-        all.push(html`<table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><caption data-vera-part="caption">${title}</caption><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(month)}</tbody></table>`);
+        all.push(html`<table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><caption data-vera-part="caption" ?hidden=${count === 1}>${title}</caption><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(month)}</tbody></table>`);
       }
       return html`<div data-vera-part="months">${all}</div>`;
     };
 
+    /** Each option's value is the month it shows, as a count of months. */
+    const menus = (): unknown => {
+      const { month, year, yearFirst } = menusIn(said);
+      const at = Math.floor(shown / 12);
+      const option = (value: number, text: string, off: boolean): unknown => html`<option value=${value} ?disabled=${off} ?selected=${value === shown} .selected=${value === shown}>${text}</option>`;
+      const months: unknown[] = [];
+      for (let value = at * 12; value < at * 12 + 12; value++) months.push(option(value, month.format(monthStart(value) * MS), value < monthOf(low) || value > ending()));
+      const years: unknown[] = [];
+      const from = Math.min(at, low === FIRST_DAY ? Math.max(1, born - 100) : Math.floor(monthOf(low) / 12));
+      const to = Math.max(at, high === LAST_DAY ? Math.min(9999, born + 10) : Math.floor(monthOf(high) / 12));
+      for (let each = from; each <= to; each++) years.push(option(each * 12 + (shown % 12), year.format(monthStart(each * 12) * MS), false));
+      const both = [
+        html`<select data-vera-part="month-menu" aria-label=${namesIn(said).of('month')} ?disabled=${disabled} @input=${onMenu} @change=${onMenu}>${months}</select>`,
+        html`<select data-vera-part="year-menu" aria-label=${namesIn(said).of('year')} ?disabled=${disabled} @input=${onMenu} @change=${onMenu}>${years}</select>`,
+      ];
+      return html`<span data-vera-part="menus">${yearFirst ? both.reverse() : both}</span>`;
+    };
+    const menued = host.monthMenus !== null;
     /** The two glyphs are mirrored characters: right to left, the text layout turns them. */
-    if (count > 1)
-      return html`<div data-vera-part="header" data-several><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div>${tables()}`;
+    if (count > 1 || menued)
+      return html`<div data-vera-part="header" ?data-several=${!menued} ?data-menus=${menued}><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div>${menued ? menus() : null}<button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div>${tables()}`;
     return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(shown)}</tbody></table>`;
   };
 };

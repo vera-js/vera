@@ -34,6 +34,10 @@
               "description": "Observed. How many months are shown side by side, 1 to 12. Default 1. They wrap where there is no room."
             },
             {
+              "name": "month-menus",
+              "description": "Observed. Two menus, of months and of years, in place of the title. The years run from min to max; without one, a hundred years back and ten on."
+            },
+            {
               "name": "month",
               "description": "Observed. The month shown, the first of several, YYYY-MM. Absent: the value's, else today's, held within min and max."
             },
@@ -153,6 +157,14 @@
             },
             {
               "kind": "field",
+              "name": "monthMenus",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The month-menus attribute's value."
+            },
+            {
+              "kind": "field",
               "name": "weekNumbers",
               "type": {
                 "text": "string | null"
@@ -229,8 +241,20 @@
               "description": "The table, role=\"grid\", named by the month it shows."
             },
             {
+              "name": "menus",
+              "description": "Around the two menus. With month-menus."
+            },
+            {
+              "name": "month-menu",
+              "description": "The <select> of months, named in the page's language. Those outside min and max are disabled."
+            },
+            {
+              "name": "year-menu",
+              "description": "The <select> of years, first where the language writes the year first."
+            },
+            {
               "name": "months",
-              "description": "Around the tables of several months. With months."
+              "description": "Around the tables, with months or month-menus."
             },
             {
               "name": "caption",

@@ -62,6 +62,9 @@ if (SCENARIO === 'ssr') {
     element.months = '2';
     flush();
     out.states['with two months'] = parts();
+    element.monthMenus = '';
+    flush();
+    out.states['with menus'] = parts();
     /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }

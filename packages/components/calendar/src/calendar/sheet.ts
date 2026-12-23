@@ -25,8 +25,15 @@ export const LOOK =
   `${buttons(':is([aria-disabled="true"],:disabled)')}{opacity:.4;background:none;cursor:default}` +
   /** Several months: each has its name over it, and the two buttons stand on that line, at its ends. The one title is for the ear. */
   `${part('header', '[data-several]')}{block-size:max(24px,2.25em);margin-block-end:calc(-1 * max(24px,2.25em))}` +
-  `${part('header', '[data-several]')} :where([data-vera-part="heading"]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
+  `${part('header', ':is([data-several],[data-menus])')} :where([data-vera-part="heading"]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
   `${part('header', '[data-several]')} :where(button){position:relative}` +
+  `${part('menus')}{display:flex;gap:4px}` +
+  `${part('menus')} :where(select){min-block-size:max(24px,2.25em);border:0;background:none;color:inherit;font:inherit;font-weight:600;border-radius:${RADIUS};cursor:pointer}` +
+  `${part('menus')} :where(select:hover){background:${HOVER}}` +
+  `${part('menus')} :where(select:disabled){opacity:.4;background:none;cursor:default}` +
+  /** The engine draws the list on its own ground, so its text is not the page's. */
+  `${part('menus')} :where(option){color:CanvasText;background:Canvas}` +
+  `${part('menus')} :where(select:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${part('months')}{display:flex;flex-wrap:wrap;gap:8px 24px}` +
   `${part('caption')}{font-weight:600;line-height:max(24px,2.25em)}` +
   `${part('grid')}{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}` +

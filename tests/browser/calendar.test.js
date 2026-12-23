@@ -162,6 +162,24 @@ describe('vera-calendar', () => {
     expect(box(two).top >= box(one).bottom, `${ON}: no room, so one under the other`).to.equal(true);
   });
 
+  it('month and year menus: 24px or more, focus stays in them, one month shows no second title, axe finds nothing', async () => {
+    const host = await mount('<form><vera-calendar aria-label="Birthday" month="1990-06" min="1926-01-01" max="2026-12-31" month-menus></vera-calendar></form>');
+    const menu = $('[data-vera-part="month-menu"]');
+    for (const select of host.querySelectorAll('select')) expect(select.getBoundingClientRect().height >= 24, `${ON}: ${select.dataset.veraPart}`).to.equal(true);
+    expect(getComputedStyle($('caption')).display, ON).to.equal('none');
+    expect($('[data-vera-part="heading"]').getBoundingClientRect().width <= 1, `${ON}: the title is for the ear`).to.equal(true);
+    expect(await violations(), ON).to.deep.equal([]);
+    menu.focus();
+    menu.value = [...menu.options].at(-1).value;
+    menu.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(document.activeElement === menu, `${ON}: focus stays`).to.equal(true);
+    expect($('[data-vera-part="heading"]').textContent, ON).to.equal('December 1990');
+    $('form').reset();
+    await settle();
+    expect(menu.selectedOptions[0].textContent, `${ON}: a reset leaves them on the month shown`).to.equal('December');
+  });
+
   it('server markup is adopted: the same nodes, nothing said, and the reader\'s today added after', async () => {
     const now = new Date();
     const pad = (number) => String(number).padStart(2, '0');

@@ -575,6 +575,60 @@ test('a range covers the end of one month and the start of the next', async () =
   assert.deepEqual(ranged(), ['30 start', '31 middle', '01 middle', '02 end']);
 });
 
+const menu = (which) => $(`[data-vera-part="${which}-menu"]`);
+/** As a user's choice in a native select: the value, then its two events. */
+const choose = async (which, text) => {
+  const select = menu(which);
+  select.value = [...select.options].find((option) => option.textContent === text).value;
+  for (const type of ['input', 'change']) select.dispatchEvent(new win.Event(type, { bubbles: true, composed: type === 'input' }));
+  await settle();
+};
+const shownIn = (which) => menu(which).selectedOptions[0].textContent;
+
+test('month and year menus: a choice shows that month, and the page hears calendarmonth, no change (CONTROL: a day is a change)', async () => {
+  const el = await fresh('<vera-calendar value="2026-12-31" month-menus></vera-calendar>');
+  const log = events(el);
+  el.addEventListener('calendarmonth', (event) => log.push(event.detail.month));
+  assert.deepEqual([shownIn('month'), shownIn('year'), menu('month').options.length], ['December', '2026', 12]);
+  assert.deepEqual([menu('month').getAttribute('aria-label'), menu('year').getAttribute('aria-label')], ['month', 'year']);
+  assert.deepEqual([menu('year').options[0].textContent, [...menu('year').options].at(-1).textContent], ['1926', '2036'], 'no min and no max');
+  await choose('month', 'February');
+  assert.deepEqual([log, stop(), shownIn('month'), shownIn('year')], [['2026-02'], '2026-02-28', 'February', '2026']);
+  await choose('year', '1990');
+  assert.deepEqual([log, stop(), shownIn('month'), shownIn('year')], [['2026-02', '1990-02'], '1990-02-28', 'February', '1990']);
+  assert.equal([...menu('year').options].at(-1).textContent, '2036', 'and the way back is still listed');
+  click($('[data-vera-part="previous"]'));
+  assert.deepEqual([shownIn('month'), shownIn('year')], ['January', '1990'], 'the menus follow the buttons');
+  assert.equal(el.value, '2026-12-31');
+  click(cell('1990-01-05'));
+  assert.equal(log.at(-1), 'change 1990-01-05', 'CONTROL');
+});
+
+test('the menus keep to min and max, follow the language\'s order, and quiet the title while they have focus', async () => {
+  await fresh('<vera-calendar month="2026-12" min="2026-05-10" max="2027-02-03" month-menus></vera-calendar>');
+  const off = () => [...menu('month').options].filter((option) => option.disabled).length;
+  assert.deepEqual([[...menu('year').options].map((option) => option.textContent), off()], [['2026', '2027'], 4]);
+  await choose('year', '2027');
+  assert.deepEqual([shownIn('month'), shownIn('year'), off()], ['February', '2027', 10], 'December 2027 is past max: the last month there is');
+  await choose('year', '2026');
+  assert.deepEqual([shownIn('month'), shownIn('year')], ['May', '2026']);
+  const live = () => $('[data-vera-part="heading"]').getAttribute('aria-live');
+  assert.equal(live(), 'polite', 'CONTROL');
+  menu('month').focus();
+  assert.equal(live(), 'off');
+  $('[data-vera-part="next"]').focus();
+  assert.equal(live(), 'polite');
+  const order = () => $$('[data-vera-part="menus"] select').map((node) => node.getAttribute('data-vera-part'));
+  assert.deepEqual(order(), ['month-menu', 'year-menu']);
+  await fresh('<div lang="ja"><vera-calendar month="2026-12" month-menus></vera-calendar></div>');
+  assert.deepEqual([order(), shownIn('month'), shownIn('year')], [['year-menu', 'month-menu'], '12月', '2026年']);
+  const el = await fresh('<vera-calendar month="2026-12" month-menus months="2"></vera-calendar>');
+  assert.deepEqual([captions(), shownIn('month')], [['December 2026', 'January 2027'], 'December'], 'they name the first of several');
+  el.isDisabled = true;
+  await settle();
+  assert.deepEqual([menu('month').disabled, menu('year').disabled], [true, true]);
+});
+
 /** Each row's number, and the first and last date beside it. */
 const weeks = () =>
   $$('tbody tr:not([aria-hidden])').map((row) => {
