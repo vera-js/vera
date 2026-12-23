@@ -11,6 +11,7 @@ import { Facet, RangeSet } from '@codemirror/state';
 import type { EditorState, Extension, Range, SelectionRange } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
+import { TaskBox } from './task-box.js';
 
 /** Whether the signs are always in sight: the host's `symbols`. */
 export const symbolsShown = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) });
@@ -49,6 +50,8 @@ export type Sign = {
   from: number;
   to: number;
   owner: [from: number, to: number];
+  /** What is drawn in its place, where something is. */
+  box?: TaskBox;
 };
 export type Marks = {
   looks: Range<Decoration>[];
@@ -89,7 +92,10 @@ export const marksOf = (state: EditorState, from: number, to: number): Marks => 
         const text = state.sliceDoc(opens ? end : first, opens ? last : start);
         const space = opens ? (/^[ \t]*/.exec(text) as RegExpExecArray)[0].length : (/[ \t]*$/.exec(text) as RegExpExecArray)[0].length;
         signs.push({ from: opens ? start : start - space, to: opens ? end + space : end, owner: [first, last] });
-      } else if (name === 'Escape') signs.push({ from: start, to: start + 1, owner: [start, end] });
+      } else if (name === 'TaskMarker')
+        /** A long line's first words are name enough. */
+        signs.push({ from: start, to: end, owner: [start, end], box: new TaskBox(state.sliceDoc(start + 1, end - 1) !== ' ', state.sliceDoc(end, Math.min(state.doc.lineAt(end).to, end + 200)).trim(), state.readOnly) });
+      else if (name === 'Escape') signs.push({ from: start, to: start + 1, owner: [start, end] });
       else if (INLINE_SIGN.test(name)) {
         const owner = node.parent;
         if (owner === null || !OWNER.test(owner.name)) return;
@@ -139,7 +145,7 @@ const plugin = ViewPlugin.fromClass(
     }
     update(update: ViewUpdate): void {
       const { view, state, startState } = update;
-      if (update.docChanged || update.viewportChanged || syntaxTree(state) !== syntaxTree(startState)) {
+      if (update.docChanged || update.viewportChanged || syntaxTree(state) !== syntaxTree(startState) || state.readOnly !== startState.readOnly) {
         this.key = '';
         this.read(view);
       } else if (update.selectionSet || update.focusChanged || state.facet(symbolsShown) !== startState.facet(symbolsShown)) this.pick(view);
@@ -163,7 +169,7 @@ const plugin = ViewPlugin.fromClass(
       if (key === this.key && key !== '') return;
       this.key = key;
       this.hidden = Decoration.set(
-        signs.map(({ from, to }) => HIDDEN.range(from, to)),
+        signs.map(({ from, to, box }) => (box === undefined ? HIDDEN : Decoration.replace({ widget: box })).range(from, to)),
         true,
       );
     }

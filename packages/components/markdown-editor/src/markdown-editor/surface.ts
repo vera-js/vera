@@ -32,6 +32,7 @@ export const markdownEditorSurface = {
   parts: [
     { name: 'editor', description: 'The live editor, in the place of the textarea.' },
     { name: 'table', description: 'A table of the text, drawn while the caret is not in it.' },
+    { name: 'task', description: 'The box of a task, a checkbox drawn over its [ ] while the caret is not on it.' },
   ],
   states: [],
   customStates: [],

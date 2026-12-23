@@ -57,6 +57,7 @@ test('the signs are out of sight, and in sight where the caret is in what they b
     ['## Title ##', 'Title'],
     ['see [this](https://a.b "t") now', 'see this now'],
     ['5\\*5', '5*5'],
+    ['- [ ] a', '-  a'],
     ['[a][b] and [c]', '[a][b] and [c]'],
     ['![a](p.png)', '![a](p.png)'],
     ['- a\n> b', '- a\n> b'],
@@ -129,6 +130,40 @@ test('a table is drawn while the caret is not in it, its place is the cell\'s af
   assert.equal(field.value, `more ${text}`);
   live.showSymbols(true);
   assert.equal(drawn(), null, 'symbols: all is text');
+});
+
+test("a task's box is a checkbox over its [ ], named by its words; a press ticks it in the text, once told and once undone", () => {
+  const text = 'x\n\n- [ ] milk *and* tea\n- [X] bread\n\n```\n- [ ] code\n```';
+  const heard = [];
+  open(text, {}, (each) => each.form.addEventListener('input', ({ target }) => heard.push([target === each, each.value])));
+  const boxes = () => [...live.view.dom.querySelectorAll('input')];
+  assert.deepEqual(boxes().map((box) => [box.type, box.checked, box.getAttribute('aria-label'), box.tabIndex, box.disabled]), [['checkbox', false, 'milk *and* tea', -1, false], ['checkbox', true, 'bread', -1, false]]);
+  assert.equal(field.form.elements.length, 1, 'the form has the textarea alone');
+  live.view.dispatch({ changes: { from: 0, insert: 'more ' } });
+  heard.length = 0;
+  const first = boxes()[0];
+  first.click();
+  assert.deepEqual([heard, first.isConnected, first.checked], [[[true, `more ${text.replace('[ ]', '[x]')}`]], true, true], 'told once, by the textarea, at the box where it is now');
+  undo(live.view);
+  assert.deepEqual([field.value, boxes()[0].checked], [`more ${text}`, false]);
+  boxes()[1].click();
+  assert.equal(field.value, `more ${text.replace('[X]', '[ ]')}`);
+  live.showSymbols(true);
+  assert.equal(boxes().length, 0, 'symbols: all is text');
+});
+
+test("a box in a read-only text is disabled, also where it comes to be so; a plugin's refusal leaves the box as the text is (CONTROL: with neither it ticks)", () => {
+  open('- [ ] a', { readonly: '' });
+  const box = () => live.view.dom.querySelector('input');
+  assert.equal(box().disabled, true);
+  field.readOnly = false;
+  live.follow();
+  assert.equal(box().disabled, false);
+  box().click();
+  assert.equal(field.value, '- [x] a', 'CONTROL');
+  open('- [ ] a', {}, undefined, [EditorState.changeFilter.of(() => false)]);
+  box().click();
+  assert.deepEqual([field.value, box().checked], ['- [ ] a', false]);
 });
 
 test('a change is on the textarea before the page hears of it, once, and opening tells it nothing', () => {

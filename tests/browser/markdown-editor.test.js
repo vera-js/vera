@@ -379,6 +379,27 @@ it('a table is drawn without the caret in it; a press in a cell, or the arrow ke
   expect(field.value, ON).to.equal(text);
 });
 
+it("a press on a task's box ticks it: the caret and the focus stay, the form hears one input, and the arrow keys come to its text", async () => {
+  const made = await place('one\n\n- [ ] milk\n\nend');
+  const { view, field } = made;
+  const heard = [];
+  field.form.addEventListener('input', ({ target }) => heard.push(target.localName));
+  select(view, 1);
+  const taskBox = () => view.dom.querySelector('input[type="checkbox"]');
+  expect([taskBox().checked, taskBox().getAttribute('aria-label')], `${ON}: CONTROL`).to.deep.equal([false, 'milk']);
+  await press(taskBox());
+  await until(() => taskBox()?.checked === true, `${ON}: ticked`, 1000);
+  expect([at(made), heard, view.hasFocus], ON).to.deep.equal([['one\n\n- [x] milk\n\nend', 1, 1], ['textarea'], true]);
+  select(view, field.value.indexOf('milk'));
+  await sendKeys({ press: 'ArrowLeft' });
+  await until(() => taskBox() === null, `${ON}: its text is there with the caret on it`, 1000);
+  select(view, 1);
+  await until(() => taskBox() !== null, `${ON}: and drawn again`, 1000);
+  view.contentDOM.blur();
+  await press(taskBox());
+  await until(() => field.value === 'one\n\n- [ ] milk\n\nend', `${ON}: also with the focus elsewhere`, 1000);
+});
+
 it('no arrow key goes over a drawn table, down or up, between lines and as the first or the last thing', async () => {
   const table = '| a | b |\n| - | - |\n| 1 | 2 |';
   for (const [text, from, key] of [
