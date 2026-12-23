@@ -547,15 +547,19 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     const onFocusOut = (event: FocusEvent) => {
       if (event.relatedTarget !== null && !tree.contains(event.relatedTarget as Node)) held = null;
     };
-    tree.addEventListener('focusin', onFocusIn);
-    tree.addEventListener('focusout', onFocusOut);
     /** Run again when the focus has left: there is nothing to hand on. */
     if (held !== null && !held.contains((tree.getRootNode() as Document | ShadowRoot).activeElement)) held = null;
-    tree.addEventListener('keydown', onShift, true);
-    tree.addEventListener('keydown', onKey);
-    tree.addEventListener('mousedown', onMouseDown);
-    tree.addEventListener('click', onClick);
-    host.addEventListener('beforematch', onMatch);
+    const hear = (on: boolean): void => {
+      const method = (on ? 'addEventListener' : 'removeEventListener') as 'addEventListener';
+      tree[method]('focusin', onFocusIn);
+      tree[method]('focusout', onFocusOut);
+      tree[method]('keydown', onShift, true);
+      tree[method]('keydown', onKey);
+      tree[method]('mousedown', onMouseDown);
+      tree[method]('click', onClick);
+      host[method]('beforematch', onMatch);
+    };
+    hear(true);
     observer.observe(tree, { childList: true, subtree: true, attributeFilter: ['data-vera-lazy'] });
     return () => {
       observer.disconnect();
@@ -564,13 +568,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       unsift(wired);
       wired.roving = undefined;
       wired.toggle = undefined;
-      tree.removeEventListener('focusin', onFocusIn);
-      tree.removeEventListener('focusout', onFocusOut);
-      tree.removeEventListener('keydown', onShift, true);
-      tree.removeEventListener('keydown', onKey);
-      tree.removeEventListener('mousedown', onMouseDown);
-      tree.removeEventListener('click', onClick);
-      host.removeEventListener('beforematch', onMatch);
+      hear(false);
       stop = tree.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]');
       roving.release();
     };
