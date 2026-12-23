@@ -1,8 +1,9 @@
 /**
  * **The plain entry first, then `./form`: one `tree-form-too-late` warning, and a tree that submits nothing**, since a
  * defined tag cannot become form-associated. Its pair, `tree-form-first.test.js`, imports `./form` first. Each order is
- * its own page: a tag is defined once per page. Run on the development build (not in the production pass's files).
+ * its own page: a tag is defined once per page. The warning is development's; the other row holds in both builds.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
@@ -28,9 +29,12 @@ describe('tree-form-late', () => {
     console.warn = warn;
   });
 
-  it(`${ON}: one tree-form-too-late, no throw, and the tree submits nothing and attaches no internals`, async () => {
-    expect(thrown, `${ON}: the form entry's import did not throw`).to.equal(null);
+  it('the form entry after the plain one says tree-form-too-late, once', () => {
     expect(said.filter((line) => line.startsWith('[vera]') && line.includes('tree-form-too-late')).length, `${ON}: ${JSON.stringify(said)}`).to.equal(1);
+  });
+
+  it('the form entry after the plain one does not throw, and the tree submits nothing and attaches no internals', async () => {
+    expect(thrown, `${ON}: the form entry's import did not throw`).to.equal(null);
     const form = document.createElement('form');
     form.innerHTML = '<vera-tree aria-label="S" selection="single" name="section"><ul><li data-value="a" aria-selected="true"><span>A</span></li></ul></vera-tree>';
     const own = HTMLElement.prototype.attachInternals;

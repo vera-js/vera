@@ -2,6 +2,7 @@
  * **@vera-components/alert in the engines.** The served rows put markup in the page BEFORE the registration they test
  * (`defineAs`, the same code `.` runs), each beside one added after, which must be heard: a silent announcer cannot pass.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia, sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/alert/dist/development/vera-alert.js';

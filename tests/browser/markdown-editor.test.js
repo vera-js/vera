@@ -3,6 +3,7 @@
  * followed by `aria-pressed`, paste, files, a required field and what stays of the textarea. What each command makes of a text is
  * `tests/markdown-editor-commands.test.mjs`'s and `tests/markdown-editor-emphasis.test.mjs`'s.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';

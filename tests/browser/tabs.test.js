@@ -3,6 +3,7 @@
  * reach them, a `beforematch` choosing its tab, and the indicator landing under the selected tab. jsdom has none of
  * hidden="until-found", anchor positioning or real focus, so these are the engines' rows.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';

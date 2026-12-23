@@ -5,6 +5,7 @@
  * `<fieldset disabled>` keeps the selection as it is; a tree with no `name` submits nothing. Each row has its control: the
  * same form read before the change, so a row that passed on nothing would fail. jsdom has no form association.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
@@ -136,7 +137,7 @@ describe('tree-form', () => {
     expect(sent(form), ON).to.deep.equal(['guide']);
   });
 
-  it(`${ON}: two items of one value in a named tree warn once, tree-value-twice (CONTROL: unique values warn nothing)`, async () => {
+  it('two items of one value in a named tree warn once, tree-value-twice (CONTROL: unique values warn nothing)', async () => {
     const said = [];
     const warn = console.warn;
     console.warn = (...args) => said.push(String(args[0]));

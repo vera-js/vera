@@ -2,6 +2,7 @@
  * **<vera-menubar> over real <vera-menu>s in the three engines**: one Tab stop, the APG's keys along the bar and across open menus, a
  * mouse that switches only while one is open, disabled items, right to left, and the roles put back. It needs menu's `show(focus)`.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';

@@ -3,6 +3,7 @@
  * host's states, a kept text, a paste that would run something, and the prompt. What each command makes of a document, and the checks on a
  * plugin, are `tests/rich-text-editor-live.test.mjs`'s.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/rich-text-editor/dist/development/vera-rich-text-editor.js';
@@ -896,7 +897,7 @@ describe('rich-text-editor: the floating toolbar', () => {
     expect([isOpen(bar), bar.getAttribute('style') ?? '', bar.getBoundingClientRect().height > 0], ON).to.deep.equal([false, '', true]);
   });
 
-  it('a toolbar that is the page\'s own popover stays the page\'s, and development says so (CONTROL: without floating it says nothing)', async () => {
+  it('a toolbar the page made a popover stays as the page has it, and development says so (CONTROL: without floating it says nothing)', async () => {
     const said = [];
     const { warn } = console;
     console.warn = (...args) => said.push(args.join(' '));

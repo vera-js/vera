@@ -135,9 +135,7 @@ describe('vera-avatar: the picture', () => {
       if (sandbox !== null) frame.setAttribute('sandbox', sandbox);
       frame.srcdoc =
         `<vera-avatar><img src="${PICTURE}" alt="Ada Lovelace"></vera-avatar>` +
-        "<script type=\"module\">import { wire } from '/packages/core/dist/development/vera.js';" +
-        "import { renderer } from '/packages/renderer/dist/development/vera-renderer.js';" +
-        "wire([renderer]); await import('/packages/components/avatar/dist/development/vera-avatar.js');</script>";
+        '<script type="module" src="/tests/browser/fixtures/avatar-in-frame.js"></script>';
       const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
       document.body.append(frame);
       await loaded;

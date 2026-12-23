@@ -3,6 +3,7 @@
  * their estimate move what is seen by the step alone, a kept row with focus, splices, `scrollToIndex`, the keyboard, axe, and the
  * two other shapes: across, both ways, and a grid with the page's gap.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
