@@ -120,9 +120,9 @@ drawn while it is `hidden`, and let `visibility` hide it:
 ```css
 nav[data-vd-show] { transition: opacity 0.3s, translate 0.3s, visibility 0.3s; }
 nav[data-vd-show][hidden] {
-  display: block;        /* still drawn, so there is something to play */
-  position: absolute;    /* out of the layout at once; leave it out to keep the space */
-  visibility: hidden;    /* no clicks, no focus, not read aloud */
+  display: block !important;  /* still drawn, so there is something to play; directives' own rule is !important */
+  position: absolute;         /* out of the layout at once; leave it out to keep the space */
+  visibility: hidden;         /* no clicks, no focus, not read aloud */
   opacity: 0; translate: 0 -8px;
 }
 @media (prefers-reduced-motion: reduce) { nav[data-vd-show] { transition: none; } }

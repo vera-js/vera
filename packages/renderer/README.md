@@ -1625,11 +1625,12 @@ still there to animate.
 
 ```css
 .fade          { opacity: 1; transition: opacity 200ms, visibility 200ms; }
-.fade[hidden]  { display: block; opacity: 0; visibility: hidden; }
+.fade[hidden]  { display: block !important; opacity: 0; visibility: hidden; }
 ```
 
 The `display: block` is load-bearing — it overrides the user agent's `[hidden] { display: none }`,
-which would otherwise remove the element from rendering instantly with nothing to fade. So is
+which would otherwise remove the element from rendering instantly with nothing to fade; it says `!important`
+because a page with `@verajs/directives` has that rule with `!important`. So is
 `visibility: hidden`: an element that is only transparent can still be tabbed into and is still read
 aloud. In the transition, it stays visible until the fade is over.
 

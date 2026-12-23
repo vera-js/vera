@@ -34,7 +34,7 @@ const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r,
 it('the documented ?hidden fade runs in every engine', async () => {
   await withStyle(
     `.fade { opacity: 1; transition: opacity 600ms linear, visibility 600ms; }
-     .fade[hidden] { display: block; opacity: 0; visibility: hidden; }`,
+     .fade[hidden] { display: block !important; opacity: 0; visibility: hidden; }`,
     async () => {
       const element = document.createElement('div');
       element.className = 'fade';
