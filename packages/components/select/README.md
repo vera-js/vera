@@ -54,8 +54,8 @@ document.body.innerHTML = `
 
 The same page from a CDN, no build. Select imports five packages by name (core, three of the
 renderer's modules, `@verajs/hooks/selectable`) and that hook imports `@verajs/hooks/light-dismiss`, so the
-import map names every one of them, plus the renderer and styles the page wires. Select 0.1.1 and older load their
-hooks by other names, `@vera-hooks/listbox` and `@vera-hooks/light-dismiss`: a page moving from one changes both lines.
+import map names every one of them, plus the renderer and styles the page wires. Select 0.1.1 and older load two
+hook packages of their own instead: a page moving from one swaps those two lines for the `@verajs/hooks` lines here.
 
 ```html
 <script type="importmap">
