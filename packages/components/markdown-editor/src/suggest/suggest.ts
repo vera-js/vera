@@ -279,8 +279,10 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
       event.stopPropagation();
       return true;
     }
-    if (active < 0) return false;
-    if (event.key === 'Enter' || event.key === 'Tab') {
+    const chooses = event.key === 'Enter' || event.key === 'Tab';
+    /** Pressed to choose, and before the answer: no line break in the name, and no way out of the text. */
+    if (active < 0) return waiting && chooses;
+    if (chooses) {
       choose(view, rows[active]!);
       return true;
     }

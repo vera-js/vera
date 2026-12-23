@@ -196,6 +196,46 @@ test('the list: groups, an icon and a note as text, what a screen reader is told
   assert.equal(host.contains(list), true);
 });
 
+test('Enter and Tab before the answer is there do nothing, with the rows of the question before in sight or none (CONTROL: after it they choose)', async () => {
+  const answers = [];
+  const one = await open('', [{ open: '@', items: () => new Promise((resolve) => answers.push(resolve)) }]);
+  const waits = () => {
+    const { value } = one.field;
+    assert.deepEqual([press(one, 'Enter'), press(one, 'Tab'), one.field.value], [true, true, value]);
+  };
+  const answer = async (...labels) => {
+    answers.at(-1)(labels.map((label) => ({ label })));
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+  type(one, '@');
+  waits();
+  await answer('Ann', 'Bo');
+  assert.deepEqual(rowsIn(one), ['Ann', 'Bo']);
+  type(one, 'a');
+  assert.deepEqual(rowsIn(one), ['Ann', 'Bo'], 'CONTROL: the rows before are in sight');
+  waits();
+  await answer();
+  assert.equal(press(one, 'Tab'), false, 'nothing is found: the key is the page\'s');
+  type(one, 'n');
+  await answer('Ann');
+  assert.equal(press(one, 'Enter'), true);
+  assert.equal(one.field.value, 'Ann');
+});
+
+test('a function that answers at once is asked at each letter, and its rows are there with the letter', async () => {
+  const asked = [];
+  const one = await open('', [{ open: '@', items: (query) => (asked.push(query), ['Ann', 'Anton', 'Bo'].filter((name) => name.toLowerCase().startsWith(query)).map((label) => ({ label }))) }]);
+  const seen = [];
+  for (const letter of '@ant') {
+    type(one, letter);
+    seen.push([rowsIn(one).join(), activeIn(one), remarkIn(one), one.field.value]);
+  }
+  assert.deepEqual(asked, ['', 'a', 'an', 'ant']);
+  assert.deepEqual(seen, [['Ann,Anton,Bo', 'Ann', null, '@'], ['Ann,Anton', 'Ann', null, '@a'], ['Ann,Anton', 'Ann', null, '@an'], ['Anton', 'Anton', null, '@ant']]);
+  assert.equal(press(one, 'Enter'), true);
+  assert.equal(one.field.value, 'Anton');
+});
+
 test('Enter and Tab run a command where the sign was: one undo step, one input, the caret in place', async () => {
   for (const [key, typed, want, caret] of [['Enter', '/h', '# ', 2], ['Tab', '/bul', '- ', 2], ['Enter', '/code', '``', 1]]) {
     const one = await open('one\n');

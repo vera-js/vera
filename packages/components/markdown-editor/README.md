@@ -122,7 +122,7 @@ document.body.innerHTML = `
   - **An item** writes `insert` (its `label` without one), and `select: [from, to]`, counted in it, is what is selected then; or it runs `command`, one of `editor.commands()`, with `value`. `note` is a second line,
     `icon` a sign or an emoji, `group` the heading over it (keep a group together), `words` what else finds it. All of it is text: markup in it is shown as it is written. A space or a closing bracket that `insert` ends with
     and the text has already is not doubled.
-  - **Keys:** the arrows go through the list and around its ends, Enter and Tab choose, Escape closes it, and it stays closed for that sign. Everything else is the text's, and so is every key where nothing is found, and
+  - **Keys:** the arrows go through the list and around its ends, Enter and Tab choose, and do nothing while an answer is waited for, Escape closes it, and it stays closed for that sign. Everything else is the text's, and so is every key where nothing is found, and
     an input method's. Focus stays in the text, at a press too. Only typing opens it: an arrow into an old `@ann` does not.
   - **A choice** is one undo step and one `input`. Before it `beforesuggest`, bubbling and cancelable, says `{ open, query, item, change }`, and a command fires its `beforeformat` as well.
   - **The words** are the element's attributes: `suggest-label`, `suggest-count-label`, `suggest-more-label`, `suggest-empty-label`, `suggest-loading-label`. A hundred rows are drawn at most.
