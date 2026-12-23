@@ -95,6 +95,7 @@ const CASES = [
   ['a template in a style', () => renderInto(core.html`<style>${core.html`<b>x</b>`}</style>`, document.createElement('div')), /renderer: .*template-in-text/s],
   ['a template ending inside a tag', () => renderInto(core.html`<p title=${'x'}`, document.createElement('div')), /renderer: a template cannot end inside a tag/],
   ['an expression in an attribute name', () => renderInto(core.html`<p data-${'x'}="1"></p>`, document.createElement('div')), /renderer: an attribute name cannot be an expression/],
+  ['a bound attribute name opening with "="', () => renderInto(core.html`<p =x=${'v'}></p>`, document.createElement('div')), /renderer: [\s\S]*attribute-name-refused/],
   ['an expression in tag-name position', () => renderInto(core.html`<${'p'}>x</${'p'}>`, document.createElement('div')), /renderer: an expression in tag position/],
   ['tag("h1") called, not tagged', () => tag('h1'), /tag: expected a template literal/],
   ['a string interpolated into a tag', () => tag`${'h1'}`, /tag: only another tag may be interpolated/],
