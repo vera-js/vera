@@ -67,7 +67,7 @@ document.body.innerHTML = `
 - **Places in the text:** `editor.selection` is `{ from, to }`, or `null` before the live editor is there. `editor.select(from, to)` selects and scrolls there
   (one number puts the cursor), and `editor.reveal(at)` scrolls a place to the middle and leaves the selection. Neither takes the focus. The document's own `selectionchange` says when to read it again.
 - **`editor.commands()`** lists the commands for a menu of your own, a plugin's too: `[{ name: 'bold', keys: 'Mod-b', on: true }, …]`. `keys` is null with none, `on` says whether the caret stands in it
-  (always false for a plugin's own), and a heading that is on has its level as `value`. `format(name)` runs one.
+  (always false for a plugin's own), and a heading that is on has its level as `value`. The list is empty before the live editor is there. `format(name)` runs one.
 - **A whole text from outside,** such as another writer's, or one a server or an assistant made: `await editor.receive(text, { from })`, where `from` is the text it
   was made from (left out, the text as it is now). What was typed since stays. It answers `{ taken: true }`, or, where the person changed the same line since,
   `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is (an empty place where the person took the lines out). It waits for an input method to finish, fires

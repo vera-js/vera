@@ -12,11 +12,10 @@ import { afterPaint, borrow, composing, letterOf, platformOf, receiveInField, se
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { COMMANDS, entered, formatted, marksAt, pastedLink } from './markdown-editor/commands.js';
-import type { MarkdownChange, MarkdownCommand, MarkdownMarks, MarkdownState } from './markdown-editor/commands.js';
+/** Read in development alone: the commands come with the live editor, without which none runs. */
+import { NAMES } from './markdown-editor/names.js';
+import type { MarkdownChange, MarkdownState } from './markdown-editor/commands.js';
 import type { Live } from './live/live.js';
-import { fencesOf } from './markdown-editor/lines.js';
-import type { EmphasisKind } from './markdown-editor/emphasis.js';
 import { swapping } from './markdown-editor/swap.js';
 
 export type { MarkdownChange, MarkdownCommand, MarkdownState } from './markdown-editor/commands.js';
@@ -114,7 +113,7 @@ export const options = {
       live?.reveal(at);
       return live !== null;
     },
-    /** Every command there is, a plugin's too, with its keys and whether it is on at the caret, for a menu of the page's own. Empty before the element serves its textarea. */
+    /** Every command there is, a plugin's too, with its keys and whether it is on at the caret, for a menu of the page's own. Empty before the live editor is there. */
     commands(this: MarkdownHost): MarkdownCommandState[] {
       return this[CONTROLS]?.commands() ?? [];
     },
@@ -127,12 +126,6 @@ export const options = {
 } as const;
 
 const KEYS: Record<string, string> = { 'Mod-b': 'bold', 'Mod-i': 'italic', 'Mod-k': 'link', 'Mod-Shift-x': 'strike' };
-
-/** Worked out by the editor's own tree; the others by the text's lines. */
-const isEmphasis = (name: string): name is EmphasisKind => name === 'bold' || name === 'italic' || name === 'strike';
-const MOVES: readonly string[] = ['move-up', 'move-down'];
-const NAMES: readonly string[] = ['bold', 'italic', 'strike', ...Object.keys(COMMANDS), ...MOVES];
-const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMANDS, name);
 
 /** The first textarea in the host that is not a nested editor's. */
 const fieldOf = (host: Element): HTMLTextAreaElement | null => {
@@ -159,12 +152,13 @@ const keysOf = (event: KeyboardEvent, apple: boolean): string => {
 const check = (host: MarkdownHost, field: HTMLTextAreaElement | null): void => {
   const subject = `<${host.localName}>`;
   if (field === null) console.warn(diagnostic('markdown-editor', subject, 'markdown-editor-no-textarea', __DEV__ && PROSE['markdown-editor-no-textarea']()));
-  for (const button of host.querySelectorAll('[data-format]')) {
-    const name = button.getAttribute('data-format') ?? '';
-    if (NAMES.includes(name) || host.plugins?.some((plugin) => plugin.commands?.[name] !== undefined) === true) continue;
-    console.warn(diagnostic('markdown-editor', subject, 'markdown-editor-unknown-command', __DEV__ && PROSE['markdown-editor-unknown-command'](name)));
-    break;
-  }
+  if (__DEV__)
+    for (const button of host.querySelectorAll('[data-format]')) {
+      const name = button.getAttribute('data-format') ?? '';
+      if (NAMES.includes(name) || host.plugins?.some((plugin) => plugin.commands?.[name] !== undefined) === true) continue;
+      console.warn(diagnostic('markdown-editor', subject, 'markdown-editor-unknown-command', __DEV__ && PROSE['markdown-editor-unknown-command'](name)));
+      break;
+    }
 };
 
 const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => {
@@ -181,7 +175,6 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
   let frame = 0;
   /** The buttons whose press waits for the editor. */
   const waiting = new Set<HTMLElement>();
-  let known: { text: string; fences: [number, number][] } = { text: '', fences: [] };
 
   const isOff = (): boolean => field.readOnly || field.matches(':disabled');
 
@@ -190,9 +183,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     live.adopt();
     const { state } = live;
     for (const { commands } of plugins()) if (commands !== undefined && Object.hasOwn(commands, name)) return commands[name](state, value);
-    if (isEmphasis(name)) return live.emphasis(name);
-    if (MOVES.includes(name)) return live.moved(name === 'move-up');
-    return isCommand(name) ? formatted(state, name, value) : null;
+    return live.format(name, value);
   };
   const format = (name: string, value?: string): boolean => {
     const { live } = swap;
@@ -204,18 +195,15 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     return host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true })) && live.apply(change);
   };
 
-  const marksNow = ({ state }: Live): MarkdownMarks => {
-    if (known.text !== state.text) known = { text: state.text, fences: fencesOf(state.text) };
-    return marksAt(state, known.fences);
-  };
   const commands = (): MarkdownCommandState[] => {
     const live = current(host);
-    const marks = live === null ? null : marksNow(live);
+    if (live === null) return [];
+    const marks = live.marks();
     const own = plugins().flatMap((plugin) => Object.keys(plugin.commands ?? {}));
     /** The first plugin with a key has it, and any plugin before ours, as at a press. */
     const keys: Record<string, string> = Object.assign({}, KEYS, ...plugins().map((plugin) => plugin.keys ?? {}).reverse());
-    return [...new Set([...NAMES, ...own])].map((name) => {
-      const on = marks !== null && !own.includes(name) && marks.on.has(name);
+    return [...new Set([...live.names, ...own])].map((name) => {
+      const on = !own.includes(name) && marks.on.has(name);
       return { name, keys: Object.keys(keys).find((key) => keys[key] === name) ?? null, on, ...(name === 'heading' && on ? { value: String(marks.heading) } : {}) };
     });
   };
@@ -224,10 +212,11 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     frame = 0;
     const buttons = host.querySelectorAll<HTMLElement>('[data-format][aria-pressed]');
     if (swap.live === null || buttons.length === 0) return;
-    const { heading, on } = marksNow(swap.live);
+    const { names } = swap.live;
+    const { heading, on } = swap.live.marks();
     for (const button of buttons) {
       const name = button.getAttribute('data-format') ?? '';
-      if (button.closest(host.localName) !== host || !(isCommand(name) || isEmphasis(name))) continue;
+      if (button.closest(host.localName) !== host || !names.includes(name)) continue;
       pressed.write(button, 'aria-pressed', String(name === 'heading' ? heading === Number(button.getAttribute('value') || 2) : on.has(name)));
     }
   };
@@ -251,7 +240,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     const { state } = live;
     let change: MarkdownChange | null = null;
     for (const { paste } of plugins()) change ??= paste?.(data, state) ?? null;
-    change ??= pastedLink(state, data.getData('text/plain'));
+    change ??= live.linked(data.getData('text/plain'));
     if (change !== null && live.apply(change)) event.preventDefault();
   };
   /** With `accepts-files` a file never opens in place of the page, whoever takes it: at the `dragover` nobody can be asked yet. */
@@ -277,7 +266,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
       event.preventDefault();
       format(name);
     } else if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const change = entered(live.state);
+      const change = live.entered();
       if (change !== null && live.apply(change)) event.preventDefault();
     } else if (event.key === 'Tab' && !released && host.hasAttribute('tab-indents') && !event.ctrlKey && !event.altKey && !event.metaKey) {
       /** Where there is nothing to indent the key moves on, as it does with no attribute. */

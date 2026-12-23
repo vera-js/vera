@@ -9,10 +9,13 @@ import { Compartment, Prec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
-import type { MarkdownChange } from '../markdown-editor/commands.js';
+import { COMMANDS, entered, formatted, marksAt, pastedLink } from '../markdown-editor/commands.js';
+import type { MarkdownChange, MarkdownCommand, MarkdownMarks } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import type { EmphasisKind } from '../markdown-editor/emphasis.js';
+import { fencesOf } from '../markdown-editor/lines.js';
 import { movedBlock } from '../markdown-editor/move.js';
+import { NAMES } from '../markdown-editor/names.js';
 import { styling, symbolsShown } from './styling.js';
 import { drawnTables, stepCell } from './tables.js';
 
@@ -20,10 +23,16 @@ import { drawnTables, stepCell } from './tables.js';
 export type LiveOptions = Omit<FieldOptions, 'language'> & { symbols: boolean };
 
 export type Live = FieldEditor & {
-  /** Bold, italic or strikethrough, by the editor's own tree. */
-  emphasis: (kind: EmphasisKind) => MarkdownChange | null;
-  /** The block the caret is in, one place up or down. */
-  moved: (up: boolean) => MarkdownChange | null;
+  /** The names of the commands there are. */
+  readonly names: readonly string[];
+  /** What a command makes of the text, or null: also for a name that is none of ours. */
+  format: (name: string, value?: string) => MarkdownChange | null;
+  /** What the caret's line says of each command. */
+  marks: () => MarkdownMarks;
+  /** Enter in a list or a quote; null where it is the editor's own. */
+  entered: () => MarkdownChange | null;
+  /** An address pasted over words, as their link. */
+  linked: (pasted: string) => MarkdownChange | null;
   showSymbols: (on: boolean) => void;
   /** Goes to the next cell of the table the caret is in, or the one before. */
   stepCell: (back: boolean) => boolean;
@@ -42,6 +51,10 @@ const asTyped = EditorView.inputHandler.of((view, _from, _to, text, insert) => {
 const { language, support } = markdown({ base: markdownLanguage, addKeymap: false, completeHTMLTags: false, pasteURLAsLink: false });
 const MARKDOWN = [language, Prec.low([asTyped, support])];
 
+/** Worked out by the editor's own tree; the others by the text's lines. */
+const isEmphasis = (name: string): name is EmphasisKind => name === 'bold' || name === 'italic' || name === 'strike';
+const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMANDS, name);
+
 const { parser } = markdownLanguage;
 const parse = (text: string) => parser.parse(text);
 
@@ -58,14 +71,28 @@ export const createLive = ({ symbols, ...options }: LiveOptions): Live => {
     ],
   });
   const { view } = editor;
+  /** Kept while the text is the same: the marks are read at each caret move. */
+  let known: { text: string; fences: [number, number][] } = { text: '', fences: [] };
+  const emphasis = (kind: EmphasisKind): MarkdownChange | null => {
+    const { text, from, to } = editor.state;
+    const tree = syntaxTree(view.state);
+    return emphasized(text, from, to, kind, parse, tree.length < text.length ? undefined : tree);
+  };
   /** Not spread: `state` is read anew at each use. */
   return Object.assign(editor, {
-    emphasis: (kind: EmphasisKind) => {
-      const { text, from, to } = editor.state;
-      const tree = syntaxTree(view.state);
-      return emphasized(text, from, to, kind, parse, tree.length < text.length ? undefined : tree);
+    names: NAMES,
+    format: (name: string, value?: string) => {
+      if (isEmphasis(name)) return emphasis(name);
+      if (name === 'move-up' || name === 'move-down') return movedBlock(editor.state, name === 'move-up');
+      return isCommand(name) ? formatted(editor.state, name, value) : null;
     },
-    moved: (up: boolean) => movedBlock(editor.state, up),
+    marks: () => {
+      const { state } = editor;
+      if (known.text !== state.text) known = { text: state.text, fences: fencesOf(state.text) };
+      return marksAt(state, known.fences);
+    },
+    entered: () => entered(editor.state),
+    linked: (pasted: string) => pastedLink(editor.state, pasted),
     showSymbols: (on: boolean) => view.dispatch({ effects: signs.reconfigure(symbolsShown.of(on)) }),
     stepCell: (back: boolean) => stepCell(view, back),
   });

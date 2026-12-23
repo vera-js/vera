@@ -192,7 +192,7 @@ test('maxlength, readonly and disabled refuse; follow() reads them again', () =>
 test('bold by the editor\'s own tree, and back in one undo', () => {
   open('a word b');
   live.view.dispatch({ selection: EditorSelection.single(2, 6) });
-  live.apply(live.emphasis('bold'));
+  live.apply(live.format('bold'));
   assert.deepEqual([doc(), live.state.from, live.state.to], ['a **word** b', 4, 8]);
   undo(live.view);
   assert.equal(doc(), 'a word b');
@@ -202,8 +202,8 @@ test('a block moved is one undo step, and places are brought inside the text', (
   open('- a\n- b');
   live.select(99, NaN);
   assert.deepEqual([live.state.from, live.state.to], [7, 7]);
-  assert.equal(live.moved(false), null, 'CONTROL: it is the last');
-  assert.equal(live.apply(live.moved(true)), true);
+  assert.equal(live.format('move-down'), null, 'CONTROL: it is the last');
+  assert.equal(live.apply(live.format('move-up')), true);
   assert.deepEqual([field.value, live.state.from], ['- b\n- a', 3]);
   live.reveal(-1);
   assert.equal(live.state.from, 3);
