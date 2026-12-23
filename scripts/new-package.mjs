@@ -300,7 +300,7 @@ root.innerHTML = '<div data-vera-${name}></div>';
 `;
   const readme = `# ${own}
 
-${component ? `\`<${tag}>\`: ${description.trim()}` : attribute ? `\`[data-vera-${name}]\`: ${description.trim()}` : `\`${name}\`: a headless Vera hook.`} Private until launch.
+${component ? `\`<${tag}>\`: ${description.trim()}` : attribute ? `\`[data-vera-${name}]\`: ${description.trim()}` : `\`${name}\`: a headless Vera hook.`}
 ${component ? recipe : attribute ? attributeRecipe : ''}`;
 
   /**
@@ -508,6 +508,8 @@ await attributePackage('${name}', import.meta.url);
           { file: 'scripts/size-modules.mjs', anchor: '`@verajs/hooks`, per entry as directives is', line: `  { pkg: 'hooks-${name}', dir: 'hooks', dist: 'packages/hooks/dist/${filename}.min.js', what: 'a headless Vera hook' },` },
           { file: 'tests/node-import-safety.test.mjs', anchor: '/** The hooks read the document of the element they are handed', line: `  '${own}',` },
         ]),
+    /** Private from birth: its first publish is made by hand, and its row goes in the commit that makes it public. */
+    ...(shelved ? [{ file: 'tests/package-structure.test.mjs', anchor: 'const HELD = {', line: `  '${dir}': 'new: not published yet',` }] : []),
     ...(shelved ? [{ file: 'tests/docs-recipes.test.mjs', anchor: 'const EXPECTED_RECIPES = {', line: `  '${dir}/README.md': 1,` }] : []),
     ...(component
       ? [

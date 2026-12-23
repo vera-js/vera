@@ -5,7 +5,7 @@
  * specifier nothing resolves. CLAUDE.md lists six reference forms a RENAME must reach; a NEW package must reach the same
  * places, the other way round. `scripts/new-package.mjs` writes all of them, and this suite holds every package under
  * `packages/components/*` to them, plus the package rules below:
- * - scope and name from the directory; private until launch unless PUBLISHED names it, and 0.x; a LICENSE;
+ * - scope and name from the directory; public unless HELD says why not, and 0.x; a LICENSE;
  * - closed `^` peers on core, renderer and styles (D7), and on another component (D8); the one runtime dependency is
  *   `@verajs/hooks`, at a closed `^` range; and the peers and dependencies are exactly what `src/` imports, both
  *   ways (the inlined `shared-*` aside);
@@ -146,11 +146,12 @@ const reexports = (body) => {
 };
 
 /**
- * **The components that are public before launch**, by directory. Every other component stays private, so a package
- * that is public and not here is an accident. One listed here that is private again is one too, or its row has outlived its
- * reason.
+ * **The components held back from npm**, by directory, each with its reason. Every other one is public, so a package that is
+ * private and not here is an accident: nobody could install it, and nothing else would say so. One listed here that is
+ * public is an accident too, or its row has outlived its reason.
  */
-const PUBLISHED = ['packages/components/select'];
+const HELD = {
+};
 
 /**
  * Every problem with one package, as text.
@@ -158,8 +159,8 @@ const PUBLISHED = ['packages/components/select'];
  * @param {{ dir: string, manifest: Record<string, any>, files: Record<string, string | true> }} pkg
  *   Its directory (`packages/components/select`), its parsed `package.json`, and a map from a path inside it to its text
  *   (`true` for presence only): `LICENSE`, `README.md` and every `src/**` file.
- * @param {{ build: string[], paths: Record<string, string[]>, dist: string, docsImports: string, docsRecipes: string, sizes: string, published: string[] }} regs
- *   The root manifest's build dependencies, tsconfig's `paths`, the `.mjs` registries' code, and the public packages' directories.
+ * @param {{ build: string[], paths: Record<string, string[]>, dist: string, docsImports: string, docsRecipes: string, sizes: string, held: string[] }} regs
+ *   The root manifest's build dependencies, tsconfig's `paths`, the `.mjs` registries' code, and the held packages' directories.
  * @returns {string[]}
  */
 export const problemsOf = ({ dir, manifest, files }, regs) => {
@@ -194,9 +195,10 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   const own = `@vera-components/${name}`;
   const short = dir.slice('packages/'.length);
   if (manifest.name !== own) say('name', `name is ${manifest.name}, not ${own} (the scope and name follow the directory)`);
-  const published = regs.published.includes(dir);
-  if (manifest.private !== true && !published) say('private', 'not private: every package stays private until launch');
-  if (manifest.private === true && published) say('published', 'private, and listed as public: publish it, or delete its PUBLISHED row');
+  const published = manifest.private !== true;
+  const held = regs.held.includes(dir);
+  if (!published && !held) say('private', 'private, so npm does not have it: make it public, or say in HELD why it is held back');
+  if (published && held) say('held', 'public, and HELD holds it back: delete its row, or make it private');
   if (published && manifest.publishConfig?.access !== 'public') say('access', "public, but publishConfig.access is not 'public' (npm makes a scoped package private by default)");
   const version = versionProblem(manifest.version);
   if (version) say(...version);
@@ -278,9 +280,8 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * **Peers and dependencies are exactly what `src/` imports, both ways** (d7, 2026-11-20): a peer nothing imports makes
    * every app install it, and an import with no peer resolves by luck. The private workspace packages (shared-*, components-utils, field-editor) are
    * inlined, so they are neither; what field-editor leaves external is then imported by the package that inlines it. In a
-   * PUBLISHED package (no `"private": true`) so is any private workspace package: npm has no such package, so naming one
+   * published package (no `"private": true`) so is any private workspace package: npm has no such package, so naming one
    * would make it uninstallable.
-   * (`published` is the PUBLISHED list, which the rules above hold equal to the manifest not being private.)
    */
   const imported = new Set();
   for (const [, text] of sources)
@@ -374,7 +375,7 @@ const read = (file) => readFileSync(ROOT + file, 'utf8');
 const tsconfig = ts.parseConfigFileTextToJson('tsconfig.json', read('tsconfig.json')).config;
 const rootManifest = JSON.parse(read('package.json'));
 const regs = {
-  published: PUBLISHED,
+  held: Object.keys(HELD),
   build: rootManifest.wireit?.build?.dependencies ?? [],
   paths: tsconfig.compilerOptions?.paths ?? {},
   tests: readdirSync(ROOT + 'tests'),
@@ -505,7 +506,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
   };
   const registered = {
     build: [`./${dir}:build`], paths: { [own]: [`./${dir}/src/register.ts`] }, dist: "['components/zz-plant', 'vera-zz-plant']",
-    published: [], docsImports: `'${own}'`, docsRecipes: `'${own}'`, sizes: `dist: '${dir}/dist/vera-zz-plant.min.js'`,
+    held: [dir], docsImports: `'${own}'`, docsRecipes: `'${own}'`, sizes: `dist: '${dir}/dist/vera-zz-plant.min.js'`,
     tests: ['zz-plant-package.test.mjs'],
   };
   assert.deepEqual(problemsOf(good, registered), [], 'CONTROL: the complete plant passes');
@@ -548,7 +549,6 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['a vera field that declares nothing', withManifest({ vera: { registers: [] } }), registered],
     ['a declared entry named twice', withForm({ vera: { registers: ['./form', './form'] } }), registered],
     ['a wrong name', withManifest({ name: '@verajs/zz-plant' }), registered],
-    ['not private', withManifest({ private: false }), registered],
     ['version 1.x', withManifest({ version: '1.0.0' }), registered],
     /** The 0.0.x pin (d7, 2026-11-21). */
     ['a 0.0.x version', withManifest({ version: '0.0.0' }), registered],
@@ -572,13 +572,13 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['no dist entry', good, { ...registered, dist: '' }],
     ['no docs-imports entry', good, { ...registered, docsImports: '' }],
     ['no recipes entry', good, { ...registered, docsRecipes: '' }],
-    ['no size entry, once published', withManifest({ private: false }), { ...registered, sizes: '' }, 2],
-    /** A listed package is public, with access and a size entry; one that is private again has outlived its row. */
-    ['a listed package, public', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, published: [dir] }, 0],
-    ['a package that is public and not listed, with others listed', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, published: ['packages/components/other'] }],
-    ['a listed package that is private', withManifest({ private: true, publishConfig: { access: 'public' } }), { ...registered, published: [dir] }],
-    ['a listed package without public access', withManifest({ private: undefined }), { ...registered, published: [dir] }],
-    ['a listed package with no size entry', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, sizes: '', published: [dir] }],
+    /** A package is public, with access and a size entry, or it is held back; the good one above is held. */
+    ['a public package', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, held: [] }, 0],
+    ['a private package nothing holds back', good, { ...registered, held: [] }],
+    ['a private package, with another held back', good, { ...registered, held: ['packages/components/other'] }],
+    ['a package held back that is public', withManifest({ private: undefined, publishConfig: { access: 'public' } }), registered],
+    ['a public package without public access', withManifest({ private: undefined }), { ...registered, held: [] }],
+    ['a public package with no size entry', withManifest({ private: undefined, publishConfig: { access: 'public' } }), { ...registered, sizes: '', held: [] }],
     /** The type-only forms (select's own shape, 2026-11-21). */
     ['a type re-export', withFiles({ 'src/index.ts': "export type { SelectOption } from '@verajs/hooks/selectable';" }), registered],
     ['a type-star re-export', withFiles({ 'src/index.ts': "export type * from '@verajs/hooks/selectable';" }), registered],
@@ -631,7 +631,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['an attribute whose index defines at import', withAttribute({}, { 'src/index.ts': "import { define } from '@verajs/core';\nexport const adopt = () => 0;\ndefine(options, setup);" }), registered, 2],
     ['an unknown kind', withManifest({ vera: { kind: 'theme' } }), registered],
   ];
-  /** Each plant trips exactly one rule; "once published" also trips the private rule, so two. */
+  /** Each plant trips exactly one rule, but for the public package, which trips none. */
   for (const [what, pkg, r, expected = 1] of plants) {
     const found = problemsOf(pkg, r);
     assert.equal(found.length, expected, `${what}: ${found.join('; ')}`);
@@ -660,6 +660,7 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
       docsImports: `${regs.docsImports}\n${added('tests/docs-imports.test.mjs')}`,
       docsRecipes: `${regs.docsRecipes}\n${added('tests/docs-recipes.test.mjs')}`,
       tests: [...regs.tests, testFile.slice('tests/'.length)],
+      held: [...regs.held, ...[...added('tests/package-structure.test.mjs').matchAll(/^ {2}'([^']+)': '/gm)].map(([, directory]) => directory)],
     };
     const manifest = JSON.parse(written[`${dir}/package.json`]);
     assert.ok(Object.keys(files).length >= { component: 7, attribute: 4 }[kind], `CONTROL: the ${kind} scaffold's files as read: ${Object.keys(files).join(', ')}`);
