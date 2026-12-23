@@ -117,7 +117,7 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
    * only where the look is in force: the box itself draws a border (where the sheet could not be adopted, jsdom
    * among them, the input keeps the UA's border and nothing is wrong).
    */
-  if (host.hasAttribute('data-vera-input-host') && !host.closest('[data-vera-look="none"]') && !input.closest('[data-vera-look="none"]')) {
+  if (host.hasAttribute('data-vera-input-host') && ![host, input].some((node) => node.getAttribute('data-vera-look') === 'none')) {
     const view = host.ownerDocument.defaultView;
     const width = (node: Element) => parseFloat(view!.getComputedStyle(node).borderTopWidth) || 0;
     if (view !== null && width(host) > 0 && width(input) > 0)

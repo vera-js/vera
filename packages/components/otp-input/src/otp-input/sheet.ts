@@ -21,7 +21,7 @@
  * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color. An
  *   invalid one has a thicker line, since no system color says it.
  */
-import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, MONO, SURFACE } from '@verajs/components-utils';
+import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, lookedUnder, MONO, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraOtpInputLook$';
@@ -32,7 +32,7 @@ export const LIT = '--_vera-otp-lit';
 /** On the host while the user has a masked code shown. */
 export const SHOWN = 'data-vera-otp-shown';
 
-const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
+const LOOKED = lookedUnder('[data-vera-otp-input-host]');
 const input = (more = ''): string => `:where(input[data-vera-otp-input]${LOOKED}${more})`;
 const lit = (more = ''): string => `:where([data-vera-otp-input-host="lit"]) ${input(more)}`;
 

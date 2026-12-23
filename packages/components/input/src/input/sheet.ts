@@ -27,18 +27,18 @@
  *   two system colors, so it is still seen to move.
  */
 
-import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
+import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, lookedUnder, RADIUS, SURFACE } from '@verajs/components-utils';
 import { box, inner, part } from './selectors.js';
 
 /** The root's key for the input's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraInputLook$';
 
 /**
- * The served input, found by our mark (valued with the host's scale), unless it or anything around it opted out of the
+ * The served input, found by our mark (valued with the host's scale), unless it or its host opted out of the
  * look. A descendant test, not a child one: the input may sit in a wrapper inside the host.
  */
 const served = (value: string, more = ''): string =>
-  `:where(input[data-vera-input${value}]:not([data-vera-look="none"],[data-vera-look="none"] *)${more})`;
+  `:where(input[data-vera-input${value}]${lookedUnder('[data-vera-input-host]')}${more})`;
 
 /** The box while the input in it matches `state` (`:focus-visible`, `:disabled`, …): the box holds only the served input. */
 const boxWhen = (state: string): string => box(`:has(${state})`);

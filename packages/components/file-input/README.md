@@ -65,4 +65,4 @@ at once if you dispatch `change`. Where an engine cannot make a `DataTransfer` (
 and there are no remove buttons.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, `data-dragging` on the element while files are over it, `data-invalid` on a row,
-and `data-vera-look="none"` drops it all. Every string is an attribute (`remove-label`, `size-message`, …).
+and `data-vera-look="none"` on the element drops it all. Every string is an attribute (`remove-label`, `size-message`, …).

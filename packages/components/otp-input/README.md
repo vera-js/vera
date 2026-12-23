@@ -61,7 +61,7 @@ it shows. Most one-time codes need no hiding, and a code that is seen is easier 
 
 **Look.** The boxes are the input's own background, sized from its text, so the digits sit in them at any text size. The box with the caret is lit while the
 input has focus, the last one when the code is full. Room is left at the end for a password manager's badge. A code reads left to right on a
-right-to-left page too. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, and `data-vera-look="none"` drops it all. A page rule that sets the input's padding, font or
+right-to-left page too. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, and `data-vera-look="none"` on the element or the input drops it all. A page rule that sets the input's padding, font or
 letter-spacing moves the digits off their boxes: leave those out, or drop the look. Letters need a monospace font. A browser may paint an
 autofilled input with its own background, over the boxes: a frame around the code is drawn then.
 

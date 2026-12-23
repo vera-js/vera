@@ -9,12 +9,12 @@
  *
  * Unread is not told by color alone: a bar at the row's start, bold links, and the word a reader hears.
  */
-import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, crossedRules, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, crossedRules, FG, FG_MUTED, FOCUS, HOVER, lookedUnder, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraNotificationCenterLook$';
 
-const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
+const LOOKED = lookedUnder('[data-vera-notification-center-host]');
 /** A part of ours, with what must be true of it, and then what is inside it. */
 const part = (name: string, more = '', inside = ''): string => `:where([data-vera-notification-center="${name}"]${LOOKED}${more}${inside})`;
 const button = (more = ''): string => `${part('read', more)},${part('read-all', more)}`;

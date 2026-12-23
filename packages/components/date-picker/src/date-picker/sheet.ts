@@ -7,12 +7,12 @@
  *   engine lets a page hide it (Firefox does not).
  * - **The look**, dropped by it. The input keeps the page's own look, or the one `<vera-input>` gives it.
  */
-import { BORDER, BORDER_CONTROL, crossedRules, FG, FOCUS, HOVER, RADIUS, SHADOW, SHOWN, SURFACE } from '@verajs/components-utils';
+import { BORDER, BORDER_CONTROL, crossedRules, FG, FOCUS, HOVER, lookedUnder, RADIUS, SHADOW, SHOWN, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraDatePickerLook$';
 
-const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
+const LOOKED = lookedUnder('[data-vera-date-picker-host]');
 const HOST = `:where([data-vera-date-picker-host]${LOOKED})`;
 const part = (name: string, more = ''): string => `:where([data-vera-date-picker="${name}"]${LOOKED}${more})`;
 

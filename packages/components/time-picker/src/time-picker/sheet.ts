@@ -8,12 +8,12 @@
  *
  * Nothing is told by color alone: the chosen time is filled and bold, and one that cannot be chosen is struck through.
  */
-import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, crossedRules, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, BORDER, BORDER_CONTROL, crossedRules, FG, FG_MUTED, FOCUS, HOVER, lookedUnder, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTimePickerLook$';
 
-const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
+const LOOKED = lookedUnder('[data-vera-time-picker-host]');
 const HOST = `:where([data-vera-time-picker-host]${LOOKED})`;
 const part = (name: string, more = ''): string => `:where([data-vera-time-picker="${name}"]${LOOKED}${more})`;
 

@@ -6,12 +6,12 @@
  * Each tag is its row, with its button inside at 24px or more. The text input keeps the page's own look, or the one
  * `<vera-input>` gives it.
  */
-import { BORDER_CONTROL, DANGER, FG, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
+import { BORDER_CONTROL, DANGER, FG, FOCUS, HOVER, lookedUnder, RADIUS, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTagInputLook$';
 
-const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
+const LOOKED = lookedUnder('[data-vera-tag-input-host]');
 const HOST = `:where([data-vera-tag-input-host]${LOOKED})`;
 const part = (name: string, more = ''): string => `:where([data-vera-part="${name}"][data-vera-tag-input]${LOOKED}${more})`;
 

@@ -9,12 +9,12 @@
  * The active command is told by its fill and by an edge at its start, and in forced colors, which drop fills, by the system's
  * own pair.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, lookedUnder, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraCommandPaletteLook$';
 
-const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
+const LOOKED = lookedUnder('[data-vera-command-palette-host]');
 const part = (name: string, more = ''): string => `:where([data-vera-command-palette="${name}"]${LOOKED}${more})`;
 const HIDDEN = '[hidden]:not([hidden="until-found"])';
 

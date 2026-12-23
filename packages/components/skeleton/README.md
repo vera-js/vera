@@ -27,7 +27,7 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 - **It pulses only where the reader allows motion**, gently, on opacity. With reduced motion asked for, it stands still.
 - **For assistive technology** a skeleton is nothing: put `aria-hidden="true"` on it (or on what holds the skeletons), and
   `aria-busy="true"` on the region that is loading, removed when it has loaded.
-- The fill is `--vera-border`; forced colors draw it in the system's gray. `data-vera-look="none"` drops the look.
+- The fill is `--vera-border`; forced colors draw it in the system's gray. `data-vera-look="none"` on it, or around it, drops the look.
 
 **The look as a file.** `@vera-components/skeleton/skeleton.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.

@@ -13,7 +13,7 @@
  * (`platform="windows"` spells Meta as Win), and the client re-spells once.
  */
 import { effect, html, isServer, signal } from '@verajs/core';
-import { adoptOwnSheet, RADIUS } from '@verajs/components-utils';
+import { adoptOwnSheet, lookedUnder, RADIUS } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { platformOf, spellKeys, type Platform } from './kbd/spell.js';
@@ -51,9 +51,9 @@ export const options = {
   ...(isServer() ? { styles: WORDS } : {}),
 } as const;
 
-/** One of kbd's own parts, unless it or anything around it opted out of the look (the words rule never opts out). */
+/** One of kbd's own parts, unless it or its `<vera-kbd>` opted out of the look (the words rule never opts out). */
 const own = (name: string): string =>
-  `:where([data-vera-part="${name}"][data-vera-kbd]:not([data-vera-look="none"],[data-vera-look="none"] *))`;
+  `:where([data-vera-part="${name}"][data-vera-kbd]${lookedUnder('vera-kbd')})`;
 
 /**
  * **The look**, in the same sheet as the words, so one root adopts one sheet. Its size and padding are in `em`, so a key

@@ -65,5 +65,5 @@ too; hide one of the two with a rule of yours.
 reordering by drag. A tag is removed and typed again: a new one goes at the end, and a served one comes back in its own
 place.
 
-**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, and `data-vera-look="none"` drops it all. The text input is not styled: put it in a
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, and `data-vera-look="none"` on the element drops it all. The text input is not styled: put it in a
 `<vera-input>` with `data-vera-part="input"` on it if you want that look. Every string is an attribute (`remove-label`, `added-message`, …).

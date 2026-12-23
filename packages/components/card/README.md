@@ -29,7 +29,7 @@ Importing it adopts the look once into the document; `adopt(root)` adopts it int
 - **The whole card as one link:** mark the link in its title `data-vera-part="link"`; its hit area covers the card, so the card
   is one tab stop with the title as its name. Buttons and other links inside stay their own, above it. Keep them few. The focus ring is drawn round the card. The
   price: text in a card that is one link cannot be selected by dragging over it.
-- A stat or an empty state inside a card adds no padding of its own: the card's is theirs. `data-vera-look="none"` drops the look.
+- A stat or an empty state inside a card adds no padding of its own: the card's is theirs. `data-vera-look="none"` on it, or around it, drops the look.
 
 **The look as a file.** `@vera-components/card/card.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
