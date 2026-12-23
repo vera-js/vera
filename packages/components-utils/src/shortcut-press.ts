@@ -23,10 +23,8 @@ export const ariaShortcut = (text: string, apple: boolean): string | null => {
     if (modifier === undefined) return null;
     said.push(ARIA_MODIFIER[modifier]);
   }
-  if (/^[!-~]$/.test(key)) said.push(key.toUpperCase());
-  else if (/^(F([1-9]|1\d|2[0-4])|[A-Z][a-z]+([A-Z][a-z]+)*)$/.test(key)) said.push(key);
-  else return null;
-  return said.join('+');
+  if (!/^([!-~]|F([1-9]|1\d|2[0-4])|([A-Z][a-z]+)+)$/.test(key)) return null;
+  return [...said, key.length === 1 ? key.toUpperCase() : key].join('+');
 };
 
 /**
