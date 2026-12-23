@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/meter",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look on the native meter you write: a pill track, a fill in the tone its value earns (good, fair, poor), the accent for a plain gauge.",
   "license": "MIT",
   "engines": {

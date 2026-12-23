@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/calendar",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A month grid for picking a date. The value is an ISO date, never a Date, and no time zone moves it. Names, digits, the first day of the week and the weekend come from the page's language; one tab stop with the APG's keys, min, max and unavailable days, and it submits in a form.",
   "license": "MIT",
   "engines": {

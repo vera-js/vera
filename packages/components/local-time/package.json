@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/local-time",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The author's own <time>, written as a date and time in the reader's zone and the page's language.",
   "license": "MIT",
   "engines": {

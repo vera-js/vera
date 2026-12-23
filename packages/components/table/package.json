@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/table",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper), with sorting by a press on a header's button and row selection by your own checkboxes. No element.",
   "license": "MIT",
   "engines": {

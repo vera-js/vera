@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/tag-input",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own checkboxes and text input, wired in place as a tag field: Enter, a separator or a paste adds, a button or two presses of Backspace removes, and every tag stays a checkbox of the form.",
   "license": "MIT",
   "engines": {

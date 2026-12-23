@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/menu",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "An action menu over the author's own markup: a trigger button and a slot=\"menu\" container of buttons, links, separators and groups, wired in place as a menu button and a popover menu placed by CSS anchor positioning. It opens from the keyboard or the pointer with focus by modality, moves by the arrows and typeahead, handles checkbox and radio items, fires a cancelable menuaction, and in context mode opens at the pointer over its target.",
   "license": "MIT",
   "engines": {

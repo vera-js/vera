@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/resizer",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A bar you write between two elements, which resizes one of them by a drag or by keys, within that element's own CSS bounds; no element of its own.",
   "license": "MIT",
   "engines": {

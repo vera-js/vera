@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/disclosure",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own <details>: one disclosure, or an accordion of them. No element and no script after the sheet: the browser opens, closes, finds text inside a closed one and keeps one open at a time by its name.",
   "license": "MIT",
   "engines": {

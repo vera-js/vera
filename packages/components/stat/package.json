@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/stat",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Figures on the dl you write: a muted label over a large value, and a change that says up, down or flat by shape as well as color.",
   "license": "MIT",
   "engines": {

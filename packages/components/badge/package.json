@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/badge",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A small label on the markup you write: a tone, soft, solid or outline, sized to the text around it.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/range",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The author's own <input type=\"range\">, read in place: a track, a fill that is kept true from min or from an origin, ticks from its datalist, and an optional value text and aria-valuetext in the page's language and in a unit.",
   "license": "MIT",
   "engines": {

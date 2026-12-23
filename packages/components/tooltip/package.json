@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/tooltip",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A tooltip on markup you write: the ARIA reference is the link, one listener set serves the whole document, and there is nothing per trigger.",
   "license": "MIT",
   "engines": {

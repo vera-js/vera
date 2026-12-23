@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/data-grid",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own table, its cells gone through by the arrow keys with one tab stop, and edited in a field laid over the cell.",
   "license": "MIT",
   "engines": {

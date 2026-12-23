@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/hover-card",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A preview of where a link goes, shown on hover and keyboard focus",
   "license": "MIT",
   "engines": {

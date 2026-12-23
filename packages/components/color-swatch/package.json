@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/color-swatch",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own button, checkbox or radio that stands for a color: the color on a checkerboard, and a selected state that shows on any color.",
   "license": "MIT",
   "engines": {

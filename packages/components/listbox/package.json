@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/listbox",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A listbox over your own list of checkboxes or radios, wired in place: the controls stay the form's value, and the list becomes one Tab stop with arrows, typeahead and ranges. Rows with no control choose through events.",
   "license": "MIT",
   "engines": {

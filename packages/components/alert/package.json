@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/alert",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A message that sits in the page: the author's own heading, text and buttons, its severity said in words as well as color, silent when the page was served with it and said once when it was added later, and dismissed cancelably with focus moved on.",
   "license": "MIT",
   "engines": {

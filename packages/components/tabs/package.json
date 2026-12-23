@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/tabs",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Tabs over the author's own buttons and panels: a container marked slot=\"tabs\" holds the buttons, the host's other children are the panels. Before the script runs they are buttons and sections; after it, the roles, ids and aria wiring are set, the arrow keys move one tab stop, one panel shows, and an indicator under the selected tab follows it by CSS anchor positioning. A user's selection fires a cancelable beforetabchange, then tabchange.",
   "license": "MIT",
   "engines": {

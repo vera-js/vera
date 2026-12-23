@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/notification-center",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The parts of a notification inbox that HTML leaves out, over your own button, popover and list: the unread count in the button, mark as read, one or all, and a word to a screen reader when a notification arrives.",
   "license": "MIT",
   "engines": {

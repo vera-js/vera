@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/separator",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A line between things on the markup you write: an hr across, a vertical rule, or a line with words in it.",
   "license": "MIT",
   "engines": {

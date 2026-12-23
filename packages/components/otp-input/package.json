@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/otp-input",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "One native input of yours for a one-time code, wired in place: a box is drawn behind each character, the active one is lit, a pasted code is cleaned before maxlength cuts it, and an event says when the code is complete.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/kbd",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Shows a keyboard shortcut in the reader's platform's spelling: keys=\"Mod+Shift+K\" renders as ⇧⌘K on Apple devices and Ctrl+Shift+K elsewhere, as nested <kbd> elements, with each symbol's word given to assistive technology.",
   "license": "MIT",
   "engines": {

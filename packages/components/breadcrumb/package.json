@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/breadcrumb",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own <nav> of links that says where a page is in the site: separators that are drawn and never read, and the current page.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/file-browser",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A file browser over a source the page gives: the folders as a tree, the open folder as a list or a grid, its path, sorting, finding, and the acts the source has (create, rename, move, copy, delete with undo).",
   "license": "MIT",
   "engines": {

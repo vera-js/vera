@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/timeline",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own ordered list of events: markers, a line, states by sign, in one column or on alternating sides where there is room.",
   "license": "MIT",
   "engines": {

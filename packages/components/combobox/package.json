@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/combobox",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A text field with suggestions over your own <input list> and <datalist>: what is submitted is the text. Suggestions are found by any part of the value or the label, marks and case aside; nothing is taken until the user takes it, undo brings the typed text back, and with no script it is the platform's own field.",
   "license": "MIT",
   "engines": {

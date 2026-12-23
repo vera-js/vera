@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/button",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Styles and enhances the author's own <button> or <a>: a look by intent, fill and scale, a pending state that keeps focus and width and refuses a second submit by every door, and a development check of the accessible name.",
   "license": "MIT",
   "engines": {

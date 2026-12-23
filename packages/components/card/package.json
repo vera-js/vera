@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/card",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A surface for one thing on the markup you write: a header, a body, a footer, media to the edges, a link that is the whole card.",
   "license": "MIT",
   "engines": {

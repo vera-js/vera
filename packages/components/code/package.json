@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/code",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Code in the markup you write: inline code and samp as a quiet tint, pre blocks that scroll, one monospace stack for every component.",
   "license": "MIT",
   "engines": {

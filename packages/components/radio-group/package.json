@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/radio-group",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own fieldset of radios, wired in place: arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button and card looks.",
   "license": "MIT",
   "engines": {

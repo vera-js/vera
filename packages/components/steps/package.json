@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/steps",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own ordered list that says where someone is in a sequence: numbered markers, complete, current and error, in a row or a column.",
   "license": "MIT",
   "engines": {

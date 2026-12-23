@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/pagination",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own <nav> of page links, and the one function that says which pages a row shows.",
   "license": "MIT",
   "engines": {

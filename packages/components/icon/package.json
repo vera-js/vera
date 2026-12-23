@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/icon",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "<vera-icon>: a Vera component.",
   "license": "MIT",
   "engines": {

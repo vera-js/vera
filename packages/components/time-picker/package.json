@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/time-picker",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A list of times for your own <input type=\"time\">: a button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.",
   "license": "MIT",
   "engines": {

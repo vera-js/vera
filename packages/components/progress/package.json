@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/progress",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The author's own <progress>, drawn as a bar or a ring by variant and scale: the native element stays the accessible control, an optional value text follows it in the page's language, and completion is announced once, only when asked.",
   "license": "MIT",
   "engines": {

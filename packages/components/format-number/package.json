@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/format-number",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The author's own <data value>, written as a currency, a unit, a percentage or a plain number in the page's language.",
   "license": "MIT",
   "engines": {

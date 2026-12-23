@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/chip",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own chip: a label with a button that removes it, or a checkbox or radio in a label as a filter chip.",
   "license": "MIT",
   "engines": {

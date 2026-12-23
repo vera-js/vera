@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/error-summary",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "GOV.UK's error summary over your own form: on a refused submit, your container lists a link to each invalid field with its message, and takes focus.",
   "license": "MIT",
   "engines": {

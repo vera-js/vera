@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/signature-pad",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own field for a typed name, with a pad to draw a signature beside it: strokes kept as paths, so a resize, a zoom and a print keep them, with undo and clear.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/copy-button",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A button that copies a text or an element's text, says so once, and works where the clipboard is refused",
   "license": "MIT",
   "engines": {

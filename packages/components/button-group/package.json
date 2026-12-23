@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/button-group",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Buttons that belong together: one edge around them, and toggles where you ask",
   "license": "MIT",
   "engines": {

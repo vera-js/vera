@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/avatar-group",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "People's faces, overlapped, on the list you write",
   "license": "MIT",
   "engines": {

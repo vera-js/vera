@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/toc",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Links to the headings of a page, yours, with the one being read marked as current: after a jump, at the last short sections and under a fixed header too.",
   "license": "MIT",
   "engines": {

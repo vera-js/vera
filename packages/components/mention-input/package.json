@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/mention-input",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Names and tags while typing: after @ your own suggestions open at the caret, and the value stays plain text.",
   "license": "MIT",
   "engines": {

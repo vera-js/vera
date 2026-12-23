@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/repeater",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Rows of a form that the user adds, removes, undoes and reorders: your own rows and buttons, real nodes moved, names counted from their order.",
   "license": "MIT",
   "engines": {

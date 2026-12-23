@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/lightbox",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own links to pictures, opened in a full-screen modal dialog: the browser's own swipe between them, pinch, double tap and keys to zoom.",
   "license": "MIT",
   "engines": {

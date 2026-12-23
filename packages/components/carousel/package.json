@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/carousel",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own list of slides on native scroll snap, with your previous and next buttons: pages worked out from where it can stop, the change said once it has settled, and nothing cloned or moved.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/transfer-list",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "An ordered choice, over your own list of checkboxes and your own second list: each ticked row has an entry there, and the order of the entries is what the form submits. It goes around a <vera-listbox> and a <vera-sortable-list>, or plain lists.",
   "license": "MIT",
   "engines": {

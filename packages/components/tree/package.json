@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/tree",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A tree view over your own nested lists, wired in place: roles, levels and positions on every item, one tab stop moved by the arrows and typeahead, collapsed branches that find-in-page opens, and lazy branches.",
   "license": "MIT",
   "engines": {

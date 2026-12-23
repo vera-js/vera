@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/spinner",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Shows that something is busy: an animated arc, decorative to assistive technology, whose label is announced once through the document's one polite live region when the wait lasts past a short settle window, so a fast load says nothing.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/image-cropper",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Choosing a part of a picture: your picture and four number fields, with a frame to drag over them.",
   "license": "MIT",
   "engines": {

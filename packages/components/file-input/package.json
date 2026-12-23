@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/file-input",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own <input type=file>, wired in place as a drop zone: a list of the chosen files with their sizes, remove one, image previews, and type, size and count limits checked through the platform's own validity.",
   "license": "MIT",
   "engines": {

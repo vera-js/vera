@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/empty-state",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "What a view says when it has nothing yet, on the markup you write: an icon, your heading, a line of text and what to do.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/image",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A placeholder behind and a fallback over the image you write, with no element and nothing per image.",
   "license": "MIT",
   "engines": {

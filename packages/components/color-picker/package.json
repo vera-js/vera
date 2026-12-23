@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/color-picker",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A color, typed or picked: your text field, and an area, a hue and an alpha slider that write one CSS color into it.",
   "license": "MIT",
   "engines": {

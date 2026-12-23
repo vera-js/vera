@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/inline-edit",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A text field of your own drawn as text until it is hovered or focused: saved on Enter or when it is left, put back with Escape, with a save that can wait for a server.",
   "license": "MIT",
   "engines": {

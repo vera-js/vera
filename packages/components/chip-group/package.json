@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/chip-group",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Your own chips made one tab stop: the arrows move between them, also across the lines of a wrapping row, Delete and Backspace remove one by its own button, and focus stays in the row when the chip that had it goes.",
   "license": "MIT",
   "engines": {

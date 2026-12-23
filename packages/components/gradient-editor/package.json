@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/gradient-editor",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A CSS gradient, typed or edited: your text field, with a list of its stops and a bar to drag them on.",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/virtual-list",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A long list that renders only the rows near what is seen: your page renders them, the element says which.",
   "license": "MIT",
   "engines": {

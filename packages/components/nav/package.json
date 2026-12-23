@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/nav",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A look for your own navigation list, its groups native details",
   "license": "MIT",
   "engines": {

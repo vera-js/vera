@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/scheduler",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A calendar of events over days the page writes, each with its list: a month, an agenda and the page's own views, with events moved by a drag, by keys and by a date field.",
   "license": "MIT",
   "engines": {

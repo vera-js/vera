@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/popover",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A place and a look for the popover you write",
   "license": "MIT",
   "engines": {

@@ -1,7 +1,9 @@
 {
   "name": "@vera-components/toast",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The region for a page's short messages: each child is a toast, from the server, a framework or toast(), shown in the top layer, said once, timed only while it can be read, and kept until answered when it asks something.",
   "license": "MIT",
   "engines": {
