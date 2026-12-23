@@ -65,7 +65,7 @@ Write two sliders: the first is the low end, the second the high.
 - The value part shows both, as the language writes a range (`Intl.NumberFormat`'s `formatRange`): "80–300", or "20–80%"
   with a unit, and one number when they are equal. Each input's `aria-valuetext` is its own value.
 - A screen reader is told each slider's own `min` and `max`, and the value it stopped at. The other thumb is not said as a
-  limit: for a native slider the limits are `min` and `max`, ARIA asks authors not to write `aria-valuemin` or
+  limit: for a native slider the limits are `min` and `max`, [ARIA in HTML](https://www.w3.org/TR/html-aria/) says not to write `aria-valuemin` or
   `aria-valuemax` on one, and `min` and `max` are yours. So name the two for what they are ("Lowest price", "Highest price").
 - The ticks are one `<datalist>`'s, the first input's or else the second's. `origin` does nothing.
 - The element is a positioned block then (`display: block`, upright `inline-block`), and the second slider is placed on the

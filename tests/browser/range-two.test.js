@@ -203,6 +203,31 @@ it('without our look they are two sliders, one after the other, as they are once
   expect(stacked(low, high), `${ON}: on their own again`).to.equal(true);
 });
 
+it('an engine without anchor positioning shows two whole sliders, one after the other, and they still stop at each other (CONTROL: with it they are one)', async () => {
+  const { wrap, low, high, values } = await mount(`<form>${two(20, 60, { lowMore: 'style="width: 100%"', highMore: 'style="width: 100%"' })}</form>`);
+  const stacked = () => high.getBoundingClientRect().top >= low.getBoundingClientRect().bottom - 1;
+  expect(stacked(), `${ON}: CONTROL`).to.equal(false);
+  /** Our sheet again, its question about anchors asked for something no engine has. */
+  const sheets = document.adoptedStyleSheets;
+  const at = sheets.findIndex((sheet) => [...sheet.cssRules].some((rule) => rule.cssText.includes('data-vera-range-pair')));
+  const text = [...sheets[at].cssRules].map((rule) => rule.cssText).join('');
+  const without = new CSSStyleSheet();
+  without.replaceSync(text.replace(/@supports \(anchor-name:\s*--a\)/, '@supports (anchor-name-of-none: --a)'));
+  expect([...without.cssRules].some((rule) => rule.cssText.includes('anchor-name-of-none')), `${ON}: CONTROL: the question was changed`).to.equal(true);
+  document.adoptedStyleSheets = sheets.map((sheet, i) => (i === at ? without : sheet));
+  try {
+    expect(stacked(), ON).to.equal(true);
+    expect([getComputedStyle(high).position, getComputedStyle(high).clipPath, high.offsetWidth], `${ON}: whole`).to.deep.equal(['static', 'none', low.offsetWidth]);
+    await press(low, 0.95);
+    expect(values(), `${ON}: the low end stops at the high`).to.deep.equal([60, 60]);
+    await press(high, 0.8);
+    near(values(), [60, 80], 'the high end alone');
+    expect([...new FormData(wrap.querySelector('form'))], ON).to.deep.equal([['from', low.value], ['to', high.value]]);
+  } finally {
+    document.adoptedStyleSheets = sheets;
+  }
+});
+
 it('hidden hides the element, though two thumbs give it a display (CONTROL: it has one)', async () => {
   const { host } = await mount();
   expect(getComputedStyle(host).display, `${ON}: CONTROL`).to.equal('block');
