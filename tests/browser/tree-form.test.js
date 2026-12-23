@@ -45,6 +45,16 @@ const press = async (id) => {
 const sent = (form) => new FormData(form).getAll('section');
 
 describe('tree-form', () => {
+  it(`${ON}: in multiple an aria-disabled item served chosen is still sent after a plain press on another (CONTROL: one that is not disabled is replaced)`, async () => {
+    for (const [disabled, want] of [[true, ['guide', 'news']], [false, ['news']]]) {
+      const { form } = await mount('selection="multiple" name="section"', disabled ? ITEMS.replace('id="guide"', 'id="guide" aria-disabled="true"') : ITEMS);
+      expect(sent(form), `${ON}: as served`).to.deep.equal(['guide']);
+      await press('news');
+      expect(sent(form), ON).to.deep.equal(want);
+      form.remove();
+    }
+  });
+
   it(`${ON}: submits each chosen item's data-value, else its text, in document order; a collapsed branch's included`, async () => {
     const { form, tree } = await mount('selection="multiple" name="section"');
     expect(sent(form), `${ON}: CONTROL, the markup's choice`).to.deep.equal(['guide']);

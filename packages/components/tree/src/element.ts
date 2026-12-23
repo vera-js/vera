@@ -279,11 +279,14 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       for (const item of now) item.setAttribute('aria-selected', 'true');
       host.dispatchEvent(new win.CustomEvent('treeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true }));
     };
+    /** An item that is `aria-disabled`, or inside one that is, keeps the choice it has, but where `single` lets only one be chosen. */
+    const fixed = (item: Element): boolean => item.closest('li[aria-disabled="true"]') !== null;
     const range = createRanging<Element>(chosen);
     const choose = (item: Element, reason: TreeReason, add: boolean) => {
-      if (!selecting) return;
+      if (!selecting || fixed(item)) return;
       range.start(item);
-      const next = host.selection === 'multiple' && add ? chosen() : [];
+      /** A press that starts the choice anew leaves a fixed item as it is: the user could not get it back. */
+      const next = host.selection === 'multiple' ? chosen().filter((other) => add || fixed(other)) : [];
       const on = !(add && item.getAttribute('aria-selected') === 'true');
       const others = next.filter((other) => other !== item);
       commit(on ? [...others, item] : others, reason);
@@ -293,12 +296,12 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       const had = chosen();
       const items = new Set(had);
       for (const [each, on] of range.to(visible(), item, left)) {
+        if (fixed(each)) continue;
         if (on) items.add(each);
         else items.delete(each);
       }
       if (items.size === had.length && had.every((each) => items.has(each))) return;
-      items.delete(item);
-      items.add(item);
+      if (items.delete(item) || !fixed(item)) items.add(item);
       commit([...items], reason);
     };
     /** The item a key with Shift held is leaving. In the capture phase: the roving hook, which moves focus, hears the key before `onKey`. */
@@ -324,7 +327,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       wired.pressed = '';
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a' && host.selection === 'multiple') {
         event.preventDefault();
-        commit(visible(), 'keyboard');
+        commit(visible().filter((item) => !fixed(item) || item.getAttribute('aria-selected') === 'true'), 'keyboard');
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey) return;

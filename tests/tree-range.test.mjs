@@ -56,6 +56,34 @@ test('a Shift press adds the range to what Ctrl chose, a nearer one shrinks it, 
   assert.deepEqual(said, ['a pointer', 'a d pointer', 'a d c b2 pointer', 'a d c pointer', 'a d e pointer', 'c pointer']);
 });
 
+test('an aria-disabled item is not chosen by a press, a key, a range or Ctrl+A, nor is one inside it, and one served chosen stays (CONTROL: the others are)', async () => {
+  await mount();
+  byId('b').setAttribute('aria-disabled', 'true');
+  byId('d').setAttribute('aria-disabled', 'true');
+  byId('d').setAttribute('aria-selected', 'true');
+  press('b');
+  press('b1');
+  byId('b').focus();
+  key(' ');
+  key('Enter');
+  assert.equal(chosen(), 'd');
+  assert.deepEqual(said, []);
+  press('a', CTRL);
+  press('e', SHIFT);
+  assert.equal(chosen(), 'a c d e', 'CONTROL: a, c and e');
+  press('a');
+  assert.equal(chosen(), 'a d', 'a plain press begins anew and leaves it');
+  assert.equal(said.at(-1), 'd a pointer', 'and the event names what is chosen');
+  byId('a').focus();
+  key('a', CTRL);
+  assert.equal(chosen(), 'a c d e');
+  await mount('single');
+  byId('d').setAttribute('aria-disabled', 'true');
+  byId('d').setAttribute('aria-selected', 'true');
+  press('a');
+  assert.deepEqual([chosen(), said.at(-1)], ['a', 'a pointer'], 'CONTROL: in single there is one');
+});
+
 test('Shift with the arrows and End goes from where focus was, and back; a plain arrow ends the range; Shift+Space is the range from the last one chosen', async () => {
   await mount();
   byId('a').focus();
