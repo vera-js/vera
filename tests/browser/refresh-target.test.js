@@ -1,12 +1,18 @@
 /**
  * **The engines go where `refreshTarget` says**: each content of `fixtures/refresh-contents.mjs` in a page of its own, as
  * a refresh written while that page is parsed. The frame's address after it moved is the engine's answer. All frames run
- * at once, so the file waits for one refresh and not for each.
+ * at once, so the file waits for one refresh and not for each. One content parts the engines (`RELOADS`).
  */
 import { expect } from '@esm-bundle/chai';
 import { refreshTarget } from '../../packages/shared-utils/dist/development/vera-shared-utils.js';
 import { CONTENTS } from '../fixtures/refresh-contents.mjs';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
+
+/**
+ * The content the standard resolves to the base URL, an empty text after `url=`, and the engines that reload the page itself
+ * instead. `refreshTarget` keeps the standard's answer: where the two differ, the base is the one that can be another site.
+ */
+const RELOADS = { '0;url=': ['Chromium', 'WebKit'] };
 
 /** Longer than any content's delay (none reaches a second), and than a frame needs to load with thirty beside it. */
 const WAIT = 5000;
@@ -49,7 +55,10 @@ describe('refreshTarget against the engine', function () {
     it(`${JSON.stringify(content)}`, () => {
       const { url, src } = answers[i];
       const told = refreshTarget(content, { URL: src, baseURI: new URL('/tests/browser/refresh-base/', src).href });
-      expect(url, `${ON}: where the engine went`).to.equal(told === null ? null : told.href);
+      expect(ENGINE, ON).to.not.equal(null);
+      const reloads = RELOADS[content]?.includes(ENGINE.name) === true;
+      if (reloads) expect(told.href, 'CONTROL: told another place than itself').to.not.equal(src);
+      expect(url, `${ON}: where the engine went`).to.equal(reloads ? src : told === null ? null : told.href);
     }),
   );
 });

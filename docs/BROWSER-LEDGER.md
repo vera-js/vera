@@ -2199,6 +2199,13 @@ from another machine, or after that is undone, has a variable changed.
   markup a page swaps in (the remote pack's `innerHTML`) carries the page's authority for navigation, as for every
   other element, so a server that writes unescaped user HTML into a fragment hands that user a navigation on every
   engine; the bind refusal covers values, never markup. (2026-12-20.)
+- **A refresh whose content ends in `url=` with nothing after it reloads the page in Chromium and WebKit, and goes to the
+  base URL in Firefox, as the standard has it.** Chromium 159, Firefox 159 and WebKit 27.2 (Playwright, macOS and
+  Windows 11), `0;url=` in a page whose `<base>` names another path: twelve loads of twelve on each engine, the reload one
+  by its navigation type. The 30 other contents of `tests/fixtures/refresh-contents.mjs` go to one place on all three.
+  Consequence: `refreshTarget` answers the base URL. It is what one engine does, and the base can be another site where a
+  reload cannot, so a page's `allowRefresh` is asked about the farther of the two
+  (`tests/browser/refresh-target.test.js`). (2026-12-23.)
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):
