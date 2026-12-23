@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test, { after } from 'node:test';
@@ -67,6 +67,133 @@ test('what is right is not reported: core\'s own wire, inserts with no core, a t
   }
 });
 
+/** A page whose map is this, and what else it holds. */
+const mapped = (map, rest) => `<!doctype html>\n<script type="importmap">${typeof map === 'string' ? map : JSON.stringify(map)}</script>\n${rest}`;
+const load = (src) => `<script type="module" src="${src}"></script>`;
+const CDN = 'https://cdn.jsdelivr.net/npm';
+const CORE = `${CDN}/@verajs/core/dist/vera.min.js`;
+const RENDERER = `${CDN}/@verajs/renderer/dist/vera-renderer.min.js`;
+const SELECT = JSON.parse(readFileSync(join(PACKAGE, 'known.json'), 'utf8'))['@vera-components/select'];
+const missing = (name, from) => `This page loads \`${name}\` (from ${from}), and its import map gives no address for it.`;
+
+test('an import map that does not parse is an error at its line, and the names in it are not reported again', () => {
+  const { status, problems } = json({ 'index.html': mapped('{ "imports": {\n "@verajs/core": "/a.js"\n "@verajs/router": "/b.js" } }', load('app.js')), 'app.js': "import '@verajs/core';" });
+  assert.deepEqual([problems.length, status], [1, 1]);
+  const [{ code, file, line, message }] = problems;
+  assert.deepEqual([code, file, line], ['check-import-map-ignored', 'index.html', 2]);
+  assert.match(message, /^The browser ignores this import map whole: .+\.$/);
+});
+
+test('a name no map gives an address for is an error, wherever in what the page loads it is asked for', () => {
+  const core = { imports: { '@verajs/core': CORE } };
+  const router = "import '@verajs/router';";
+  for (const [what, files, name, from] of [
+    ['the page itself', { 'index.html': mapped(core, `<script type="module">${router}</script>`) }, '@verajs/router', 'index.html'],
+    ['a module of a module', { 'index.html': mapped(core, load('src/a.js')), 'src/a.js': "import '@verajs/core'; export * from './in/b.js';", 'src/in/b.js': router }, '@verajs/router', 'src/in/b.js'],
+    ['a build the page loads', { 'index.html': mapped(core, load('/dist/app.js')), 'dist/app.js': router }, '@verajs/router', 'dist/app.js'],
+    ['under a base', { 'index.html': mapped(core, `<base href="/sub/">${load('a.js')}`), 'sub/a.js': router, 'a.js': '' }, '@verajs/router', 'sub/a.js'],
+    ['a JSX block', { 'index.html': mapped({ imports: { '@verajs/renderer': RENDERER } }, "<script type='text/vera-jsx'>import { keyed } from '@verajs/renderer/keyed'; import '@verajs/core'; let a = <b/>;</script>") }, '@verajs/core', 'index.html'],
+    ['a name the map blocks', { 'index.html': mapped({ imports: { ...core.imports, '@verajs/router': 'router.js' } }, load('a.js')), 'a.js': router }, '@verajs/router', 'a.js'],
+  ]) {
+    const { status, problems } = json(files);
+    assert.deepEqual(problems.map(({ code, level, file, subject, message }) => [code, level, file, subject, message]), [['check-import-map', 'error', 'index.html', name, missing(name, from)]], what);
+    assert.equal(status, 1, what);
+  }
+});
+
+test('a bundle of ours from a CDN is known by its name: what it still imports has to be in the map', () => {
+  const needs = SELECT.files['vera-select.min.js'];
+  assert.ok(needs.length >= 5, `CONTROL: the bundle imports ${needs}`);
+  const page = (version) => ({ 'index.html': mapped({ imports: { '@verajs/core': CORE, '@verajs/renderer/keyed': `${CDN}/@verajs/renderer/dist/vera-renderer-keyed.min.js`, '@vera-components/select': `${CDN}/@vera-components/select${version}/dist/vera-select.min.js` } }, "<script type='module'>import '@vera-components/select';</script>") });
+  const want = needs.filter((name) => name !== '@verajs/core' && name !== '@verajs/renderer/keyed');
+  for (const version of ['', '@latest', `@${SELECT.version}`, `@^${SELECT.version.split('.').slice(0, 2).join('.')}`])
+    assert.deepEqual(json(page(version)).problems.map(({ subject }) => subject).sort(), want, version);
+  const { problems, notRead } = json(page('@0.0.1'));
+  assert.deepEqual([problems, notRead.map(({ why }) => why)], [[], [`it loads @vera-components/select@0.0.1, and this check knows ${SELECT.version}`]], 'another version is not guessed at');
+});
+
+test('a name asked for only by import() is a warning, since the page may expect it to fail', () => {
+  const page = mapped({ imports: { '@verajs/core': CORE } }, load('a.js'));
+  const { status, problems } = json({ 'index.html': page, 'a.js': "import('@verajs/router').catch(() => {});" });
+  assert.deepEqual([problems.map(({ level }) => level), status], [['warning'], 0]);
+  assert.deepEqual(json({ 'index.html': page, 'a.js': "import('@verajs/router'); import './b.js';", 'b.js': "import '@verajs/router';" }).problems.map(({ level }) => level), ['error'], 'and an error where a static import asks too');
+});
+
+test('a map that covers what the page loads is right: scopes, prefixes, several maps, a site root, and pages that are not ours to judge', () => {
+  const app = "import '@verajs/core'; import '@verajs/renderer/slots'; import 'lodash';";
+  const imports = { '@verajs/core': CORE, '@verajs/renderer/': '/r/', lodash: '/l.js' };
+  for (const [what, files, ...args] of [
+    ['a prefix', { 'index.html': mapped({ imports }, load('app.js')), 'app.js': app }],
+    ['a scope', { 'index.html': mapped({ imports: { '@verajs/core': CORE }, scopes: { '/in/': { '@verajs/router': '/r.js' } } }, load('in/a.js')), 'in/a.js': "import '@verajs/router';" }],
+    ['two maps', { 'index.html': mapped({ imports: { '@verajs/core': CORE } }, mapped({ imports: { '@verajs/router': '/r.js' } }, load('a.js'))), 'a.js': "import '@verajs/core'; import '@verajs/router';" }],
+    ['a site root', { 'public/index.html': mapped({ imports: { '@verajs/core': CORE, app: '/js/app.js' } }, '<script type="module">import "app"</script>'), 'public/js/app.js': "import '@verajs/core';", 'js/app.js': "import '@verajs/router';" }, '--root', 'public'],
+    ['the folder as root', { 'index.html': mapped({ imports }, load('app.js')), 'app.js': app }, '--root', '.'],
+    ['no map: a bundler\'s page', { 'index.html': load('app.js'), 'app.js': app }],
+    ['a map of nothing of ours', { 'index.html': mapped({ imports: { lodash: '/l.js' } }, load('app.js')), 'app.js': "import 'react'; import '@verajs/core';" }],
+  ]) {
+    const { status, stdout } = check(files, '--json', ...args);
+    assert.deepEqual([JSON.parse(stdout).problems, status], [[], 0], what);
+  }
+  assert.equal(check({ 'public/index.html': mapped({ imports: { '@verajs/core': CORE } }, load('/a.js')), 'public/a.js': "import '@verajs/router';" }, '--root', 'public').status, 1, 'CONTROL: the root is where /a.js is found');
+});
+
+test('two copies of core are a warning, from a page\'s map and from the lockfile, and one copy under two names is not', () => {
+  const two = (a, b) => ({ 'index.html': mapped({ imports: { '@verajs/core': a, old: '/x.js' }, scopes: { '/old/': { '@verajs/core': b } } }, '') });
+  for (const [a, b] of [[`${CDN}/@verajs/core@0.5.3/dist/vera.min.js`, `${CDN}/@verajs/core@0.4.0/dist/vera.min.js`], ['/vendor/vera.min.js', '/old/vera.min.js'], ['https://esm.sh/@verajs/core@0.5.3', 'https://esm.sh/@verajs/core@0.4.0']]) {
+    const { status, problems } = json(two(a, b));
+    assert.deepEqual([problems.map(({ code, level, line, message }) => [code, level, line, message]), status],
+      [[['check-two-cores', 'warning', 2, `Two copies of \`@verajs/core\` are in this import map: ${a}, ${b}. A store from one does not update a component of the other.`]], 0]);
+  }
+  assert.deepEqual(json({ 'index.html': mapped({ imports: { '@verajs/core': CORE, core: CORE, '@verajs/core/': `${CDN}/@verajs/core/` } }, '') }).problems, [], 'one address is one copy, and a prefix is none');
+
+  const lock = (more) => ({ 'package-lock.json': JSON.stringify({ packages: { 'node_modules/@verajs/core': { version: '0.5.3' }, ...more } }) });
+  assert.deepEqual(json(lock({})).problems, []);
+  const { problems: [{ message }] } = json(lock({ 'node_modules/widget/node_modules/@verajs/core': { version: '0.4.0' } }));
+  assert.match(message, /installed: node_modules\/@verajs\/core 0\.5\.3, node_modules\/widget\/node_modules\/@verajs\/core 0\.4\.0\./);
+});
+
+test('each app is judged alone: what its nearest package.json holds, or the folder where there is none', () => {
+  const files = { 'a/app.js': "import { wire } from '@verajs/inserts';", 'b/app.js': "import '@verajs/core';" };
+  assert.equal(json(files).problems.length, 1, 'one folder with no package.json is one app');
+  assert.deepEqual(json({ ...files, 'a/package.json': '{}', 'b/package.json': '{}' }).problems, [], 'two apps');
+  assert.equal(json({ ...files, 'package.json': '{}', 'b/deep/package.json': '{}', 'b/deep/x.js': '' }).problems.length, 1, 'the nearest, and not one below');
+});
+
+test('a bundle of ours is known by its file, core\'s own included, and an app\'s vera-something.js is not one', () => {
+  assert.deepEqual(json({ 'index.html': load('./vendor/vera.min.js') }).packages, ['@verajs/core']);
+  assert.deepEqual(json({ 'index.html': load('./vera-shop.js') + load('./my-vera.min.js') }).packages, []);
+});
+
+test('a folder that may not be read is listed, and the rest is still checked', (t) => {
+  const root = folder({ 'app.js': WRONG, 'shut/b.js': WRONG });
+  const shut = join(root, 'shut');
+  const lock = (deny) => process.platform === 'win32' ? spawnSync('icacls', [shut, deny ? '/deny' : '/remove:d', deny ? '*S-1-1-0:(RX)' : '*S-1-1-0']) : chmodSync(shut, deny ? 0 : 0o755);
+  lock(true);
+  t.after(() => lock(false));
+  let isOpen = true;
+  try { readdirSync(shut); } catch { isOpen = false; }
+  if (isOpen) return t.skip('this user reads every folder');
+  const { status, stdout } = command(PACKAGE, [root, '--json']);
+  const { problems, notRead } = JSON.parse(stdout);
+  assert.deepEqual([problems.length, status], [1, 1]);
+  assert.deepEqual(notRead.map(({ file }) => file), ['shut/']);
+  assert.match(notRead[0].why, /^it may not be read: E[A-Z]+$/);
+});
+
+test('a script whose type is a name every object has is not a module', () => {
+  assert.deepEqual(json({ 'index.html': `<script type="constructor">not js (</script>${load('vera.min.js')}` }).notRead, []);
+});
+
+test('a map this cannot see is said, not guessed at', () => {
+  for (const [page, why] of [
+    [mapped('{ "imports": { "@verajs/core": "{{ core_url }}" } }', load('a.js')), 'a server fills in its import map'],
+    ["<script>const map = document.createElement('script'); map.type = 'importmap';</script>", 'a script writes its import map'],
+  ]) {
+    const { problems, notRead } = json({ 'index.html': page, 'a.js': "import '@verajs/router';" });
+    assert.deepEqual([problems, notRead.map((each) => each.why)], [[], [why]]);
+  }
+});
+
 test('without the parser it reads the pages and the lockfile, says what it did not read and the command that adds it', () => {
   const home = join(temporary, 'no-parser');
   cpSync(PACKAGE, home, { recursive: true, filter: (path) => !/[\\/](?:node_modules|src)$/.test(path) });
@@ -87,7 +214,7 @@ test('no answer is 2: an empty folder, a folder with nothing of ours, no folder,
     assert.equal(status, 2, why);
     assert.ok(stdout.endsWith(` No answer: ${why}.\n`), stdout);
   }
-  for (const [args, why] of [[[join(temporary, 'nowhere')], /nowhere is not a folder/], [[temporary, '--fix'], /--fix is not an option/]]) {
+  for (const [args, why] of [[[join(temporary, 'nowhere')], /nowhere is not a folder/], [[temporary, '--fix'], /'--fix'/], [[temporary, temporary], /is a second/], [[temporary, '--root', 'nowhere'], /nowhere is not a folder/]]) {
     const { status, stdout, stderr } = command(PACKAGE, args);
     assert.deepEqual([status, stdout], [2, '']);
     assert.match(stderr, why);

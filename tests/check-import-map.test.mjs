@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { joined, readImportMap, resolveIn } from '../packages/check/src/import-map.ts';
-import { exitCodeOf, printed } from '../packages/check/src/report.ts';
+import { exitCodeOf, plain, printed } from '../packages/check/src/report.ts';
 
 const page = new URL('https://site.test/app/index.html');
 const read = (map) => readImportMap(JSON.stringify(map), page);
@@ -60,4 +60,10 @@ test('the exit code: an error is 1, a warning 0, and no answer 2', () => {
   }
   const text = printed(report([problem, { ...problem, file: 'a.html', level: 'warning' }], { pages: 1, modules: 6, lockfile: 'package-lock.json' }, [{ file: 'app.js', line: 40, why: 'options in a spread' }]));
   assert.equal(text, 'a.html:2  warning: Wrong. Mend it. (check-probe)\nb.html:2  Wrong. Mend it. (check-probe)\n1 error, 1 warning. Read: 1 page, 6 modules, package-lock.json. Not read: app.js:40 (options in a spread).');
+});
+
+test('a name that would color or rewrite a terminal is printed written out', () => {
+  assert.equal(plain('a\u001b[31m\r\u202eb.js é 日本'), 'a\\u001b[31m\\u000d\\u202eb.js é 日本');
+  const report = { version: '0', problems: [], packages: ['@verajs/core'], read: { pages: 1, modules: 0, lockfile: null }, notRead: [{ file: 'x\u001b[2J.js', line: 1, why: 'it does not parse: \u0007' }] };
+  assert.ok(printed(report).endsWith('Not read: x\\u001b[2J.js:1 (it does not parse: \\u0007).'), printed(report));
 });

@@ -28,6 +28,10 @@ const unanswered = ({ packages, read, notRead }: Report): string | undefined =>
 export const exitCodeOf = (report: Report): 0 | 1 | 2 =>
   report.problems.some(({ level }) => level === 'error') ? 1 : unanswered(report) ? 2 : 0;
 
+/** A file may be named, and a parser's message may quote, what would color or rewrite a terminal: a control or a direction mark is written out. */
+export const plain = (text: string): string =>
+  text.replace(/[\p{Cc}\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu, (each) => `\\u${each.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 /** The report for a person: a line a problem, by file and place, then what was read and what was not. */
 export const printed = (report: Report): string => {
   const { problems, read, notRead } = report;
@@ -43,5 +47,5 @@ export const printed = (report: Report): string => {
     `${many(errors, 'error')}, ${many(problems.length - errors, 'warning')}. Read: ${files.join(', ') || 'nothing'}.` +
       (notRead.length ? ` Not read: ${unread}.` : '') +
       (why ? ` No answer: ${why}.` : ''),
-  ].join('\n');
+  ].map(plain).join('\n');
 };

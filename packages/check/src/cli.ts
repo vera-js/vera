@@ -1,29 +1,34 @@
 #!/usr/bin/env node
-/** `vera-check [folder] [--json]`. */
+/** `vera-check [folder] [--root <dir>] [--json]`. */
 import { readFileSync, statSync } from 'node:fs';
-import { exitCodeOf, printed } from './report.js';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import type { Known } from './known.js';
+import { exitCodeOf, plain, printed } from './report.js';
 import { run } from './run.js';
 import { sourceReader } from './source.js';
 
-const USAGE = 'Usage: vera-check [folder] [--json]';
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
-const given = process.argv.slice(2);
-const folder = given.find((each) => !each.startsWith('-')) ?? '.';
-const unknown = given.filter((each) => each !== folder && each !== '--json');
+const USAGE = `Usage: vera-check [folder] [--root <dir>] [--json]
+  --root  the folder the site's / is, inside the one checked: --root public`;
+const data = (file: string): unknown => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
-/** `exitCode` and not `exit()`, which can cut off what is still being written. 2 is "no answer", as in `exitCodeOf`. */
-if (given.includes('--help')) console.log(USAGE);
-else if (unknown.length > 0 || !statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
-  console.error(`${unknown.length > 0 ? `${unknown.join(' ')} is not an option` : `${folder} is not a folder`}.\n${USAGE}`);
-  process.exitCode = 2;
-} else {
-  /** What stops a run is no answer either: thrown, it would end the process with 1, which says an error was found. */
-  try {
-    const report = run(folder, version, await sourceReader());
-    console.log(given.includes('--json') ? JSON.stringify(report, null, 2) : printed(report));
+/** `exitCode` and not `exit()`, which can cut off what is still being written. What stops a run is no answer, 2: thrown, it would end with 1, an error found. */
+try {
+  const { values, positionals: [folder = '.', ...more] } = parseArgs({
+    allowPositionals: true,
+    options: { root: { type: 'string', default: '' }, json: { type: 'boolean', default: false }, help: { type: 'boolean', default: false } },
+  });
+  if (more.length > 0) throw new Error(`one folder at a time, and ${more.join(' ')} is a second`);
+  for (const path of [folder, join(folder, values.root)]) if (!isFolder(path)) throw new Error(`${path} is not a folder`);
+  if (values.help) console.log(USAGE);
+  else {
+    const { version } = data('package.json') as { version: string };
+    const report = run(folder, { version, known: data('known.json') as Known, read: await sourceReader(), root: values.root });
+    console.log(values.json ? JSON.stringify(report, null, 2) : printed(report));
     process.exitCode = exitCodeOf(report);
-  } catch (error) {
-    console.error(`The check stopped: ${(error as Error).message}`);
-    process.exitCode = 2;
   }
+} catch (error) {
+  console.error(`${plain((error as Error).message)}.\n${USAGE}`);
+  process.exitCode = 2;
 }

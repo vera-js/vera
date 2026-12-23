@@ -19,7 +19,8 @@
     "vera-check": "./dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "known.json"
   ],
   "peerDependencies": {
     "@babel/parser": "^7.29.0 || ^8.0.0"
