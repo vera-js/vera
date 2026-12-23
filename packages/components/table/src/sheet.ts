@@ -6,13 +6,15 @@
  *   `data-vera-look="none"` on the table drops the look and keeps the behavior. Only its own cells are served: a table in a
  *   cell is the author's.
  * - **No rule sets `display` on a table, a section, a row or a cell**: in an engine that ties roles to it, that would take the
- *   table away from a screen reader.
+ *   table away from a screen reader. One gives a closed detail row a row's own, where scripting is off.
  * - **Separate borders at no spacing**, because a collapsed border belongs to the table and stays behind when a cell sticks.
  * - **The sort sign** is drawn in the button with empty alternative text: both triangles where the column can be sorted, one
  *   where it is (a shape, never color alone). The declaration without the text comes first, for an engine that refuses the other.
  * - **Sticky**: the `<thead>` itself, and the first cell of each row. Stuck cells take their row's background, so each row has an
  *   opaque one: a stripe is painted over the surface, since a page's hover color may let text through. `isolation` keeps the `z-index`es inside the table.
  * - **Stripes** count the rows that show: a hidden row and a detail row are skipped.
+ * - **The sign of a row's expand button** is a plus or a minus, which reads the same right to left, with no alternative text:
+ *   `aria-expanded` says it.
  */
 import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
 
@@ -30,7 +32,12 @@ const OFF = '--_vera-look';
 const at = (inside = '', more = ''): string => `:where([data-vera-table]:not([data-vera-look="none"])${more}${inside})`;
 const CELL = '>:is(thead,tbody,tfoot)>tr>:is(td,th)';
 const SORT = '>thead>tr>th [data-vera-part="sort"]';
+/** The button that shows a row's detail rows. */
+const EXPAND = '>tbody>tr [data-vera-part="expand"]';
+/** Both buttons, in one state. */
+const buttons = (state = ''): string => `${at(SORT + state)},${at(EXPAND + state)}`;
 const sorted = (direction: string): string => `>thead>tr>th[aria-sort="${direction}"] [data-vera-part="sort"]`;
+const DISABLED = ':is(:disabled,[aria-disabled="true"])';
 const HEADER = '[data-sticky~="header"]';
 const COLUMN = '[data-sticky~="column"]';
 const ALL = '[data-borders="all"]';
@@ -62,30 +69,40 @@ const RULES =
   /** A focused control is not left under the stuck header; a taller one than this needs the page's own margin. */
   `${at('>tbody :is(a,button,input,select,textarea,[tabindex])', HEADER)}{scroll-margin-block-start:3.5em}` +
   `${at(FIRST, COLUMN)}{position:sticky;inset-inline-start:0;z-index:1;border-inline-end-width:1px;background:inherit}` +
-  `${at(SORT)}{display:inline-flex;align-items:center;gap:.375em;box-sizing:border-box;min-inline-size:24px;min-block-size:24px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;text-decoration:none;cursor:pointer}` +
-  `${at(`${SORT}:hover`)}{text-decoration:underline;text-underline-offset:.2em}` +
-  `${at(`${SORT}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:2px}` +
-  `${at(`${SORT}:is(:disabled,[aria-disabled="true"])`)}{color:${FG_MUTED};text-decoration:none;cursor:default}` +
+  `${buttons()}{display:inline-flex;align-items:center;gap:.375em;box-sizing:border-box;min-inline-size:24px;min-block-size:24px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;text-decoration:none;cursor:pointer}` +
+  `${buttons(':hover')}{text-decoration:underline;text-underline-offset:.2em}` +
+  `${buttons(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
+  `${buttons(DISABLED)}{color:${FG_MUTED};text-decoration:none;cursor:default}` +
   `${at(SORT)}::after{content:"▲${LINE}▼";content:"▲${LINE}▼" / "";flex:none;color:${FG_MUTED};font-size:.5em;line-height:1;white-space:pre}` +
   `${at(sorted('ascending'))}::after{content:"▲";content:"▲" / "";color:inherit}` +
   `${at(sorted('descending'))}::after{content:"▼";content:"▼" / "";color:inherit}` +
+  `${at(EXPAND)}::before{content:"+";content:"+" / "";flex:none;inline-size:1em;text-align:center}` +
+  `${at(`${EXPAND}[aria-expanded="true"]`)}::before{content:"\u2212";content:"\u2212" / ""}` +
   /** Stripes and a row's tint go with every other background, so each row keeps a line; the checked box says which is selected. */
-  `@media (forced-colors:active){${at(CELL)}{border-color:CanvasText;border-block-end-width:1px}${at(`${SORT}:is(:disabled,[aria-disabled="true"])`)}{color:GrayText}}` +
+  `@media (forced-colors:active){${at(CELL)}{border-color:CanvasText;border-block-end-width:1px}${buttons(DISABLED)}{color:GrayText}}` +
   /** On paper nothing scrolls or sticks; the browser repeats the `<thead>` on each page by itself. */
   `@media print{${at('>thead')},${at(FIRST)}{position:static}${at('>:is(thead,tbody,tfoot)>tr')}{break-inside:avoid}` +
-  `${at('>thead>tr>th:not([aria-sort="ascending"],[aria-sort="descending"]) [data-vera-part="sort"]')}::after{content:none}}` +
-  /** Last: the button's display above would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-table] [data-vera-part="sort"][hidden]:not([hidden="until-found"])){display:none}';
+  `${at('>thead>tr>th:not([aria-sort="ascending"],[aria-sort="descending"]) [data-vera-part="sort"]')}::after,${at(EXPAND)}::before{content:none}}` +
+  /** Last: the buttons' display above would win over the engine's own rule for `hidden`. */
+  ':where([data-vera-table] :is([data-vera-part="sort"],[data-vera-part="expand"])[hidden]:not([hidden="until-found"])){display:none}';
 
 /**
  * Every part the look styles, once: each rule above narrows one of these by the table's own attributes or a state, so
  * reverting these reverts them all, and an element the layer does not style is left as it was. The wrapper's rules and
- * the hidden sort button's are not the look's and stay, as with the switch on the table.
+ * a hidden button's are not the look's and stay, as with the switch on the table.
  */
 const OWN = [
   at(), at('>caption'), at('>thead'), at('>:is(thead,tbody,tfoot)>tr'), at(CELL),
-  at('>tbody :is(a,button,input,select,textarea,[tabindex])'), at(SORT), `${at(SORT)}::after`,
+  at('>tbody :is(a,button,input,select,textarea,[tabindex])'), at(SORT), `${at(SORT)}::after`, at(EXPAND), `${at(EXPAND)}::before`,
 ];
 
+/**
+ * With no script nothing opens a closed detail row, so it shows, and the button that would open it goes; one that submits is
+ * the server's. Only the sheet as a file says this to anyone. After the switch, so a page with the look off has it too.
+ */
+const UNSCRIPTED =
+  '@media (scripting:none){:where([data-vera-table]>tbody>tr[data-vera-part="detail"][hidden]){display:table-row}' +
+  ':where([data-vera-table]>tbody>tr [data-vera-part="expand"][type="button"]){display:none}}';
+
 export const LOOK =
-  `@layer vera{${RULES}:where([data-vera-look="none"]){${OFF}:none}@container style(${OFF}:none){${OWN.join(',')}{all:revert-layer}}}`;
+  `@layer vera{${RULES}:where([data-vera-look="none"]){${OFF}:none}@container style(${OFF}:none){${OWN.join(',')}{all:revert-layer}}${UNSCRIPTED}}`;

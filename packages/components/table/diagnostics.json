@@ -2,6 +2,12 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "table-expand-no-detail",
+      "params": [],
+      "message": "was asked to open, and no detail row follows it.",
+      "fix": "Write <tr data-vera-part=\"detail\"> right after it, or add it on beforetableexpand."
+    },
+    {
       "code": "table-scroll-unnamed",
       "params": [],
       "message": "scrolls and takes focus, and has no name to say what it is: its table has no <caption>, aria-label or aria-labelledby.",

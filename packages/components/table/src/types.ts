@@ -8,3 +8,6 @@ export type TableSortDetail = { header: HTMLTableCellElement; direction: TableSo
 
 /** `tableselect`'s `detail`: every checked row control of the table, those in hidden rows included (a form sends them too). */
 export type TableSelectDetail = { selected: HTMLInputElement[] };
+
+/** `beforetableexpand`'s and `tableexpand`'s `detail`: the pressed button's row, and whether its detail rows are to show. */
+export type TableExpandDetail = { row: HTMLTableRowElement; open: boolean };

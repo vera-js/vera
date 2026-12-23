@@ -1,6 +1,7 @@
 # @vera-components/table
 
-A look for your own `<table>`, sorting by a press on a header's button, and row selection by your own checkboxes.
+A look for your own `<table>`, sorting by a press on a header's button, row selection by your own checkboxes, and rows that open to show their
+details.
 
 <!-- recipe -->
 ```js
@@ -124,6 +125,49 @@ fires its own `click`, `input` and `change` (1,000 rows are 1,000 of each) and c
 
 **After a script adds, removes, hides or checks rows**, call `syncSelection(table)`. Without it the header's box is right again at the
 next change, at a form reset, or when it takes focus.
+
+## Rows with details
+
+```html
+<tr>
+  <td><button type="button" data-vera-part="expand" aria-expanded="false" aria-label="Details of order 1042"></button></td>
+  <td>Ada</td>
+</tr>
+<tr data-vera-part="detail" hidden><td colspan="2">Two books, sent on 28 November</td></tr>
+```
+
+A press on the button shows the row's details, and another hides them: the `<tr data-vera-part="detail">` right after its row, or
+several. Sorting keeps them together, stripes do not count them, and "select all" passes over a box in a closed one.
+
+- **What you write is how it starts**: `hidden` on the detail row and `aria-expanded="false"` on the button, or neither `hidden` nor
+  `false`. The detail row's own `hidden` is what counts: `aria-expanded` and `aria-controls` are written from it at a press and as
+  the button takes focus. A detail row with no `id` gets one.
+- **With no JavaScript every detail row can be read** if the page links `table.css`: where scripting is off it shows the closed ones and
+  hides their `type="button"` buttons (Chrome 120, Firefox 113, Safari 17; read, not tested here). Without that file, or in an older browser, a row you
+  serve `hidden` stays closed, so serve it open.
+- **Find in page** does not reach a closed row. `hidden="until-found"` does nothing on a table row, which stays in view.
+- **On paper** a closed row stays closed, since a row your filter hid is `hidden` too. To print them all:
+  `@media print { tr[data-vera-part="detail"] { display: table-row } }`.
+- **A filter of yours** hides a row and its detail rows. When the row comes back, show its details if the button's `aria-expanded` is `true`.
+
+The button's sign, a plus or a minus, is drawn before what you write in it. For a sign of your own, take it off:
+`[data-vera-part="expand"]::before { content: none }`.
+
+**Events**, on the table, bubbling, with `detail` `{ row, open }`: `beforetableexpand`, which `preventDefault()` stops, then
+`tableexpand` once the details show or are hidden. `expand(row, true)` opens a row from a script, tells you whether it has details, and
+fires neither. To fetch details at the first press, stop the event and open the row when they are there:
+
+```js
+table.addEventListener('beforetableexpand', async (event) => {
+  const { row, open } = event.detail;
+  if (!open || row.nextElementSibling?.matches('[data-vera-part="detail"]')) return;
+  event.preventDefault();
+  row.insertAdjacentHTML('afterend', await detailsOf(row));
+  expand(row, true);
+});
+```
+
+A framework that renders the rows does not know that `hidden` changed: stop the event there too, and render it.
 
 ## Not here
 

@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper), with sorting by a press on a header's button and row selection by your own checkboxes. No element.",
+  "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper), with sorting by a press on a header's button, row selection by your own checkboxes, and rows that open to show their details. No element.",
   "license": "MIT",
   "engines": {
     "node": ">=20"

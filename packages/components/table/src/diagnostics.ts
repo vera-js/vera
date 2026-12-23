@@ -6,6 +6,10 @@ export const PROSE: Record<string, Prose> = {
     'scrolls and takes focus, and has no name to say what it is: its table has no <caption>, aria-label or aria-labelledby.',
     'Give the table a <caption>.',
   ],
+  'table-expand-no-detail': () => [
+    'was asked to open, and no detail row follows it.',
+    'Write <tr data-vera-part="detail"> right after it, or add it on beforetableexpand.',
+  ],
   'table-sort-rowspan': () => [
     'was not sorted: a cell in its body spans several rows, and its rows cannot be moved apart.',
     'Repeat the cell in each row, or sort it yourself on beforetablesort.',

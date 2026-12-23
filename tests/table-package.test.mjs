@@ -1,5 +1,5 @@
 /**
- * **@vera-components/table: importing it registers nothing and says nothing, and its exports are `adopt`, `sort` and `syncSelection`** (written by
+ * **@vera-components/table: importing it registers nothing and says nothing, and its exports are `adopt`, `expand`, `sort` and `syncSelection`** (written by
  * `scripts/new-package.mjs`). A server, with no document, imports it too. The adoption itself is read in a browser.
  */
 import { test } from 'node:test';
@@ -45,9 +45,9 @@ if (SCENARIO === 'server') {
     assert.deepEqual(said, []);
   });
 
-  test('a server imports @vera-components/table with no document, and its exports are adopt, sort and syncSelection', () => {
+  test('a server imports @vera-components/table with no document, and its exports are adopt, expand, sort and syncSelection', () => {
     const { exports, said } = run('server');
-    assert.deepEqual(exports, ['adopt', 'sort', 'syncSelection']);
+    assert.deepEqual(exports, ['adopt', 'expand', 'sort', 'syncSelection']);
     assert.deepEqual(said, []);
   });
 

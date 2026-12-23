@@ -33,6 +33,7 @@ const OWN = [
   ['scheduler', '[data-vera-part="weekdays"]', 'month.ts writes the row of day names'],
   ['signature-pad', '[data-vera-part="pad"]>svg', 'element.ts writes the drawing'],
   ['spinner', '[data-vera-part="arc"][data-vera-spinner]:not([data-vera-look="none"])', 'element.ts writes the arc'],
+  ['table', '>tbody>tr[data-vera-part="detail"][hidden]', 'shown only where scripting is off, and nothing there could open it'],
   ['toast', ':popover-open', 'shown and hidden as a popover by the element'],
   ...['trigger', 'value', 'pill', 'pill-icon', 'pill-remove', 'clear', 'menu', 'option', 'option-icon', 'option-label', 'group-label'].map((part) => ['select', `[part='${part}']`, 'in the shadow root, drawn by select/element.ts']),
 ];
