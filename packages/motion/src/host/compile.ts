@@ -166,24 +166,29 @@ const CLOSED = /\\[^]|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|\/\*[^]*?\*\//g;
  * A `when` selector the host will embed in a rule, or null. Bounded, `:has()` refused (a selector that matches on
  * descendants re-evaluates on every DOM change), `:visited` refused (a browser lets it change colors alone, so the rest
  * of a motion would do nothing), and parsed by the platform, so a selector that would break the rule
- * it sits in never reaches a sheet. **It must also close what it opens**: `querySelector` closes an open bracket, string,
- * comment or escape at the end of the text and takes it, and inside a rule the same text swallows what follows, so
- * `insertRule` throws (Chromium 159, Firefox 159 and WebKit 27.2, 2026-12-23).
+ * it sits in never reaches a sheet. What it leaves open is asked where its rules are first written (`leavesOpen`).
  */
 const validSelector = (raw: string): string | null => {
   const text = raw.trim();
   if (!text || text.length > 200 || /:(?:has\(|visited\b)/i.test(text)) return null;
-  /** Most gates open nothing (`.open *`), and are not read again: the reading was 2% of a gated element's start. */
-  if (/[\\"'([/]/.test(text)) {
-    const rest = text.replace(CLOSED, '');
-    if (/\\|\/\*/.test(rest) || !cut(rest, '')) return null;
-  }
   try {
     document.createDocumentFragment().querySelector(text);
     return text;
   } catch {
     return null;
   }
+};
+
+/**
+ * **Whether a gate leaves open what it opens.** `querySelector` closes an open bracket, string, comment or escape at the
+ * end of the text and takes it; inside a rule the same text swallows what follows, so `insertRule` throws (Chromium 159,
+ * Firefox 159 and WebKit 27.2, 2026-12-23). Asked once a motion and sheet, before its first rule: asked of every element it
+ * was 2% of a gated element's start. The name holds the gate, so a name whose rules are written has passed.
+ */
+export const leavesOpen = (when: string | null): boolean => {
+  if (when === null) return false;
+  const rest = when.replace(CLOSED, '');
+  return /\\|\/\*/.test(rest) || !cut(rest, '');
 };
 
 /**

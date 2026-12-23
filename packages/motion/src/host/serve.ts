@@ -18,7 +18,7 @@ import { warnUnknownOptions } from '@verajs/shared-utils';
 import { contentHash } from '../contentHash.js';
 import { RENDER_HOST_MOTION } from '../options.js';
 import { holdsSheet, inert } from '../ssr.js';
-import { compile, isSetting, kindOf, loopLeftOut, read } from './compile.js';
+import { compile, isSetting, kindOf, leavesOpen, loopLeftOut, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
@@ -174,7 +174,10 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
         if (lists) {
           const delivery = deliveryIn(root);
           if (!delivery.written.has(lists.name)) {
-            lists.rules(delivery);
+            if (!lists.rules(delivery)) {
+              skipped++;
+              continue;
+            }
             delivery.written.add(lists.name);
           }
           element.setAttribute('data-vm-motion', lists.name);
@@ -219,6 +222,11 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
       const name = `vm${contentHash(driver.shape + (allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
       const delivery = deliveryIn(root);
       if (!delivery.written.has(name)) {
+        if (/*@__NOINLINE__*/ leavesOpen(compiled.when)) {
+          if (__DEV__) problem('motion-setting-selector', ['when']);
+          skipped++;
+          continue;
+        }
         driver.rules(delivery, name, compiled, (parent, selector, list) => writeRule(parent, selector, list, allowUrls), allowUrls);
         delivery.written.add(name);
       }

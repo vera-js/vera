@@ -1237,4 +1237,8 @@ export type MotionVocabulary = {
 export type MotionLoop = { readonly count: string; readonly alternate: boolean; readonly gap: number };
 
 /** What `MotionKinetics.serve` answers: the element's rule name, and its rules, written once per sheet. */
-export type MotionServed = { readonly name: string; readonly rules: (delivery: MotionDelivery) => void };
+export type MotionServed = {
+  readonly name: string;
+  /** Writes the motion's rules, or none and answers false, where its gate leaves something open: the element is left out. */
+  readonly rules: (delivery: MotionDelivery) => boolean;
+};

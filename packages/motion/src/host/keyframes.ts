@@ -19,7 +19,7 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
-import { AS_LIST, KINETICALLY, compile, keyframesPlay, kindOf, lineOf, loopOf, object, read, stopsOf, unquote } from './compile.js';
+import { AS_LIST, KINETICALLY, compile, keyframesPlay, kindOf, leavesOpen, lineOf, loopOf, object, read, stopsOf, unquote } from './compile.js';
 import { deliveryFor, enableMotion as forceRoots, mediaBlock, unforced, writeKeyframes, writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { gated } from './intersection.js';
@@ -126,7 +126,7 @@ type Prepared = {
   readonly compiled: MotionCompiled;
   readonly name: string;
   readonly loop: MotionLoop | null;
-  readonly rules: (delivery: MotionDelivery) => void;
+  readonly rules: MotionServed['rules'];
 };
 
 /**
@@ -167,6 +167,10 @@ const prepare = (parsed: Parsed, settings: MotionHostOptions, words: MotionVocab
     name,
     loop,
     rules(delivery) {
+      if (/*@__NOINLINE__*/ leavesOpen(compiled.when)) {
+        if (__DEV__) problem('motion-setting-selector', ['when']);
+        return false;
+      }
       const { lead, share } = spanOf(compiled, loop);
       const positions = [...new Set(lists.flatMap(({ list }) => list.map((stop) => stop.at)))].sort((a, b) => a - b);
       /** The two ends have been through the compiler once; between them only what one stop can get wrong is still to say. */
@@ -187,6 +191,7 @@ const prepare = (parsed: Parsed, settings: MotionHostOptions, words: MotionVocab
       if (lead > 0) frames.unshift(['0%', frames[0]![1]]);
       if (share < 1) frames.push(['100%', frames[frames.length - 1]![1]]);
       writeRules(delivery, name, compiled, loop, straight ? null : compiled.fallback, ease, frames, allowUrls);
+      return true;
     },
   };
 };
@@ -538,7 +543,7 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   if (!made || !delivery) return;
   const { compiled, name, loop } = made;
   if (!delivery.written.has(name)) {
-    made.rules(delivery);
+    if (!made.rules(delivery)) return;
     delivery.written.add(name);
   }
   element.setAttribute('data-vm-motion', name);

@@ -22,7 +22,7 @@ import { diagnostic, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { MOTION_HOST } from '../options.js';
 import { contentHash } from '../contentHash.js';
-import { compile, isSetting, kindOf, lineOf, loopLeftOut, object, read } from './compile.js';
+import { compile, isSetting, kindOf, leavesOpen, lineOf, loopLeftOut, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
 import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionVocabulary } from '../types.js';
 import { needsKernel } from './kernel.js';
@@ -125,6 +125,10 @@ const run = (element: Element, parsed: Record<string, string>, words: MotionVoca
    */
   const name = `vm${contentHash(driver.shape + (settings.allowUrls ? 1 : 0) + JSON.stringify(compiled))}`;
   if (!delivery.written.has(name)) {
+    if (/*@__NOINLINE__*/ leavesOpen(compiled.when)) {
+      if (__DEV__) report(element, 'motion-setting-selector', ['when']);
+      return;
+    }
     driver.rules(delivery, name, compiled, (parent, selector, declarations) =>
       writeRule(parent, selector, declarations, settings.allowUrls === true), settings.allowUrls === true);
     /** Written once its rules are: a rule that throws would leave the next element of the name marked, at rest for good. */
