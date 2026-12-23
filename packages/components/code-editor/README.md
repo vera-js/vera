@@ -44,7 +44,7 @@ document.body.innerHTML = `
   the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
 - **A whole text from outside,** such as another writer's, or one a server or an assistant made: `await editor.receive(text, { from })`, where `from` is the text it
   was made from (left out, the text as it is now). What was typed since stays. It answers `{ taken: true }`, or, where the person changed the same line since,
-  `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is. It waits for an input method to finish, fires
+  `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is (an empty place where the person took the lines out). It waits for an input method to finish, fires
   no `input`, and is one undo step; with `undo: false` the person's undo leaves it. Where the live editor cannot load, a text made from another one is not taken.
 - **Tab leaves the editor.** With `tab-indents` Tab and Shift+Tab indent, and Escape lets the next Tab leave: say so beside the editor, and name
   that text in the textarea's `aria-describedby`.
