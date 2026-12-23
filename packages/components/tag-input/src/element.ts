@@ -326,11 +326,15 @@ const serve = (host: HTMLElement): (() => void) => {
     const all = pieces(entry!.value, separators());
     add(all.slice(0, -1), 'separator', tidy(all.at(-1)!));
   };
+  /** Down the tree, before the input's own listeners: Firefox asks there whether its message may go, and one left up takes the presses under it. */
+  const onEdit = (event: Event) => {
+    if (writing || event.target !== entry) return;
+    if (refused !== '') refuse('');
+    else hold();
+  };
   const onInput = (event: Event) => {
     if (writing) return;
     if (event.target === entry) {
-      if (refused !== '') refuse('');
-      else hold();
       if (!(event as InputEvent).isComposing) onSeparator((event as InputEvent).data ?? null);
     } else if (served.has(event.target as HTMLInputElement)) refresh('page');
   };
@@ -426,6 +430,7 @@ const serve = (host: HTMLElement): (() => void) => {
   /** Development: a task later, so a framework that appends the input after the host, and a field's label, have run. */
   if (__DEV__) timer = win.setTimeout(() => warn(host, entry, nameOf()), 0);
   host.addEventListener('keydown', onKeyDown);
+  host.addEventListener('input', onEdit, true);
   host.addEventListener('input', onInput);
   host.addEventListener('compositionend', onCompositionEnd);
   host.addEventListener('paste', onPaste);
@@ -438,6 +443,7 @@ const serve = (host: HTMLElement): (() => void) => {
     observer.disconnect();
     if (__DEV__) win.clearTimeout(timer);
     host.removeEventListener('keydown', onKeyDown);
+    host.removeEventListener('input', onEdit, true);
     host.removeEventListener('input', onInput);
     host.removeEventListener('compositionend', onCompositionEnd);
     host.removeEventListener('paste', onPaste);

@@ -3,7 +3,7 @@
  * data holds the tags and no empty one; reset; each button's name, the engine's own labels and axe's name rules; 24px targets.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys } from '@web/test-runner-commands';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/tag-input';
@@ -125,4 +125,27 @@ it('tag-input: what the author hides is hidden, though the look sets a display (
     expect(getComputedStyle(node).display, `${ON}: ${selector}`).to.equal('none');
     box.remove();
   }
+});
+
+it('after a refused tag and a refused submit, the next letter makes the field valid as it is heard, and a press under the field arrives', async () => {
+  const el = await mount();
+  const entry = document.getElementById('entry');
+  await sendKeys({ type: 'css' });
+  await sendKeys({ press: 'Enter' });
+  expect(entry.validity.customError, `${ON}: CONTROL, refused`).to.equal(true);
+  el.closest('form').requestSubmit();
+  await frame();
+  const heard = [];
+  /** On the input itself, where the browser's own listener is. */
+  entry.addEventListener('input', () => heard.push([entry.value, entry.validity.valid]));
+  await sendKeys({ type: '3' });
+  expect(heard, ON).to.deep.equal([['css3', true]]);
+  /** Where Firefox puts its message. */
+  const { left, bottom, width } = entry.getBoundingClientRect();
+  let presses = 0;
+  const told = new AbortController();
+  window.addEventListener('pointerdown', () => presses++, { signal: told.signal });
+  await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(bottom + 20)] });
+  await until(() => presses === 1, `${ON}: a press under the field`, 2000);
+  told.abort();
 });
