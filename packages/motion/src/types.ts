@@ -965,14 +965,15 @@ export type RenderMotionOptions = {
 };
 
 /**
- * **A parsed page, as a server pass takes one besides a `Document`** (2026-12-17): the shape `parsePage` from
- * `@verajs/ssr` returns, described here because motion imports no other package's types. Exactly the members the
- * server passes use, and the passes' parameters are typed with it, so the typecheck refuses a member it lacks: `nodeType`
- * tells the page from a shadow root, the sheet goes into `head`, the diagnostics script into `body`, and the page is
- * queried.
+ * **The page a server pass takes: a `Document`, or the page `parsePage` from `@verajs/ssr` returns** (2026-12-17). One
+ * type both satisfy rather than a union of the two, whose `createElement` overloads TypeScript cannot call; described
+ * here because motion imports no other package's types. Exactly the members the server passes use, so the typecheck
+ * refuses a member it lacks: `nodeType` tells the page from a shadow root, the sheet goes into `head`, the diagnostics
+ * script into `body`, and the page is queried.
  */
 export type MotionServerPage = {
-  readonly nodeType: 9;
+  /** 9 on both: typed as a `Document` types it, so a `Document` is one of these. */
+  readonly nodeType: number;
   readonly head: HTMLHeadElement;
   readonly body: HTMLElement | null;
   /** Absent on a parsed page: its `<html>` tag is kept as text, so nothing can be written on it. */
@@ -982,7 +983,7 @@ export type MotionServerPage = {
 };
 
 /** One tree a server pass writes a sheet for: the page's own, or an open shadow root's. */
-export type MotionServerTree = Document | MotionServerPage | ShadowRoot;
+export type MotionServerTree = MotionServerPage | ShadowRoot;
 
 /** What one pass did — counts for the caller's logs, problems for its diagnostics. */
 export type RenderMotionReport = {

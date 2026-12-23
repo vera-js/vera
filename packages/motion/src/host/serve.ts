@@ -51,7 +51,7 @@ export type RenderHostMotionReport = {
 /** This call's sheet in a tree from an earlier run: its host sheet (`data-vm-sheet="host"`), or kinetics' sheet that
  *  `@verajs/motion/ssr` tags as this call's (`data-vm-pass="host"`, `ssr.ts` `styleIn`). */
 const ownSheet = (root: MotionServerTree, sheet: string): Element | undefined => {
-  for (const child of (root.nodeType === 9 ? (root as Document | MotionServerPage).head : root).children) {
+  for (const child of (root.nodeType === 9 ? (root as MotionServerPage).head : (root as ShadowRoot)).children) {
     if (child.localName === 'style' && child.getAttribute('data-vm-sheet') === sheet
       && (sheet === MARK || child.getAttribute('data-vm-pass') === MARK)) return child;
   }
@@ -79,7 +79,7 @@ const seamsFor = (wire: readonly unknown[], problems: { code: string; args: read
  * **Kinetics' server pass, as `@verajs/motion/ssr` hands it to `serveWith`**: it serves exactly the elements `only`
  * names, with kinetics' parser and generator, and reports as this pass does.
  */
-export type KineticsPass = (doc: Document | MotionServerPage, options: { readonly wire: readonly unknown[]; readonly only: (element: Element) => boolean; readonly nonce?: string }) =>
+export type KineticsPass = (doc: MotionServerPage, options: { readonly wire: readonly unknown[]; readonly only: (element: Element) => boolean; readonly nonce?: string }) =>
   { readonly rendered: number; readonly skipped: number; readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[] };
 
 /**
@@ -89,7 +89,7 @@ export type KineticsPass = (doc: Document | MotionServerPage, options: { readonl
  * served by that pass when it is given; without it they are skipped, and the report names the import once
  * (`motion-ssr-kinetics-unwired`, in both builds: the report is data), and nothing is written for them.
  */
-export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | MotionServerPage, options: RenderHostMotionOptions = {}): RenderHostMotionReport => {
+export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage, options: RenderHostMotionOptions = {}): RenderHostMotionReport => {
   if (__DEV__) warnUnknownOptions('motion', 'renderHostMotion()', options, RENDER_HOST_MOTION);
   const problems: { code: string; args: readonly string[] }[] = [];
   const seams = seamsFor(options.wire ?? [], problems);
@@ -130,7 +130,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
       if (!element) {
         element = doc.createElement('style');
         element.setAttribute('data-vm-sheet', MARK);
-        (root.nodeType === 9 ? (root as Document | MotionServerPage).head : root).appendChild(element);
+        (root.nodeType === 9 ? (root as MotionServerPage).head : (root as ShadowRoot)).appendChild(element);
       }
       /** On one kept from an earlier run too: a nonce is one response's. */
       if (options.nonce !== undefined) element.setAttribute('nonce', options.nonce);
@@ -144,7 +144,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
   const walk = (root: MotionServerTree): void => {
     /** A root no server pass marked (no `data-vm-served`: `ssr.ts` `walk` gives the measurement) skips the sheets'
      *  text and the per-element mark read. */
-    const host = root.nodeType === 9 ? (root as Document | MotionServerPage).documentElement : (root as ShadowRoot).host;
+    const host = root.nodeType === 9 ? (root as MotionServerPage).documentElement : (root as ShadowRoot).host;
     const served = host ? host.hasAttribute('data-vm-served') || holdsSheet(root) : true;
     let marked = 0;
     /** The names this call served here before (its own sheets): an element marked under any other name is another

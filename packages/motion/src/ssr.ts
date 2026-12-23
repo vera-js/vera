@@ -143,7 +143,7 @@ const collect = (sheet: Sheet, generated: Generated): boolean => {
  * Each call finds and rewrites only its own, so a re-run converges and never rewrites the other call's rules.
  */
 const sheetIn = (root: MotionServerTree, pass: string | null): HTMLStyleElement | undefined => {
-  const parent = root.nodeType === 9 ? (root as Document | MotionServerPage).head : (root as ShadowRoot);
+  const parent = root.nodeType === 9 ? (root as MotionServerPage).head : (root as ShadowRoot);
   for (const child of parent.children) {
     if ((child as HTMLElement).dataset?.['vmSheet'] === 'motion' && child.getAttribute('data-vm-pass') === pass) return child as HTMLStyleElement;
   }
@@ -152,7 +152,7 @@ const sheetIn = (root: MotionServerTree, pass: string | null): HTMLStyleElement 
 
 /** Whether a server call wrote its sheet in this tree (`renderMotion`'s or either of `renderHostMotion`'s): its direct children only. */
 export const holdsSheet = (root: MotionServerTree): boolean => {
-  for (const child of (root.nodeType === 9 ? (root as Document | MotionServerPage).head : (root as ShadowRoot)).children) {
+  for (const child of (root.nodeType === 9 ? (root as MotionServerPage).head : (root as ShadowRoot)).children) {
     if (child.hasAttribute('data-vm-sheet')) return true;
   }
   return false;
@@ -164,13 +164,13 @@ const withNonce = <E extends Element>(style: E, nonce: string | undefined): E =>
   return style;
 };
 
-const styleIn = (root: MotionServerTree, doc: Document | MotionServerPage, pass: string | null, nonce: string | undefined): HTMLStyleElement => {
+const styleIn = (root: MotionServerTree, doc: MotionServerPage, pass: string | null, nonce: string | undefined): HTMLStyleElement => {
   let style = sheetIn(root, pass);
   if (!style) {
     style = doc.createElement('style');
     style.dataset['vmSheet'] = 'motion';
     if (pass !== null) style.setAttribute('data-vm-pass', pass);
-    (root.nodeType === 9 ? (root as Document | MotionServerPage).head : (root as ShadowRoot)).appendChild(style);
+    (root.nodeType === 9 ? (root as MotionServerPage).head : (root as ShadowRoot)).appendChild(style);
   }
   return withNonce(style, nonce);
 };
@@ -212,7 +212,7 @@ export const inert = (css: string): string =>
  * not discover them one render at a time.
  */
 const emitDiagnostics = (
-  doc: Document | MotionServerPage,
+  doc: MotionServerPage,
   problems: readonly { code: string; args: readonly string[] }[],
   options: RenderMotionOptions
 ): void => {
@@ -267,7 +267,7 @@ const emitDiagnostics = (
  *
  * **It takes a `Document` or a page `parsePage` parsed** (`MotionServerPage`, typed through every helper it reaches).
  */
-export const renderMotion = (doc: Document | MotionServerPage, options: RenderMotionOptions = {}): RenderMotionReport => {
+export const renderMotion = (doc: MotionServerPage, options: RenderMotionOptions = {}): RenderMotionReport => {
   if (__DEV__) warnUnknownOptions('motion', 'renderMotion()', options, RENDER_MOTION);
   return serveMotion(doc, options, null);
 };
@@ -277,7 +277,7 @@ export const renderMotion = (doc: Document | MotionServerPage, options: RenderMo
  * whole-page `renderHostMotion`. An element another server call marked on this document (a name none of this call's
  * own rules hold) is left as it is and named once (`motion-ssr-served-twice`), so no element is served twice.
  */
-export const serveMotion = (doc: Document | MotionServerPage, options: RenderMotionOptions, pass: string | null): RenderMotionReport => {
+export const serveMotion = (doc: MotionServerPage, options: RenderMotionOptions, pass: string | null): RenderMotionReport => {
   const problems: { code: string; args: readonly string[] }[] = [];
   setProblemReporter((code, args) => problems.push({ code, args: (args ?? []).map(String) }));
   /**
@@ -332,7 +332,7 @@ export const serveMotion = (doc: Document | MotionServerPage, options: RenderMot
      * `<html>` element to carry the mark, so there every element's own is read, and a later pass over its string as a full
      * document knows it by the sheet in its head.
      */
-    const host = root.nodeType === 9 ? (root as Document | MotionServerPage).documentElement : (root as ShadowRoot).host;
+    const host = root.nodeType === 9 ? (root as MotionServerPage).documentElement : (root as ShadowRoot).host;
     const served = host ? host.hasAttribute('data-vm-served') || holdsSheet(root) : true;
     let marked = 0;
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
