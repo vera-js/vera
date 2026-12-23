@@ -419,7 +419,7 @@ test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL settin
     return p.doc.getElementById('a').getAttribute('data-vm-motion');
   };
   const real = await nameWith((p) => [p.motionHost, p.intersection]);
-  const sameShape = await nameWith((p) => [p.motionHost, fake('t6')]);
+  const sameShape = await nameWith((p) => [p.motionHost, fake('t7')]);
   const otherShape = await nameWith((p) => [p.motionHost, fake('t5')]);
   const urlsAllowed = await nameWith((p) => [p.motionHost({ allowUrls: true }), p.intersection]);
   assert.match(real, /^vm[a-z0-9]+$/, 'CONTROL: the element was named');
