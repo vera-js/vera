@@ -189,7 +189,7 @@ const normalizeBase = (path: string): string => {
  * Read per navigation rather than cached, because `<base>` can be rewritten at runtime and a stale
  * mount point is the same class of bug. One `querySelector` per navigation, which is user-paced.
  */
-export const currentBase = (): string => {
+export const currentBase = (view?: Window): string => {
   if (explicitBase !== null) return explicitBase;
   /**
    * **No document, no base** — and, more to the point, no thrown `ReferenceError`. `resolve()` was
@@ -221,7 +221,8 @@ export const currentBase = (): string => {
    * base-element-matrix.test.js` — so `querySelector` and `baseURI` cannot disagree about WHICH
    * element governs.
    */
-  const element = pageWindow().document.querySelector('base[href]');
+  const page = (view ?? pageWindow()).document;
+  const element = page.querySelector('base[href]');
   /**
    * A base has to actually NAME somewhere. `<base target="_blank">` carries no URL and
    * `<base href="">` carries an empty one, and the platform resolves against the document itself in
@@ -230,13 +231,13 @@ export const currentBase = (): string => {
    * element at all, then through a bare `<base>`, and the matrix found the third before it shipped.
    */
   if (element === null || element.getAttribute('href') === '') return '';
-  const url = new URL(pageWindow().document.baseURI);
+  const url = new URL(page.baseURI);
   /**
    * A cross-origin base — `<base href="https://cdn.example/x/">`, which pages do use to point asset
    * URLs elsewhere — resolves to a pathname on ANOTHER origin. Stripping `/x` from this origin's
    * paths would be nonsense, and the router cannot route somewhere it is not served from.
    */
-  return url.origin === new URL(pageWindow().document.URL).origin ? normalizeBase(url.pathname) : '';
+  return url.origin === new URL(page.URL).origin ? normalizeBase(url.pathname) : '';
 };
 
 /**
@@ -505,30 +506,47 @@ const applyHash = (hash: string, trigger: RouteTrigger) => {
  */
 const listened = new WeakSet<Window>();
 /**
- * **The routers' window, settled**: the one their first connected element is in now, asked at each `initRouter`, navigation and
- * `go`, so an element moved into another window takes the router with it. With none connected it is the global one again, so a
- * removed iframe or a closed window is let go. There is one URL, so one window at a time: a window left behind keeps its
- * listeners and they do nothing, and in the new one nothing has been routed yet.
+ * The window a router's element is in, or undefined: it is not connected, or its window is a blank one (`window.open('')`, a
+ * `srcdoc` iframe) or a `blob:` one, which has no URL to move, so its router keeps the page's.
+ */
+const windowOf = (element: HTMLElement | undefined): Window | undefined => {
+  const view = element?.isConnected ? element.ownerDocument.defaultView : null;
+  return view && (view === globalThis.window || !/^(about|blob):/.test(view.location.protocol)) ? view : undefined;
+};
+/** Development only: says once that routers are in two windows. It settles nothing, so both builds follow the same one. */
+const sayTwoWindows = (): void => {
+  for (const elementWeakRef of elements) {
+    const view = windowOf(elementWeakRef.deref());
+    if (view && view !== state.window) warnOnce('router', 'initRouter', 'router-two-windows', __DEV__ && (() => PROSE['router-two-windows']()));
+  }
+};
+/**
+ * **The routers' window, settled**: the one their first connected element is in now, asked at each `initRouter`, `deleteRouter`
+ * and `go`, and at a navigation once the element it settled on has left, so an element moved into another window takes the
+ * router with it. With none connected it is the global one again, so a removed iframe or a closed window is let go. There is
+ * one URL, so one window at a time: a window left behind keeps its listeners and they do nothing, and in the new one nothing
+ * has been routed yet.
  *
  * Its Back is heard from here, where the window changes, and not asked about at each navigation: the answer is the same until
  * then, and a navigation to the page it is on was 700 instructions dearer for settling its window (`listened` is a hash lookup).
+ *
+ * **The element is held strongly, one at most**, as its window is: a removed one goes at the next call of this, and
+ * `deleteRouter` lets it go at once. A `WeakRef` read at every navigation was half of what settling the window cost.
  */
 export const followWindow = (): void => {
   const was = state.window;
   let found: Window | undefined;
+  state.settledBy = undefined;
   for (const elementWeakRef of elements) {
     const element = elementWeakRef.deref();
-    const view = element?.isConnected ? element.ownerDocument.defaultView : null;
-    if (!view) continue;
-    /** A blank window (`window.open('')`, a `srcdoc` iframe) or a `blob:` one has no URL to move: its router keeps the page's.
-     *  The window already settled passed this, and is asked first: reading the global one costs every navigation 50 instructions. */
-    if (view !== was && view !== globalThis.window && /^(about|blob):/.test(view.location.protocol)) continue;
-    if (found === undefined) found = view;
-    else if (__DEV__ && view !== found) warnOnce('router', 'initRouter', 'router-two-windows', __DEV__ && (() => PROSE['router-two-windows']()));
-    if (!__DEV__) break;
+    found = windowOf(element);
+    if (!found) continue;
+    state.settledBy = element;
+    break;
   }
-  if (found === was) return;
   state.window = found as (Window & typeof globalThis) | undefined;
+  if (__DEV__) sayTwoWindows();
+  if (found === was) return;
   if (found) attachWindowListeners(found);
   if ((found ?? globalThis.window) === (was ?? globalThis.window)) return;
   state.currentPath = '';
@@ -617,8 +635,16 @@ export const navigate = async (
    * `<base>` a guard or a component rewrites applies from the next navigation, where the strip and the write could
    * otherwise disagree within one.
    */
-  followWindow();
-  const base = currentBase();
+  /**
+   * **Still in the settled window: nothing to ask.** Written here and not in a function: with the call, and the window read
+   * once more for each use below, a navigation to the page it is on cost 6.9% more instructions than before the router
+   * followed windows, and as it stands none.
+   */
+  const settledBy = state.settledBy;
+  if (!settledBy?.isConnected || settledBy.ownerDocument.defaultView !== state.window) followWindow();
+  else if (__DEV__) sayTwoWindows();
+  const view = pageWindow();
+  const base = currentBase(view);
   /** `navigate({ name, params })` is the same call through `resolve` — Vue Router's shape. */
   let path = typeof target === 'string' ? target : resolveIn(target.name, target.params, base);
   /**
@@ -682,7 +708,7 @@ export const navigate = async (
      */
     let resolved;
     try {
-      resolved = new URL(path, pageWindow().document.baseURI);
+      resolved = new URL(path, view.document.baseURI);
     } catch {
       resolved = null;
     }
@@ -711,7 +737,7 @@ export const navigate = async (
         );
       return false;
     }
-    if (resolved && resolved.origin !== pageWindow().location.origin) {
+    if (resolved && resolved.origin !== view.location.origin) {
       if (__DEV__)
         console.warn(
           diagnostic('router', 'navigate()', 'router-cross-origin',

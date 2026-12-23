@@ -23,15 +23,24 @@ export const handlers = new WeakMap<HTMLElement | Document, Map<string, Set<Rout
  * committed pair is untouched, exactly as `currentPath` behaves. `resolve()` fills missing tokens
  * from here; `currentRoute()` hands it to components.
  */
-export const state: { currentPath: string; params: RouteParams; pendingParams: RouteParams; window?: Window & typeof globalThis } = {
+export const state: {
+  currentPath: string;
+  params: RouteParams;
+  pendingParams: RouteParams;
+  window: (Window & typeof globalThis) | undefined;
+  /** The router element `window` was read from, so a navigation can ask it alone (`navigate`). */
+  settledBy: HTMLElement | undefined;
+} = {
   currentPath: '',
   params: {},
   pendingParams: {},
+  window: undefined,
+  settledBy: undefined,
 };
 
 /**
  * **The window the page's routers live in**, read by every line that asks for a location, a history or a document. It is the
- * window of the first connected router (`followWindow`), so a router in an iframe or a popped-out window reads and writes that
+ * window of the router `followWindow` settled on, so a router in an iframe or a popped-out window reads and writes that
  * window's URL and not the one this module was loaded in; with no router connected, and on a server, it is the global one.
  */
 export const pageWindow = (): Window & typeof globalThis => state.window ?? window;

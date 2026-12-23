@@ -93,6 +93,33 @@ for (const [how, before] of [['', () => {}], [', though go() settled the window 
     close();
   });
 
+test('a deleted router no longer answers for the window, though its element is still in it', async () => {
+  const child = open('http://localhost/child');
+  const inside = routerIn(child);
+  await navigate('/a');
+  inside.router.deleteRouter();
+  assert.equal(inside.element.isConnected, true, 'CONTROL: the element stayed');
+  const outside = routerIn(opener);
+  await navigate('/b');
+  assert.deepEqual([child.location.pathname, opener.location.pathname], ['/a', '/b']);
+  inside.element.remove();
+  outside.close();
+});
+
+test('an iframe removed whole is let go by the next navigation, though the element is still connected in it', async (t) => {
+  const child = open('http://localhost/child');
+  const inside = routerIn(child);
+  t.after(inside.close);
+  await navigate('/a');
+  /** What a removed iframe's document answers in every engine. */
+  Object.defineProperty(child.document, 'defaultView', { value: null });
+  assert.equal(inside.element.isConnected, true, 'CONTROL: connected, with no window');
+  const outside = routerIn(opener);
+  t.after(outside.close);
+  await navigate('/b');
+  assert.deepEqual([child.location.pathname, opener.location.pathname], ['/a', '/b']);
+});
+
 test('deleting the last router of another window leaves the opener as it was', async () => {
   const child = open('http://localhost/child');
   const page = open('http://localhost/page');
@@ -201,4 +228,39 @@ test('routers in two windows at once are said once in development, and follow th
     console.warn = warn;
   }
   assert.equal(warnings.filter((line) => line.includes('router-two-windows')).length, isProduction ? 0 : 1, warnings.join('\n'));
+});
+
+/** A module of its own, because the warning is said once a page. */
+test('a router moved to a second window is said by the next navigation, with nothing else called', async (t) => {
+  const { initRouter, navigate } = await load('router', '?moved');
+  const child = open('http://localhost/child');
+  const warn = t.mock.method(console, 'warn', () => {});
+  const said = () => warn.mock.calls.filter(({ arguments: parts }) => parts.join(' ').includes('router-two-windows')).length;
+  const [one, two] = [0, 1].map(() => {
+    const element = opener.document.body.appendChild(opener.document.createElement('div'));
+    const router = initRouter(element, { view: element, focusView: false, handleInitial: false });
+    router.addRoutes([{ path: '/a', action: () => {} }, { path: '/b', action: () => {} }]);
+    return { element, router };
+  });
+  t.after(() => [one, two].forEach(({ element, router }) => (router.deleteRouter(), element.remove())));
+  await navigate('/a');
+  child.document.body.appendChild(two.element);
+  assert.equal(said(), 0, 'CONTROL: nothing was said before');
+  await navigate('/b');
+  assert.equal(said(), isProduction ? 0 : 1);
+});
+
+test('with routers in two windows the settled one keeps the window while connected, though an earlier one comes back', async (t) => {
+  const first = open('http://localhost/first');
+  const second = open('http://localhost/second');
+  first.history.go = second.history.go = () => {};
+  const one = routerIn(first);
+  const two = routerIn(second);
+  t.after(() => (one.close(), two.close()));
+  one.element.remove();
+  /** Settles on the second, and routes nothing: a navigation would drop the removed router. */
+  go(0);
+  first.document.body.appendChild(one.element);
+  await navigate('/a');
+  assert.deepEqual([first.location.pathname, second.location.pathname], ['/first', '/a']);
 });
