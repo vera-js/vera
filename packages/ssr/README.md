@@ -302,7 +302,8 @@ neither may carry anything from a request unsanitized. Everything else is checke
   served, as the client writes none, and the server says so once, in every build (`script-property`; a `.src` is the
   client's `script-source`; a bound `<base href>` is never served either, the client's `base-href`, since every later
   relative and path-absolute script URL resolves against it; nor is a bound `http-equiv`, or a bound `content` on a
-  `<meta>` whose tag has an `http-equiv`, the client's `meta-instruction`, since a refresh navigates with no click). A script's content is code, so a value enters a script only as a JSON data block's text
+  `<meta>` whose tag has an `http-equiv`, the client's `meta-instruction`, since a refresh navigates with no click; the page's own `renderer({ allowRefresh: allowRefresh(true) })` serves a
+  refresh here too, and one given a function does not, since a server has no page address to resolve the target against). A script's content is code, so a value enters a script only as a JSON data block's text
   hole. `.innerText`, `.outerHTML` and `.outerText` stay client-only — the server serves the element's template
   content.
 - **Data shaped like a template is text.** A value renders as markup only when its strings came from a tagged

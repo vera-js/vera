@@ -163,6 +163,10 @@ designed page.
   removed and the refusal names it. A page whose own values load images lifts it when it wires the pack, never in
   markup:
   `wireDirectives([expressions, interactions({ allowUrls: true })])`.
+  A `bind-content` on a `<meta http-equiv="refresh">` is allowed the same way, by an entry of its own:
+  `interactions({ allowRefresh: allowRefresh((url, element) => …) })`, with `allowRefresh` from
+  `@verajs/directives/allow-refresh`. The function is given the URL the browser would go to, and only `true` writes it;
+  `allowRefresh(true)` allows any target but a `javascript:` or `data:` one. The element's `http-equiv` is read at each write.
 - **`query`** — `route` publishes `@route`; `query` binds state keys to the URL's query string;
   `list` filters, sorts, facets, ranges and pages the elements already inside it and publishes its counts back into state.
 - **`sensors`** — `in-view`, `size`, `pointer`, `scroll-progress`, `swipe`. Every one

@@ -947,6 +947,9 @@ Semantics that differ from lit-html — state these rather than assuming lit's:
   after it resolves against it, `<script src="/assets/app.js">` included; write the base in the template, or give the
   router its prefix with its `base` option (`router({ base: '/app' })`). A bound `http-equiv`, and a bound `content` on a
   `<meta>` with an `http-equiv`, are refused too (`meta-instruction`): a refresh's `content` navigates with no click;
+  a page allows its own with `renderer({ allowRefresh: allowRefresh(true | (url, element) => boolean) })`, `allowRefresh` from
+  `@verajs/renderer/allow-refresh` (`interactions({ allowRefresh })` and `@verajs/directives/allow-refresh` for `data-vd-bind-content`;
+  a server serves it under `true` only);
   `<meta name="description" content=${…}>` binds. `@verajs/ssr` refuses the same values, so server and client agree. A `<script>` takes no property
   binding (`.`, `!` or a spread key; `script-property`), a JSON data block's included — its properties include its code
   (`.textContent`, `.text`…): the binding is ignored and the server never serves it. Bind the attribute instead
@@ -1306,7 +1309,7 @@ Semantics worth stating:
 - **`@verajs/renderer` is NOT Node-safe** — it captures `document` at module scope, so importing it
   where there is no DOM throws `ReferenceError: document is not defined`. Same for
   `@verajs/renderer/profiler` and `@verajs/jsx/standalone`. Node-safe: `core`,
-  `inserts`, `store`, `store/collections`, `renderer/keyed`, `renderer/slots`, `renderer/elements`, `renderer/native-elements`, `renderer/multi-window`, `renderer/until`,
+  `inserts`, `store`, `store/collections`, `renderer/keyed`, `renderer/slots`, `renderer/elements`, `renderer/native-elements`, `renderer/multi-window`, `renderer/until`, `renderer/allow-refresh`,
   `renderer/hydration`, `renderer/hydrate-slots`,
   `renderer/spread`, `renderer/tag`, `router`, `styles`, `autoloader`, `jsx`, `ssr`. In a universal app pass the
   renderer in as a parameter rather than importing it from shared code.

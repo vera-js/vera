@@ -467,6 +467,16 @@ void wireKernel;
 // @ts-expect-error a state is read from an element
 stateOf('menu');
 
+/** `allowRefresh`: the gate from its own entry is what the option takes, on both writers; a bare rule is not. */
+import { allowRefresh } from '@verajs/renderer/allow-refresh';
+import { allowRefresh as allowDirectiveRefresh } from '@verajs/directives/allow-refresh';
+wire([renderer({ allowRefresh: allowRefresh(true) })]);
+wireDirectives([interactions({ allowRefresh: allowDirectiveRefresh((url, element) => url.origin === element.ownerDocument.location.origin) })]);
+// @ts-expect-error the option takes the gate, not the rule
+renderer({ allowRefresh: true });
+// @ts-expect-error a rule answers yes or no, not a promise
+allowRefresh(async () => true);
+
 /**
  * **`@verajs/motion`: the reveal page, every way**, each as its README writes it. `motion({ play })`, `motionLite({ play })`
  * and `motionHost({ play })` must each answer a connector the kernel accepts: typed as one union return, the README's

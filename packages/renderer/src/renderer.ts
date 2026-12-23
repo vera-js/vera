@@ -2114,7 +2114,7 @@ type Registry = { get(name: never): unknown; $S?: unknown; $F?: unknown; $A?: Re
  * the previous `on: 'render' | undefined` did: that matched neither a descriptor nor a connector, so `wire([renderer])`
  * stopped compiling in a consumer's project (tests/consumer, 2026-10-10).
  */
-type RendererModule = ((options?: { shadow?: 'open' | 'closed' | false | ShadowRootInit; foreignNodes?: 'preserve' | 'drop' }) => readonly [RendererModule, (registry: Registry) => void]) & {
+type RendererModule = ((options?: { shadow?: 'open' | 'closed' | false | ShadowRootInit; foreignNodes?: 'preserve' | 'drop'; allowRefresh?: RefreshGate }) => readonly [RendererModule, (registry: Registry) => void]) & {
   readonly on: 'render';
   fn: never;
   priority: number;

@@ -419,6 +419,7 @@ committed in place against templates that replaced a different template.
 | `@verajs/renderer/elements` | `elements` (wire it) — behavior attached to claimed elements in templates, mounted and unmounted with their instances | yes |
 | `@verajs/renderer/portal` | `portal(target, template)` — a component draws into ANOTHER element (a modal on `document.body`), in a range of its own | yes |
 | `@verajs/renderer/until` | `until(promise, fallback)` — a promise at a child position: the fallback, then its value | yes |
+| `@verajs/renderer/allow-refresh` | `allowRefresh(rule)` — lets a page bind its own `<meta http-equiv="refresh">` | yes |
 | `@verajs/renderer/native-elements` | `nativeElements` (wire it) — `init` on a built-in element (a `div`, a `section`…) with a custom element's lifecycle | yes |
 | `@verajs/renderer/multi-window` | `multiWindow` (wire it) — components left in a pop-out or an iframe are released when that window closes | yes |
 | `@verajs/renderer/profiler` | a superset that measures template churn | no — development only |
@@ -1346,7 +1347,19 @@ option (`router({ base: '/app' })`). A bound `http-equiv`, and a bound `content`
 (written before or after it), are refused too (`meta-instruction`): the meta is then an instruction to the browser, and a
 refresh's `content` navigates with no click. `<meta name="description" content=${…}>` binds. The element is read once, when
 its binding is set up: a script that adds an `http-equiv` to it later has made the instruction itself, and the binding
-writes on. There is no opt-out for URLs. `@verajs/ssr` applies the same rule, so a server never serves a link the client refuses.
+writes on. There is no opt-out for URLs; a page that binds its own refresh allows it by name:
+
+```js
+import { allowRefresh } from '@verajs/renderer/allow-refresh';
+wire([renderer({ allowRefresh: allowRefresh((url) => url.origin === location.origin) })]);
+```
+
+The function is given the URL the browser would go to and the element, once for each new content, and only an answer of
+`true` writes it. `allowRefresh(true)` allows any target. A `javascript:` or `data:` target, another `http-equiv`, a bound
+`http-equiv` and a spread stay refused under both. A server has no page address to resolve against, so `@verajs/ssr` serves
+a bound refresh under `allowRefresh(true)` and refuses it under a function.
+
+ `@verajs/ssr` applies the same rule, so a server never serves a link the client refuses.
 Development builds name each refusal.
 
 **Security: a value enters a `<script>` only as a JSON data block.** A value in a script's text is code: on a page
