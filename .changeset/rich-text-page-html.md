@@ -2,8 +2,14 @@
 '@vera-components/rich-text-editor': patch
 ---
 
-The editor gives your HTML back with what it has no name for: every attribute, `<b>`, `<i>` and `<del>`, an item's words with no `<p>`, a one-line text with no tag around it, any `rel` word and `target`, and the comments and white space between blocks. It shows few of the attributes itself, so no directive starts in it. An attribute that runs (`onclick`, `srcdoc`, a script's address) now keeps the text in the textarea, where it was dropped before, and so does a `<style>` or a `<meta>` that begins the text. A paste brings none of this. A picture written in its own address (`data:image/…`) opens. `keeps` in a plugin's spec names the other tags and the inner elements it keeps.
+The editor gives your HTML back as you wrote it. A block nobody changed is written in your own characters, its quotes, capitals, entities and line breaks, after an undo and in another window too. A changed one keeps every attribute, `<b>`, `<i>` and `<del>`, an item's words with no `<p>`, the order of two marks over the same words, a `<pre>` with no `<code>`, a bare `<img>`, and its comments. What stands between two blocks stays, `<!--more-->` and `<?php … ?>` too.
 
-A `<span>`, a `<small>` and their like around words, and a `<div>`, a `<section>` and their like around blocks, no longer keep the text in the textarea: they come back as they were. A list item that begins with a heading or a list keeps it, where it was put outside the list.
+What the editor has no place for no longer keeps the text in the textarea: a table, a video, a form, an element of your own, a picture or a button in a sentence is held as your HTML where it stands, shown as its tag and first words, never live. It can be moved, taken out and brought back. A `<span>`, a `<div>`, a `<section>` and their like are edited as themselves.
 
-A mark inside another is written once: of two that begin together, the one that goes on longest is the outer one, where the schema's order split it into several. The value is written in a document no window shows, so writing it loads no picture and makes no custom element.
+The textarea is kept for what may not be in the editor alone: what runs, loads or styles by itself (`onclick`, `srcdoc`, a script's address, `<style>`, `<iframe>`), the tags of a whole document, and, under a `data-vd-untrusted`, any `data-vd-*`. An attribute that runs was dropped with no word before. `lossy` opens such a text without it.
+
+The editor shows few of your attributes, so no directive starts in it and no `id` is there twice. Turning a block into another kind carries what it has. Enter leaves the `id` on the first half. A cut and paste or a drag in the editor keeps all of it; other apps get none, and a paste from them brings none.
+
+A picture written in its own address (`data:image/…`) opens. `keeps` in a plugin's spec names the other tags and the inner elements it keeps. Development names what is held and why, and a `data-vd-*` that no engine on the page answers for.
+
+A `<pre>` that begins with an empty line no longer loses it at each opening. A mark inside another is written once. The value is written in a document no window shows, so writing it loads no picture and makes no custom element.

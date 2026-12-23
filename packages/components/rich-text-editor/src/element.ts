@@ -53,7 +53,7 @@ export type RichTextPlugin = {
   labels?: Record<string, string>;
   /** What it offers in the `/` list, in its order. */
   insert?: RichTextInsert[];
-  /** Elements of its own `parseDOM`, or wrappers around them, that may go from a text without its being kept. */
+  /** Elements of its own `parseDOM`, or wrappers around them, that may go with no word said: neither held nor a reason to keep the textarea. */
   harmless?: string[];
   /** ProseMirror's own plugins, as they are: the line where our promises end. */
   proseMirror?: Plugin[];

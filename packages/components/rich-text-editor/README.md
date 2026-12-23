@@ -34,19 +34,31 @@ document.body.innerHTML = `
   text is kept in the textarea (below), and `failed` where the editor could not load. Kept and failed, the `data-format` buttons are hidden, and
   the host carries a note (`data-kept-note`, `data-failed-note`; the `keptNote` and `failedNote` properties, English by default) that is also the
   textarea's `aria-description`.
-- **A text the editor would lose part of stays in the textarea.** At the load, the textarea's HTML is read by the schema. Where an element no
-  plugin reads, an attribute that runs (below), any text, the spacing of a `<pre>`, or the value of an `href`, `src` or `alt` would not come
-  back, the host is `kept`, and development lists what. `lossy` on the host opens such a text all the same, without it. A value your script writes later is read the same way: where it would lose part of it, the editor
-  gives the textarea its place back, with your script's text in it, and the host is `kept`. A letter typed at that very moment is lost.
-- **Your HTML keeps what the editor has no name for:** every attribute (`class`, `id`, `style`, `data-…`, `@click`), a `<b>`, `<i>` or `<del>`, an
-  item's words with no `<p>` around them, a whole text that is one run of words with no tag around it (`Slow <em>bread</em>`, until it has a second
-  block), and the comments and white space between two blocks. They are in the document, so an undo brings them back
-  and a moved block takes them along. Only what runs is refused, and keeps the textarea: a handler (`on…`), `srcdoc`, a script's address, a
-  `data:` address (a picture's in `src`, `srcset`, `poster` and `background` is taken), `rel="opener"`. A paste brings none of them.
-  - **Elements of yours no command makes** come back too: a `<span>` and `<small>`, `<sub>`, `<sup>`, `<u>`, `<mark>`, `<abbr>`, `<cite>`, `<kbd>`, `<q>`, `<time>`,
+- **What may not be in the editor keeps the textarea:** what runs, loads or styles by itself (`<script>`, `<style>`, `<iframe>`, `<svg>`, an
+  `on…` attribute, `srcdoc`, a script's address, a `data:` address that is no picture's, `rel="opener"`), the tags of a whole document (`<html>`,
+  `<body>`), and under a `data-vd-untrusted`, on the element or above it, every `data-vd-*` too. The host is `kept`, and development lists what. `lossy`
+  on the host opens such a text all the same, without it. A value your script writes later is read the same way: where it holds one of these, the
+  editor gives the textarea its place back, with your script's text in it, and the host is `kept`. A letter typed at that very moment is lost.
+- **Your HTML comes back as you wrote it.** At the load each block is read, written and compared with yours, and nothing of it goes with no word:
+  - **A block nobody changed is written in your own characters**, its quotes, capitals, entities and line breaks, and so is what stands between two
+    such blocks, a `<!-- comment -->` or `<?php … ?>` too. An undo brings them back, and an editor moved to another window keeps them. An HTML
+    with an element left open (`<p>one<p>two`), or with words in a table and in no cell of it, is written in the editor's characters at the first change.
+  - **A block that is changed keeps** every attribute (`class`, `id`, `style`, `data-…`, `@click`), a `<b>`, `<i>` or `<del>`, an item's or a quote's words with
+    no `<p>` around them, words beside a block, the order of two marks over the same words, a `<pre>` with no `<code>`, an `<img>` with no figure or no `alt`, and
+    its comments. It is written in the editor's characters: names in small letters, values in double quotes, white space as a browser shows it.
+  - **What the editor has no place for is held** as your HTML, where it stands: a `<table>`, `<details>`, `<video>`, `<form>` or an element of your own as a block; a picture,
+    a button, an empty anchor or a comment among words. It is shown as its tag and its first words (`<table> Name Price`) in a `data-vera-part="held"`, never as a live
+    element. It can be moved, taken out and brought back, and not edited; copied to another place, it is its words. Only the block it is in is held, not the text around it. Development names
+    what for, and a plugin that reads the element makes a block of it.
+  - **Elements of yours no command makes** are edited as themselves: a `<span>` and `<small>`, `<sub>`, `<sup>`, `<u>`, `<mark>`, `<abbr>`, `<cite>`, `<kbd>`, `<q>`, `<time>`,
     `<var>`, `<samp>`, `<dfn>`, `<ins>` and an `<a>` with no address, around words; and a `<div>`, `<section>`, `<article>`, `<aside>`, `<header>`, `<footer>`,
-    `<main>`, `<nav>` or `<address>` around blocks, which is moved as one and stays whole when a block in it is turned into another. Where the schema
-    has no place for one (a `<span>` in `<code>`, one with no words in it) the textarea is kept. A plugin that reads one of these has it first.
+    `<main>`, `<nav>` or `<address>` around blocks, which is moved as one and stays whole when a block in it is turned into another. A plugin that reads one of these has it first.
+  - **Commands, copies and pastes:** a paragraph made a heading, a quote or a code block keeps what it had. Enter in a block leaves its `id`, its `name` and
+    the comment before it on the first half. Cut and pasted back, or dragged, words keep all of it; pasted twice, the `id` stays with the first; a text that
+    had an `id` twice keeps both. Other pages and apps get none of it, and a paste from them brings none.
+  - **Not kept:** a list's own attributes when it is turned into the other kind or into paragraphs, the comment before a block that is deleted or joined to the one above, and a new line is
+    put between a changed block and the next where you had none.
+  - **`data-vd-*` directives stay in the text** and start nothing in the editor. Once the page has loaded, development names one that no engine on it answers for.
   - **The editor shows few of them:** `class`, `lang`, `dir`, `align`, `width`, `height`, a list's `start`, `reversed`, `type` and `value`, and of a `style`
     the colors, fonts, text, borders and padding. So no directive starts in it, no `id` is there twice, and a `hidden` block is seen where it is
     edited. A class of yours can still hide or animate a block: `[data-vera-part="editor"] .reveal { opacity: 1; animation: none }` gives it back.
@@ -89,8 +101,8 @@ document.body.innerHTML = `
   `selection-anchor` part); the look places it with `position-anchor: var(--_vera-rich-text-editor-anchor)`. A toolbar that is already
   a popover of the page's stays the page's, and development says so. Where the engine has no popovers, it stays where the page put it.
 - **Images:** a figure, its picture and a caption the user writes, as `<figure><img src alt><figcaption>…</figcaption></figure>`; a bare
-  `<img>` in a text is read as one with no caption. Its address loads from http, https or a relative path, or in your own HTML is the picture
-  itself (`data:image/…`), and a text with any other is kept in the textarea. `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one,
+  `<img>` in a text is read as one with no caption. It is written bare again until it gets a caption. Its address loads from http, https or a relative path, or in your own HTML is the picture
+  itself (`data:image/…`), and a text with any other is kept in the textarea. A picture in a sentence is held (above). `image` (its value is the address) puts a figure after the block the caret is in, or in the place of an empty one,
   with the caret in its caption; `image-alt` (its value is the words) sets the alt text of the figure the caret is in or that is chosen. Your
   picker or field runs them, as for `link`. **Uploads are yours:** an image file pasted or dropped on the text goes to `editor.upload`,
   and the address it answers is put in by `image`, so `beforeformat` is asked. Each file is its own upload: one it refuses puts nothing in, and the next still comes; an answer that
@@ -181,7 +193,8 @@ editor.plugins = [{
 - **What a plugin does not read is kept** on its elements too, and what its drawing writes is its own. `keeps` in a node's or a mark's spec says two
   things more: `tags`, others of its `parseDOM` it is written back with (`keeps: { tags: ['b'] }` on our `strong`), and `inner`, the elements its drawing has
   inside whose attributes are kept (`['img', 'figcaption']` on our `figure`). With `pageOnly: true` it is read from your HTML and never from a paste.
-- **`harmless`** names elements of the plugin's own `parseDOM`, or wrappers around them, that may go without the text being kept.
+- **`harmless`** names elements of the plugin's own `parseDOM`, or wrappers around them, that may go with no word said: they are neither held nor a reason to keep
+  the textarea, and are gone from a block once it is changed.
 - **`proseMirror`** takes ProseMirror's own plugins as they are. It is the line where these promises end: they are your page's code.
 
 ## Markdown as you type
@@ -236,7 +249,7 @@ editor.plugins = [listView(document.querySelector('#blocks'))];
 ```
 
 - **The rows:** the top blocks, and one level in for the blocks a container holds (a quote's paragraphs, a list's items). A row says the
-  block's kind (a `<div>` and its like is a "Group") and its first words; an empty block's row says its kind alone and has `data-empty`. `listView(nav, { names })` names a kind in
+  block's kind (a `<div>` and its like is a "Group", what is held is "HTML") and its first words; an empty block's row says its kind alone and has `data-empty`. `listView(nav, { names })` names a kind in
   your words, by node name: `{ paragraph: 'Texte' }`.
 - **A tree a screen reader reads:** `role="tree"` named by the nav's `aria-label`, each row a `treeitem` with its level and its place among
   its own; the row whose block holds the caret has `aria-selected="true"`. One Tab stop: the arrows, Home and End walk the rows.
