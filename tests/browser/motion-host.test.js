@@ -192,4 +192,25 @@ describe('the lean motion host in a real engine', () => {
     into(el);
     expect(await ever(() => dimmed(el), 800), 'scrolled past and back: no replay').to.equal(false);
   });
+
+  /**
+   * The reduced-motion block is made once, with the page's first motion, and every later motion's rules come after it: a
+   * selector that only ties with them loses. Production is where it showed (development's selector carries more).
+   */
+  it('reduced motion holds every motion on the page, not only the first: a later gate opens at once, a later held one rests at its start', async () => {
+    const later = "{ keyframes: { opacity: '0, 1', 'translate-x': '0, 37' }, play: 2, ease: 'linear', when: '.later-open' }";
+    mount(0);
+    const el = mount(0, host, later);
+    const held = mount(0, host, "{ keyframes: { opacity: '0, 1' }, play: 2.5, hold: 'start' }");
+    await until(() => el.hasAttribute('data-vm-armed') && held.hasAttribute('data-vm-on'), 'both later motions to start', 3000);
+    el.classList.add('later-open');
+    expect(await ever(() => dimmed(el) && filterOf(el) !== 'opacity(0)', 500), 'CONTROL: with motion allowed, the gate plays').to.equal(true);
+    el.classList.remove('later-open');
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => filterOf(el) === 'opacity(0)' && el.getAnimations().length === 0, 'the closed gate to rest', 4000);
+    el.classList.add('later-open');
+    await frames(3);
+    expect(filterOf(el), 'reduced: open at once').to.equal('opacity(1)');
+    await until(() => filterOf(held) === 'opacity(0)', 'the held motion to rest at its start', 4000);
+  });
 });

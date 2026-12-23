@@ -309,6 +309,25 @@ test('a parent that carries only `stagger` is a setting: no refusal, unmarked, a
   }
 });
 
+test('reduced motion outranks every rule of every motion, the ones written after its block too', async () => {
+  const gate = "{ keyframes: { opacity: '0, 1' }, play: 2, when: '.open' }";
+  const held = "{ keyframes: { opacity: '0, 1' }, play: 3, hold: 'start' }";
+  const p = await page(`<div data-vd-motion="${FADE}"></div><div id="g" data-vd-motion="${gate}"></div><div id="h" data-vd-motion="${held}"></div>`);
+  p.kernel.wireDirectives([p.motionHost, p.intersection]);
+  const rules = [...p.doc.querySelector('style[data-vm-sheet]').sheet.cssRules];
+  const block = rules.findIndex((r) => r.conditionText?.includes('prefers-reduced-motion') || r.media?.mediaText.includes('prefers-reduced-motion'));
+  /** A selector's weight in this sheet: its attributes, each `:not()` and `:is()` counting its one. `:where()` counts none. */
+  const weight = (selector) => (selector.replace(/:where\([^)]*\)/g, '').match(/\[data-vm-/g) ?? []).length - (selector.includes(':is(') ? 1 : 0);
+  for (const id of ['g', 'h']) {
+    const name = `"${p.doc.getElementById(id).getAttribute('data-vm-motion')}"`;
+    const own = rules.map((r, at) => ({ at, selector: r.selectorText ?? '' })).filter(({ selector }) => selector.includes(name));
+    assert.ok(own.some(({ at }) => at > block), `${id}: CONTROL: rules of this motion sit after the reduced block`);
+    const reduced = [...rules[block].cssRules].find((r) => r.selectorText.includes(name)).selectorText.split(',')[0];
+    const count = reduced.split(name).length - 1;
+    for (const { selector } of own) assert.ok(count > weight(selector), `${id}: ${reduced} must outrank ${selector}`);
+  }
+});
+
 test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL setting, so equal names mean equal rules', async () => {
   const markup = `<div id="a" data-vd-motion="${FADE.replace(/"/g, "'")}"></div>`;
   /** A driver that writes nothing, contributed with the shape token given: only the name can tell them apart. */
@@ -319,8 +338,8 @@ test('A RULE\'S NAME carries the driver\'s rule shape and the page\'s URL settin
     return p.doc.getElementById('a').getAttribute('data-vm-motion');
   };
   const real = await nameWith((p) => [p.motionHost, p.intersection]);
-  const sameShape = await nameWith((p) => [p.motionHost, fake('t4')]);
-  const otherShape = await nameWith((p) => [p.motionHost, fake('t3')]);
+  const sameShape = await nameWith((p) => [p.motionHost, fake('t5')]);
+  const otherShape = await nameWith((p) => [p.motionHost, fake('t4')]);
   const urlsAllowed = await nameWith((p) => [p.motionHost({ allowUrls: true }), p.intersection]);
   assert.match(real, /^vm[a-z0-9]+$/, 'CONTROL: the element was named');
   assert.equal(sameShape, real, 'CONTROL: the same declarations under the same shape token give the same name');

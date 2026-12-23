@@ -99,7 +99,9 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
     write(delivery.noJs, `${self}${self}`, [...compiled.on, ['transition-property', 'none']]);
   }
   /**
-   * The doubled attribute outranks every rule above regardless of order, so reduced motion always wins. It rests at
+   * The attribute written three times outranks every rule above wherever it sits, so reduced motion always wins: this
+   * block is made once, and the rules of every motion written after the first come later in the sheet, where a doubled
+   * attribute only ties with them and loses. It rests at
    * the played state, except a motion held at its start (`hold: 'start'`, `compiled.held`, so its own name), which
    * rests at its base whatever the gate or the trigger says.
    * **A gate still decides its state** (Brian, 2026-12-12: a `when` gate is a STATE): the played state only while the
@@ -107,7 +109,7 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
    * element before, the rule painted an unmatched gate played.
    */
   delivery.reduced ??= mediaBlock(sheet, '(prefers-reduced-motion: reduce)');
-  write(delivery.reduced, unforced(compiled.held ? `${self}${self}` : `${compiled.when ? `:where(${compiled.when})` : ''}${self}${self}`), [...(compiled.held ? compiled.base : compiled.on), ['transition-duration', '1ms']]);
+  write(delivery.reduced, unforced(`${compiled.when && !compiled.held ? `:where(${compiled.when})` : ''}${self}${self}${self}`), [...(compiled.held ? compiled.base : compiled.on), ['transition-duration', '1ms']]);
 };
 
 const start = (element: Element, compiled: MotionCompiled, line: number): void => {
@@ -137,7 +139,7 @@ const stop = (element: Element): void => {
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'play', shape: 't4', rules, start, stop };
+const driver: MotionDriver = { kind: 'play', shape: 't5', rules, start, stop };
 
 /** **`intersection` — wire it with the host: `wireDirectives([motionHost, intersection])`.** */
 export const intersection = (seams: MotionKernelSeams): void => {
