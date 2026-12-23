@@ -241,7 +241,8 @@ test("the lean host's server pass takes the parsed page, converges on its own ou
   assert.equal(String(again), once, 'a second run converges');
 
   const other = parsePage(once);
-  const over = renderMotion(other);
+  /** Without its report, which the refused call would add to the page as a script. */
+  const over = renderMotion(other, { diagnostics: false });
   assert.deepEqual([over.rendered, over.problems.map(({ code }) => code)], [0, ['motion-ssr-served-twice']]);
   assert.equal(String(other), once, 'what the first call served is left as it is');
 });
