@@ -493,7 +493,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
         './element': { types: './dist/development/vera-zz-plant-element.d.ts', development: './dist/development/vera-zz-plant-element.js', default: './dist/vera-zz-plant-element.min.js' },
       },
       sideEffects: [dev, min], files: ['dist', 'custom-elements.json'], customElements: 'custom-elements.json',
-      peerDependencies: { '@verajs/core': '^0.4.1' }, dependencies: { '@verajs/hooks': '^0.1.0' },
+      peerDependencies: { '@verajs/core': '^0.4.1' }, dependencies: { '@verajs/hooks': '^0.2.0' },
     },
     files: {
       LICENSE: true, 'README.md': '<!-- recipe -->',
@@ -556,7 +556,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     ['a caret peer on 0.0.x', withManifest({ peerDependencies: { '@verajs/core': '^0.0.9' } }), registered],
     ['an open peer', withManifest({ peerDependencies: { '@verajs/core': '>=0.4.1' } }), registered],
     ['a foreign peer', withManifest({ peerDependencies: { '@verajs/core': '^0.4.1', react: '^19.0.0' } }), registered],
-    ['a non-hook dependency', withManifest({ dependencies: { '@verajs/hooks': '^0.1.0', 'left-pad': '^1.3.0' } }), registered],
+    ['a non-hook dependency', withManifest({ dependencies: { '@verajs/hooks': '^0.2.0', 'left-pad': '^1.3.0' } }), registered],
     ['an open dependency range', withManifest({ dependencies: { '@verajs/hooks': '*' } }), registered],
     ['no LICENSE', withFiles({ LICENSE: undefined }), registered],
     ['exports outside dist', withManifest({ exports: { ...good.manifest.exports, '.': { types: './src/index.ts', development: dev, default: min } } }), registered],

@@ -31,7 +31,7 @@
     "./dist/vera-copy-button.css"
   ],
   "dependencies": {
-    "@verajs/hooks": "^0.1.0"
+    "@verajs/hooks": "^0.2.0"
   },
   "files": [
     "dist"

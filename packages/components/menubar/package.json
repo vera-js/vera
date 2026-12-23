@@ -34,7 +34,7 @@
     "./dist/vera-menubar.min.js"
   ],
   "dependencies": {
-    "@verajs/hooks": "^0.1.0"
+    "@verajs/hooks": "^0.2.0"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.1"
