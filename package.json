@@ -209,6 +209,7 @@
     "@web/test-runner": "^1.0.0",
     "@web/test-runner-playwright": "^1.0.0",
     "axe-core": "^4.13.0",
+    "babel-parser-7": "npm:@babel/parser@^7.29.21",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "globals": "^17.11.0",

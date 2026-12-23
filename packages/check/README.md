@@ -11,7 +11,8 @@ npx -p @verajs/check -p @babel/parser vera-check [folder] [--root <dir>] [--json
 
 - **`@babel/parser` is optional.** `npx` does not fetch an optional peer, so the line above names it. Without it the pages and
   `package-lock.json` are still read, and the JavaScript and TypeScript files are listed as not read. In a project:
-  `npm install --save-dev @verajs/check @babel/parser`.
+  `npm install --save-dev @verajs/check @babel/parser`. Version 7 or 8 will do: 8 asks for Node 22.18, or 24.11 and later, where
+  `vera-check` itself asks for 22.1.
 - **What it reads**: `.html` pages with the module scripts in them, `.js`, `.ts`, `.jsx` and `.tsx` files, and `package-lock.json`.
   Left out: `node_modules`, `dist`, hidden folders, `.min.js` and `.d.ts` files, and links. A folder you name is read, whatever
   it is called.

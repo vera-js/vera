@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -337,6 +338,45 @@ test('without the parser it reads the pages and the lockfile, says what it did n
   const alone = command(home, [folder({ 'app.js': WRONG })]);
   assert.equal(alone.status, 2, 'and where it leaves nothing read, no answer');
   assert.match(alone.stdout, /No answer: no page or module could be read\./);
+});
+
+test('it reads the same with parser 7 as with parser 8, since the peer range promises both', () => {
+  /** The command beside one parser: the package asked for by name, or the older one, installed as `babel-parser-7`. */
+  const beside = (name, major) => {
+    const parser = dirname(createRequire(import.meta.url).resolve(`${name}/package.json`));
+    assert.match(JSON.parse(readFileSync(join(parser, 'package.json'), 'utf8')).version, major, 'CONTROL: the version meant');
+    const home = join(temporary, name.replace(/\W/g, '-'));
+    cpSync(PACKAGE, home, { recursive: true, filter: (path) => !/[\\/](?:node_modules|src)$/.test(path) });
+    mkdirSync(join(home, 'node_modules/@babel'), { recursive: true });
+    symlinkSync(parser, join(home, 'node_modules/@babel/parser'), 'junction');
+    return home;
+  };
+  const homes = [beside('@babel/parser', /^8\./), beside('babel-parser-7', /^7\./)];
+  const app = folder({
+    'index.html': PAGE,
+    'app.js': WRONG,
+    'old.ts': "import { init } from '@verajs/core';\nclass A<T> extends HTMLElement { accessor x!: T; constructor() { super(); init(this, { mode: 'open' } as const); } }",
+    'route.tsx': "import { initRouter } from '@verajs/router';\nconst seen = <b>{1}</b>;\ninitRouter(el!, ({ routes: [], ...{} }) satisfies object);",
+    'decorated.ts': "import { wire } from '@verajs/inserts';\n@tag('a-b') export class B { @observed name = `${1}`; }",
+    /** The one kind of node the two parsers name differently: `import()`. */
+    'late.html': '<script type="importmap">{ "imports": { "@verajs/core": "/core.js" } }</script>\n<script type="module">\nimport("@verajs/router");\n</script>',
+    'core.js': 'export {};',
+    'broken.js': 'const = 1;',
+  });
+  const places = (home, where) => {
+    const { status, stdout, stderr } = command(home, [where, '--json']);
+    assert.equal(stderr, '');
+    /** Each parser words its own complaint. */
+    const { notRead, ...report } = JSON.parse(stdout);
+    return { status, report, notRead: notRead.map(({ file, line }) => [file, line]) };
+  };
+  const [eight, seven] = homes.map((home) => places(home, app));
+  assert.deepEqual(seven, eight);
+  assert.deepEqual([...new Set(eight.report.problems.map(({ file }) => file))].sort(), ['app.js', 'decorated.ts', 'late.html', 'old.ts', 'route.tsx'], 'CONTROL: each file has something to find');
+  assert.deepEqual(eight.notRead, [['broken.js', 1]]);
+  const [ours, older] = homes.map((home) => places(home, fileURLToPath(new URL('../examples', import.meta.url))));
+  assert.ok(ours.report.read.modules > 10, 'CONTROL: the examples were read');
+  assert.deepEqual(older, ours);
 });
 
 test('no answer is 2: an empty folder, a folder with nothing of ours, no folder, an option it does not have', () => {
