@@ -78,7 +78,7 @@ it('a submit with an invalid field in a folded row opens that row and focuses th
   field(1).value = '';
   form.requestSubmit();
   expect([open(), sent], ON).to.deep.equal([[false, true, true], 0]);
-  await until(() => document.activeElement === field(1), () => `${ON}: focus, not ${document.activeElement?.outerHTML.slice(0, 80)}`, 4000);
+  await until(() => document.activeElement === field(1), () => `${ON}: focus, not ${document.activeElement?.outerHTML.slice(0, 80)}; the page has it: ${document.hasFocus()}; drawn: ${field(1).checkVisibility()}`, 4000);
   field(1).value = 'b';
   part('fold', 1).click();
   form.requestSubmit();

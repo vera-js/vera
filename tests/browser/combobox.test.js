@@ -422,8 +422,12 @@ describe('vera-combobox', () => {
     await until(seen, `${ON}: its heading is in view`, 2000);
     await press(heading);
     expect([c.input.value, c.isOpen(), c.focused()], ON).to.deep.equal(['', true, true]);
-    await press(c.rows()[0]);
-    expect(c.input.value, `${ON}: CONTROL, a press on a row takes it`).to.equal('North 0');
+    const heard = log(c.list(), ['pointerdown', 'pointerup', 'click', 'scroll']);
+    const [row] = c.rows();
+    const [x, y] = center(row);
+    const hit = document.elementFromPoint(x, y)?.textContent.slice(0, 20);
+    await press(row);
+    expect(c.input.value, `${ON}: CONTROL, a press on a row takes it (at ${x}, ${y} was ${hit}; heard ${heard}; open ${c.isOpen()}; focus ${document.hasFocus()})`).to.equal('North 0');
   });
 
   it('axe: an open list of groups has no violation; CONTROL: a group with a role no listbox may hold has one', async () => {

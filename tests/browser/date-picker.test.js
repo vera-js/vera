@@ -78,6 +78,8 @@ describe('vera-date-picker', () => {
     await press(p.cell('2026-12-18'));
     await frame();
     expect(p.isOpen(), `${ON}: the first press closes nothing`).to.equal(true);
+    /** Its colors are read once it has faded in. */
+    await Promise.all(p.host.getAnimations({ subtree: true }).map((each) => each.finished));
     expect((await globalThis.axe.run(p.host, { resultTypes: ['violations'] })).violations.map((found) => found.id), ON).to.deep.equal([]);
     await press(p.cell('2026-12-22'));
     await closed(p);

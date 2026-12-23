@@ -59,6 +59,11 @@ const near = ([low, high], [wantLow, wantHigh], why) => {
   expect(low, `${ON}: ${why}: the low end (the high reads ${high})`).to.be.closeTo(wantLow, 5);
   expect(high, `${ON}: ${why}: the high end (the low reads ${low})`).to.be.closeTo(wantHigh, 5);
 };
+/** Firefox now and then takes a thumb's drag back by itself: a plain range input too, 1 drag of 40 of each (159, Windows, 2026-12-23), more under load. */
+const again = (row) => {
+  if (ENGINE?.name === 'Firefox') row.retries(4);
+};
+
 const WAYS = {
   across: (low, high) => two(low, high),
   'right to left': (low, high) => `<div dir="rtl">${two(low, high)}</div>`,
@@ -86,7 +91,8 @@ for (const [way, markup] of Object.entries(WAYS)) {
       near(values(), [2, 98], 'after both');
     });
 
-    it('two thumbs in one place: at either end the one that can move is taken from the middle of the thumb, and between them each from its side', async () => {
+    it('two thumbs in one place: at either end the one that can move is taken from the middle of the thumb, and between them each from its side', async function () {
+      again(this);
       const top = await mount(markup(100, 100));
       await drag(at(top.low, 1), at(top.low, 0.6));
       near(top.values(), [60, 100], 'both at the high end');
@@ -106,7 +112,8 @@ for (const [way, markup] of Object.entries(WAYS)) {
   });
 }
 
-it('a thumb dragged past the other stops at it, in the event the page hears, and the change has that value', async () => {
+it('a thumb dragged past the other stops at it, in the event the page hears, and the change has that value', async function () {
+  again(this);
   const { low, high, wrap, values } = await mount(two(20, 60));
   const seen = [];
   const changed = [];

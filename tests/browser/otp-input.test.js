@@ -289,6 +289,7 @@ const security = (node, pseudo) => getComputedStyle(node, pseudo).getPropertyVal
 it('masked: every character is a dot until the button shows it, look or no look, and the field is still a text field (CONTROL: unmasked, none is)', async () => {
   const { el, input } = await mount();
   expect(security(input), `${ON}: CONTROL`).to.equal('none');
+  input.placeholder = '000000';
   el.setAttribute('masked', '');
   el.insertAdjacentHTML('beforeend', '<button type="button" data-vera-part="reveal" hidden>Show</button>');
   const button = el.querySelector('button');
@@ -301,7 +302,7 @@ it('masked: every character is a dot until the button shows it, look or no look,
   input.focus();
   await sendKeys({ type: '12345' });
   expect(paste(input, '1-2'), `${ON}: a paste is cleaned as before`).to.equal(true);
-  expect([input.type, input.inputMode, input.autocomplete, input.value, log], ON).to.deep.equal(['text', 'numeric', 'one-time-code', '123451', ['123451']]);
+  expect([input.type, input.inputMode, input.getAttribute('autocomplete'), input.value, log], ON).to.deep.equal(['text', 'numeric', 'one-time-code', '123451', ['123451']]);
   button.focus();
   await sendKeys({ press: 'Space' });
   await until(() => security(input) === 'none', `${ON}: shown`, 2000);
