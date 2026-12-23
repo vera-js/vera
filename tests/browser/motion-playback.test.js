@@ -209,6 +209,21 @@ describe('playback', () => {
       await runs(el);
     });
 
+    it('back before it has gone all the way, it goes on to its start and rests there', async () => {
+      const el = await below();
+      await until(() => across(el) > 60, 'far enough for a way back', 2000);
+      playback(el).pause();
+      window.scrollTo(0, 0);
+      await until(() => el.getAnimations()[0]?.playbackRate < 0, 'the way back', 3000);
+      await back(el);
+      expect(el.hasAttribute('data-vm-back'), 'CONTROL: back in view before it was done').to.equal(true);
+      await until(() => !el.hasAttribute('data-vm-back'), 'the way back to end', 3000);
+      expect(await still(el, 'at its start')).to.be.below(1);
+      await runs(el);
+      expect(el.getAnimations()[0].playbackRate, 'forward').to.be.above(0);
+      expect(el.getAnimations()[0].effect.getComputedTiming().iterations, 'with its repeats').to.equal(Infinity);
+    });
+
     it('paused on its way back it stays where it was paused, on its return too', async () => {
       const el = await below();
       await until(() => across(el) > 60, 'far enough for a way back', 2000);
