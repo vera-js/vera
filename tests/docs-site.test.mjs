@@ -108,3 +108,16 @@ test('every fenced example names its language and is closed', () => {
     fences.forEach((language, i) => assert.equal(language !== '', i % 2 === 0, `${file}: fence ${i + 1} ${i % 2 ? 'closes with a language' : 'names no language'}`));
   }
 });
+
+/** An address is `verajs.dev/e/<code>`: written in a README, in llms.txt or on a page of the site as `/e/<code>`. */
+const errorsNamed = (text) => [...text.matchAll(/(?:https:\/\/verajs\.dev|\]\()\/e\/([a-z][a-z\d-]*)/g)].map(([, code]) => code);
+
+test('every error address written in the docs is of a code some package prints', () => {
+  const codes = new Set(globSync('packages/**/diagnostics.json', { cwd: ROOT, exclude: (name) => name === 'node_modules' || name === 'dist' }).flatMap((file) => JSON.parse(readFileSync(`${ROOT}${file}`, 'utf8')).entries.map(({ code }) => code)));
+  assert.ok(codes.size >= 500, `CONTROL: ${codes.size} codes are read`);
+  const files = ['llms.txt', 'README.md', ...globSync(['packages/*/README.md', 'packages/components/*/README.md', 'docs/**/*.md'], { cwd: ROOT, exclude: (name) => name === 'node_modules' })];
+  const named = files.flatMap((file) => errorsNamed(readFileSync(`${ROOT}${file}`, 'utf8')).map((code) => ({ file, code })));
+  assert.ok(named.length >= 5, `CONTROL: ${named.length} addresses are read`);
+  assert.deepEqual(named.filter(({ code }) => !codes.has(code)).map(({ file, code }) => `${file}: ${code}`), []);
+  assert.deepEqual(errorsNamed('[a](/e/one) `https://verajs.dev/e/two-b`, /e/three'), ['one', 'two-b'], 'PLANT');
+});
