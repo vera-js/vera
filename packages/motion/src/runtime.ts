@@ -612,7 +612,7 @@ export const beginRuntimeElement = (
    */
   const measured = getElementSize(node, settings.scrollDirection, settings.scrollElement);
   const measuredWin = getWindowSize(settings.scrollDirection, settings.scrollElement ?? window);
-  const generatedCss = generateFor(parsed, measured.size + measuredWin.size, measuredWin, memo, text);
+  const generatedCss = /*@__NOINLINE__*/ generateFor(parsed, measured.size + measuredWin.size, measuredWin, memo, text);
 
   /**
    * NO INLINE PATH remains (the sweep): a value the generator cannot express refuses BY NAME
