@@ -1,0 +1,136 @@
+/**
+ * **`@verajs/motion/keyframes` in real engines**: a list that ends where it began is seen to move; an element that leaves
+ * through the bottom plays back from where it was, a plain play and an endless loop alike, and turns round when it comes
+ * back; a loop pauses with its parent off the screen and goes on from the same place; a gate matched on arrival rests;
+ * reduced motion shows the end, unmoving. What the module writes is `tests/motion-keyframes.test.mjs`.
+ */
+import './production-skips.js';
+import { expect } from '@esm-bundle/chai';
+import { emulateMedia } from '@web/test-runner-commands';
+import { until, ever, frames } from './until.js';
+import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
+import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
+import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
+import { keyframes } from '../../packages/motion/dist/development/vera-motion-keyframes.js';
+
+/** The element's own painted offset, across: moving sideways never moves it over the trigger line. */
+const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
+const HOP = "{ play: 1, keyframes: { translate-x: '0, 100, 0' } }";
+const LOOP = "{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }";
+
+let host;
+before(() => { wireDirectives([motionHost, intersection, keyframes]); });
+beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); window.scrollTo(0, 0); });
+afterEach(async () => {
+  host.remove();
+  window.scrollTo(0, 0);
+  await emulateMedia({ reducedMotion: 'no-preference' });
+});
+
+/** An element in a section of its own, `below` viewports down, with a viewport of room after it. */
+const mount = (value, below = 0) => {
+  const spacer = document.createElement('div');
+  spacer.style.height = `${below * 100}vh`;
+  const section = document.createElement('section');
+  const el = section.appendChild(document.createElement('div'));
+  el.textContent = 'x';
+  el.style.cssText = 'height: 40px; width: 40px';
+  el.setAttribute('data-vd-motion', value);
+  const after = document.createElement('div');
+  after.style.height = '200vh';
+  host.append(spacer, section, after);
+  return el;
+};
+const into = (el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - innerHeight / 2);
+/** Each frame's offset while `ms` pass. */
+const trace = async (el, ms) => {
+  const seen = [];
+  for (const end = performance.now() + ms; performance.now() < end;) {
+    seen.push(across(el));
+    await frames(1);
+  }
+  return seen;
+};
+
+describe('multi-step plays and loops in a real engine', () => {
+  it('a list that ends where it began goes there and back', async () => {
+    const el = mount(HOP);
+    await until(() => across(el) > 50, 'the middle of the list to be painted', 3000);
+    await until(() => across(el) === 0 && el.getAnimations()[0]?.playState === 'finished', 'the end, back at the start', 3000);
+  });
+
+  for (const [what, value] of [['a play', "{ play: 1, ease: 'linear', keyframes: { translate-x: '0, 60, 100', opacity: '1, 1, 1' } }"], ['an endless loop', LOOP]]) {
+    it(`${what} that leaves through the bottom plays back from where it was, and rests at its start`, async () => {
+      const el = mount(value, 2);
+      into(el);
+      await until(() => across(el) > 30 && across(el) < 80, 'it to be part of the way', 4000);
+      const from = across(el);
+      window.scrollTo(0, 0);
+      await until(() => !el.hasAttribute('data-vm-on'), 'it to leave', 3000);
+      const way = await trace(el, 250);
+      const near = Math.max(...way.slice(0, 3));
+      expect(near, `it did not jump to its start (${from}: ${way.slice(0, 5)})`).to.be.above(10);
+      expect(way[way.length - 1], 'and it is on its way back').to.be.below(near);
+      expect(way.every((x, i) => i < 4 || x <= way[i - 1] + 0.5), `only ever backwards: ${way}`).to.equal(true);
+      await until(() => across(el) === 0 && !el.hasAttribute('data-vm-back'), 'its start, with nothing left running', 3000);
+      expect(el.getAnimations().length).to.equal(0);
+    });
+  }
+
+  it('an endless loop that comes back during its way back goes on from there, and still repeats', async () => {
+    const el = mount("{ play: 2, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }", 2);
+    into(el);
+    await until(() => across(el) > 50 && across(el) < 90, 'it to be part of the way', 4000);
+    window.scrollTo(0, 0);
+    await until(() => el.hasAttribute('data-vm-back'), 'the way back to begin', 3000);
+    into(el);
+    await until(() => el.hasAttribute('data-vm-on') && !el.hasAttribute('data-vm-back'), 'it to come back', 3000);
+    const [first] = await trace(el, 30);
+    expect(first, 'from where it was, not from its start').to.be.above(5);
+    const seen = await trace(el, 2600);
+    expect(seen.some((x, i) => i > 0 && seen[i - 1] - x > 50), 'an end and a new beginning').to.equal(true);
+  });
+
+  it('a loop pauses while its parent is off the screen, and goes on from the same place', async () => {
+    const el = mount(LOOP);
+    await until(() => across(el) > 0, 'the loop to run', 3000);
+    /** Off through the TOP: the play driver leaves it on, so only the pause stops it. */
+    window.scrollTo(0, innerHeight * 1.5);
+    await until(() => el.getAnimations()[0]?.playState === 'paused', 'the pause', 3000);
+    expect(el.hasAttribute('data-vm-on'), 'CONTROL: it has not left').to.equal(true);
+    const at = across(el);
+    expect(await ever(() => across(el) !== at, 300), 'it holds still').to.equal(false);
+    window.scrollTo(0, 0);
+    await until(() => el.getAnimations()[0]?.playState === 'running', 'it to run again', 3000);
+    expect(el.getAnimations().length, 'the same animation').to.equal(1);
+  });
+
+  it('a gate matched on arrival shows its end at once, and plays when it is opened later', async () => {
+    const value = "{ play: 1, ease: 'linear', when: '.open', keyframes: { translate-x: '0, 20, 100' } }";
+    const el = mount(value);
+    el.className = 'open';
+    let short = false;
+    for (let i = 0; i < 20; i++) {
+      await frames(1);
+      if (el.hasAttribute('data-vm-motion') && across(el) !== 100) short = true;
+    }
+    expect(el.hasAttribute('data-vm-on'), 'CONTROL: it started').to.equal(true);
+    expect(short, 'never short of its end').to.equal(false);
+    el.className = '';
+    await until(() => across(el) === 0, 'closed: its start', 1000);
+    el.className = 'open';
+    expect(await ever(() => across(el) > 0 && across(el) < 90, 900), 'opened later: it plays').to.equal(true);
+  });
+
+  it('reduced motion: a loop shows its end and nothing runs, for every motion on the page', async () => {
+    await emulateMedia({ reducedMotion: 'reduce' });
+    const first = mount(HOP);
+    const el = mount(LOOP);
+    const held = mount("{ play: 1, loop: 'infinite', hold: 'start', keyframes: { translate-x: '0, 100' } }");
+    await until(() => el.hasAttribute('data-vm-on'), 'the loop to start', 3000);
+    expect([across(first), across(el), across(held)]).to.deep.equal([0, 100, 0]);
+    expect(first.getAnimations().length + el.getAnimations().length + held.getAnimations().length).to.equal(0);
+    await emulateMedia({ reducedMotion: 'no-preference' });
+    await until(() => el.getAnimations().length === 1, 'CONTROL: with motion allowed it runs', 3000);
+  });
+});
