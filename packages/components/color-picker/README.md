@@ -28,6 +28,18 @@ document.body.innerHTML = `
 - **Gray keeps its hue** and black its saturation, so a drag through them comes back.
 - **Keys:** every slider is a native range, the area two of them. In the area Left and Right are saturation, Up and Down
   brightness, from either one, and Shift goes by ten. Escape in a drag puts the color back.
+- **An OKLCH area**, where equal steps look about equal and a hue keeps its lightness: import another entry in place of the plain one, and ask for it.
+
+  ```html
+  <script type="module">import '@vera-components/color-picker/oklch';</script>
+  <vera-color-picker space="oklch" format="oklch"><label>Color <input name="brand" value="#3366ff"></label></vera-color-picker>
+  ```
+
+  Across is chroma, up is lightness, and the hue slider is OKLCH's. Chroma is in percent of 0.33, a little over the most a color of sRGB has.
+  **A hatch covers what sRGB does not have** at that hue. A point there gives the color with the most chroma at its lightness, and the thumb stands on that color, so
+  what you see is what is written. Going along the hue or up and down keeps the chroma you chose: it is less where there is less, and is back where there is room.
+  `format` is apart from it: any of the three can be written. The plain entry carries none of this, and an element without `space` is the same with either.
+  Import this entry first, or alone: the tag is taken once. Two elements of the area keep their part names, `saturation` and `brightness`.
 - **Swatches** are radio buttons of yours, each with a color as its value:
 
   ```html
@@ -48,6 +60,6 @@ document.body.innerHTML = `
 - **Events are the field's own:** `input` while it moves, `change` when it is done. The sliders' stay inside.
 - **A disabled or read-only field** stops all of it. A form reset is followed. After `field.value = …` in a script, fire `input` on the field.
 - **The screen's colors:** a button, only where the engine has `EyeDropper`.
-- **Words:** `saturation-text`, `brightness-text`, `hue-text`, `alpha-text` and `pick-text`, read when it is served.
+- **Words:** `saturation-text`, `brightness-text` (in OKLCH the chroma's and the lightness's), `hue-text`, `alpha-text` and `pick-text`, read when it is served.
 - **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. The color is on the element as `--vera-color-picker-color`.
-- **Not in this version:** a popup (put it in a popover of yours), an OKLCH area. Not tried by hand yet: a screen reader.
+- **Not in this version:** a popup (put it in a popover of yours), colors outside sRGB, an OKLCH area under a tag of your own. Not tried by hand yet: a screen reader.

@@ -29,12 +29,24 @@
       "types": "./dist/development/vera-color-picker-element.d.ts",
       "development": "./dist/development/vera-color-picker-element.js",
       "default": "./dist/vera-color-picker-element.min.js"
+    },
+    "./oklch": {
+      "types": "./dist/development/vera-color-picker-oklch.d.ts",
+      "development": "./dist/development/vera-color-picker-oklch.js",
+      "default": "./dist/vera-color-picker-oklch.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-color-picker.js",
-    "./dist/vera-color-picker.min.js"
+    "./dist/vera-color-picker.min.js",
+    "./dist/development/vera-color-picker-oklch.js",
+    "./dist/vera-color-picker-oklch.min.js"
   ],
+  "vera": {
+    "registers": [
+      "./oklch"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },

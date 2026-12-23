@@ -44,8 +44,8 @@ export const gaps = (surface, demo, seen) => {
   };
 };
 
-/** A warning every use of an attribute has, so a demo that shows the attribute has it: by component, its one code. */
-const BY_DESIGN = { 'signature-pad': 'signature-pad-required-drawing' };
+/** A warning every use of an attribute has with the plain entry, which is what this loads, so a demo that shows the attribute has it: by component, its one code. */
+const BY_DESIGN = { 'signature-pad': 'signature-pad-required-drawing', 'color-picker': 'color-picker-no-oklch' };
 
 const COMPONENT = process.env.VERA_DEMO_COMPONENT;
 if (COMPONENT) {

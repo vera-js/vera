@@ -127,11 +127,12 @@ export const readNames = (files) => {
 const NOT_YET = [];
 
 /**
- * Files whose raw colors are values and no theme: what a color is compared with, a ramp that shows every hue, the squares
+ * Files whose raw colors are values and no theme: what a color is compared with, a ramp that shows every hue, the hatch over what is no color, the squares
  * under what has opacity, a handle's white and black edges, which must show on any color, and a signature file's ink, drawn into a file that leaves the page, where no token reaches. The exact count, so one more is asked about.
  */
 const DATA = new Map([
   ['packages/components/color-picker/src/color-picker/color.ts', 2],
+  ['packages/components/color-picker/src/color-picker/oklch.ts', 2],
   ['packages/components/color-picker/src/color-picker/parse.ts', 2],
   ['packages/components/color-picker/src/color-picker/sheet.ts', 16],
   ['packages/components/gradient-editor/src/gradient-editor/color.ts', 4],

@@ -1,9 +1,10 @@
 /** **A color's arithmetic** (`toRgba`, `toHsva`, `toText`, `fromHex`): known colors, every hex through the channels and back, and what gray and black keep. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromHex, toHsva, toRgba, toText } from '../packages/components/color-picker/src/color-picker/color.ts';
+import { fromHex, toHsva, toRgba, toText as textOf } from '../packages/components/color-picker/src/color-picker/color.ts';
 
 const hsva = (text, was) => toHsva(fromHex(text), was);
+const toText = (color, format) => textOf(toRgba(color), format);
 
 test('known colors in the three formats', () => {
   const rows = [

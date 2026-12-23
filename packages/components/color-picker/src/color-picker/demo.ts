@@ -21,6 +21,10 @@ export const colorPickerDemo = {
       title: 'Swatches of the page',
       markup: `<vera-color-picker><label>Color <input value="#e11d48"></label><fieldset data-vera-part="swatches"><legend>Brand colors</legend>${swatch('Rose', '#e11d48')}${swatch('Sea', '#0d9488')}${swatch('Ink', '#1e293b')}</fieldset></vera-color-picker>`,
     },
+    {
+      title: 'An OKLCH area: a page that imports the ./oklch entry has it; this one has the plain entry, and development says so',
+      markup: '<vera-color-picker space="oklch"><label>Color <input value="#3366ff"></label></vera-color-picker>',
+    },
     { title: 'Disabled', markup: '<vera-color-picker><label>Color <input value="teal" disabled></label></vera-color-picker>' },
   ],
   interactive: [{ part: 'pick', how: 'Open the page in Chromium: the button is there only where the engine has EyeDropper.' }],

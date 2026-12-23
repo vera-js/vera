@@ -3,6 +3,8 @@ import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
   'color-picker-no-field': () => ['has no text field, so there is nothing to pick for.', 'Write one in it: <label>Color <input name="color" value="#3366ff"></label>.'],
+  'color-picker-no-oklch': () => ['asks for space="oklch", which this entry does not have, so the area counts in saturation and brightness.', "Import '@vera-components/color-picker/oklch' in place of '@vera-components/color-picker'."],
+  'color-picker-oklch-too-late': () => ["was registered without OKLCH by '@vera-components/color-picker' before '@vera-components/color-picker/oklch' was imported, so space=\"oklch\" does nothing.", "Import '@vera-components/color-picker/oklch' first, or alone."],
   'color-picker-swatch-color': (value) => [`has a swatch whose value is no color: "${value}".`, 'Give the radio button a color as its value: <input type="radio" name="swatch" value="#e11d48">.'],
   'color-picker-swatch-name': (value) => [`has a swatch with no name: ${value}. A screen reader would say only that it is a radio button.`, 'Write its name in words in its <label>: "Rose", not the hex.'],
 };

@@ -34,7 +34,7 @@ const pair = (value: number): string =>
     .padStart(2, '0');
 
 /** Björn Ottosson's OKLab, by his published matrices (https://bottosson.github.io/posts/oklab/). */
-const toOklch = ({ r, g, b }: Rgba): [number, number, number] => {
+export const toOklch = ({ r, g, b }: Rgba): [number, number, number] => {
   const [lr, lg, lb] = [r, g, b].map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
   const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
   const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
@@ -45,9 +45,8 @@ const toOklch = ({ r, g, b }: Rgba): [number, number, number] => {
 };
 
 /** One CSS color, the same text in every engine. Alpha is written only where it is not 1. */
-export const toText = (color: Hsva, format: Format): string => {
-  const rgba = toRgba(color);
-  const alpha = round(color.a, 3);
+export const toText = (rgba: Rgba, format: Format): string => {
+  const alpha = round(rgba.a, 3);
   const tail = alpha === 1 ? '' : ` / ${alpha}`;
   if (format === 'rgb') return `rgb(${[rgba.r, rgba.g, rgba.b].map((c) => Math.round(c * 255)).join(' ')}${tail})`;
   if (format === 'oklch') {
@@ -56,7 +55,7 @@ export const toText = (color: Hsva, format: Format): string => {
     const hueless = round(c, 4) === 0;
     return `oklch(${round(l, 4)} ${hueless ? 0 : round(c, 4)} ${hueless ? 0 : round(h, 2)}${tail})`;
   }
-  const last = pair(color.a);
+  const last = pair(rgba.a);
   return `#${pair(rgba.r)}${pair(rgba.g)}${pair(rgba.b)}${last === 'ff' ? '' : last}`;
 };
 

@@ -30,6 +30,14 @@ if (SCENARIO === 'ssr') {
     const a = await load('vera-components/color-picker', '?copy=a');
     const b = await load('vera-components/color-picker', '?copy=b');
     out.one = typeof a.element === 'function' && a.element === b.element && a.element === customElements.get(TAG);
+  } else if (SCENARIO === 'oklch-first' || SCENARIO === 'oklch-late' || SCENARIO === 'oklch-twice') {
+    const oklch = ['vera-components/color-picker/oklch', '?copy=a'];
+    const plain = ['vera-components/color-picker', '?copy=b'];
+    for (const entry of { 'oklch-first': [oklch, plain], 'oklch-late': [plain, oklch], 'oklch-twice': [oklch, [oklch[0], '?copy=c']] }[SCENARIO]) await load(...entry);
+    document.body.innerHTML = '<vera-color-picker space="oklch"><input value="#3366ff"></vera-color-picker>';
+    flush();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    out.name = document.querySelector('[data-vera-part="saturation"]').getAttribute('aria-label');
   } else if (SCENARIO === 'element') {
     out.exports = Object.keys(await load('vera-components/color-picker/element')).sort();
     out.untouched = customElements.get(TAG) === undefined;
@@ -77,6 +85,14 @@ if (SCENARIO === 'ssr') {
     assert.equal(lines.length, isProduction ? 0 : 1, said.join(' | '));
     assert.deepEqual(said.filter((line) => !line.includes('defined-twice')), [], 'nothing else is said');
     if (!isProduction) assert.match(lines[0], /^\[vera\] /);
+  });
+
+  test('"./oklch" first: the area is OKLCH\'s and "." stands down without a word; after "." it changes nothing and says so; two copies are named', () => {
+    /** jsdom says of itself that it has no canvas. */
+    const codes = ({ said }) => said.filter((line) => !line.includes('Not implemented')).map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
+    const [first, late, twice] = ['oklch-first', 'oklch-late', 'oklch-twice'].map(run);
+    assert.deepEqual([first.name, late.name, twice.name], ['Chroma', 'Saturation', 'Chroma']);
+    assert.deepEqual([first, late, twice].map(codes), isProduction ? [[], [], []] : [[], ['color-picker-oklch-too-late', 'color-picker-no-oklch'], ['defined-twice']]);
   });
 
   test('"./element" registers nothing at import, and exports only defineAs', () => {

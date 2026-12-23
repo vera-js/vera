@@ -8,6 +8,18 @@
       "fix": "Write one in it: <label>Color <input name=\"color\" value=\"#3366ff\"></label>."
     },
     {
+      "code": "color-picker-no-oklch",
+      "params": [],
+      "message": "asks for space=\"oklch\", which this entry does not have, so the area counts in saturation and brightness.",
+      "fix": "Import '@vera-components/color-picker/oklch' in place of '@vera-components/color-picker'."
+    },
+    {
+      "code": "color-picker-oklch-too-late",
+      "params": [],
+      "message": "was registered without OKLCH by '@vera-components/color-picker' before '@vera-components/color-picker/oklch' was imported, so space=\"oklch\" does nothing.",
+      "fix": "Import '@vera-components/color-picker/oklch' first, or alone."
+    },
+    {
       "code": "color-picker-swatch-color",
       "params": [
         "value"

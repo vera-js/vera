@@ -56,6 +56,9 @@
       "@vera-components/*/form": [
         "./packages/components/*/src/register-form.ts"
       ],
+      "@vera-components/*/oklch": [
+        "./packages/components/*/src/register-oklch.ts"
+      ],
       "@vera-components/*/live": [
         "./packages/components/*/src/live/live.ts"
       ],

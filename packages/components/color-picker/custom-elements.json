@@ -18,16 +18,20 @@
               "description": "The text that is written: \"hex\" (default), \"rgb\" or \"oklch\"."
             },
             {
+              "name": "space",
+              "description": "\"oklch\": the area is chroma across and lightness up, and the hue slider is OKLCH's. Needs the ./oklch entry in place of the plain one. Read when the field is served."
+            },
+            {
               "name": "alpha",
               "description": "Adds the opacity slider. Read when the field is served."
             },
             {
               "name": "saturation-text",
-              "description": "The name of the area's first slider. Read when the field is served, as the other words."
+              "description": "The name of the area's first slider: Saturation, or Chroma in OKLCH. Read when the field is served, as the other words."
             },
             {
               "name": "brightness-text",
-              "description": "The name of the area's second slider."
+              "description": "The name of the area's second slider: Brightness, or Lightness in OKLCH."
             },
             {
               "name": "hue-text",
@@ -60,15 +64,15 @@
             },
             {
               "name": "area",
-              "description": "Saturation across and brightness up, for the pointer."
+              "description": "Saturation across and brightness up, for the pointer; with space=\"oklch\", chroma and lightness."
             },
             {
               "name": "saturation",
-              "description": "A native range, in the area."
+              "description": "A native range, in the area: what goes across it."
             },
             {
               "name": "brightness",
-              "description": "A native range, in the area."
+              "description": "A native range, in the area: what goes up it."
             },
             {
               "name": "thumb",

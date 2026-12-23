@@ -9,16 +9,20 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, borrow, borrowStyle, dragOn, labelName, onReset, serveFound, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { toHsva, toText } from './color-picker/color.js';
+import { toText } from './color-picker/color.js';
 import type { Format, Hsva, Rgba } from './color-picker/color.js';
 import { parse } from './color-picker/parse.js';
 import { LOOK, SHEET } from './color-picker/sheet.js';
+import { HSV } from './color-picker/space.js';
+import type { Space } from './color-picker/space.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-color-picker', ownsChildren: true } as const;
 
+/** On the class the `./oklch` entry registered, in development: the plain entry reads it. A `_$…$` name the minifier leaves alone. */
+export const BOTH = '_$veraColorPickerBoth$';
+
 const MARK = 'data-vera-color-picker';
-const WORDS = { 'saturation-text': 'Saturation', 'brightness-text': 'Brightness', 'hue-text': 'Hue', 'alpha-text': 'Opacity', 'pick-text': 'Pick from the screen' } as const;
 const SETS = ['--vera-color-picker-color', '--_vera-color-picker-opaque', '--_vera-color-picker-hue', '--_vera-color-picker-x', '--_vera-color-picker-y'] as const;
 type Channel = keyof Hsva;
 /** What each range counts to: the hue in degrees, the others in percent. */
@@ -34,7 +38,7 @@ const fieldIn = (host: Element): HTMLInputElement | null => [...host.querySelect
 const swatchesIn = (host: Element): HTMLElement | null => host.querySelector('[data-vera-part="swatches"]');
 const radiosIn = (swatches: Element): NodeListOf<HTMLInputElement> => swatches.querySelectorAll('input[type="radio"]');
 
-const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement | null): (() => void) => {
+const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement | null, space: Space): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name: string, parent: Element): HTMLElementTagNameMap[K] => {
@@ -42,7 +46,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     node.setAttribute('data-vera-part', name);
     return node;
   };
-  const words = (name: keyof typeof WORDS): string => host.getAttribute(name) ?? WORDS[name];
+  const word = (name: string, or: string): string => host.getAttribute(`${name}-text`) ?? or;
   const panel = doc.createElement('div');
   panel.setAttribute('data-vera-part', 'panel');
   /** "Hue" alone does not say whose, with two on a page. Read before the panel is in: a label around everything would hold its words too. */
@@ -55,31 +59,36 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
   const area = make('div', 'area', panel);
   /** White is on the left and the gradients are drawn so: a range would turn round in right-to-left text. */
   area.dir = 'ltr';
-  const range = (channel: Channel, name: string, parent: Element): HTMLInputElement => {
+  const range = (channel: Channel, name: string, parent: Element, or: string): HTMLInputElement => {
     const input = make('input', name, parent);
     input.type = 'range';
     input.max = String(FULL[channel]);
     input.dir = 'ltr';
-    input.setAttribute('aria-label', words(`${name}-text` as keyof typeof WORDS));
+    input.setAttribute('aria-label', word(name, or));
     return input;
   };
   const ranges: [Channel, HTMLInputElement][] = [
-    ['s', range('s', 'saturation', area)],
-    ['v', range('v', 'brightness', area)],
-    ['h', range('h', 'hue', panel)],
+    ['s', range('s', 'saturation', area, space.across)],
+    ['v', range('v', 'brightness', area, space.up)],
+    ['h', range('h', 'hue', panel, 'Hue')],
   ];
   const [, first] = ranges[0] as [Channel, HTMLInputElement];
   make('div', 'thumb', area);
-  if (host.hasAttribute('alpha')) ranges.push(['a', range('a', 'alpha', panel)]);
+  if (host.hasAttribute('alpha')) ranges.push(['a', range('a', 'alpha', panel, 'Opacity')]);
   make('div', 'swatch', panel);
   const Dropper = (win as unknown as { EyeDropper?: EyeDropperLike }).EyeDropper;
   const pick = Dropper === undefined ? null : make('button', 'pick', panel);
   if (pick !== null) {
     pick.type = 'button';
-    pick.textContent = words('pick-text');
+    pick.textContent = word('pick', 'Pick from the screen');
   }
 
-  /** The working color, never read back from our own text: gray would lose its hue. */
+  const paint = space.ground?.(host, area);
+
+  /**
+   * The working color, never read back from our own text: gray would lose its hue. It may be one the screen has not, at a hue or a height that was passed
+   * through: what is shown and written is `space.hold` of it, and the way back finds it whole.
+   */
   let color: Hsva = { h: 0, s: 0, v: 0, a: 1 };
   /** The text `color` stands for: ours, or the page's that was read last. */
   let text: string | null = null;
@@ -99,7 +108,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     if (one === undefined) {
       const found = parse(doc, value);
       if (found !== null && !host.hasAttribute('alpha')) found.a = 1;
-      one = found && { rgba: found, hex: toText(toHsva(found), 'hex') };
+      one = found && { rgba: found, hex: toText(found, 'hex') };
       palette.set(value, one);
     }
     return one;
@@ -118,16 +127,19 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     if (one !== null) one.checked = true;
   };
   const draw = (): void => {
-    const opaque = toText({ ...color, a: 1 }, 'hex');
-    const now = toText(color, 'hex');
+    const seen = space.hold(color);
+    const rgba = space.toRgba(seen);
+    const opaque = toText({ ...rgba, a: 1 }, 'hex');
+    const now = toText(rgba, 'hex');
     /** The field's own two: a `<fieldset>` around it turns ours off itself, and nothing is heard when it is enabled again. */
     const still = field.disabled || field.readOnly;
     /** No color is none, not black: the checked ground alone. */
     const shown = known && field.value.trim() !== '' ? now : 'transparent';
-    const values = [shown, opaque, String(color.h), `${color.s * 100}%`, `${(1 - color.v) * 100}%`];
+    const values = [shown, opaque, String(seen.h), `${seen.s * 100}%`, `${(1 - seen.v) * 100}%`];
     SETS.forEach((each, i) => styles.write(each, values[i] as string));
+    paint?.(seen.h);
     for (const [channel, input] of ranges) {
-      const value = String(Math.round(color[channel] * (channel === 'h' ? 1 : 100)));
+      const value = String(Math.round(seen[channel] * (channel === 'h' ? 1 : 100)));
       if (input.value !== value) input.value = value;
       /** The number with its unit, and the color it makes. */
       input.setAttribute('aria-valuetext', `${value}${channel === 'h' ? '°' : '%'}, ${now}`);
@@ -141,18 +153,19 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     if (field.value === text) return true;
     const found = parse(doc, field.value);
     if (found === null) return false;
-    color = toHsva(found, color);
+    color = space.from(found, color);
     if (!host.hasAttribute('alpha')) color.a = 1;
     text = field.value;
     known = true;
     return true;
   };
+  const written = (): string => toText(space.toRgba(space.hold(color)), format());
   /** The field's value before the first write of a gesture: one that comes back to it has changed nothing. Null between gestures. */
   let began: string | null = null;
   const write = (next: Hsva): void => {
     color = next;
     known = true;
-    const now = toText(color, format());
+    const now = written();
     text = now;
     began ??= field.value;
     const same = field.value === now;
@@ -178,7 +191,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     began = null;
     if (field.value.trim() === '') return forget();
     /** Done typing: one form of text, or the last color where it was none, or nothing where there was no color yet. */
-    const now = known ? toText(color, format()) : '';
+    const now = known ? written() : '';
     if (field.value === now) return;
     text = now;
     writeField(field, now);
@@ -189,8 +202,13 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     const one = swatch((event.target as HTMLInputElement).value);
     /** No color, or none to be written: the mark goes back to the one there is. */
     if (one === null || off()) return draw();
-    write(toHsva(one.rgba, color));
+    write(space.from(one.rgba, color));
     settle();
+  };
+  /** One slider moved. Across, what the screen has not is not kept: the next step goes on from what is seen. */
+  const set = (channel: Channel, value: number): void => {
+    const next = { ...color, [channel]: value };
+    write(channel === 's' ? space.hold(next) : next);
   };
   /** A range's own events stay here: the page listens to its field. */
   const onRange = (event: Event): void => {
@@ -199,7 +217,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     if (found === undefined) return;
     const [channel, input] = found;
     if (event.type === 'change') return settle();
-    write({ ...color, [channel]: input.valueAsNumber / (channel === 'h' ? 1 : 100) });
+    set(channel, input.valueAsNumber / (channel === 'h' ? 1 : 100));
   };
 
   /**
@@ -212,7 +230,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     const [channel, input] = ranges[event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? 0 : 1] as [Channel, HTMLInputElement];
     const by = (event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 10 : 1);
     input.focus({ preventScroll: true });
-    write({ ...color, [channel]: Math.min(Math.max(Math.round(color[channel] * 100) + by, 0), 100) / 100 });
+    set(channel, Math.min(Math.max(Math.round(space.hold(color)[channel] * 100) + by, 0), 100) / 100);
     settle();
   };
 
@@ -221,7 +239,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
     /** Read at each move, before anything is written: a scroll moves the area under the pointer. */
     const { left, top, width, height } = area.getBoundingClientRect();
     const part = (value: number): number => Math.min(Math.max(value, 0), 1);
-    write({ ...color, s: part((clientX - left) / width), v: 1 - part((clientY - top) / height) });
+    write(space.hold({ ...color, s: part((clientX - left) / width), v: 1 - part((clientY - top) / height) }));
   };
   const dropDrag = dragOn(area, {
     start: (event) => {
@@ -265,7 +283,7 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
         const found = live && !off() ? parse(doc, sRGBHex) : null;
         if (found === null) return;
         /** A pixel of the screen has no alpha: the one that was set stays. */
-        write({ ...toHsva(found, color), a: color.a });
+        write({ ...space.from(found, color), a: color.a });
         settle();
       },
       () => {
@@ -318,8 +336,8 @@ const serve = (host: HTMLElement, field: HTMLInputElement, swatches: HTMLElement
   };
 };
 
-/** The setup: no render (the children are the author's). One effect, before paint, adopts the rules and serves the field. */
-export const setup = (host: HTMLElement) => {
+/** The setup: no render (the children are the author's). One effect, before paint, adopts the rules and serves the field, in the space `spaceOf` gives it. */
+export const setupIn = (spaceOf: (host: HTMLElement) => Space) => (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
@@ -330,10 +348,11 @@ export const setup = (host: HTMLElement) => {
       const release = serveFound(
         host,
         () => ({ field: fieldIn(host), swatches: swatchesIn(host) }),
-        ({ field, swatches }) => (field === null ? null : serve(host, field, swatches)),
+        ({ field, swatches }) => (field === null ? null : serve(host, field, swatches, spaceOf(host))),
         ({ field, swatches }) => {
           if (!__DEV__) return;
           if (field === null) console.warn(diagnostic('color-picker', `<${host.localName}>`, 'color-picker-no-field', __DEV__ && PROSE['color-picker-no-field']()));
+          if (host.getAttribute('space') === 'oklch' && spaceOf(host) === HSV) console.warn(diagnostic('color-picker', `<${host.localName}>`, 'color-picker-no-oklch', __DEV__ && PROSE['color-picker-no-oklch']()));
           if (swatches === null) return;
           for (const radio of radiosIn(swatches)) {
             if (parse(host.ownerDocument, radio.value) === null) console.warn(diagnostic('color-picker', `<${host.localName}>`, 'color-picker-swatch-color', __DEV__ && PROSE['color-picker-swatch-color'](radio.value)));
@@ -350,3 +369,6 @@ export const setup = (host: HTMLElement) => {
   );
   return undefined;
 };
+
+/** The plain entry's, and `defineAs`'s: saturation and brightness alone. */
+export const setup = setupIn(() => HSV);
