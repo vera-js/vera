@@ -14,6 +14,12 @@
       "fix": "Mark the message data-vera-part=\"description\", or give the <dialog> an aria-describedby."
     },
     {
+      "code": "dialog-ask-too-late",
+      "params": [],
+      "message": "was registered by '@vera-components/dialog' before '@vera-components/dialog/ask' was imported, so dismiss=\"ask\" does nothing.",
+      "fix": "Import '@vera-components/dialog/ask' first, or alone."
+    },
+    {
       "code": "dialog-confirm-no-element",
       "params": [],
       "message": "<vera-dialog> is not registered, and the question is one.",
@@ -30,6 +36,12 @@
       "params": [],
       "message": "has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.",
       "fix": "Put a close button in the dialog, such as <form method=\"dialog\"><button>Close</button></form>."
+    },
+    {
+      "code": "dialog-no-ask",
+      "params": [],
+      "message": "opened with dismiss=\"ask\", which this entry does not know: canceling cancel holds one Escape, and the next closes it unasked.",
+      "fix": "Import '@vera-components/dialog/ask' in place of '@vera-components/dialog'."
     },
     {
       "code": "dialog-no-dialog",
