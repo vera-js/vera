@@ -40,6 +40,9 @@ const read = (win, parts, bare, box) =>
     }),
   );
 
+/** Whose popups there are to open: the `div` is a popover of an attribute's own; the other components make theirs as they open it. */
+const OPENED = ['div', 'vera-command-palette', 'vera-date-picker', 'vera-dialog', 'vera-file-browser', 'vera-menu', 'vera-notification-center', 'vera-time-picker'];
+
 let frame;
 afterEach(() => frame?.remove());
 
@@ -56,7 +59,11 @@ it('every dialog and popover of the components page, open, is as it was before a
   /** Every element around a popup: one read before its element served it has no look yet. */
   const hosts = () => [...new Set([...doc.querySelectorAll('dialog, [popover]')].flatMap((popup) => [...ancestorsOf(popup)].map((el) => el.localName).filter((name) => name.startsWith('vera-'))))];
   await until(() => hosts().every((name) => win.customElements.get(name)), () => `the page is defined, but ${hosts().filter((name) => !win.customElements.get(name))}`, 15000);
-  await until(() => doc.querySelector('vera-date-picker [popover]') !== null, 'the date picker made its popover', 5000);
+  /** The page asks for its components all at once, so which has made its popup by now is the network's to say: all of them are waited for. */
+  await until(() => win.components !== undefined, 'the page began to load its components', 15000);
+  await win.components;
+  const without = () => OPENED.filter((name) => name !== 'div' && ![...doc.querySelectorAll('dialog, [popover]')].some((popup) => hostOf(popup)?.localName === name));
+  await until(() => without().length === 0, () => `every popup is made, but of ${without()}`, 15000);
 
   const still = doc.head.appendChild(doc.createElement('style'));
   /** And no smooth scroll, so that the scroll to the top below is there at once. */
@@ -71,7 +78,7 @@ it('every dialog and popover of the components page, open, is as it was before a
   const seen = new Set();
   const nameOf = (el) => el.getAttribute('data-vera-part') ?? el.getAttribute('role') ?? el.getAttribute('slot') ?? el.localName;
   for (const popup of doc.querySelectorAll('dialog, [popover]')) {
-    const host = [...ancestorsOf(popup)].find((el) => el.localName.startsWith('vera-')) ?? popup;
+    const host = hostOf(popup) ?? popup;
     /** A popover that asks for nothing of ours has the page's look. */
     if (host === popup && popup !== plain && !popup.getAttributeNames().some((name) => name.startsWith('data-vera-'))) continue;
     const open = () => (popup.localName === 'dialog' ? popup.open : popup.matches(':popover-open'));
@@ -114,11 +121,11 @@ it('every dialog and popover of the components page, open, is as it was before a
   }
   const ours = [...new Set(changes.filter((change) => !change.startsWith('plain')))];
   expect(changes.some((change) => change.startsWith('plain dialog in no layer: margin-top middle -> start')), `${ON}: CONTROL, a plain one changes, not ${changes.filter((change) => change.startsWith('plain'))}`).to.equal(true);
-  /** The `div` is a popover of an attribute's own; the other components make theirs as they open it. */
-  expect([...seen].sort(), `${ON}: CONTROL, opened`).to.deep.equal(['div', 'vera-command-palette', 'vera-date-picker', 'vera-dialog', 'vera-file-browser', 'vera-menu', 'vera-notification-center']);
+  expect([...seen].sort(), `${ON}: CONTROL, opened`).to.deep.equal(OPENED);
   expect(ours, ON).to.deep.equal([]);
 });
 
 function* ancestorsOf(el) {
   for (let at = el.parentElement; at !== null; at = at.parentElement) yield at;
 }
+const hostOf = (popup) => [...ancestorsOf(popup)].find((el) => el.localName.startsWith('vera-'));
