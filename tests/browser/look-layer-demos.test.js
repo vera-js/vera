@@ -5,7 +5,10 @@
  * works, which is what a shadow root gets. A difference is a property that a rule of the look and a rule outside it both
  * set on one element, where weight or order used to decide and the layer now does.
  *
- * Both readings are of one DOM in one task: only the adopted sheets are swapped, so nothing a component does can come between.
+ * A third reading is of the texts as they stood before the layer (`fixtures/look-before-layer.json`, by the key each sheet has on
+ * its root), so the split itself is shown to change nothing. It is for the landing alone: a later change to any sheet differs from it.
+ *
+ * All readings are of one DOM in one task: only the adopted sheets are swapped, so nothing a component does can come between.
  */
 import { expect } from '@esm-bundle/chai';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
@@ -89,6 +92,15 @@ const differences = (instead) => {
   }
 };
 const unlayered = (look, works) => look + works;
+const recorded = await (await fetch('/tests/browser/fixtures/look-before-layer.json')).json();
+/** Meant: a listbox's own height and this one tied, and the sheet adopted last won, so it depended on what the page had drawn before. */
+const before = recorded['_$veraFileBrowser$'];
+recorded['_$veraFileBrowser$'] = before.replace(';max-block-size:70vh}', '}');
+const asBefore = (look, works, sheet) => {
+  const key = Object.keys(document).find((each) => document[each] === sheet);
+  if (recorded[key] === undefined) throw new Error(`no recorded text for ${key}`);
+  return recorded[key];
+};
 
 let box;
 afterEach(() => box?.remove());
@@ -120,6 +132,8 @@ it('CONTROL: a difference is seen: what works put before the look shows a hidden
   await import('/packages/components/chip/dist/development/vera-chip.js');
   await show('<span data-vera-chip hidden>a</span>');
   expect(differences(unlayered).wrong, `${ON}: as it ships`).to.deep.equal([]);
+  expect(differences(asBefore).wrong, `${ON}: as it was`).to.deep.equal([]);
+  expect(recorded['_$veraFileBrowser$'] === before, 'the one change meant is made').to.equal(false);
   const { wrong } = differences((look, works) => works + look);
   expect(wrong.some((each) => each.includes(' display: inline-flex -> none')), `${ON}: ${wrong.slice(0, 5).join('\n')}`).to.equal(true);
 });
@@ -131,12 +145,17 @@ for (const { name, modules, wires, states } of demos) {
     for (const module of modules) await import(`/${module}`);
     expect(states.length, 'CONTROL: it has a state').to.be.above(0);
     const wrong = [];
+    const compare = (state) => {
+      for (const [than, instead] of [['no layer', unlayered], ['before', asBefore]]) {
+        const read = differences(instead);
+        expect(read.read, 'CONTROL: values were read').to.be.above(500);
+        wrong.push(...read.wrong.map((each) => `${state}, ${than}: ${each}`));
+      }
+    };
     for (const [i, markup] of states.entries()) {
       await show(markup);
-      const read = differences(unlayered);
-      expect(read.read, 'CONTROL: values were read').to.be.above(500);
-      wrong.push(...read.wrong.map((each) => `state ${i}: ${each}`));
-      if ((await open()) > 0) wrong.push(...differences(unlayered).wrong.map((each) => `state ${i}, open: ${each}`));
+      compare(`state ${i}`);
+      if ((await open()) > 0) compare(`state ${i}, open`);
     }
     expect(wrong.length, `${ON}:\n${wrong.slice(0, 20).join('\n')}`).to.equal(0);
   });
