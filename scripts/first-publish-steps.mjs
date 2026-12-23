@@ -146,6 +146,19 @@ const READ_EVERY_MS = 5000;
 const TRUST_PAUSE_MS = 2000;
 
 /**
+ * **The registry's record of a package, or the start of one**: npm answers a new package's latest version at once and lists
+ * the package itself minutes later ("Your package is being processed", more than two of them on 2026-12-23). Its whole
+ * record is asked for first; where there is none, the one version it answers stands for it, with its bytes' integrity and
+ * who published it. Null when npm knows neither.
+ */
+export const readNew = async (name, read) => {
+  const whole = await read(name);
+  if (whole !== null) return whole;
+  const latest = await read(`${name}/latest`);
+  return latest === null ? null : { 'dist-tags': { latest: latest.version }, versions: { [latest.version]: latest } };
+};
+
+/**
  * **One package, to its end**: publish the packed tarball, read it back, bind it, write what the binding reads into the
  * confirmed list. It throws at the first thing that is not as expected; nothing is tried again but the read. A refusal
  * that names a limit says to run again later, and is never retried here.

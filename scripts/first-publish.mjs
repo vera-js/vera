@@ -21,13 +21,13 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { canonicalCwd } from './fs-path.mjs';
 import { npmCommand } from './npm.mjs';
 import { CONFIRMED_LIST, readRecord } from './publisher-verdict.mjs';
-import { checkoutFaults, npmFault, pack, planOf, publishAll, tarballDir } from './first-publish-steps.mjs';
+import { checkoutFaults, npmFault, pack, planOf, publishAll, readNew, tarballDir } from './first-publish-steps.mjs';
 
 canonicalCwd();
 const root = process.cwd();
 const publishing = process.argv.includes('--publish');
 const registry = (process.env.VERA_NPM_REGISTRY ?? 'https://registry.npmjs.org').replace(/\/$/, '');
-const read = (name) => readRecord(name, { registry });
+const read = (name) => readNew(name, (path) => readRecord(path, { registry }));
 
 /** npm, shown (it has the terminal; its errors are kept as well as printed) or quiet (its output is returned). */
 const npm = (args, { show = false, cwd = root } = {}) =>

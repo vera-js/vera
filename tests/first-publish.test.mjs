@@ -13,8 +13,8 @@ import { createServer } from 'node:http';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { builtDigest, cleanHead, clearRecord, readGate, recordGreen } from '../scripts/gate-record.mjs';
-import { bindingOf, checkoutFaults, npmFault, pack, planOf, publishAll, tarballDir } from '../scripts/first-publish-steps.mjs';
-import { CONFIRMED_LIST, confirmedFault } from '../scripts/publisher-verdict.mjs';
+import { bindingOf, checkoutFaults, npmFault, pack, planOf, publishAll, readNew, tarballDir } from '../scripts/first-publish-steps.mjs';
+import { CONFIRMED_LIST, confirmedFault, readRecord } from '../scripts/publisher-verdict.mjs';
 
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 5 })));
@@ -372,6 +372,33 @@ test('a registry slow to show a publish is read again, and one that never does s
   const ended = await run(checkout(), never);
   assert.match(ended.why, /published, and not on the registry after 2 minutes/);
   assert.equal(never.calls.filter((call) => call.startsWith('publish')).length, 1, 'and it is not published again');
+});
+
+test('a package npm has taken and does not list yet is read by its latest version, over the real read: published once, and bound', async () => {
+  const fake = fakeNpm();
+  const asked = [];
+  /** npm as it was on 2026-12-23: the version is answered at once, the package's own record is not there for minutes. */
+  const fetch = async (url) => {
+    const path = url.slice('http://npm/'.length);
+    asked.push(path);
+    const [, name, latest] = /^(@t%2f[^/]+)(\/latest)?$/.exec(path) ?? assert.fail(`npm has no such address: ${path}`);
+    const record = fake.records.get(name.replace('%2f', '/'));
+    const listed = record?.versions['0.1.0']._npmUser === TRUSTED;
+    const body = latest ? record && { version: '0.1.0', ...record.versions['0.1.0'] } : listed && record;
+    return { ok: Boolean(body), status: body ? 200 : 404, json: async () => body };
+  };
+  const whole = (name) => readRecord(name, { registry: 'http://npm', fetch, wait: async () => {} });
+  const root = checkout();
+  const date = (await planOf(root, { read: whole, confirmed: {} })).order.find(({ name }) => name === '@t/date');
+  await fake.npm(['publish', (await pack(root, date, tarballDir(root), fake.npm)).file]);
+  assert.equal(await whole('@t/date'), null, 'CONTROL: it is not listed');
+  const ended = await run(root, { ...fake, read: (name) => readNew(name, whole) });
+  assert.equal(ended.failed, undefined, ended.why);
+  assert.ok(ended.order.includes('bind @t/date'), `the run after a stop binds it, and does not publish it again: ${ended.order}`);
+  assert.ok(ended.order.includes('publish @t/a-form'), 'and one npm has never seen is still published');
+  assert.equal(fake.calls.filter((call) => call.startsWith('publish') && call.includes('date')).length, 1);
+  assert.ok(asked.includes('@t%2fdate/latest'));
+  assert.deepEqual(fake.waits.filter((ms) => ms === 5000), [], 'nothing is waited for');
 });
 
 test('npm asking for the second factor to read a binding gets the terminal, and the binding is then read', async () => {
