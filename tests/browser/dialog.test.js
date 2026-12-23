@@ -492,6 +492,16 @@ for (const [name, css] of [['in no layer', '*{margin:0;padding:0}'], ['in a laye
       }
     });
 
+/** What the README says of a margin of the page's own. */
+for (const [css, top] of [['dialog{margin-block-start:80px}', true], ['@layer utilities{.down{margin-block-start:80px}}', false], ['@layer utilities{.down{margin-block-start:80px!important}}', true]])
+  it(`a page's own margin ${top ? 'moves' : 'does not move'} a centered dialog: ${css}`, async () => {
+    const el = await mount('<dialog class="down" style="inline-size:200px;block-size:100px"><p>Text</p></dialog>');
+    made[made.push(document.head.appendChild(document.createElement('style'))) - 1].textContent = css;
+    el.toggleAttribute('open', true);
+    await until(() => dialogOf(el).open, `${ON}: open`, 2000);
+    expect(getComputedStyle(dialogOf(el)).marginTop === '80px', ON).to.equal(top);
+  });
+
 it('nonmodal: beside a page that is in use, not locked for a moment (CONTROL: the modal locks it)', async () => {
   const marked = [];
   const observer = new MutationObserver(() => marked.push(locked()));

@@ -363,7 +363,7 @@ const CLAIMS = new Map([
   ['packages/components/button/README.md#e4fcc98a6f', 'button-href-on-host'], // an href on <vera-button> does nothing, and development says so
   ['packages/components/button/README.md#8d06cec0ca', 'pinned by tests/button-element.test.mjs: the accessible-name corpus says exactly its codes, and production says nothing'], // computes the accessible name and warns, once per cause
   ['packages/components/button/README.md#26cf88c09e', 'button-no-name'], // an icon button needs a name, and development warns without one
-  ['packages/components/alert/README.md#4723d949c9', 'pinned by tests/browser/alert.test.js: the heading carries the severity word, and with no heading the box does'], // said as "Information:", "Success:", "Warning:" or "Error:"
+  ['packages/components/alert/README.md#db3cab0820', 'pinned by tests/browser/alert.test.js: the heading carries the severity word, and with no heading the box does'], // said as "Information:", "Success:", "Warning:" or "Error:"
   ['packages/components/alert/README.md#0131fcfc9a', 'pinned by tests/browser/alert.test.js: served is silent, added after is said once with its severity once'], // Added later, it is said once, politely
   ['packages/components/copy-button/README.md#f523894e07', 'pinned by tests/browser/copy-button.test.js: "Copied" is said once, and the feedback keeps the box and the name, and ends'], // Feedback: … "Copied" is said once
   ['packages/components/menubar/README.md#b4a6944a6a', 'menubar-navigation'], // Development warns when a bar holds links only.

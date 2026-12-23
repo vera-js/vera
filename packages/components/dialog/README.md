@@ -70,6 +70,9 @@ Default: centered. Entry fades or slides in on every engine; the exit animates w
 engine can, and is instant in Firefox. `data-vera-look="none"` on the host drops the look and keeps the scroll lock and
 the placement.
 
+**A margin of your own** moves a centered dialog from a rule in no layer that selects it (`dialog`, a class), or from an inline style. One in a cascade
+layer does not, since the placement is in none: a Tailwind utility needs its `!` (`mt-20!`).
+
 **On a phone.** `placement-narrow="bottom"` is the placement in a window under 640 pixels wide, in CSS alone; `placement-narrow="center"` centers
 it there. For another width, write `placement` from a `matchMedia` of your own.
 
