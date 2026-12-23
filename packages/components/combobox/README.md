@@ -113,6 +113,88 @@ out of the list rather than hide it.
 own list) while you wait: the old rows stay, and a line says "Loading". The active row follows its value, not its place, and if
 its value is gone nothing is active.
 
+**Times, typed or chosen.** Start from the platform's own `<input type="time">`, and let the page put a combobox before it. The text is the reader's;
+the time input goes on under it as a hidden field, with its name and the `HH:MM` that is sent. How a time is written is the page's to say, in `read` and `write`:
+
+<!-- recipe -->
+```js
+import '@vera-components/combobox';
+
+document.body.innerHTML = `
+  <form>
+    <label>Start <input type="time" name="start" value="18:15" required></label>
+    <button>Save</button>
+  </form>`;
+
+/** "6:20 am", "6:20AM" and "6 pm" are times. "6:20" is none: it does not say which half of the day. */
+const read = (text) => {
+  const found = /^(0?[1-9]|1[0-2])(?::([0-5]\d))?\s*([ap])m$/i.exec(text.trim());
+  if (found === null) return null;
+  const hour = (Number(found[1]) % 12) + (found[3].toLowerCase() === 'p' ? 12 : 0);
+  return `${String(hour).padStart(2, '0')}:${found[2] ?? '00'}`;
+};
+const write = (time) => {
+  const [hour, minute] = time.split(':');
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
+};
+
+const time = document.querySelector('input[name="start"]');
+const label = time.closest('label');
+const text = document.createElement('input');
+const list = document.createElement('datalist');
+const combobox = document.createElement('vera-combobox');
+
+const times = [];
+for (let at = 8 * 60; at <= 20 * 60; at += 15) times.push(write(`${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')}`));
+const offer = (some) => list.replaceChildren(...some.map((each) => Object.assign(document.createElement('option'), { value: each })));
+const plain = (words) => words.toLowerCase().replace(/\s/g, '');
+
+/** What is sent follows the text at each edit, so an old time is never sent under a new text. */
+const settle = () => {
+  const found = read(text.value);
+  time.value = found ?? '';
+  text.setCustomValidity(found === null && text.value !== '' ? 'Write a time with am or pm, as 6:20 am.' : '');
+  return found;
+};
+
+text.defaultValue = time.value === '' ? '' : write(time.value);
+text.required = time.required;
+text.setAttribute('list', 'times');
+list.id = 'times';
+offer(times);
+combobox.setAttribute('filter', 'none');
+combobox.setAttribute('empty-label', 'Not in the list');
+
+time.type = 'hidden';
+time.before(text);
+label.before(combobox);
+combobox.append(label, list);
+
+combobox.addEventListener('input', () => {
+  settle();
+  offer(times.filter((each) => plain(each).startsWith(plain(text.value))));
+});
+combobox.addEventListener('comboboxselect', () => offer(times));
+combobox.addEventListener('change', () => {
+  const found = settle();
+  if (found !== null) text.value = write(found);
+  offer(times);
+});
+/** A reset puts the text back after this event. */
+time.form.addEventListener('reset', () => setTimeout(() => {
+  settle();
+  offer(times);
+}));
+```
+
+- **The list** opens at a press in the field, with every time, and narrows to those that start with what is typed. It opens at its first time, not at the field's.
+- **Why `filter="none"`:** the element's own filter looks for each typed word, so `6:20 am` finds "6:20 AM" and `6:20am` finds nothing. It would also show one
+  row at a press in a field that holds a time already. Here the page filters, without the spaces.
+- **A time that is not in the list** is sent as typed: `6:20am` sends `06:20`, and the text becomes "6:20 AM" when the field is left.
+- **A text that `read` cannot read** sends nothing: the field is invalid, says why, and the form is not submitted. A form with `novalidate` sends an empty `start`.
+- **With no script** the platform's time input is there, and sends the same `HH:MM`.
+- **`min`, `max` and `step`** no longer bind once the input is hidden: put them in `read`, and check on the server, as ever.
+
 **`strict`** makes the input invalid when a text that is no suggestion is committed. The text is never changed or cleared. Another case is valid. Your own
 `setCustomValidity` message is never replaced. With no options to judge by, nothing is judged. This is the browser's check alone: check on
 the server too.

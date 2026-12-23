@@ -32,6 +32,8 @@ It is not shown beside slots of your own.
 **Clear.** `clear-label="Clear"` puts a row with that word before the times, after the one for now. It empties the input, as a user's edit does, and closes. It is shown and cannot be chosen
 while the input is empty, never has the focus at the opening, and stands before your own slots too.
 
+**Typing "6:20 am"**, with a list that opens at a press and narrows, is a combobox over a hidden time input: the README of `@vera-components/combobox` has the code.
+
 **Your own slots** are a `<datalist>`, as the platform has them. The input's `list` attribute is off while the element serves
 it, so there are not two lists, and comes back when the element goes:
 
