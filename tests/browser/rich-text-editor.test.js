@@ -972,6 +972,21 @@ const elsewhere = async (host) => {
   expect(host.ownerDocument === frame.contentDocument, 'CONTROL: it moved').to.equal(true);
 };
 
+it('a form around the editor hears one input a letter, from the textarea', async () => {
+  const { host, field } = place('<p>one</p>');
+  await settled(host);
+  const heard = [];
+  const native = [];
+  field.form.addEventListener('input', ({ target }) => heard.push(target === field));
+  editorOf(host).addEventListener('input', ({ target }) => native.push(target === editorOf(host)));
+  caretAfter(host, 'one');
+  await frame();
+  await sendKeys({ type: 'ab' });
+  await until(() => field.value === '<p>oneab</p>', 'the letters', 3000);
+  expect(heard, ON).to.deep.equal([true, true]);
+  expect(native.every(Boolean) && native.length > 0, `${ON}: CONTROL: the engine sent its own`).to.equal(true);
+});
+
 it('moved to another window, undo goes on there', async () => {
   const { host, field } = place('<p>one</p>');
   await settled(host);
