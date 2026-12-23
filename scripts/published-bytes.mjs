@@ -49,7 +49,10 @@ export const fetchTarball = async ({ tarball, integrity }, { fetch = globalThis.
     if (attempt > 1) await wait(500 * (attempt - 1));
     try {
       const response = await fetch(tarball, { signal: AbortSignal.timeout(timeoutMs) });
-      if (!response.ok) throw new Error(`the registry answered ${response.status} for ${tarball}`);
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`the registry answered ${response.status} for ${tarball}`);
+      }
       const bytes = Buffer.from(await response.arrayBuffer());
       if (`sha512-${createHash('sha512').update(bytes).digest('base64')}` !== integrity) throw new Error(`${tarball} is not the bytes its integrity names`);
       return bytes;

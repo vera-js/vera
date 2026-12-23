@@ -38,7 +38,12 @@ const check = async ({ dir, manifest: { name, version, files } }) => {
   return bytesVerdict(name, version, differences(published, built, shippedBy(files)), named);
 };
 
-try {
+/**
+ * The check, and the code to end with. The code is set and Node ends by itself, at once, since `fetch`'s
+ * idle connections do not hold it: `process.exit()` right after a `fetch` can abort Node on Windows, in place of the code it
+ * was given (nodejs/node#56645; `tests/exit-after-fetch.test.mjs`).
+ */
+const main = async () => {
   if (packages.length === 0) throw new Error('found no public package: the check would pass on nothing');
   const results = [];
   for (let i = 0; i < packages.length; i += AT_ONCE) results.push(...(await Promise.all(packages.slice(i, i + AT_ONCE).map(check))));
@@ -46,8 +51,12 @@ try {
   for (const { verdict, why } of compared) if (verdict !== 'same') console.log(`${verdict === 'red' ? '✗' : '…'} ${why}`);
   const red = compared.filter(({ verdict }) => verdict === 'red').length;
   console.log(`${packages.length} public packages: ${compared.length} compared with npm, ${packages.length - compared.length} with a version npm does not have yet, ${red} changed with no changeset.`);
-  process.exit(red ? 1 : 0);
+  return red ? 1 : 0;
+};
+
+try {
+  process.exitCode = await main();
 } catch (error) {
   console.error(`✗ could not compare with npm: ${error?.message ?? error} (red: an unread registry is never a pass)`);
-  process.exit(1);
+  process.exitCode = 1;
 }

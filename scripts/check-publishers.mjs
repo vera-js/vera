@@ -46,7 +46,12 @@ const record = (name) => readRecord(name, { registry: REGISTRY });
 
 const read = process.argv.indexOf('--read');
 const firstByHand = process.argv.includes('--first-by-hand');
-try {
+/**
+ * The check, and the code to end with. The code is set and Node ends by itself, at once, since `fetch`'s
+ * idle connections do not hold it: `process.exit()` right after a `fetch` can abort Node on Windows, in place of the code it
+ * was given (nodejs/node#56645; `tests/exit-after-fetch.test.mjs`).
+ */
+const main = async () => {
   if (read !== -1) {
     const spec = process.argv[read + 1] ?? '';
     const at = spec.lastIndexOf('@');
@@ -58,7 +63,7 @@ try {
     const user = published?._npmUser;
     if (!published) throw new Error(`${spec} is not on the registry`);
     console.log(`${spec}: published by ${user?.name ?? 'an unknown user'}${user?.trustedPublisher ? ' (the trusted publisher)' : ''}`);
-    process.exit(user?.trustedPublisher ? 0 : 1);
+    return user?.trustedPublisher ? 0 : 1;
   }
 
   if (process.argv.includes('--remove-published')) {
@@ -68,7 +73,7 @@ try {
     if (gone.length) writeFileSync(CONFIRMED_LIST, `${JSON.stringify(list, null, 2)}\n`);
     for (const name of gone) console.log(`removed ${name}: its latest version came from the trusted publisher`);
     console.log(`${gone.length} removed, ${Object.keys(list.bindings).length} left in ${CONFIRMED_LIST}.`);
-    process.exit(0);
+    return 0;
   }
 
   const packages = [];
@@ -87,8 +92,12 @@ try {
   const releasing = results.filter((result) => result.verdict !== 'skip').length;
   const owed = results.filter((result) => result.verdict === 'owed').length;
   console.log(`${packages.length} public packages read; ${releasing} to publish, ${owed ? `${owed} of them by hand first, ` : ''}${red.length} that cannot publish from CI.`);
-  process.exit(red.length ? 1 : 0);
+  return red.length ? 1 : 0;
+};
+
+try {
+  process.exitCode = await main();
 } catch (error) {
   console.error(`✗ could not check the publishers: ${error?.message ?? error} (red: an unread registry is never a pass)`);
-  process.exit(1);
+  process.exitCode = 1;
 }

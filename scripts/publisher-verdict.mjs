@@ -28,8 +28,10 @@ export const readRecord = async (name, { registry, fetch = globalThis.fetch, wai
     if (attempt > 1) await wait(BACKOFF_MS * (attempt - 1));
     try {
       const response = await fetch(`${registry}/${name.replace('/', '%2f')}`, { signal: AbortSignal.timeout(timeoutMs) });
-      if (response.status === 404) return null;
       if (response.ok) return await response.json();
+      /** Its body is read by nobody, and an unread one holds its connection, and Node with it. */
+      await response.body?.cancel();
+      if (response.status === 404) return null;
       last = new Error(`the registry answered ${response.status} for ${name}`);
     } catch (error) {
       last = error;
