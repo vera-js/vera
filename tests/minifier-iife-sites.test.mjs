@@ -42,6 +42,7 @@ const PINS = {
   'packages/directives/dist/vera-directives-remote.min.js': 2, // 3 → 2 (2026-12-03): resolveUrl judges the address that answered too, its second caller, so it is no longer pasted in
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 23, // 24 → 23 (2026-12-22): the same, deactivateElement; 23 → 24 (2026-12-05): the same, runAttrAssignments inline; 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
+  'packages/directives/dist/vera-directives-allow-refresh.min.js': 1, // new 2026-12-23: refreshTarget in the gate, run when a page writes a refresh's content
   'packages/directives/dist/vera-directives-core.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
   'packages/directives/dist/vera-directives.min.js': 33, // 34 → 33 (2026-12-22): the same, deactivateElement; 35 → 34 (2026-12-09): remote's resolveUrl judges the address that answered too, its second caller; 81 → 35 (2026-12-05): the motion pack left the root (directives carries no motion), and runAttrAssignments stays inline as before; 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
   'packages/components/field/dist/vera-field-element.min.js': 11,
@@ -292,7 +293,8 @@ const PINS = {
   'packages/renderer/dist/vera-renderer-spread.min.js': 1,
   'packages/renderer/dist/vera-renderer-tag.min.js': 1,
   'packages/renderer/dist/vera-renderer-until.min.js': 0,
-  'packages/renderer/dist/vera-renderer.min.js': 4,
+  'packages/renderer/dist/vera-renderer-allow-refresh.min.js': 1, // new 2026-12-23: the same as directives'
+  'packages/renderer/dist/vera-renderer.min.js': 5, // 4 → 5 (2026-12-23): isRefreshGate, on the option handed to renderer({ … }): once per app, as it is wired
   'packages/router/dist/vera-router.min.js': 12,
   /** 3 → 4 (D29, 2026-11-12): warnOnce/errorOnce are built by one factory, inlined here. A private bundle (inlined into
    *  every package, never shipped), and in every shipped bundle the factory reaches development code only. */
