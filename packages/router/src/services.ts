@@ -627,15 +627,6 @@ export const navigate = async (
   if (__DEV__ && (target === null || (typeof target !== 'string' && typeof target !== 'object')))
     throw new TypeError(misuse('navigate', 'router-navigate-target', __DEV__ && PROSE['router-navigate-target'](String(target))));
   /**
-   * The mount point, read once per navigation and passed to every use: a named target's `resolve`, the target's
-   * strip, the active links and the history write. Each read is a `querySelector('base[href]')`, and on a page with
-   * no `<base>` that walks the whole document: per read, 14 µs at 5,000 nodes and 146 µs at 50,000 in Chromium 159,
-   * 18 and 208 µs in WebKit 27.2 (Firefox 159 answers in under 0.1 µs at any size), and a navigation made three to
-   * five (a link click and a named target each added one). One navigation, one base: a
-   * `<base>` a guard or a component rewrites applies from the next navigation, where the strip and the write could
-   * otherwise disagree within one.
-   */
-  /**
    * **Still in the settled window: nothing to ask.** Written here and not in a function: with the call, and the window read
    * once more for each use below, a navigation to the page it is on cost 6.9% more instructions than before the router
    * followed windows, and as it stands none.
@@ -644,6 +635,15 @@ export const navigate = async (
   if (!settledBy?.isConnected || settledBy.ownerDocument.defaultView !== state.window) followWindow();
   else if (__DEV__) sayTwoWindows();
   const view = pageWindow();
+  /**
+   * The mount point, read once per navigation and passed to every use: a named target's `resolve`, the target's
+   * strip, the active links and the history write. Each read is a `querySelector('base[href]')`, and on a page with
+   * no `<base>` that walks the whole document: per read, 14 µs at 5,000 nodes and 146 µs at 50,000 in Chromium 159,
+   * 18 and 208 µs in WebKit 27.2 (Firefox 159 answers in under 0.1 µs at any size), and a navigation made three to
+   * five (a link click and a named target each added one). One navigation, one base: a
+   * `<base>` a guard or a component rewrites applies from the next navigation, where the strip and the write could
+   * otherwise disagree within one.
+   */
   const base = currentBase(view);
   /** `navigate({ name, params })` is the same call through `resolve` — Vue Router's shape. */
   let path = typeof target === 'string' ? target : resolveIn(target.name, target.params, base);
