@@ -100,6 +100,19 @@ describe('vera-date-picker', () => {
     expect([p.$('input').value, p.$('input').validity.valid], ON).to.deep.equal(['2026-12-07T09:00', true]);
   });
 
+  it('the clear button is reached by Tab from the calendar, 24px or more, and empties a required input into its own error', async () => {
+    const p = await mount('<vera-date-picker clear-label="Clear"><label>When <input type="date" required value="2026-12-16"></label></vera-date-picker>');
+    await press(p.trigger);
+    await opened(p);
+    const clear = p.$('[data-vera-part="clear"]');
+    expect(clear.getBoundingClientRect().height >= 24, ON).to.equal(true);
+    clear.focus();
+    await sendKeys({ press: 'Enter' });
+    await closed(p);
+    expect([p.input.value, p.input.validity.valueMissing], ON).to.deep.equal(['', true]);
+    await until(() => p.active() === p.trigger, `${ON}: focus is back on the button`, 2000);
+  });
+
   it('a second press on the button closes it', async () => {
     const p = await mount(PICKER());
     await press(p.trigger);

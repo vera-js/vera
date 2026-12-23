@@ -31,6 +31,10 @@ export const LOOK =
   `${part('trigger', ':disabled')}{opacity:.5;cursor:default}` +
   `${part('trigger', ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${part('popup')}{padding:12px;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};font:inherit}` +
+  `${part('clear')}{display:block;min-block-size:24px;margin-block-start:8px;padding:4px 8px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit;cursor:pointer}` +
+  `${part('clear', ':enabled:hover')}{background:${HOVER}}` +
+  `${part('clear', ':disabled')}{opacity:.5;cursor:default}` +
+  `${part('clear', ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   '@media (prefers-reduced-motion:no-preference){' +
   `${part('popup')}{transition:opacity 120ms ease}` +
   `@starting-style{${part('popup', ':popover-open')}{opacity:0}}}` +

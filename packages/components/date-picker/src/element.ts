@@ -182,6 +182,22 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     const chosen = day === '' ? null : popup.querySelector<HTMLElement>(`td[data-date="${day}"]`);
     (chosen ?? popup.querySelector<HTMLElement>('td[tabindex="0"]'))?.focus();
   };
+  /** The button that empties the inputs: the page's own, or made at an opening when `clear-label` gives its word. */
+  const clearer = (): void => {
+    let button = popup.querySelector<HTMLButtonElement>('button[data-vera-part="clear"]');
+    const word = host.getAttribute('clear-label');
+    if (button === null) {
+      if (!word) return;
+      const made = (button = doc.createElement('button'));
+      made.type = 'button';
+      made.setAttribute('data-vera-part', 'clear');
+      made.setAttribute(MARK, 'clear');
+      made.textContent = word;
+      popup.append(made);
+      undo.push(() => made.remove());
+    }
+    button.disabled = inputs.every((each) => each.value === '');
+  };
   const focusInside = (): boolean => popup.contains((popup.getRootNode() as Document | ShadowRoot).activeElement);
 
   const onBeforeToggle = (event: Event) => {
@@ -206,6 +222,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     /** An opening by a script or another invoker is placed here; the button and the keys placed theirs already. */
     place();
     callIt();
+    clearer();
     shown = true;
     markCrossed(popup);
   };
@@ -248,7 +265,10 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     if (to === null) return;
     /** The calendar's own two are the input's to say, once. */
     if (event.target === to) event.stopPropagation();
-    else if (shown && inputs.includes(event.target as HTMLInputElement)) fill(to);
+    else if (shown && inputs.includes(event.target as HTMLInputElement)) {
+      fill(to);
+      clearer();
+    }
   };
 
   /** The days written to the inputs as a user's edit is: all of them first, so no listener reads half a range. */
@@ -272,6 +292,12 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     const { key } = event as KeyboardEvent;
     /** The calendar took the key, so it was one that chooses, with no modifier. */
     if (event.type === 'keydown' && (!event.defaultPrevented || (key !== 'Enter' && key !== ' ') || (event as KeyboardEvent).repeat)) return;
+    /** The button's own press, by any key too, is a click. */
+    if (event.type === 'click' && (event.target as Element).closest?.('button[data-vera-part="clear"]')) {
+      if (off()) return;
+      popup.hidePopover();
+      return write(inputs.map(() => ''));
+    }
     const to = calendar();
     const cell = event.composedPath().find((node) => (node as Element).matches?.('td[data-date]')) as Element | undefined;
     if (to === null || cell === undefined || !to.contains(cell) || off()) return;

@@ -294,6 +294,34 @@ test('a datetime-local input: the day is written and the time kept, held within 
   assert.deepEqual(both(), ['2026-12-18'], 'CONTROL');
 });
 
+test('clear-label makes a button that empties the input and closes; the page\'s own is used in its place (CONTROL: with neither there is none)', async () => {
+  const clear = () => popup().querySelector('[data-vera-part="clear"]');
+  await fresh(LABELED(' value="2026-12-16"'));
+  await click(trigger());
+  assert.equal(clear(), null, 'CONTROL');
+  await fresh(LABELED(' value="2026-12-16"', ' clear-label="<b>Empty</b>"'));
+  assert.equal(clear(), null, 'none before an opening');
+  const log = heard();
+  await click(trigger());
+  assert.deepEqual([clear().textContent, clear().type, clear().disabled], ['<b>Empty</b>', 'button', false], 'a word, never markup');
+  await click(clear());
+  assert.deepEqual([both(), isOpen(), focused(), log], [[''], false, 'trigger', ['input input', 'change input']]);
+  await click(trigger());
+  assert.equal(clear().disabled, true, 'nothing to clear');
+  input().value = '2026-12-20';
+  input().dispatchEvent(new win.Event('input', { bubbles: true }));
+  await settle();
+  assert.equal(clear().disabled, false, 'typed while open');
+  await click(cell('2026-12-22'));
+  await click(trigger());
+  assert.equal(popup().querySelectorAll('[data-vera-part="clear"]').length, 1, 'made once');
+  await fresh('<vera-date-picker clear-label="No"><input type="date" aria-label="A" value="2026-12-09"><input type="date" aria-label="B" value="2026-12-11"><div data-vera-part="popup" popover><vera-calendar></vera-calendar><button type="button" data-vera-part="clear">Mine</button></div></vera-date-picker>');
+  await click(trigger());
+  assert.deepEqual([popup().querySelectorAll('[data-vera-part="clear"]').length, clear().textContent], [1, 'Mine']);
+  await click(clear());
+  assert.deepEqual([both(), isOpen()], [['', ''], false], 'both ends of a range');
+});
+
 test('a script\'s write is what the next opening shows, the month paged to before forgotten', async () => {
   await fresh(LABELED(' value="2026-12-16"'));
   await click(trigger());

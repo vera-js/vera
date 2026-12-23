@@ -21,6 +21,7 @@ export const datePickerDemo = {
         '<vera-date-picker><label>Arrival <input type="date" name="arrival" value="2026-12-28"></label><label>Departure <input type="date" name="departure" value="2027-01-02"></label><div data-vera-part="popup" popover><vera-calendar months="2"></vera-calendar></div></vera-date-picker>',
     },
     { title: 'A day and a time', note: 'The calendar changes the day; the time is typed, and stays.', markup: '<vera-date-picker><label>Pickup <input type="datetime-local" name="pickup" value="2026-12-16T14:30"></label></vera-date-picker>' },
+    { title: 'With a clear button', markup: '<vera-date-picker clear-label="Clear"><label>Reminder <input type="date" value="2026-12-16"></label></vera-date-picker>' },
     {
       title: 'Your own popover',
       note: 'A calendar that starts on Monday, and a line under it.',
@@ -36,5 +37,5 @@ export const datePickerDemo = {
     { title: 'Disabled and read-only', markup: '<vera-date-picker><label>Closed <input type="date" value="2026-12-16" disabled></label></vera-date-picker> <vera-date-picker><label>Fixed <input type="date" value="2026-12-16" readonly></label></vera-date-picker>' },
     { title: 'Unstyled', markup: '<vera-date-picker data-vera-look="none"><label>Plain <input type="date" value="2026-12-16"></label></vera-date-picker>' },
   ],
-  interactive: [{ part: 'point', how: 'Open the calendar inside a transformed element in Firefox: the popover is placed by this node, made then.' }],
+  interactive: [{ part: 'clear', how: 'Open the calendar of the picker with a clear button: it is made at the first opening.' }, { part: 'point', how: 'Open the calendar inside a transformed element in Firefox: the popover is placed by this node, made then.' }],
 } as const satisfies ComponentDemo;

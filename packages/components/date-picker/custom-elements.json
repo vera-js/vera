@@ -18,6 +18,10 @@
               "description": "What the button and the opened calendar are called, before the input's own label. Default \"Choose date\". Read at connect and at each opening."
             },
             {
+              "name": "clear-label",
+              "description": "The word on a button under the calendar that empties the input, or both of a range. Absent: no such button. Read when the button is made, at an opening."
+            },
+            {
               "name": "data-vera-look",
               "description": "\"none\" on the host: no look. The placement stays, and the engine's own picker button stays hidden where it can be."
             }
@@ -33,6 +37,10 @@
             {
               "name": "popup",
               "description": "The popover, role=\"dialog\". Yours, when you write it as a child of the host: put a <vera-calendar> in it to set that one up, and anything else beside it."
+            },
+            {
+              "name": "clear",
+              "description": "The button that empties the input, or both of a range, and closes. Made with clear-label; or yours, a <button type=\"button\"> with this part in your popover. Disabled while there is nothing to clear."
             },
             {
               "name": "point",
