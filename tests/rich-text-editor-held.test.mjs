@@ -298,6 +298,39 @@ test('an element a plugin calls harmless goes, and what it reads of its own is n
   assert.deepEqual(written('<x-note><p>a <!-- c --></p><table></table></x-note>', { plugins: [note] }), { value: '<x-note class="note"><p>a <!-- c --></p><table></table></x-note>', held: ['<!-- c -->', '<table></table>'] });
 });
 
+test('a block in ten groups is read and written about as often as in one, with something held beside it', () => {
+  /** Counted and not timed: how often the reader asks a plugin's rule for the block, and the writer draws it. */
+  let reads = 0;
+  let writes = 0;
+  const count = {
+    name: 'count',
+    elements: ['x-count'],
+    nodes: { count: { group: 'block', atom: true, parseDOM: [{ tag: 'x-count', getAttrs: () => (reads++, null) }], toDOM: () => (writes++, ['x-count']) } },
+  };
+  const opened = (depth, beside) => {
+    reads = writes = 0;
+    const { field, done } = make(`${'<div>'.repeat(depth)}<x-count></x-count>${beside}${'</div>'.repeat(depth)}`, { plugins: [count] });
+    const { value } = field;
+    done();
+    assert.ok(reads > 0 && writes > 0, `CONTROL: the block was read ${reads} and written ${writes} times`);
+    assert.ok(value.includes('<x-count>'), `CONTROL: the block is in ${value}`);
+    return [reads, writes];
+  };
+  for (const [beside, more] of [
+    ['', 0],
+    ['<table></table>', 1],
+    /** One in a group of its own beside it. */
+    ['<div><table></table></div><section><table></table></section>', 0],
+    /** A holder that is held itself: words where a list has none. */
+    ['<ul>words<li>a</li></ul>', 0],
+    ['<ul>words<li>a</li></ul><table></table>', 0],
+  ]) {
+    const one = opened(1, beside);
+    const ten = opened(10, beside);
+    assert.ok(ten.every((times, index) => times <= one[index] + more), `beside "${beside}": read and written ${ten} times in ten groups, ${one} in one`);
+  }
+});
+
 test('development names what a part is held for, once a name', () => {
   const heard = [];
   const was = console.warn;

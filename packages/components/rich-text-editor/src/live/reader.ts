@@ -3,6 +3,9 @@
  * at once. Where the two differ it is read again with care: the blocks in a holder each by itself, two marks alike side by side as two, and what no rule reads among
  * words held as the page's HTML. A block that still would not come back is held whole. So one table holds itself, and not the text it is in.
  *
+ * Holders stand in one another, and a page of groups in groups is not read and compared once for each: one with the loss in it is not tried whole again, the innermost
+ * is compared, and then the outermost with all that is in it. Where that finds another loss it is read once more for that one, and then with each holder compared.
+ *
  * What could run is never held: the text is refused before any of this, by the names of what is in it.
  */
 import { Fragment } from 'prosemirror-model';
@@ -12,6 +15,7 @@ import { PROSE } from '../diagnostics.js';
 import { betweenOf } from './bag.js';
 import type { Reading } from './bag.js';
 import { lossOf } from './compare.js';
+import type { Loss } from './compare.js';
 import { ownOf } from './own.js';
 import type { Own } from './own.js';
 import { HELD } from './page-elements.js';
@@ -69,6 +73,18 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
     for (const node of nodes) holder.append(node.cloneNode(true));
     return holder;
   };
+  /** The node in a copy of `nodes` that is `node` in them. */
+  const itsCopy = (holder: Element, nodes: readonly Node[], node: Node): Node => {
+    if (nodes.includes(node)) return holder.childNodes[nodes.indexOf(node)];
+    const { parentNode } = node;
+    return itsCopy(holder, nodes, parentNode!).childNodes[Array.prototype.indexOf.call(parentNode!.childNodes, node)];
+  };
+  /** The page's element with the loss in it, in the tree that is read now. */
+  let lossy: Node | null = null;
+  /** A holder around it was compared. */
+  let isSettled = false;
+  /** The outermost holder is compared after what is in it. */
+  let isPutOff = false;
 
   const isRead = (element: Element): boolean => {
     const { localName, firstElementChild } = element;
@@ -92,15 +108,21 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
     }
   };
 
+  /** Whether its blocks are read each by itself. */
+  const holds = ({ nodes, isRun }: Part): boolean => !isRun && !texts.has((nodes[0] as Element).localName);
   /** Read, written and compared: what was read, or why it is not what the page wrote. */
-  const attempt = ({ nodes, isRun }: Part, parser: ProseParser, isLoose: boolean, careful: boolean): Pick<ReadPart, 'blocks' | 'made'> | string => {
+  const attempt = (part: Part, parser: ProseParser, isLoose: boolean, careful: boolean, isLater = false): Pick<ReadPart, 'blocks' | 'made'> | Loss => {
+    const { nodes, isRun } = part;
     const holder = copyOf(nodes);
+    if (careful) lossy = lossy !== null && nodes.some((node) => node.contains(lossy)) ? itsCopy(holder, nodes, lossy) : null;
     if (careful && isRun) holdIn(holder);
     else if (careful && texts.has((nodes[0] as Element).localName)) holdIn(holder.firstElementChild!);
     let { content } = parser.parse(holder);
     const first = content.firstChild!;
     const isOne = content.childCount === 1 && first.type === paragraph;
     if (isRun && isOne && first.content.size > 0) content = Fragment.from(withOwn(first, { bare: true }));
+    if (isLater && isSettled) return { blocks: content.content, made: '' };
+    isSettled = true;
     const made = writer.tree(content);
     const lost = lossOf(nodes, made.childNodes, alike);
     /** An empty block is what the engine makes of nothing at all: of an element a plugin says may go. */
@@ -129,12 +151,32 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
     const { parts, after } = partsOf(nodes);
     /** What stood before one that is nothing stands before the next. */
     let owed = '';
+    const [known, isInner] = [lossy, isPutOff];
     const made = parts.map((part, index) => {
       const loose = isLoose && index === 0;
-      let found = attempt(part, plain, loose, false);
-      if (typeof found === 'string' && (part.isRun || blocks.has((part.nodes[0] as Element).localName))) found = attempt(part, careful, loose, true);
-      if (typeof found === 'string') {
-        if (__DEV__) warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-held', __DEV__ && PROSE['rich-text-editor-held'](found), found);
+      const isHolder = holds(part);
+      const mayCare = part.isRun || blocks.has((part.nodes[0] as Element).localName);
+      const isKnown = isHolder && mayCare && known !== null && part.nodes[0].contains(known);
+      const wasSettled = isSettled;
+      const withCare = (at: Node | null, putOff: boolean): ReturnType<typeof attempt> => {
+        [lossy, isPutOff, isSettled] = [at, putOff, false];
+        const its = attempt(part, careful, loose, true, isInner && isHolder);
+        [lossy, isPutOff] = [known, isInner];
+        return its;
+      };
+      /** With the loss in it, it would be found again. */
+      let found = isKnown ? { what: '', at: known as Element } : attempt(part, plain, loose, false);
+      if ('what' in found && mayCare) {
+        found = withCare(found.at, isInner || isHolder);
+        if (isHolder && !isInner) {
+          if ('what' in found) found = withCare(found.at, true);
+          if ('what' in found) found = withCare(found.at, false);
+        }
+      }
+      isSettled = wasSettled || isKnown;
+      if ('what' in found) {
+        const { what } = found;
+        if (__DEV__) warnOnce('rich-text-editor', '<vera-rich-text-editor>', 'rich-text-editor-held', __DEV__ && PROSE['rich-text-editor-held'](what), what);
         const copy = copyOf(part.nodes);
         const html = trimmed(htmlOf(copy));
         found = { blocks: [held.create({ words: copy.textContent, html })], made: html };

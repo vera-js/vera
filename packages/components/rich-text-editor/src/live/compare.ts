@@ -81,8 +81,22 @@ const lostOf = (page: Element, ours: Element): string | null => {
   return null;
 };
 
-/** What of the page's nodes is not in ours as it was, in a few words for development; null where nothing is lost. */
-export const lossOf = (page: Iterable<Node>, ours: Iterable<Node>, alike: Alike): string | null => {
+/** What is lost, in a few words for development, and the page's element it is or is in. */
+export type Loss = { what: string; at: Element | null };
+
+/** The element that is open at a token. */
+const around = (tokens: readonly Token[], index: number): Element | null => {
+  let ended = 0;
+  for (let i = Math.min(index, tokens.length) - 1; i >= 0; i--) {
+    const token = tokens[i];
+    if (token === '/') ended++;
+    else if (typeof token === 'object' && ended-- === 0) return token;
+  }
+  return null;
+};
+
+/** What of the page's nodes is not in ours as it was; null where nothing is lost. */
+export const lossOf = (page: Iterable<Node>, ours: Iterable<Node>, alike: Alike): Loss | null => {
   const theirs = tokensOf(page, alike);
   const back = tokensOf(ours, alike);
   for (let i = 0; i < Math.max(theirs.length, back.length); i++) {
@@ -91,9 +105,10 @@ export const lossOf = (page: Iterable<Node>, ours: Iterable<Node>, alike: Alike)
     if (typeof one === 'object' && typeof other === 'object') {
       const name = one.localName === other.localName || alike.drawn.has(`${one.localName}>${other.localName}`) ? lostOf(one, other) : `<${one.localName}>`;
       if (name === null) continue;
-      return name;
+      return { what: name, at: one };
     }
-    return typeof one === 'object' ? `<${one.localName}>${one.parentElement === null ? '' : ` in <${one.parentElement.localName}>`}` : one?.startsWith('<!--') === true ? 'a comment' : 'text';
+    if (typeof one === 'object') return { what: `<${one.localName}>${one.parentElement === null ? '' : ` in <${one.parentElement.localName}>`}`, at: one };
+    return { what: one?.startsWith('<!--') === true ? 'a comment' : 'text', at: around(theirs, i) };
   }
   return null;
 };
