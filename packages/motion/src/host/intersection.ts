@@ -6,7 +6,7 @@
  * Wired as a connector: it contributes itself as the kernel seam `'motion-driver'`, and starts whatever the host
  * held while no driver was wired.
  */
-import { HOVERS, unhovered } from '../gate.js';
+import { HOVERS, TOUCHES, unhovered } from '../gate.js';
 import { mediaBlock, unforced } from './deliver.js';
 import { STAGGER_PROPERTY, STAGGER_BACK_PROPERTY } from './properties.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
@@ -64,12 +64,12 @@ const arm = (): void => {
   for (const element of arming.splice(0)) if (element.hasAttribute('data-vm-motion')) element.setAttribute('data-vm-armed', '');
 };
 
-/** A gate's rule, and for one that names `:hover` two: the selector without it, and the whole one where a pointer hovers (`gate.ts`). */
+/** A gate's rule, and for one that names `:hover` two: the whole selector where a pointer hovers, and one without it where none does (`gate.ts`). */
 const gated = (parent: Parameters<MotionWrite>[0], when: string, write: MotionWrite, selector: (when: string) => string,
   declarations: Parameters<MotionWrite>[2]): void => {
   const still = unhovered(when);
-  write(parent, selector(still ?? when), declarations);
-  if (still !== null) write(mediaBlock(parent, HOVERS), selector(when), declarations);
+  if (still !== null) write(mediaBlock(parent, TOUCHES), selector(still), declarations);
+  write(still === null ? parent : mediaBlock(parent, HOVERS), selector(when), declarations);
 };
 
 /** The rules that are this driver's own, written once per motion per sheet. */

@@ -18,7 +18,7 @@
  * `animation-timing-function` applies per keyframe interval — the same model, so the authored
  * string is emitted as-is and the browser's solver replaces ours.
  */
-import { HOVERS, unhovered } from './gate.js';
+import { HOVERS, TOUCHES, unhovered } from './gate.js';
 import { parseMotion } from './parse.js';
 
 import { composeTransform, composeFilter, sortForApply } from './apply.js';
@@ -466,7 +466,7 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       armedRule:
         `[data-vm-motion="${hash}"][data-vm-armed] { ${longhands} }`,
       activeRule: when
-        ? gated(still ?? when)
+        ? still === null ? gated(when) : `@media ${TOUCHES} { ${gated(still)} }`
         : `[data-vm-motion="${hash}"][data-vm-on] { ${activeDecls}${inDelay} }`,
       noJsRule: when
         ? still === null ? '' : `@media ${HOVERS} { ${gated(when)} }`

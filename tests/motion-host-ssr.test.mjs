@@ -455,8 +455,8 @@ test('the nonce is on every served style, a second run replaces it, and none is 
 });
 
 /**
- * **A gate that names `:hover` is two rules**: its selector without the hover for every device, and the whole one where a
- * pointer hovers, since a tap leaves `:hover` matching on a touch screen. An escaped `\\:hover` in a class and one in a
+ * **A gate that names `:hover` is two rules, one for each kind of device**: the whole selector where a pointer hovers, and
+ * one without the hover where none does, since a tap leaves `:hover` matching on a touch screen. An escaped `\\:hover` in a class and one in a
  * string are text. A gate that names none is the one rule it was (CONTROL).
  */
 test('a hover gate holds only where a pointer hovers, and its other states hold everywhere', async () => {
@@ -465,13 +465,14 @@ test('a hover gate holds only where a pointer hovers, and its other states hold 
     assert.equal(report.rendered, 1, `CONTROL: ${when} is served, ${JSON.stringify(report.problems)}`);
     const css = doc.querySelector('style[data-vm-sheet="host"]').textContent.split('@media (prefers-reduced-motion')[0];
     const wheres = (text) => [...text.matchAll(/:where\((.*?)\)\[data-vm-motion/g)].map((m) => m[1]);
-    const [plain, hovering = ''] = css.split('@media (hover: hover)');
-    return [wheres(plain), wheres(hovering)];
+    const [bare, hovering = ''] = css.split('@media (hover: hover)');
+    const [plain, still = ''] = bare.split('@media (hover: none)');
+    return [wheres(plain), wheres(still), wheres(hovering)];
   };
-  assert.deepEqual(await served('.open *'), [['.open *'], []], 'CONTROL');
-  assert.deepEqual(await served('.a:hover, .a:focus-visible'), [['.a:not(*), .a:focus-visible'], ['.a:hover, .a:focus-visible']]);
-  assert.deepEqual(await served('.b:focus-within'), [['.b:focus-within'], []]);
-  assert.deepEqual(await served('.a:not(:hover)'), [['.a:not(:not(*))'], ['.a:not(:hover)']]);
+  assert.deepEqual(await served('.open *'), [['.open *'], [], []], 'CONTROL');
+  assert.deepEqual(await served('.a:hover, .a:focus-visible'), [[], ['.a:not(*), .a:focus-visible'], ['.a:hover, .a:focus-visible']]);
+  assert.deepEqual(await served('.b:focus-within'), [['.b:focus-within'], [], []]);
+  assert.deepEqual(await served('.a:not(:hover)'), [[], ['.a:not(:not(*))'], ['.a:not(:hover)']]);
 });
 
 test(':visited gates nothing, so it is refused', async () => {

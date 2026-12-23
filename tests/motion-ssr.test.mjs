@@ -182,9 +182,9 @@ test('a state only CSS sees gates a plain play in its rule, and is refused where
   const hover = pass(`{ ${PLAIN}, play: 0.3, when: '.c:hover *' }`);
   assert.deepEqual(hover.codes, []);
   assert.match(hover.css, /@media \(hover: hover\) \{ :where\(\.c:hover \*\)\[data-vm-motion/);
-  assert.match(hover.css, /:where\(\.c:not\(\*\) \*\)\[data-vm-motion/);
+  assert.match(hover.css, /@media \(hover: none\) \{ :where\(\.c:not\(\*\) \*\)\[data-vm-motion/);
   const focus = pass(`{ ${PLAIN}, play: 0.3, when: '.c:focus-within *' }`);
-  assert.deepEqual([focus.codes, focus.css.includes(':where(.c:focus-within *)'), focus.css.includes('(hover: hover)')], [[], true, false]);
+  assert.deepEqual([focus.codes, focus.css.includes(':where(.c:focus-within *)'), focus.css.includes('(hover:')], [[], true, false]);
 
   for (const [value, why] of [
     [`{ ${PLAIN}, when: '.c:hover *' }`, 'a scrub'],

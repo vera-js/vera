@@ -15,6 +15,7 @@ import { wireDirectives } from '../../packages/directives/dist/development/vera-
 import { motionHost, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
 import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
+import { renderHostMotion } from '../../packages/motion/dist/development/vera-motion-host-ssr.js';
 
 const FADE = "{ keyframes: { opacity: '0, 1' }, play: 0.2 }";
 const filterOf = (el) => getComputedStyle(el).filter;
@@ -273,7 +274,7 @@ describe('the lean motion host in a real engine', () => {
 });
 
 /**
- * **A gate on `:hover`, with a real pointer over it.** The rule outside `(hover: hover)` is all a touch screen reads, so its
+ * **A gate on `:hover`, with a real pointer over it.** The rule under `(hover: none)` is what a touch screen reads, so its
  * selector is read out of the sheet and asked of the hovered element: it must answer what the gate means with nothing
  * hovering, never wider. The whole selector, on the same element at the same moment, is the CONTROL and the plant: dropping
  * the `:hover` text instead (`.card.focused` for `.card:hover.focused`) answers true where false is right.
@@ -290,9 +291,10 @@ describe('a hover gate', () => {
     const name = el.getAttribute('data-vm-motion');
     const sheet = document.querySelector('style[data-vm-sheet="host"]').sheet;
     const selectors = (rules) => [...rules].filter((rule) => rule.selectorText?.includes(name) && rule.selectorText.startsWith(':where(')).map((rule) => rule.selectorText);
-    const plain = selectors(sheet.cssRules);
-    const hovering = [...sheet.cssRules].filter((rule) => rule.media?.mediaText === '(hover: hover)').flatMap((rule) => selectors(rule.cssRules));
-    expect([plain.length, hovering.length], `CONTROL: ${when} wrote both rules`).to.deep.equal([1, 1]);
+    const under = (query) => [...sheet.cssRules].filter((rule) => rule.media?.mediaText === query).flatMap((rule) => selectors(rule.cssRules));
+    const plain = under('(hover: none)');
+    const hovering = under('(hover: hover)');
+    expect([selectors(sheet.cssRules).length, plain.length, hovering.length], `CONTROL: ${when} wrote one rule for each device`).to.deep.equal([0, 1, 1]);
     const over = async () => {
       const { left, top } = card.getBoundingClientRect();
       await sendMouse({ type: 'move', position: [Math.round(left + 10), Math.round(top + 10)] });
@@ -310,6 +312,32 @@ describe('a hover gate', () => {
     await until(() => filterOf(el) === 'opacity(1)', 'the hovered state', 3000);
     await resetMouse();
     await until(() => filterOf(el) === 'opacity(0)', 'back at rest', 3000);
+  });
+
+  /** What the element shows, not what a selector answers: a rule that held on both devices kept this one played while hovered. */
+  it('"not hovered": it rests under the pointer and plays when the pointer leaves', async () => {
+    const { el, over } = await gated('.card:not(:hover) *');
+    await until(() => filterOf(el) === 'opacity(1)', 'CONTROL: played while nothing hovers', 3000);
+    await over();
+    await until(() => filterOf(el) === 'opacity(0)', 'at rest while hovered', 3000);
+    await resetMouse();
+    await until(() => filterOf(el) === 'opacity(1)', 'played again', 3000);
+  });
+
+  it('"not hovered" from a server\'s sheet: the same, with no motion script on the page', async () => {
+    const page = document.implementation.createHTMLDocument('');
+    page.body.innerHTML = `<div class="card" style="padding: 40px; width: 200px"><p data-vd-motion="{ keyframes: { opacity: '0, 1' }, play: 0.2, when: '.card:not(:hover) *' }">x</p></div>`;
+    expect(renderHostMotion(page, { wire: [motionHost, intersection] }).rendered, 'CONTROL: served').to.equal(1);
+    const frame = document.createElement('iframe');
+    frame.srcdoc = `<!doctype html>${page.documentElement.outerHTML}`;
+    await new Promise((resolve) => { frame.onload = resolve; host.append(frame); });
+    const el = frame.contentDocument.querySelector('p');
+    const shown = () => frame.contentWindow.getComputedStyle(el).filter;
+    await until(() => shown() === 'opacity(1)', 'CONTROL: played while nothing hovers', 3000);
+    const { left, top } = frame.getBoundingClientRect();
+    await sendMouse({ type: 'move', position: [Math.round(left + 40), Math.round(top + 40)] });
+    await until(() => frame.contentDocument.querySelector('.card').matches(':hover'), 'the pointer to be over the card', 3000);
+    await until(() => shown() === 'opacity(0)', 'at rest while hovered', 3000);
   });
 
   it('beside another state: a list keeps the other, a compound of the two never holds, and "not hovered" holds', async () => {
