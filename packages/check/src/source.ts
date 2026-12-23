@@ -11,7 +11,7 @@ export type Import = {
 };
 /** `onlyCalled`: the file does nothing with it but call it, so its calls are all there is. */
 export type Name = { imported: string; local: string; onlyCalled: boolean };
-/** `init(this, { mode: 'open' })`, by what it was imported as and from where. `list`: where the first argument is an array of imported names alone, what each is. */
+/** `init(this, { mode: 'open' })`, by what it was imported as and from where. `list`: where the first argument is an array of imported names alone, each as it is or called with nothing but objects written there, what each is. */
 export type Call = { from: string; name: string; at: number; args: (Options | undefined)[]; list: { from: string; name: string }[] | undefined };
 /** An object literal passed to a call. `open`: it also holds a spread or a computed key, which cannot be read. */
 export type Options = { at: number; open: boolean; keys: { name: string; at: number }[] };
@@ -115,7 +115,9 @@ const reader = ({ parse }: Parser): Read => (text, file) => {
     if (!isNode(node) || node.type !== 'ArrayExpression') return undefined;
     const list: Call['list'] = [];
     for (const each of node['elements'] as unknown[]) {
-      const origin = isNode(each) && each.type === 'Identifier' ? known.get(nameOf(each)) : undefined;
+      const isMade = isNode(each) && each.type === 'CallExpression' && (each['arguments'] as unknown[]).every((given) => isNode(given) && given.type === 'ObjectExpression');
+      const item = isMade ? each['callee'] : each;
+      const origin = isNode(item) && item.type === 'Identifier' ? known.get(nameOf(item)) : undefined;
       if (!origin || origin.imported === '*') return undefined;
       list.push({ from: origin.from, name: origin.imported });
     }

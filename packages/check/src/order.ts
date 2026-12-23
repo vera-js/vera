@@ -16,7 +16,8 @@ export const takes = (source: Source, name: string): boolean =>
 const packageOf = (from: string): string => from.split('/').slice(0, 2).join('/');
 /**
  * Whether a module that takes `wire` could give it a renderer. It could not where it only calls it, each time with an array of names
- * imported from packages of ours that hold none: a name of the app's own may be a renderer the app wrote.
+ * imported from packages of ours that hold none, or of calls of them with options written there (`router({ animate: true })`): no
+ * option makes a renderer of one. A name of the app's own may be a renderer the app wrote.
  */
 export const couldWire = (source: Source): boolean =>
   takes(source, 'wire') &&

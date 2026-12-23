@@ -218,7 +218,7 @@ const CLAIMS = new Map([
   ['packages/check/README.md#22bb67d087', 'pinned by tests/check-command.test.mjs: without the parser it reads the pages and the lockfile, says what it did not read and the command that adds it'], // **`@babel/parser` is optional.** …
   ['packages/check/README.md#c689ee9a3c', 'check-import-map'], // A warning where only an `import()` asks for it.
   ['packages/check/README.md#9f61be898c', 'check-wire-order'],
-  ['packages/check/README.md#48b0c1f784', 'check-no-renderer'],
+  ['packages/check/README.md#3f393ae69d', 'check-no-renderer'],
   ['packages/check/README.md#fd78e0d492', 'check-unknown-option'], // A warning where nothing says which version the app uses.
   ['packages/check/README.md#9d6afc5f0b', 'unknown-option'], // … but not in `init()` or `define()`, which a wired module may add options to: development names those on the page.
   ['packages/check/README.md#5457fc25c0', 'check-old-init'], // A warning where nothing says core's version.

@@ -202,13 +202,19 @@ test('a page whose component draws with core, where nothing it loads wires a ren
     "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]);",
     "import { wire as add } from '@verajs/core'; import { router } from '@verajs/router'; import { store as kept } from '@verajs/store'; add([router, kept]); add(([router]));",
     "import { wire } from '@verajs/core'; wire([]);",
+    "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; import { store } from '@verajs/store'; wire([router({ animate: () => own(), ...more }), store()]);",
   ]) assert.deepEqual(wired(text).map(({ code, file, line, message }) => [code, file, line, message]),
     [['check-no-renderer', 'card.js', 3, 'This component draws with `html`, and nothing index.html loads gives `wire` a renderer, so nothing puts it on the page.']], text);
   assert.deepEqual(json({ 'index.html': mapped({ imports: others }, '<x-card></x-card>' + load('main.js')), 'main.js': "import './card.js';\nimport { wire } from '@verajs/core';\nimport { router } from '@verajs/router';\nwire([router]);", 'card.js': card }).problems.map(({ code }) => code), ['check-no-renderer'], 'its order is not reported as well');
   /** A folder each of one site, so one run reads them all; the first is the control. */
   const quiet = [
     ['CONTROL', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router]);"],
-    ['a call', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router({})]);"],
+    ['a text', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire(['router']);"],
+    ['a call given a name', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router(options)]);"],
+    ['a call given a spread', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router({}, ...rest)]);"],
+    ['a call given what a call answers', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router(own())]);"],
+    ['a call of a call', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router({})({})]);"],
+    ['a call of the app\'s own', "import { wire } from '@verajs/core'; import { own } from './own.js'; wire([own({})]);", { 'own.js': 'export const own = () => ({});' }],
     ['a name of the module', "import { wire } from '@verajs/core'; const own = {}; wire([own]);"],
     ['a name of the app, which may be a renderer', "import { wire } from '@verajs/core'; import { own } from './own.js'; wire([own]);", { 'own.js': 'export const own = {};' }],
     ['a spread', "import { wire } from '@verajs/core'; import { router } from '@verajs/router'; wire([router, ...more]);"],
