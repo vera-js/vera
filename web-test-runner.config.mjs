@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultReporter } from '@web/test-runner';
 import { playwrightLauncher } from '@web/test-runner-playwright';
+import { demoMarkups } from './tests/demo-markups.mjs';
 import { extendSeeds } from './tests/fuzz-seeds.mjs';
 import { posix } from './scripts/fs-path.mjs';
 
@@ -71,6 +72,14 @@ const fuzzSeeds = async (ctx, next) => {
   ctx.set('cache-control', 'no-store');
   ctx.type = 'application/json';
   ctx.body = JSON.stringify(extendSeeds(base));
+};
+
+/** **Every component's demo markup** (`tests/demo-markups.mjs`), as JSON: a page reads no files, and a new component is in it by itself. */
+const demos = async (ctx, next) => {
+  if (ctx.path !== '/demo-markups') return next();
+  ctx.type = 'application/json';
+  ctx.body = JSON.stringify(await demoMarkups(`${ROOT}/`));
+  return undefined;
 };
 
 /** The redirect hops that carried an id, for `/wtr-hops`. */
@@ -362,6 +371,7 @@ addEventListener('fetch', (e) => {
     },
     failOnce(),
     fuzzSeeds,
+    demos,
   ],
   /**
    * WebKit is the one that matters most and the one nothing else would catch: `@scope` and
