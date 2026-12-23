@@ -146,7 +146,13 @@ const sheetIn = (root: Document | ShadowRoot, pass: string | null): HTMLStyleEle
   return undefined;
 };
 
-const styleIn = (root: Document | ShadowRoot, doc: Document, pass: string | null): HTMLStyleElement => {
+/** A written `<style>` takes the page's nonce, one kept from an earlier run too: a nonce is one response's. */
+const withNonce = <E extends Element>(style: E, nonce: string | undefined): E => {
+  if (nonce !== undefined) style.setAttribute('nonce', nonce);
+  return style;
+};
+
+const styleIn = (root: Document | ShadowRoot, doc: Document, pass: string | null, nonce: string | undefined): HTMLStyleElement => {
   let style = sheetIn(root, pass);
   if (!style) {
     style = doc.createElement('style');
@@ -154,7 +160,7 @@ const styleIn = (root: Document | ShadowRoot, doc: Document, pass: string | null
     if (pass !== null) style.setAttribute('data-vm-pass', pass);
     (root.nodeType === 9 ? (root as Document).head : (root as ShadowRoot)).appendChild(style);
   }
-  return style;
+  return withNonce(style, nonce);
 };
 
 /**
@@ -396,6 +402,7 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
           style.setAttribute('data-vm-sheet', 'inline');
           el.prepend(style);
         }
+        withNonce(style, options.nonce);
         if (style.getAttribute('data-vm-for') !== generated.hash) {
           style.setAttribute('data-vm-for', generated.hash);
           style.textContent = inert(inlineCssFor(generated));
@@ -443,13 +450,13 @@ export const serveMotion = (doc: Document, options: RenderMotionOptions, pass: s
         `@property ${name} { syntax: '<number>'; inherits: false; initial-value: 0; }`)
       : [];
     rules += parts.length;
-    styleIn(root, doc, pass).textContent =
+    styleIn(root, doc, pass, options.nonce).textContent =
       [...declarations, ...parts.map(inert), NEUTRALIZERS].join('\n');
   }
   /** Shadow trees rendered but the document tree did not: the `@property` block still needs a
    *  home in `<head>`, or timed modes degrade to midpoint-flips everywhere. */
   if (varNames.size && !sheets.has(doc)) {
-    styleIn(doc, doc, pass).textContent =
+    styleIn(doc, doc, pass, options.nonce).textContent =
       [...[...varNames].map((name) =>
         `@property ${name} { syntax: '<number>'; inherits: false; initial-value: 0; }`),
       NEUTRALIZERS].join('\n');

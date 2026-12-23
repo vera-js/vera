@@ -944,9 +944,9 @@ export type RenderMotionOptions = {
    */
   readonly diagnostics?: boolean;
   /**
-   * CSP nonce for that script. **Without one, a strict `script-src` blocks it silently** — and a
-   * channel that is blocked reports exactly like a page with no problems, which is the failure the
-   * option above exists to fix. If the page sets a nonce, this must be it.
+   * The page's CSP nonce, written on every `<style>` this pass writes and on that script. **Without one, a strict
+   * `style-src` blocks the served motion**, and a strict `script-src` blocks the script silently — and a channel that
+   * is blocked reports exactly like a page with no problems, which is the failure the option above exists to fix.
    */
   readonly nonce?: string;
 };

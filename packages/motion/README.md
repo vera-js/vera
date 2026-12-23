@@ -212,7 +212,12 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   renderHostMotion(document, { wire });
   ```
 
-  `renderHostMotion` for a page; `renderMotion` only for its own options (`diagnostics`, `nonce`, `inline`), and never
+  A page with a Content Security Policy passes its nonce, `renderHostMotion(document, { wire, nonce })`, and every
+  `<style>` the call writes carries it; without it a strict `style-src` blocks them, and the page has no motion state
+  until its script runs. A nonce covers no `style` attribute: under such a policy a `./kinetics` stagger's offset (`--vm-so`,
+  served inline) waits for the script, so those elements first paint unstaggered.
+
+  `renderHostMotion` for a page; `renderMotion` only for its own options (`diagnostics`, `inline`), and never
   both on one document: the second call leaves what the first served and says so (`motion-ssr-served-twice`).
   The page paints each element's resting state before any script runs, and its played state where script never runs.
   It returns the problems it met, by code. `renderHostMotion` names its own (`motion-ssr-no-host` when the array
@@ -260,7 +265,7 @@ renderMotion(document, { diagnostics: true, nonce });   // staging, CSP page
 ```
 
 A clean page emits nothing, so this costs zero bytes when there is nothing to say. **Pass `nonce` if
-your page sets a CSP nonce** — a strict `script-src` blocks the script silently, and a blocked
+your page sets a CSP nonce** (the served sheets carry it too) — a strict `script-src` blocks the script silently, and a blocked
 channel is indistinguishable from a page with no problems.
 
 **Video scroll-scrub is a RECIPE on the tick door, measured, not a pack** (on `./kinetics`, whose `wireFunctions`

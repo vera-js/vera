@@ -25,6 +25,16 @@ import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams
 /** The marker the client's delivery looks for (`deliver.ts`); the host's own, never classic's `"motion"`. */
 const MARK = 'host';
 
+export type RenderHostMotionOptions = {
+  /** The array the page hands `wireDirectives`. */
+  readonly wire?: readonly unknown[];
+  /**
+   * The page's CSP nonce, written on every `<style>` this call writes. **Without it a strict `style-src` blocks the
+   * sheet**, and the first paint shows no motion state until the client delivers its own rules.
+   */
+  readonly nonce?: string;
+};
+
 export type RenderHostMotionReport = {
   /** Elements marked and given rules. */
   readonly rendered: number;
@@ -65,7 +75,7 @@ const seamsFor = (wire: readonly unknown[], problems: { code: string; args: read
  * **Kinetics' server pass, as `@verajs/motion/ssr` hands it to `serveWith`**: it serves exactly the elements `only`
  * names, with kinetics' parser and generator, and reports as this pass does.
  */
-export type KineticsPass = (doc: Document, options: { readonly wire: readonly unknown[]; readonly only: (element: Element) => boolean }) =>
+export type KineticsPass = (doc: Document, options: { readonly wire: readonly unknown[]; readonly only: (element: Element) => boolean; readonly nonce?: string }) =>
   { readonly rendered: number; readonly skipped: number; readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[] };
 
 /**
@@ -75,7 +85,7 @@ export type KineticsPass = (doc: Document, options: { readonly wire: readonly un
  * served by that pass when it is given; without it they are skipped, and the report names the import once
  * (`motion-ssr-kinetics-unwired`, in both builds: the report is data), and nothing is written for them.
  */
-export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, options: { readonly wire?: readonly unknown[] } = {}): RenderHostMotionReport => {
+export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, options: RenderHostMotionOptions = {}): RenderHostMotionReport => {
   const problems: { code: string; args: readonly string[] }[] = [];
   const seams = seamsFor(options.wire ?? [], problems);
   /**
@@ -117,6 +127,8 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, option
         element.setAttribute('data-vm-sheet', MARK);
         (root.nodeType === 9 ? (root as Document).head : root).appendChild(element);
       }
+      /** On one kept from an earlier run too: a nonce is one response's. */
+      if (options.nonce !== undefined) element.setAttribute('nonce', options.nonce);
       const sheet = textSheet();
       const delivery = { element, sheet, written: new Set<string>(), reduced: null, noJs: null } as unknown as MotionDelivery;
       sheets.set(root, (held = { delivery, sheet }));
@@ -197,7 +209,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document, option
   };
   walk(doc);
   if (kineticsPass && owned.size) {
-    const served = kineticsPass(doc, { wire: options.wire ?? [], only: (element) => owned.has(element) });
+    const served = kineticsPass(doc, { wire: options.wire ?? [], only: (element) => owned.has(element), ...(options.nonce !== undefined && { nonce: options.nonce }) });
     rendered += served.rendered;
     skipped += served.skipped;
     problems.push(...served.problems);

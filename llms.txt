@@ -1757,8 +1757,8 @@ console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compil
   point instead.
 - **On a server**, with the page's own array: `renderHostMotion(document, { wire })` serves every element (the client
   adopts that sheet by name), from `./host-ssr` on a lean page and from `./ssr` on a page that wires `./kinetics` (it
-  serves kinetics' elements in the same call). `renderMotion` is for its own options only (`diagnostics`, `nonce`,
-  `inline`), never beside `renderHostMotion` on one document (`motion-ssr-served-twice`).
+  serves kinetics' elements in the same call). On a page with a CSP, pass `nonce` too: every `<style>` it writes carries
+  it. `renderMotion` is for its own options only (`diagnostics`, `inline`), never beside `renderHostMotion` on one document (`motion-ssr-served-twice`).
 
 ## CDN / buildless
 

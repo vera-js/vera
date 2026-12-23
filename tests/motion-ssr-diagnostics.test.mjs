@@ -126,6 +126,19 @@ test('the nonce is carried when given, and absent when not', () => {
   assert.equal(scriptIn(without).hasAttribute('nonce'), false);
 });
 
+/** The styles too: a strict `style-src` blocks one without it. `inline` writes a style per element, so each has it. */
+test('the nonce is on the styles renderMotion writes, inline ones included', () => {
+  for (const inline of [false, true]) {
+    const dom = page(`<div data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll' }"></div>`);
+    const doc = dom.window.document;
+    assert.equal(renderMotion(doc, { inline }).rendered, 1, 'CONTROL: the element is served');
+    const nonces = () => [...doc.querySelectorAll('style')].map((style) => style.getAttribute('nonce'));
+    assert.ok(nonces().length >= 1 && nonces().every((nonce) => nonce === null), 'CONTROL: a style, and no nonce unasked');
+    renderMotion(doc, { inline, nonce: 'abc123' });
+    assert.ok(nonces().every((nonce) => nonce === 'abc123'), `inline: ${inline}, ${JSON.stringify(nonces())}`);
+  }
+});
+
 /**
  * The flag, both directions. `false` must be obeyed even when there is plenty to say — that is the
  * whole point of the option for someone who does not want it — and the default follows NODE_ENV,

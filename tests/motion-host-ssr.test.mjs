@@ -427,3 +427,29 @@ test('rendering three pages leaves one preset resolver for the table, not three'
   for (let i = 0; i < 3; i++) internal.registerVocabulary({ on: 'preset', fn: (name) => (String(name), null) });
   assert.equal(resolvers(), 4, 'CONTROL: three more resolvers counted');
 });
+
+/**
+ * **A page's CSP nonce is on every `<style>` a server call writes**: the host's sheet and kinetics' own, in the document and
+ * in a shadow root, and on a sheet kept from an earlier run, whose nonce was another response's. Without the option no
+ * style carries one.
+ */
+test('the nonce is on every served style, a second run replaces it, and none is written without it', async () => {
+  const LONE = `{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', inertia: 0.3 }`;
+  const dom = new JSDOM(`<!doctype html><head></head><body><div data-vd-motion="${FADE}"></div><div data-vd-motion="${LONE}"></div><div id="h"></div></body>`,
+    { url: 'http://localhost/' });
+  const b = await scrollBundles(dom);
+  const doc = dom.window.document;
+  doc.getElementById('h').attachShadow({ mode: 'open' }).innerHTML = `<p data-vd-motion="${FADE}"></p>`;
+  const wire = [b.motionHost({ play: 0.6 }), b.intersection, b.scroll, b.kinetics];
+  const styles = () => [...doc.querySelectorAll('style'), ...doc.getElementById('h').shadowRoot.querySelectorAll('style')];
+  const nonces = () => styles().map((style) => style.getAttribute('nonce'));
+
+  assert.equal(b.full(doc, { wire }).rendered, 3, 'CONTROL: all three elements are served');
+  assert.deepEqual(styles().map((style) => style.dataset.vmSheet).sort(), ['host', 'host', 'motion'],
+    'CONTROL: the host wrote a sheet in each tree, and kinetics its own');
+  assert.deepEqual(nonces(), [null, null, null], 'no option, no nonce');
+  b.full(doc, { wire, nonce: 'first' });
+  assert.deepEqual(nonces(), ['first', 'first', 'first'], 'every style, the kept ones included');
+  b.full(doc, { wire, nonce: 'second' });
+  assert.deepEqual(nonces(), ['second', 'second', 'second'], 'the nonce is the last response\'s');
+});
