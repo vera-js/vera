@@ -437,3 +437,95 @@ test('a name in the markup stays, through a move and a return too', async () => 
   await settle();
   assert.deepEqual([host.name, host.getAttribute('name')], ['when', 'when']);
 });
+
+const told = () => $$('td[aria-selected="true"]').map((node) => node.getAttribute('data-date').slice(8)).join(' ');
+const ranged = () => $$('td[data-range]').map((node) => `${node.getAttribute('data-date').slice(8)} ${node.getAttribute('data-range')}`);
+const events = (el) => {
+  const log = [];
+  for (const type of ['beforecalendarselect', 'input', 'change']) el.addEventListener(type, () => log.push(type === 'change' ? `change ${el.value}` : type));
+  return log;
+};
+
+test('a range: two presses in either order, told once at the second; Escape gives the first up (CONTROL: one date takes one press)', async () => {
+  let el = await fresh('<vera-calendar month="2026-12"></vera-calendar>');
+  let log = events(el);
+  click(cell('2026-12-09'));
+  assert.deepEqual(log, ['beforecalendarselect', 'input', 'change 2026-12-09'], 'CONTROL');
+  assert.deepEqual(ranged(), [], 'CONTROL: no range is marked');
+  assert.equal($('table').hasAttribute('aria-multiselectable'), false);
+  el = await fresh('<vera-calendar month="2026-12" selection="range"></vera-calendar>');
+  log = events(el);
+  assert.equal($('table').getAttribute('aria-multiselectable'), 'true');
+  click(cell('2026-12-09'));
+  assert.deepEqual([log, el.value, told()], [[], null, '09'], 'the first press');
+  cell('2026-12-11').dispatchEvent(new win.Event('pointerover', { bubbles: true }));
+  flush();
+  assert.deepEqual(ranged(), ['09 preview start', '10 preview middle', '11 preview end']);
+  click(cell('2026-12-07'));
+  assert.deepEqual([log, told()], [['beforecalendarselect', 'input', 'change 2026-12-07/2026-12-09'], '07 08 09']);
+  assert.deepEqual(ranged(), ['07 start', '08 middle', '09 end']);
+  click(cell('2026-12-20'));
+  assert.equal(el.value, '2026-12-07/2026-12-09', 'a new first press keeps the value');
+  cell('2026-12-20').focus();
+  assert.equal(press('Escape').defaultPrevented, true);
+  assert.equal(told(), '07 08 09');
+  assert.equal(press('Escape').defaultPrevented, false, 'with none waiting, Escape is the page\'s');
+  press('Enter');
+  press('Enter');
+  assert.equal(el.value, '2026-12-20/2026-12-20', 'one day, by the keyboard');
+  assert.deepEqual(ranged(), ['20 start end']);
+});
+
+test('a range never covers a day that cannot be chosen: a press past one starts again (CONTROL: short of it is a range)', async () => {
+  const el = await fresh('<vera-calendar month="2026-12" selection="range" max="2026-12-24"></vera-calendar>');
+  el.unavailable = (date) => date === '2026-12-15';
+  await settle();
+  click(cell('2026-12-13'));
+  click(cell('2026-12-17'));
+  assert.deepEqual([el.value, told()], [null, '17'], 'the start moved');
+  click(cell('2026-12-28'));
+  assert.deepEqual([el.value, told()], [null, '17'], 'past max nothing is chosen');
+  click(cell('2026-12-19'));
+  assert.equal(el.value, '2026-12-17/2026-12-19', 'CONTROL');
+});
+
+test('a range a page refuses stays open for another end; a script\'s write and a bad value', async () => {
+  const el = await fresh('<vera-calendar selection="range" value="2026-12-07/2026-12-09"></vera-calendar>');
+  assert.equal(told(), '07 08 09');
+  el.addEventListener('beforecalendarselect', (event) => event.preventDefault(), { once: true });
+  click(cell('2026-12-20'));
+  click(cell('2026-12-28'));
+  assert.equal(el.value, '2026-12-07/2026-12-09', 'refused');
+  click(cell('2026-12-22'));
+  assert.equal(el.value, '2026-12-20/2026-12-22');
+  click(cell('2026-12-02'));
+  el.value = '2027-01-30/2027-02-02';
+  await settle();
+  assert.equal($('[data-vera-part="heading"]').textContent, 'January 2027', 'the first day\'s month');
+  assert.equal(told(), '30 31', 'and the waiting day is gone');
+  for (const bad of ['2026-12-09/2026-12-07', '2026-12-07', '2026-12-07/x']) {
+    const next = await fresh(`<vera-calendar selection="range" month="2026-12" value="${bad}"></vera-calendar>`);
+    assert.equal(told(), '', bad);
+    assert.equal(next.value, bad);
+    if (!isProduction) assert.deepEqual(codes(), ['calendar-bad-date'], bad);
+  }
+});
+
+test('several dates: each press adds or takes out, in order (CONTROL: with no selection the last press wins)', async () => {
+  let el = await fresh('<vera-calendar selection="multiple" value="2026-12-10"></vera-calendar>');
+  const log = events(el);
+  click(cell('2026-12-14'));
+  click(cell('2026-12-03'));
+  assert.deepEqual([el.value, told()], ['2026-12-03 2026-12-10 2026-12-14', '03 10 14']);
+  click(cell('2026-12-10'));
+  assert.equal(el.value, '2026-12-03 2026-12-14');
+  click(cell('2026-12-03'));
+  click(cell('2026-12-14'));
+  assert.deepEqual([el.value, told(), log.length], ['', '', 15]);
+  el = await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
+  click(cell('2026-12-14'));
+  assert.equal(el.value, '2026-12-14', 'CONTROL');
+  if (isProduction) return;
+  await fresh('<vera-calendar selection="many"></vera-calendar>');
+  assert.deepEqual(codes(), ['calendar-bad-selection']);
+});

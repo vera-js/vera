@@ -25,6 +25,8 @@ export interface CalendarHost extends HTMLElement {
   previousLabel: string | null;
   nextLabel: string | null;
   name: string | null;
+  /** `range` or `multiple`; anything else is one date. */
+  selection: string | null;
   unavailable: ((date: string) => boolean) | null;
   isDisabled: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
@@ -34,7 +36,7 @@ export interface CalendarHost extends HTMLElement {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name'],
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection'],
   props: { unavailable: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
@@ -56,7 +58,7 @@ export const options = {
 
 /** Why the value is about to change. */
 export type CalendarReason = 'pointer' | 'keyboard';
-/** `beforecalendarselect`'s detail. */
+/** `beforecalendarselect`'s detail: both are values as the element holds them, a range as `first/last`, several dates with spaces between. */
 export type CalendarSelectDetail = { value: string; previous: string | null; reason: CalendarReason };
 /** `calendarmonth`'s detail: the month now shown, `YYYY-MM`. */
 export type CalendarMonthDetail = { month: string };
@@ -65,6 +67,14 @@ const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** A day in milliseconds: what `Intl` is given for a day number. */
 const MS = 864e5;
 
+/** The days a value holds: one, a range's two ends, or several. None when it is no value of the element's `selection`. */
+const daysOf = ({ value, selection }: CalendarHost): number[] => {
+  if (!value) return [];
+  const range = selection === 'range';
+  const days = (range ? value.split('/') : selection === 'multiple' ? value.trim().split(/\s+/) : [value]).map((date) => parseDay(date));
+  if (days.includes(null) || (range && (days.length !== 2 || days[0]! > days[1]!))) return [];
+  return days as number[];
+};
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 /** The month a `YYYY-MM` names, else null. */
 const parseMonth = (value: string | null): number | null => {
@@ -104,7 +114,10 @@ const wordsIn = (language: string | undefined): Words => ({
 /** Development: what the attributes hold that cannot be read. Each code is named literally at its call. */
 const warn = (host: CalendarHost): void => {
   const subject = '<vera-calendar>';
-  for (const [name, value] of [['value', host.value], ['min', host.min], ['max', host.max], ['today', host.today]] as const)
+  if (host.selection !== null && host.selection !== 'range' && host.selection !== 'multiple')
+    console.warn(diagnostic('calendar', subject, 'calendar-bad-selection', __DEV__ && PROSE['calendar-bad-selection'](host.selection)));
+  if (host.value && daysOf(host).length === 0) console.warn(diagnostic('calendar', subject, 'calendar-bad-date', __DEV__ && PROSE['calendar-bad-date']('value', host.value)));
+  for (const [name, value] of [['min', host.min], ['max', host.max], ['today', host.today]] as const)
     if (value && parseDay(value) === null) console.warn(diagnostic('calendar', subject, 'calendar-bad-date', __DEV__ && PROSE['calendar-bad-date'](name, String(value))));
   if (host.month && parseMonth(host.month) === null) console.warn(diagnostic('calendar', subject, 'calendar-bad-month', __DEV__ && PROSE['calendar-bad-month'](String(host.month))));
   if (host.firstDay !== null && !DAYS.includes(host.firstDay))
@@ -132,7 +145,7 @@ export const setup = (host: CalendarHost) => {
   const highest = (): number => parseDay(host.max) ?? LAST_DAY;
 
   const month = parseMonth(host.month);
-  const chosen = parseDay(host.value);
+  const chosen = daysOf(host)[0] ?? null;
   /** A server knows neither the reader's day nor, with no `lang`, the reader's language: it renders only what will match. */
   if (server && ((month ?? chosen ?? parseDay(host.today)) === null || languageOf(host) === undefined)) return undefined;
 
@@ -146,6 +159,12 @@ export const setup = (host: CalendarHost) => {
   );
   /** Over a server's markup the first render must match it, so the reader's today is marked just after. */
   const matching = signal(server || host.firstElementChild !== null);
+
+  /** A range's first press, until the second makes the value; and the day the pointer is over meanwhile. */
+  const from = signal<number | null>(null);
+  const over = signal<number | null>(null);
+  /** The value last acted on: a write of our own moves nothing. */
+  let seen = host.value;
 
   let words: Words | undefined;
   const speech = (): Words => {
@@ -163,6 +182,7 @@ export const setup = (host: CalendarHost) => {
   const own = (): Window & typeof globalThis => host.ownerDocument.defaultView as Window & typeof globalThis;
   const show = (day: number): void => {
     at.value = day;
+    over.value = null;
     host.month = isoOf(day).slice(0, 7);
   };
   /** A move of the user's: the app hears of a new month, to load what it shows there. */
@@ -181,12 +201,38 @@ export const setup = (host: CalendarHost) => {
     if (months < 0 ? now <= first : now >= last) return;
     move(dayIn(clamp(now + months, first, last), dateOf(at.value)));
   };
+  /** Every day from a range's start, which can be chosen, to the other can be too: a range never covers one that cannot. */
+  const clear = (start: number, other: number): boolean => {
+    const { unavailable } = host;
+    if (!selectable(other, lowest(), highest(), unavailable)) return false;
+    /** Between two days inside `min` and `max` only the function can refuse one. */
+    if (typeof unavailable === 'function') for (let day = Math.min(start, other) + 1; day < Math.max(start, other); day++) if (unavailable(isoOf(day))) return false;
+    return true;
+  };
   const choose = (day: number, reason: CalendarReason): void => {
-    const value = isoOf(day);
+    if (host.isDisabled || !selectable(day, lowest(), highest(), host.unavailable)) return;
     const previous = host.value;
-    if (host.isDisabled || value === previous || !selectable(day, lowest(), highest(), host.unavailable)) return;
+    let value = isoOf(day);
+    if (host.selection === 'range') {
+      const start = from.value;
+      /** The first press, or one past a day that cannot be chosen, which starts again there. */
+      if (start === null || !clear(start, day)) {
+        from.value = day;
+        return;
+      }
+      value = `${isoOf(Math.min(start, day))}/${isoOf(Math.max(start, day))}`;
+    } else if (host.selection === 'multiple') {
+      const now = daysOf(host);
+      value = (now.includes(day) ? now.filter((other) => other !== day) : [...now, day]).sort((a, b) => a - b).map((other) => isoOf(other)).join(' ');
+    }
+    if (value === previous) {
+      from.value = null;
+      return;
+    }
     const detail: CalendarSelectDetail = { value, previous, reason };
     if (!host.dispatchEvent(new (own().CustomEvent)('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return;
+    from.value = null;
+    seen = value;
     host.value = value;
     host.dispatchEvent(new (own().Event)('input', { bubbles: true }));
     host.dispatchEvent(new (own().Event)('change', { bubbles: true }));
@@ -209,8 +255,13 @@ export const setup = (host: CalendarHost) => {
       step(key === 'Home' ? -into : 6 - into);
     } else if (key === 'Enter' || key === ' ') {
       if (!event.repeat) choose(at.value, 'keyboard');
-    } else return;
+    } else if (key === 'Escape' && from.value !== null) from.value = null;
+    else return;
     event.preventDefault();
+  };
+  /** Only while a range waits for its other end: the days it would cover are shown. */
+  const onPointerOver = (event: PointerEvent): void => {
+    if (from.value !== null) over.value = parseDay(cellOf(event)?.getAttribute('data-date'));
   };
   const onClick = (event: MouseEvent): void => {
     const cell = cellOf(event);
@@ -248,17 +299,17 @@ export const setup = (host: CalendarHost) => {
 
   if (!server) {
     const form = (host._$calendarForm$ ??= host.attachInternals?.());
-    let seen = host.value;
     /** Both before the render (50), so a value or a month a script wrote is shown in that same render. */
     effect(
       () => {
         reflectName(host);
         const value = host.value;
-        const day = parseDay(value);
-        form?.setFormValue?.(day === null ? null : value);
+        const day = daysOf(host)[0];
+        form?.setFormValue?.(day === undefined ? null : value);
         if (value === seen) return;
         seen = value;
-        if (day !== null) untrack(() => show(day));
+        from.value = null;
+        if (day !== undefined) untrack(() => show(day));
       },
       { priority: 25 },
     );
@@ -277,11 +328,13 @@ export const setup = (host: CalendarHost) => {
         adoptOwnSheet(host, SHEET, LOOK);
         host.addEventListener('keydown', onKeyDown);
         host.addEventListener('click', onClick);
+        host.addEventListener('pointerover', onPointerOver);
         host.addEventListener('focusin', onFocusIn);
         host.addEventListener('focusout', onFocusOut);
         return () => {
           host.removeEventListener('keydown', onKeyDown);
           host.removeEventListener('click', onClick);
+          host.removeEventListener('pointerover', onPointerOver);
           host.removeEventListener('focusin', onFocusIn);
           host.removeEventListener('focusout', onFocusOut);
         };
@@ -315,7 +368,12 @@ export const setup = (host: CalendarHost) => {
   return () => {
     const { week, heading, spoken, weekday, digits } = speech();
     const stop = at.value;
-    const value = parseDay(host.value);
+    const range = host.selection === 'range';
+    const chosen = daysOf(host);
+    /** A range waiting for its other end shows what it would cover, and tells a screen reader the end there is. */
+    const pending = range ? from.value : null;
+    const other = pending === null ? null : (over.value ?? stop);
+    const ends = pending === null ? chosen : clear(pending, other!) ? [Math.min(pending, other!), Math.max(pending, other!)] : [pending, pending];
     const today = parseDay(host.today) ?? (matching.value ? null : readersToday());
     const low = lowest();
     const high = highest();
@@ -340,14 +398,22 @@ export const setup = (host: CalendarHost) => {
       /** One template for a day and for an empty cell: two would replace the node, and the focus in it, at each new month. */
       for (let i = 0; i < 7; i++, day++) {
         const inside = day >= first && day <= last;
+        if (range) {
+          const covered = inside && ends.length === 2 && day >= ends[0]! && day <= ends[1]!;
+          const place = !covered ? null : `${pending === null ? '' : 'preview '}${day === ends[0] ? 'start' : ''}${day === ends[0] && day === ends[1] ? ' ' : ''}${day === ends[1] ? 'end' : ''}${day > ends[0]! && day < ends[1]! ? 'middle' : ''}`;
+          cells.push(
+            html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} data-range=${place} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${pending === null ? (covered ? 'true' : null) : inside && day === pending ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
+          );
+          continue;
+        }
         cells.push(
-          html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${inside && day === value ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
+          html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${inside && chosen.includes(day) ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
         );
       }
       rows.push(html`<tr aria-hidden=${empty ? 'true' : null}>${cells}</tr>`);
     }
 
     /** The two glyphs are mirrored characters: right to left, the text layout turns them. */
-    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= monthOf(high) ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rows}</tbody></table>`;
+    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= monthOf(high) ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rows}</tbody></table>`;
   };
 };

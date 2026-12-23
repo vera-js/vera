@@ -10,7 +10,8 @@ export const calendarSurface = {
   description:
     "A month grid for picking a date. The value is an ISO date, never a Date, and no time zone moves it. Names, digits, the first day of the week and the weekend come from the page's language; one tab stop with the APG's keys, min, max and unavailable days, and it submits in a form.",
   attributes: [
-    { name: 'value', description: 'Observed. The chosen date, YYYY-MM-DD, and what a form reset goes back to. Anything else is no date.' },
+    { name: 'value', description: 'Observed. The chosen date, YYYY-MM-DD, and what a form reset goes back to. With selection, a range as first/last, or several dates with spaces between. Anything else is no date.' },
+    { name: 'selection', description: 'Observed. "range": two presses choose the days from one to the other. "multiple": a press adds a date or takes it out. Absent: one date.' },
     { name: 'min', description: 'Observed. The first date that can be chosen.' },
     { name: 'max', description: 'Observed. The last date that can be chosen.' },
     { name: 'month', description: "Observed. The month shown, YYYY-MM. Absent: the value's, else today's, held within min and max." },
@@ -33,6 +34,7 @@ export const calendarSurface = {
     { name: 'previousLabel', type: 'string | null', description: "The previous-label attribute's value." },
     { name: 'nextLabel', type: 'string | null', description: "The next-label attribute's value." },
     { name: 'name', type: 'string | null', description: 'The form field name. A write sets the attribute, and null or undefined removes it.' },
+    { name: 'selection', type: 'string | null', description: "The selection attribute's value." },
     {
       name: 'unavailable',
       type: '((date: string) => boolean) | null',
@@ -61,6 +63,7 @@ export const calendarSurface = {
     { on: 'day', attribute: 'aria-selected', values: ['true'] },
     { on: 'day', attribute: 'aria-current', values: ['date'] },
     { on: 'day', attribute: 'aria-disabled', values: ['true'] },
+    { on: 'day', attribute: 'data-range', values: ['start', 'middle', 'end', 'start end', 'preview (with one of them: the range is not made yet)'] },
     { on: 'day', attribute: 'data-weekend', values: ['(present on a weekend day)'] },
   ],
   customStates: [],

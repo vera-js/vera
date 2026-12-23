@@ -21,6 +21,16 @@ no date, and development says so. A script's write to `value` or `month` is show
 changes the attribute, which is what a form reset goes back to. A value outside `min` and `max` is shown as chosen and
 submitted: nothing here validates.
 
+**A range, or several dates.** `selection="range"` takes two presses, in either order, and its value is both ends with a slash
+between, as ISO 8601 writes one: `2026-12-07/2026-12-12`. Nothing changes and nothing fires until the second press; until
+then the days it would cover are marked, and Escape gives up. A range never covers a day that cannot be chosen: a press past
+one starts again there. `selection="multiple"` adds a date at each press, or takes it out, and its value is the dates in order
+with spaces between. Either is submitted as that one string.
+
+```html
+<vera-calendar selection="range" name="stay" value="2026-12-07/2026-12-12"></vera-calendar>
+```
+
 **Which days can be chosen**: `min`, `max`, and a function, asked with each shown date:
 
 ```js
@@ -41,6 +51,7 @@ have it asked again.
 | PageUp, PageDown | the month before, after, on the same date or the month's last |
 | Shift+PageUp, Shift+PageDown | the year before, after |
 | Enter, Space | chooses the day |
+| Escape | gives up a range that has only its first day |
 
 **Events**, all bubbling, for the user's own moves only. `beforecalendarselect` comes first and can be canceled; its detail
 is `{ value, previous, reason }`. Then `input` and `change`, as on a native control. Pressing the chosen day again fires nothing.
@@ -60,7 +71,8 @@ nothing around it is rendered with it). Otherwise it is left empty, for the clie
 the browser, just after hydration. If the server's and the browser's language data differ, hydration renders afresh and says so.
 
 **Look.** Zero specificity, so your rules win, and `data-vera-look="none"` on the element drops them all. Each day has its
-date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`.
+date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, and a range's days
+`data-range` (`start`, `middle`, `end`; `preview` beside them until it is made).
 
-**Not yet:** a range or several dates, more than one month, week numbers, month and year menus, other calendars. No
+**Not yet:** more than one month, week numbers, month and year menus, other calendars. No
 screen reader has been tried.

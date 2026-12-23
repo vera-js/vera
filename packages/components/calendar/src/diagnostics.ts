@@ -8,13 +8,14 @@ import type { Prose } from '@verajs/shared-utils';
 export const PROSE: Record<string, Prose> = {
   'calendar-bad-date': (name, value) => [
     `has a ${name} that is no date (${value}), so it is read as absent.`,
-    'Write YYYY-MM-DD, a date that exists, years 0001 to 9999. From a Date, write its own year, month and day: toISOString() gives the day in UTC, which can be the day before or after.',
+    'Write YYYY-MM-DD, a date that exists, years 0001 to 9999. From a Date, write its own year, month and day: toISOString() gives the day in UTC, which can be the day before or after. A range is two dates with a slash between, the earlier first; several dates have spaces between.',
   ],
   'calendar-bad-month': (value) => [`has a month that is none (${value}), so it is ignored.`, 'Write YYYY-MM, such as 2026-12.'],
   'calendar-bad-first-day': (value) => [
     `has a first-day that is no day (${value}), so the language's own first day is used.`,
     'Write sun, mon, tue, wed, thu, fri or sat.',
   ],
+  'calendar-bad-selection': (value) => [`has a selection that is none (${value}), so one date is chosen at a time.`, 'Write range or multiple, or leave it out.'],
   'calendar-empty-range': (min, max) => [`has a min (${min}) after its max (${max}), so no day can be chosen.`, 'Swap them.'],
   'calendar-english-labels': (language) => [
     `is in a page written in ${language}, and its two month buttons are named in English.`,

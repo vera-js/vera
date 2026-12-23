@@ -33,10 +33,14 @@ export const LOOK =
   `${part('day', '[aria-disabled="true"]')}{color:${FG_MUTED};text-decoration:line-through;background:none;cursor:default}` +
   `${part('day', '[aria-current="date"][aria-disabled="true"]')}{text-decoration:underline line-through}` +
   `${part('day', '[aria-selected="true"]')}{background:${ACCENT};color:${ACCENT_FG};font-weight:700}` +
+  /** The days between a range's ends are joined by two lines, dashed while the range is not made yet. */
+  `${part('day', '[data-range~="middle"]')}{background:${HOVER};color:inherit;font-weight:400;border-radius:0;border-block:2px solid ${ACCENT}}` +
+  `${part('day', '[data-range~="preview"]')}{border-block:2px dashed ${ACCENT}}` +
   `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   '@media (forced-colors:active){' +
   `${part('day', '[aria-disabled="true"]')}{color:GrayText}` +
   `${part('day', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
+  `${part('day', '[data-range~="middle"]')}{background:Canvas;color:CanvasText;border-block-color:Highlight}` +
   `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';
