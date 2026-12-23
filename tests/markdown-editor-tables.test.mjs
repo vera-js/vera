@@ -114,6 +114,7 @@ test('a column: before, after, away; a table with no bars at its sides gets one 
     ['a | b^\n--- | ---\nc | d', 'a | b | ^    |\n--- | --- | ---\nc | d |     |'],
     ['| a^ | b |\n| - | - |\n| c |\n| d | e | extra |', '| a | ^    | b |\n| - | --- | - |\n| c |     |\n| d |     | e | extra |'],
     ['| a | b |\n| - | -^ |', '| a | b | ^    |\n| - | - | --- |'],
+    ['| a | b^ |\n| - | - |\n| c |', '| a | b | ^    |\n| - | - | --- |\n| c |'],
   ]);
   rows('column-before', [
     ['| a^ | b |\n| - | - |', '| ^    | a | b |\n| --- | - | - |'],
@@ -289,6 +290,8 @@ test('over random tables the parser reads the table that is meant, nothing else 
       }
       done[name]++;
       const now = applied(text, change);
+      const [gone, come] = [text.slice(change.from, change.to), change.insert];
+      assert.ok(gone === '' || come === '' || (gone[0] !== come[0] && gone.at(-1) !== come.at(-1)), `${say}: no more than what differs: ${JSON.stringify([gone, come])}`);
       assert.ok(now.startsWith(before) && now.endsWith(after), `${say}: around it: ${JSON.stringify(now)}`);
       const is = read(now, before.length);
       assert.ok(is !== null && is.to === now.length - after.length, `${say}: one table: ${JSON.stringify(now)}`);
