@@ -185,6 +185,14 @@ for (const has of [true, false])
       await sendKeys({ press: 'Escape' });
       await frame();
       expect(modal(el), `${ON}: under it`).to.equal(true);
+      /** A modal of the page's own over it has the key too. */
+      const own = document.createElement('dialog');
+      own.innerHTML = '<button>Close</button>';
+      el.parentElement.append(own);
+      own.showModal();
+      await sendKeys({ press: 'Escape' });
+      await until(() => !own.open, `${ON}: Escape closed the page's own dialog`, 2000);
+      expect(modal(el), `${ON}: under that one`).to.equal(true);
       dialog.querySelector('[value="save"]').click();
       await until(() => !dialog.open && !el.hasAttribute('open'), `${ON}: its form closed it`, 2000);
       for (const close of [() => dialog.close(), () => el.removeAttribute('open'), ...(dialog.requestClose ? [() => dialog.requestClose()] : [])]) {
