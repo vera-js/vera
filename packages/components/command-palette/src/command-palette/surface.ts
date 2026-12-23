@@ -19,7 +19,7 @@ export const commandPaletteSurface = {
     { name: 'recent', description: 'How many commands run last come first while there is no text, the latest first. Absent: none.' },
     { name: 'recent-key', description: 'The localStorage key they are kept under, by value. Default "vera-command-palette".' },
     { name: 'count-label', description: 'Said when the count changes. {total} is the count. Default "Results: {total}".' },
-    { name: 'empty-label', description: 'Said when nothing holds the text. Default "No results".' },
+    { name: 'empty-label', description: 'Said when nothing holds the text; not while nothing is typed. Default "No results".' },
     { name: 'loading-label', description: 'Said while your list has aria-busy="true". Default "Loading".' },
     { name: 'data-vera-look', description: '"none" on the host: no look. The list scrolls inside itself as before.' },
   ],

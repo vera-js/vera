@@ -106,7 +106,9 @@ const serve = (host: PaletteHost) => {
   let shortcut: Shortcut | null = null;
 
   const isBusy = (): boolean => parts.list?.getAttribute('aria-busy') === 'true';
+  /** What there is to say: nothing where nothing is typed and nothing found, since nobody has asked. */
   const message = (): string => {
+    if (!isBusy() && found.length === 0 && !parts.input?.value.trim()) return '';
     const name = isBusy() ? 'loading-label' : found.length === 0 ? 'empty-label' : 'count-label';
     /** `{total}` in the page's numerals, and in the plural form its language asks. */
     return words(host, name, WORDS[name], { count: found.length, total: found.length });
@@ -118,7 +120,7 @@ const serve = (host: PaletteHost) => {
       const text = message();
       if (text === said) return;
       said = text;
-      announce(host, text, { key: id });
+      if (text !== '') announce(host, text, { key: id });
     }, SAY_MS);
   };
 
@@ -345,7 +347,7 @@ const serve = (host: PaletteHost) => {
       input?.focus({ preventScroll: true });
       if (list !== null) list.scrollTop = 0;
       /** The count is said when it changes: at the opening the reader says the dialog, the field and the active command. */
-      said = isBusy() || found.length === 0 ? '' : message();
+      said = isBusy() ? '' : message();
     }
     if (opened || active?.node !== before) reveal();
     if (input !== null && list !== null) say();

@@ -430,6 +430,29 @@ test('nothing found: the empty part shows, and "No results" is said once typing 
   assert.ok(spoken().includes('2 found'), spoken());
 });
 
+test('nothing is said of nothing found while nothing is typed: a page that fills the list has not been asked yet', async () => {
+  for (const attributes of ['', ' filter="none"']) {
+    const host = await fresh(PALETTE(attributes, ''));
+    host.show();
+    await wait(1300);
+    assert.equal(spoken(), '', `at the opening,${attributes}`);
+    await type(' ');
+    await wait(1300);
+    assert.equal(spoken(), '', `a space is no text,${attributes}`);
+    await type('zzz');
+    await wait(1300);
+    assert.ok(spoken().includes('No results'), `CONTROL: a text with no hit,${attributes}: ${spoken()}`);
+    /** Taken out and typed again, it is news again. */
+    $('[data-vera-announce]').textContent = '';
+    await type('');
+    await wait(1300);
+    assert.equal(spoken(), '', `the text is gone,${attributes}`);
+    await type('zz');
+    await wait(1300);
+    assert.ok(spoken().includes('No results'), `said anew,${attributes}: ${spoken()}`);
+  }
+});
+
 test('filter="none" and aria-busy: every row is shown, the page\'s first is active, and one the user moved to is followed by its value', async () => {
   const host = await fresh(PALETTE(' filter="none"', ITEMS, '<p data-vera-part="empty">None</p>'));
   host.show();
