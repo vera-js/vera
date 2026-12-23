@@ -8,6 +8,7 @@
  * the block, and not by its node: an undo gives an equal block, not the same one.
  */
 import type { Node as ProseNode } from 'prosemirror-model';
+import { askFor } from './directives.js';
 import { parsedBy } from './markup-check.js';
 import { isBetween, ownOf, refusedIn } from './own.js';
 import { readerOf, trimmed, withOwn } from './reader.js';
@@ -39,7 +40,7 @@ export type Known = { nodes: WeakMap<ProseNode, Written>; pieces: Map<string, Pi
 /** A whole document, or a tag of one: the parser takes these for its own and none of them is in what it makes. */
 const WHOLE = /^(?:\s|<!--[^]*?-->)*<(!doctype|html|head|body)\b/i;
 
-export const valueOf = (made: Made, lossy: () => boolean, doc: Document, known: Known): Value => {
+export const valueOf = (made: Made, lossy: () => boolean, doc: Document, known: Known, isTrusted: () => boolean): Value => {
   const { schema, harmless, drawings } = made;
   const writer = writerOf(drawings, doc);
   /** Of the text that is being read. */
@@ -75,12 +76,13 @@ export const valueOf = (made: Made, lossy: () => boolean, doc: Document, known: 
       source = { text: html, places: placesOf(html, raw) };
       known.nodes = new WeakMap();
       known.pieces = new Map();
-      const refused = refusedIn(raw, (tag) => harmless.has(tag), drop);
+      const refused = refusedIn(raw, (tag) => harmless.has(tag), drop, isTrusted());
       /** What was left out does not come back by the page's own characters. */
       if (refused.length > 0) source = null;
       const whole = WHOLE.exec(html);
       if (whole !== null) refused.push(`<${whole[1].toLowerCase()}>`);
       if (refused.length > 0 && !drop) throw Object.assign(new Error(`[vera] the editor would lose ${refused.join(', ')}`), { kept: refused });
+      if (__DEV__) askFor(raw, doc);
       const { parts, after } = reader.read(raw.childNodes);
       const blocks: ProseNode[] = [];
       /** The page's, and the editor's HTML with its tags, for each block that is one element or one run of words. */

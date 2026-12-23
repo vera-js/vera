@@ -15,6 +15,10 @@ export const PROSE: Record<string, Prose> = {
     `holds a part of its text as HTML: it has no place for ${what}.`,
     'It is written back as it was and cannot be edited there. A plugin that reads the element makes it a block of the editor\'s.',
   ],
+  'rich-text-editor-unanswered': (name) => [
+    `kept ${name} in its text, and no engine on this page answered for it.`,
+    'Wire its directive on the pages that show the text, or take it out of the text. The full engine and a kernel inside another bundle do not answer: with one of these, leave it.',
+  ],
   'rich-text-editor-unknown-command': (name) => [
     `has a button with data-format="${name}", which is no command, so it does nothing.`,
     'Write one of the README\'s, or add the command with a plugin before the editor loads.',

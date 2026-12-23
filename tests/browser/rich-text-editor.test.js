@@ -1230,3 +1230,19 @@ it('a block nobody changed is written in the page\'s own characters by this engi
   await sendKeys({ press: `${MOD}+z` });
   await until(() => field.value === text.replace('end', 'endx'), () => `an undo, in ${field.value}`, 2000);
 });
+
+it('a directive in the text stays with it and never on an element of the editor; under a data-vd-untrusted it keeps the textarea', async () => {
+  const text = '<p data-vd-tip="a" id="tipped">one</p>\n<p>end</p>';
+  const open = place(text);
+  await settled(open.host);
+  expect(open.host.getAttribute('data-vera-state'), ON).to.equal('live');
+  expect(editorOf(open.host).querySelector('[data-vd-tip], [id="tipped"]'), ON).to.equal(null);
+  caretAfter(open.host, 'end');
+  await frame();
+  await sendKeys({ type: 'x' });
+  await until(() => open.field.value === text.replace('end', 'endx'), () => `the letter, in ${open.field.value}`, 2000);
+  const kept = place(text, 'data-vd-untrusted');
+  await settled(kept.host);
+  expect(kept.host.getAttribute('data-vera-state'), ON).to.equal('kept');
+  expect(kept.field.value, ON).to.equal(text);
+});

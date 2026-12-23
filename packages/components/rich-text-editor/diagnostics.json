@@ -81,6 +81,14 @@
       "fix": "A drawing is an array of allowed elements and attributes; a plugin names an element of its own in elements."
     },
     {
+      "code": "rich-text-editor-unanswered",
+      "params": [
+        "name"
+      ],
+      "message": "kept {name} in its text, and no engine on this page answered for it.",
+      "fix": "Wire its directive on the pages that show the text, or take it out of the text. The full engine and a kernel inside another bundle do not answer: with one of these, leave it."
+    },
+    {
       "code": "rich-text-editor-unknown-command",
       "params": [
         "name"

@@ -6,6 +6,7 @@
  * is kept, one nobody knows too, since the page wrote it and the editor only gives it back. What is shown is a short list all the same, so a name a browser gives a
  * meaning tomorrow is not live in the editor. A refused attribute is never taken out in silence: the text stays in the textarea, and the attribute is named.
  */
+import { isDirective } from './directives.js';
 import { NEVER, isPictureData, isSafeAddress } from './markup-check.js';
 
 /**
@@ -154,9 +155,9 @@ export const isShown = (tag: string, name: string): boolean => {
 
 /**
  * What of a tree could run: an element that can never be, and an attribute that may not stay, by name. What `goes` is asked for with no word said. With `drop` they
- * are taken out.
+ * are taken out. `isTrusted`: directives may be there too.
  */
-export const refusedIn = (root: Element | DocumentFragment, goes: (tag: string) => boolean, drop: boolean): string[] => {
+export const refusedIn = (root: Element | DocumentFragment, goes: (tag: string) => boolean, drop: boolean, isTrusted = true): string[] => {
   const refused = new Set<string>();
   let gone = null as Element | null;
   for (const element of root.querySelectorAll('*')) {
@@ -169,7 +170,7 @@ export const refusedIn = (root: Element | DocumentFragment, goes: (tag: string) 
       continue;
     }
     for (const { name, value } of [...element.attributes])
-      if (!isKeepable(localName, name, value)) {
+      if (!isKeepable(localName, name, value) || (!isTrusted && isDirective(name))) {
         refused.add(name);
         if (drop) element.removeAttribute(name);
       }

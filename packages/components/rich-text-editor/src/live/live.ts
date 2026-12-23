@@ -24,6 +24,7 @@ import { keyTable } from './key-table.js';
 import { uploading } from './image.js';
 import { pageChange, past, putIn, type PageChange } from './page-change.js';
 import { schemaOf } from './schema.js';
+import { isUntrusted } from './directives.js';
 import { isKept, valueOf } from './value.js';
 import type { Known } from './value.js';
 
@@ -81,24 +82,25 @@ export type Live = LiveField & {
 /**
  * On a textarea whose editor was released: its state, for the next one over the same text with the same plugins, so undo goes on. An element that moves
  * to another window, or is taken out and put back, is wired anew. Not over an empty text: a page that clears one textarea for its next entry would have the last one's words
- * brought back. So a text its writer emptied is not brought back after a move.
+ * brought back. So a text its writer emptied is not brought back after a move. Nor under a `data-vd-untrusted` where it was under none: it is read again, by the rules there.
  */
 const KEPT = Symbol();
-type Kept = { text: string; state: EditorState; plugins: readonly RichTextPlugin[]; made: ReturnType<typeof schemaOf>; known: Known };
+type Kept = { text: string; state: EditorState; plugins: readonly RichTextPlugin[]; made: ReturnType<typeof schemaOf>; known: Known; isTrusted: boolean };
 
 export const createLive = ({ field: textarea, host, label, plugins: given, lossy, prompt, before, onMove, refuse = () => {}, lend, upload = () => null, remember = () => null }: LiveOptions): Live => {
   const field: HTMLTextAreaElement & { [KEPT]?: Kept } = textarea;
   const doc = field.ownerDocument;
   const plugins = [...FEATURES, ...given];
+  const isTrusted = (): boolean => !isUntrusted(host);
   const last = field[KEPT];
   field[KEPT] = undefined;
-  const kept = last !== undefined && last.text === field.value && last.plugins.length === plugins.length && last.plugins.every((plugin, index) => plugin === plugins[index]) ? last : undefined;
+  const kept = last !== undefined && last.text === field.value && last.isTrusted === isTrusted() && last.plugins.length === plugins.length && last.plugins.every((plugin, index) => plugin === plugins[index]) ? last : undefined;
   /** What undo holds is of its own schema's kinds. */
   const made = kept?.made ?? schemaOf(plugins);
   const { schema, check } = made;
   /** With what is known of the page's own characters, or a move would cost them. */
   const known: Known = kept?.known ?? { nodes: new WeakMap(), pieces: new Map() };
-  const value = valueOf(made, lossy, doc, known);
+  const value = valueOf(made, lossy, doc, known, isTrusted);
   /** Thrown here, before anything is drawn, where it would lose part of the text: the textarea stays. */
   const first = kept?.state.doc ?? value.read(field.value);
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
@@ -224,6 +226,8 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     /*@__NOINLINE__*/ uploading({ upload, run }),
     once(),
   ];
+  /** Asked now: at its release the host may be out of the page. */
+  const wasTrusted = isTrusted();
   const view: EditorView = new EditorView({ mount: dom }, {
     /** Undo's plugin is one for all editors, so its state goes on; every other one starts anew. */
     state: kept?.state.reconfigure({ plugins: working }) ?? EditorState.create({ doc: first, schema, plugins: working }),
@@ -287,7 +291,7 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     release: () => {
       floats.release();
       /** Undo's plugin alone: the others hold this window. */
-      if (held === null && written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made, known };
+      if (held === null && written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made, known, isTrusted: wasTrusted };
       held = null;
       view.destroy();
       /** ProseMirror empties an element it was mounted on and leaves it in the page. */
