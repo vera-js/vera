@@ -73,8 +73,10 @@ await card.play().finished;  // or card.reverse()
 It controls the browser's own animations and creates none, so two calls for one element drive the one play. It answers
 from the frame after the element's motion starts. `finished` settles when nothing is left to play or the element is gone,
 and never rejects; **an endless loop has no end, so its `finished` waits until something stops the loop**. Every call does
-nothing, and `finished` settles at once, on an element with no motion, on a scroll or pointer scrub, on one that kinetics
-runs frame by frame, and under reduced motion. Scrolling still plays an element as before: one you held goes back when it
+nothing, and `finished` settles at once, on an element with no motion, on a scroll or pointer scrub, and on one that
+kinetics runs frame by frame. Under reduced motion nothing plays and `finished` settles at once; `play` and `reverse` still
+set the state the element shows once motion is allowed again. `rate` holds for what is playing and for what these calls start;
+a play that scrolling starts later runs as written. Scrolling still plays an element as before: one you held goes back when it
 leaves through the bottom.
 
 ## A number over time
@@ -266,7 +268,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   ```
 
   Lists of three stops or more run straight between their stops; an `ease` you write shapes each step. It also adds
-  **`loop`**: a whole number or `'infinite'`, then `alternate` (every second pass backwards), then `gap` and its seconds:
+  **`loop`**: a whole number or `'infinite'`, then `alternate` (every second pass backwards), then `gap` and the
+  seconds to wait before each new pass (under `alternate`, at each turn):
 
   ```html
   <i data-vd-motion="{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { rotate: '0, 360' } }"></i>

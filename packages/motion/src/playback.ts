@@ -12,8 +12,9 @@
  * **It creates no animation.** A played element is a CSS transition or a CSS animation whose state is one attribute
  * (`data-vm-on`), so playing and reversing write that attribute, and pausing and seeking go to the browser's own
  * animation of it (`getAnimations`). It holds no state but the rate, so any number of calls drive the one play. It
- * answers from the frame after an element's motion starts. An element with no motion, one scrubbed by scroll or a pointer, one that kinetics runs frame by
- * frame, and every element under reduced motion have no animation to answer, so each call does nothing.
+ * answers from the frame after an element's motion starts. An element with no motion, one scrubbed by scroll or a
+ * pointer, and one that kinetics runs frame by frame have no animation to answer, so each call does nothing. Under reduced
+ * motion nothing plays: `play` and `reverse` still write the state, which shows once motion is allowed again.
  */
 
 export type Playback = {
@@ -23,9 +24,10 @@ export type Playback = {
   pause(): Playback;
   /** Play back to the start, from where it is. */
   reverse(): Playback;
-  /** Go to a place in the play, from 0 to 1, and hold there. In an endless loop, a place in one pass. */
+  /** Go to a place in the play, from 0 to 1, and hold there. In an endless loop, a place in one pass, its gap counted. */
   seek(progress: number): Playback;
-  /** How fast it plays: 1 as written, 2 twice as fast. A number above 0. */
+  /** How fast it plays: 1 as written, 2 twice as fast. A number above 0. It holds for what is playing and for what these
+   *  calls start; a play that scrolling starts later runs as written. */
   rate: number;
   /** Settles when nothing is left to play, or the element is gone; at once with no motion. It never rejects. An endless
    *  loop settles when it is stopped. */
@@ -111,8 +113,11 @@ export const playback = (element: Element): Playback => {
       const place = Math.min(1, Math.max(0, progress));
       for (const animation of begin(element)) {
         const { delay = 0, duration, iterations } = animation.effect!.getComputedTiming();
+        const endless = iterations === Infinity;
+        const whole = (duration as number) * (endless ? 1 : iterations!);
         animation.pause();
-        animation.currentTime = delay + (duration as number) * (iterations === Infinity ? 1 : iterations!) * place;
+        /** The end of an endless loop's pass is the beginning of its next, so its last place is just before that. */
+        animation.currentTime = delay + (endless ? Math.min(whole * place, whole - 0.01) : whole * place);
       }
       return made;
     },

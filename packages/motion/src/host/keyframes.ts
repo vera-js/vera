@@ -155,7 +155,7 @@ const prepare = (parsed: Parsed, settings: MotionHostOptions, words: MotionVocab
     name,
     loop,
     rules(delivery) {
-      const share = shareOf(compiled, loop);
+      const { lead, share } = spanOf(compiled, loop);
       const positions = [...new Set(lists.flatMap(({ list }) => list.map((stop) => stop.at)))].sort((a, b) => a - b);
       /** The two ends have been through the compiler once; between them only what one stop can get wrong is still to say. */
       const between: Problem = (code, args) => {
@@ -169,17 +169,29 @@ const prepare = (parsed: Parsed, settings: MotionHostOptions, words: MotionVocab
           const value = valueAt(list, at);
           return [value, value];
         });
-        return [`${Math.round(at * share * 1e4) / 1e4}%`, compile(cut, settings, words, null, at > 0 && at < 100 ? between : quiet)?.base ?? []];
+        return [`${Math.round((lead * 100 + at * share) * 1e4) / 1e4}%`, compile(cut, settings, words, null, at > 0 && at < 100 ? between : quiet)?.base ?? []];
       });
-      /** A loop's gap holds the last value to the end of the iteration. */
+      /** A loop's gap holds the last value to the end of the iteration, and under `alternate` the first one from its beginning. */
+      if (lead > 0) frames.unshift(['0%', frames[0]![1]]);
       if (share < 1) frames.push(['100%', frames[frames.length - 1]![1]]);
       writeRules(delivery, name, compiled, loop, straight ? null : compiled.fallback, ease, frames, allowUrls);
     },
   };
 };
 
-/** The part of an iteration the keyframes run in: all of it without a gap. */
-const shareOf = (compiled: MotionCompiled, loop: MotionLoop | null): number => (loop ? compiled.play / (compiled.play + loop.gap) : 1);
+/** Where in an iteration the keyframes run: from `lead`, for `share` of it; from 0 and all of it without a gap. */
+type Span = { readonly lead: number; readonly share: number };
+
+/**
+ * **The gap is after the play, or half on each side of it under `alternate`.** A pass that runs backwards begins with what
+ * the pass before it ended with, so a gap kept at the end would be waited twice at one turn and never at the other.
+ * Halved, each turn waits one whole gap; the rules start the first pass half a gap in, so it begins at once.
+ */
+const spanOf = (compiled: MotionCompiled, loop: MotionLoop | null): Span => {
+  const gap = loop?.gap ?? 0;
+  const whole = compiled.play + gap;
+  return { lead: loop?.alternate ? gap / 2 / whole : 0, share: compiled.play / whole };
+};
 
 /* ── the rules ────────────────────────────────────────────────────────────── */
 
@@ -191,6 +203,8 @@ const writeRules = (delivery: MotionDelivery, name: string, compiled: MotionComp
     writeRule(parent, selector, declarations, allowUrls);
   writeKeyframes(sheet, name, frames, allowUrls);
   write(sheet, self, compiled.base);
+  /** The half gap an alternating loop's first pass does not wait. */
+  const early = loop?.alternate ? loop.gap / 2 : 0;
   const running: MotionDeclaration[] = [
     ['animation-name', name],
     ['animation-duration', `${compiled.play + (loop?.gap ?? 0)}s`],
@@ -200,7 +214,7 @@ const writeRules = (delivery: MotionDelivery, name: string, compiled: MotionComp
     ['animation-fill-mode', 'both'],
     ...(loop ? [['animation-iteration-count', loop.count] as const] : []),
     ...(loop?.alternate ? [['animation-direction', 'alternate'] as const] : []),
-    ...(compiled.staggered ? [['animation-delay', `calc(var(${STAGGER_PROPERTY}, 0) * ${compiled.play}s)`] as const] : []),
+    ...(compiled.staggered || early ? [['animation-delay', compiled.staggered ? `calc(var(${STAGGER_PROPERTY}, 0) * ${compiled.play}s - ${early}s)` : `-${early}s`] as const] : []),
     ...(compiled.promote ? [['will-change', compiled.base.map(([property]) => property).join(', ')] as const] : []),
   ];
   const { when } = compiled;
@@ -235,8 +249,8 @@ const writeRules = (delivery: MotionDelivery, name: string, compiled: MotionComp
 type Live = {
   readonly name: string;
   readonly loop: MotionLoop | null;
-  /** The part of an iteration the keyframes run in. */
-  readonly share: number;
+  /** Where in an iteration the keyframes run. */
+  readonly span: Span;
   readonly play: number;
   /** `data-vm-on`, as last seen. */
   on: boolean;
@@ -279,10 +293,13 @@ const leave = (element: HTMLElement, state: Live): void => {
   const animation = animationOf(element, state);
   const effect = animation?.effect;
   const timing = effect?.getComputedTiming();
-  /** Never from inside a gap: the way back would wait there first. */
-  const at = Math.min(timing?.progress ?? 0, state.share) * (state.play / state.share) * 1000;
+  const { lead, share } = state.span;
+  /** Never from inside a gap: the way back would wait there first. Counted from where the keyframes begin, which the
+   *  delay below makes the animation's zero, so the way back ends there too. */
+  const whole = (state.play / share) * 1000;
+  const at = (Math.min(Math.max(timing?.progress ?? 0, lead), lead + share) - lead) * whole;
   if (!animation || !effect || at <= 0) return element.removeAttribute(BACK);
-  effect.updateTiming({ iterations: 1, direction: 'normal', delay: 0 });
+  effect.updateTiming({ iterations: 1, direction: 'normal', delay: -lead * whole });
   animation.pause();
   animation.currentTime = at;
   state.paused = false;
@@ -294,8 +311,8 @@ const leave = (element: HTMLElement, state: Live): void => {
     };
     animation.play();
   };
-  /** The last in leaves first: the stagger module has just written this element's offset back. */
-  const wait = +element.style.getPropertyValue(STAGGER_BACK_PROPERTY) * state.play * 1000;
+  /** The last in leaves first: the stagger module has just written this element's offset back. At the play's own rate. */
+  const wait = (+element.style.getPropertyValue(STAGGER_BACK_PROPERTY) * state.play * 1000) / Math.abs(animation.playbackRate);
   if (wait > 0) state.timer = setTimeout(back, wait);
   else back();
 };
@@ -410,7 +427,7 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   }
   element.setAttribute('data-vm-motion', name);
   const state: Live = {
-    name, loop, share: shareOf(compiled, loop), play: compiled.play,
+    name, loop, span: spanOf(compiled, loop), play: compiled.play,
     on: false, rested: !loop && compiled.when !== null && element.matches(compiled.when), away: false, paused: false, timer: undefined,
   };
   live.set(element, state);

@@ -99,8 +99,14 @@ test('loop: count, alternate and gap reach the rules, the gap as a hold at the e
   assert.match(text, /animation-iteration-count: infinite/);
   assert.match(text, /animation-direction: alternate/);
   assert.match(text, /animation-duration: 2s/, 'the play and the gap');
-  assert.deepEqual(framesOf(text, name).map(([at]) => at), ['0%', '50%', '100%']);
-  assert.equal(framesOf(text, name)[1][1], framesOf(text, name)[2][1]);
+  /** Half the gap at each end: a pass that runs backwards begins with the end of the one before it. */
+  const held = framesOf(text, name);
+  assert.deepEqual(held.map(([at]) => at), ['0%', '25%', '75%', '100%']);
+  assert.deepEqual([held[0][1], held[2][1]], [held[1][1], held[3][1]], 'the first value and the last are held');
+  assert.match(text, /animation-delay: -0\.5s/, 'the first pass begins at once');
+  const plain = await played(`{ play: 1, loop: 'infinite gap 1', keyframes: { opacity: '0, 1' } }`);
+  assert.deepEqual(framesOf(plain.text, plain.name).map(([at]) => at), ['0%', '50%', '100%'], 'without alternate the gap is after the play');
+  assert.doesNotMatch(plain.text, /animation-delay/);
   assert.deepEqual(said, []);
   const three = await played(`{ play: 1, loop: 3, keyframes: { opacity: '0, 1' } }`);
   assert.match(three.text, /animation-iteration-count: 3/);

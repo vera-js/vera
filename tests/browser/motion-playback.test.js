@@ -87,6 +87,22 @@ describe('playback', () => {
     });
   }
 
+  it('rate holds on the way back of a list, a loop included; an endless loop\'s last place is its end', async () => {
+    for (const value of [KINDS['a list of stops'], "{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }"]) {
+      const el = await mount(value);
+      const it = playback(el);
+      it.rate = 2;
+      it.seek(1);
+      expect(across(el), value).to.be.closeTo(100, 1);
+      it.seek(0.6);
+      it.reverse();
+      await until(() => el.getAnimations()[0]?.playbackRate < 0, 'the way back', 1000);
+      expect(el.getAnimations()[0].playbackRate, value).to.equal(-2);
+      await it.finished;
+      expect(across(el)).to.equal(0);
+    }
+  });
+
   it('an element that leaves settles finished, and one with no motion or under reduced motion settles at once', async () => {
     const el = await mount("{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }");
     let settled = false;

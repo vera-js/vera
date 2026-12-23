@@ -91,6 +91,29 @@ describe('multi-step plays and loops in a real engine', () => {
     expect(seen.some((x, i) => i > 0 && seen[i - 1] - x > 50), 'an end and a new beginning').to.equal(true);
   });
 
+  it('an alternating loop waits its gap at each turn, the start as long as the end, and begins at once', async () => {
+    const el = mount("{ play: 0.3, ease: 'linear', loop: 'infinite alternate gap 0.4', keyframes: { translate-x: '0, 100' } }");
+    await until(() => el.hasAttribute('data-vm-on'), 'the loop to start', 3000);
+    const began = performance.now();
+    await until(() => across(el) > 0, 'it to move', 3000);
+    expect(performance.now() - began, 'no wait before the first pass').to.be.below(200);
+    /** How long each whole stay at an end lasts, by the animation's own clock. */
+    const stays = { 0: [], 100: [] };
+    let [value, since] = [null, 0];
+    for (const end = performance.now() + 3200; performance.now() < end; await frames(1)) {
+      const now = document.timeline.currentTime;
+      const x = across(el);
+      const at = x < 0.01 ? 0 : x > 99.99 ? 100 : null;
+      if (at === value) continue;
+      if (value !== null) stays[value].push(now - since);
+      [value, since] = [at, now];
+    }
+    for (const end of [0, 100]) {
+      expect(stays[end].length, `CONTROL: turns seen at ${end}`).to.be.above(0);
+      for (const ms of stays[end]) expect(ms, `the stay at ${end}: ${stays[end]}`).to.be.within(300, 500);
+    }
+  });
+
   it('a loop pauses while its parent is off the screen, and goes on from the same place', async () => {
     const el = mount(LOOP);
     await until(() => across(el) > 0, 'the loop to run', 3000);
