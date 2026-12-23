@@ -14,6 +14,9 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './calendar/sheet.js';
 
+/** What a page says of one day: a few characters drawn under the number (none: a dot), and the words added to the day's spoken name. */
+export type CalendarNote = { text?: string; label: string };
+
 /** What `define` hands the setup: the element, with its declared attributes and properties. */
 export interface CalendarHost extends HTMLElement {
   value: string | null;
@@ -34,6 +37,8 @@ export interface CalendarHost extends HTMLElement {
   /** Not null: the title is two menus, of months and of years. */
   monthMenus: string | null;
   unavailable: ((date: string) => boolean) | null;
+  /** Asked with each shown date; null for a day with nothing to say. */
+  note: ((date: string) => CalendarNote | null | undefined) | null;
   isDisabled: boolean;
   /** One per element for life, and a setup runs again at every reconnect. Read only here; `_$`, so no build mangles it. */
   _$calendarForm$?: ElementInternals;
@@ -49,7 +54,7 @@ const giveUp = ({ _$calendarFrom$: from }: CalendarHost): void => {
 export const options = {
   tag: 'vera-calendar',
   attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
-  props: { unavailable: null, isDisabled: false },
+  props: { unavailable: null, note: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
   /** It renders no `<slot>`. */
@@ -455,7 +460,7 @@ export const setup = (host: CalendarHost) => {
     const low = lowest();
     const high = highest();
     const disabled = host.isDisabled;
-    const unavailable = host.unavailable;
+    const { unavailable, note } = host;
     const start = weekStart(week);
     const shown = leading(stop);
     const count = countOf(host);
@@ -485,16 +490,19 @@ export const setup = (host: CalendarHost) => {
         /** One template for a day and for an empty cell: two would replace the node, and the focus in it, at each new month. */
         for (let i = 0; i < 7; i++, day++) {
           const inside = day >= first && day <= last;
+          const noted = inside && typeof note === 'function' ? note(isoOf(day)) : null;
+          const mark = noted ? (noted.text ?? '') : null;
+          const name = inside ? spoken.format(day * MS) + (noted?.label ? `, ${noted.label}` : '') : null;
           if (range) {
             const covered = inside && ends.length === 2 && day >= ends[0]! && day <= ends[1]!;
             const place = !covered ? null : `${pending === null ? '' : 'preview '}${day === ends[0] ? 'start' : ''}${day === ends[0] && day === ends[1] ? ' ' : ''}${day === ends[1] ? 'end' : ''}${day > ends[0]! && day < ends[1]! ? 'middle' : ''}`;
             cells.push(
-              html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} data-range=${place} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${pending === null ? (covered ? 'true' : null) : inside && day === pending ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
+              html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} data-range=${place} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} data-note=${mark} aria-label=${name} aria-selected=${pending === null ? (covered ? 'true' : null) : inside && day === pending ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
             );
             continue;
           }
           cells.push(
-            html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} aria-label=${inside ? spoken.format(day * MS) : null} aria-selected=${inside && chosen.includes(day) ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
+            html`<td data-vera-part=${inside ? 'day' : null} data-date=${inside ? isoOf(day) : null} data-weekend=${inside && week.weekend.includes((start + i) % 7) ? '' : null} tabindex=${!inside || disabled ? null : day === stop ? '0' : '-1'} data-note=${mark} aria-label=${name} aria-selected=${inside && chosen.includes(day) ? 'true' : null} aria-current=${inside && day === today ? 'date' : null} aria-disabled=${inside && (disabled || !selectable(day, low, high, unavailable)) ? 'true' : null}>${inside ? digits.format(dateOf(day)) : ''}</td>`,
           );
         }
         rows.push(html`<tr aria-hidden=${empty ? 'true' : null}>${cells}</tr>`);

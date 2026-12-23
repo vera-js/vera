@@ -46,6 +46,11 @@ export const calendarSurface = {
       type: '((date: string) => boolean) | null',
       description: 'Given each shown date, YYYY-MM-DD, answers true for one that cannot be chosen. Called in every render and before a choice, so it should only look up. Assign a new function to have it asked again.',
     },
+    {
+      name: 'note',
+      type: '((date: string) => { text?: string, label: string } | null | undefined) | null',
+      description: "Given each shown date, YYYY-MM-DD, answers what to say of it, or null. text is drawn under the number (none: a dot), label is added to the day's spoken name. Called in every render, so it should only look up. Assign a new function to have it asked again.",
+    },
     { name: 'isDisabled', type: 'boolean', description: 'Read only: disabled now, by its own attribute or a fieldset.' },
   ],
   events: [

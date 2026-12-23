@@ -271,6 +271,35 @@ test('unavailable is asked with ISO dates; its days are focusable and refused', 
   assert.equal(host.value, '2026-12-12', 'CONTROL: the next day is taken');
 });
 
+test('a note is a day\'s text and the end of its name; a day without one has neither, and a new function is asked', async () => {
+  const host = await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
+  const plain = cell('2026-12-03').getAttribute('aria-label');
+  assert.equal(plain, 'Thursday, December 3, 2026', 'CONTROL');
+  const asked = [];
+  const notes = { '2026-12-03': { text: '••', label: '2 posts' }, '2026-12-04': { label: 'Payday' }, '2026-12-05': { text: '<b>x</b>', label: '<i>y</i>' } };
+  host.note = (date) => (asked.push(date), notes[date]);
+  await settle();
+  assert.deepEqual(asked, days().map((node) => node.getAttribute('data-date')), 'each shown day, once');
+  assert.deepEqual($$('td[data-note]').map((node) => [node.getAttribute('data-date'), node.getAttribute('data-note'), node.getAttribute('aria-label')]), [
+    ['2026-12-03', '••', `${plain}, 2 posts`],
+    ['2026-12-04', '', 'Friday, December 4, 2026, Payday'],
+    ['2026-12-05', '<b>x</b>', 'Saturday, December 5, 2026, <i>y</i>'],
+  ]);
+  assert.equal($$('td b, td i').length, 0, 'text, never markup');
+  assert.equal(cell('2026-12-03').textContent, '3', 'the number is alone in its cell');
+  click(cell('2026-12-03'));
+  assert.equal(host.value, '2026-12-03', 'a noted day is chosen as any other');
+  host.note = null;
+  await settle();
+  assert.equal($$('td[data-note]').length, 0);
+  assert.equal(cell('2026-12-03').getAttribute('aria-label'), plain);
+  host.setAttribute('selection', 'range');
+  host.note = (date) => (date === '2026-12-03' ? { label: 'Payday' } : null);
+  await settle();
+  assert.equal(cell('2026-12-03').getAttribute('aria-label'), `${plain}, Payday`, 'in a range too');
+  assert.equal($$('td[data-note]').length, 1);
+});
+
 test('a choice asks, then input and change; canceled, nothing changes; the chosen day again says nothing', async () => {
   const host = await fresh('<vera-calendar value="2026-12-10"></vera-calendar>');
   const heard = [];

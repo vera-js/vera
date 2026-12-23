@@ -66,6 +66,24 @@ describe('vera-calendar', () => {
     expect(cell('2026-12-02').getAttribute('tabindex'), ON).to.equal('0');
   });
 
+  it('a note is drawn under its number and moves no day', async () => {
+    const host = await mount('<vera-calendar style="line-height:1.6" value="2026-12-10"></vera-calendar>');
+    const boxes = () => [...fixture.querySelectorAll('td[data-date]')].map((node) => Object.values(node.getBoundingClientRect().toJSON()).map(Math.round).join());
+    const drawn = (date) => getComputedStyle(cell(date), '::after').content;
+    const before = boxes();
+    expect(drawn('2026-12-03'), `${ON}: CONTROL`).to.equal('none');
+    host.note = (date) => ({ '2026-12-03': { text: '••', label: '2 posts' }, '2026-12-04': { label: 'Payday' } })[date] ?? null;
+    await until(() => cell('2026-12-03').hasAttribute('data-note'), 'the note is written');
+    expect(boxes(), ON).to.deep.equal(before);
+    expect(drawn('2026-12-03'), ON).to.match(/••|attr\(data-note\)/);
+    expect(drawn('2026-12-04'), `${ON}: no text, a dot`).to.equal('"•"');
+    expect(drawn('2026-12-05'), ON).to.equal('none');
+    expect(await violations(), ON).to.deep.equal([]);
+    host.setAttribute('data-vera-look', 'none');
+    await settle();
+    expect(drawn('2026-12-03'), `${ON}: the look off, the page draws it`).to.equal('none');
+  });
+
   it('focus is kept when the month changes under it', async () => {
     const host = await mount('<vera-calendar value="2026-01-31"></vera-calendar>');
     cell('2026-01-31').focus();

@@ -57,6 +57,16 @@ Days that cannot be chosen stay focusable, so a screen reader user meets them to
 `min` and `max` are not reached. The function runs in every render, so it should only look up, and never throw; assign a new function to
 have it asked again.
 
+**A note on a day**: a few characters under its number, and what they mean, for a screen reader:
+
+```js
+calendar.note = (date) => (posts.has(date) ? { text: '••', label: `${posts.get(date)} posts` } : null);
+```
+
+With no `text` it is a dot. `label` is added to the day's name: "Thursday, December 3, 2026, 2 posts". Give one always, or a
+screen reader user hears nothing of the note. There is room for about four characters. The function runs as `unavailable` does: it
+should only look up, and a new function has it asked again.
+
 **Keys**, as in the APG's date grid. The grid is one tab stop.
 
 | Key | Moves to |
@@ -241,7 +251,7 @@ nothing around it is rendered with it). Otherwise it is left empty, for the clie
 the browser, just after hydration. If the server's and the browser's language data differ, hydration renders afresh and says so.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops them all. Each day has its
-date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, and a range's days
+date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, a noted day has its text in `data-note` (with the look off, draw it: `td[data-note]::after { content: attr(data-note) }`), and a range's days
 `data-range` (`start`, `middle`, `end`; `preview` beside them until it is made).
 
 **Not yet:** other calendars. No

@@ -38,6 +38,16 @@ Keep the function quick, because it runs each time the calendar is drawn. Set a 
 
 These limits stop a press, not your code. A `value` outside them is still shown and sent, so check it on your server.
 
+## Put a note on a day
+
+Set `note` to a function that gets each date as text. Return a few characters to show under the number, and a label that says what they mean. Return `null` for a day with no note.
+
+```js
+calendar.note = (date) => (posts.has(date) ? { text: '••', label: `${posts.get(date)} posts` } : null);
+```
+
+Leave out `text` to show a dot. Screen readers read the label after the date, so always give one.
+
 ## Use it from the keyboard
 
 - The arrow keys move by a day or a week.

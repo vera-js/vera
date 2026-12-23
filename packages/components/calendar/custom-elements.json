@@ -193,6 +193,14 @@
             },
             {
               "kind": "field",
+              "name": "note",
+              "type": {
+                "text": "((date: string) => { text?: string, label: string } | null | undefined) | null"
+              },
+              "description": "Given each shown date, YYYY-MM-DD, answers what to say of it, or null. text is drawn under the number (none: a dot), label is added to the day's spoken name. Called in every render, so it should only look up. Assign a new function to have it asked again."
+            },
+            {
+              "kind": "field",
               "name": "isDisabled",
               "type": {
                 "text": "boolean"
