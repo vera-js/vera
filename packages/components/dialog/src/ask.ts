@@ -87,7 +87,8 @@ const hear = (dialog: HTMLDialogElement): (() => void) => {
  * nothing of it. Armed at `toggle`, a task after the dialog opened: its last watcher made is asked first, and the platform's own does nothing under `closedby="none"`.
  */
 export const setupAsking = (host: Parameters<typeof setup>[0]): void => {
-  setup(host);
+  /** Kept a call: pasted in, it would be a new function for every dialog created. */
+  /*@__NOINLINE__*/ setup(host);
   effect(() => {
     let stop: (() => void) | undefined;
     const letGo = (): void => {

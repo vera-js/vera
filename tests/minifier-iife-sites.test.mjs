@@ -69,8 +69,9 @@ const PINS = {
    * Dialog's three, read in the built bundles 2026-12-03, not raced: borrowStyle and dragOn, once per placed dialog with a handle, and composing, at a key
    * in a nonmodal one. A dialog with neither runs none of them.
    */
-  'packages/components/dialog/dist/vera-dialog-element.min.js': 3,
-  'packages/components/dialog/dist/vera-dialog.min.js': 3,
+  'packages/components/dialog/dist/vera-dialog-element.min.js': 4, // 3 → 4 (2026-12-23): whether it stays, once an opening
+  'packages/components/dialog/dist/vera-dialog-ask.min.js': 4, // new (2026-12-23): the hearing of each try to leave, once an opening
+  'packages/components/dialog/dist/vera-dialog.min.js': 4, // 3 → 4 (2026-12-23): whether it stays, once an opening
   /** 1 (2026-12-23, new): afterMotion, once per question answered. */
   'packages/components/dialog/dist/vera-dialog-confirm.min.js': 1,
   /**
@@ -143,7 +144,7 @@ const PINS = {
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggestions.min.js': 6, // 0 → 6 (2026-12-23): its state field, and the difference of two texts: a script's write or an answer, never a key
   'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 18, // 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23): the same two
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 9,
-  'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 14,
+  'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 17, // 14 → 17 (2026-12-23): what a load reads (the page's pieces, its schema, an untrusted text around it) and what a paste drops; none runs at a letter
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-list-view.min.js': 4,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-outline.min.js': 3, // 0 → 3 (2026-12-23): the list, drawn when a heading changed
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-shortcuts.min.js': 0,
@@ -344,11 +345,11 @@ const PINS = {
   'packages/components/markdown-editor/dist/vera-markdown-editor-link-card.min.js': 11, // new (2026-12-23): once a card shown, or at the editor's start
   'packages/components/markdown-editor/dist/vera-markdown-editor-outline.min.js': 4, // new (2026-12-23): the list, drawn when a heading changed
   'packages/components/markdown-editor/dist/vera-markdown-editor-paste.min.js': 4, // new (2026-12-23): once a paste
-  'packages/components/markdown-editor/dist/vera-markdown-editor-pictures.min.js': 4, // new (2026-12-23): once a view update
+  'packages/components/markdown-editor/dist/vera-markdown-editor-pictures.min.js': 2, // new (2026-12-23): once a view update
   'packages/components/markdown-editor/dist/vera-markdown-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
-  'packages/components/markdown-editor/dist/vera-markdown-editor-suggest.min.js': 16, // new (2026-12-23): an open list's draw; a typed letter runs the two that say where it is
+  'packages/components/markdown-editor/dist/vera-markdown-editor-suggest.min.js': 14, // new (2026-12-23): an open list's draw; a typed letter runs the two that say where it is
   'packages/components/markdown-editor/dist/vera-markdown-editor-tables.min.js': 7, // new (2026-12-23): one press of a table tool; the width of a cell once a cell in it
-  'packages/components/markdown-editor/dist/vera-markdown-editor-typography.min.js': 5, // new (2026-12-23): a typed letter, in the entry a page asks for
+  'packages/components/markdown-editor/dist/vera-markdown-editor-typography.min.js': 4, // new (2026-12-23): a typed letter, in the entry a page asks for
   'packages/components/markdown-editor/dist/vera-markdown-editor-unseen.min.js': 5, // new (2026-12-23): one deletion or one typed letter with symbols="never"
   'packages/components/markdown-editor/dist/vera-markdown-editor-uploads.min.js': 6, // new (2026-12-23): one file, or a press on its button
   'packages/field-editor/dist/vera-field-editor-marks.min.js': 5, // new (2026-12-23): its state field, and the difference of two texts and a place's bounds: a script's write of marks, never a key
