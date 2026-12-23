@@ -27,13 +27,16 @@ afterEach(async () => {
   await emulateMedia({ reducedMotion: 'no-preference' });
 });
 
-const mount = async (value) => {
-  const el = host.appendChild(document.createElement('div'));
+const mount = async (value, parent = host) => {
+  const el = parent.appendChild(document.createElement('div'));
   el.style.cssText = 'height: 40px; width: 40px';
   el.setAttribute('data-vd-motion', value);
   await until(() => el.hasAttribute('data-vm-on'), 'it to start', 3000);
   return el;
 };
+
+/** A parent no taller than its element: a loop pauses once neither it nor its parent is in view, and `host` is the page. */
+const section = () => host.appendChild(document.createElement('section'));
 
 describe('playback', () => {
   for (const [kind, value] of Object.entries(KINDS)) {
@@ -146,7 +149,7 @@ describe('playback', () => {
   });
 
   it('a loop paused by the caller while it is off the screen is still paused when it is back, and plays when asked', async () => {
-    const el = await mount("{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }");
+    const el = await mount("{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }", section());
     host.style.height = '400vh';
     try {
       await until(() => across(el) > 5, 'CONTROL: it moves', 3000);
@@ -171,6 +174,8 @@ describe('playback', () => {
     const state = (el) => el.getAnimations()[0]?.playState;
     /** Still for longer than a pass's tenth: a running loop moves 20 px in it. */
     const still = async (el, what) => {
+      /** An engine takes a pause at its next frame, and the place moves until then. */
+      await frames(2);
       const at = across(el);
       expect(await ever(() => Math.abs(across(el) - at) > 1, 200), what).to.equal(false);
       return at;
@@ -265,7 +270,8 @@ describe('playback', () => {
 
     it('paused again while it waits its stagger turn to go back, it does not go', async () => {
       host.style.cssText = 'padding-top: 150vh; height: 400vh';
-      const group = host.appendChild(document.createElement('div'));
+      /** Put in the page whole: an element whose value is written after it is in the page starts twice, and takes two places. */
+      const group = document.createElement('div');
       group.setAttribute('data-vd-motion', "{ stagger: '80%' }");
       const [first, last] = [0, 1].map(() => {
         const el = group.appendChild(document.createElement('div'));
@@ -273,11 +279,12 @@ describe('playback', () => {
         el.setAttribute('data-vd-motion', LOOP);
         return el;
       });
+      host.append(group);
       window.scrollTo(0, innerHeight);
       await until(() => across(first) > 40 && across(last) > 5, 'CONTROL: both move', 4000);
       /** The last in leaves first, so the first waits 0.8 s for its turn. */
       playback(first).pause();
-      const at = across(first);
+      const at = await still(first, 'held');
       window.scrollTo(0, 0);
       await until(() => first.hasAttribute('data-vm-back') && last.getAnimations()[0]?.playbackRate < 0, 'the last on its way back', 3000);
       expect(first.getAnimations()[0].playbackRate, 'CONTROL: the first waits').to.be.above(0);
@@ -288,7 +295,7 @@ describe('playback', () => {
     it('its gate closed and opened again leaves it at its start; let go, it pauses off screen and goes on as any loop', async () => {
       host.className = 'open';
       host.style.height = '400vh';
-      const el = await mount(GATED);
+      const el = await mount(GATED, section());
       await until(() => across(el) > 20, 'CONTROL: it moves', 3000);
       playback(el).pause();
       host.className = '';
@@ -368,6 +375,24 @@ describe('playback', () => {
     await back;
     expect(across(el)).to.equal(0);
   });
+
+  for (const [kind, value] of [['a list', KINDS['a list of stops']], ['a finite loop', "{ play: 0.6, ease: 'linear', loop: 2, keyframes: { translate-x: '0, 100' } }"]]) {
+    it(`${kind} reversed the moment it has settled goes all the way back: the end of its play, heard a frame later, does not end that`, async () => {
+      const el = await mount(value);
+      const [animation] = el.getAnimations();
+      let ends = 0;
+      animation.addEventListener('finish', () => { ends++; });
+      await playback(el).finished;
+      expect(ends, 'CONTROL: the event is still to come').to.equal(0);
+      playback(el).reverse();
+      await until(() => ends === 1, 'the event', 1000);
+      await frames(2);
+      expect(el.hasAttribute('data-vm-back'), 'on its way back').to.equal(true);
+      expect(across(el), 'part of the way').to.be.within(1, 99);
+      await playback(el).finished;
+      expect(across(el)).to.equal(0);
+    });
+  }
 
   it('a settled run turned round on its way back is a new run of the whole count, whenever its finished was read', async () => {
     const el = await mount("{ play: 0.6, ease: 'linear', loop: 2, keyframes: { translate-x: '0, 100' } }");

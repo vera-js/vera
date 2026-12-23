@@ -1,8 +1,8 @@
 /**
- * **`@verajs/motion/playback`'s `finished` on an element kinetics plays frame by frame.** Such a play has no browser
- * animation, so `finished` asks kinetics (`vm:motion:wait`) and settles when the play arrives or is stopped. Without the
+ * **`@verajs/motion/playback`'s `finished` on an element kinetics plays frame by frame.** Such a play has no
+ * animation the browser runs, so `finished` asks kinetics (`vm:motion:wait`) and settles when the play arrives or is stopped. Without the
  * asking it settled at once, while the element was still moving. A file of its own: this page has kinetics and no
- * `./keyframes`, and two transform keys of three stops, which no one transition carries, so kinetics plays them frame by frame.
+ * `./keyframes`, and two transform keys whose three stops differ in shape, which no one transition carries, so kinetics plays them frame by frame.
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
@@ -11,13 +11,14 @@ import { until, ever } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
+import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
 import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
 import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
 import { playback } from '../../packages/motion/dist/development/vera-motion-playback.js';
 
 const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
 /** Out past its end and back to 100, so the place it rests at is neither its start nor its farthest. */
-const LIST = "keyframes: { translate-x: '0, 200, 100', translate-y: '0, 4, 2' }";
+const LIST = "keyframes: { translate-x: '0, 200, 100', translate-y: '0, 1, 2' }";
 
 /**
  * The page's pointer, turned coarse by a row: with `disableOnTouch` that is the shipped way to switch motion off while it
@@ -34,7 +35,7 @@ let ask;
 before(() => {
   ask = window.matchMedia;
   window.matchMedia = (query) => (query === '(pointer: coarse)' ? coarse : ask.call(window, query));
-  wireDirectives([motionHost, intersection, stagger, kinetics({ disableOnTouch: true })]);
+  wireDirectives([motionHost, intersection, scroll, stagger, kinetics({ disableOnTouch: true })]);
 });
 after(() => { window.matchMedia = ask; });
 beforeEach(() => { host = document.body.appendChild(document.createElement('div')); window.scrollTo(0, 0); });
@@ -49,10 +50,10 @@ const add = (value, parent = host) => {
   el.setAttribute('data-vd-motion', value);
   return el;
 };
-/** The element once it moves, by no browser animation: the whole file is about those. */
+/** The element once it moves, by no animation the browser runs: kinetics puts a paused one in its place each frame. */
 const moving = async (el) => {
   await until(() => across(el) > 5, 'CONTROL: it moves', 3000);
-  expect(el.getAnimations().length, 'CONTROL: frame by frame').to.equal(0);
+  expect(el.getAnimations().map((animation) => animation.playState), 'CONTROL: frame by frame').to.deep.equal(['paused']);
   return el;
 };
 /** Whether `finished`, read now, has settled. */
@@ -150,7 +151,7 @@ describe('finished on an element kinetics plays', () => {
   it('an edited value plays again, and finished waits for the new play', async () => {
     const el = await moving(add(`{ play: 4, ${LIST} }`));
     const run = watch(el);
-    el.setAttribute('data-vd-motion', "{ play: 0.6, ease: 'linear', keyframes: { translate-x: '0, 200, 60', translate-y: '0, 4, 2' } }");
+    el.setAttribute('data-vd-motion', "{ play: 0.6, ease: 'linear', keyframes: { translate-x: '0, 200, 60', translate-y: '0, 1, 2' } }");
     expect(await ever(() => run.settled, 150), 'the new play').to.equal(false);
     await run.done;
     expect(across(el)).to.be.closeTo(60, 0.5);

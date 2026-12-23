@@ -285,9 +285,12 @@ const live = new WeakMap<Element, Live>();
 const animationOf = (element: Element, { name }: Live): CSSAnimation | undefined =>
   (element.getAnimations?.() as CSSAnimation[] | undefined)?.find((animation) => animation.animationName === name);
 
-/** Pause a loop while it is away, and go on from the same place when it is back. */
+/**
+ * Pause a loop while it is away, and go on from the same place when it is back. One on its way back goes on out of view:
+ * paused there it would never reach its start, and its mark would stay.
+ */
 const settle = (element: Element, state: Live): void => {
-  if (!state.loop || state.away === state.paused) return;
+  if (!state.loop || state.away === state.paused || element.hasAttribute(BACK)) return;
   const animation = animationOf(element, state);
   if (!animation) return;
   if (state.away) {
@@ -315,11 +318,10 @@ const repeat = (animation: Animation, { loop }: Live): void => {
 /**
  * **Left through the bottom: play back to the start**, from wherever it was. An endless animation cannot run backwards,
  * so the animation becomes one iteration, set to the same place in it, and that is played at a negative rate. The
- * attribute keeps the animation on the element until it is done.
+ * attribute, on since the observer heard it leave, keeps the animation on the element until it is done.
  */
 const leave = (element: HTMLElement, state: Live): void => {
   played.delete(element);
-  element.setAttribute(BACK, '');
   const animation = animationOf(element, state);
   const effect = animation?.effect;
   const timing = effect?.getComputedTiming();
@@ -346,6 +348,8 @@ const leave = (element: HTMLElement, state: Live): void => {
     /** At the page's own rate, if `./playback` set one. */
     animation.playbackRate = -Math.abs(animation.playbackRate);
     animation.onfinish = () => {
+      /** The end of the play before comes a frame late, and here when the way back began in between: it goes on. */
+      if (animation.playState !== 'finished') return;
       /** Back on the screen meanwhile, and held: it stays at the start it has reached, whole again for `play`. */
       if (state.on) {
         repeat(animation, state);
@@ -410,7 +414,11 @@ let marks: MutationObserver | null = null;
 const watchMarks = (element: Element): void => {
   if (typeof MutationObserver !== 'function') return;
   marks ??= new MutationObserver((records) => {
-    for (const element of new Set(records.map((record) => record.target as HTMLElement))) sync(element);
+    const elements = new Set(records.map((record) => record.target as HTMLElement));
+    /** Every element that left, before any is read: asking one for its animations takes away those of an element without
+     *  either mark, so of a group that leaves together only the first would play back. */
+    for (const element of elements) if (live.get(element)?.on && !element.hasAttribute('data-vm-on')) element.setAttribute(BACK, '');
+    for (const element of elements) sync(element);
   });
   marks.observe(element, { attributes: true, attributeFilter: ['data-vm-on', HELD] });
 };
@@ -455,8 +463,8 @@ const began = ({ target, currentTarget }: Event): void => {
 
 /**
  * **A list that has played, or a loop that has run its count, stays so when motion is allowed again.** Reduced motion takes
- * its animation away, and the rules bring a new one afterwards, from the beginning: it is put at its end at once, before a
- * paint. The elements whose last animation ran to its end, which a new start (a gate, a return) takes out again; held only
+ * its animation away, and the rules bring a new one afterwards, from the beginning: it is put at its end when the page
+ * hears of the change (Chromium may show one frame of the start first). The elements whose last animation ran to its end, which a new start (a gate, a return) takes out again; held only
  * while they are live. A loop the caller holds is at its start by then (`stay`), so it is none of them.
  */
 const played = new Set<Element>();

@@ -43,6 +43,17 @@ const mount = (value, below = 0) => {
   return el;
 };
 const into = (el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - innerHeight / 2);
+/**
+ * Reduced motion turned on or off, and heard by the page. The rules follow the setting at once and the page hears of it in a
+ * later frame, so a timer in between reads a start that is about to go, and two changes in one frame are never heard at all
+ * (no person makes them). Listened for after the module does, so it has done its part by then.
+ */
+const turned = async (reducedMotion) => {
+  const query = matchMedia('(prefers-reduced-motion: reduce)');
+  const heard = new Promise((resolve) => query.addEventListener('change', ({ matches }) => { if (matches === (reducedMotion === 'reduce')) resolve(); }));
+  await emulateMedia({ reducedMotion });
+  await heard;
+};
 /** Each frame's offset while `ms` pass. */
 const trace = async (el, ms) => {
   const seen = [];
@@ -139,7 +150,8 @@ describe('multi-step plays and loops in a real engine', () => {
     const el = mount("{ play: 0.3, ease: 'linear', loop: 'infinite alternate gap 0.4', keyframes: { translate-x: '0, 100' } }");
     await until(() => el.hasAttribute('data-vm-on'), 'the loop to start', 3000);
     const began = performance.now();
-    await until(() => across(el) > 0, 'it to move', 3000);
+    /** Over a pixel: the first value is a rounded share of the pass, a hair over 0 before the animation has begun. */
+    await until(() => across(el) > 1, 'it to move', 3000);
     expect(performance.now() - began, 'no wait before the first pass').to.be.below(200);
     /** How long each whole stay at an end lasts, by the animation's own clock. */
     const stays = { 0: [], 100: [] };
@@ -165,11 +177,42 @@ describe('multi-step plays and loops in a real engine', () => {
     window.scrollTo(0, innerHeight * 1.5);
     await until(() => el.getAnimations()[0]?.playState === 'paused', 'the pause', 3000);
     expect(el.hasAttribute('data-vm-on'), 'CONTROL: it has not left').to.equal(true);
+    /** An engine takes a pause at its next frame, and the place moves until then. */
+    await until(() => !el.getAnimations()[0].pending, 'the pause to be taken', 1000);
     const at = across(el);
     expect(await ever(() => across(el) !== at, 300), 'it holds still').to.equal(false);
     window.scrollTo(0, 0);
     await until(() => el.getAnimations()[0]?.playState === 'running', 'it to run again', 3000);
     expect(el.getAnimations().length, 'the same animation').to.equal(1);
+  });
+
+  it('several that leave together all play back from where they were', async () => {
+    const first = mount(LOOP, 2);
+    const all = [first, ...[0, 1].map(() => first.parentElement.appendChild(first.cloneNode(true)))];
+    into(first);
+    await until(() => all.every((el) => across(el) > 40 && across(el) < 90), 'each to be part of the way', 4000);
+    window.scrollTo(0, 0);
+    await until(() => all.every((el) => !el.hasAttribute('data-vm-on')), 'them to leave', 3000);
+    await frames(2);
+    expect(all.map((el) => el.getAnimations()[0]?.playbackRate), 'on their way back').to.deep.equal([-1, -1, -1]);
+    for (const el of all) expect(across(el), 'part of the way').to.be.above(5);
+    await until(() => all.every((el) => across(el) === 0 && !el.hasAttribute('data-vm-back')), 'their start', 3000);
+  });
+
+  it('a loop whose way back is done, out of view, pauses again the next time it is off the screen', async () => {
+    const el = mount(LOOP, 2);
+    into(el);
+    await until(() => across(el) > 50 && across(el) < 90, 'it to be part of the way', 4000);
+    window.scrollTo(0, 0);
+    await until(() => el.hasAttribute('data-vm-back'), 'the way back to begin', 3000);
+    await until(() => !el.hasAttribute('data-vm-back'), 'the way back to end out of view', 3000);
+    expect(across(el), 'at its start').to.equal(0);
+    into(el);
+    await until(() => across(el) > 5, 'it to run again', 3000);
+    /** Off through the top, which leaves it on. */
+    window.scrollBy(0, innerHeight * 1.5);
+    await until(() => el.getAnimations()[0]?.playState === 'paused', 'the pause', 3000);
+    expect(el.hasAttribute('data-vm-on'), 'CONTROL: it has not left').to.equal(true);
   });
 
   it('a loop that is still seen goes on with its parent off the screen: a fixed one, and one under a parent with no box', async () => {
@@ -190,7 +233,7 @@ describe('multi-step plays and loops in a real engine', () => {
   });
 
   it('a gate matched on arrival shows its end at once, and plays when it is opened later', async () => {
-    const value = "{ play: 1, ease: 'linear', when: '.open', keyframes: { translate-x: '0, 20, 100' } }";
+    const value = "{ play: 1, ease: 'linear', when: '.open', keyframes: { translate-x: '0, 20, 100', opacity: '1, 1, 1' } }";
     const el = mount(value);
     el.className = 'open';
     let short = false;
@@ -208,15 +251,15 @@ describe('multi-step plays and loops in a real engine', () => {
 
   it('a list that has played does not play again when reduced motion is turned on and off; its gate still plays it anew', async () => {
     host.className = 'shut';
-    const el = mount("{ play: 0.4, ease: 'linear', when: '.open *', keyframes: { translate-x: '0, 60, 100' } }");
+    const el = mount("{ play: 0.4, ease: 'linear', when: '.open *', keyframes: { translate-x: '0, 60, 100', opacity: '1, 1, 1' } }");
     await until(() => el.hasAttribute('data-vm-on'), 'it to be seen', 3000);
     host.className = 'open';
     await until(() => el.getAnimations()[0]?.playState === 'finished', 'its play', 3000);
     const events = [];
     el.addEventListener('animationstart', () => events.push('start'));
-    await emulateMedia({ reducedMotion: 'reduce' });
+    await turned('reduce');
     await until(() => el.getAnimations().length === 0, 'CONTROL: the animation gone', 1000);
-    await emulateMedia({ reducedMotion: 'no-preference' });
+    await turned('no-preference');
     expect(await ever(() => Math.abs(across(el) - 100) > 0.5, 300), 'it stays at its end').to.equal(false);
     expect(events.length > 0, 'CONTROL: the rules did bring a new animation').to.equal(true);
     host.className = 'shut';
@@ -284,9 +327,9 @@ describe('multi-step plays and loops in a real engine', () => {
       expect(across(el), 'CONTROL: where its last pass ended').to.equal(rest);
       const events = [];
       el.addEventListener('animationstart', () => events.push('start'));
-      await off();
+      await turned('reduce');
       await until(() => el.getAnimations().length === 0, 'CONTROL: the animation gone', 1000);
-      await on();
+      await turned('no-preference');
       expect(await ever(() => Math.abs(across(el) - rest) > 0.5, 500), 'nothing runs').to.equal(false);
       expect(events.length > 0, 'CONTROL: the rules did bring a new animation').to.equal(true);
     });
@@ -299,6 +342,9 @@ describe('multi-step plays and loops in a real engine', () => {
     const thrown = [];
     const heard = (event) => { thrown.push(event.message); event.preventDefault(); };
     window.addEventListener('error', heard);
+    /** The test runner's own, which fails the row for the control's error too. */
+    const runner = window.onerror;
+    window.onerror = null;
     try {
       el.setAttribute('data-vd-motion', value("'infinite'"));
       const endless = () => el.getAnimations()[0]?.playState === 'running' && el.getAnimations()[0].effect.getTiming().iterations === Infinity;
@@ -314,6 +360,7 @@ describe('multi-step plays and loops in a real engine', () => {
       expect(thrown, 'CONTROL: an error is heard').to.deep.equal(['control']);
     } finally {
       window.removeEventListener('error', heard);
+      window.onerror = runner;
     }
   });
 

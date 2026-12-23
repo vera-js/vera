@@ -728,6 +728,8 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
     },
 
     _arrivals(node) {
+      /** Asked in the moment the element was added, its values are not made yet. */
+      flushBatch();
       const over: Promise<void>[] = [];
       for (const { driven } of byNode.get(node)?.generated?.drives ?? []) if (driven.mode === 'ramp') over.push(arrival(driven));
       return over;
