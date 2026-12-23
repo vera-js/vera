@@ -13,7 +13,7 @@ import { posix } from '../scripts/fs-path.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const { PRODUCTION_SKIPS, PRODUCTION_COMPONENTS, PRODUCTION_FILES } = await import(new URL('../web-test-runner.config.mjs', import.meta.url));
 /** Exactly the development-only rows the pass skips today: each one's reason is in the config. */
-const SKIPS = 17;
+const SKIPS = 18;
 
 test('the production skip list holds exactly its declared rows, each with a reason', () => {
   assert.equal(PRODUCTION_SKIPS.length, SKIPS, 'a skip added or removed changes this count too');
