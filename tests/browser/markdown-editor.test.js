@@ -822,7 +822,8 @@ it('selection, select and reveal: a place far down is brought into view, and the
     return line !== null && line.top >= top - 1 && line.bottom <= bottom + 1;
   };
   const far = text.indexOf('line 300');
-  expect([host.selection, seen(far)], `${ON}: CONTROL`).to.deep.equal([{ from: 0, to: 0 }, false]);
+  /** Where the browser left the textarea's own caret as the page wrote its value. */
+  expect([host.selection, seen(far)], `${ON}: CONTROL`).to.deep.equal([{ from: text.length, to: text.length }, false]);
   expect(host.select(far, far + 8), ON).to.equal(true);
   await until(() => seen(far), 'the selected line in view', 3000);
   expect(host.reveal(0), ON).to.equal(true);
@@ -844,8 +845,10 @@ it('commands() says what there is, its keys and what is on at the caret, a plugi
   /** The plugin took the link's keys. */
   expect([said('link').keys, said('mark').on, typeof said('mark').keys], ON).to.deep.equal([null, false, 'string']);
   expect(new Set(host.commands().map(({ name }) => name)).size, `${ON}: each once`).to.equal(host.commands().length);
+  select(view, 0);
+  expect(host.format('move-up'), `${ON}: nothing above it`).to.equal(false);
   select(view, field.value.length);
-  expect([host.format('tick'), said('tick').on, host.format('move-up'), host.format('move-up')], ON).to.deep.equal([true, true, true, false]);
+  expect([host.format('tick'), said('tick').on, host.format('move-up')], ON).to.deep.equal([true, true, true]);
   expect(field.value, ON).to.equal('## a\n\n- [x] two\n- [ ] one');
   expect(view.hasFocus, ON).to.equal(true);
   await sendKeys({ press: `${MOD}+z` });
