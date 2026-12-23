@@ -6,6 +6,7 @@
  * value in the form, and the whole field with no script. The element adds a button after it and a popover holding a
  * `<vera-calendar>`, made at the first opening, so a closed picker costs two nodes and a calendar never opened costs none;
  * its placement (an anchor name on the input, the popup pointed at it) is written at that opening too.
+ * An `<input type="datetime-local">` is served too: the calendar writes its day and leaves its time.
  * Two date inputs are a range: its first day and its last, one calendar for both.
  * The input is the one truth: the calendar is filled from it at each opening and while open, and a day chosen is written
  * back to it as a user's edit is. Opening, Escape, a press outside and the top layer are the platform's (`popover="auto"`).
@@ -24,6 +25,16 @@ export const options = { tag: 'vera-date-picker', ownsChildren: true } as const;
 type Calendar = HTMLElement & { value: string | null; min: string | null; max: string | null; month: string | null; selection: string | null };
 
 const MARK = 'data-vera-date-picker';
+/** The inputs served, a day alone or a day and a time. */
+const FIELD = 'input:is([type="date"],[type="datetime-local"])';
+/** The day in an input's value, its `min` or its `max`: `YYYY-MM-DD`, or nothing. */
+const dayIn = (value: string): string => value.slice(0, 10);
+/** What an input holds with another day: its time is kept, or the day's first, and either end of a limit that falls on that day holds. */
+const onDay = (input: HTMLInputElement, day: string): string => {
+  if (input.type === 'date' || day === '') return day;
+  const value = `${day}T${input.value.slice(11) || '00:00'}`;
+  return input.min !== '' && value < input.min ? input.min : input.max !== '' && value > input.max ? input.max : value;
+};
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** The calendar glyph: a frame, its line and two rings, in the text's color. */
@@ -124,11 +135,13 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
   const calendar = (): Calendar | null => popup.querySelector<Calendar>('[data-vera-calendar]');
   /** The calendar says what the input says. Equal writes do nothing. */
   const fill = (to: Calendar) => {
-    to.min = input.min || null;
-    to.max = last.max || null;
+    const first = dayIn(input.value);
+    const end = dayIn(last.value);
+    to.min = dayIn(input.min) || null;
+    to.max = dayIn(last.max) || null;
     if (range) to.selection = 'range';
     /** Half a range, or one typed the wrong way round, is none: the days are still in the inputs. */
-    to.value = !range ? input.value || null : input.value !== '' && input.value <= last.value ? `${input.value}/${last.value}` : null;
+    to.value = !range ? first || null : first !== '' && first <= end ? `${first}/${end}` : null;
   };
   if (range)
     undo.push(() => {
@@ -136,7 +149,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
       if (to !== null) to.selection = null;
     });
   /** The day an opening shows: that of the input it was opened from, else the first there is. */
-  const shownDay = (): string => (opener === last && last.value !== '' ? last.value : input.value || last.value);
+  const shownDay = (): string => dayIn(opener === last && last.value !== '' ? last.value : input.value || last.value);
   /** At an opening: the input's month again, whatever was paged to last time. False when there is no calendar to show. */
   const prepare = (): boolean => {
     let to = calendar();
@@ -240,10 +253,11 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
 
   /** The days written to the inputs as a user's edit is: all of them first, so no listener reads half a range. */
   const write = (days: readonly string[]) => {
-    const changed = inputs.filter((each, i) => each.value !== days[i]);
+    const next = inputs.map((each, i) => onDay(each, days[i]!));
+    const changed = inputs.filter((each, i) => each.value !== next[i]);
     /** The prototype's setter, not the instance's: React tracks a controlled value through an own-property setter. */
     const { set } = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!;
-    for (const each of changed) set!.call(each, days[inputs.indexOf(each)]);
+    for (const each of changed) set!.call(each, next[inputs.indexOf(each)]);
     for (const each of changed) {
       each.dispatchEvent(new win.Event('input', { bubbles: true, composed: true }));
       each.dispatchEvent(new win.Event('change', { bubbles: true }));
@@ -353,7 +367,7 @@ export const setup = (host: HTMLElement) => {
       let served: ReturnType<typeof serve> | null = null;
       /** A renderer may append the input after the host, or swap it: what is served is found again. */
       const track = () => {
-        const found = [...host.querySelectorAll<HTMLInputElement>('input[type="date"]')].filter((each) => each.closest('[data-vera-part="popup"]') === null).slice(0, 2);
+        const found = [...host.querySelectorAll<HTMLInputElement>(FIELD)].filter((each) => each.closest('[data-vera-part="popup"]') === null).slice(0, 2);
         if (found.length === inputs.length && found.every((each, i) => each === inputs[i])) return served?.refresh();
         served?.release();
         inputs = found;

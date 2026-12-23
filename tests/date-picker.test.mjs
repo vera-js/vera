@@ -267,6 +267,33 @@ test('a second input that comes later makes a range, and one that goes makes a d
   assert.deepEqual([isOpen(), both()], [false, ['2026-12-15']]);
 });
 
+test('a datetime-local input: the day is written and the time kept, held within min and max (CONTROL: a date alone gets no time)', async () => {
+  const timed = (attributes) => fresh(`<vera-date-picker><label>Pickup <input type="datetime-local" ${attributes}></label></vera-date-picker>`);
+  await timed('value="2026-12-16T14:30" min="2026-12-07T09:00" max="2026-12-24T12:00"');
+  await click(trigger());
+  assert.deepEqual([focused(), ends()], ['2026-12-16', '16']);
+  assert.deepEqual([cell('2026-12-06').getAttribute('aria-disabled'), cell('2026-12-07').getAttribute('aria-disabled')], ['true', null]);
+  await click(cell('2026-12-18'));
+  assert.deepEqual([both(), isOpen()], [['2026-12-18T14:30'], false]);
+  await click(trigger());
+  await click(cell('2026-12-24'));
+  assert.deepEqual(both(), ['2026-12-24T12:00'], 'the last day ends at noon');
+  await timed('min="2026-12-07T09:00"');
+  await click(trigger());
+  document.querySelector('vera-calendar').month = '2026-12';
+  await settle();
+  await click(cell('2026-12-07'));
+  assert.deepEqual(both(), ['2026-12-07T09:00'], 'the first day begins at nine');
+  await click(trigger());
+  document.querySelector('input').value = '';
+  await click(cell('2026-12-09'));
+  assert.deepEqual(both(), ['2026-12-09T00:00'], 'no time yet');
+  await fresh(LABELED(' value="2026-12-16"'));
+  await click(trigger());
+  await click(cell('2026-12-18'));
+  assert.deepEqual(both(), ['2026-12-18'], 'CONTROL');
+});
+
 test('a script\'s write is what the next opening shows, the month paged to before forgotten', async () => {
   await fresh(LABELED(' value="2026-12-16"'));
   await click(trigger());

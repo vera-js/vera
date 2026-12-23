@@ -40,6 +40,9 @@ write both, each input told of its own change after both are written. `min` is r
 A last day typed before the first is not refused, by the platform or here: check it where you check the form. For two months
 side by side, write the calendar yourself with `months="2"` (below).
 
+**A time.** Write `<input type="datetime-local">`: the calendar changes its day and leaves its time, which is typed in the input.
+With no time yet it writes 00:00, or the time in `min` or `max` where that day would be past it.
+
 | Key | In | Does |
 | --- | --- | --- |
 | Space, F4, Alt+Down | the input | opens the calendar; the key is canceled, so the engine's own picker should not open (not tested) |
@@ -82,5 +85,5 @@ In a part of the page that runs the other way than the page, other rules of the 
 
 **`./element`** registers nothing: import `@vera-components/calendar` beside it.
 
-**Not in this version:** a time, presets, a clear button, typing in another format. **Not tested:** any screen reader,
+**Not in this version:** presets, a clear button, typing in another format. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.

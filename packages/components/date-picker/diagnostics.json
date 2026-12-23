@@ -10,7 +10,7 @@
     {
       "code": "date-picker-no-input",
       "params": [],
-      "message": "has no <input type=\"date\"> inside, so it does nothing.",
+      "message": "has no <input type=\"date\"> or <input type=\"datetime-local\"> inside, so it does nothing.",
       "fix": "Write the input to be served: <vera-date-picker><input type=\"date\" name=\"departure\"></vera-date-picker>. It is the form control, and works alone with no script."
     },
     {

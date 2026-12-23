@@ -7,7 +7,7 @@ import type { Prose } from '@verajs/shared-utils';
  */
 export const PROSE: Record<string, Prose> = {
   'date-picker-no-input': () => [
-    'has no <input type="date"> inside, so it does nothing.',
+    'has no <input type="date"> or <input type="datetime-local"> inside, so it does nothing.',
     'Write the input to be served: <vera-date-picker><input type="date" name="departure"></vera-date-picker>. It is the form control, and works alone with no script.',
   ],
   'date-picker-no-name': () => [

@@ -20,6 +20,7 @@ export const datePickerDemo = {
       markup:
         '<vera-date-picker><label>Arrival <input type="date" name="arrival" value="2026-12-28"></label><label>Departure <input type="date" name="departure" value="2027-01-02"></label><div data-vera-part="popup" popover><vera-calendar months="2"></vera-calendar></div></vera-date-picker>',
     },
+    { title: 'A day and a time', note: 'The calendar changes the day; the time is typed, and stays.', markup: '<vera-date-picker><label>Pickup <input type="datetime-local" name="pickup" value="2026-12-16T14:30"></label></vera-date-picker>' },
     {
       title: 'Your own popover',
       note: 'A calendar that starts on Monday, and a line under it.',

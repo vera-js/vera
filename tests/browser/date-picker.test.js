@@ -85,6 +85,21 @@ describe('vera-date-picker', () => {
     await until(() => p.active() === p.trigger, `${ON}: focus is back on the button`, 2000);
   });
 
+  it('a datetime-local input keeps its time, and is valid at the first day\'s first hour', async () => {
+    const p = await mount('<form><vera-date-picker><label>Pickup <input type="datetime-local" name="when" value="2026-12-16T14:30" min="2026-12-07T09:00"></label></vera-date-picker></form>');
+    await press(p.trigger);
+    await opened(p);
+    await press(p.cell('2026-12-18'));
+    await closed(p);
+    expect(new FormData(p.$('form')).get('when'), ON).to.equal('2026-12-18T14:30');
+    p.$('input').value = '2026-12-18T07:30';
+    await press(p.trigger);
+    await opened(p, '2026-12-18');
+    await press(p.cell('2026-12-07'));
+    await closed(p);
+    expect([p.$('input').value, p.$('input').validity.valid], ON).to.deep.equal(['2026-12-07T09:00', true]);
+  });
+
   it('a second press on the button closes it', async () => {
     const p = await mount(PICKER());
     await press(p.trigger);
