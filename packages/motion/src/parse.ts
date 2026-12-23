@@ -786,8 +786,12 @@ export const parseMotion = (
    * mutation observer can see. `:hover`, `:focus`, `:active`, `:target`
    * and `:checked` are none of them attribute state — hovering writes
    * nothing, and a checkbox's `checked` *property* moves without its
-   * attribute. The setting is dropped, so the element animates on scroll
-   * like any other; said out loud, because it is a visible consequence.
+   * attribute. **A plain play needs no telling**: its gate is written into
+   * the rule (`generate.ts`, the when-fold), where CSS sees every one of
+   * them. Elsewhere the setting is dropped, so the element animates on
+   * scroll like any other; said out loud, because it is a visible
+   * consequence. `:visited` is dropped everywhere: a browser lets it change
+   * colors alone.
    */
   const when = settings['when'];
   /**
@@ -802,7 +806,7 @@ export const parseMotion = (
     /** Longest first — `focus` before `focus-within` matched the shorter
      *  one and reported `:focus` for a `:focus-within` selector. */
     const blind = /:(hover|active|focus-within|focus-visible|focus|target|checked|visited)\b/i.exec(when);
-    if (blind) {
+    if (blind && (/:visited\b/i.test(when) || !gateInCss(animations, settings))) {
       delete settings['when'];
       rejected.push({ code: 'motion-when-blind', args: [when, String(blind[0])] });
     }
@@ -881,6 +885,19 @@ export const parseMotion = (
     rejected,
   };
 };
+
+/**
+ * **Whether this element's `when` is sure to be written into its rule**, so that a state only CSS sees can gate it: a timed
+ * play of plain start-to-end keyframes with nothing that needs the runtime's clock or a latch. Narrower than what
+ * `generate.ts` folds (it also folds some shaped lists), so an element accepted here never falls to the runtime's gate,
+ * which would read `:hover` at whatever moment an attribute changed.
+ */
+const gateInCss = (animations: readonly ElementMotion[], settings: Readonly<Record<string, unknown>>): boolean =>
+  typeof settings['play'] === 'number' && settings['run-once'] !== true && animations.length > 0 &&
+  !['function', 'progress', 'pointer', 'transform-inertia', 'filter-inertia'].some((key) => settings[key] !== undefined) &&
+  animations.every((a) => !a.bands.length && a.ease === undefined && a.keyframes.length === 2 &&
+    a.keyframes.every((f, i) => f.positionUnit === '%' && f.position === i * 100) &&
+    (a.keyframes[0]!.text ?? a.keyframes[0]!.value) !== (a.keyframes[1]!.text ?? a.keyframes[1]!.value));
 
 /**
  * Resolves an element's share of an ancestor's `stagger`. The element finds

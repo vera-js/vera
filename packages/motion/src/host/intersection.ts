@@ -6,6 +6,7 @@
  * Wired as a connector: it contributes itself as the kernel seam `'motion-driver'`, and starts whatever the host
  * held while no driver was wired.
  */
+import { HOVERS, unhovered } from '../gate.js';
 import { mediaBlock, unforced } from './deliver.js';
 import { STAGGER_PROPERTY, STAGGER_BACK_PROPERTY } from './properties.js';
 import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
@@ -63,6 +64,14 @@ const arm = (): void => {
   for (const element of arming.splice(0)) if (element.hasAttribute('data-vm-motion')) element.setAttribute('data-vm-armed', '');
 };
 
+/** A gate's rule, and for one that names `:hover` two: the selector without it, and the whole one where a pointer hovers (`gate.ts`). */
+const gated = (parent: Parameters<MotionWrite>[0], when: string, write: MotionWrite, selector: (when: string) => string,
+  declarations: Parameters<MotionWrite>[2]): void => {
+  const still = unhovered(when);
+  write(parent, selector(still ?? when), declarations);
+  if (still !== null) write(mediaBlock(parent, HOVERS), selector(when), declarations);
+};
+
 /** The rules that are this driver's own, written once per motion per sheet. */
 const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled, write: MotionWrite): void => {
   const { sheet } = delivery;
@@ -90,8 +99,9 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
    * so a change after load waits for the viewport. `start` sets it at once for a gate matched at load, and the
    * observer only ever ADDS it for a gate (it never resets one), so a state seen once never replays on scroll.
    */
-  write(sheet, compiled.when ? `:where(${compiled.when})${self}:is([data-vm-on],:not([data-vm-armed]))` : `${self}[data-vm-on]`,
-    compiled.staggered ? [...compiled.on, ['transition-delay', `calc(var(${STAGGER_PROPERTY}, 0) * ${compiled.play}s)`]] : compiled.on);
+  const played = compiled.staggered ? [...compiled.on, ['transition-delay', `calc(var(${STAGGER_PROPERTY}, 0) * ${compiled.play}s)`] as const] : compiled.on;
+  if (compiled.when) gated(sheet, compiled.when, write, (when) => `:where(${when})${self}:is([data-vm-on],:not([data-vm-armed]))`, played);
+  else write(sheet, `${self}[data-vm-on]`, played);
   /** With no script the trigger never fires, so a page that cannot run it shows the played state outright. A gate needs
    *  no block: it is never armed there, so the rule above already shows its played state whenever it matches. */
   if (!compiled.when) {
@@ -113,7 +123,7 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
   const still: MotionDeclaration[] = [['transition-duration', '1ms'], ...(compiled.staggered ? [['transition-delay', '0s'] as const] : [])];
   const gate = compiled.held ? null : compiled.when;
   write(delivery.reduced, unforced(rest), gate ? still : [...(compiled.held ? compiled.base : compiled.on), ...still]);
-  if (gate) write(delivery.reduced, unforced(`:where(${gate})${rest}`), compiled.on);
+  if (gate) gated(delivery.reduced, gate, write, (when) => unforced(`:where(${when})${rest}`), compiled.on);
 };
 
 const start = (element: Element, compiled: MotionCompiled, line: number): void => {
@@ -143,7 +153,7 @@ const stop = (element: Element): void => {
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'play', shape: 't5', rules, start, stop };
+const driver: MotionDriver = { kind: 'play', shape: 't6', rules, start, stop };
 
 /** **`intersection` — wire it with the host: `wireDirectives([motionHost, intersection])`.** */
 export const intersection = (seams: MotionKernelSeams): void => {

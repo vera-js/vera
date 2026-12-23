@@ -290,9 +290,10 @@ export const PROSE: Record<string, Prose> = {
     'An invalid perspective() drops the whole transform, so nothing on this element would animate.',
   ],
   'motion-when-blind': (when, blind) => [
-    `when: "${when}" uses ${blind}, which this library cannot be told about — it re-reads a ` +
-    'selector when an attribute changes, and that state is not an attribute.',
-    'Use CSS for it. This element animates on scroll instead.',
+    `when: "${when}" uses ${blind}, which only CSS sees, and this element is driven by script, which re-reads a selector when an ` +
+    'attribute changes. It animates on scroll instead.',
+    'Give it a timed play from a start to an end (play: 0.3, two values a key, no run-once), which gates in CSS. ' +
+    ':visited can gate nothing: browsers let it change colors alone.',
   ],
   'motion-pointer-duplicate': (source: string) => [`the pointer chain lists "${source}" twice.`, `Each source may appear once — first-available-wins needs no repeats.`],
   'motion-pointer-rest-token': () => [`"rest" is not a chain entry — it is every chain's implicit floor.`, `Remove it; when nothing is available, the first source's rest value holds.`],

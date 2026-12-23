@@ -18,6 +18,7 @@
  * `animation-timing-function` applies per keyframe interval — the same model, so the authored
  * string is emitted as-is and the browser's solver replaces ours.
  */
+import { HOVERS, unhovered } from './gate.js';
 import { parseMotion } from './parse.js';
 
 import { composeTransform, composeFilter, sortForApply } from './apply.js';
@@ -432,8 +433,9 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
      * brace fails that parse). Consequences, each deliberate:
      * - the gate BEHAVES with no JavaScript at all — an SSR page toggling classes by any means
      *   (:hover included) animates before wire. The first emission that behaves rather than
-     *   merely showing an end state; the SPEC's scripting section claims it, so `noJsRule` is
-     *   EMPTY here — pinning an end state would fight the live gate.
+     *   merely showing an end state; the SPEC's scripting section claims it, so there is no
+     *   no-script rule here — pinning an end state would fight the live gate. The slot after the
+     *   active rule carries a `:hover` gate's second rule instead (`gate.ts`), else it is EMPTY.
      * - reduced-motion keeps both STATES reachable and removes only the MOTION: the per-hash
      *   block becomes `transition: none` alone, instant flips instead of a pinned end.
      * - the runtime keeps its gate WATCH (events, the oscillation breaker) but stops writing
@@ -446,6 +448,8 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
     /** Held at its start (`hold: 'start'`): its own name, whose reduce rule writes the base. Only a held motion's text
      *  changes, so every other name is what it was, and no element carries a mark or a second rule for it. */
     const held = parsed.settings['hold'] === 0;
+    const still = when === null ? null : unhovered(when);
+    const gated = (selector: string): string => `:where(${selector})[data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls}${inDelay} }`;
     const hash = contentHash(`${baseDecls} ${longhands}||${activeDecls}||${when ?? ''}${held ? '||held' : ''}`);
 
     return {
@@ -462,10 +466,10 @@ const springToLinear = (spec: string): { fallback: string; resolved: string } | 
       armedRule:
         `[data-vm-motion="${hash}"][data-vm-armed] { ${longhands} }`,
       activeRule: when
-        ? `:where(${when})[data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls}${inDelay} }`
+        ? gated(still ?? when)
         : `[data-vm-motion="${hash}"][data-vm-on] { ${activeDecls}${inDelay} }`,
       noJsRule: when
-        ? ''
+        ? still === null ? '' : `@media ${HOVERS} { ${gated(when)} }`
         : `@media (scripting: none) { [data-vm-motion="${hash}"][data-vm-motion] { ${activeDecls} transition: none; } }`,
       /** A motion held at its start rests at its BASE, matched gate or `data-vm-on` or not: its rule outranks the
        *  active one (0-3-0 against 0-2-0). Measured 2026-12-14: a per-element mark with a second reduce rule for every

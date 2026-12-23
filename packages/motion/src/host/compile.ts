@@ -161,12 +161,13 @@ const ORDER = Object.keys(PROPS);
 
 /**
  * A `when` selector the host will embed in a rule, or null. Bounded, `:has()` refused (a selector that matches on
- * descendants re-evaluates on every DOM change), and parsed by the platform, so a selector that would break the rule
+ * descendants re-evaluates on every DOM change), `:visited` refused (a browser lets it change colors alone, so the rest
+ * of a motion would do nothing), and parsed by the platform, so a selector that would break the rule
  * it sits in never reaches a sheet.
  */
 const validSelector = (raw: string): string | null => {
   const text = raw.trim();
-  if (!text || text.length > 200 || text.toLowerCase().includes(':has(')) return null;
+  if (!text || text.length > 200 || /:(?:has\(|visited\b)/i.test(text)) return null;
   try {
     document.createDocumentFragment().querySelector(text);
     return text;

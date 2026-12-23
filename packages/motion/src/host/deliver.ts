@@ -99,8 +99,8 @@ export const writeKeyframes = (parent: CSSStyleSheet | CSSGroupingRule, name: st
   }
 };
 
-/** An `@media` block at the end of `sheet`, for rules that apply only under `query`. */
-export const mediaBlock = (sheet: CSSStyleSheet, query: string): CSSMediaRule =>
+/** An `@media` block at the end of `sheet` (or of another block), for rules that apply only under `query`. */
+export const mediaBlock = (sheet: CSSStyleSheet | CSSGroupingRule, query: string): CSSMediaRule =>
   sheet.cssRules[sheet.insertRule(`@media ${query} {}`, sheet.cssRules.length)] as CSSMediaRule;
 
 /** The rule names a server-rendered sheet already carries. */

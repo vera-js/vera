@@ -453,3 +453,29 @@ test('the nonce is on every served style, a second run replaces it, and none is 
   b.full(doc, { wire, nonce: 'second' });
   assert.deepEqual(nonces(), ['second', 'second', 'second'], 'the nonce is the last response\'s');
 });
+
+/**
+ * **A gate that names `:hover` is two rules**: its selector without the hover for every device, and the whole one where a
+ * pointer hovers, since a tap leaves `:hover` matching on a touch screen. An escaped `\\:hover` in a class and one in a
+ * string are text. A gate that names none is the one rule it was (CONTROL).
+ */
+test('a hover gate holds only where a pointer hovers, and its other states hold everywhere', async () => {
+  const served = async (when) => {
+    const { doc, report } = await server(`<div data-vd-motion="{ keyframes: { opacity: '0, 1' }, when: '${when}' }"></div>`);
+    assert.equal(report.rendered, 1, `CONTROL: ${when} is served, ${JSON.stringify(report.problems)}`);
+    const css = doc.querySelector('style[data-vm-sheet="host"]').textContent.split('@media (prefers-reduced-motion')[0];
+    const wheres = (text) => [...text.matchAll(/:where\((.*?)\)\[data-vm-motion/g)].map((m) => m[1]);
+    const [plain, hovering = ''] = css.split('@media (hover: hover)');
+    return [wheres(plain), wheres(hovering)];
+  };
+  assert.deepEqual(await served('.open *'), [['.open *'], []], 'CONTROL');
+  assert.deepEqual(await served('.a:hover, .a:focus-visible'), [['.a:not(*), .a:focus-visible'], ['.a:hover, .a:focus-visible']]);
+  assert.deepEqual(await served('.b:focus-within'), [['.b:focus-within'], []]);
+  assert.deepEqual(await served('.a:not(:hover)'), [['.a:not(:not(*))'], ['.a:not(:hover)']]);
+});
+
+test(':visited gates nothing, so it is refused', async () => {
+  const { report } = await server(`<div data-vd-motion="{ keyframes: { opacity: '0, 1' }, when: 'a:visited *' }"></div>`);
+  assert.deepEqual([report.rendered, report.skipped], [0, 1]);
+  if (!isProduction) assert.deepEqual(report.problems.map(({ code }) => code), ['motion-setting-selector']);
+});

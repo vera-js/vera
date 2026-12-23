@@ -169,3 +169,27 @@ test('an element the server cannot serve is named with its reason; one with noth
   assert.deepEqual(codes(`{ stagger: '10%' }`), [0, 1, []]);
   assert.deepEqual(codes(`{ function: 'drawFrame', scroll: '100%, 0%' }`), [0, 1, []]);
 });
+
+/** The full engine's half: a plain timed play gates on a state only CSS sees; anything script drives still refuses it. */
+test('a state only CSS sees gates a plain play in its rule, and is refused where script drives the element', () => {
+  const pass = (value) => {
+    reset();
+    doc.body.innerHTML = `<div data-vd-motion="${value}">x</div>`;
+    const report = renderMotion(doc, { diagnostics: false });
+    return { codes: report.problems.map(({ code }) => code), css: doc.querySelector('style[data-vm-sheet="motion"]')?.textContent ?? '' };
+  };
+  const PLAIN = `keyframes: { 'translate-y': '0% 10px, 100% 0px' }`;
+  const hover = pass(`{ ${PLAIN}, play: 0.3, when: '.c:hover *' }`);
+  assert.deepEqual(hover.codes, []);
+  assert.match(hover.css, /@media \(hover: hover\) \{ :where\(\.c:hover \*\)\[data-vm-motion/);
+  assert.match(hover.css, /:where\(\.c:not\(\*\) \*\)\[data-vm-motion/);
+  const focus = pass(`{ ${PLAIN}, play: 0.3, when: '.c:focus-within *' }`);
+  assert.deepEqual([focus.codes, focus.css.includes(':where(.c:focus-within *)'), focus.css.includes('(hover: hover)')], [[], true, false]);
+
+  for (const [value, why] of [
+    [`{ ${PLAIN}, when: '.c:hover *' }`, 'a scrub'],
+    [`{ ${PLAIN}, play: 0.3, run-once: true, when: '.c:hover *' }`, 'a latch'],
+    [`{ keyframes: { opacity: '0% 0, 50% 1, 100% 0.5' }, play: 0.3, when: '.c:hover *' }`, 'a stop between'],
+    [`{ ${PLAIN}, play: 0.3, when: 'a:visited *' }`, ':visited'],
+  ]) assert.deepEqual(pass(value).codes, ['motion-when-blind'], why);
+});

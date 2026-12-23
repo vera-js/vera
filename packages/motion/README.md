@@ -120,6 +120,12 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   (a menu restored open does not animate open), and a change after load waits for the element to be seen once; from
   then on it plays where it is, and scrolling past it never replays it. With no script, a gate shows its played state
   whenever it matches.
+- **Hover, press and focus are `when` states too**: `when: '.card:hover *'`, `':active'`, `':focus-visible'` run in CSS
+  alone, forward on entering the state and back from wherever the element is on leaving it. A rule that names `:hover`
+  holds only where a pointer hovers, so a tap on a touch screen never leaves an element stuck, and its other states
+  (`'.card:hover *, .card:focus-visible *'`) still hold there. Put the state on a parent when the motion moves the
+  element: one that slides out from under the pointer stops being hovered. On an element `./kinetics` drives, these
+  states gate a plain play (a start and an end, no `run-once`); elsewhere they are refused by name (`motion-when-blind`).
 - **Properties on different stops under one `ease`** each keep that curve exactly: every property becomes its own
   animation, and a transform splits into the independent `translate`, `rotate` and `scale` properties
   (`translate-y` on three stops beside `scale` on two). An element's own `transform` from the page's CSS then applies on
