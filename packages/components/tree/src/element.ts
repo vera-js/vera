@@ -10,7 +10,7 @@
  * change), one tab stop moved by the arrows and typeahead, Right and Left to open, close and move between parent and
  * child (swapped right to left), collapsed groups `hidden="until-found"` where the engine has it, so find-in-page opens
  * them, and lazy branches loaded by a cancelable `treeload`. Three methods, which run nothing until they are
- * called: `filter(text)` (`tree/filter.ts`), `rename(item)` (`tree/rename.ts`) and `moveInto(items, to)` (`tree/move.ts`, which also has the drag
+ * called: `filter(text)` (`tree/filter.ts`), `rename(item)` (`tree/rename.ts`) and `moveInto(items, to, before)` (`tree/move.ts`, which also has the drag
  * and the keys of a `movable` tree).
  */
 import { effect } from '@verajs/core';
@@ -21,7 +21,7 @@ import { createTypeahead } from '@verajs/hooks/typeahead';
 import { announce } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
-import { expanded, focusNear, groupOf, isHidden, labelOf, put } from './tree/items.js';
+import { expanded, focusNear, groupOf, isHidden, labelOf, nameOf, onButton, put } from './tree/items.js';
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
@@ -37,10 +37,10 @@ export interface TreeHost extends HTMLElement {
   expand(item: Element, open?: boolean): boolean;
   movable: string | null;
   acceptsFiles: string | null;
-  /** Moves items to the end of a branch, or of the top level for null; answers whether they moved. */
-  moveInto(items: Iterable<Element>, to: Element | null): boolean;
+  /** Moves items into a branch, or to the top level for null: in front of `before`, an item directly there, or to the end; answers whether they moved. */
+  moveInto(items: Iterable<Element>, to: Element | null, before?: Element | null): boolean;
   /** Gives the tree a drag that began outside it, in its `dragstart`; answers whether the tree took it. */
-  takeDrag(event: DragEvent, data: unknown, may?: (to: Element | null) => boolean): boolean;
+  takeDrag(event: DragEvent, data: unknown, may?: (to: Element | null, before: Element | null) => boolean): boolean;
 }
 
 /** On a host: its connected tree, for the methods. Private to this copy: one class serves an element. */
@@ -67,11 +67,11 @@ export const options = {
       wired.toggle(item, open, 'script');
       return expanded(item) === open;
     },
-    moveInto(this: TreeHost, items: Iterable<Element>, to: Element | null): boolean {
+    moveInto(this: TreeHost, items: Iterable<Element>, to: Element | null, before: Element | null = null): boolean {
       const wired = (this as Marked)[WIRED];
-      return wired !== undefined && moveItems(wired, [...items], to, 'script');
+      return wired !== undefined && moveItems(wired, [...items], { to, before, placed: before !== null }, 'script');
     },
-    takeDrag(this: TreeHost, event: DragEvent, data: unknown, may: (to: Element | null) => boolean = () => true): boolean {
+    takeDrag(this: TreeHost, event: DragEvent, data: unknown, may: (to: Element | null, before: Element | null) => boolean = () => true): boolean {
       return (this as Marked)[WIRED]?.takeDrag?.(event, data, may) ?? false;
     },
   },
@@ -310,9 +310,10 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       const item = event.target as Element;
       leaving = event.shiftKey && host.selection === 'multiple' && item.getAttribute('role') === 'treeitem' ? item : null;
     };
-    /** Else the engine selects the text from the last press to this one. */
+    /** Else a pointer-only button takes the focus from the item that has it, and with Shift the engine selects the text from the last press to this one. */
     const onMouseDown = (event: MouseEvent) => {
-      if (event.shiftKey && host.selection === 'multiple' && (event.target as Element).closest('[data-vera-part="label"]') !== null) event.preventDefault();
+      if (onButton(event.target as Element)) event.preventDefault();
+      else if (event.shiftKey && host.selection === 'multiple' && (event.target as Element).closest('[data-vera-part="label"]') !== null) event.preventDefault();
     };
 
     const onKey = (event: KeyboardEvent) => {
@@ -367,7 +368,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         else if (group !== null) toggle(item, !expanded(item), 'keyboard');
       } else if (key.length === 1 && key !== ' ') {
         const all = visible();
-        const index = typeahead.type(key, event.timeStamp, all.map((other) => ({ label: labelOf(other)?.textContent?.trim() ?? '' })), Math.max(0, all.indexOf(item as HTMLElement)));
+        const index = typeahead.type(key, event.timeStamp, all.map((other) => ({ label: nameOf(other) })), Math.max(0, all.indexOf(item as HTMLElement)));
         if (index >= 0) roving.focus(all[index]);
       } else if (key === 'F2' && host.hasAttribute('renamable')) {
         event.preventDefault();
@@ -397,7 +398,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
       const item = target.closest('li');
-      if (item === null || !tree.contains(item)) return;
+      if (item === null || !tree.contains(item) || onButton(target)) return;
       const label = labelOf(item);
       if (label === null || !label.contains(target)) return;
       roving.focus(item as HTMLElement);

@@ -107,9 +107,9 @@ document.addEventListener('beforetreerename', (e) => e.detail.previous);
 document.addEventListener('treerename', (e) => e.detail.previous);
 document.addEventListener('treerenameend', (e) => e.detail.name);
 document.addEventListener('beforetreemove', (e) => e.detail.to);
-document.addEventListener('treemove', (e) => e.detail.to);
+document.addEventListener('treemove', (e) => e.detail.before?.id);
 document.addEventListener('treefiles', (e) => e.detail.entries);
-document.addEventListener('treedrop', (e) => e.detail.data);
+document.addEventListener('treedrop', (e) => e.detail.before?.id);
 document.addEventListener('virtualrange', (e) => e.detail.keep);
 
 document.createElement('vera-tabs').addEventListener('tabchange', (e) => e.detail.value);

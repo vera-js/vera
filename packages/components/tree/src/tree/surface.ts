@@ -8,7 +8,7 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const treeSurface = {
   tag: 'vera-tree',
   description:
-    "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, renaming in place, and moving items into a branch by a drag, by keys or by a call.",
+    "A tree view over the author's own nested lists, wired in place: roles and position attributes on every item, one tab stop moved by the arrows and typing, branches opened and closed by Right, Left and a press, collapsed branches findable by find-in-page, optional single or multiple selection, lazy branches loaded on request, a filter over the items, renaming in place, and moving items into a branch, or between two items, by a drag, by keys or by a call.",
   attributes: [
     {
       name: 'selection',
@@ -23,9 +23,10 @@ export const treeSurface = {
     { name: 'rename-empty-message', description: 'Read when a name is refused. Why an empty one is. Default "A name is needed".' },
     { name: 'rename-taken-message', description: 'Read when a name is refused. Why a sibling\'s is, {name} replaced by it. Default "{name} is already taken".' },
     { name: 'rename-undone-message', description: 'Read when the field is left with a refused name. What is announced, {message} replaced by the reason. Default "Not renamed. {message}".' },
-    { name: 'movable', description: 'Observed. Present: items are dragged into a branch, and cut and put down with Ctrl+X and Ctrl+V (Cmd on a Mac). moveInto(items, to) needs no attribute.' },
+    { name: 'movable', description: 'Observed. Present: items are dragged into a branch, and cut and put down with Ctrl+X and Ctrl+V (Cmd on a Mac). "between": they are dragged between two items as well, and Alt with an arrow moves the focused item, or the selected ones, up, down, into the branch above or out. moveInto needs no attribute.' },
     { name: 'accepts-files', description: 'Observed. Present: files dropped on the tree are told by treefiles, with the branch they were dropped on.' },
-    { name: 'moved-message', description: 'Read at a move. What is announced, {count} and {place} replaced. Default "{count} moved to {place}".' },
+    { name: 'moved-message', description: 'Read at a move to the end of a branch. What is announced, {count} and {place} replaced. Default "{count} moved to {place}".' },
+    { name: 'placed-message', description: 'Read at a move to a place among other items. What is announced, {count}, {place}, {position} (of the first one moved) and {total} replaced. Default "{count} moved to {place}, {position} of {total}".' },
     { name: 'cut-message', description: 'Read at Ctrl+X. What is announced, {count} replaced. Default "{count} to move".' },
     { name: 'unmoved-message', description: 'Read when a put down is refused or Escape ends it. What is announced. Default "Not moved".' },
     { name: 'data-vera-guides', description: 'Read by the sheet. Present: a guide line down each group.' },
@@ -49,10 +50,10 @@ export const treeSurface = {
     },
     { name: 'beforetreerename', detail: '{ item: Element, name: string, previous: string }', description: 'Before a name is written, bubbling and cancelable: canceled, the old label stays and nothing more happens.' },
     { name: 'treerenameend', detail: "{ item: Element, name: string | null, reason: 'written' | 'kept' | 'undone' | 'refused' | 'canceled' | 'cut' }", description: 'A rename that opened is over, bubbling, once for each. name is what the item was left with, the old name too; null where the element kept nothing. undone is Escape, refused a name that cannot be, canceled your own cancel, cut an item or the element that went.' },
-    { name: 'treedrop', detail: '{ data: unknown, to: Element | null }', description: 'A drag given to takeDrag was dropped on the branch `to` (null: the top level), bubbling. Nothing is moved.' },
+    { name: 'treedrop', detail: '{ data: unknown, to: Element | null, before: Element | null }', description: 'A drag given to takeDrag was dropped on the branch `to` (null: the top level), in front of its item `before` (null: at the end), bubbling. Nothing is moved.' },
     { name: 'treefiles', detail: '{ files: File[], entries: FileSystemEntry[], to: Element | null }', description: 'Files were dropped on the branch `to` (null: the top level), bubbling. Nothing is uploaded or added.' },
-    { name: 'beforetreemove', detail: "{ items: Element[], to: Element | null, before: null, reason: 'pointer' | 'keyboard' | 'script' }", description: 'Before items move to the end of the branch `to` (null: the top level), bubbling and cancelable: canceled, nothing moves.' },
-    { name: 'treemove', detail: "{ items: Element[], to: Element | null, before: null, reason: 'pointer' | 'keyboard' | 'script' }", description: 'The items moved, bubbling. Moved into a lazy branch that is not loaded, they left the page.' },
+    { name: 'beforetreemove', detail: "{ items: Element[], to: Element | null, before: Element | null, reason: 'pointer' | 'keyboard' | 'script' }", description: 'Before items move into the branch `to` (null: the top level), in front of its item `before` (null: to the end), bubbling and cancelable: canceled, nothing moves.' },
+    { name: 'treemove', detail: "{ items: Element[], to: Element | null, before: Element | null, reason: 'pointer' | 'keyboard' | 'script' }", description: 'The items moved, bubbling. Moved into a lazy branch that is not loaded, they left the page.' },
     { name: 'treerename', detail: '{ item: Element, name: string, previous: string }', description: 'The name was written into the label, bubbling. Not fired where the label\'s one text was gone by then.' },
   ],
   methods: [
@@ -61,8 +62,8 @@ export const treeSurface = {
       description: 'filter(text): number. Shows the items whose label holds the text, in the tree\'s language and whatever the case, the branches around them, open, and all the items of a branch that matches; answers how many match. An empty text, or none, brings back what was shown and open, and answers 0.',
     },
     { name: 'expand', description: 'expand(item, open = true): boolean. Opens or closes a branch, and fires treetoggle where that changed it; answers whether it is as asked. Opening an empty lazy branch fires treeload.' },
-    { name: 'moveInto', description: 'moveInto(items, to): boolean. Moves items to the end of the branch `to`, or of the top level for null; answers whether they moved. Not into themselves, nor where they are.' },
-    { name: 'takeDrag', description: 'takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the tree: the drag marks and opens branches as the tree\'s own does, and its drop fires treedrop. may(to) answers whether a branch may take it. False without movable, and for a drag that began in the tree.' },
+    { name: 'moveInto', description: 'moveInto(items, to, before = null): boolean. Moves items into the branch `to`, or to the top level for null, in front of `before`, an item directly in it, or to its end for null; answers whether they moved. Not into themselves, nor where the order would be the same.' },
+    { name: 'takeDrag', description: 'takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the tree: the drag marks and opens branches as the tree\'s own does, and its drop fires treedrop. may(to, before) answers whether a branch may take it, at that place. False without movable, and for a drag that began in the tree.' },
     { name: 'rename', description: 'rename(item): boolean. Opens a field in the place of a shown item\'s label; answers whether it is open.' },
   ],
   slots: [],
@@ -73,7 +74,7 @@ export const treeSurface = {
   ],
   states: [
     { on: 'an item, your <li>', attribute: 'data-vera-cut', values: ['(present from Ctrl+X until it is put down)'] },
-    { on: 'a branch, your <li>, or the tree', attribute: 'data-vera-drop', values: ['(present while a drag over it would go into it)'] },
+    { on: 'an item, your <li>, or the tree', attribute: 'data-vera-drop', values: ['(empty while a drag would go into it)', 'before', 'after'] },
   ],
   customStates: [],
   tokens: ['--vera-radius', '--vera-focus', '--vera-hover', '--vera-border', '--vera-border-control', '--vera-surface', '--vera-fg', '--vera-danger'],

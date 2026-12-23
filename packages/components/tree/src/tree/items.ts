@@ -2,6 +2,7 @@
  * **The author's markup, read**: an item's label, group and name, which items a user can reach, and where focus goes when
  * its item is one of them no more. It writes nothing but focus, and the tab stop a tree with no shown item needs.
  */
+import { flatText } from '@verajs/components-utils';
 import type { Wired } from '../types.js';
 
 /**
@@ -19,6 +20,25 @@ export const groupOf = (item: Element): Element | null => {
   for (let child = item.firstElementChild; child !== null; child = child.nextElementSibling) if (isList(child)) return child;
   return null;
 };
+/** The text of a node, without what is `aria-hidden` in it. */
+const spokenIn = (node: Node): string => {
+  let text = '';
+  for (let child = node.firstChild; child !== null; child = child.nextSibling) {
+    if (child.nodeType === 3) text += (child as Text).data;
+    else if (child.nodeType === 1 && (child as Element).getAttribute('aria-hidden') !== 'true') text += spokenIn(child);
+  }
+  return text;
+};
+/** An item's name, as typing, the filter and the messages have it: its label's text, and not a pointer-only button's or an icon's. */
+export const nameOf = (item: Element): string => {
+  const label = labelOf(item);
+  return label === null ? '' : flatText(spokenIn(label));
+};
+/**
+ * Whether a press on `node` is on a pointer-only button in a label, which is out of the Tab order and unknown to a screen reader: the press is
+ * the button's, and not the item's.
+ */
+export const onButton = (node: Element): boolean => node.closest('button[tabindex="-1"][aria-hidden="true"]') !== null;
 export const expanded = (item: Element): boolean => item.getAttribute('aria-expanded') === 'true';
 
 /**

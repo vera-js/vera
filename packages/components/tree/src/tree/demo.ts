@@ -57,6 +57,17 @@ export const treeDemo = {
       markup: `<vera-tree aria-label="Files" movable accepts-files selection="multiple" moved-message="{count} put into {place}" cut-message="{count} taken" unmoved-message="Nothing moved">${FILES}</vera-tree>`,
     },
     {
+      title: 'Moving between two items',
+      note: 'Drag to the edge of a label for a line, or to its middle for into. At the end of a branch the pointer\'s place from left to right picks how deep. Alt with an arrow moves the focused item. The dots are a button for the pointer alone: pressing it leaves focus where it was',
+      markup:
+        '<vera-tree aria-label="Pages" movable="between" selection="multiple" placed-message="{count} put into {place}, place {position} of {total}"><ul>' +
+        '<li><span>Home</span></li>' +
+        '<li><span>Guides<button type="button" tabindex="-1" aria-hidden="true">…</button></span><ul><li><span>Install</span></li><li><span>First steps</span></li></ul></li>' +
+        '<li aria-expanded="false"><span>Archive</span><ul><li><span>2025</span></li></ul></li>' +
+        '<li><span>Contact</span></li>' +
+        '</ul></vera-tree>',
+    },
+    {
       title: 'In a form',
       note: 'With @vera-components/tree/form imported first, a named selecting tree submits its chosen data-values, and required blocks an empty submission with required-message; on this page, which loads the plain entry, the attributes are inert',
       markup:

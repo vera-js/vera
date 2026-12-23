@@ -141,26 +141,45 @@ went). `name` is what the item was left with in the first two, else `null`.
   `rename-undone-message` ("Not renamed. {message}").
 - An item you remove or move, or the element going, closes the field and keeps nothing. A label you render again meanwhile is written as it is then.
 
-**Move.** `tree.moveInto(items, branch)` puts items, in the order you give, at the end of a branch, or of the top level for `null`, and answers whether they moved. Put it in a
-menu or a toolbar ("Move to…"): it is the way that needs no drag, and the one to count on for touch. With `movable` on the host:
+**Move.** `tree.moveInto(items, branch, before)` puts items, in the order you give, into a branch, or at the top level for `null`: in front of `before`, an item directly there, or at the end
+where you leave it out or give `null`. It answers whether they moved: `false` where the order would come out the same, or where `before` is not directly there. Where `before` is itself one of
+the items, the next one that stays is meant. Put it in a menu or a toolbar ("Move to…"): it is the way that needs no drag, and the one to count on for touch. With `movable` on the host:
 
 - **A drag** of a label moves its item, and with it the other selected items that can be seen. On an item that is no branch it goes into the branch that holds it. A
   closed branch opens under a drag that stays on it, and closes again if nothing is put in it.
 - **Ctrl+X** (Cmd on a Mac) marks the focused item, or the selected ones, and **Ctrl+V** on an item puts them there; Escape unmarks them. The clipboard is neither
   read nor written. With only branches at the top level the keys cannot reach that level: `moveInto(items, null)` can.
+- Both are for a tree in the order of its names: they go into a branch, and leave what is there already where it is.
 
-The host fires `beforetreemove`, bubbling and cancelable, then `treemove`, with `detail: { items, to, before, reason }`. `before` is always `null`: a move is into a branch, never
-between two items. Cancel the first to render the move yourself, or to refuse it, such as for a name that is there already. Items are never moved into themselves or to where they
-are, and nothing is fired for that. **A lazy branch that is not loaded** takes the items off the page: they come back with its own when it loads, so save on `treemove`.
-Your words: `moved-message` ("{count} moved to {place}"), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved").
+**Between two items**, for a tree whose order is the user's own, such as a site's pages: `movable="between"`. Ctrl+X and Ctrl+V go on as they are, and:
 
-**A drag from elsewhere on the page**, such as a list of a folder's contents beside the tree. In that node's `dragstart` call `tree.takeDrag(event, data, may)`: `data` is anything of yours, and `may(to)`, which you can leave out, answers
-whether a branch (or `null`, the top level) may take it; it is asked at each branch entered and again at the drop. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to }`. The tree
+- **A drag** goes where the pointer is on a label. On a branch the top quarter is before it, the middle into it, at the end (also for an item that is in it already), and the bottom quarter after it; on another item the top half is
+  before it and the bottom half after it. Below an open branch's label is before its first item. Below the last item of a branch the pointer's place from left to right (from right to left in
+  such a page) picks how deep: after that item, or further out, after the branch it is in. A line shows the place, from the depth it is at.
+- **Alt with an arrow** moves the focused item, and the other selected items that can be seen: Up and Down one place among its siblings, Right into the branch just above it, at the
+  end, opening it, and Left out, to just after the branch it was in (Left and Right swap in right to left). Several items are gathered, in the tree's order, at the focused one's new place.
+  Where nothing can move the keys do nothing, and Alt+Left and Alt+Right are still not the browser's Back and Forward while an item has the focus.
+- While a filter is on, a drag goes into a branch only, and Alt with an arrow moves nothing: the items beside a place are not all shown.
+
+The host fires `beforetreemove`, bubbling and cancelable, then `treemove`, with `detail: { items, to, before, reason }`. `before` is the item in `to` that they go in front of, or `null` for
+the end, which it always is under a bare `movable`. Cancel the first to render the move yourself, or to refuse it, such as for a name that is there already. Items are never moved into
+themselves or to where they are, and nothing is fired for that. The focus stays on the item moved. **A lazy branch that is not loaded** takes the items off the page: they come back with its own when it loads, so save on `treemove`.
+Your words: `moved-message` ("{count} moved to {place}"), `placed-message` ("{count} moved to {place}, {position} of {total}", for a place among other items; the position is the first
+moved one's), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved"). The place is the branch's name, or the tree's `aria-label` at the top level, and is left out where that has none.
+
+While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`.
+
+**A drag from elsewhere on the page**, such as a list of a folder's contents beside the tree. In that node's `dragstart` call `tree.takeDrag(event, data, may)`: `data` is anything of yours, and `may(to, before)`, which you can leave out, answers
+whether a branch (or `null`, the top level) may take it, in front of `before` (or at the end for `null`); it is asked at each place entered and again at the drop. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to, before }`. The tree
 moves nothing: that is yours. It answers `false` without `movable`, and for a drag that began in the tree. Set some data on the event, or an engine may not start the drag, and let `effectAllowed` include `move`. A drag needs another way
 beside it: a "Move to…" in a menu.
 
 **Files from the desktop.** With `accepts-files` on the host a drop of files fires `treefiles`, bubbling, with `detail: { files, entries, to }`: `to` is the branch, or `null` for the
 top level. Nothing is uploaded or added to the tree. A folder is in `entries` as the platform's own `FileSystemEntry`, to be read by you. Away from the tree the page must refuse a drop itself, or the browser opens the file.
+
+**A button for the pointer alone**, such as the dots that open a menu, may be in a label where the same action has a key or a context menu: `<button type="button" tabindex="-1" aria-hidden="true">`.
+A press on it is the button's: the focus stays where it was, nothing is chosen, opened or dragged, and your `click` listener hears it. What is `aria-hidden` in a label is no part of the item's name,
+for typing, the filter and what is announced. A form's value is still the whole text where an item has no `data-value`.
 
 **A file browser** is this element with a context menu and a few lines of yours. The menu's focus goes back as it closes, so each action waits a task:
 
@@ -208,7 +227,8 @@ const actions = {
   file: (item) => add(item, false),
   folder: (item) => add(item, true),
   rename: (item) => item && tree.rename(item),
-  top: (item) => item && tree.moveInto([item], null),
+  /** One that is there already keeps its place. */
+  top: (item) => item?.parentElement.closest('li') && tree.moveInto([item], null),
   delete: (item) => item?.remove(),
 };
 /** The item as the menu is chosen from: the focus that comes back when it closes is another `focusin`. */
@@ -227,7 +247,7 @@ for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListene
 
 **A whole one**, with the open folder as a list or a grid beside the tree, is [examples/file-browser](https://github.com/vera-js/vera/tree/main/examples/file-browser).
 
-**Not tested** for moving: any screen reader, touch, and whether each engine scrolls the tree under a drag at its edge.
+**Not tested** for moving, between two items too: any screen reader, touch, and whether each engine scrolls the tree under a drag at its edge.
 
 **Not tested** for filter and rename: any screen reader, touch, an IME's own composition (its events are imitated), a framework's render in answer to
 `beforetreerename`.
@@ -244,6 +264,6 @@ served: change the items in it, or put in a new `<vera-tree>`.
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group; every rule is zero specificity, so your own CSS wins. `data-vera-look="none"` drops the look.
 
-**Not in this version:** interactive content of yours inside items (put actions in a `<vera-menu opener="context">` over the tree
-or a toolbar), a place between two items for a drag, and a flat or virtualized mode for very large trees. Every name is in
+**Not in this version:** interactive content of yours inside items that the keyboard reaches (put actions in a `<vera-menu opener="context">` over the tree
+or a toolbar), and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.

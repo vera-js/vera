@@ -15,6 +15,12 @@
  *
  * **The rename field** starts its text where the label's starts: the label's padding and chevron room, less the field's own
  * padding and border. The label it stands for is `hidden`, which the label's `display` would overrule without its rule.
+ *
+ * **Where a drag would put its items** is `data-vera-drop`: empty on the branch they would go into, whose label is outlined; `before` or
+ * `after` on the item they would go beside, whose top or bottom edge has a line. The line is a border of a pseudo-element of the item, as
+ * wide as the item, so it starts at the item's own indent. A negative margin takes back its height, so nothing shifts. An inset shadow on
+ * the item would be under its label's background and its group's, and forced colors drop shadows; they keep a border. Only the
+ * pseudo-element is positioned, to be over a chosen label's background, and it is no target, or it would take the drag it shows.
  */
 import { BORDER, BORDER_CONTROL, DANGER, FG, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
 
@@ -25,6 +31,8 @@ const look = (selector: string): string => `:where([data-vera-tree]:not([data-ve
 const ITEM = `${TREE} :where([role="treeitem"])`;
 const LABEL = `${ITEM} > :where([data-vera-part="label"])`;
 const GROUP = `${TREE} :where([role="group"])`;
+/** The edge of an item a drag would put its items at. */
+const EDGE = `content:"";display:block;position:relative;block-size:0;border-block-start:2px solid ${FOCUS};pointer-events:none`;
 const FIELD = '[data-vera-part="rename"]';
 
 export const LOOK =
@@ -43,7 +51,9 @@ export const LOOK =
   `${look(`${ITEM}:focus-visible > [data-vera-part="label"]`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)},${look(`${ITEM}[aria-current="page"] > [data-vera-part="label"]`)}{background:${HOVER};font-weight:600}` +
   `${look(`${ITEM}[aria-busy="true"] > [data-vera-part="label"]`)},${look(`${ITEM} > :where([data-vera-cut] > [data-vera-part="label"])`)}{opacity:.6}` +
-  `${look(`${ITEM} > :where([data-vera-drop] > [data-vera-part="label"])`)},${look(`${TREE}:where([data-vera-drop])`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  `${look(`${ITEM} > :where([data-vera-drop=""] > [data-vera-part="label"])`)},${look(`${TREE}:where([data-vera-drop=""])`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
+  `${look(`${ITEM}:where([data-vera-drop="before"])::before`)}{${EDGE};margin-block-end:-2px}` +
+  `${look(`${ITEM}:where([data-vera-drop="after"])::after`)}{${EDGE};margin-block-start:-2px}` +
   `:where([data-vera-tree][data-vera-guides]:not([data-vera-look="none"])) ${GROUP}{margin-inline-start:.75em;padding-inline-start:.5em;border-inline-start:1px solid ${BORDER}}` +
   '@media (prefers-reduced-motion:reduce){' +
   `${look(`${LABEL}::before`)}{transition:none}}` +

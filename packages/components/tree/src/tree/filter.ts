@@ -5,9 +5,9 @@
  * an empty text, or the element going, gives back what was there. An item the author hid is the author's: it is neither
  * compared nor shown. No `treetoggle` is fired for what a filter opens and closes: nobody opened it, and it closes again.
  */
-import { flatText, languageOf } from '@verajs/components-utils';
+import { languageOf } from '@verajs/components-utils';
 import type { Wired } from '../types.js';
-import { expanded, focusNear, groupOf, labelOf, put } from './items.js';
+import { expanded, focusNear, groupOf, nameOf, put } from './items.js';
 
 /** Opens a branch (`null`) or closes it with the `hidden` its group had. */
 const setOpen = (item: Element, group: Element, hidden: string | null): void => {
@@ -70,7 +70,7 @@ export const sift = (wired: Wired, fresh: boolean): number => {
     for (const item of list.children) {
       if (item.localName !== 'li' || (item.hasAttribute('hidden') && !hid.has(item))) continue;
       const group = groupOf(item);
-      const matches = plain(flatText(labelOf(item)?.textContent ?? '')).includes(needle);
+      const matches = plain(nameOf(item)).includes(needle);
       if (matches) matched++;
       const inside = group !== null && walk(group, all || matches);
       const holds = matches || inside || item === wired.kept;

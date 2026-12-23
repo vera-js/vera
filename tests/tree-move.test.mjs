@@ -79,16 +79,16 @@ test('moveInto: to the end of a branch and to the top, with both events, the pos
   assert.deepEqual(said, []);
 });
 
-test('refused, with no event: into itself, below itself, where it is, into no branch, and what is not of the tree', async () => {
+test('refused, with no event: into itself, below itself, at the end where it is, into no branch, and what is not of the tree', async () => {
   await mount('');
   const other = doc.createElement('li');
-  for (const [items, to] of [[['src'], 'src'], [['src'], 'lib'], [['index'], 'src'], [['readme'], 'license'], [['readme'], null], [[], 'src']])
+  for (const [items, to] of [[['src'], 'src'], [['src'], 'lib'], [['deep'], 'lib'], [['readme'], 'license'], [['license'], null], [[], 'src']])
     assert.equal(el.moveInto(items.map(byId), to && byId(to)), false, `${items} to ${to}`);
   assert.equal(el.moveInto([other], byId('src')), false, 'not of the tree');
   assert.equal(el.moveInto([byId('readme')], other), false, 'nor is the branch');
   assert.deepEqual([shape(), log], [START, []]);
-  assert.equal(el.moveInto([byId('index'), byId('readme')], byId('src')), true, 'CONTROL, the one that is not there yet');
-  assert.deepEqual(log[0], 'beforetreemove readme src  script');
+  assert.equal(el.moveInto([byId('index'), byId('readme')], byId('src')), true, 'CONTROL, one that is there and not at the end, and one that is not there');
+  assert.deepEqual([log[0], shape()], ['beforetreemove index+readme src  script', 'src[lib[deep] index readme] docs[] license']);
 });
 
 test('an item inside another that moves goes with it; canceled, or changed by the page in the event, nothing moves', async () => {
