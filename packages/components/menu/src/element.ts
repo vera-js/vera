@@ -458,34 +458,31 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
             },
             close,
           });
-    trigger?.addEventListener('keydown', onTriggerKey);
-    trigger?.addEventListener('click', onTriggerClick);
-    target?.addEventListener('contextmenu', onContext);
-    target?.addEventListener('pointerdown', onPress);
-    target?.addEventListener('keydown', onKey);
-    target?.addEventListener('keyup', onKeyUp);
-    menu.addEventListener('beforetoggle', onBeforeToggle);
-    menu.addEventListener('toggle', onToggle);
-    menu.addEventListener('keydown', onMenuKey);
-    menu.addEventListener('click', onMenuClick);
+    /** One list, so none that is put on is left on. */
+    const hear = (on: boolean): void => {
+      /** Both take the same arguments; the type is the first one's, since a union of the two cannot be called with a listener. */
+      const method = (on ? 'addEventListener' : 'removeEventListener') as 'addEventListener';
+      trigger?.[method]('keydown', onTriggerKey);
+      trigger?.[method]('click', onTriggerClick);
+      target?.[method]('contextmenu', onContext);
+      target?.[method]('pointerdown', onPress);
+      target?.[method]('keydown', onKey);
+      target?.[method]('keyup', onKeyUp);
+      menu[method]('beforetoggle', onBeforeToggle);
+      menu[method]('toggle', onToggle);
+      menu[method]('keydown', onMenuKey);
+      menu[method]('click', onMenuClick);
+    };
+    hear(true);
     return () => {
       host._$menuShow$ = undefined;
       host._$menuClose$ = undefined;
       unhover?.();
-      trigger?.removeEventListener('keydown', onTriggerKey);
-      trigger?.removeEventListener('click', onTriggerClick);
-      target?.removeEventListener('contextmenu', onContext);
-      target?.removeEventListener('pointerdown', onPress);
-      target?.removeEventListener('keydown', onKey);
-      target?.removeEventListener('keyup', onKeyUp);
+      hear(false);
       onRelease();
       doc.removeEventListener('pointerup', onHeldEnd, true);
       doc.removeEventListener('pointercancel', onHeldEnd, true);
       win.clearTimeout(later);
-      menu.removeEventListener('beforetoggle', onBeforeToggle);
-      menu.removeEventListener('toggle', onToggle);
-      menu.removeEventListener('keydown', onMenuKey);
-      menu.removeEventListener('click', onMenuClick);
       standIn.release();
       roving.release();
       if (open()) menu.hidePopover();
