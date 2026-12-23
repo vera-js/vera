@@ -2,6 +2,14 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "attribute-name-refused",
+      "params": [
+        "written"
+      ],
+      "message": "the attribute `{written}` starts with \"=\", which the HTML parser accepts as a name but no browser can set, so its value is refused.",
+      "fix": "Remove the stray \"=\" before the name."
+    },
+    {
       "code": "attribute-value",
       "params": [
         "name",
