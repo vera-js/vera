@@ -202,6 +202,23 @@ for (const has of [true, false])
     }
   });
 
+it('dismiss="none" with no button in it: development says so once it opens (CONTROL: not with one)', async () => {
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(args.join(' '));
+  try {
+    for (const [inner, count] of [['<dialog aria-label="D"><button>Done</button></dialog>', 0], ['<dialog aria-label="D"><p>x</p></dialog>', 1]]) {
+      const el = await mount(inner, 'dismiss="none" open');
+      await until(() => modal(el), 'it is open', 2000);
+      await until(() => said.length >= count, 'it is said', 2000);
+      expect(said.filter((line) => line.includes('dialog-stays-no-button')), `${ON}: ${inner}`).to.have.length(count);
+      el.remove();
+    }
+  } finally {
+    console.warn = warn;
+  }
+});
+
 it('focus goes back to the trigger when what opened it is gone (CONTROL: the platform returns it when it is not)', async () => {
   const el = await mount();
   const opener = document.createElement('button');

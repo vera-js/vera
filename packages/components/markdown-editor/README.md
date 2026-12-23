@@ -38,7 +38,7 @@ document.body.innerHTML = `
   - **Still seen:** the signs of lists, quotes and code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
-  `live` entry in the page's import map (and `unseen`, for `symbols="never"`).
+  `live` entry in the page's import map.
 - **Where it cannot load** the textarea stays as a plain one, the `data-format` buttons are hidden, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
 - **The textarea is written before the page hears of a change**, so read it, and listen to its `input` and `change`, as before. A value your script
   writes on it is taken in at the next letter, when focus comes or goes, when a command runs or the form is submitted: what was typed and what the
