@@ -163,7 +163,7 @@ const step = (label: string, back: boolean) => (view: EditorView): boolean => {
   const all = listOf(view.state.field(MARKS).marks);
   if (all.length === 0) return false;
   const { from, to, empty } = view.state.selection.main;
-  const next = back ? (all.findLast((each) => each.from < from) ?? all[all.length - 1]) : (all.find((each) => (empty ? each.from >= from : each.from > from || (each.from === from && each.to > to))) ?? all[0]);
+  const next = back ? (all.filter((each) => each.from < from).pop() ?? all[all.length - 1]) : (all.find((each) => (empty ? each.from >= from : each.from > from || (each.from === from && each.to > to))) ?? all[0]);
   goTo(view, next, label);
   return true;
 };
