@@ -39,6 +39,7 @@ if (CASE !== undefined) {
     const { VeraSelect } = await load('vera-components/select');
     out.imported = true;
     out.text = typeof VeraSelect.styles.cssText === 'string' && VeraSelect.styles.cssText.length;
+    out.comments = VeraSelect.styles.cssText.match(/\/\*[^*]{0,60}/g) ?? [];
     out.sheet = VeraSelect.styles.styleSheet === undefined ? null : VeraSelect.styles.styleSheet.text === VeraSelect.styles.cssText;
   } catch (error) {
     out.imported = false;
@@ -62,6 +63,13 @@ test('CONTROL: where sheets are constructable, the bundle hands over one sheet h
   assert.equal(out.imported, true, out.error);
   assert.ok(out.text > 1000, `the text is there: ${out.text}`);
   assert.equal(out.sheet, true, 'a constructed sheet, with the same text');
+});
+
+/** Text in a template literal is data to the minifier: a comment there ships in every bundle (10 of them were 1.1 KB gzipped of select's). */
+test('the sheet a page gets holds no comment: its notes stand above it in the source (CONTROL: its rules are there)', () => {
+  const out = run('constructable');
+  assert.ok(out.text > 1000, `CONTROL: ${out.text}`);
+  assert.deepEqual(out.comments, []);
 });
 
 test('old Safari (a CSSStyleSheet whose constructor throws, no replaceSync): the bundle imports, and hands over the text alone', () => {

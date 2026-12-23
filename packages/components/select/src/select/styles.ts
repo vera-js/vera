@@ -95,6 +95,40 @@ import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SH
  * which keeps its block box (the engine hides its content, not the box). Keyed on :not([hidden]) alone, until-found
  * computed inline. One rule, not the root rule plus a re-hide after it: that pair read +0.64% on Firefox's 200
  * bundled selects, where base code through the same build path read no slower (2026-12-19).
+ *
+ * THE TRIGGER'S HEIGHT is input's box height, so a select and an input side by side in a form line up.
+ *
+ * INVALID: a field that shows an error marks its control aria-invalid (@verajs/hooks/labeled), here the host; the
+ * trigger, the select's visible boundary, takes the danger color. Shadow mode reads the host, light mode the scope.
+ *
+ * THE CLEAR BUTTON (`clearable`) is at the trigger's end, before the chevron's reserved space, in the pill ✕'s look.
+ *
+ * THE MENU'S HEIGHT has room for a group or two with descriptions before anything scrolls (2026-11-25: short lists
+ * showed a scrollbar).
+ *
+ * THE ANCHOR NAME is per instance — a private name built from the element's uid, set inline on the trigger and the
+ * menu by the element. A shared name here is tree-scoped only inside a shadow root: in the light DOM it is
+ * document-wide and the last trigger in tree order wins, so every light dropdown's menu opened under the last one on
+ * the page.
+ *
+ * THE ANCHORED MENU'S PLACE: below the trigger, from its inline start; above it when the element chose data-side="top"
+ * at the open. No position-try fallback: flip-block opened the list ABOVE a trigger with room below on any scrolled
+ * page in Chromium 159 and WebKit (Playwright, 2026-11-25), and an engine keeps a fallback it chose while it still
+ * fits. The list's cap is the room on its side (under position-area, 100% is that region), so a long list scrolls
+ * within the viewport instead of leaving it.
+ *
+ * THE ANCHORED MENU'S WIDTH is at least the trigger's, wider when an option needs it, like a native select's list (a
+ * list only as wide as a short trigger wrapped every description), and never past the viewport.
+ *
+ * A CLOSED LIST IS NOT LAID OUT. The menu's own display (flex) is an author rule, which beats the UA's
+ * [popover]:not(:popover-open) { display: none } at any specificity, so every closed select laid its list out, hidden
+ * only by visibility, and sizing it to max-content measured every option: creating 200 closed selects read +11%
+ * (headed Chromium, paired in one page). The close's transition still plays: the element hides the popover only after
+ * it, and the open plays from @starting-style, which a popover entering from display: none takes.
+ *
+ * ABOVE THE TRIGGER the list slides in from below, toward the trigger, as it does from above when below it.
+ *
+ * FORCED COLORS: backgrounds go, and the active row is nothing else.
  */
 export const SELECT_STYLES = /* css */ `
   :host(:not([hidden])), :host([hidden="until-found"]) {
@@ -113,7 +147,6 @@ export const SELECT_STYLES = /* css */ `
     align-items: center;
     gap: 6px;
     inline-size: 100%;
-    /* Input's box height, so a select and an input side by side in a form line up. */
     min-block-size: 2.25em;
     padding: 4px 28px 4px 10px;
     box-sizing: border-box;
@@ -129,10 +162,6 @@ export const SELECT_STYLES = /* css */ `
     opacity: 0.55;
     cursor: default;
   }
-  /*
-   * Invalid: a field that shows an error marks its control aria-invalid (@verajs/hooks/labeled), here the host; the
-   * trigger, the select's visible boundary, takes the danger color. Shadow mode reads the host, light mode the scope.
-   */
   :host([aria-invalid='true']) :where([part='trigger']),
   :where(:scope[aria-invalid='true']) :where([part='trigger']) {
     border-color: ${DANGER};
@@ -193,7 +222,6 @@ export const SELECT_STYLES = /* css */ `
   :where([part='pill-remove']):hover {
     background: color-mix(in srgb, ${ACCENT} 25%, transparent);
   }
-  /** \`clearable\`'s control: at the trigger's end, before the chevron's reserved space; the pill ✕'s look. */
   :where([part='clear']) {
     display: grid;
     place-items: center;
@@ -225,7 +253,6 @@ export const SELECT_STYLES = /* css */ `
     z-index: 50;
     display: flex;
     flex-direction: column;
-    /* Room for a group or two with descriptions before anything scrolls (Brian, 2026-11-25: short lists showed a scrollbar). */
     max-block-size: min(360px, 70vh);
     border: 1px solid ${BORDER};
     border-radius: min(${RADIUS}, 14px);
@@ -240,32 +267,15 @@ export const SELECT_STYLES = /* css */ `
     visibility: hidden;
     pointer-events: none;
   }
-  /*
-   * The anchor NAME is per instance — a private name built from the element's uid, set inline on
-   * the trigger and the menu by the element. A shared name here is tree-scoped only inside a shadow
-   * root: in the light DOM it is document-wide and the last trigger in tree order wins, so every
-   * light dropdown's menu opened under the last one on the page.
-   */
   @supports (top: anchor(bottom)) and (position-area: block-end) {
     :where([part='menu'][popover]) {
       position: fixed;
       inset: auto;
       padding: 0;
       box-sizing: border-box;
-      /*
-       * Below the trigger, from its inline start; above it when the element chose data-side="top" at the open. No
-       * position-try fallback: flip-block opened the list ABOVE a trigger with room below on any scrolled page in
-       * Chromium 159 and WebKit (Playwright, 2026-11-25), and an engine keeps a fallback it chose while it still fits.
-       * The list's cap is the room on its side (under position-area, 100% is that region), so a long list scrolls
-       * within the viewport instead of leaving it.
-       */
       position-area: block-end span-inline-end;
       margin-block: 4px;
       max-block-size: min(360px, 70vh, calc(100% - 8px));
-      /*
-       * At least the trigger's width, wider when an option needs it, like a native select's list (a list only as wide
-       * as a short trigger wrapped every description), and never past the viewport.
-       */
       min-inline-size: anchor-size(width);
       inline-size: max-content;
       max-inline-size: min(28rem, calc(100vw - 16px));
@@ -274,13 +284,6 @@ export const SELECT_STYLES = /* css */ `
     :where([part='menu'][popover][data-side='top']) {
       position-area: block-start span-inline-end;
     }
-    /*
-     * A closed list is not laid out. The menu's own display (flex) is an author rule, which beats the UA's
-     * [popover]:not(:popover-open) { display: none } at any specificity, so every closed select laid its list out,
-     * hidden only by visibility, and sizing it to max-content measured every option: creating 200 closed selects read
-     * +11% (headed Chromium, paired in one page). The close's transition still plays: the element hides the popover
-     * only after it, and the open plays from @starting-style, which a popover entering from display: none takes.
-     */
     :where([part='menu'][popover]:not(:popover-open)) {
       display: none;
     }
@@ -290,7 +293,6 @@ export const SELECT_STYLES = /* css */ `
         translate: 0 -6px;
       }
     }
-    /* Above the trigger the list slides in from below, toward the trigger, as it does from above when below it. */
     :where([part='menu'][popover][data-side='top'][data-state='closed']) {
       translate: 0 6px;
     }
@@ -424,7 +426,6 @@ export const SELECT_STYLES = /* css */ `
   :where([part='overflow'][data-state='hidden']) {
     display: none;
   }
-  /* Backgrounds go, and the active row is nothing else. */
   @media (forced-colors: active) {
     :where([part='option'][data-active]) {
       outline: 2px solid Highlight;
