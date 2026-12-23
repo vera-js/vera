@@ -135,3 +135,17 @@ it('a boolean child renders nothing, and only a boolean', async () => {
   expect(host.querySelector('b').textContent, 'false drops; true renders; 0 still renders').to.equal('[][y][0]');
   host.remove();
 });
+
+it('an option with an empty value sends the empty string, not its words, and is what `required` refuses (CONTROL: one with no value sends its words)', async () => {
+  const mod = await compile(
+    'export const v = (s) => <form><select name="a" required><option value={s.none}>{s.label}</option><option value="b">B</option></select><select name="c"><option>{s.label}</option></select></form>;'
+  );
+  const host = mount();
+  renderInto(mod.v({ none: '', label: 'Choose one' }), host);
+  const form = host.firstElementChild;
+  expect([...new FormData(form)], 'what a submit sends').to.deep.equal([['a', ''], ['c', 'Choose one']]);
+  expect(form.checkValidity(), 'nothing is chosen yet').to.equal(false);
+  form.elements.a.value = 'b';
+  expect([new FormData(form).get('a'), form.checkValidity()], 'CONTROL: a choice').to.deep.equal(['b', true]);
+  host.remove();
+});
