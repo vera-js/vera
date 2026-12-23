@@ -330,5 +330,7 @@ const splitDirective = {
  */
 export const split = (seams: MotionKernelSeams): void => {
   if (__DEV__) needsKernel(seams);
+  /** The host names a split no page wired, in development only. */
+  if (__DEV__) seams.contribute('motion-split', true);
   seams.directive(splitDirective);
 };

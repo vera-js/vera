@@ -20,7 +20,7 @@ let count = 0;
 /** Fresh bundles for one page (a query per URL): the host's settings and the driver's observer are module state. */
 const bundles = async (dom) => {
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'DocumentFragment', 'ShadowRoot',
-    'MutationObserver', 'Event', 'CustomEvent']) globalThis[k] = dom.window[k];
+    'MutationObserver', 'Event', 'CustomEvent', 'getComputedStyle']) globalThis[k] = dom.window[k];
   globalThis.IntersectionObserver = class {
     observe() {}
     unobserve() {}
@@ -93,6 +93,41 @@ test('the CLIENT names each element as the server did, and adopts the server she
   assert.equal(doc.querySelectorAll('style[data-vm-sheet]').length, 1, 'no second sheet');
   const after = [...doc.querySelector('style[data-vm-sheet]').sheet.cssRules].map((r) => r.cssText);
   assert.deepEqual(after, before, 'adopted: not one rule written again');
+});
+
+/** A container that moved with its pieces would fade the text twice and carry it twice as far. */
+for (const from of ['the server', 'no server']) test(`a split container from ${from} does not move itself: its words do, or with no split the text is shown`, async () => {
+  const split = `<p id="p" data-vd-split="words" data-vd-motion="${FADE}">one two</p><div id="a" data-vd-motion="${FADE}"></div>`;
+  const page = async (wired) => {
+    const served = await server(split);
+    assert.match(served.doc.getElementById('p').getAttribute('data-vm-motion') ?? '', /^vm/, 'CONTROL: the server serves the container');
+    const dom = new JSDOM(from === 'the server' ? served.dom.serialize() : `<!doctype html><body>${split}</body>`, { url: 'http://localhost/' });
+    const c = await bundles(dom);
+    const extra = wired ? [(await load('motion/split', `?host-ssr-${count}`)).split] : [];
+    const said = [];
+    const { error, warn } = console;
+    console.error = console.warn = (...args) => said.push(args.map(String).join(' '));
+    try {
+      c.kernel.wireDirectives([c.motionHost({ play: 0.6 }), c.intersection, ...extra]);
+      await new Promise((done) => setTimeout(done, 20));
+    } finally {
+      Object.assign(console, { error, warn });
+    }
+    if (wired || isProduction) assert.deepEqual(said, [], 'nothing is said');
+    else assert.ok(said.length === 1 && /"data-vd-split" belongs to the split pack/.test(said[0]), `the missing pack is named once: ${said}`);
+    const doc = dom.window.document;
+    assert.match(doc.getElementById('a').getAttribute('data-vm-motion') ?? '', /^vm/, 'CONTROL: an element with no split is played');
+    return doc.getElementById('p');
+  };
+  const p = await page(true);
+  const words = [...p.querySelectorAll('[data-vd-motion]')];
+  assert.deepEqual(words.map((word) => word.textContent), ['one', 'two']);
+  assert.ok(words.every((word) => word.hasAttribute('data-vm-motion')), 'each word is played');
+  assert.equal(p.hasAttribute('data-vm-motion'), false, 'the container is not');
+  assert.equal(p.hasAttribute('data-vm-armed'), false, 'and no driver has it');
+  const alone = await page(false);
+  assert.equal(alone.textContent, 'one two');
+  assert.equal(alone.hasAttribute('data-vm-motion'), false, 'with no split wired, nothing holds the text at its start');
 });
 
 test('a play element in an open shadow root gets its own sheet in that root', async () => {

@@ -188,6 +188,12 @@ const directive = (seams: MotionKernelSeams) => ({
   name: 'motion',
   priority: 45,
   init(element: Element, value: string) {
+    /** A split container's value is its pieces' template, not its own motion. A server pass serves the container, so its
+     *  text waits at its start as one element; the pieces take over here, and with no split wired the text is simply shown. */
+    if (element.hasAttribute('data-vd-split')) {
+      if (__DEV__ && !seams.seam('motion-split')) report(element, 'motion-pack-unwired', ['', 'data-vd-split', 'split']);
+      return element.removeAttribute('data-vm-motion');
+    }
     const words = vocabulary(seams);
     const parsed = read(value, words, (code, args) => report(element, code, args));
     if (!parsed) return;
