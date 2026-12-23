@@ -225,3 +225,30 @@ describe('a live binding during hydration', () => {
     expect(shadow.querySelector('#two').checked).to.equal(false);
   });
 });
+
+/**
+ * Nobody types into an `<output>` or a `<progress>`, and the server serves no `.value` on either: what adoption records on
+ * an input, it writes on these. The input beside them is the control: what was typed stands.
+ */
+it('a value nobody could have typed is written: an output shows it, and a progress bar is at it', async () => {
+  const tag = `unserved-value-probe-${probeSeq++}`;
+  const host = document.createElement('div');
+  host.setHTMLUnsafe(`<${tag}><template shadowrootmode="open"><p><output></output><progress max="8"></progress><input value="Ada"></p></template></${tag}>`);
+  document.body.appendChild(host);
+  const element = host.firstElementChild;
+  const root = element.shadowRoot;
+  const [output, progress, input] = root.querySelectorAll('output, progress, input');
+  expect(progress.position, 'CONTROL: served with no value, the bar is indeterminate').to.equal(-1);
+  input.value = 'typed';
+  customElements.define(tag, class extends HTMLElement {
+    connectedCallback() {
+      init({ host: this, shadow: 'open' }, () => () => html`<p><output .value=${2}></output><progress max="8" .value=${2}></progress><input .value=${'Ada'}></p>`);
+    }
+  });
+  await frame();
+  expect(root.querySelector('output') === output && root.querySelector('progress') === progress, 'CONTROL: adopted, not rebuilt').to.equal(true);
+  expect(output.textContent).to.equal('2');
+  expect(progress.position).to.equal(0.25);
+  expect(input.value, 'CONTROL: what was typed stands').to.equal('typed');
+  host.remove();
+});

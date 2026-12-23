@@ -18,6 +18,7 @@
  * and still works), names that cannot survive markup, and — as the renderer does — a `javascript:` URL
  * where a browser navigates.
  */
+import { isPersonState } from './person-state.js';
 import { adoptProperty, attributeValueKind, call, CONTENT_PROPERTY, dispatch, contentClash, INLINE_HANDLER, ownsContent, refusedMeta, isSelection, read, saySelectMultiple, SCRIPT_URL, SCRIPT_URL_ITEM, URL_SINK, diagnostic, SHARED } from '@verajs/shared-utils';
 import type { Untracked } from '@verajs/shared-utils';
 import { PROSE } from './spread-diagnostics.js';
@@ -190,12 +191,11 @@ const write = (binding: Binding, given: unknown, adopting?: boolean) => {
   const element = binding._element as Element & Record<string, unknown>;
   if (kind === REFUSED) return;
   /**
-   * **Adopting server markup** (hydration hands this in): a built-in control's state — `value`, `checked`, `selected`,
-   * `open`, by `.name` or `!name` — is RECORDED, not written: the server's default, and anything the user changed before
-   * the script arrived, stand, exactly as for a written binding (hydration's `FORM_STATE`, the same list — keep them
-   * equal). Any other name is written, and a component's property is always delivered.
+   * **Adopting server markup** (hydration hands this in): a control's state a person may have changed (`isPersonState`),
+   * by `.name` or `!name`, is RECORDED, not written, exactly as for a written binding. Any other name is written, and a
+   * component's property is always delivered.
    */
-  if (adopting && binding._read === null && (kind === LIVE || kind === PROPERTY) && /^(?:value|checked|selected|open)$/.test(name as string)) {
+  if (adopting && binding._read === null && (kind === LIVE || kind === PROPERTY) && isPersonState(element, name as string)) {
     binding._committed = value;
     return;
   }

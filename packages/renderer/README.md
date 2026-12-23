@@ -180,9 +180,9 @@ It is deliberately narrow, and it is a **property** binding only:
   value on every render and, on a difference, handed to it — a running component re-renders. An equal
   value costs one read and renders nothing.
 - **It yields during hydration — for a control's user state.** A click that happened before the bundle
-  landed had no handler to report it, so adoption records `value`, `checked`, `selected` and `open`
-  without writing; live semantics resume on the first state-driven render. Any other `!name` is
-  written on adoption (`!indeterminate`, which no markup can carry), and on a component delivered.
+  landed had no handler to report it, so adoption records `checked`, `selected`, `open`, and `value` on an
+  `input`, `textarea`, `select` or `option`, without writing; live semantics resume on the first state-driven
+  render. Any other `!name`, and `value` on any other element, is written on adoption (`!indeterminate`, which no markup can carry), and on a component delivered.
 
 `spread({ '!checked': … })` means the same thing, and `@verajs/ssr` serializes it exactly as
 `.checked` — a server has nothing to re-read.

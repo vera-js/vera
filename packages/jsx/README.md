@@ -124,7 +124,7 @@ not camel-cased.
 | `className` / `htmlFor` | `class` / `for` | the only two renamed |
 | `onClick={f}` | `@click=${f}` | any `on` + capital: the rest is lower-cased |
 | `value` / `checked` | `!value=` / `!checked=` | controlled, as React's are: compared with the control's LIVE state every render, so a value reset before the next render (`'x'` → `''` in one frame) is still written — and typed text is written back unless `onInput`/`onChange` keeps the value in step (the compiler warns when nothing does; `defaultValue` for an initial value, `readOnly` for a fixed one) |
-| `value` on any other element | `value=` | the attribute, on `option`, `progress`, `meter`, `li`, `data` and `button`: `''` and `0` are written, `null` and `undefined` take it away. The row above is for `input`, `textarea`, `select` and `output` |
+| `value` on any other element | `value=` | the attribute, on `option`, `progress`, `meter`, `li`, `data` and `button`: `''` and `0` are written, `null` and `undefined` take it away. The row above is for `input`, `textarea`, `select` and `output`. A server sends no `value` of an `output`: write its text as its content, `<output>{x}</output>`, and a served page shows it before any script runs |
 | `defaultValue` / `defaultChecked` | `value=` / `?checked=${…}` | the attribute, when you mean the default (bare `defaultChecked` is a static `checked`) |
 | `hidden`, `disabled`, `open`, … | `?hidden=${…}` | the boolean-attribute table below |
 | `hidden=""`, `checked=""` | `${true}` | the empty string is how the platform writes a set boolean |
