@@ -1,12 +1,13 @@
-/* Features in tabs. This is yours to change: the keys, the roles and which panel shows are the component's and are not here.
-   Colors and corners come from your site's --vera-* properties, with a plain value where one is not set. */
-.features {
+/* Vera pattern: features, version 1
+   Yours to change. The keys, the roles and which panel shows are the component's and are not here.
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark. */
+.vp-features {
   max-inline-size: 64rem;
   margin-inline: auto;
-  color: var(--vera-fg, #0f0f14);
+  color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
 }
 
-.features h2 {
+.vp-features h2 {
   margin: 0 0 24px;
   font-size: 2rem;
   line-height: 1.2;
@@ -14,42 +15,46 @@
 }
 
 /* The row of tabs */
-.features [role="tablist"] {
+.vp-features [slot="tabs"] {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-block-end: 32px;
 }
 
-.features [role="tab"] {
+.vp-features [slot="tabs"] button {
   min-block-size: 44px;
+  max-inline-size: 100%;
   padding: 8px 20px;
-  border: 1px solid var(--vera-border-control, #80808a);
+  border: 1px solid var(--vera-border-control, light-dark(#8a8a96, #686874));
   border-radius: 999px;
   background: none;
   color: inherit;
   font: inherit;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.features [role="tab"]:hover {
-  background: var(--vera-hover, #f1f1f4);
+.vp-features [slot="tabs"] button:hover {
+  background: var(--vera-hover, light-dark(#f2f2f6, #202028));
 }
 
-.features [role="tab"][aria-selected="true"] {
-  border-color: var(--vera-accent, #2352d8);
-  background: var(--vera-accent, #2352d8);
-  color: var(--vera-accent-fg, #fff);
+/* The chosen tab: the component writes aria-selected */
+.vp-features [slot="tabs"] button[aria-selected="true"] {
+  border-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+  background: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+  color: var(--vera-accent-fg, light-dark(#fff, #0c0c10));
 }
 
-.features [role="tab"]:focus-visible {
-  outline: 2px solid var(--vera-focus, #2352d8);
+.vp-features [slot="tabs"] button:focus-visible {
+  outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280))));
   outline-offset: 2px;
 }
 
 /* A panel: text beside a picture, one over the other where there is no room.
    Keep :not([hidden]), or every panel shows at once. */
-.features [role="tabpanel"]:not([hidden]) {
+.vp-features section[data-value]:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   gap: 32px;
@@ -57,19 +62,20 @@
   overflow: clip;
 }
 
-.features h3 {
+.vp-features h3 {
   margin: 0 0 8px;
   font-size: 1.5rem;
+  overflow-wrap: break-word;
 }
 
-.features p {
+.vp-features p {
   margin: 0;
-  color: var(--vera-fg-muted, #5c5c66);
+  color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
 }
 
-.features img {
+.vp-features img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  border-radius: var(--vera-radius, 10px);
+  border-radius: var(--vera-radius, 8px);
 }
