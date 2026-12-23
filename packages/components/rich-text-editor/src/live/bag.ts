@@ -219,6 +219,12 @@ export const dressed = (drawing: DOMOutputSpec, own: Own, { tags = [] }: Keeps, 
   return dress(own.inner === undefined ? whole : inside(whole), own.tag !== undefined && tags.includes(own.tag) ? own.tag : (whole[0] as string), own.attributes) as unknown as DOMOutputSpec;
 };
 
+/** What is the page's own of a block that becomes one of another kind: less its tag and what was on the elements its drawing had inside. */
+export const kindless = ({ attrs }: ProseNode): Own | null => {
+  const { before, attributes = NONE } = (attrs.own ?? {}) as Partial<Own>;
+  return before === undefined && attributes.length === 0 ? null : { attributes, ...(before === undefined ? null : { before }) };
+};
+
 const hasBag = ({ attrs }: ProseNode | Mark): boolean => (attrs.own ?? null) !== null;
 
 /** The slice with every bag in it emptied; the same one where there is none. */

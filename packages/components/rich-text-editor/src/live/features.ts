@@ -4,10 +4,10 @@
  *
  * The command names are markdown-editor's, so a toolbar written for one works on the other.
  */
-import { baseKeymap, exitCode, lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
+import { baseKeymap, exitCode, lift, toggleMark, wrapIn } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
 import { Fragment, Slice } from 'prosemirror-model';
-import type { MarkType, Node as ProseNode, NodeType, ResolvedPos } from 'prosemirror-model';
+import type { Attrs, MarkType, Node as ProseNode, NodeType, ResolvedPos } from 'prosemirror-model';
 import { NodeSelection, Selection, TextSelection } from 'prosemirror-state';
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
@@ -17,7 +17,9 @@ import { inserting } from './inserter.js';
 import { misuse } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { isSafeAddress } from './markup-check.js';
+import { kindless } from './bag.js';
 import { image } from './image.js';
+import type { Own } from './own.js';
 import { isBox, pageElements } from './page-elements.js';
 
 const markOf = (state: EditorState, name: string): MarkType | undefined => state.schema.marks[name];
@@ -26,6 +28,18 @@ const nodeOf = (state: EditorState, name: string): NodeType | undefined => state
 const toggle = (name: string) => (): Command => (state, dispatch) => {
   const type = markOf(state, name);
   return type !== undefined && toggleMark(type)(state, dispatch);
+};
+
+/**
+ * Every textblock of the selection made one of `type`, with what is the page's own on it. False where they all are: the engine's own command, given a function for
+ * the attributes, compares a block's with the function and answers true for a block that is that already, and the page would be asked about nothing.
+ */
+const become = (type: NodeType, attrs?: Attrs): Command => (state, dispatch) => {
+  const { tr } = state;
+  for (const { $from, $to } of state.selection.ranges) tr.setBlockType($from.pos, $to.pos, type, (node) => ({ ...attrs, own: node.type === type ? (node.attrs.own as Own | null) : kindless(node) }));
+  if (!tr.docChanged) return false;
+  dispatch?.(tr.scrollIntoView());
+  return true;
 };
 
 /** Whether the mark is on the whole selection, or at the caret. */
@@ -255,11 +269,11 @@ export const blocks: RichTextPlugin = {
       if (heading === undefined || paragraph === undefined) return false;
       const level = levelOf(value);
       const { parent } = state.selection.$from;
-      return parent.type === heading && parent.attrs.level === level ? setBlockType(paragraph)(state, dispatch) : setBlockType(heading, { level })(state, dispatch);
+      return parent.type === heading && parent.attrs.level === level ? become(paragraph)(state, dispatch) : become(heading, { level })(state, dispatch);
     },
     paragraph: () => (state, dispatch) => {
       const paragraph = nodeOf(state, 'paragraph');
-      return paragraph !== undefined && setBlockType(paragraph)(state, dispatch);
+      return paragraph !== undefined && become(paragraph)(state, dispatch);
     },
     quote: () => (state, dispatch) => {
       const quote = nodeOf(state, 'quote');
@@ -276,7 +290,7 @@ export const blocks: RichTextPlugin = {
       const code = nodeOf(state, 'code_block');
       const paragraph = nodeOf(state, 'paragraph');
       if (code === undefined || paragraph === undefined) return false;
-      return state.selection.$from.parent.type === code ? setBlockType(paragraph)(state, dispatch) : setBlockType(code)(state, dispatch);
+      return state.selection.$from.parent.type === code ? become(paragraph)(state, dispatch) : become(code)(state, dispatch);
     },
     'line-break': () => (state, dispatch) => {
       const brk = nodeOf(state, 'hard_break');
@@ -346,7 +360,7 @@ const listCommand = (name: string) => (): Command => (state, dispatch) => {
     if (isBox(node.type)) break;
     if (node.type === list) return liftListItem(item)(state, dispatch);
     if (node.type.spec.group?.split(' ').includes('list') === true) {
-      dispatch?.(state.tr.setNodeMarkup($from.before(depth), list));
+      dispatch?.(state.tr.setNodeMarkup($from.before(depth), list, { own: kindless(node) }));
       return true;
     }
   }
@@ -491,7 +505,7 @@ const turn = (value?: string): Command => (state, dispatch) => {
       now = now.apply(next);
     });
   for (let level = 32; level > 0 && run(liftOut); level--);
-  run(setBlockType(target, level === undefined ? undefined : { level: Number(level) }));
+  run(become(target, level === undefined ? undefined : { level: Number(level) }));
   if (wrap !== null && !run(wrap === nodeOf(state, 'quote') ? wrapIn(wrap) : wrapInList(wrap))) return false;
   if (tr.steps.length === 0) return false;
   dispatch?.(tr.setSelection(now.selection.getBookmark().resolve(tr.doc)).scrollIntoView());

@@ -14,13 +14,13 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import { canJoin, findWrapping } from 'prosemirror-transform';
 import type { RichTextPlugin } from '../element.js';
 
-/** At the start of a textblock, the block becomes `name`'s kind, where its parent can hold one. */
+/** At the start of a textblock, the block becomes `name`'s kind, where its parent can hold one, with what is the page's own on it (`own`). */
 const block = (pattern: RegExp, name: string, attrs?: (match: RegExpMatchArray) => Attrs): InputRule =>
   new InputRule(pattern, (state, match, start, end) => {
     const type = state.schema.nodes[name];
     const $start = state.doc.resolve(start);
     if (type === undefined || !$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), type)) return null;
-    return state.tr.delete(start, end).setBlockType(start, start, type, attrs?.(match));
+    return state.tr.delete(start, end).setBlockType(start, start, type, (node) => ({ ...attrs?.(match), own: node.attrs['own'] as unknown }));
   });
 
 /**

@@ -12,6 +12,7 @@ import { scrollerOf, shownOf, tellField, writeField } from '@verajs/components-u
 import type { LiveField } from '@verajs/components-utils';
 import type { RichTextPlugin } from '../element.js';
 import { bagless } from './bag.js';
+import { fromPage, once } from './doubled.js';
 import { BASE_KEYS, FEATURES, undoing } from './features.js';
 import { inserter } from './inserter.js';
 import { recentOf } from './recent.js';
@@ -172,7 +173,7 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
   /** `state` with the page's change as an undo step of its own: a second, empty transaction ends it. */
   const taken = (state: EditorState, change: PageChange): EditorState => {
     held = null;
-    const next = state.apply(closeHistory(putIn(state, change)));
+    const next = state.apply(closeHistory(putIn(state, change)).setMeta(fromPage, true));
     return next.apply(closeHistory(next.tr));
   };
   /** Not while a composition runs: a change from outside would end it. Its last change may come after it, so its end is waited out too. */
@@ -218,6 +219,7 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     /*@__NOINLINE__*/ linking({ host, run, lend }),
     /*@__NOINLINE__*/ keyTable(plugins),
     /*@__NOINLINE__*/ uploading({ upload, run }),
+    once(),
   ];
   const view: EditorView = new EditorView({ mount: dom }, {
     /** Undo's plugin is one for all editors, so its state goes on; every other one starts anew. */
