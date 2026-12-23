@@ -205,6 +205,13 @@ if (SCENARIO === 'ssr') {
     assert.equal(run('hydrate', { ...base, VERA_INPUT_GIVEN: JSON.stringify({ value: '' }) }).text, '', 'CONTROL');
   });
 
+  test('a number given as the value is the text its server drew: what was typed stays', () => {
+    const props = { type: 'number', value: 5 };
+    const { html } = run('ssr', { VERA_INPUT_SSR_PROPS: JSON.stringify(props) });
+    const out = run('hydrate', { VERA_INPUT_SERVER_HTML: html, VERA_INPUT_GIVEN: JSON.stringify(props), VERA_INPUT_TYPED: '7' });
+    assert.deepEqual([out.text, out.default, out.again], ['7', '5', '5']);
+  });
+
   test("given as properties, as JSX gives them: the server's input has them, and taking it over writes none and keeps what was typed", () => {
     const props = { name: 'e', type: 'email', value: 'a' };
     const { html } = run('ssr', { VERA_INPUT_SSR_PROPS: JSON.stringify(props) });

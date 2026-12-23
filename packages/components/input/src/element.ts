@@ -19,7 +19,7 @@ import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
 import { inputOf, isOurs, put, typeOf } from './input/served.js';
 import { LOOK, SHEET } from './input/sheet.js';
-import { firstText, followDefault, giveWaiting, handOver, takeOver } from './input/value.js';
+import { firstText, followDefault, giveWaiting, handOver, takeOver, textBefore } from './input/value.js';
 import type { InputHost } from './types.js';
 
 /**
@@ -388,11 +388,16 @@ export const setup = (host: InputHost) => {
   if (!renders) return undefined;
   /** The text, not the input: a render that held it would keep a removed one alive. */
   const before = supplied === null ? null : supplied.getAttribute('value');
+  const left = textBefore(host, supplied);
   let text: string | null | undefined;
   return () => {
     if (!own.value) return null;
     /** One text for the element's life: a later write is the input's own, and a later `value` attribute goes to it directly. */
-    if (text === undefined) text = firstText(host, before);
+    if (text === undefined) {
+      text = firstText(host, before);
+      /** After it, so the default stays the default. */
+      if (left !== undefined) host._$inputWaiting$ = left;
+    }
     return html`<input data-vera-part="input" name=${host.name} type=${host.type} value=${text} placeholder=${host.placeholder} autocomplete=${host.autocomplete} />`;
   };
 };

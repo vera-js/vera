@@ -47,7 +47,9 @@ children, or a page parsed after the definition ran) takes over from the default
 
 A value given as a property before the element is first drawn (`value="a"` in JSX, or `el.value = 'a'` before you append
 it) is the rendered input's default too, so a reset returns to it and a server's HTML carries it. Drawing the same value
-again leaves what the user has typed; `el.value = 'a'` in your own code writes it again. The browser takes the write as
+again leaves what the user has typed; `el.value = 'a'` in your own code writes it again. One write is an exception: on a
+server's HTML whose value came by property, the first write of that same value is read as the page's own hydration and changes nothing. A text the
+element has when it is taken out of the page is there when it is put back, one written while it is out too. The browser takes the write as
 it does on a plain input: with `type="file"` any text but `''` throws.
 
 ## Options

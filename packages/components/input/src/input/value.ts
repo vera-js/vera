@@ -34,11 +34,12 @@ const VALUE: PropertyDescriptor = {
    * the first draw they are nothing given, so the `value` attribute still says the default.
    */
   set(this: InputHost, value: unknown) {
-    const text = `${value ?? ''}`;
+    const nothing = value === null || value === undefined;
+    const text = nothing ? '' : `${value}`;
     const input = inputOf(this);
     if (input !== null && !(isOurs(input) && this._$inputWaiting$ !== null)) {
       /** The hydrating page gives the text its server drew: the user may have typed since, so it is no write. Once. */
-      const served = this._$inputServed$ === true && input.getAttribute('value') === (value ?? null);
+      const served = this._$inputServed$ === true && input.getAttribute('value') === (nothing ? null : text);
       if (this._$inputServed$) this._$inputServed$ = false;
       if (served) return;
       this._$inputWaiting$ = text;
@@ -46,7 +47,7 @@ const VALUE: PropertyDescriptor = {
       return;
     }
     /** No input, or a server's that is not taken over yet: the first draw makes this its default text. */
-    this._$inputWaiting$ = value === null || value === undefined ? undefined : text;
+    this._$inputWaiting$ = nothing ? undefined : text;
   },
   configurable: true,
   enumerable: true,
@@ -76,6 +77,13 @@ export const firstText = (host: InputHost, before: string | null): string | null
   host._$inputWaiting$ = null;
   return given ?? host.getAttribute('value') ?? before;
 };
+
+/**
+ * **The text of our input from before the element was taken out**, typed or written by a script, also while it was out: the next draw makes a new
+ * input, which starts at the default. Undefined where it is the default. A file input's text is the browser's alone.
+ */
+export const textBefore = (host: InputHost, input: HTMLInputElement | null): string | undefined =>
+  host._$inputWaiting$ === null && input !== null && input.type !== 'file' && input.value !== input.defaultValue ? input.value : undefined;
 
 /**
  * **A server's input, taken over before the first draw.** A page that gives these as properties (every JSX prop is one)

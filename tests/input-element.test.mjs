@@ -686,6 +686,44 @@ test("the page's input taken out: the value is '', and one written then goes to 
   assert.equal(element.value, 'typed', 'dropped once given');
 });
 
+test('taken out and put back: the text is kept, typed or written while it was out, and the default stays the default', async () => {
+  for (const [name, change, text] of [
+    ['typed', (element) => type(part(element, 'input'), 'typed'), 'typed'],
+    ['emptied', (element) => type(part(element, 'input'), ''), ''],
+    ['written while out', null, 'written'],
+    ['CONTROL: untouched', () => {}, 'a'],
+  ]) {
+    const element = await made({ name: 'e', value: 'a' });
+    const label = element.parentNode;
+    const old = part(element, 'input');
+    change?.(element);
+    element.remove();
+    await settle();
+    if (change === null) element.value = 'written';
+    assert.equal(element.value, text, `${name}: while out`);
+    label.append(element);
+    await settle();
+    const input = part(element, 'input');
+    assert.ok(input !== old, 'CONTROL: the draw made another input');
+    assert.deepEqual([element.value, entries(), input.getAttribute('value')], [text, [['e', text]], 'a'], name);
+    if (text === 'a') {
+      element.setAttribute('value', 'b');
+      await settle();
+      assert.equal(element.value, 'b', 'untouched, it still follows the default');
+    } else {
+      document.querySelector('form').reset();
+      assert.equal(element.value, 'a', `${name}: reset`);
+    }
+  }
+  const file = await made({ type: 'file', value: 'a' });
+  const label = file.parentNode;
+  file.remove();
+  await settle();
+  label.append(file);
+  await settle();
+  assert.equal(file.value, '', 'nothing thrown');
+});
+
 test("the clear button follows a text written through the element, with no input event (CONTROL: the input's own setter leaves it, where no sheet is)", async () => {
   for (const inside of ['', '<input>']) {
     const element = await mount(`<label>q <vera-input clearable>${inside}</vera-input></label>`);
