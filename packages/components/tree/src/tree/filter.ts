@@ -7,7 +7,7 @@
  */
 import { languageOf } from '@verajs/components-utils';
 import type { Wired } from '../types.js';
-import { expanded, focusNear, groupOf, nameOf, put } from './items.js';
+import { expanded, focusNear, nameOf, openable, put } from './items.js';
 
 /** Opens a branch (`null`) or closes it with the `hidden` its group had. */
 const setOpen = (item: Element, group: Element, hidden: string | null): void => {
@@ -28,7 +28,7 @@ const giveBack = ({ tree, sifted }: Wired, left: boolean): void => {
   for (const [item, hidden] of sifted.was)
     if (!left || !tree.contains(item)) {
       sifted.was.delete(item);
-      const group = groupOf(item);
+      const group = openable(item);
       if (group !== null) setOpen(item, group, hidden);
     }
 };
@@ -69,7 +69,7 @@ export const sift = (wired: Wired, fresh: boolean): number => {
     const shown: Element[] = [];
     for (const item of list.children) {
       if (item.localName !== 'li' || (item.hasAttribute('hidden') && !hid.has(item))) continue;
-      const group = groupOf(item);
+      const group = openable(item);
       const matches = plain(nameOf(item)).includes(needle);
       if (matches) matched++;
       const inside = group !== null && walk(group, all || matches);
@@ -82,7 +82,12 @@ export const sift = (wired: Wired, fresh: boolean): number => {
         hid.add(item);
         item.setAttribute('hidden', '');
       }
-      if (group === null) continue;
+      if (group === null) {
+        /** Emptied since: what comes into it later is in an open branch, and not in the one it was. */
+        was.delete(item);
+        opened.delete(item);
+        continue;
+      }
       /** By `aria-expanded`: an item added a moment ago is not wired yet, and its group is not hidden yet. */
       if (!was.has(item)) was.set(item, item.getAttribute('aria-expanded') === 'false' ? (group.getAttribute('hidden') ?? '') : null);
       if (!inside) {

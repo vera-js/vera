@@ -490,6 +490,18 @@ test('a branch that failed to load stops waiting and is closed', async () => {
   assert.deepEqual([branch('A/').hasAttribute('aria-busy'), branch('A/').getAttribute('aria-expanded'), message()], [false, 'false', 'Not now']);
 });
 
+test('a folder with no folder in it is a leaf in the tree, and refresh() finds the one it has got since', async () => {
+  const { source, files } = disk('A/');
+  await mount(source);
+  part('folders').expand(branch('A/'), true);
+  await settle();
+  assert.deepEqual([branch('A/').hasAttribute('aria-expanded'), branch('A/').hasAttribute('aria-busy')], [false, false], 'CONTROL, read and empty');
+  files.add('A/B/');
+  await host.refresh();
+  await settle();
+  assert.deepEqual([branch('A/B/') !== undefined, branch('A/').getAttribute('aria-expanded')], [true, 'true']);
+});
+
 test('a branch that is moved keeps that it is open', async () => {
   const { source } = disk('A/', 'B/', 'B/in/');
   await mount(source);

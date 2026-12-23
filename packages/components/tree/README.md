@@ -4,7 +4,7 @@
 
 **Write a nested list.** The direct child `<ul>` (or `<ol>`) is the tree; each `<li>` is an item, and its label is its
 first child element that is not a list: a `<span>`, or an `<a href>` for a link. A nested `<ul>` inside an `<li>` makes
-that item a branch. The element writes `role="tree"`, `treeitem` and `group`, `aria-expanded` on branches, and
+that item a branch. The element writes `role="tree"`, `treeitem` and `group`, `aria-expanded` on branches with something in them, and
 `aria-level`, `aria-posinset` and `aria-setsize` on every item, kept current as you add, remove or move items. It
 never moves your nodes, and puts one of its own among them only while an item is renamed.
 
@@ -37,6 +37,10 @@ document.body.innerHTML = `
 **Branches start open** unless the item is served with `aria-expanded="false"`. A closed branch's group is
 `hidden="until-found"` where the engine has it, so find-in-page reaches its items and opens the branch; elsewhere it is
 `hidden`. Safari's support is partial (it opens the branch but may not scroll to the match).
+
+**A branch with nothing in it** (`<ul></ul>`) looks and acts as an item that is no branch: no arrow, no `aria-expanded`, nothing to open. It is still a place to put items in. With its first item it
+is an open branch, also where it was closed when its last one left, and with its last one gone it is a leaf again. An `aria-expanded` of yours on an empty one is taken off, at the start and at each change of
+the items; written together with its first items, it counts. A lazy branch that has yet to load has its arrow.
 
 **Keys.** One tab stop: Up and Down move through the visible items, Home and End go to the first and last, Right opens
 a branch or moves into it, Left closes it or moves to the parent (swapped in right to left), `*` opens every branch beside the item, and typing jumps to the next
@@ -80,7 +84,7 @@ next microtask.
 
 **Opening and closing** fires `treetoggle` on the host, bubbling, with `detail: { item, expanded, reason }` (`reason` is
 `'pointer'`, `'keyboard'`, `'find'` or `'script'`). `tree.expand(item)` opens a branch and `tree.expand(item, false)` closes it, with the same event where that
-changed it, and answers whether the branch is as asked. It opens that one and none around it. Writing `aria-expanded` on an item that is already in the tree shows and hides nothing by itself.
+changed it, and answers whether the branch is as asked: `false` for one with nothing in it. It opens that one and none around it. Writing `aria-expanded` on an item that is already in the tree shows and hides nothing by itself.
 
 **A lazy branch that could not be loaded:** close it with `expand(item, false)`. Closing a branch ends its `aria-busy`, and opened again, while it is empty, it asks again.
 
@@ -154,7 +158,7 @@ the items, the next one that stays is meant. Put it in a menu or a toolbar ("Mov
 **Between two items**, for a tree whose order is the user's own, such as a site's pages: `movable="between"`. Ctrl+X and Ctrl+V go on as they are, and:
 
 - **A drag** goes where the pointer is on a label. On a branch the top quarter is before it, the middle into it, at the end (also for an item that is in it already), and the bottom quarter after it; on another item the top half is
-  before it and the bottom half after it. Below an open branch's label is before its first item. Below the last item of a branch the pointer's place from left to right (from right to left in
+  before it and the bottom half after it. An item with no list of its own is no branch, so a drag never goes into it, and `may(to, before)` can refuse a place for a drag from outside. Below an open branch's label is before its first item. Below the last item of a branch the pointer's place from left to right (from right to left in
   such a page) picks how deep: after that item, or further out, after the branch it is in. A line shows the place, from the depth it is at.
 - **Alt with an arrow** moves the focused item, and the other selected items that can be seen: Up and Down one place among its siblings, Right into the branch just above it, at the
   end, opening it, and Left out, to just after the branch it was in (Left and Right swap in right to left). Several items are gathered, in the tree's order, at the focused one's new place.
@@ -255,7 +259,7 @@ for (const type of ['treemove', 'treerename', 'treefiles']) tree.addEventListene
 cancelable, with `detail: { item }`; the item is `aria-busy` until your items arrive in its group. Then the count is
 announced (`loaded-message` on the host, default `"{count} items"`, with `loaded-message-one` and the language's other plural forms asked first), and if the branch had focus it moves to the first
 new item that is shown. The count is of all that arrived. A folder that turns out empty says nothing by itself: take `data-vera-lazy`
-off its group, and the wait ends and 0 is announced.
+off its group, and the wait ends, 0 is announced, and the branch is one with nothing in it. Put on such a one again, `data-vera-lazy` makes it a closed branch that asks when it is opened.
 
 **Added later.** Items may come and go, and the list itself may come after the element. A whole list put in another's place is not
 served: change the items in it, or put in a new `<vera-tree>`.

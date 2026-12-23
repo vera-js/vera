@@ -20,6 +20,21 @@ export const groupOf = (item: Element): Element | null => {
   for (let child = item.firstElementChild; child !== null; child = child.nextElementSibling) if (isList(child)) return child;
   return null;
 };
+/** Whether a list has an item. */
+export const hasItem = (group: Element): boolean => {
+  for (let child = group.firstElementChild; child !== null; child = child.nextElementSibling) if (child.localName === 'li') return true;
+  return false;
+};
+/** Whether there is something in a group to open it for: an item, or the ones a lazy one asks for. */
+export const opens = (group: Element): boolean => hasItem(group) || group.hasAttribute('data-vera-lazy');
+/**
+ * An item's group where the item can be opened and closed. One with nothing in it is a leaf to the user, with no arrow and no `aria-expanded`, and
+ * still a branch to put things in, which is what `groupOf` answers.
+ */
+export const openable = (item: Element): Element | null => {
+  const group = groupOf(item);
+  return group !== null && opens(group) ? group : null;
+};
 /** The text of a node, without what is `aria-hidden` in it. */
 const spokenIn = (node: Node): string => {
   let text = '';

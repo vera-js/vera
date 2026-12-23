@@ -442,7 +442,7 @@ test('a lazy branch that turns out empty: data-vera-lazy taken off its group end
   lazy.querySelector(':scope > ul').removeAttribute('data-vera-lazy');
   await settle();
   assert.equal(lazy.hasAttribute('aria-busy'), false);
-  assert.equal(lazy.getAttribute('aria-expanded'), 'true', 'still a branch, to put things in');
+  assert.equal(lazy.hasAttribute('aria-expanded'), false, 'nothing in it to open');
   assert.equal(doc.activeElement, lazy);
   for (let i = 0; i < 100 && !doc.body.textContent.includes('came: 0'); i++) await settle();
   assert.equal(doc.body.textContent.includes('came: 0'), true);

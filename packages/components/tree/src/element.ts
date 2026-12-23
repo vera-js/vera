@@ -21,7 +21,7 @@ import { createTypeahead } from '@verajs/hooks/typeahead';
 import { announce } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { filterTree, settleFocus, sift, unsift } from './tree/filter.js';
-import { expanded, focusNear, groupOf, isHidden, labelOf, nameOf, onButton, put } from './tree/items.js';
+import { expanded, focusNear, groupOf, hasItem, isHidden, labelOf, nameOf, onButton, openable, opens, put } from './tree/items.js';
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
@@ -66,7 +66,7 @@ export const options = {
     },
     expand(this: TreeHost, item: Element, open = true): boolean {
       const wired = (this as Marked)[WIRED];
-      if (wired?.toggle === undefined || item === wired.tree || !wired.tree.contains(item) || groupOf(item) === null) return false;
+      if (wired?.toggle === undefined || item === wired.tree || !wired.tree.contains(item) || openable(item) === null) return false;
       wired.toggle(item, open, 'script');
       return expanded(item) === open;
     },
@@ -177,6 +177,12 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         continue;
       }
       put(group, 'role', 'group');
+      /** Nothing to open: a leaf to the eye. Its group is not hidden, so the first item to come is seen; the branch is open then. */
+      if (!opens(group)) {
+        item.removeAttribute('aria-expanded');
+        group.removeAttribute('hidden');
+        continue;
+      }
       if (!item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded', 'true');
       if (expanded(item)) group.removeAttribute('hidden');
       else if (!group.hasAttribute('hidden')) group.setAttribute('hidden', UNTIL_FOUND ? 'until-found' : '');
@@ -251,7 +257,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     else tree.removeAttribute('aria-multiselectable');
 
     const toggle = (item: Element, open: boolean, reason: TreeReason) => {
-      const group = groupOf(item);
+      const group = openable(item);
       /** By the text: an item the page has just put in has none yet, and is not closed by that. */
       if (group === null || item.getAttribute('aria-expanded') === String(open)) return;
       item.setAttribute('aria-expanded', String(open));
@@ -338,12 +344,12 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       /** The APG's: every closed branch beside this one opens. Before the typeahead, which would take it for a letter. */
       if (event.key === '*') {
         event.preventDefault();
-        for (const other of item.parentElement?.children ?? []) if (other.localName === 'li' && groupOf(other) !== null && !expanded(other)) toggle(other, true, 'keyboard');
+        for (const other of item.parentElement?.children ?? []) if (other.localName === 'li' && openable(other) !== null && !expanded(other)) toggle(other, true, 'keyboard');
         return;
       }
       const rtl = item.matches(':dir(rtl)');
       const key = rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : event.key;
-      const group = groupOf(item);
+      const group = openable(item);
       if (key === 'ArrowRight') {
         event.preventDefault();
         if (group === null) return;
@@ -408,7 +414,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       /** detail 0: a click no pointer made (Enter's click on a link label, a screen reader's), so the reason is the key. */
       const reason: TreeReason = event.detail === 0 ? 'keyboard' : 'pointer';
       const modified = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
-      if (reason === 'pointer' && !modified && (selecting || label.localName === 'a') && groupOf(item) !== null && onChevron(label, event)) {
+      if (reason === 'pointer' && !modified && (selecting || label.localName === 'a') && openable(item) !== null && onChevron(label, event)) {
         event.preventDefault();
         toggle(item, !expanded(item), reason);
         return;
@@ -418,7 +424,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         event.preventDefault();
         stretch(item, reason);
       } else if (selecting) choose(item, reason, host.selection === 'multiple' && (event.ctrlKey || event.metaKey));
-      else if (label.localName !== 'a' && groupOf(item) !== null) toggle(item, !expanded(item), reason);
+      else if (label.localName !== 'a' && openable(item) !== null) toggle(item, !expanded(item), reason);
     };
 
     /** Find-in-page reached a collapsed branch: every closed ancestor opens (the browser has already shown the group). */
@@ -454,7 +460,13 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         /** Our own removal, when items came, is heard here too: the wait is over by then. */
         const group = target as Element;
         const branch = group.closest('li');
-        if (!group.hasAttribute('data-vera-lazy') && branch?.getAttribute('aria-busy') === 'true' && groupOf(branch) === group) handoff = loaded(branch, group) ?? handoff;
+        if (branch === null || groupOf(branch) !== group) continue;
+        const lazy = group.hasAttribute('data-vera-lazy');
+        if (!lazy && branch.getAttribute('aria-busy') === 'true') handoff = loaded(branch, group) ?? handoff;
+        if (hasItem(group)) continue;
+        /** With nothing in it the mark is what makes it one to open: off, it is a leaf, and put on one it is a closed branch that asks when it is opened. */
+        lists = true;
+        if (lazy && !branch.hasAttribute('aria-expanded')) branch.setAttribute('aria-expanded', 'false');
       }
       if (!lists && handoff === null) return;
       /** Where focus goes: the neighbor, else the parent (kept apart, since a later record in the batch can remove the neighbor too). */

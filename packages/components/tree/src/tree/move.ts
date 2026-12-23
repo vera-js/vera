@@ -10,7 +10,7 @@
 import { announce } from '@verajs/hooks/announce';
 import { letterOf } from '@verajs/components-utils';
 import type { TreeDropDetail, TreeFilesDetail, TreeMoveDetail, Wired } from '../types.js';
-import { expanded, focusNear, groupOf, labelOf, nameOf, onButton } from './items.js';
+import { expanded, focusNear, groupOf, labelOf, nameOf, onButton, openable } from './items.js';
 
 /** How long a drag stays over a closed branch before it opens, in milliseconds. */
 const OPENS = 800;
@@ -322,7 +322,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     view.clearTimeout(gone);
     const drop = dropAt(event, files);
     const { to, before, on, side } = drop;
-    const waits = side === '' && to !== null && !expanded(to) ? to : null;
+    const waits = side === '' && to !== null && openable(to) !== null && !expanded(to) ? to : null;
     if (asked === null || asked.to !== to || asked.before !== before) {
       leave();
       /** Refused until it is answered: a `may` of the page's that throws does so once, and not at each `dragover`. */

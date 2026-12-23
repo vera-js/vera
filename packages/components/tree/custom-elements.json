@@ -139,7 +139,7 @@
             {
               "kind": "method",
               "name": "expand",
-              "description": "expand(item, open = true): boolean. Opens or closes a branch, and fires treetoggle where that changed it; answers whether it is as asked. Opening an empty lazy branch fires treeload."
+              "description": "expand(item, open = true): boolean. Opens or closes a branch, and fires treetoggle where that changed it; answers whether it is as asked. False for an item with nothing in its list, which has nothing to open. Opening an empty lazy branch fires treeload."
             },
             {
               "kind": "method",

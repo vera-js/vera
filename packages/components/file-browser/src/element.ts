@@ -287,7 +287,7 @@ const serve = (host: FileBrowserHost): Served => {
       if (lazy(step) && !(await fill(step, true))) return;
       const item = branchOf(step);
       /** A tree that is not served yet reads the attribute when it is. */
-      if (item !== undefined && tree.expand?.(item, true) !== true) item.setAttribute('aria-expanded', 'true');
+      if (item !== undefined && item.querySelector('li') !== null && tree.expand?.(item, true) !== true) item.setAttribute('aria-expanded', 'true');
     }
     if (!signal.aborted) for (const item of branches()) item.setAttribute('aria-selected', String(pathOf(item) === folder));
   };
@@ -801,7 +801,8 @@ const serve = (host: FileBrowserHost): Served => {
     /** The acts under way are not waited for: one of them may be waiting for this. */
     refresh: async () => {
       const shown = wanted ?? open;
-      for (const folder of ['', ...branches().filter((item) => item.getAttribute('aria-expanded') === 'true').map(pathOf)]) if (live && folder !== shown) await fill(folder);
+      /** Every one that is not closed: a folder with no folder in it says neither, and may have one now. */
+      for (const folder of ['', ...branches().filter((item) => item.getAttribute('aria-expanded') !== 'false').map(pathOf)]) if (live && folder !== shown) await fill(folder);
       if (live) await show(wanted ?? open);
     },
     follow: (asked) => {

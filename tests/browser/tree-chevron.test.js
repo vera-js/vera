@@ -45,6 +45,23 @@ for (const dir of ['ltr', 'rtl'])
     await until(() => state('leaf')[1] === 'true', `${ON}: the leaf`, 2000);
   });
 
+it('a branch with nothing in it draws no chevron, and a press in its place chooses; with an item in it both are there (CONTROL)', async () => {
+  await mount('selection="multiple"');
+  const group = document.createElement('ul');
+  item('leaf').append(group);
+  await until(() => group.getAttribute('role') === 'group', `${ON}: the empty branch is served`, 2000);
+  const chevron = () => getComputedStyle(item('leaf').firstElementChild, '::before').clipPath !== 'none';
+  expect(chevron(), ON).to.equal(false);
+  await press('leaf', 12);
+  await until(() => state('leaf')[1] === 'true', `${ON}: chosen`, 2000);
+  expect(state('leaf')[0], ON).to.equal(null);
+  group.innerHTML = '<li id="first"><span>first</span></li>';
+  await until(() => state('leaf')[0] === 'true', `${ON}: CONTROL, a branch, and open`, 2000);
+  expect([chevron(), item('first').getBoundingClientRect().height > 0], `${ON}: CONTROL, and the item is seen`).to.deep.equal([true, true]);
+  await press('leaf', 12);
+  await until(() => state('leaf')[0] === 'false', `${ON}: CONTROL, closed by its chevron`, 2000);
+});
+
 it('a branch that is a link opens by its chevron and is not followed; its text is followed and opens nothing (CONTROL)', async () => {
   await mount();
   const hash = location.hash;

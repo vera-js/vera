@@ -1,6 +1,6 @@
 /**
  * **<vera-tree>: a move between two items, in jsdom, through the built bundle, both builds**: `moveInto` with `before`, the keys and the drag of
- * `movable="between"`, what is said, and a pointer-only button in a label. jsdom has no layout, so the rows about the pointer read boxes this file
+ * `movable="between"`, what is said, a pointer-only button in a label, and a branch with nothing in it. jsdom has no layout, so the rows about the pointer read boxes this file
  * makes up, a row every 20 px and 20 px a level; the engines' own drag is `tests/browser/tree-between.test.js`.
  */
 import { test } from 'node:test';
@@ -494,4 +494,139 @@ test('what is aria-hidden in a label is not in the item\'s name: for typing, the
   el.filter('');
   el.moveInto([byId('a')], byId('x'));
   assert.deepEqual(await heard(), ['1 moved to beta two']);
+});
+
+/* ── a branch with nothing in it ──────────────────────────────────────────────────────────────────────────────────── */
+
+const LAZY = item('z', '<ul data-vera-lazy></ul>', 'aria-expanded="false"');
+/** `f` is empty, and served as closed. */
+const EMPTY = `<ul>${item('a')}${item('f', '<ul></ul>', 'aria-expanded="false"')}${item('b', `<ul>${item('b1')}</ul>`)}${LAZY}</ul>`;
+/** What an item says of itself, and whether its group is hidden. */
+const state = (id) => [byId(id).getAttribute('aria-expanded'), byId(id).querySelector(':scope > ul').hasAttribute('hidden')];
+const LEAF = [null, false];
+const OPEN = ['true', false];
+const CLOSED = ['false', true];
+const seen = (id) => rows().includes(byId(id));
+const mountEmpty = async (attributes) => {
+  await mount(attributes, EMPTY);
+  for (const type of ['treetoggle', 'treeload']) el.addEventListener(type, ({ detail }) => log.push(`${type} ${detail.item.id}${type === 'treetoggle' ? ` ${detail.expanded}` : ''}`));
+};
+const added = (id) => Object.assign(doc.createElement('li'), { id, innerHTML: `<span>${id}</span>` });
+
+test('an empty branch says nothing of being open, whatever it was served with; one with an item and a lazy one do (CONTROL)', async () => {
+  await mountEmpty('');
+  assert.deepEqual([state('f'), state('b'), state('z')], [LEAF, OPEN, CLOSED]);
+  assert.equal(byId('f').querySelector('ul').getAttribute('role'), 'group');
+  assert.deepEqual([el.expand(byId('f')), el.expand(byId('f'), false), state('f'), log], [false, false, LEAF, []]);
+});
+
+for (const [name, attributes, id, put] of [
+  ['a drag into its middle', 'movable="between"', 'a', () =>
+    laidOut(() => {
+      start('a');
+      at('drop', 'f', 0.5);
+    })],
+  ['Alt with an arrow', 'movable="between"', 'b', () => alt('b', 'Right')],
+  ['Ctrl+X and Ctrl+V', 'movable', 'a', () => {
+    key('a', 'x', { ctrlKey: true });
+    key('f', 'v', { ctrlKey: true });
+  }],
+  ['moveInto', '', 'a', () => el.moveInto([byId('a')], byId('f'))],
+])
+  test(`${name} puts an item into an empty branch, which is open then, and a leaf again when it leaves`, async () => {
+    await mountEmpty(attributes);
+    await put();
+    assert.equal(byId(id).parentElement.parentElement.id, 'f');
+    assert.deepEqual([state('f'), seen(id)], [OPEN, true], 'at once');
+    if (name !== 'moveInto') assert.equal(doc.activeElement.id, id);
+    await settle();
+    assert.deepEqual([state('f'), log.length], [OPEN, 2], 'the move is told, and no opening');
+    el.moveInto([byId(id)], null);
+    assert.deepEqual(state('f'), LEAF, 'at once');
+    await settle();
+    assert.deepEqual([state('f'), log.length], [LEAF, 4]);
+  });
+
+test('a drag that stays on an empty branch opens nothing; on a lazy one it does (CONTROL)', async () => {
+  await mountEmpty('movable');
+  start('a');
+  assert.deepEqual([at('dragover', 'f', 0.5), mark()], [true, 'f ""']);
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.deepEqual([state('f'), log], [LEAF, []]);
+  at('dragover', 'z', 0.5);
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.deepEqual(log.splice(0), ['treetoggle z true', 'treeload z']);
+  end('a');
+  assert.deepEqual([log, state('f')], [['treetoggle z false'], LEAF], 'and only that one is closed again');
+});
+
+test('Right, Left, Enter, Space and a press on an empty branch are a leaf\'s; on one with an item they toggle (CONTROL)', async () => {
+  await mountEmpty('');
+  el.moveInto([byId('f')], byId('b'));
+  log.length = 0;
+  assert.equal(key('f', 'ArrowRight'), true);
+  assert.equal(doc.activeElement.id, 'f');
+  key('f', 'Enter');
+  key('f', ' ');
+  const click = (id) => byId(id).firstElementChild.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  click('f');
+  key('f', '*');
+  assert.deepEqual([state('f'), log], [LEAF, []]);
+  key('f', 'ArrowLeft');
+  assert.deepEqual([doc.activeElement.id, log], ['b', []], 'to its parent');
+  key('b', 'Enter');
+  click('b');
+  key('b', 'ArrowLeft');
+  key('b', 'ArrowRight');
+  assert.deepEqual(log, ['treetoggle b false', 'treetoggle b true', 'treetoggle b false', 'treetoggle b true']);
+});
+
+test('the page takes the last item out of a closed branch and puts one in later: it is open; one exchanged for another in one task leaves it closed (CONTROL)', async () => {
+  await mountEmpty('');
+  el.expand(byId('b'), false);
+  const group = byId('b').querySelector('ul');
+  group.replaceChildren(added('b2'));
+  await settle();
+  assert.deepEqual([state('b'), seen('b2')], [CLOSED, false], 'CONTROL');
+  byId('b2').remove();
+  await settle();
+  assert.deepEqual(state('b'), LEAF);
+  group.append(added('b3'));
+  await settle();
+  assert.deepEqual([state('b'), seen('b3')], [OPEN, true]);
+  group.replaceChildren();
+  await settle();
+  assert.deepEqual(state('b'), LEAF);
+  byId('b').setAttribute('aria-expanded', 'false');
+  group.append(added('b4'));
+  await settle();
+  assert.deepEqual(state('b'), CLOSED, 'said together with the item');
+});
+
+test('data-vera-lazy put on an empty branch makes it a closed one that asks; taken off, it is a leaf', async () => {
+  await mountEmpty('');
+  const group = byId('f').querySelector('ul');
+  group.setAttribute('data-vera-lazy', '');
+  await settle();
+  assert.deepEqual([state('f'), log], [CLOSED, []]);
+  el.expand(byId('f'));
+  assert.deepEqual(log, ['treetoggle f true', 'treeload f']);
+  group.removeAttribute('data-vera-lazy');
+  await settle();
+  assert.deepEqual([state('f'), byId('f').hasAttribute('aria-busy')], [LEAF, false]);
+});
+
+test('a filter opens no empty branch, and one emptied and filled while it is on is open when it goes', async () => {
+  await mountEmpty('');
+  el.expand(byId('b'), false);
+  assert.equal(el.filter('f'), 1);
+  assert.deepEqual(state('f'), LEAF);
+  assert.equal(el.filter('b1'), 1);
+  assert.deepEqual(state('b'), OPEN, 'CONTROL, opened by the filter');
+  byId('b1').remove();
+  await settle();
+  byId('b').querySelector('ul').append(added('n'));
+  await settle();
+  el.filter('');
+  assert.deepEqual([state('b'), seen('n'), state('f')], [OPEN, true, LEAF]);
 });
