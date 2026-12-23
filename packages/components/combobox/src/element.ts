@@ -384,10 +384,17 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     list.showPopover();
     /** The page may refuse it, in `beforetoggle`. */
     if (!isOpen(list)) return;
-    list.scrollTop = 0;
     /** Measured, so it is right under a transform too; and it follows `visualViewport`, so a phone's keyboard does not cover it. */
     placed = anchor(list, input.closest('[data-vera-input-host]') ?? input, { placement: 'bottom-start', size: 'match', squeeze: true });
     placed.open();
+    list.scrollTop = 0;
+    /**
+     * The row that is the field's text: one out of view goes to the middle. Once placed, which may make the list shorter.
+     * Scrolled to and no more, so it is not active.
+     */
+    const own = shown.find(({ value }) => value === input.value)?.node;
+    if (own) revealIn(list, own);
+    if (own && list.scrollTop > 0) list.scrollTop += (list.clientHeight - own.offsetHeight) / 2;
     dismiss.activate();
     expanded(true);
   };

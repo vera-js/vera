@@ -59,6 +59,7 @@ describe('the combobox README: times, typed or chosen', () => {
     await press(page.text);
     await until(page.isOpen, `${ON}: open`, 2000);
     expect(page.rows().length, `${ON}: 8:00 to 20:00 by quarters`).to.equal(49);
+    expect(page.list().scrollTop, `${ON}: at the field's own time`).to.be.greaterThan(0);
     await retype(page, '9:3');
     await until(() => page.rows().length === 1, `${ON}: narrowed`, 2000);
     expect(page.rows(), ON).to.deep.equal(['9:30 AM']);
@@ -80,6 +81,16 @@ describe('the combobox README: times, typed or chosen', () => {
     await save(page);
     await until(() => page.sent.length > 0, `${ON}: submitted`, 2000);
     expect([page.sent, page.text.value], ON).to.deep.equal([['06:20'], '6:20 AM']);
+  });
+
+  it('Enter over a time typed by hand: change comes first, then the submit', async () => {
+    const page = await mount();
+    const heard = [];
+    for (const name of ['change', 'submit']) page.form.addEventListener(name, () => heard.push(`${name} ${page.text.value} ${page.value()}`));
+    await retype(page, '6:20am');
+    await sendKeys({ press: 'Enter' });
+    await until(() => page.sent.length > 0, `${ON}: submitted`, 2000);
+    expect(heard, ON).to.deep.equal(['change 6:20 AM 06:20', 'submit 6:20 AM 06:20']);
   });
 
   it('typed without the space, a time in the list is found', async () => {

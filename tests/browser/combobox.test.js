@@ -281,6 +281,61 @@ describe('vera-combobox', () => {
     }
   });
 
+  it("a long list opens at the row that is the input's text, by a press, the button and Alt+Down, and no row is active; CONTROL: a text that is no row opens it at the top", async () => {
+    const rooms = Array.from({ length: 60 }, (_, at) => `<option>Room ${at}</option>`).join('');
+    const c = await mount(`${COMBOBOX(' value="Room 30"', ' filter="none"', rooms).replace('</label>', '</label><button type="button" data-vera-part="trigger" aria-label="Show rooms"></button>')}<div style="block-size:3000px"></div>`);
+    const own = () => {
+      const row = c.rows().find((each) => each.textContent.trim() === c.input.value).getBoundingClientRect();
+      const box = c.list().getBoundingClientRect();
+      return Math.abs(row.top + row.height / 2 - (box.top + box.height / 2));
+    };
+    const ways = [
+      ['a press', () => press(c.input)],
+      ['the button', () => press(c.$('[data-vera-part="trigger"]'))],
+      ['Alt+Down', async () => {
+        await sendKeys({ down: 'Alt' });
+        await sendKeys({ press: 'ArrowDown' });
+        await sendKeys({ up: 'Alt' });
+      }],
+    ];
+    for (const [name, open] of ways) {
+      await open();
+      await until(c.isOpen, `${ON}: open by ${name}`, 2000);
+      await frame();
+      expect(c.list().scrollTop, `${ON}: ${name}: CONTROL, the list scrolls`).to.be.greaterThan(0);
+      expect(own(), `${ON}: ${name}: from the middle`).to.be.lessThan(3);
+      expect([c.active(), c.focused(), window.scrollY], `${ON}: ${name}`).to.deep.equal([null, true, 0]);
+      await sendKeys({ press: 'Escape' });
+      await until(() => !c.isOpen(), `${ON}: closed`, 2000);
+    }
+    await press(c.input);
+    await until(c.isOpen, `${ON}: open for Down`, 2000);
+    await sendKeys({ press: 'ArrowDown' });
+    expect([c.active().textContent.trim(), c.list().scrollTop < 5], `${ON}: the first Down`).to.deep.equal(['Room 0', true]);
+    await sendKeys({ press: 'Escape' });
+    c.input.value = 'Room 30 or so';
+    await press(c.input);
+    await until(c.isOpen, `${ON}: open over another text`, 2000);
+    await frame();
+    expect(c.list().scrollTop, `${ON}: CONTROL, no such row`).to.equal(0);
+  });
+
+  it("a long list in groups opens at the text's row too, the groups positioned by the page or not", async () => {
+    const group = (name, from) => `<optgroup label="${name}">${Array.from({ length: 25 }, (_, at) => `<option>Room ${from + at}</option>`).join('')}</optgroup>`;
+    for (const position of ['static', 'relative']) {
+      const c = await mount(`<style>vera-combobox [role="group"] { position: ${position}; }</style>${COMBOBOX(' value="Room 40"', ' filter="none"', group('East', 0) + group('West', 25) + group('North', 50))}`);
+      await press(c.input);
+      await until(c.isOpen, `${ON}: open`, 2000);
+      await frame();
+      const row = c.rows().find((each) => each.textContent.trim() === 'Room 40');
+      expect(getComputedStyle(row.closest('[role="group"]')).position, `${ON}: CONTROL`).to.equal(position);
+      const own = row.getBoundingClientRect();
+      const box = c.list().getBoundingClientRect();
+      expect(Math.abs(own.top + own.height / 2 - (box.top + box.height / 2)), `${ON}: ${position}: from the middle`).to.be.lessThan(3);
+      await sendKeys({ press: 'Escape' });
+    }
+  });
+
   it('it is under the input, as wide at least, under a transform and inside a box that clips', async () => {
     for (const css of ['', 'transform:translate(30px,10px)', 'block-size:70px;overflow:hidden']) {
       const c = await mount(`<div style="${css}">${COMBOBOX()}</div>`);

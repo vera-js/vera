@@ -60,7 +60,7 @@ With `auto-highlight` too, the row that becomes active is the one the text was c
 | Tab | closes, and leaves the text as it is |
 | Left, Right, Home, End | the caret's; nothing is active any more |
 
-A press on the input opens the list too; one on its label only focuses the input. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
+A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: Down still goes to the first. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
 left alone during a composition (an IME), and the suggestions follow the text all the same.
 
 **Groups**: an `<optgroup label="Europe">` around options in the datalist is a group with that heading (`role="group"`, named by the label).
@@ -187,7 +187,7 @@ time.form.addEventListener('reset', () => setTimeout(() => {
 }));
 ```
 
-- **The list** opens at a press in the field, with every time, and narrows to those that start with what is typed. It opens at its first time, not at the field's.
+- **The list** opens at a press in the field, with every time and scrolled to the field's own, and narrows to those that start with what is typed.
 - **Why `filter="none"`:** the element's own filter looks for each typed word, so `6:20 am` finds "6:20 AM" and `6:20am` finds nothing. It would also show one
   row at a press in a field that holds a time already. Here the page filters, without the spaces.
 - **A time that is not in the list** is sent as typed: `6:20am` sends `06:20`, and the text becomes "6:20 AM" when the field is left.
