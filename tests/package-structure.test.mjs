@@ -375,7 +375,7 @@ const tsconfig = ts.parseConfigFileTextToJson('tsconfig.json', read('tsconfig.js
 const rootManifest = JSON.parse(read('package.json'));
 const regs = {
   held: Object.keys(HELD),
-  build: rootManifest.wireit?.build?.dependencies ?? [],
+  build: rootManifest.wireit?.['build:packages']?.dependencies ?? [],
   paths: tsconfig.compilerOptions?.paths ?? {},
   tests: readdirSync(ROOT + 'tests'),
   fieldEditor: Object.keys(JSON.parse(read('packages/field-editor/package.json')).peerDependencies),

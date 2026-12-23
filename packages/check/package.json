@@ -19,8 +19,7 @@
     "vera-check": "./dist/cli.js"
   },
   "files": [
-    "dist",
-    "known.json"
+    "dist"
   ],
   "peerDependencies": {
     "@babel/parser": "^7.29.0 || ^8.0.0"
@@ -31,10 +30,28 @@
     }
   },
   "scripts": {
-    "build": "wireit"
+    "build": "wireit",
+    "build:source": "wireit"
   },
   "wireit": {
     "build": {
+      "command": "node ../../scripts/build-known.mjs",
+      "dependencies": [
+        "build:source",
+        "../..:build:packages"
+      ],
+      "files": [
+        "../../scripts/build-known.mjs",
+        "../../scripts/packages.mjs",
+        "../*/package.json",
+        "../components/*/package.json",
+        "../*/schema.json"
+      ],
+      "output": [
+        "dist/known.json"
+      ]
+    },
+    "build:source": {
       "command": "tsc -p tsconfig.json",
       "clean": "if-file-deleted",
       "files": [
@@ -43,7 +60,7 @@
         "../tsconfig/base.json"
       ],
       "output": [
-        "dist/**"
+        "dist/*.js"
       ]
     }
   }

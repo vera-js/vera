@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { join, posix, relative, sep } from 'node:path';
-import { wireFromInserts, type Found, type Module } from './checks.js';
+import { isAbsolute, join, posix, relative, sep } from 'node:path';
+import { oldInit, unknownOptions, wireFromInserts, type Found, type Module } from './checks.js';
 import { PROSE } from './diagnostics.js';
 import { placeOf, tagsOf } from './html.js';
 import { copiesOf, namesOf } from './lockfile.js';
@@ -64,6 +64,7 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
   const pages: Page[] = [];
   const installed: Found[] = [];
   let lockfile: string | null = null;
+  let lock = '';
   const leave = (file: string, at: number, why: string): void => void notRead.push({ file, line: placeOf(texts.get(file)!, at).line, why });
   /** `text` is padded, for a page's inline module, so a place in it is a place in the page. */
   const readModule = (file: string, text: string, as = file, at = 0, jsx = false): Module | undefined => {
@@ -93,6 +94,7 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
       if (names) lockfile = file;
       else leave(file, 0, 'it is not one npm 7 or later wrote');
       for (const name of names ?? []) meet(name);
+      lock = text;
       const copies = (copiesOf('@verajs/core', text) ?? []).map(({ path, version }) => `${path} ${version}`);
       if (copies.length > 1) installed.push({ code: 'check-two-cores', level: 'warning', file, at: 0, subject: '@verajs/core', args: ['installed', copies.join(', ')] });
     } else if (PAGE.test(file)) {
@@ -129,7 +131,10 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
     late.set(file, undefined);
     try {
       const path = join(folder, file);
-      if (!statSync(path, { throwIfNoEntry: false })?.isFile() || relative(realpathSync(folder), realpathSync(path)).startsWith(`..${sep}`)) return undefined;
+      if (!statSync(path, { throwIfNoEntry: false })?.isFile()) return undefined;
+      /** Absolute from one Windows drive to another. */
+      const inside = relative(realpathSync(folder), realpathSync(path));
+      if (inside.startsWith(`..${sep}`) || isAbsolute(inside)) return undefined;
       texts.set(file, readFileSync(path, 'utf8'));
       late.set(file, readModule(file, texts.get(file)!));
     } catch (error) {
@@ -142,7 +147,20 @@ export const run = (folder: string, { version, known, read, root = '' }: Setup):
   /** **One app is what its nearest `package.json` holds**, or the folder asked for where there is none. */
   const appOf = ({ file }: Module): string => apps.filter((app) => file.startsWith(app)).reduce((a, b) => (b.length > a.length ? b : a), '');
 
-  const problems = [...installed, ...[...Map.groupBy(modules, appOf).values()].flatMap(wireFromInserts), ...importMaps(pages, site)].map(({ code, level, file, at, subject, args }) => {
+  /** The versions installed, where the lockfile says. Another version's options are not judged by this one's, and that is said once. */
+  const versionsOf = (name: string): string[] => (copiesOf(name, lock) ?? []).map(({ version }) => version);
+  const judged = new Map<string, boolean>();
+  const isKnown = (name: string): boolean => {
+    const { version } = known[name]!;
+    const other = versionsOf(name).find((each) => each !== version);
+    if (other !== undefined && !judged.has(name)) leave(LOCKFILE, 0, `the options of ${name}@${other}, and this check knows ${version}`);
+    judged.set(name, other === undefined);
+    return other === undefined;
+  };
+  /** Before 0.4 the second argument was the options. */
+  const isOldCore = versionsOf('@verajs/core').some((version) => /^0\.[0-3]\./.test(version));
+
+  const problems = [...installed, ...(isOldCore ? [] : oldInit(modules)), ...unknownOptions(modules, known, isKnown), ...[...Map.groupBy(modules, appOf).values()].flatMap(wireFromInserts), ...importMaps(pages, site)].map(({ code, level, file, at, subject, args }) => {
     const [message, fix] = PROSE[code]!(...args);
     return { code, level, file, ...placeOf(texts.get(file)!, at), subject, message, fix };
   });

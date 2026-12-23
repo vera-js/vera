@@ -4,5 +4,7 @@ export const PROSE: Record<string, (...args: string[]) => [what: string, fix: st
   'check-import-map': (specifier, from) => [`This page loads \`${specifier}\` (from ${from}), and its import map gives no address for it.`, "Add it to the map's `imports`."],
   'check-import-map-ignored': (why) => [`The browser ignores this import map whole: ${why}.`, 'Until it is mended, no name in it is found.'],
   'check-no-renderer': (page) => [`This component draws with \`html\`, and nothing ${page} loads imports \`wire\`, so nothing puts it on the page.`, "Call `wire([renderer])` once, before the first component is defined: `import { renderer } from '@verajs/renderer'`."],
+  'check-unknown-option': (option, call, options) => [`\`${option}\` is not an option of \`${call}\`, so it is ignored.`, `The options are ${options}.`],
+  'check-old-init': () => ["`init`'s second argument is the setup, so these options are ignored.", "Write `init({ host: this, shadow: 'open' }, setup)`."],
   'check-two-cores': (where, copies) => [`Two copies of \`@verajs/core\` are ${where}: ${copies}. A store from one does not update a component of the other.`, 'Keep one, unless the two are meant to stay apart.'],
 };

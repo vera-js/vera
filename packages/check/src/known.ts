@@ -1,8 +1,11 @@
-/** Per package: the version read, and for each of its bundles by file name, the names it still imports. `known.json`. */
-export type Known = Record<string, { version: string; files: Record<string, string[]> }>;
+/**
+ * Per package: the version read; for each of its bundles by file name, the names it still imports; and for each call that takes
+ * options, which argument they are and their names (`schema.json`). `known.json`.
+ */
+export type Known = Record<string, { version: string; files: Record<string, string[]>; calls?: Record<string, { argument: number; options: string[] }> }>;
 export type Bundle = { package: string; version: string; needs: string[] };
 
-/** Every bundle we publish, by its file name. No two packages share one (`scripts/sync-known.mjs` refuses it). */
+/** Every bundle we publish, by its file name. No two packages share one (`scripts/build-known.mjs` refuses it). */
 export const bundlesOf = (known: Known): Map<string, Bundle> =>
   new Map(Object.entries(known).flatMap(([name, { version, files }]) => Object.entries(files).map(([file, needs]) => [file, { package: name, version, needs }])));
 

@@ -73,7 +73,7 @@ const load = (src) => `<script type="module" src="${src}"></script>`;
 const CDN = 'https://cdn.jsdelivr.net/npm';
 const CORE = `${CDN}/@verajs/core/dist/vera.min.js`;
 const RENDERER = `${CDN}/@verajs/renderer/dist/vera-renderer.min.js`;
-const SELECT = JSON.parse(readFileSync(join(PACKAGE, 'known.json'), 'utf8'))['@vera-components/select'];
+const SELECT = JSON.parse(readFileSync(join(PACKAGE, 'dist/known.json'), 'utf8'))['@vera-components/select'];
 const missing = (name, from) => `This page loads \`${name}\` (from ${from}), and its import map gives no address for it.`;
 
 test('an import map that does not parse is an error at its line, and the names in it are not reported again', () => {
@@ -184,18 +184,20 @@ test('a script whose type is a name every object has is not a module', () => {
   assert.deepEqual(json({ 'index.html': `<script type="constructor">not js (</script>${load('vera.min.js')}` }).notRead, []);
 });
 
-test('a page whose component draws with core, where nothing it loads wires a renderer, is an error at the init', () => {
+test('a page whose component draws with core, where nothing it loads wires a renderer, is a warning at the init', () => {
   const imports = { '@verajs/core': CORE, '@verajs/renderer': RENDERER };
   const card = "import { html, init } from '@verajs/core';\ncustomElements.define('x-card', class extends HTMLElement {\n  connectedCallback() { init(this, () => () => html`hi`); }\n});";
   const page = (rest = '', script = load('card.js')) => mapped({ imports }, script + rest);
   const inline = (text) => `<script type="module">${text}</script>`;
   const { problems, status } = json({ 'index.html': page(), 'card.js': card });
   assert.deepEqual([problems.map(({ code, file, line, message }) => [code, file, line, message]), status],
-    [[['check-no-renderer', 'card.js', 3, 'This component draws with `html`, and nothing index.html loads imports `wire`, so nothing puts it on the page.']], 1]);
+    [[['check-no-renderer', 'card.js', 3, 'This component draws with `html`, and nothing index.html loads imports `wire`, so nothing puts it on the page.']], 0]);
   /** Each could wire one, or was not read: nothing is said. */
   for (const [what, files] of Object.entries({
     'it is wired': { 'index.html': page(inline("import { wire } from '@verajs/core'; import { renderer } from '@verajs/renderer'; wire([renderer]);")) },
     'wired by a module of a module': { 'index.html': page(load('main.js')), 'main.js': "import './wiring.js';", 'wiring.js': "import * as core from '@verajs/core'; core.wire([]);" },
+    'a renderer imported, and perhaps used some other way': { 'index.html': page(inline("import { renderer } from '@verajs/renderer'; start(renderer);")) },
+    'a component package': { 'index.html': mapped({ imports: { ...imports, '@vera-components/badge': `${CDN}/@vera-components/badge/dist/vera-badge.min.js` } }, load('card.js') + inline("import '@vera-components/badge';")) },
     'a module that is not here': { 'index.html': page(load('/elsewhere.js')) },
     'a module that does not parse': { 'index.html': page(inline('let let = ;')) },
     'a computed import()': { 'index.html': page(inline("const at = './wiring.js'; import(at);")) },
@@ -204,6 +206,53 @@ test('a page whose component draws with core, where nothing it loads wires a ren
     'no template of core\'s': { 'index.html': page(), 'card.js': "import { init } from '@verajs/core'; init(null, () => null);" },
     'nothing defined with init': { 'index.html': page(), 'card.js': "import { html } from '@verajs/core'; export const row = html`a`;" },
   })) assert.deepEqual(json({ 'card.js': card, ...files }).problems, [], what);
+});
+
+test('an option a call does not have is an error at the option, with the ones it has; init\'s old second argument too', () => {
+  const { problems, status } = json({ 'app.ts': "import { init } from '@verajs/core';\nimport { initRouter as start } from '@verajs/router';\nimport { slots } from '@verajs/renderer/slots';\nstart(el, { view: 'main',\n  routes: [] } as never);\nslots({ observe: 'eager' });\ninit(this, { mode: 'open' });" });
+  assert.deepEqual(problems.map(({ code, line, column, subject }) => [code, line, column, subject]).sort(), [['check-old-init', 7, 12, 'init'], ['check-unknown-option', 5, 3, 'routes'], ['check-unknown-option', 6, 9, 'observe']]);
+  const { message, fix } = problems.find(({ subject }) => subject === 'routes');
+  assert.deepEqual([message, fix, status], ['`routes` is not an option of `initRouter`, so it is ignored.', 'The options are `view`, `focusView`, `handleInitial`, `hashChangeFunction`, `pushHash`, `scrollBehavior`.', 1]);
+});
+
+test('what is right, or cannot be seen, is no unknown option', () => {
+  for (const [what, text] of Object.entries({
+    'every option there is': "import { router, initRouter } from '@verajs/router'; import { remote } from '@verajs/directives/remote'; router({ animate: true, 'base': '/a' }); initRouter(el, { view: 'a', focusView: true }); remote({ allowedOrigins: [] });",
+    'a spread and a computed key': "import { router } from '@verajs/router'; router({ ...rest, [key]: 1 });",
+    'a variable': "import { router } from '@verajs/router'; const options = { animated: true }; router(options);",
+    'a name of the app\'s own': "import { router } from '@verajs/router'; const start = (router) => router({ animated: true });",
+    'a name every object has': "import { constructor as c } from '@verajs/router'; c({ animated: true });",
+    "init's new form": "import { init } from '@verajs/core'; init({ host: this, shadow: 'open' }, () => {}); init(this, setup);",
+  })) assert.deepEqual(json({ 'app.js': text }).problems, [], what);
+});
+
+test('another installed version is not judged by this one\'s options', () => {
+  const text = "import { router } from '@verajs/router'; import { init } from '@verajs/core'; router({ animated: true }); router({ other: 1 }); init(this, { mode: 'open' });";
+  const known = JSON.parse(readFileSync(join(PACKAGE, 'dist/known.json'), 'utf8'));
+  const at = (router, core) => json({ 'app.js': text, 'package-lock.json': JSON.stringify({ packages: { 'node_modules/@verajs/router': { version: router }, 'node_modules/@verajs/core': { version: core } } }) });
+  assert.deepEqual(at(known['@verajs/router'].version, '0.4.0').problems.map(({ code }) => code).sort(), ['check-old-init', 'check-unknown-option', 'check-unknown-option']);
+  const old = at('0.0.1', '0.3.2');
+  assert.deepEqual([old.problems, old.notRead.map(({ why }) => why)], [[], [`the options of @verajs/router@0.0.1, and this check knows ${known['@verajs/router'].version}`]]);
+});
+
+test('an address that names no file here is said, a wrong root and a lone percent included, and the other pages are still checked', () => {
+  const imports = { '@verajs/core': CORE };
+  const { problems, notRead, status } = json({ 'a.html': mapped({ imports }, load('./100%.js') + load('/gone.js')), 'b.html': mapped({ imports }, load('b.js')), 'b.js': "import '@verajs/router';" });
+  assert.deepEqual([problems.map(({ file, subject }) => [file, subject]), status], [[['b.html', '@verajs/router']], 1]);
+  assert.deepEqual(notRead.map(({ file, why }) => [file, why]), ['/100%.js', '/gone.js'].map((path) => ['a.html', `it loads ${path}, which was not found here or could not be read`]));
+});
+
+test('a folder named with # or ? is read as any other', () => {
+  for (const name of ['x#y', 'x%20y', 'é 1', ...(process.platform === 'win32' ? [] : ['x?y'])])
+    assert.deepEqual(json({ [`b/${name}/index.html`]: mapped({ imports: { '@verajs/core': CORE } }, load('app.js')), [`b/${name}/app.js`]: "import '@verajs/router';" }).problems.map(({ subject }) => subject), ['@verajs/router'], name);
+});
+
+test('the build knows every public package: its version, what its bundles import, and its options', () => {
+  const known = JSON.parse(readFileSync(join(PACKAGE, 'dist/known.json'), 'utf8'));
+  assert.ok(Object.keys(known).length >= 90, `${Object.keys(known).length} packages`);
+  const { version } = JSON.parse(readFileSync(join(PACKAGE, '../store/package.json'), 'utf8'));
+  assert.deepEqual([known['@verajs/store'].version, known['@verajs/store'].files['vera-store-resource.min.js']], [version, ['@verajs/core']]);
+  assert.deepEqual(known['@verajs/router'].calls.router, { argument: 0, options: ['animate', 'base'] });
 });
 
 test('a map this cannot see is said, not guessed at', () => {
