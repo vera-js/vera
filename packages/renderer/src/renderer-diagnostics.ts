@@ -39,6 +39,10 @@ export const PROSE: Record<string, Prose> = {
     'a value in a <script> is code — on a page the server rendered it runs — so a script hole is refused, except in a JSON data block (its type ends in `json`, with no character reference).',
     'Give the script a JSON type (`type="application/json"` or `application/ld+json`) for state or JSON-LD, or pass the value another way.',
   ],
+  'touching-values': () => [
+    'two values stand in this tag with nothing between them (`${a}${b}`), so the second is ignored: a spread or ref there never reaches the element.',
+    'Put a space between them: `${a} ${b}`.',
+  ],
   'inert-binding': (position) => [
     `the value at position ${position} sits inside a nested <template>'s content — inert markup that is never rendered — so it is ignored (and the server ignores it too).`,
     'Render into the live tree instead.',

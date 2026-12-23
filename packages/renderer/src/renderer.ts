@@ -384,6 +384,8 @@ class Template {
          * `<p a"${v}">`), where the static ends in a character `NAME_BEFORE` cannot tell from a value's closing quote.
          */
         if (__DEV__ && inName(s, closed, strings[i + 1])) nameHole(s, strings[i + 1]);
+        /** Nothing between it and a value in an element position: it has no place of its own, and is dropped. */
+        if (__DEV__ && s === '') console.warn(diagnostic('renderer', tags![i] ? `<${tags![i]}>` : 'an element', 'touching-values', __DEV__ && PROSE['touching-values']()));
         markup += s;
       }
       open = regex === TAG_END && (nameEnd >= 0 || continues);
