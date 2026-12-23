@@ -10,7 +10,7 @@ import type { MotionKernelSeams } from '../types.js';
  * under 1; bare `spring` is 0.25. Damped harmonic motion with a fixed decay, sampled at 16 points plus 16 more per
  * unit of bounce, rounded to four decimals with the sign-independent floor the server sampler uses.
  */
-const spring = (text: string): { readonly resolved: string; readonly fallback: string } | null => {
+export const spring = (text: string): { readonly resolved: string; readonly fallback: string } | null => {
   const match = /^spring(?:\(\s*(0|0?\.\d+)\s*\))?$/.exec(text);
   if (!match) return null;
   const bounce = match[1] === undefined ? 0.25 : Number(match[1]);

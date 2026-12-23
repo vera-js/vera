@@ -130,6 +130,11 @@
       "types": "./dist/development/vera-motion-keyframes.d.ts",
       "development": "./dist/development/vera-motion-keyframes.js",
       "default": "./dist/vera-motion-keyframes.min.js"
+    },
+    "./tween": {
+      "types": "./dist/development/vera-motion-tween.d.ts",
+      "development": "./dist/development/vera-motion-tween.js",
+      "default": "./dist/vera-motion-tween.min.js"
     }
   },
   "files": [

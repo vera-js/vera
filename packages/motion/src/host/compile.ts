@@ -18,7 +18,7 @@ import type { MotionCompiled, MotionDeclaration, MotionDriver, MotionHostOptions
 declare const __DEV__: boolean;
 
 /** The easing of an element that names none: a firm ease-out, as the engine's own default. */
-const DEFAULT_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)';
+export const DEFAULT_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)';
 
 /** A refusal, as the host reports it: the code and the words that fill its sentence. */
 type Problem = (code: string, args: readonly string[]) => void;

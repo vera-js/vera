@@ -125,6 +125,7 @@ const PACKAGES = {
   '@verajs/hmr': 'hmr',
   '@verajs/hmr/vite': 'hmr/vite',
   '@verajs/motion/keyframes': 'motion/keyframes',
+  '@verajs/motion/tween': 'motion/tween',
 };
 
 /** Packages resolved from source rather than a bundle — see below. */

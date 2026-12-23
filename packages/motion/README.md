@@ -48,11 +48,33 @@ for the lean host's elements).
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
 | `./stagger` | <!--size:motion-stagger.gzip.bytes-->519 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
 | `./keyframes` | <!--size:motion-keyframes.gzip.bytes-->0 B<!--/size:motion-keyframes.gzip.bytes--> | opt-in: played lists of three stops or more (`'0, -20, 0'`), and `loop`, as a CSS animation |
+| `./tween` | <!--size:motion-tween.gzip.bytes-->0 B<!--/size:motion-tween.gzip.bytes--> | a number over time, for a counter, a canvas or a chart: no element, no kernel (see [A number over time](#a-number-over-time)) |
 | `./starter` | <!--size:motion-starter.gzip.bytes-->9 151 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
 | `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->6 557 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.
+
+## A number over time
+
+`./tween` runs a number from one value to another, for what CSS cannot write: a counter's text, a canvas, a chart. It holds
+no element and needs no kernel:
+
+```js
+import { tween } from '@verajs/motion/tween';
+
+const stop = new AbortController();
+const whole = await tween(0, 1280, {
+  duration: 1.2,
+  ease: 'ease-out',
+  signal: stop.signal,
+  onUpdate: (n) => { document.querySelector('#total').textContent = Math.round(n); },
+});
+```
+
+`duration` is in seconds (0.6 when you leave it out), and `ease` takes the words a motion value's `ease` takes: any CSS
+timing function, and `spring(0.3)` with nothing to wire. The promise answers `true` at the end and `false` when the signal
+stopped it, and never rejects. Under reduced motion `onUpdate` is called once, with the end value; so is it on a server.
 
 ## One file for a reveal page
 
