@@ -46,7 +46,7 @@ const open = (kind, text, extensions = []) => {
   field.addEventListener('input', () => told.input++);
   field.addEventListener('change', () => told.change++);
   const no = () => false;
-  live = LIVES[kind]({ field, label: 'Text', symbols: false, shown: { numbers: false, folding: false, wrap: false }, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => live && told.moves.push(doc()), extensions });
+  live = LIVES[kind]({ field, label: 'Text', symbols: 'caret', rules: null, shown: { numbers: false, folding: false, wrap: false }, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => live && told.moves.push(doc()), extensions });
   field.after(live.view.dom);
   return { field, told };
 };
@@ -70,7 +70,7 @@ for (const kind of Object.keys(LIVES)) {
     const again = () => {
       live.release();
       const no = () => false;
-      live = LIVES[kind]({ field, label: 'Text', symbols: false, shown: { numbers: false, folding: false, wrap: false }, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {} });
+      live = LIVES[kind]({ field, label: 'Text', symbols: 'caret', rules: null, shown: { numbers: false, folding: false, wrap: false }, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {} });
       field.after(live.view.dom);
     };
     type(3, ' two');

@@ -6,7 +6,7 @@
  * submit, a reset, `required` and the page's own listeners are as they were.
  */
 import { defaultKeymap, history, historyField, historyKeymap, isolateHistory, redoDepth, undoDepth } from '@codemirror/commands';
-import { Annotation, ChangeSet, Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state';
+import { Annotation, ChangeSet, Compartment, EditorSelection, EditorState, Prec, StateEffect, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { asHeld, receiveInField, tellField, writeField } from '@verajs/components-utils';
@@ -125,13 +125,19 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
       EditorView.editable.of(!off),
       EditorView.contentAttributes.of(attributes),
       field.placeholder === '' ? [] : placeholder(field.placeholder),
-      /** Counted as the textarea counts: a line break is one. Refused only where it would grow past the limit, as typing is there. */
+      /**
+       * Counted as the textarea counts: a line break is one. Refused only where it would grow past the limit, as typing is there. The highest transaction filter is the
+       * last one asked, so what counts is what a plugin's filter made of the edit; a `changeFilter` is asked before those.
+       */
       field.maxLength < 0
         ? []
-        : EditorState.changeFilter.of((transaction) => {
-            const next = transaction.newDoc.length;
-            return transaction.isUserEvent('undo') || transaction.isUserEvent('redo') || next <= field.maxLength || next <= transaction.startState.doc.length;
-          }),
+        : Prec.highest(
+            EditorState.transactionFilter.of((transaction) => {
+              if (!transaction.docChanged || transaction.isUserEvent('undo') || transaction.isUserEvent('redo')) return transaction;
+              const { changes, effects, newDoc, startState } = transaction;
+              return newDoc.length <= field.maxLength || newDoc.length <= startState.doc.length ? transaction : { effects: StateEffect.mapEffects(effects, changes.invertedDesc) };
+            }),
+          ),
     ];
   };
 

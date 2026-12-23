@@ -8,9 +8,9 @@
  *
  * It is a filter on what the editor is about to do, so a key, a touch keyboard, a cut and a drag all come by here, and each is one undo step.
  */
-import { cursorCharLeft, cursorCharRight, deleteGroupBackward, deleteGroupForward, selectCharLeft, selectCharRight } from '@codemirror/commands';
+import { cursorCharLeft, cursorCharRight, deleteGroupBackward, deleteGroupForward, isolateHistory, selectCharLeft, selectCharRight } from '@codemirror/commands';
 import { ChangeSet, EditorSelection, EditorState, findClusterBreak, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
-import type { Extension, Text, TransactionSpec } from '@codemirror/state';
+import type { AnnotationType, Extension, Text, TransactionSpec } from '@codemirror/state';
 import { Direction, keymap } from '@codemirror/view';
 import type { Command, EditorView } from '@codemirror/view';
 import type { Sign } from '../live/styling.js';
@@ -206,7 +206,9 @@ const filterOf = (signsOf: SignsOf): Extension =>
   EditorState.transactionFilter.of((transaction): TransactionSpec | readonly TransactionSpec[] => {
     const { startState: state, docChanged, effects } = transaction;
     const event = transaction.annotation(Transaction.userEvent) ?? '';
-    if (!docChanged || (!PERSONS.test(event) && event !== 'input.format')) return transaction;
+    if (!docChanged) return transaction;
+    const composes = event.startsWith('input.type.compose');
+    if (!composes && !PERSONS.test(event) && event !== 'input.format') return transaction;
     const { main, ranges } = state.selection;
     const edits: (Range & { insert: string })[] = [];
     transaction.changes.iterChanges((from, to, _start, _end, inserted) => void edits.push({ from, to, insert: inserted.toString() }));
@@ -221,9 +223,16 @@ const filterOf = (signsOf: SignsOf): Extension =>
       effects: going === null ? effects : [...effects, goes.of(going)],
       scrollIntoView: true,
       userEvent: event,
+      /** What it said of the undo steps beside it. */
+      annotations: [isolateHistory, Transaction.addToHistory].flatMap((type: AnnotationType<unknown>) => {
+        const value = transaction.annotation(type);
+        return value === undefined ? [] : [type.of(value)];
+      }),
     });
 
     const going = state.field(GOING);
+    /** A change beside a composition would end it: what it writes stays where it is, and goes in with the next letter that is typed. */
+    if (composes) return going !== null && isOne && from >= going.to && to === going.at && from + insert.length > going.to ? [transaction, { effects: goes.of({ ...going, at: from + insert.length }) }] : transaction;
     if (going !== null && isOne && to === going.at) {
       const [run, space] = [state.sliceDoc(going.from, going.to), state.sliceDoc(going.to, going.at)];
       if (from === to && !insert.includes('\n')) {

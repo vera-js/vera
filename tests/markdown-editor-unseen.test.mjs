@@ -38,12 +38,14 @@ const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
 const BY_ONE = indentUnit.of(' ');
 let live;
 /** `a|b`, or `a‹b›c`: the selection from one to the other. */
-const open = (marked, symbols = 'never') => {
+const open = (marked, symbols = 'never', maxLength = -1) => {
   live?.release();
   const field = document.querySelector('textarea');
   const from = marked.search(/[|‹]/);
   const to = marked.replace('‹', '').search(/[|›]/);
   field.value = marked.replace(/[|‹›]/g, '');
+  field.removeAttribute('maxlength');
+  if (maxLength >= 0) field.maxLength = maxLength;
   const no = () => false;
   live = createLive({ field, label: 'Text', symbols, rules: symbols === 'never' ? unseen : null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: BY_ONE });
   document.querySelector('div').replaceChildren(live.view.dom);
@@ -207,6 +209,55 @@ test('Enter ends a look and begins it again, and at its edge leaves it whole', (
   const list = open('- **a|b**');
   live.apply(live.entered());
   assert.equal(show(list), '- **a**\n- **|b**', 'the next item of a list');
+});
+
+test('a limit counts what an edit came to: one that has no room for its signs does not happen, and no half of it', () => {
+  const press = (maxLength) => {
+    const view = open('**a|b**', 'never', maxLength);
+    insertNewline(view);
+    return show(view);
+  };
+  assert.deepEqual([press(6), press(7), press(10), press(11)], ['**a|b**', '**a|b**', '**a|b**', '**a**\n**|b**']);
+  const plain = open('ab|', 'always', 2);
+  type(plain, 'c');
+  assert.equal(show(plain), 'ab|', 'CONTROL: one that nothing rewrites');
+  const full = open('**ab|**', 'never', 6);
+  type(full, 'c');
+  deleteCharBackward(full);
+  assert.equal(show(full), '**a|**', 'less is always taken');
+  undo(full);
+  assert.equal(show(full), '**ab|**');
+});
+
+test('an edit that was written another way is the undo step it would have been', () => {
+  const steps = (text, symbols) => {
+    const view = open(text, symbols);
+    type(view, 'x');
+    live.apply(live.entered());
+    type(view, 'y');
+    const found = [];
+    for (let i = 0; i < 4; i++) found.push((undo(view), view.state.doc.toString()));
+    return found;
+  };
+  assert.deepEqual(steps('- **a|b**', 'never'), ['- **ax**\n- **b**', '- **axb**', '- **ab**', '- **ab**']);
+  assert.deepEqual(steps('- a|b', 'always'), ['- ax\n- b', '- axb', '- ab', '- ab'], 'CONTROL: where nothing is written another way');
+});
+
+test('what an input method writes stays where it is until it is done, and goes on in the look with the next letter', () => {
+  const compose = (view, from, to, insert) => view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input.type.compose' });
+  const view = open('**a|** d');
+  type(view, ' ');
+  assert.equal(show(view), '**a** | d', 'CONTROL');
+  compose(view, 6, 6, '´');
+  compose(view, 6, 7, 'é');
+  assert.equal(show(view), '**a** é| d');
+  type(view, 't');
+  assert.equal(show(view), '**a ét|** d');
+  const space = open('**a|** d');
+  compose(space, 3, 3, ' ');
+  assert.equal(show(space), '**a |** d', 'a space it writes too');
+  type(space, 'b');
+  assert.equal(show(space), '**a b|** d');
 });
 
 test('what is typed over words takes their look; what is not words yet is seen', () => {

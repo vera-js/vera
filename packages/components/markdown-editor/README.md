@@ -33,6 +33,8 @@ document.body.innerHTML = `
   - **At the edge of bold** the caret stays in what it came from. Written on from the last letter, words are bold; from the space after it, plain; Right at the very end of the text leads out. A space typed at the
     end of bold stands outside the signs, and the next letter goes in with it. Enter ends bold and begins it again in the next line.
   - **A link's address** is not seen, so give people the link card (`./link-card`, below), which shows it, opens it and takes another one. An address one types by hand is in sight while the caret is in it.
+  - **An input method** (a phone's keyboard, Japanese, an accent of two keys) writes undisturbed, since a change beside its letters would end them. So after a space it writes at the end of bold the signs are seen
+    until the next letter. Not tried by hand on a phone.
   - **Still seen:** the signs of lists, quotes and code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
