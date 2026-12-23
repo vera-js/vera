@@ -47,7 +47,7 @@ import { distributeLight } from './slots.js';
 import { LAYER_ORDER, currentRenderingTag } from './stylesheets.js';
 import { discard as discardFrames } from './frames.js';
 import { inRender, stale } from './render-context.js';
-import type { ElementShim, ShadowRootShim } from './nodes.js';
+import { randomName, type ElementShim, type ShadowRootShim } from './nodes.js';
 import { INLINE_HANDLER, asciiLower, thrownMessage } from './escaping.js';
 import { PROSE } from './diagnostics.js';
 import { isOwn, once, own, quoted, ssrMisuse, ssrWarning } from './report.js';
@@ -410,7 +410,7 @@ const renderInstance = (
  * promise, substituted once everything beneath has settled — so both chains share one parser. The
  * placeholder's name is random per process, so a component's own markup cannot contain one.
  */
-const PLACEHOLDER = `vera-async-${crypto.randomUUID()}`;
+const PLACEHOLDER = randomName('vera-async-');
 const PLACEHOLDERS = new RegExp(`${PLACEHOLDER}(\\d+)_`, 'gu');
 const scanAsync = async (markup: string, depth: number, enclosing: ShadowRootShim | null): Promise<string> => {
   const pending: Promise<string>[] = [];

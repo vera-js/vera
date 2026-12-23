@@ -2875,6 +2875,13 @@ export const createElement = (localName: unknown, namespaceURI: string = HTML_NS
 };
 
 /**
+ * `prefix` and 128 random bits in hex, a name nothing outside this process can guess. By `getRandomValues`: `randomUUID` is
+ * there only in a secure context, and a worker of a sandboxed frame is not one, so the package threw at import there.
+ */
+export const randomName = (prefix: string): string =>
+  prefix + Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+/**
  * The marker's **name** carries a per-process random token, because the markup it is written into is
  * not all ours.
  *
@@ -2889,7 +2896,7 @@ export const createElement = (localName: unknown, namespaceURI: string = HTML_NS
  * Import-time rather than per-render: an attacker cannot read either, and the output never contains
  * the marker, so nothing observable depends on it.
  */
-export const INSTANCE_ATTRIBUTE = `vera-ssr-${crypto.randomUUID()}`;
+export const INSTANCE_ATTRIBUTE = randomName('vera-ssr-');
 
 /** Every instance marker as written into markup. */
 const MARKERS = new RegExp(` ${INSTANCE_ATTRIBUTE}="\\d+"`, 'g');

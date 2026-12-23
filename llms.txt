@@ -1919,7 +1919,7 @@ DOM-shape-dependent bugs are otherwise intermittent and will waste your time.
 
 ---
 
-## Server-side rendering (`@verajs/ssr`) — Node only
+## Server-side rendering (`@verajs/ssr`) — Node or a Web Worker
 
 Vera-native, zero dependencies (no parse5, no jsdom, no lit). Components render to **declarative
 shadow DOM**; `hydration` (`@verajs/renderer/hydration`, wired beside the renderer) adopts the markup client-side.
