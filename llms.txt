@@ -1248,7 +1248,6 @@ Semantics worth stating:
   alone, a `URLSearchParams`, the `#fragment`, and params merged across every matched router; a
   copy, callable under Node, empty before anything commits — so `currentRoute().path + '/edit'`
   composes even when the current URL carries a query.
-- **Which window**: the one the routers' elements are in (an iframe, a popped-out window), one at a time.
   One resolution rule, deliberately: relative `navigate()` and a relative href can never disagree.
   The one surprise — a relative word from a path ENDING in a param replaces it (`navigate('edit')`
   from `/users/5` is the sibling `/users/edit`, not the child) — is warned about in development,

@@ -3,8 +3,8 @@ import { diagnostic, misuse } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { INIT_ROUTER } from './options.js';
 import { on, off } from './events.js';
-import { elements, elementsData, pageWindow, routerSettings } from './state.js';
-import { followWindow, navigate, stripBase } from './services.js';
+import { elements, elementsData, routerSettings } from './state.js';
+import { attachWindowListeners, navigate, stripBase } from './services.js';
 import { addRoutes, deleteRouter, removeRoute } from './methods.js';
 
 /**
@@ -45,13 +45,14 @@ export const initRouter = (
         console.warn(diagnostic('router', 'initRouter', 'router-init-option', __DEV__ && PROSE['router-init-option'](option, ...(option === 'routes' ? [] : [known.join(', ')]))));
   }
 
+  /** Deferred to first init so importing the router stays side-effect-free (and Node-safe). */
+  attachWindowListeners();
+
   const elementWeakRef = new WeakRef(element);
   if (!elementsData.has(element)) {
     elementsData.set(element, { view, focusView, weakRef: elementWeakRef });
     elements.add(elementWeakRef);
   }
-  /** Here and not at import, so importing the router stays side-effect-free (and Node-safe). */
-  followWindow();
 
   /**
    * Only options the caller actually passed touch the shared settings. Destructuring defaults
@@ -70,8 +71,7 @@ export const initRouter = (
      * resolving. `@verajs/ssr`'s asynchronous render awaits what a frame callback returns, so
      * handing it back is what puts the first view in the first response.
      */
-    /** Of the routers' own window: the one that opened it may be hidden, and a hidden window has no frames. */
-    (pageWindow() === window ? globalThis : pageWindow()).requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
       /**
        * `navigate` routes every connected router and dedupes on `currentPath`, so with several
        * routers the first rAF handles the whole page and the rest return immediately. No history
@@ -83,7 +83,7 @@ export const initRouter = (
        * handling passes `pathname + search + hash`. `?page=2`, `?q=…` and every filter in a
        * bookmarked URL were invisible on exactly the load that had them.
        */
-      navigate(stripBase(pageWindow().location.pathname) + pageWindow().location.search + pageWindow().location.hash, 'init')
+      navigate(stripBase(window.location.pathname) + window.location.search + window.location.hash, 'init')
     );
 
   return {

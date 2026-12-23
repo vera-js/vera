@@ -2,7 +2,7 @@ import type { ElementsData, MatchFunction, ParamData, Route, RouteParams, Router
 /** Type-only: erased at build, so this package still imports nothing at runtime. */
 import type { Inserts } from '@verajs/inserts';
 
-import { elements, elementsData, names, pageWindow, routers, routerSettings, state } from './state.js';
+import { elements, elementsData, names, routers, routerSettings, state } from './state.js';
 import { emitEvent, focusView, pageOf, removeHashFragment } from './utils.js';
 import { warnStringVerdict } from './events.js';
 import { diagnostic, hasWarned, misuse, stripTrailingSlash, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
@@ -77,14 +77,14 @@ type NavGuard = readonly [name: string, refuses: (trigger: RouteTrigger) => stri
 type StartViewTransition = (cb: () => Promise<void>) =>
   { updateCallbackDone: Promise<void>; finished: Promise<void>; skipTransition?: () => void };
 const navStart = (): StartViewTransition | undefined =>
-  (pageWindow().document as Document & { startViewTransition?: StartViewTransition }).startViewTransition;
+  (document as Document & { startViewTransition?: StartViewTransition }).startViewTransition;
 const NAV_GUARDS: readonly NavGuard[] = [
   ['opted-in', () => animateNavigations ? null : 'animate is not on'],
   ['not-establishment', (trigger) =>
     trigger === 'init' ? 'the landing render settles the page — it answers no one' : null],
   ['platform', () => navStart() ? null : 'no startViewTransition'],
   ['motion-ok', () =>
-    pageWindow().matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
       ? 'prefers-reduced-motion: reduce' : null],
 ];
 const navRefusal = (trigger: RouteTrigger): string | null => {
@@ -219,7 +219,7 @@ export const currentBase = (): string => {
    * base-element-matrix.test.js` — so `querySelector` and `baseURI` cannot disagree about WHICH
    * element governs.
    */
-  const element = pageWindow().document.querySelector('base[href]');
+  const element = document.querySelector('base[href]');
   /**
    * A base has to actually NAME somewhere. `<base target="_blank">` carries no URL and
    * `<base href="">` carries an empty one, and the platform resolves against the document itself in
@@ -228,13 +228,13 @@ export const currentBase = (): string => {
    * element at all, then through a bare `<base>`, and the matrix found the third before it shipped.
    */
   if (element === null || element.getAttribute('href') === '') return '';
-  const url = new URL(pageWindow().document.baseURI);
+  const url = new URL(document.baseURI);
   /**
    * A cross-origin base — `<base href="https://cdn.example/x/">`, which pages do use to point asset
    * URLs elsewhere — resolves to a pathname on ANOTHER origin. Stripping `/x` from this origin's
    * paths would be nonsense, and the router cannot route somewhere it is not served from.
    */
-  return url.origin === new URL(pageWindow().document.URL).origin ? normalizeBase(url.pathname) : '';
+  return url.origin === new URL(document.URL).origin ? normalizeBase(url.pathname) : '';
 };
 
 /**
@@ -296,7 +296,7 @@ export const currentRoute = (): { path: string; query: URLSearchParams; hash: st
  * both are here because a component that already imports `navigate` should not have to reach for
  * `window.history` to undo it.
  */
-export const go = (delta: number) => pageWindow().history.go(delta);
+export const go = (delta: number) => window.history.go(delta);
 export const back = () => go(-1);
 export const forward = () => go(1);
 
@@ -383,10 +383,10 @@ const updateHistory = (path: string, trigger: RouteTrigger, base: string, x: num
      *
      * `x` and `y` are where the entry was left, read by `navigate` before the new route rendered (see there).
      */
-    if (x !== 0 || y !== 0 || pageWindow().history.state !== 0)
-      pageWindow().history.replaceState({ scroll: [x, y] }, '', pageWindow().location.href);
-    pageWindow().history.pushState(0, '', addBase(path, base));
-  } else if (trigger === 'replace') pageWindow().history.replaceState(null, '', addBase(path, base));
+    if (x !== 0 || y !== 0 || window.history.state !== 0)
+      window.history.replaceState({ scroll: [x, y] }, '', window.location.href);
+    window.history.pushState(0, '', addBase(path, base));
+  } else if (trigger === 'replace') window.history.replaceState(null, '', addBase(path, base));
 };
 
 /**
@@ -400,7 +400,7 @@ const updateHistory = (path: string, trigger: RouteTrigger, base: string, x: num
  */
 const throttled = (error?: unknown): void => {
   if (error !== undefined && (error as { name?: unknown } | null)?.name !== 'SecurityError') return;
-  warnOnce('router', 'navigate()', 'router-history-throttled', __DEV__ && (() => PROSE['router-history-throttled'](state.currentPath, pageWindow().location.href)));
+  warnOnce('router', 'navigate()', 'router-history-throttled', __DEV__ && (() => PROSE['router-history-throttled'](state.currentPath, window.location.href)));
 };
 /**
  * The written URL as the browser's parser keeps it, resolved against the document's base as `pushState` resolves it.
@@ -408,14 +408,14 @@ const throttled = (error?: unknown): void => {
  * read the same today; the parse stays so this check does not depend on that rewrite staying where it is.
  */
 const keptHistory = (path: string, trigger: RouteTrigger, base: string, x: number, y: number): void => {
-  const written = new URL(addBase(path, base), pageWindow().document.baseURI).href;
+  const written = new URL(addBase(path, base), document.baseURI).href;
   try {
     updateHistory(path, trigger, base, x, y);
   } catch (error) {
     throttled(error);
     throw error;
   }
-  if ((trigger === 'navigate' || trigger === 'replace') && pageWindow().location.href !== written) throttled();
+  if ((trigger === 'navigate' || trigger === 'replace') && window.location.href !== written) throttled();
 };
 const keptHash = (hash: string, trigger: RouteTrigger): void => {
   try {
@@ -425,7 +425,7 @@ const keptHash = (hash: string, trigger: RouteTrigger): void => {
     throw error;
   }
   /** Compared as the browser's parser keeps it: an empty fragment reads back as '', a non-ASCII one percent-encoded. */
-  if (routerSettings.pushHash && trigger !== 'init' && pageWindow().location.hash !== new URL(hash, pageWindow().location.href).hash) throttled();
+  if (routerSettings.pushHash && trigger !== 'init' && window.location.hash !== new URL(hash, window.location.href).hash) throttled();
 };
 
 /** Scroll position carried by the entry a `popstate` traversal landed on, applied after routing. */
@@ -464,7 +464,7 @@ let committedId = 0;
  */
 const applyHash = (hash: string, trigger: RouteTrigger) => {
   if (routerSettings.pushHash) {
-    if (trigger !== 'init' && pageWindow().location.hash !== hash) {
+    if (trigger !== 'init' && window.location.hash !== hash) {
       /**
        * **Absolute, not `'#…'`** (2026-11-27): a relative URL resolves against the document's base, so under a `<base>`
        * on another path the replace left the page (to `/other/#…`; under the common `<base href="/">`, to `/#…`), and on
@@ -474,9 +474,9 @@ const applyHash = (hash: string, trigger: RouteTrigger) => {
        * (`navigate` takes it from `new URL`) and `location.href`'s first `#` starts its fragment: a `new URL` here cost a
        * fragment navigation ~2%.
        */
-      const href = pageWindow().location.href;
+      const href = window.location.href;
       const at = href.indexOf('#');
-      pageWindow().location.replace((at === -1 ? href : href.slice(0, at)) + hash);
+      window.location.replace((at === -1 ? href : href.slice(0, at)) + hash);
       return;
     }
     /**
@@ -486,49 +486,24 @@ const applyHash = (hash: string, trigger: RouteTrigger) => {
      * or Chromium's and Firefox's after the `location.replace` above), was never left by a navigation, so its anchor is
      * the best answer. `history.state` is read only on this traversal-to-a-fragment branch, never on a navigation.
      */
-    const left = trigger === 'popstate' && pageWindow().history.state !== 0 ? pendingScroll : undefined;
-    if (left) pageWindow().scrollTo?.(left[0], left[1]);
-    else pageWindow().document.getElementById(hash.slice(1))?.scrollIntoView?.();
+    const left = trigger === 'popstate' && window.history.state !== 0 ? pendingScroll : undefined;
+    if (left) window.scrollTo?.(left[0], left[1]);
+    else document.getElementById(hash.slice(1))?.scrollIntoView?.();
   }
   routerSettings.hashChangeFunction?.(hash);
 };
 
 /**
- * Attached lazily, by the first `initRouter` in a window, rather than at import time. Import-time listeners made
+ * Attached lazily by the first `initRouter` rather than at import time. Import-time listeners made
  * `import '@verajs/router'` throw in Node (`window` is not defined) — un-importable under SSR —
  * and were an unshakeable module-scope side effect.
  */
-const listened = new WeakSet<Window>();
-/**
- * **The routers' window, settled**: the one their first connected element is in now, asked at each `initRouter` and each
- * navigation, so an element moved into another window takes the router with it. There is one URL, so one window at a time: a
- * window left behind keeps its listeners and they do nothing, and in the new one nothing has been routed yet.
- */
-export const followWindow = (): void => {
-  let found: Window | null = null;
-  for (const elementWeakRef of elements) {
-    const element = elementWeakRef.deref();
-    const view = element?.isConnected ? element.ownerDocument.defaultView : null;
-    if (!view) continue;
-    if (found === null) found = view;
-    else if (__DEV__ && view !== found) warnOnce('router', 'initRouter', 'router-two-windows', __DEV__ && (() => PROSE['router-two-windows']()));
-    if (!__DEV__) break;
-  }
-  if (found !== null && found !== state.window) {
-    if (state.window !== undefined) {
-      state.currentPath = '';
-      state.params = {};
-    }
-    state.window = found as Window & typeof globalThis;
-  }
-  attachWindowListeners(pageWindow());
-};
-const attachWindowListeners = (view: Window) => {
-  if (listened.has(view)) return;
-  listened.add(view);
+let windowListenersAttached = false;
+export const attachWindowListeners = () => {
+  if (windowListenersAttached) return;
+  windowListenersAttached = true;
 
-  view.addEventListener('popstate', (e) => {
-    if (view !== pageWindow()) return;
+  window.addEventListener('popstate', (e) => {
     /** `0` is an entry born at the top and never scrolled (see updateHistory). */
     pendingScroll = e.state === 0 ? [0, 0] : (e.state as { scroll?: [number, number] } | null)?.scroll;
     /**
@@ -546,16 +521,15 @@ const attachWindowListeners = (view: Window) => {
      * than dropping it.
      */
     /** `search` included for the same reason `init` includes it — a traversal restores a whole URL. */
-    navigate(stripBase(pageWindow().location.pathname) + pageWindow().location.search + pageWindow().location.hash, 'popstate');
+    navigate(stripBase(window.location.pathname) + window.location.search + window.location.hash, 'popstate');
   });
 
-  view.addEventListener('hashchange', () => {
-    if (view !== pageWindow()) return;
-    hashChange(pageWindow().location.hash);
+  window.addEventListener('hashchange', () => {
+    hashChange(window.location.hash);
   });
 
   /** The router restores scroll itself, after content renders — see `updateHistory`. */
-  if ('scrollRestoration' in view.history) view.history.scrollRestoration = 'manual';
+  if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
 };
 
 /**
@@ -599,7 +573,6 @@ export const navigate = async (
    * `<base>` a guard or a component rewrites applies from the next navigation, where the strip and the write could
    * otherwise disagree within one.
    */
-  followWindow();
   const base = currentBase();
   /** `navigate({ name, params })` is the same call through `resolve` — Vue Router's shape. */
   let path = typeof target === 'string' ? target : resolveIn(target.name, target.params, base);
@@ -664,7 +637,7 @@ export const navigate = async (
      */
     let resolved;
     try {
-      resolved = new URL(path, pageWindow().document.baseURI);
+      resolved = new URL(path, document.baseURI);
     } catch {
       resolved = null;
     }
@@ -689,15 +662,15 @@ export const navigate = async (
       if (__DEV__)
         console.warn(
           diagnostic('router', 'navigate()', 'router-cross-origin',
-            __DEV__ && PROSE['router-cross-origin'](path, `it names an origin, and this document's base (${pageWindow().location.href}) cannot resolve one`))
+            __DEV__ && PROSE['router-cross-origin'](path, `it names an origin, and this document's base (${window.location.href}) cannot resolve one`))
         );
       return false;
     }
-    if (resolved && resolved.origin !== pageWindow().location.origin) {
+    if (resolved && resolved.origin !== window.location.origin) {
       if (__DEV__)
         console.warn(
           diagnostic('router', 'navigate()', 'router-cross-origin',
-            __DEV__ && PROSE['router-cross-origin'](path, `it resolves to ${resolved.origin}, and this router only moves within ${pageWindow().location.origin}`))
+            __DEV__ && PROSE['router-cross-origin'](path, `it resolves to ${resolved.origin}, and this router only moves within ${window.location.origin}`))
         );
       return false;
     }
@@ -857,8 +830,8 @@ export const navigate = async (
    * `load`, so a scroll made while a route loads is kept; one made while an async `component` or `action` is pending
    * is not (reading at the first paint would need a store on every navigation to cover that wait).
    */
-  const leftX = pageWindow().scrollX;
-  const leftY = pageWindow().scrollY;
+  const leftX = window.scrollX;
+  const leftY = window.scrollY;
   let routed = false;
   const routeAll = async (): Promise<void> => {
     for (const [element, pass] of prepared) {
@@ -876,7 +849,7 @@ export const navigate = async (
    * and an animation's end has no one to answer to.
    */
   if (navRefusal(trigger) === null) {
-    const transition = navStart()!.call(pageWindow().document, routeAll);
+    const transition = navStart()!.call(document, routeAll);
     transition.finished.catch(() => {});
     /** NOT caught: a guard or component that throws must reject `navigate` exactly as it does
      *  on the instant path — the transition changes the theater, never the contract. */
@@ -940,7 +913,7 @@ export const navigate = async (
     pendingScroll = undefined;
     const behavior = routerSettings.scrollBehavior;
     if (behavior) behavior({ path: matchPath, query, trigger }, saved);
-    else pageWindow().scrollTo?.(saved?.[0] ?? 0, saved?.[1] ?? 0);
+    else window.scrollTo?.(saved?.[0] ?? 0, saved?.[1] ?? 0);
   }
 
   return true;
@@ -1228,9 +1201,9 @@ const updateActiveLink = (element: HTMLElement, path: string, base: string) => {
     const raw = (link.getAttribute('href') ?? '').split(/[?#]/)[0];
     let resolved = raw;
     if (raw !== '' && !raw.startsWith('/')) {
-      const url = new URL(raw, pageWindow().document.baseURI);
+      const url = new URL(raw, document.baseURI);
       /** Another origin is never the current route, and its pathname could collide with one. */
-      resolved = url.origin === pageWindow().location.origin ? url.pathname : '';
+      resolved = url.origin === window.location.origin ? url.pathname : '';
     }
     const href = stripBase(stripTrailingSlash(resolved), base);
 
@@ -1266,8 +1239,8 @@ const updateActiveLink = (element: HTMLElement, path: string, base: string) => {
  * double-invoke it, which is exactly what the old shape did.
  */
 export const hashChange = (hash: string) => {
-  if (routerSettings.pushHash && pageWindow().location.hash !== hash) {
-    pageWindow().location.hash = hash;
+  if (routerSettings.pushHash && window.location.hash !== hash) {
+    window.location.hash = hash;
     return true;
   }
   routerSettings.hashChangeFunction?.(hash);

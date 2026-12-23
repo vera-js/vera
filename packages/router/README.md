@@ -247,10 +247,6 @@ one name warn in development.
 Every router on the page follows every navigation, because they all share one URL. History gets one
 entry per user navigation, and none for back/forward or the initial load.
 
-That URL is the one of the window the routers' elements are in, so a router started on an element in an iframe or a
-popped-out window moves that window and leaves the page that started it alone. One window at a time: with routers
-connected in two, all follow the window of the first, and development says so. Load the module in each window to route both.
-
 Browsers cap history writes (Chromium and Firefox 200, WebKit 100, per 10 seconds), and the router
 cannot make a throttled browser keep one: past the cap the view routes while the URL stays behind.
 So debounce a writer that fires per keystroke, such as a type-ahead or a slider that navigates or

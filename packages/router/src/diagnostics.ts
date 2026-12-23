@@ -69,10 +69,6 @@ export const PROSE: Record<string, Prose> = {
       ? 'Routes are registered separately: `const { addRoutes } = initRouter(el, { view }); addRoutes(routes)`.'
       : `The options are ${known}.`,
   ],
-  'router-two-windows': () => [
-    'routers are connected in two windows, and there is one URL: all of them follow the window of the first.',
-    'Give each window a router of its own: load the module in that window, so it has its own state.',
-  ],
   'router-route-option': (key, path, known) => [
     `\`${key}\` is not a route option, so it was ignored on "${path}".`,
     `The options are ${known} — anything else belongs in \`meta\`, which every guard and action reads off the snapshot.`,

@@ -180,12 +180,6 @@
       "fix": "{fix}"
     },
     {
-      "code": "router-two-windows",
-      "params": [],
-      "message": "routers are connected in two windows, and there is one URL: all of them follow the window of the first.",
-      "fix": "Give each window a router of its own: load the module in that window, so it has its own state."
-    },
-    {
       "code": "router-unknown-name",
       "params": [
         "name"
