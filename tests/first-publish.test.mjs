@@ -193,6 +193,17 @@ test('a dist/ built again with other bytes since the gate refuses, and names its
   assert.deepEqual(faultsOf(root), ['@t/date: its dist/ is not the one the gate passed'], 'and with none at all');
 });
 
+test('a public package that builds nothing passes, and refuses once it has a dist/ the gate did not see', () => {
+  const root = checkout();
+  rmSync(join(root, 'packages/old/dist'), { recursive: true });
+  assert.deepEqual(faultsOf(root), ['@t/old: its dist/ is not the one the gate passed'], 'CONTROL: the gate saw one');
+  recordGreen(root, cleanHead(root));
+  assert.equal(readGate(root).built['packages/old'], null, 'CONTROL: recorded with none');
+  assert.deepEqual(faultsOf(root), []);
+  put(root, 'packages/old/dist/old.min.js', 'export const x = 1;\n');
+  assert.deepEqual(faultsOf(root), ['@t/old: its dist/ is not the one the gate passed']);
+});
+
 test('a gate on a changed tree, or one whose commit moved while it ran, records nothing', () => {
   const root = checkout();
   clearRecord(root);

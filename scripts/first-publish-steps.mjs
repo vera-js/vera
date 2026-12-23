@@ -54,10 +54,9 @@ export const checkoutFaults = (root, { fetch = () => git(root, 'fetch', '--quiet
   if (gate === null) faults.push('no green gate is recorded in this checkout: run node scripts/gate.mjs on this commit');
   else if (gate.commit !== head) faults.push(`the last green gate here was on ${gate.commit.slice(0, 9)}, and HEAD is ${head.slice(0, 9)}`);
   else
-    for (const { name, dir } of publicPackages(root)) {
-      const digest = builtDigest(join(root, dir));
-      if (digest === null || digest !== gate.built[dir]) faults.push(`${name}: its dist/ is not the one the gate passed`);
-    }
+    for (const { name, dir } of publicPackages(root))
+      /** Null on both sides is a package that builds nothing (a config, shipped as its source): the commit holds its bytes. */
+      if (builtDigest(join(root, dir)) !== gate.built[dir]) faults.push(`${name}: its dist/ is not the one the gate passed`);
   return faults;
 };
 
