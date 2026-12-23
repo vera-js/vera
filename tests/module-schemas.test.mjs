@@ -113,7 +113,14 @@ const motionHosts = {
 /** Core and the renderer in the page there is now; `component` puts one on it whose `init` takes these options. */
 const freshCore = async () => {
   const copy = `?copy=${copies++}`;
+  /**
+   * In development every copy of core writes its hook maker (`$s`) into the one registry they share. The page's own is put
+   * back: a directives copy loaded later would else take its hooks from this core and its stores from the other, and hear no write.
+   */
+  const { inserts } = await import('@verajs/inserts');
+  const { $s } = inserts;
   const { define, effect, init, signal, wire } = await load('core', copy);
+  if ($s) inserts.$s = $s;
   wire([(await load('renderer', copy)).renderer]);
   return {
     effect,
