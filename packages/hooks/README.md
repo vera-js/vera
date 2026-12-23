@@ -56,6 +56,9 @@ too (`npm i @verajs/hooks @verajs/core`), and the other hooks need nothing.
   layer smaller than they allow. A percentage is taken of the window when the layer is placed. **Limit:** one the engine
   leaves as a formula with a percentage in it (`calc(50% - 8px)`) holds too, but the place is worked out without it.
 
+**`size: 'match'`** makes the layer at least as long as its target on the side it is attached to, and follows it. Wider content still
+makes it wider, and content that becomes narrower lets it go back.
+
 **A transform of the layer's own** (the scale it enters by): a popover or a modal dialog is placed as without it. Outside the top layer it is read as its
 container's, so there put it on a child of the layer.
 

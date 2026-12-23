@@ -269,6 +269,18 @@ describe('vera-combobox', () => {
     expect(window.scrollY, ON).to.equal(before);
   });
 
+  it('left open, the list stays as wide as its field', async () => {
+    for (const width of [308, 507.3, 608]) {
+      const c = await mount(COMBOBOX(` style="box-sizing: border-box; inline-size: ${width}px"`));
+      await press(c.input);
+      await until(c.isOpen, `${ON}: open`, 2000);
+      const off = () => Math.abs(c.list().getBoundingClientRect().width - c.input.getBoundingClientRect().width) > 0.1;
+      const grew = await ever(off, 1500);
+      expect(grew, `${ON}: ${width}, the list is ${c.list().getBoundingClientRect().width}`).to.equal(false);
+      await sendKeys({ press: 'Escape' });
+    }
+  });
+
   it('it is under the input, as wide at least, under a transform and inside a box that clips', async () => {
     for (const css of ['', 'transform:translate(30px,10px)', 'block-size:70px;overflow:hidden']) {
       const c = await mount(`<div style="${css}">${COMBOBOX()}</div>`);

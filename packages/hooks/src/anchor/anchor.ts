@@ -144,6 +144,18 @@ const limitOf = ({ own, edges }: Cap, whole: number): number => {
   return Number.isNaN(length) ? Infinity : (own.endsWith('%') ? (length * whole) / 100 : length) + edges;
 };
 
+/**
+ * How far a box is scaled along an axis: its length on the screen over its length in the layout. `offsetWidth` is a whole
+ * number, so 608.4 px over it reads as a scale that is not there; the computed length has the part of a pixel. A content
+ * box's needs its padding and borders, and leaves a scrollbar out: where the two lengths differ by a pixel or more, the
+ * whole number stands.
+ */
+const scaleOf = (drawn: number, whole: number, { boxSizing }: CSSStyleDeclaration, own: string, edges: string[]): number => {
+  let exact = parseFloat(own);
+  if (boxSizing !== 'border-box') for (const edge of edges) exact += parseFloat(edge);
+  return whole ? drawn / (Math.abs(exact - whole) < 1 ? exact : whole) : 1;
+};
+
 export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptions = {}): Anchored => {
   let active = false;
   let saved: Record<string, [string, string]> | null = null;
@@ -199,7 +211,8 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     const width = layer.style.getPropertyValue('max-width') ? Math.min(layer.scrollWidth + layer.offsetWidth - layer.clientWidth, limitOf(wide, view.innerWidth)) * scaleX : box.width;
     /** The sheet's direction read: `:dir()`, in the floor, with no style object made per frame. */
     const rtl = target.matches(':dir(rtl)');
-    const placed = place(target.getBoundingClientRect(), { width, height }, viewport(view), options, rtl);
+    const at = target.getBoundingClientRect();
+    const placed = place(at, { width, height }, viewport(view), options, rtl);
     write('left', `${(placed.x - originX) / scaleX}px`);
     write('top', `${(placed.y - originY) / scaleY}px`);
     const vertical = placed.side === 'top' || placed.side === 'bottom';
@@ -212,7 +225,8 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     } else putBack(vertical ? 'max-height' : 'max-width');
     putBack(vertical ? 'max-width' : 'max-height');
     if (options.size === 'match') {
-      write(vertical ? 'min-width' : 'min-height', `${vertical ? placed.width / scaleX : placed.height / scaleY}px`);
+      /** The target's own length, never the layer's: that would come back, a rounding larger, at each placement. */
+      write(vertical ? 'min-width' : 'min-height', `${vertical ? at.width / scaleX : at.height / scaleY}px`);
       layer.style.removeProperty(vertical ? 'min-height' : 'min-width');
     }
     layer.setAttribute('data-placement', placed.side);
@@ -329,8 +343,8 @@ export const anchor = (layer: HTMLElement, target: Element, options: AnchorOptio
     moves = [style.transform, style.translate, style.scale, style.rotate].some((each) => (each || 'none') !== 'none') && onTop(layer);
     originX = moves ? 0 : origin.left;
     originY = moves ? 0 : origin.top;
-    scaleX = !moves && layer.offsetWidth ? origin.width / layer.offsetWidth : 1;
-    scaleY = !moves && layer.offsetHeight ? origin.height / layer.offsetHeight : 1;
+    scaleX = moves ? 1 : scaleOf(origin.width, layer.offsetWidth, style, style.width, [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]);
+    scaleY = moves ? 1 : scaleOf(origin.height, layer.offsetHeight, style, style.height, [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]);
     if (__DEV__) {
       /** A move along x that also moves the layer along y: the containing block is rotated or skewed. */
       write('left', '10px');
