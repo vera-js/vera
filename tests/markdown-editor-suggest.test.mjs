@@ -506,6 +506,8 @@ test('any typing with the menu coming and going writes what it writes without on
     let state = seed;
     const next = (n) => (state = (state * 48271) % 2147483647) % n;
     const [one, two] = [await open(''), await open('', null)];
+    /** A key goes to the editor that has the focus, and a page has one: without it, `two` hid the signs at its caret after a choice in `one`, and Backspace took a sign whole. */
+    for (const { view } of [one, two]) Object.defineProperty(view, 'hasFocus', { value: true });
     const heard = [];
     one.host.addEventListener('beforesuggest', ({ detail }) => heard.push(detail.change));
     for (let step = 0; step < 300; step++) {
