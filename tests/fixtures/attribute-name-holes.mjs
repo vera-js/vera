@@ -1,7 +1,8 @@
 /**
  * The one table `tests/attribute-name-holes.test.mjs` renders on BOTH sides — a module, so each process builds its
  * own values (a ref is a function, which cannot cross a process boundary). `refused`: the template must be refused
- * by the client renderer AND the server; otherwise neither may refuse it. Data only.
+ * by the client renderer AND the server; otherwise neither may refuse it. `throws`: production, which does not check,
+ * fails on it with an error of its own. Data only.
  */
 const ref = () => () => {};
 export const ROWS = [
@@ -17,7 +18,27 @@ export const ROWS = [
   { label: 'a bare sigil: ?${x}', strings: ['<p ?', '>t</p>'], values: () => ['hidden'], refused: true },
   { label: 'on a custom element: <my-el data-${k}="1">', strings: ['<my-el data-', '="1">t</my-el>'], values: () => ['k'], refused: true },
   { label: 'a ref, then a name: ${ref}${n}="x"', strings: ['<b ', '', '="x">t</b>'], values: () => [ref(), 'title'], refused: true },
+  /** A quote that closes no value is a character of a name, and so is a `=` that opens none (the HTML tokenizer). */
+  { label: "a stray quote: a\"${v}", strings: ["<p a\"",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a quote alone: \"${v}", strings: ["<p \"",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a stray single quote: a'${v}", strings: ["<p a'",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a quote after a closed value: a=\"x\" \"${v}", strings: ["<p a=\"x\" \"",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a quoted-looking name: a\"b\"${v}", strings: ["<p a\"b\"",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a quote, then a value: a\"${v}=\"1\"", strings: ["<p a\"","=\"1\">t</p>"], values: () => ['v'], refused: true },
+  { label: "a = alone: =${v}", strings: ["<p =",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a name after a closed value: a=\"x\" b${v}", strings: ["<p a=\"x\" b",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a name glued to a closed value: a=\"x\"b${v}", strings: ["<p a=\"x\"b",">t</p>"], values: () => ['v'], refused: true },
+  { label: "a name after an unquoted value: a=x b${v}", strings: ["<p a=x b",">t</p>"], values: () => ['v'], refused: true, throws: true },
+  { label: "and with a quote: a=x b'${v}", strings: ["<p a=x b'",">t</p>"], values: () => ['v'], refused: true, throws: true },
+  { label: "and after a quoted one: a=\"x\" b=y c${v}", strings: ["<p a=\"x\" b=y c",">t</p>"], values: () => ['v'], refused: true, throws: true },
   /* ── controls: legitimate holes in a tag, never refused ── */
+  { label: "a ref right after a closed quote", strings: ["<p a=\"x\"",">t</p>"], values: () => [ref()], refused: false },
+  { label: "a ref right after a closed single quote", strings: ["<p a='x'",">t</p>"], values: () => [ref()], refused: false },
+  { label: "a ref after the other quote inside a value", strings: ["<p a=\"it's\"",">t</p>"], values: () => [ref()], refused: false },
+  { label: "a ref after a name and a space", strings: ["<p a=x b ",">t</p>"], values: () => [ref()], refused: false },
+  { label: "a quote inside an unquoted value: a=x\"${v}", strings: ["<p a=x\"",">t</p>"], values: () => ['v'], refused: false },
+  { label: "spaces around the =: a = ${v}", strings: ["<p a = ",">t</p>"], values: () => ['v'], refused: false },
+  { label: 'a ref right after a bound value closes', strings: ['<p a="', '"', '>t</p>'], values: () => ['v', ref()], refused: false },
   { label: 'a bare ref', strings: ['<b ', '>t</b>'], values: () => [ref()], refused: false },
   { label: 'a ref before an attribute', strings: ['<b ', ' class="c">t</b>'], values: () => [ref()], refused: false },
   { label: 'a ref, spaced self-close', strings: ['<input ', ' />'], values: () => [ref()], refused: false },

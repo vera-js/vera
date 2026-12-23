@@ -1014,6 +1014,7 @@ export const RAW_TEXT_TAGS = RAWTEXT;
 export const TEXT_ONLY_TAGS = TEXT_ONLY;
 export const PHASE_TAG_OPEN = TAG_OPEN;
 export const PHASE_END_TAG_OPEN = END_TAG_OPEN;
+export const PHASE_ATTRIBUTE_NAME = ATTRIBUTE_NAME;
 export const PHASE_TAG_NAME = TAG_NAME;
 export const isTokenizerSpace = isSpace;
 export const INERT_EDIT = EDIT_INERT;

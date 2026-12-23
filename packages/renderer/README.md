@@ -1317,7 +1317,8 @@ it exists in the production build — those bundles are byte-for-byte what they 
 **An attribute name cannot be an expression.** `<p data-${key}="1">` (or `<b ${name}="x">`, or
 `<p ${key}-x>`) throws in development when the template is first used — `@verajs/ssr` refuses it in every
 build — because the parser reads a name before any value exists. (Production pays nothing for the check:
-a template is fixed source, so its first development render finds it.) A name known only at runtime is a spread —
+a template is fixed source, so its first development render finds it.) A stray quote is the usual slip: in `<p a"${v}>`
+the parser reads the quote as part of the name, so it is refused too. A name known only at runtime is a spread —
 `${spread({ [`data-${key}`]: '1' })}` — which refuses what a runtime name must not become (an inline handler,
 `srcdoc`, a `javascript:` URL); in development the error shows that rewrite for your template.
 

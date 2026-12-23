@@ -120,8 +120,16 @@ const DOUBLE_QUOTE_END = /"/g;
 const NAME_BEFORE = /[\t\n\f\r "'][^\t\n\f\r <>]*[^\t\n\f\r "'>=/<]$/;
 /** A name character after the hole: `TAG_END`'s class (quotes count), or a `=` that makes the hole the name. */
 const NAME_AFTER = /^(?:[^\t\n\f\r >=/]|[ \t\n\f\r]*=)/;
+/**
+ * Whether a hole inside a tag and outside a value touches a name: a name character before it, one after it, or, before it, a
+ * quote that closed no value (`closed`, where the scan last closed one in `before`) or a `=` that opened none: both are name
+ * characters there. Development only.
+ */
+const inName = (before: string, closed: number, after: string): boolean =>
+  NAME_BEFORE.test(before) || NAME_AFTER.test(after) || (closed !== before.length && /["'=]$/.test(before));
 const nameHole = (before: string, after: string): never => {
-  const prefix = /[^\t\n\f\r "'>=/]*$/.exec(before)![0];
+  /** A quote or a `=` right before the hole is the name's own last character, so the name is shown with it. */
+  const prefix = (/["'=]$/.test(before) ? /[^\t\n\f\r >=/]*=?$/ : /[^\t\n\f\r "'>=/]*$/).exec(before)![0];
   const suffix = /^[^\t\n\f\r >=/]*/.exec(after)![0];
   const value = /^[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)("?)|'([^']*)('?)|([^\t\n\f\r >]*))/.exec(after.slice(suffix.length));
   /** The value as spread takes it: a closed static is that string, an open one (or none written) is a binding. */
@@ -269,6 +277,8 @@ class Template {
       let name = '';
       let at = 0;
       let match: RegExpExecArray | null;
+      /** Development: where this string last closed a quoted value. A quote elsewhere at its end is part of a name (`<p a"${v}>`). */
+      let closed = -1;
       while (at < s.length) {
         regex.lastIndex = at;
         if ((match = regex.exec(s)) === null) break;
@@ -312,6 +322,7 @@ class Template {
           }
         } else if (regex === DOUBLE_QUOTE_END || regex === SINGLE_QUOTE_END) {
           regex = TAG_END;
+          if (__DEV__) closed = at;
           /** A value that closes with nothing after it before the expression: the expression is an element position. */
           nameEnd = -2;
         } else if (regex === COMMENT_END || regex === COMMENT2_END) regex = TEXT_END;
@@ -345,13 +356,15 @@ class Template {
         kinds[i] = CHILD;
       } else if (regex === COMMENT_END || regex === COMMENT2_END) markup += s;
       else if (nameEnd >= 0) {
+        /** An unquoted value ended at a space since, and what follows it touches the hole: a name (`<p a=x b${v}>`), not that value. */
+        if (__DEV__ && regex === TAG_END && /[\t\n\f\r ]/.test(s.slice(at))) nameHole(s, strings[i + 1]);
         /** The attribute is renamed to its binding's address; the value keeps its statics, split by the marker. */
         names[i] = name;
         markup += `${s.slice(0, nameEnd - name.length)}${i}${MARKER}${s.slice(nameEnd)}${MARKER}`;
         /** An unquoted value followed by `/>` would absorb the slash. */
         if (regex === TAG_END && strings[i + 1].startsWith('/>')) markup += ' ';
       } else if (nameEnd === -2) {
-        if (__DEV__ && NAME_AFTER.test(strings[i + 1])) nameHole(s, strings[i + 1]);
+        if (__DEV__ && inName(s, closed, strings[i + 1])) nameHole(s, strings[i + 1]);
         if (__DEV__) refs![i] = true;
         markup += `${s} ${i}${MARKER}`;
       }
@@ -367,7 +380,7 @@ class Template {
          * (`${ref}${n}="x"`), and after a quote that the tokenizer reads as a name character (`<p ="${v}">`,
          * `<p a"${v}">`), where the static ends in a character `NAME_BEFORE` cannot tell from a value's closing quote.
          */
-        if (__DEV__ && (NAME_BEFORE.test(s) || NAME_AFTER.test(strings[i + 1]))) nameHole(s, strings[i + 1]);
+        if (__DEV__ && inName(s, closed, strings[i + 1])) nameHole(s, strings[i + 1]);
         markup += s;
       }
       open = regex === TAG_END && (nameEnd >= 0 || continues);

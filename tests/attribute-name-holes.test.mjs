@@ -61,8 +61,10 @@ test('the client and the server refuse exactly the same templates', () => {
   assert.deepEqual(wrong, [], `\n  ${wrong.join('\n  ')}`);
 });
 
-test('production renders every row without throwing — the check is development-only', { skip: !isProduction && 'production only' }, () => {
-  for (const row of ROWS) assert.doesNotThrow(() => renderInto(T(row), document.createElement('div')), row.label);
+test('production renders every row without throwing but the marked ones — the check is development-only', { skip: !isProduction && 'production only' }, () => {
+  for (const row of ROWS)
+    if (row.throws) assert.throws(() => renderInto(T(row), document.createElement('div')), row.label);
+    else assert.doesNotThrow(() => renderInto(T(row), document.createElement('div')), row.label);
 });
 
 test('the message carries no value — it is rebuilt from the statics', { skip: isProduction && 'a development check' }, () => {

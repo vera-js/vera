@@ -9,7 +9,7 @@ import { currentRenderingTag } from './stylesheets.js';
 import { INSTANCE_ATTRIBUTE, NodeBaseShim, markPending } from './nodes.js';
 import type { ElementShim } from './nodes.js';
 import type { Open, ScanResult, ScanStart, SsrTemplate } from './types.js';
-import { FONT_BREAKOUT, PHASE_END_TAG_OPEN as END_TAG_OPEN, INERT_EDIT as EDIT_INERT, RAW_TEXT_TAGS as RAWTEXT, PHASE_TAG_NAME as TAG_NAME, PHASE_TAG_OPEN as TAG_OPEN, TEXT_ONLY_TAGS as TEXT_ONLY, closersOf, freshScan, isTokenizerSpace as isSpace, depthOf, positionAt, positionOf, holdsText, rawTextCloserAt as closerAt, scanTag } from './tokenizer.js';
+import { FONT_BREAKOUT, PHASE_ATTRIBUTE_NAME as ATTRIBUTE_NAME, PHASE_END_TAG_OPEN as END_TAG_OPEN, INERT_EDIT as EDIT_INERT, RAW_TEXT_TAGS as RAWTEXT, PHASE_TAG_NAME as TAG_NAME, PHASE_TAG_OPEN as TAG_OPEN, TEXT_ONLY_TAGS as TEXT_ONLY, closersOf, freshScan, isTokenizerSpace as isSpace, depthOf, positionAt, positionOf, holdsText, rawTextCloserAt as closerAt, scanTag } from './tokenizer.js';
 
 /** Module-local, because serializeValue (the hottest function here) reads it: an imported binding is a live one, which
  *  V8 reaches less directly (CLAUDE.md, measured on the tokenizer's constants). */
@@ -241,9 +241,11 @@ const joinValue = (pieces: readonly string[], values: readonly unknown[], i: num
  * so the two halves refuse the same templates: inside a tag and outside a value, a hole a name character touches on
  * either side (`<p data-${k}="1">`, `<b ${name}="x">`, `<p ${k}-x>`, `<p a${k}b>`) — never a ref, never the TAG name.
  * Refused at plan time, from statics only: no value ever reaches the message.
+ *
+ * Before the hole the scan's own state says it (`ATTRIBUTE_NAME`): a quote there is part of a name or closed a value, which the
+ * static's last character cannot tell. After the hole, the renderer's `NAME_AFTER` exactly: quotes are name characters there
+ * (the engines' tokenizer).
  */
-const NAME_CHAR_BEFORE = /[^\t\n\f\r "'>=/]$/;
-/** After the hole, the renderer's `NAME_AFTER` exactly: quotes are name characters there (the engines' tokenizer). */
 const NAME_CHAR_AFTER = /^(?:[^\t\n\f\r >=/]|[ \t\n\f\r]*=)/;
 /**
  * **A bound `color`, `face` or `size` on a `<font>` in SVG or MathML** — said once per template (`site`, its `strings`),
@@ -285,7 +287,8 @@ const scriptBinding = (kind: string, name: string, written: string): typeof DROP
   return DROPPED;
 };
 const nameHole = (before: string, after: string): never => {
-  const prefix = (/[^\t\n\f\r "'>=/]*$/.exec(before) ?? [''])[0];
+  /** A quote or a `=` right before the hole is the name's own last character, so the name is shown with it. */
+  const prefix = ((/["'=]$/.test(before) ? /[^\t\n\f\r >=/]*=?$/ : /[^\t\n\f\r "'>=/]*$/).exec(before) ?? [''])[0];
   const suffix = (/^[^\t\n\f\r >=/]*/.exec(after) ?? [''])[0];
   const value = /^[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)("?)|'([^']*)('?)|([^\t\n\f\r >]*))/.exec(after.slice(suffix.length));
   const given =
@@ -1045,7 +1048,7 @@ const compile = (strings: unknown, depth: number): Plan | null => {
     const tagNameHole = tagState.phase === TAG_OPEN || tagState.phase === END_TAG_OPEN || tagState.phase === TAG_NAME;
     if (tagNameHole)
       throw refusal('tag-hole', TWINS.tagHole());
-    if (elementPosition && !tagNameHole && (NAME_CHAR_BEFORE.test(part) || NAME_CHAR_AFTER.test(strings[i + 1])))
+    if (elementPosition && !tagNameHole && (tagState.phase === ATTRIBUTE_NAME || NAME_CHAR_AFTER.test(strings[i + 1])))
       nameHole(part, strings[i + 1]);
     elementPositions.push(elementPosition);
     if (elementPosition) edits = true;
