@@ -163,8 +163,9 @@ export const setup = (host: SchedulerHost) => {
       let range: readonly [number, number] = [at, at];
       let days: SchedulerDay[] = [];
       let served: SchedulerServed | undefined;
-      let full = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' });
-      let digits = new Intl.NumberFormat();
+      /** Both made in the first `show`, before anything reads them, and again for another language. */
+      let full: Intl.DateTimeFormat;
+      let digits: Intl.NumberFormat;
       /** Where a cut event would go in a view with hours: the arrows lead it. */
       let aim: SchedulerPlace | null = null;
       /** The box of a place with a time: a day's own box would say less. */
