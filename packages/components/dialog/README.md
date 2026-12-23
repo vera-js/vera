@@ -39,10 +39,11 @@ as a modal (at load too); removing it closes it.
 **Added later.** A `<dialog>` that comes after the element is served, with the trigger that is there then. A trigger that comes
 after its dialog is not, nor is a `<dialog>` put in another's place: put in a new `<vera-dialog>` instead.
 
-**Bound state stays in step.** `open` goes both ways: an app that binds it (`<vera-dialog open={isOpen}>`) sees a user's
+**Bound state stays in step.** `open` goes both ways: an app that binds it sees a user's
 close remove it, whether by Escape, a form, an invoker or a press outside, and the `<dialog>` fires the platform's
 `close`, so the bound state can follow. An open that a `beforetoggle` listener cancels removes it too, and is not tried
-again. Moving an open `<vera-dialog>` (a portal, a re-keyed list) keeps it open: it is shown as
+again. Bind it so that a closed dialog has no `open` at all: `?open=${isOpen}` in a template, `open={isOpen ? '' : null}` in JSX, React's too.
+`false` written to the element's `open` property opens it. Moving an open `<vera-dialog>` (a portal, a re-keyed list) keeps it open: it is shown as
 a modal again where it lands, and the `<dialog>` fires one `close` and `toggle` pair as it does. The `<dialog>`'s own
 `open` attribute is HTML's non-modal one; leave it alone, but with `nonmodal`.
 
