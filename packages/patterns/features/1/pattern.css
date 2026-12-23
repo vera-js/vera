@@ -1,81 +1,85 @@
 /* Vera pattern: features, version 1
    Yours to change. The keys, the roles and which panel shows are the component's and are not here.
-   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark. */
-.vp-features {
-  max-inline-size: 64rem;
-  margin-inline: auto;
-  color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
-}
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
+   All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
+   @layer theme, base, vera, components, utilities; */
+@layer vera {
+  .vp-features {
+    max-inline-size: 64rem;
+    margin-inline: auto;
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+  }
 
-.vp-features h2 {
-  margin: 0 0 24px;
-  font-size: 2rem;
-  line-height: 1.2;
-  text-align: center;
-}
+  .vp-features h2 {
+    margin: 0 0 24px;
+    font-size: 2rem;
+    line-height: 1.2;
+    text-align: center;
+  }
 
-/* The row of tabs */
-.vp-features [slot="tabs"] {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-block-end: 32px;
-}
+  /* The row of tabs */
+  .vp-features [slot="tabs"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-block-end: 32px;
+  }
 
-.vp-features [slot="tabs"] button {
-  min-block-size: 44px;
-  max-inline-size: 100%;
-  padding: 8px 20px;
-  border: 1px solid var(--vera-border-control, light-dark(#8a8a96, #686874));
-  border-radius: 999px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
+  .vp-features [slot="tabs"] button {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    padding: 8px 20px;
+    border: 1px solid var(--vera-border-control, light-dark(#8a8a96, #686874));
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
 
-.vp-features [slot="tabs"] button:hover {
-  background: var(--vera-hover, light-dark(#f2f2f6, #202028));
-}
+  .vp-features [slot="tabs"] button:hover {
+    background: var(--vera-hover, light-dark(#f2f2f6, #202028));
+  }
 
-/* The chosen tab: the component writes aria-selected */
-.vp-features [slot="tabs"] button[aria-selected="true"] {
-  border-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
-  background: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
-  color: var(--vera-accent-fg, light-dark(#fff, #0c0c10));
-}
+  /* The chosen tab: the component writes aria-selected */
+  .vp-features [slot="tabs"] button[aria-selected="true"] {
+    border-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    background: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    color: var(--vera-accent-fg, light-dark(#fff, #0c0c10));
+  }
 
-.vp-features [slot="tabs"] button:focus-visible {
-  outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280))));
-  outline-offset: 2px;
-}
+  .vp-features [slot="tabs"] button:focus-visible {
+    outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280))));
+    outline-offset: 2px;
+  }
 
-/* A panel: text beside a picture, one over the other where there is no room.
-   Keep :not([hidden]), or every panel shows at once. */
-.vp-features section[data-value]:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: 32px;
-  align-items: center;
-  overflow: clip;
-}
+  /* A panel: text beside a picture, one over the other where there is no room.
+     Keep :not([hidden]), or every panel shows at once. */
+  .vp-features section[data-value]:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 32px;
+    align-items: center;
+    overflow: clip;
+  }
 
-.vp-features h3 {
-  margin: 0 0 8px;
-  font-size: 1.5rem;
-  overflow-wrap: break-word;
-}
+  .vp-features h3 {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+    overflow-wrap: break-word;
+  }
 
-.vp-features p {
-  margin: 0;
-  color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
-}
+  .vp-features p {
+    margin: 0;
+    color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+  }
 
-.vp-features img {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  border-radius: var(--vera-radius, 8px);
+  .vp-features img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--vera-radius, 8px);
+  }
 }

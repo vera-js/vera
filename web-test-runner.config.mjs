@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defaultReporter } from '@web/test-runner';
 import { playwrightLauncher } from '@web/test-runner-playwright';
 import { demoMarkups } from './tests/demo-markups.mjs';
+import { versions } from './tests/pattern-rules.mjs';
 import { extendSeeds } from './tests/fuzz-seeds.mjs';
 import { posix } from './scripts/fs-path.mjs';
 
@@ -79,6 +80,18 @@ const demos = async (ctx, next) => {
   if (ctx.path !== '/demo-markups') return next();
   ctx.type = 'application/json';
   ctx.body = JSON.stringify(await demoMarkups(`${ROOT}/`));
+  return undefined;
+};
+
+/** **The pattern versions to run**, as `features/1`: all of them, or those `VERA_PATTERNS` names (`scripts/patterns-gate.mjs`: the changed ones). */
+const patterns = async (ctx, next) => {
+  if (ctx.path !== '/pattern-versions') return next();
+  const all = versions();
+  const asked = process.env.VERA_PATTERNS?.split(',') ?? all;
+  const unknown = asked.filter((id) => !all.includes(id));
+  if (unknown.length > 0) throw new Error(`VERA_PATTERNS names no pattern here: ${unknown.join(', ')}`);
+  ctx.type = 'application/json';
+  ctx.body = JSON.stringify(asked);
   return undefined;
 };
 
@@ -372,6 +385,7 @@ addEventListener('fetch', (e) => {
     failOnce(),
     fuzzSeeds,
     demos,
+    patterns,
   ],
   /**
    * WebKit is the one that matters most and the one nothing else would catch: `@scope` and

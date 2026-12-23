@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>A pattern on a page of its own</title>
+<script>
+  /** What went wrong, for the browser test: it can listen only once the page is there. */
+  window.said = [];
+  addEventListener('error', (event) => said.push(event.message || `${event.target.src || event.target.href} did not load`), true);
+  addEventListener('unhandledrejection', (event) => said.push(String(event.reason)));
+  for (const name of ['error', 'warn']) {
+    const own = console[name];
+    console[name] = (...args) => (said.push(args.join(' ')), own.apply(console, args));
+  }
+</script>
 <style>
   :root { color-scheme: light dark; background: Canvas; }
   body { margin: 0; padding: 64px 24px; font: 17px/1.6 system-ui, sans-serif; }
@@ -25,16 +35,19 @@
   import { motion } from '@verajs/motion';
   import '@vera-components/tabs/structure';
 
-  /** `?features/1` names the pattern and its version. Its paths are its own folder's. */
-  const folder = /^\?([a-z-]+\/\d+)$/.exec(location.search)?.[1] ?? 'features/1';
+  /** `?features/1` names the pattern and its version, `&twice` puts it in twice. Its paths are its own folder's. */
+  const folder = /^\?([a-z-]+\/\d+)/.exec(location.search)?.[1] ?? 'features/1';
   const base = document.createElement('base');
   base.href = `/packages/patterns/${folder}/`;
   const look = document.createElement('link');
   look.rel = 'stylesheet';
   look.href = 'pattern.css';
   document.head.append(base, look);
-  document.querySelector('main').innerHTML = await (await fetch('pattern.html')).text();
+  await new Promise((resolve) => (look.onload = resolve));
+  const markup = await (await fetch('pattern.html')).text();
+  document.querySelector('main').innerHTML = location.search.endsWith('&twice') ? markup + markup : markup;
   wireDirectives([motion]);
+  document.documentElement.toggleAttribute('data-ready', true);
 </script>
 </body>
 </html>

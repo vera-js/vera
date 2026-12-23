@@ -1,0 +1,118 @@
+/**
+ * **Every version of every pattern, in the three engines, against today's components**: the page a person copies it into cannot be
+ * mended from here. Each is loaded as `packages/patterns/index.html` shows it, on the minified bundles, and read for what the
+ * files alone cannot say: that nothing is reported, that it stands with no script, twice on a page, at 320 px and with long
+ * words, what axe finds in light and in dark, and which of a page's own rules win over it.
+ */
+import { expect } from '@esm-bundle/chai';
+import { ON } from './engine.js';
+import { until } from './until.js';
+
+const versions = await (await fetch('/pattern-versions')).json();
+const HOME = '/packages/patterns/';
+
+let frame;
+afterEach(() => frame?.remove());
+
+const framed = async (set, width = 1000) => {
+  frame?.remove();
+  frame = document.createElement('iframe');
+  frame.style.cssText = `width:${width}px;height:800px;border:0`;
+  const loaded = new Promise((resolve) => (frame.onload = resolve));
+  set(frame);
+  document.body.append(frame);
+  await loaded;
+  return { doc: frame.contentDocument, win: frame.contentWindow };
+};
+const open = async (id, { twice = false, width } = {}) => {
+  const page = await framed((one) => (one.src = `${HOME}?${id}${twice ? '&twice' : ''}`), width);
+  await until(() => page.doc.documentElement.hasAttribute('data-ready'), () => `${id} to be ready (${page.win.said?.join('; ')})`, 10000);
+  await until(() => [...page.doc.querySelectorAll('main *')].every((node) => !node.localName.includes('-') || node.matches(':defined')), `${id}'s components to be defined`, 5000);
+  await rested(page.doc);
+  return page;
+};
+/** Everything that was moving is done; what never ends (a loop) is not waited for. */
+const rested = (doc) => until(() => doc.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity), 'the motion to end', 5000);
+/** The pattern on a page with no script, with `more` CSS before its own. */
+const still = async (id, more = '', mark = '') => {
+  const html = await (await fetch(`${HOME}${id}/pattern.html`)).text();
+  const page = await framed((one) => (one.srcdoc = `<!doctype html><html lang="en"><base href="${location.origin}${HOME}${id}/"><style>${more}</style><link rel="stylesheet" href="pattern.css"><body>${html}`));
+  if (mark !== '') page.doc.querySelector('[class^="vp-"]').classList.add(mark);
+  return page;
+};
+const axeIn = async ({ doc, win }) => {
+  if (win.axe === undefined) {
+    const script = doc.createElement('script');
+    script.src = '/node_modules/axe-core/axe.min.js';
+    await new Promise((resolve, reject) => {
+      script.onload = resolve;
+      script.onerror = reject;
+      doc.head.append(script);
+    });
+  }
+  const { violations } = await win.axe.run(doc, { resultTypes: ['violations'], runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] });
+  return violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+};
+const shown = (node) => node.checkVisibility();
+
+it('has patterns to run', () => expect(versions.length, ON).to.be.above(0));
+
+for (const id of versions)
+  describe(id, () => {
+    it('reports nothing, and axe finds nothing in light or in dark', async () => {
+      const page = await open(id);
+      expect(page.win.said, ON).to.deep.equal([]);
+      for (const scheme of ['light', 'dark']) {
+        page.doc.documentElement.style.colorScheme = scheme;
+        expect(await axeIn(page), `${ON}, ${scheme}`).to.deep.equal([]);
+      }
+      const low = page.doc.createElement('p');
+      low.style.cssText = 'color:#777;background:#888';
+      low.textContent = 'too close to its ground';
+      page.doc.querySelector('main').append(low);
+      expect((await axeIn(page)).join(), `${ON}: CONTROL`).to.contain('color-contrast');
+    });
+
+    it('stands twice on a page, each with names of its own', async () => {
+      const { doc, win } = await open(id, { twice: true });
+      const [one, two] = doc.querySelectorAll('main > *');
+      expect(two?.className, `${ON}: CONTROL, it is there twice`).to.equal(one.className);
+      const ids = [...doc.querySelectorAll('main [id]')].map((node) => node.id);
+      expect(new Set(ids).size, ON).to.equal(ids.length);
+      for (const part of [one, two])
+        for (const attribute of ['aria-controls', 'aria-labelledby', 'aria-describedby', 'for'])
+          for (const node of part.querySelectorAll(`[${attribute}]`))
+            for (const name of node.getAttribute(attribute).split(/\s+/)) expect(part.contains(doc.getElementById(name)), `${ON}: ${attribute}="${name}" points out of its own copy`).to.equal(true);
+      expect(win.said, ON).to.deep.equal([]);
+    });
+
+    it('stands with no script: what is hidden is, the rest is there', async () => {
+      const { doc } = await still(id);
+      const root = doc.querySelector('[class^="vp-"]');
+      expect(root.getBoundingClientRect().height, ON).to.be.above(40);
+      for (const node of root.querySelectorAll('[hidden]')) expect(shown(node), `${ON}: a hidden <${node.localName}>`).to.equal(false);
+      for (const node of root.querySelectorAll('button, a, h2')) expect(shown(node) || node.closest('[hidden]') !== null, `${ON}: <${node.localName}> ${node.textContent}`).to.equal(true);
+    });
+
+    it('stays inside 320 px, with long words too', async () => {
+      const { doc, win } = await open(id, { width: 320 });
+      const outside = () => [...doc.querySelectorAll('main *')].filter((node) => shown(node) && (node.getBoundingClientRect().right > 320.5 || node.getBoundingClientRect().left < -0.5 || (node.scrollWidth > node.clientWidth + 1 && node.clientWidth > 0))).map((node) => `<${node.localName}> ${node.textContent.trim().slice(0, 30)}`);
+      expect(win.innerWidth, `${ON}: CONTROL`).to.equal(320);
+      expect(outside(), ON).to.deep.equal([]);
+      expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
+      for (const node of doc.querySelectorAll('main :is(button, a, h2, h3, h4, label, summary)')) if (node.children.length === 0) node.textContent = 'Kostenvoranschlagserstellungsgebühr';
+      expect(outside(), `${ON}: long words`).to.deep.equal([]);
+      expect(doc.documentElement.scrollWidth, `${ON}: long words`).to.be.at.most(320);
+    });
+
+    it("loses to a page's own rule in no layer, and to a utility once the order is stated", async () => {
+      const utility = '@layer utilities{.mine{color:rgb(1, 2, 3)}}';
+      const color = async (css) => {
+        const { doc, win } = await still(id, css, 'mine');
+        return win.getComputedStyle(doc.querySelector('.mine')).color;
+      };
+      expect(await color('.mine{color:rgb(1, 2, 3)}'), `${ON}: in no layer`).to.equal('rgb(1, 2, 3)');
+      expect(await color(`@layer theme, base, vera, components, utilities;${utility}`), `${ON}: the order stated`).to.equal('rgb(1, 2, 3)');
+      expect(await color(utility), `${ON}: CONTROL, no order stated and ours comes last`).not.to.equal('rgb(1, 2, 3)');
+    });
+  });

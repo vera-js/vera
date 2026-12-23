@@ -16,6 +16,16 @@ To see one, build, run `node examples/components/serve.js`, and open `/packages/
 - **A folder a version**: `<name>/<version>/pattern.html`, `pattern.css`, `images/`. A version does not change once it is out; a mend is the next version.
 - **It names itself** on the first line of both files: `Vera pattern: features, version 1`.
 - **It can be put in a page twice**: no `id`, and one class, `vp-<name>`, with every rule beneath it.
+- **All of its CSS is in `@layer vera`**, so a rule of yours in no layer wins. A Tailwind 4 class wins once your CSS says, before the framework's
+  import, `@layer theme, base, vera, components, utilities;`.
 - **It stands before the script runs**: the CSS is keyed on what the markup says, and only a state the component writes (`aria-selected`) on what it writes.
 - **Its colors are the page's** `--vera-*` properties, each with Vera's own default after it, light and dark.
 - **A `display` on something that can be `hidden` says `:not([hidden])`.**
+- **It names what is published**: every tag, attribute, slot, part and property is in the packages' own data.
+- **It asks nothing of another site**, and holds no script.
+
+`tests/pattern-rules.mjs` holds the files to this, and `tests/browser/patterns.test.js` runs each version in Chromium, Firefox and WebKit, in light and
+dark, at 320 px, twice on a page and with no script.
+
+A commit that touches this folder alone may take the shorter gate, `node scripts/patterns-gate.mjs`, in a checkout whose build a full gate passed. It says
+so when a change may not.
