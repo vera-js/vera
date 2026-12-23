@@ -137,9 +137,10 @@ test('one that fails says so and may be tried again; one that is canceled is tol
   paste(one, [file('b.png')]);
   press(one, 'Cancel b.png');
   assert.deepEqual([linesIn(one), one.asked[2].signal.aborted], [[], true]);
+  const heard = said(one);
   one.asked[2].resolve('/b');
   await turn();
-  assert.deepEqual([one.field.value, linesIn(one)], ['![a](/a)', []]);
+  assert.deepEqual([one.field.value, linesIn(one), said(one)], ['![a](/a)', [], heard]);
   assert.deepEqual(one.counts, ['1 0', '0 1', '1 0', '0 0', '1 0', '0 0']);
 });
 
@@ -176,6 +177,15 @@ test('a name and an address with signs in them come out as they are, and `write`
   one.asked[0].resolve('/v');
   await turn();
   assert.equal(one.field.value, '<video src="/v" title="v.mp4">');
+});
+
+test('what the page wrote in the textarea meanwhile stays, and the place goes with its words', async () => {
+  const one = await open('one ^two');
+  paste(one, [file()]);
+  one.field.value = 'zero one two';
+  one.asked[0].resolve('/a');
+  await turn();
+  assert.equal(one.field.value, 'zero one ![a](/a) two');
 });
 
 test('the page\'s own files go in by uploadFiles, and an editor that goes away stops what is on its way', async () => {
