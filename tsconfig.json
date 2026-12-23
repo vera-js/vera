@@ -95,6 +95,9 @@
       "@vera-components/*/suggest": [
         "./packages/components/*/src/suggest/suggest.ts"
       ],
+      "@vera-components/*/typography": [
+        "./packages/components/*/src/typography/typography.ts"
+      ],
       "@vera-components/*/marks": [
         "./packages/components/*/src/marks/marks.ts"
       ],

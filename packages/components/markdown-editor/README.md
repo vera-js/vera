@@ -153,7 +153,7 @@ document.body.innerHTML = `
   It brings CodeMirror with it, so a page that loads the editor late loads this late too: `extensions: async () => (await import('@vera-components/markdown-editor/suggest')).suggest({ triggers }).extensions()`.
   - **A trigger** is `open`, the sign, and `items`. A list is searched as one types, by the start of the words of `label` and `words`, and by any part of them where no word starts so. A function is asked at
     each letter with what was typed, and what it answers, or promises, is shown as it is: a late answer is dropped, and its `signal` is aborted. One that fails finds nothing, and its error goes to the console.
-    `begins` says what the sign must begin: `'word'` (the default), `'line'` or `'anywhere'`. It opens nothing in code, an address, an HTML tag or front matter without `inCode: true`. `spaces: true` lets a name have
+    `begins` says what the sign must begin: `'word'` (the default), `'line'` or `'anywhere'`. It opens nothing in code, an address, an HTML tag or front matter, finished or not, without `inCode: true`. `spaces: true` lets a name have
     spaces, `min` is how many letters come first, and `label` names the list for a screen reader.
   - **An item** writes `insert` (its `label` without one), and `select: [from, to]`, counted in it, is what is selected then; or it runs `command`, one of `editor.commands()`, with `value`. `note` is a second line,
     `icon` a sign or an emoji, `group` the heading over it (keep a group together), `words` what else finds it. All of it is text: markup in it is shown as it is written. A space or a closing bracket that `insert` ends with
@@ -165,6 +165,34 @@ document.body.innerHTML = `
   - **The look** follows the shared tokens (`--vera-surface`, `--vera-fg`, `--vera-fg-muted`, `--vera-border`, `--vera-hover`, `--vera-accent`, `--vera-radius`, `--vera-shadow`), and any rule of yours wins over it:
     `[data-vera-part="suggest-list"]`, and in it `option`, `option-icon`, `option-value`, `option-label` (the note), `group`, `group-label` and `more` (the line of what is found, or not).
   - Not tried by hand: a screen reader, an input method, and a phone, where its keyboard may cover the list.
+- **Typographic signs** as one types, `“` for `"` and `—` for `---`, are a plugin in an entry of its own: `import { typography } from '@vera-components/markdown-editor/typography'`, then `editor.plugins = [typography()]`.
+  It brings CodeMirror with it: `extensions: async () => (await import('@vera-components/markdown-editor/typography')).typography().extensions()` loads it with the editor.
+  - **What is typed becomes** `--` an en dash, `---` an em dash, `...` an ellipsis, `"` a quote and `'` a quote in a quote or an apostrophe. A quote opens at the start, and after a space, an opening bracket, a dash or
+    another opening quote, whatever Markdown signs stand between; anywhere else it closes. `'90s`, `rock 'n' roll` and the Dutch `'s avonds` get their apostrophe as the next letter is typed.
+  - **After a digit** a quote is feet or inches and stays straight (`6' 2"`), but where one in the line waits to be closed: `"in 1984"`. `1990's` has an apostrophe.
+  - **The quotes** are those of the `lang` around the editor, or on the textarea. With no `lang`, or one that is not here, they are the English ones:
+
+    | Language | Quotes, and in a quote |
+    | --- | --- |
+    | English, Dutch, Portuguese and any other | “ ” ‘ ’ |
+    | German, Czech, Slovak, Slovenian, Icelandic | „ “ ‚ ‘ |
+    | Swiss German, French and Italian, Liechtenstein, Romansh, Persian | « » ‹ › |
+    | French, with a narrow no-break space inside | « » “ ” |
+    | Spanish, Catalan, Italian, European Portuguese, Greek, Arabic | « » “ ” |
+    | Norwegian | « » ‘ ’ |
+    | Swedish, Finnish, Danish | ” ” ’ ’ |
+    | Polish, Romanian | „ ” « » |
+    | Hungarian | „ ” » « |
+    | Russian, Ukrainian, Belarusian | « » „ “ |
+    | Hebrew, Yiddish | as typed |
+    | Chinese, Japanese | as typed, dashes and dots too |
+
+  - **Nothing changes** in code, an address, an HTML tag, a comment or front matter, also while it is still being written, nor in Markdown's own signs: `---` alone in its line, `|---|`, a link's title, a sign after a
+    backslash. `-->`, a longer row of dashes and ` --option` stay too. A quote right after a bare address is taken for a part of it, as Markdown does.
+  - **Backspace** right after gives back what was typed, and it stays so. Undo does the same. Only typing is changed: no paste, no text of a script's, nothing with several carets or while an input method composes.
+  - **Your own:** `typography({ quotes: ['«', '»', '‹', '›'], dashes: ['—', '—'], ellipsis: '…', apostrophe: '’', replace: { '->': '→', '(c)': '©' } })`. Each of the first four is off with `false`. A space in a quote is written with it.
+    With `quotes: false` a `'` inside a word is still an apostrophe.
+  - Not tried by hand: a phone, whose keyboard may write these signs itself, and an input method.
 - **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:
   `editor.plugins = [{ name: 'marks', extensions: async () => (await import('@vera-components/markdown-editor/marks')).marks() }]`. From the same entry:
   - `setMarks(editor, 'comments', [{ id, from, to, kind, note, actions: [{ name, label }] }], { from })` puts a source's marks in place of the ones it gave before, and leaves the

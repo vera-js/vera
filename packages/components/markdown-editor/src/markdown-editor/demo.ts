@@ -151,6 +151,24 @@ editor.plugins = [tableTools()];
 editor.append(...root.childNodes);
 root.append(editor);`,
     },
+    {
+      title: 'Typographic signs as one types, by the language of the text',
+      note: 'The ./typography entry. Type "quotes", it\'s, --, --- and ... in each. Backspace right after a sign gives back what was typed.',
+      markup:
+        '<div lang="en"><textarea aria-label="English" rows="3" cols="50">English: </textarea></div> ' +
+        '<div lang="de"><textarea aria-label="Deutsch" rows="3" cols="50">Deutsch: </textarea></div> ' +
+        '<div lang="fr"><textarea aria-label="Français" rows="3" cols="50">Français : </textarea></div>',
+      script: `import { typography } from '@vera-components/markdown-editor/typography';
+
+// The plugins are read as the live editor loads, so they are there before the element is in the page.
+for (const field of root.querySelectorAll('textarea')) {
+  const around = field.parentElement;
+  const editor = document.createElement('vera-markdown-editor');
+  editor.plugins = [typography({ replace: { '->': '→' } })];
+  editor.append(field);
+  around.append(editor);
+}`,
+    },
   ],
   interactive: [
     { part: 'picture', how: 'In the editor with pictures, once it is there.' },

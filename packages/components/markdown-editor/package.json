@@ -84,6 +84,11 @@
       "types": "./dist/development/vera-markdown-editor-tables.d.ts",
       "development": "./dist/development/vera-markdown-editor-tables.js",
       "default": "./dist/vera-markdown-editor-tables.min.js"
+    },
+    "./typography": {
+      "types": "./dist/development/vera-markdown-editor-typography.d.ts",
+      "development": "./dist/development/vera-markdown-editor-typography.js",
+      "default": "./dist/vera-markdown-editor-typography.min.js"
     }
   },
   "sideEffects": [
