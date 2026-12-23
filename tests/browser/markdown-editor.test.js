@@ -410,6 +410,28 @@ it('a dropped file is kept from opening only with accepts-files, taken or not (C
   }
 });
 
+it('./uploads: a file dropped on a word goes there, not to the caret, and is in the textarea once it is sent', async () => {
+  const { uploads } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-uploads.js');
+  let send;
+  const { host, field, view } = await place('one two three', 'accepts-files', '', (made) => {
+    made.plugins = [uploads({ upload: () => new Promise((resolve) => (send = resolve)) })];
+  });
+  select(view, 0);
+  const { left, top, bottom } = view.coordsAtPos(8);
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(new File(['x'], 'x.png', { type: 'image/png' }));
+  const event = new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true, clientX: left + 1, clientY: (top + bottom) / 2 });
+  if (event.dataTransfer === null) Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+  view.contentDOM.dispatchEvent(event);
+  const line = () => host.querySelector('[data-vera-part="upload"]');
+  await until(() => line() !== null, `${ON}: it is on its way`, 2000);
+  expect([event.defaultPrevented, field.value], ON).to.deep.equal([true, 'one two three']);
+  expect(line().getBoundingClientRect().left >= left - 1, `${ON}: drawn where it was let go`).to.equal(true);
+  send('/x');
+  await until(() => line() === null, `${ON}: it is sent`, 2000);
+  expect(at({ field, view }), ON).to.deep.equal(['one two ![x](/x) three', 0, 0]);
+});
+
 it('a required textarea is the form\'s: an empty one stops the submit with focus on it, and typing goes to the editor', async () => {
   const { host, field, view } = await place('', '', 'required');
   const form = host.closest('form');

@@ -2,7 +2,7 @@
  * **The commands: what a press makes of a text and its selection.** Each is a pure function that returns one replacement and
  * where the selection is after it, or null where it has nothing to do. None knows what shows the text.
  */
-import { isOpenable, written } from './address.js';
+import { isOpenable, shownAs, written } from './address.js';
 import { spansOf } from './inline.js';
 import type { InlineKind, Span } from './inline.js';
 import { endOf, fencesOf, frontOf, lineAt, linesOf, startOf } from './lines.js';
@@ -150,7 +150,7 @@ const link = (state: MarkdownState, value = ''): MarkdownChange | null => {
   const [a, b] = partsOf(state)[0]?.slice(1) as [number, number] | undefined ?? (from === to ? wordAt(text, at, line) : [at, at]);
   const words = text.slice(a, b);
   if (address !== '') {
-    const shown = words === '' ? address.replace(/&(?=#?\w+;)|[\\[\]*_`<]/g, '\\$&') : words;
+    const shown = words === '' ? shownAs(address) : words;
     return { from: a, to: b, insert: `[${shown}](${written(address)})`, select: from === to && words !== '' ? [from + 1, from + 1] : [a + 1, a + 1 + shown.length] };
   }
   if (words === '') return { from: a, to: a, insert: '[](url)', select: [a + 1, a + 1] };

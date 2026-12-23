@@ -83,6 +83,9 @@
       "@vera-components/*/paste": [
         "./packages/components/*/src/paste/paste.ts"
       ],
+      "@vera-components/*/uploads": [
+        "./packages/components/*/src/uploads/uploads.ts"
+      ],
       "@vera-components/*/suggest": [
         "./packages/components/*/src/suggest/suggest.ts"
       ],

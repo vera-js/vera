@@ -51,6 +51,36 @@ editor.append(...root.childNodes);
 root.append(editor);`,
     },
     {
+      title: 'Files, sent where they are put',
+      note: 'The ./uploads entry. Paste a picture, drop files, or choose some. Nothing leaves this page: each takes two seconds, and every third fails.',
+      markup:
+        '<label>Add files <input type="file" multiple></label> <vera-markdown-editor accepts-files upload-label="Sending {name}" upload-done-label="{name} is in the text" upload-failed-label="{name} was not sent" upload-cancel-label="Stop" upload-retry-label="Send again">' +
+        '<textarea aria-label="Text with files" rows="6" cols="50">Put a picture here: \n\n</textarea></vera-markdown-editor>',
+      script: `import { uploadFiles, uploads } from '@vera-components/markdown-editor/uploads';
+
+let count = 0;
+const upload = async (file, { signal, onprogress }) => {
+  const fails = ++count % 3 === 0;
+  for (let i = 0; i < 20; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    signal.throwIfAborted();
+    onprogress(i / 20);
+  }
+  if (fails) throw new Error('The third one');
+  return '/files/' + encodeURIComponent(file.name);
+};
+/** A new one, since plugins are asked as an editor loads, and this one may have. */
+const before = root.querySelector('vera-markdown-editor');
+const editor = before.cloneNode();
+editor.append(Object.assign(document.createElement('textarea'), { rows: 6, cols: 50, ariaLabel: 'Text with files', value: 'Put a picture here: \\n\\n' }));
+editor.plugins = [uploads({ upload })];
+before.replaceWith(editor);
+root.querySelector('input').addEventListener('change', ({ target }) => {
+  uploadFiles(editor, target.files);
+  target.value = '';
+});`,
+    },
+    {
       title: 'A menu at the caret: / for blocks, : for emoji, @ for people',
       note: 'The ./suggest entry. Type a sign where a word begins. The people come half a second late, as from a server.',
       markup:
@@ -94,6 +124,7 @@ before.replaceWith(editor);`,
     },
   ],
   interactive: [
+    { part: 'upload', how: 'In the editor with files, paste a picture or choose a file: it is there until the file is sent.' },
     { part: 'link-card', how: 'In the editor with a link, put the caret in it: the card is under it.' },
     { part: 'link-address', how: 'In that card: it opens the link.' },
     { part: 'link-input', how: 'In that card: type another address and press Enter.' },

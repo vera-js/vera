@@ -65,6 +65,11 @@
       "development": "./dist/development/vera-markdown-editor-paste.js",
       "default": "./dist/vera-markdown-editor-paste.min.js"
     },
+    "./uploads": {
+      "types": "./dist/development/vera-markdown-editor-uploads.d.ts",
+      "development": "./dist/development/vera-markdown-editor-uploads.js",
+      "default": "./dist/vera-markdown-editor-uploads.min.js"
+    },
     "./suggest": {
       "types": "./dist/development/vera-markdown-editor-suggest.d.ts",
       "development": "./dist/development/vera-markdown-editor-suggest.js",

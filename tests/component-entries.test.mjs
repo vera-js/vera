@@ -59,7 +59,7 @@ const refused = (answers, allowed = []) =>
   Object.entries(answers).filter(([, error]) => error !== null && !allowed.includes(error)).map(([specifier, error]) => `${specifier}: ${error}`);
 
 /** Exact, so an entry that leaves the manifests, or one that is never imported, is noticed. A new entry raises it. */
-const MODULES = 175;
+const MODULES = 176;
 
 test('every module entry can be imported on a server, beside @verajs/ssr', async () => {
   const answers = await importAll([...modules, PLANTED], '@verajs/ssr');

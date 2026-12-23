@@ -62,7 +62,28 @@ document.body.innerHTML = `
 - **A press has a limit.** Bold, italic or strikethrough over a very long selection that cannot be worked out in a set number of tries and
   characters does nothing, and never half of it.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the
-  text, at `detail.at`. With `accepts-files` a dropped file nobody takes does nothing.
+  text, at `detail.at`: the caret, or where they were dropped. `detail.text` is what was pasted beside them: Excel and Word copy a picture of the words too. With `accepts-files` a dropped file nobody takes does nothing.
+- **Uploads** are a plugin in an entry of its own. You send the file; it holds the place, shows that the file is on its way, and writes the address.
+
+  ```js
+  import { uploads } from '@vera-components/markdown-editor/uploads';
+
+  editor.plugins = [uploads({
+    upload: async (file, { signal }) => {
+      const answer = await fetch('/files', { method: 'POST', body: file, signal });
+      if (!answer.ok) throw new Error(answer.statusText);
+      return (await answer.json()).url;
+    },
+  })];
+  ```
+
+  - Pasted files are taken, and dropped ones with `accepts-files`; `takes: (file) => file.type.startsWith('image/')` says which. From an `<input type="file">` of yours: `uploadFiles(editor, input.files)`, from the same entry, puts
+    them at the caret, or at a place given third. A picture pasted beside words is left, and the words are pasted.
+  - **On its way** it is drawn in the text and not written, so the form holds no sign of it. People write on, and the place goes with its words. Call `onprogress(share)`, beside `signal`, with 0 to 1, for the bar.
+  - **Then** a picture is written for an image, with the file's name as its words, and a link for the rest; `write: (file, address) => '…'` writes what you like. It is one undo step and one `input`, and no caret moves. Several files stay in their order, whichever comes first.
+  - **What fails** says so in its place, with a button that sends it again and one that gives it up. So does one that would go over `maxlength`, and one with no address. Given up, or with the editor gone, its `signal` is aborted and its answer writes nothing.
+  - **Before you save:** `uploadsOf(editor)` lists what is not in the text yet, as `[{ file, failed }]`, and `uploadschange`, bubbling, says `{ waiting, failed }` at each change.
+  - **The words** are the element's attributes: `upload-label`, `upload-done-label` and `upload-failed-label`, with `{name}` for the file's, `upload-cancel-label`, `upload-retry-label`. The look is `[data-vera-part="upload"]`, its `data-state` `waiting` or `failed`.
 - **Events:** `beforeformat`, cancelable, with `{ name, value, change }`. For the text itself listen to the textarea's `input`.
 - **`format(name, value)` and `insert(text, at)`** do the same from a script, once the live editor is there: `await editor.ready()` first, which loads it and is
   false where the textarea stays.

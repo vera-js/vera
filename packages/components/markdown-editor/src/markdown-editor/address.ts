@@ -7,13 +7,13 @@ export const isOpenable = (address: string): boolean => {
 };
 
 /**
- * An address as Markdown reads it back: `&copy;` and a backslash are signs there too, and would send the link elsewhere. One with a parenthesis or a
+ * An address as Markdown reads it back: `&copy;` and a backslash are signs there too, and would send the link elsewhere, and a `|` ends a table's cell. One with a parenthesis or a
  * space in it stands in angle brackets, so it ends where it ends, and an angle of its own is percent-encoded. A line break is left out, as a browser does.
  */
 export const written = (address: string): string => {
   const text = address
     .replace(/[\t\n\r]/g, '')
-    .replace(/\\/g, '\\\\')
+    .replace(/[\\|]/g, '\\$&')
     .replace(/&(?=#?\w+;)/g, '&amp;')
     .replace(/</g, '%3C')
     .replace(/>/g, '%3E');
@@ -29,3 +29,6 @@ export const readAddress = (text: string): string =>
   text
     .replace(/^<([^]*)>$/, '$1')
     .replace(/\\([!-/:-@[-`{-~])|&(?:amp|#(\d{1,7}|x[\da-f]{1,6}));/gi, (_, sign?: string, digits?: string) => sign ?? (digits === undefined ? '&' : pointOf(digits)));
+
+/** Words of the page's as they look, in a link's brackets. */
+export const shownAs = (words: string): string => words.replace(/\s+/g, ' ').replace(/&(?=#?\w+;)|[\\[\]*_`<|]/g, '\\$&');

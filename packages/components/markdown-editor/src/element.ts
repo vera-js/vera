@@ -34,8 +34,8 @@ export type MarkdownPlugin = {
 
 /** `beforeformat`'s detail. */
 export type MarkdownFormatDetail = { name: string; value: string | undefined; change: MarkdownChange };
-/** `beforefiles`' detail: the files, and where in the text they would go. */
-export type MarkdownFilesDetail = { files: File[]; at: number };
+/** `beforefiles`' detail: the files, where in the text they would go, and the words that were pasted beside them (Excel and Word copy a picture of the words too). */
+export type MarkdownFilesDetail = { files: File[]; at: number; text: string };
 
 /** One of `commands()`'s list. */
 export type MarkdownCommandState = {
@@ -234,9 +234,9 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     if (frame === 0 && swap.live?.view.hasFocus === true) frame = win.requestAnimationFrame(mark);
   };
 
-  const files = (data: DataTransfer | null): boolean => {
+  const files = (data: DataTransfer | null, at: number, text = ''): boolean => {
     if (data === null || data.files.length === 0) return false;
-    const detail: MarkdownFilesDetail = { files: [...data.files], at: swap.live?.state.from ?? field.selectionStart };
+    const detail: MarkdownFilesDetail = { files: [...data.files], at, text };
     return !host.dispatchEvent(new win.CustomEvent('beforefiles', { detail, bubbles: true, cancelable: true }));
   };
   const onPaste = (event: ClipboardEvent): void => {
@@ -245,7 +245,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     plain = false;
     const { live } = swap;
     if (event.defaultPrevented || live === null || data === null || isOff()) return;
-    if (files(data)) return event.preventDefault();
+    if (files(data, live.state.from, data.getData('text/plain'))) return event.preventDefault();
     if (asked) return;
     const { state } = live;
     let change: MarkdownChange | null = null;
@@ -257,7 +257,10 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
   const onDrag = (event: DragEvent): void => {
     if (!host.hasAttribute('accepts-files') || event.dataTransfer?.types.includes('Files') !== true) return;
     event.preventDefault();
-    if (event.type === 'drop' && !isOff()) files(event.dataTransfer);
+    if (event.type !== 'drop' || isOff()) return;
+    /** Where it was let go. */
+    const { live } = swap;
+    files(event.dataTransfer, live?.view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? live?.state.from ?? field.selectionStart);
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {

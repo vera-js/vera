@@ -106,7 +106,7 @@ const rendered = (text) => {
   }
   return out;
 };
-const PIECES = ['\\', '&', '&copy;', '&#58;', '&#x3A;', '&amp;', '&colon;', '&not a', ';', '#', '(', ')', '<', '>', ' ', '_', '*', '[', ']', '"', 'a', '1', '/', ':', '?a=1', 'é'];
+const PIECES = ['\\', '&', '&copy;', '&#58;', '&#x3A;', '&amp;', '&colon;', '&not a', ';', '#', '(', ')', '<', '>', ' ', '_', '*', '[', ']', '"', 'a', '1', '/', ':', '?a=1', '|', 'é'];
 
 test('an address is written so that a renderer, and the card, read back what was typed', () => {
   assert.equal(rendered(String.raw`<https://x.y/?a=1&copy;2\_\b&#58;>`), 'https://x.y/?a=1©2_\\b:', 'CONTROL: the reading does read signs');

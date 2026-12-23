@@ -12,7 +12,8 @@ import type { Tooltip, TooltipView } from '@codemirror/view';
 import { adoptOwnSheet, asHeld, composing, languageOf, nextId, optionNode, revealIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { ControlsKey, MarkdownChange, MarkdownFormatDetail, MarkdownHost, MarkdownPlugin } from '../element.js';
+import type { MarkdownChange, MarkdownFormatDetail, MarkdownHost, MarkdownPlugin } from '../element.js';
+import { hostOf, liveIn } from '../markdown-editor/host-of.js';
 import { endOf } from '../markdown-editor/lines.js';
 import { LOOK, MARK, SHEET } from './look.js';
 import { foundIn, placeAt } from './place.js';
@@ -74,8 +75,6 @@ type State = {
   refused: number;
 };
 
-/** The element's own name for what it hands the parts of this package, held to it by its type: importing it would bring the element. */
-const CONTROLS: ControlsKey = '_$veraMarkdown$';
 /** The most rows drawn at once. */
 const LIMIT = 100;
 /** How long typing rests before the count is said: a message in the middle of it talks over the typed letters. */
@@ -87,12 +86,6 @@ const answered = StateEffect.define<{ asked: Asked; rows: readonly SuggestItem[]
 const activated = StateEffect.define<number>();
 /** True where the sign's menu is to stay closed. */
 const closed = StateEffect.define<boolean>();
-
-const hostOf = (view: EditorView): MarkdownHost | null => {
-  let node = view.dom.parentElement;
-  while (node !== null && !(CONTROLS in node)) node = node.parentElement;
-  return node as MarkdownHost | null;
-};
 
 const wordOf = (view: EditorView, name: keyof typeof WORDS, { rows, total }: Menu): string =>
   words(hostOf(view) ?? view.dom, `suggest-${name}`, WORDS[name], { count: total, shown: rows.length, total });
@@ -124,7 +117,7 @@ const changeOf = (host: MarkdownHost, { command, value, label, insert = label, s
   }
   const rest = { text: text.slice(0, from) + text.slice(to), from, to: from };
   const own = host.plugins?.find(({ commands }) => commands !== undefined && Object.hasOwn(commands, command))?.commands;
-  const live = host[CONTROLS]?.live() ?? null;
+  const live = liveIn(host);
   if (__DEV__ && own === undefined && live?.names.includes(command) === false)
     console.warn(diagnostic('markdown-editor', `<${host.localName}>`, 'markdown-editor-unknown-item', __DEV__ && PROSE['markdown-editor-unknown-item'](command)));
   const made = own === undefined ? live?.format(command, value, rest) : own[command]!(rest, value);
@@ -246,7 +239,7 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
 
   const choose = (view: EditorView, item: SuggestItem): void => {
     const host = hostOf(view);
-    const live = host?.[CONTROLS]?.live() ?? null;
+    const live = liveIn(host);
     if (host === null || live === null) return;
     /** The page may have written its textarea since. */
     live.adopt();
