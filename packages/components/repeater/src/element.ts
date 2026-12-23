@@ -8,7 +8,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet, nextId, onReset, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, nextId, onReset, reflectName, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { nameAt } from './repeater/names.js';
@@ -24,11 +24,12 @@ export type RepeaterChangeDetail = { kind: RepeaterKind; row: HTMLElement; index
 
 /** Where a served host keeps its `add`: a `_$…$` name the minifier leaves alone. */
 const ADD = '_$veraRepeaterAdd$';
-export type RepeaterHost = HTMLElement & { [ADD]?: () => HTMLElement | null };
+export type RepeaterHost = HTMLElement & { name: string | null; [ADD]?: () => HTMLElement | null };
 
-/** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
+/** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use; `name` can be given as a property too. */
 export const options = {
   tag: 'vera-repeater',
+  attributes: ['name'],
   ownsChildren: true,
   methods: {
     /** Adds a row at the end, as a press on the button does, and leaves focus alone. Answers the row, or null where it was refused. */
@@ -364,9 +365,14 @@ const serve = (host: RepeaterHost, list: HTMLElement): (() => void) => {
   };
 };
 
-/** The setup: no render (the children are the author's). One effect, before paint, adopts the look and serves the rows. */
-export const setup = (host: HTMLElement) => {
-  if (isServer()) return undefined;
+/** The setup: no render (the children are the author's). One effect, before paint, adopts the look and serves the rows; the other follows the name. */
+export const setup = (host: RepeaterHost) => {
+  if (isServer()) {
+    reflectName(host);
+    return undefined;
+  }
+  /** Made first, so it runs first: the rows are counted from the attribute, and the observer there hears a later name. */
+  effect(() => reflectName(host), { timing: 'layout' });
   effect(
     () => {
       const win = host.ownerDocument.defaultView;

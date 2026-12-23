@@ -225,3 +225,20 @@ it('development warns of a checkbox without an index beside other fields, and no
     console.warn = warn;
   }
 });
+
+it('a name given as a property counts what the form sends, a repeater in a row too', async () => {
+  const inner = '<ol><li><input name="items[0][tags][5][t]" value="x"></li><li><input name="items[0][tags][5][t]" value="y"></li></ol>';
+  host = document.createElement('vera-repeater');
+  host.name = 'items';
+  host.innerHTML = '<ol><li><input name="items[5][n]" value="a"></li><li><input name="items[5][n]" value="b"></li></ol>';
+  const nested = document.createElement('vera-repeater');
+  nested.name = 'items[0][tags]';
+  nested.innerHTML = inner;
+  rows()[1].append(nested);
+  form = box.appendChild(document.createElement('form'));
+  form.append(host);
+  const sent = () => JSON.stringify([...new FormData(form)]);
+  const want = JSON.stringify([['items[0][n]', 'a'], ['items[1][n]', 'b'], ['items[1][tags][0][t]', 'x'], ['items[1][tags][1][t]', 'y']]);
+  await until(() => sent() === want, () => `${ON}: the names counted: ${sent()}`, 4000);
+  expect(nested.name, `${ON}: the nested one is named for its row`).to.equal('items[1][tags]');
+});

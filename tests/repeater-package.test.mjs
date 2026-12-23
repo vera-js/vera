@@ -15,7 +15,10 @@ const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/repeater'), { tag: TAG });
-  process.stdout.write(JSON.stringify({ html }));
+  const named = [];
+  for (const more of [{ props: { name: 'given' } }, { attributes: { name: 'given' } }, {}, { props: { name: undefined } }])
+    named.push(/<vera-repeater[^>]*>/.exec((await renderToString(distUrl('vera-components/repeater'), { tag: TAG, ...more })).html)[0]);
+  process.stdout.write(JSON.stringify({ html, named }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -44,6 +47,39 @@ if (SCENARIO === 'ssr') {
     flush();
     await Promise.resolve();
     out.rendered = element.querySelector('[data-vera-part="add"]').type === 'button' && element.querySelector('[data-vera-part="number"]').textContent === '1';
+  } else if (SCENARIO === 'name') {
+    await load('vera-components/repeater');
+    const make = (give) => {
+      const host = document.createElement(TAG);
+      host.innerHTML = '<ol><li><input name="items[7][a]"></li><li><input name="items[7][a]"></li></ol><template><li><input name="items[0][a]"></li></template>';
+      give(host);
+      document.body.append(host);
+      return host;
+    };
+    const names = (host) => [...host.querySelectorAll('ol input')].map((field) => field.name);
+    const settle = async () => {
+      flush();
+      await new Promise((resolve) => dom.window.setTimeout(resolve, 5));
+    };
+    out.attribute = names(make((host) => host.setAttribute('name', 'items')));
+    /** Read in the task that connects it: the name was there for the first count. */
+    const given = make((host) => (host.name = 'items'));
+    out.given = names(given);
+    given.add();
+    out.added = names(given);
+    const late = make(() => {});
+    out.none = names(late);
+    late.name = 'items';
+    await settle();
+    out.late = names(late);
+    out.gone = [];
+    for (const none of [null, undefined]) {
+      late.name = 'items';
+      await settle();
+      late.name = none;
+      await settle();
+      out.gone.push(late.hasAttribute('name'), make((host) => (host.name = none)).hasAttribute('name'));
+    }
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/repeater');
     const element = document.createElement(TAG);
@@ -112,8 +148,25 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
+  test('a name given as a property counts the rows as it connects, at an add and when it comes later; null and undefined are no name', () => {
+    const { attribute, given, added, none, late, gone, said } = run('name');
+    const counted = ['items[0][a]', 'items[1][a]'];
+    assert.deepEqual(attribute, counted, 'CONTROL: the attribute');
+    assert.deepEqual(given, counted);
+    assert.deepEqual(added, [...counted, 'items[2][a]']);
+    assert.deepEqual(none, ['items[7][a]', 'items[7][a]'], 'CONTROL: with no name nothing is counted');
+    assert.deepEqual(late, counted);
+    assert.deepEqual(gone, [false, false, false, false]);
+    assert.deepEqual(said, []);
+  });
+
   test('a server imports "." through @verajs/ssr and renders the element', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
+  });
+
+  test('a server writes the name it was given as a property on the tag (CONTROL: as an attribute; none, or undefined, writes none)', () => {
+    const { named } = run('ssr');
+    assert.deepEqual(named.map((tag) => / name="([^"]*)"/.exec(tag)?.[1] ?? null), ['given', 'given', null, null], named.join(' '));
   });
 }

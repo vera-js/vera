@@ -52,6 +52,14 @@
           ],
           "members": [
             {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "What the names of its fields start with. A write sets the attribute, and null or undefined removes it."
+            },
+            {
               "kind": "method",
               "name": "add",
               "description": "add() adds a row at the end and answers it, or null where max or the page refused. Focus stays."

@@ -19,7 +19,7 @@ export const repeaterSurface = {
     { name: 'undone-message', description: 'Said after an undo, as removed-message.' },
     { name: 'data-vera-look', description: '"none" drops the look, which is the focus ring of a row. Read by the sheet.' },
   ],
-  properties: [],
+  properties: [{ name: 'name', type: 'string | null', description: 'What the names of its fields start with. A write sets the attribute, and null or undefined removes it.' }],
   events: [
     {
       name: 'beforerepeaterchange',

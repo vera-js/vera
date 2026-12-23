@@ -36,7 +36,8 @@ document.body.innerHTML = `
 - **The rows** are the children of the first `<ul>` or `<ol>` that is a child of the element, or of your `data-vera-part="rows"`. They are moved
   and never made again, so a chosen file, half-typed text and a component in a row stay.
 - **A new row** is the first element of your `<template>`. `{id}` in its attributes becomes an id of its own, once.
-- **Names:** with `name="items"`, the index in `items[0][name]` is counted from the rows' order after each change. `items[]` and other names
+- **Names:** with `name="items"`, given as an attribute or a property, the index in `items[0][name]` is counted from the rows' order after
+  each change. `items[]` and other names
   are left alone, and `names="keep"` counts nothing. A checked radio stays checked through it.
 - **A repeater in a row** counts its own: give it `name="items[0][options]"` and its fields `items[0][options][0][label]`.
 - **Several fields in a row need an index.** An unchecked box named `gift[]` sends nothing, and the later rows' values move up. Development warns.
