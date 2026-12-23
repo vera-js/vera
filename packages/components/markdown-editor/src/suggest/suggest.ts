@@ -136,7 +136,7 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
         const typed = transaction.isUserEvent('input.type') || transaction.isUserEvent('delete.backward');
         if (refused >= 0) refused = changes.mapPos(refused, 1);
         if (menu !== null || typed || refused >= 0) {
-          const place = placeAt(state, triggers);
+          const place = /*@__NOINLINE__*/ placeAt(state, triggers);
           const was = menu === null ? -1 : changes.mapPos(menu.from, 1);
           /** Words go on after a name that is not there. */
           if (menu !== null && !menu.waiting && menu.total === 0 && place?.from === was && /\s$/.test(place.text)) refused = was;

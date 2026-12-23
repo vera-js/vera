@@ -159,7 +159,8 @@ const drawing = ({ address: given = (written) => written }: PictureOptions): Ext
       const pick = (isTyped: boolean, isRested: boolean): void => {
         /** With no focus there is no caret, and `symbols` keeps every sign in sight. With `never` too the text is there at the caret: its address is written in it. */
         const { ranges } = view.state.selection;
-        const isOpen = ({ from, to }: Picture): boolean => symbolsOf(hostOf(view)) === 'always' || (view.hasFocus && ranges.some((range) => range.from <= to && range.to >= from));
+        const always = /*@__NOINLINE__*/ symbolsOf(/*@__NOINLINE__*/ hostOf(view)) === 'always';
+        const isOpen = ({ from, to }: Picture): boolean => always || (view.hasFocus && ranges.some((range) => range.from <= to && range.to >= from));
         const looks: Range<Decoration>[] = [];
         const over: Range<Decoration>[] = [];
         const open = pictures.filter(isOpen);

@@ -60,5 +60,5 @@ export const isLiteral = (state: EditorState, at: number): boolean => {
   }
   const above = from === 0 ? null : state.doc.lineAt(from - 1);
   const text = state.sliceDoc(above !== null && UNTITLED.test(above.text) ? above.from : from, at);
-  return inTicks(text) || inTicks(text.replace(OPAQUE, '')) || UNFINISHED.some((sign) => sign.test(text)) || inFront(state, at);
+  return inTicks(text) || inTicks(text.replace(OPAQUE, '')) || UNFINISHED.some((sign) => sign.test(text)) || /*@__NOINLINE__*/ inFront(state, at);
 };
