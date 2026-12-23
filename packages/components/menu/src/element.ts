@@ -138,8 +138,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
   const items = (): HTMLElement[] => {
     const all = [...menu.querySelectorAll<HTMLElement>(ITEM)].filter(own);
     for (const item of all) {
-      const role = item.getAttribute('role');
-      if (role === null || !role.startsWith('menuitem')) lent.write(item, 'role', 'menuitem');
+      if (!item.getAttribute('role')?.startsWith('menuitem')) lent.write(item, 'role', 'menuitem');
     }
     for (const rule of menu.querySelectorAll('hr')) if (own(rule)) lent.write(rule, 'role', 'separator');
     return all;
