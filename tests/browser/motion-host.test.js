@@ -156,6 +156,15 @@ describe('the lean motion host in a real engine', () => {
     expect(filterOf(el), 'its resting state comes from that sheet').to.equal('opacity(0)');
   });
 
+  it('reduced motion turned on while an element plays ends the play at once', async () => {
+    const el = mount(0, host, "{ keyframes: { opacity: '0, 1' }, play: 3, ease: 'linear' }");
+    await until(() => el.getAnimations()[0]?.currentTime > 100, 'CONTROL: the play to be under way', 3000);
+    expect(filterOf(el), 'CONTROL: it is not at its end').to.not.equal('opacity(1)');
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => filterOf(el) === 'opacity(1)', 'the end', 1000);
+    expect(el.getAnimations().length, 'and nothing runs').to.equal(0);
+  });
+
   it('reduced motion shows the played state; enableMotion() (development) lets the author see the animation', async () => {
     const el = mount(2);
     await until(() => el.hasAttribute('data-vm-armed'), 'the element to arm', 3000);

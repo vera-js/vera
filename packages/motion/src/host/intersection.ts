@@ -120,10 +120,14 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
    */
   delivery.reduced ??= mediaBlock(sheet, '(prefers-reduced-motion: reduce)');
   const rest = `${self}${self}${self}`;
-  /** No time either way, and no turn in a group to wait for: a gate that closes is as sudden as one that opens. */
-  const still: MotionDeclaration[] = [['transition-duration', '1ms'], ...(compiled.staggered ? [['transition-delay', '0s'] as const] : [])];
+  /**
+   * No transition either way, so no turn in a group to wait for: a gate that closes is as sudden as one that opens. It is
+   * the property and not the duration, because one already running keeps the duration it began with and played on to its
+   * end, where taking its property away ends it (Chromium 159, Firefox 159 and WebKit 27.2, 2026-12-23).
+   */
+  const still: MotionDeclaration = ['transition-property', 'none'];
   const gate = compiled.held ? null : compiled.when;
-  write(delivery.reduced, unforced(rest), gate ? still : [...(compiled.held ? compiled.base : compiled.on), ...still]);
+  write(delivery.reduced, unforced(rest), gate ? [still] : [...(compiled.held ? compiled.base : compiled.on), still]);
   if (gate) gated(delivery.reduced, gate, write, (when) => unforced(`:where(${when})${rest}`), compiled.on);
 };
 
@@ -154,7 +158,7 @@ const stop = (element: Element): void => {
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'play', shape: 't6', rules, start, stop };
+const driver: MotionDriver = { kind: 'play', shape: 't7', rules, start, stop };
 
 /** **`intersection` — wire it with the host: `wireDirectives([motionHost, intersection])`.** */
 export const intersection = (seams: MotionKernelSeams): void => {
