@@ -50,10 +50,10 @@ const importAll = (specifiers, first) =>
       (error, stdout, stderr) => (error ? fail(new Error(stderr || error.message)) : answer(JSON.parse(stdout))));
   });
 /**
- * A module that reads the page as it loads, which no component may do. It reads through `document.body`: beside @verajs/ssr a
- * document has no body, so the read alone answers undefined and throws nothing.
+ * A module that reads the page as it loads, which no component may do. It reads into the body's first child: beside @verajs/ssr
+ * a document has an empty body, so reading `document.body` or its `children` throws nothing there.
  */
-const PLANTED = 'data:text/javascript,document.body.children';
+const PLANTED = 'data:text/javascript,document.body.firstChild.data';
 /** Every entry that failed with anything but one of `allowed`, whole messages, as `specifier: message`. */
 const refused = (answers, allowed = []) =>
   Object.entries(answers).filter(([, error]) => error !== null && !allowed.includes(error)).map(([specifier, error]) => `${specifier}: ${error}`);
@@ -64,7 +64,7 @@ const MODULES = 161;
 test('every module entry can be imported on a server, beside @verajs/ssr', async () => {
   const answers = await importAll([...modules, PLANTED], '@verajs/ssr');
   assert.equal(Object.keys(answers).length, MODULES + 1, 'every entry, and the planted one, answered');
-  assert.deepEqual(refused(answers), [`${PLANTED}: Cannot read properties of undefined (reading 'children')`], 'the planted module alone is refused');
+  assert.deepEqual(refused(answers), [`${PLANTED}: Cannot read properties of null (reading 'data')`], 'the planted module alone is refused');
 });
 
 /** An entry that registers its element asks `customElements` first, and one that only defines a class needs `HTMLElement`. */
