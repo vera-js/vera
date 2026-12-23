@@ -111,6 +111,10 @@ test('a signal written into a store comes back as itself, and a read through the
   assert.equal(both(), 2, 'one effect hears a store and a signal');
 });
 
+test('null for the options is none given, in both builds: development threw on it', () => {
+  assert.equal(signal(1, null).value, 1);
+});
+
 test('a non-boolean deep is the DEFAULT in both builds; development names it once per call', () => {
   const warns = [];
   const warn = console.warn;

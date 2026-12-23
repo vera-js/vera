@@ -51,7 +51,7 @@ const SIGNAL = Object.freeze(
  * names it: one behavior everywhere, the words only in development.
  */
 const checkDeep = (options: DeepOption | undefined) => {
-  if (__DEV__ && options !== undefined && options.deep !== undefined && typeof options.deep !== 'boolean')
+  if (__DEV__ && options?.deep !== undefined && typeof options.deep !== 'boolean')
     console.warn(diagnostic('core', 'signal', 'deep-not-boolean', __DEV__ && PROSE['deep-not-boolean'](String(options.deep))));
 };
 
