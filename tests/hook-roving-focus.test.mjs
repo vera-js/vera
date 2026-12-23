@@ -469,6 +469,32 @@ test('no reachable item: development warns once, not on every key, and again onl
   assert.equal(warnings(() => roving.refresh()).length, isProduction ? 0 : 1, 're-armed');
 });
 
+test('all disabled at a refresh(), then enabled with nothing told: an enabled item is a stop, and the one stop once it has focus', () => {
+  const doc = page(`<fieldset>${TOOLBAR}</fieldset>`);
+  const fieldset = doc.querySelector('fieldset');
+  const items = group(doc);
+  const roving = rovingFocus(doc.querySelector('#g'), { items: () => items, orientation: 'horizontal' });
+  /** What Tab can enter on: a disabled item is passed over by the browser, whatever its tabindex. */
+  const entries = () => items.filter((item) => item.getAttribute('tabindex') === '0' && !item.matches(':disabled')).length;
+  warnings(() => {
+    fieldset.disabled = true;
+    roving.refresh();
+  });
+  assert.equal(entries(), 0, 'CONTROL: disabled, no way in');
+  fieldset.disabled = false;
+  assert.ok(entries() > 0, 'the fieldset enabled: a way in');
+  items[1].focus();
+  assert.deepEqual(stops(items), ['-1', '0', '-1']);
+  warnings(() => {
+    for (const item of items) item.disabled = true;
+    roving.refresh();
+  });
+  items[2].disabled = false;
+  assert.equal(entries(), 1, 'one enabled alone, not the last stop: a way in');
+  roving.release();
+  assert.deepEqual(stops(items), group(page(TOOLBAR)).map((item) => item.getAttribute('tabindex')), 'and all given back');
+});
+
 test('safe by construction: across a seeded key sequence the hook writes only tabindex (a planted write is caught)', async () => {
   const doc = page('<div id="g"><button>a</button><button disabled>b</button><button aria-disabled="true">c</button><button>d</button></div>');
   const container = doc.querySelector('#g');

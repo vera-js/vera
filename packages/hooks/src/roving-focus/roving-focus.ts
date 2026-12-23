@@ -54,6 +54,9 @@ export const rovingFocus = (container: Element, options: RovingOptions): RovingF
   /**
    * Gives every item its tabindex: `0` on `next` (or, when it is not a reachable item, the first reachable one), `-1` on
    * the rest; puts back the tabindex of every item that has left the group. Returns the items, as read.
+   *
+   * With none reachable, each disabled one gets `0`: the browser passes it over while it is disabled, and nothing tells when that
+   * ends (a `<fieldset>` enabled again fires no event), so whichever is enabled first is a way in. The focus it takes makes it the one stop.
    */
   const sync = (next: Element | null): readonly Element[] => {
     const list = items();
@@ -71,7 +74,7 @@ export const rovingFocus = (container: Element, options: RovingOptions): RovingF
         item[FOUND] = item.getAttribute('tabindex');
         touched.push(item);
       }
-      const value = item === active ? '0' : '-1';
+      const value = item === active || (active === null && disabled(item)) ? '0' : '-1';
       if (item.getAttribute('tabindex') !== value) item.setAttribute('tabindex', value);
     }
     return list;

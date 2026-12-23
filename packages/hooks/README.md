@@ -225,6 +225,8 @@ roving.release();     // both listeners gone, every tabindex back as it was foun
   horizontal; listbox, menu and tree vertical), so the hook does not guess, and the type asks.
 - **Skipped items.** By default a `:disabled` item is passed over and an `aria-disabled` one stays reachable, as the APG
   asks. Pass `skip` to choose; it is read on every key, so an item disabled later is skipped from then on.
+  While every item is `:disabled` each has `tabindex="0"`, which the browser passes over, so the group can be entered as
+  soon as any is enabled, with no `refresh()`.
 - **Items change.** `items` is a function, read on every key and on `focusin`. Focus arriving in the group by pointer
   or by script makes that item the tab stop and gives every other item `-1`, so a natively focusable item you added
   meanwhile is never a stray stop; call `refresh()` when you change items while focus is elsewhere. When the active item
