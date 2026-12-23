@@ -166,7 +166,7 @@ test('an element the server cannot serve is named with its reason; one with noth
   assert.deepEqual(
     codes(`{ keyframes: { blur: { frames: '0% 4px, 100% 0px', ease: 'ease-in' }, brightness: { frames: '0% 0.5, 100% 1', ease: 'ease-out' } } }`),
     [0, 1, ['motion-inexpressible']], 'two eases on one filter, as the client names it');
-  assert.deepEqual(codes(`{ stagger: '10%' }`), [0, 1, []]);
+  assert.deepEqual(codes(`{ stagger: '10%' }`), [0, 1, ['motion-stagger-no-descendants']], 'a parent of nothing, as the client names it');
   assert.deepEqual(codes(`{ function: 'drawFrame', scroll: '100%, 0%' }`), [0, 1, []]);
 });
 

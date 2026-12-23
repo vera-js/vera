@@ -70,7 +70,7 @@ describe('the lean motion host in a real engine', () => {
   });
 
   /** `play: -1` was written as `transition-duration: -1s`, which is no CSS: the element was at its end at once, with no motion. */
-  it("a `play` out of range uses the page's own, so the element still moves", async () => {
+  it('a `play` out of range is replaced by the page default, so the element still moves', async () => {
     const plain = host.appendChild(document.createElement('p'));
     plain.style.transitionDuration = '-1s';
     expect(getComputedStyle(plain).transitionDuration, 'CONTROL: the engine drops a negative duration').to.equal('0s');

@@ -33,7 +33,7 @@ const page = async (body, media = { fine: true, reduce: false }, device = {}) =>
   globalThis.requestAnimationFrame = (fn) => (++frames.count > 400 ? 0 : setTimeout(() => fn(performance.now()), 16));
   globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
   const registered = [];
-  globalThis.CSS = { registerProperty: (definition) => registered.push(definition.name), supports: () => false };
+  globalThis.CSS = { registerProperty: (definition) => registered.push(definition.name), supports: (property, value) => value !== undefined && !property.startsWith('animation') };
   const key = `?pointer-${++count}`;
   const kernel = await load('directives/core', key);
   const { motionHost } = await load('motion/host', key);
