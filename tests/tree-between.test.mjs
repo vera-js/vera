@@ -212,6 +212,34 @@ for (const [dir, into, out] of [['ltr', 'Right', 'Left'], ['rtl', 'Left', 'Right
     assert.deepEqual([alt('e', into, { repeat: true }), log], [true, []], 'nor when held down');
   });
 
+test('Alt with an arrow asks mayMove with the place: refused, nothing moves and that is said; at an end nothing is asked or said', async () => {
+  await mount();
+  const asked = [];
+  el.mayMove = (to, before, items) => {
+    asked.push(`${items.map(({ id }) => id).join('+')} ${idOf(to)} ${idOf(before)}`);
+    return to !== byId('b');
+  };
+  assert.equal(alt('d', 'Right'), true);
+  assert.deepEqual([asked.splice(0), shape(), log, await heard(), doc.activeElement.id], [['d b null'], START, [], ['Not moved'], 'd']);
+  alt('b1', 'Down');
+  assert.deepEqual([asked.splice(0), shape(), await heard()], [['b1 b b3'], START, ['Not moved']]);
+  alt('a', 'Up');
+  assert.deepEqual([asked, await heard()], [[], []]);
+  alt('e', 'Up');
+  assert.deepEqual([asked, log[1]], [['e null z'], 'treemove e null z keyboard'], 'CONTROL: allowed, it moves');
+});
+
+test('a drag between two items asks mayMove with the item it would go in front of', async () => {
+  await mount();
+  const asked = [];
+  el.mayMove = (to, before) => asked.push(`${idOf(to)} ${idOf(before)}`) > 99;
+  await laidOut(() => {
+    start('e');
+    assert.deepEqual([at('dragover', 'a', 0.2), mark(), asked], [false, '', ['null a']]);
+    end('e');
+  });
+});
+
 test('Alt into a lazy branch that is not loaded: the item leaves the page, and the branch is asked for its items after the move is told', async () => {
   await mount();
   for (const type of ['treeload', 'treetoggle']) el.addEventListener(type, ({ detail }) => log.push(`${type} ${detail.item.id}`));

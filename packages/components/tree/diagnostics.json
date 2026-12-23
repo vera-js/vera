@@ -20,6 +20,12 @@
       "fix": "Start each <li> with its label: a <span>, or an <a href> for a link, before any nested list."
     },
     {
+      "code": "tree-may-move",
+      "params": [],
+      "message": "has a mayMove that is no function, so it refuses nothing and every place can be moved to.",
+      "fix": "Set a function that answers whether the items may go there: tree.mayMove = (to, before, items) => to !== archive."
+    },
+    {
       "code": "tree-no-label",
       "params": [],
       "message": "has no aria-label or aria-labelledby, so a screen reader announces an unnamed tree.",

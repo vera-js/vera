@@ -109,6 +109,14 @@
             },
             {
               "kind": "field",
+              "name": "mayMove",
+              "type": {
+                "text": "((to: Element | null, before: Element | null, items: Element[]) => boolean) | null | undefined"
+              },
+              "description": "Yours: whether a person may move `items` into the branch `to` (null: the top level), in front of `before` (null: at the end), by a drag, Ctrl+V or Alt with an arrow. Asked before beforetreemove; absent, wherever they can go. moveInto does not ask it."
+            },
+            {
+              "kind": "field",
               "name": "name",
               "type": {
                 "text": "string | null"

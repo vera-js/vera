@@ -9,7 +9,9 @@
  */
 import { announce } from '@verajs/hooks/announce';
 import { letterOf } from '@verajs/components-utils';
-import type { TreeDropDetail, TreeFilesDetail, TreeMoveDetail, Wired } from '../types.js';
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from '../diagnostics.js';
+import type { TreeDropDetail, TreeFilesDetail, TreeMayMove, TreeMoveDetail, Wired } from '../types.js';
 import { expanded, focusNear, groupOf, labelOf, nameOf, onButton, openable } from './items.js';
 
 /** How long a drag stays over a closed branch before it opens, in milliseconds. */
@@ -141,6 +143,17 @@ export const serveMove = (wired: Wired): (() => void) => {
   };
   const say = (attribute: string, english: string, count: number): void =>
     announce(host, (host.getAttribute(attribute) ?? english).replace('{count}', String(count)));
+  const sayNot = (): void => say('unmoved-message', 'Not moved', 0);
+
+  /** Whether the page's `mayMove` refuses a move a person makes of `ours`. It is asked only where something would move, with what `beforetreemove` would tell. */
+  const refused = (ours: readonly Element[], place: Place): boolean => {
+    const goal = goalOf(wired, ours, place);
+    const { mayMove } = host as HTMLElement & { mayMove?: TreeMayMove | null };
+    if (goal === null || mayMove == null) return false;
+    if (typeof mayMove === 'function') return !mayMove.call(host, place.to, goal.before, [...goal.items]);
+    if (__DEV__ && wired.first('tree-may-move')) console.warn(diagnostic('tree', '<vera-tree>', 'tree-may-move', __DEV__ && PROSE['tree-may-move']()));
+    return false;
+  };
 
   /**
    * Alt with an arrow: a place up or down among the item's siblings, into the branch just above it, or out, to just after the branch it is in. The
@@ -174,7 +187,9 @@ export const serveMove = (wired: Wired): (() => void) => {
       before = beside(to, 'nextElementSibling');
       to = parentOf(to);
     }
-    moveItems(wired, ours, { to, before, placed: true, opens }, 'keyboard');
+    const place = { to, before, placed: true, opens };
+    if (refused(ours, place)) sayNot();
+    else moveItems(wired, ours, place, 'keyboard');
   };
 
   const onKey = (event: KeyboardEvent): void => {
@@ -187,7 +202,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       /** Spent: a dialog around the tree stays. */
       event.stopPropagation();
       unmark();
-      say('unmoved-message', 'Not moved', 0);
+      sayNot();
     } else if ((event.ctrlKey || event.metaKey) && key === 'x') {
       unmark();
       cut = outermost(wired, withSelected(item));
@@ -198,7 +213,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       const items = outermost(wired, cut);
       const place = { to: branchAt(item), before: null, stays: true };
       /** Refused, they stay marked, and another branch can be tried. Canceled by the page, what is said is the page's. */
-      if (goalOf(wired, items, place) === null) say('unmoved-message', 'Not moved', 0);
+      if (goalOf(wired, items, place) === null || refused(items, place)) sayNot();
       else {
         unmark();
         moveItems(wired, items, place, 'keyboard');
@@ -328,23 +343,28 @@ export const serveMove = (wired: Wired): (() => void) => {
       /** Refused until it is answered: a `may` of the page's that throws does so once, and not at each `dragover`. */
       const asking: NonNullable<typeof asked> = { to, before, may: false };
       asked = asking;
-      asking.may = files || (taken !== null ? taken.may(to, before) : goalOf(wired, dragged ?? [], drop) !== null);
+      asking.may = files || (taken !== null ? taken.may(to, before) : goalOf(wired, dragged ?? [], drop) !== null && !refused(dragged ?? [], drop));
     }
     /** `asked` is null where the page's `may` ended this drag, or gave another. */
-    if (asked === null || !asked.may) return;
-    event.preventDefault();
-    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = files ? 'copy' : 'move';
-    /** One place can be shown at two items: after one, and before the next. */
-    if (over !== on || on.getAttribute('data-vera-drop') !== side) {
-      over?.removeAttribute('data-vera-drop');
-      over = on;
-      on.setAttribute('data-vera-drop', side);
+    if (asked === null) return;
+    if (asked.may) {
+      event.preventDefault();
+      if (event.dataTransfer !== null) event.dataTransfer.dropEffect = files ? 'copy' : 'move';
+      /** One place can be shown at two items: after one, and before the next. */
+      if (over !== on || on.getAttribute('data-vera-drop') !== side) {
+        over?.removeAttribute('data-vera-drop');
+        over = on;
+        on.setAttribute('data-vera-drop', side);
+      }
     }
+    /** A closed branch that is refused opens too: one in it may be allowed. */
     if (closed === waits) return;
     view.clearTimeout(timer);
     closed = waits;
     if (waits !== null)
       timer = view.setTimeout(() => {
+        /** Not one that is dragged itself: nothing goes into it. */
+        if (dragged !== null && within(new Set(dragged), waits)) return;
         opened.push(waits);
         wired.toggle?.(waits, true, 'pointer');
       }, OPENS);
@@ -390,8 +410,13 @@ export const serveMove = (wired: Wired): (() => void) => {
     if (dragged === null) return;
     const items = dragged;
     event.preventDefault();
-    const moved = moveItems(wired, items, drop, 'pointer');
-    finish(moved ? to : null);
+    let moved = false;
+    try {
+      /** Asked again, as `may` is. */
+      moved = !refused(items, drop) && moveItems(wired, items, drop, 'pointer');
+    } finally {
+      finish(moved ? to : null);
+    }
   };
   const onEnd = (): void => finish();
   /**

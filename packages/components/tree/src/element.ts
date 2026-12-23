@@ -28,7 +28,7 @@ import { expanded, focusNear, groupOf, hasItem, isHidden, labelOf, nameOf, onBut
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
-import type { TreeLoadDetail, TreeReason, TreeSelectDetail, Wired } from './types.js';
+import type { TreeLoadDetail, TreeMayMove, TreeReason, TreeSelectDetail, Wired } from './types.js';
 
 export interface TreeHost extends HTMLElement {
   selection: string | null;
@@ -39,6 +39,8 @@ export interface TreeHost extends HTMLElement {
   /** Opens or closes a branch; answers whether it is as asked. */
   expand(item: Element, open?: boolean): boolean;
   movable: string | null;
+  /** Yours: whether a person may move `items` there, by a drag or by the keys. Absent: wherever they can go. `moveInto` does not ask it. */
+  mayMove?: TreeMayMove | null;
   acceptsFiles: string | null;
   /**
    * Moves items into a branch, or to the top level for null: in front of `before`, an item directly there, or to the end for null; answers whether they

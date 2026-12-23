@@ -332,6 +332,96 @@ test('a thousand selected items: a dragover asks nothing again while it is over 
   assert.equal(byId('src').querySelectorAll('li').length, 1003);
 });
 
+test('mayMove: a drag asks once a place and again at the drop; refused there is no mark, no drop and no event, and moveInto asks nothing', async () => {
+  await mount();
+  const asked = [];
+  let answer = (to) => to?.id === 'src';
+  el.mayMove = function (to, before, items) {
+    asked.push([this === el, to?.id ?? to, before, items.map(({ id }) => id).join('+')].join(' '));
+    return answer(to);
+  };
+  fire('readme', 'dragstart');
+  for (let i = 0; i < 3; i++) assert.equal(fire('docs', 'dragover'), false);
+  assert.deepEqual([asked.splice(0), doc.querySelectorAll('[data-vera-drop]').length], [['true docs  readme'], 0]);
+  assert.equal(fire('license', 'dragover'), false, 'it is at the top level already');
+  assert.deepEqual(asked, [], 'so there is nothing to ask');
+  assert.equal(fire('index', 'dragover'), true, 'CONTROL: this one may');
+  assert.equal(byId('src').hasAttribute('data-vera-drop'), true);
+  answer = () => false;
+  assert.equal(fire('index', 'drop'), true, 'the drop is the tree\'s all the same');
+  assert.deepEqual([asked.splice(0).length, shape(), log, doc.querySelectorAll('[data-vera-drop]').length], [2, START, [], 0]);
+  assert.equal(el.moveInto([byId('readme')], byId('src')), true);
+  assert.deepEqual([asked, log.length], [[], 2], 'a script is not asked about');
+  answer = () => true;
+  fire('license', 'dragstart');
+  fire('index', 'dragover');
+  fire('index', 'drop');
+  assert.equal(shape(), 'src[index lib[deep] readme license] docs[]', 'CONTROL: allowed, it moves');
+});
+
+test('mayMove: a put down that is refused says so and keeps the marks, and another branch takes them', async () => {
+  await mount();
+  el.mayMove = (to) => to?.id !== 'docs';
+  cut('readme');
+  put('docs');
+  assert.deepEqual([shape(), marked(), log], [START, ['readme'], []]);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.match(doc.querySelector('[data-vera-announce]').textContent, /Not moved/);
+  put('src');
+  assert.deepEqual([shape(), marked()], ['src[index lib[deep] readme] docs[] license', []]);
+});
+
+test('mayMove: one that throws throws once a place and refuses it; one that is no function refuses nothing, and development says so once', async () => {
+  await mount();
+  let calls = 0;
+  el.mayMove = () => {
+    calls++;
+    throw new Error('planted');
+  };
+  fire('readme', 'dragstart');
+  for (let i = 0; i < 3; i++) assert.equal(fire('index', 'dragover'), false);
+  assert.equal(calls, 1);
+  fire('index', 'drop');
+  assert.deepEqual([calls, shape(), fire('index', 'dragover')], [2, START, false], 'asked at the drop, and over, though it threw');
+  cut('readme');
+  put('src');
+  assert.deepEqual([calls, shape(), marked()], [3, START, ['readme']]);
+  assert.equal(said.filter((line) => line.includes('planted')).length, 3, 'the page hears of each');
+  said.length = 0;
+  el.mayMove = 'src';
+  put('src');
+  cut('license');
+  put('src');
+  assert.equal(shape(), 'src[index lib[deep] readme license] docs[]');
+  assert.deepEqual([said.length, said.every((line) => line.includes('tree-may-move'))], [process.env.VERA_DIST === 'production' ? 0 : 1, true]);
+  said.length = 0;
+  for (const none of [null, undefined]) {
+    el.mayMove = none;
+    cut(none === null ? 'readme' : 'license');
+    put('lib');
+  }
+  assert.deepEqual([shape(), said], ['src[index lib[deep readme license]] docs[]', []], 'CONTROL: absent');
+});
+
+test('a closed branch that mayMove refuses opens under the drag, and one that is dragged itself does not', async () => {
+  await mount();
+  const state = (id) => byId(id).getAttribute('aria-expanded');
+  const stay = () => new Promise((resolve) => setTimeout(resolve, 900));
+  el.mayMove = () => false;
+  fire('readme', 'dragstart');
+  assert.deepEqual([fire('lib', 'dragover'), doc.querySelectorAll('[data-vera-drop]').length], [false, 0]);
+  await stay();
+  assert.equal(state('lib'), 'true');
+  fire('lib', 'dragend');
+  assert.equal(state('lib'), 'false', 'closed again: nothing was put in it');
+  el.mayMove = null;
+  fire('lib', 'dragstart');
+  fire('lib', 'dragover');
+  await stay();
+  assert.equal(state('lib'), 'false', 'nothing goes into itself');
+  fire('lib', 'dragend');
+});
+
 /** Outside the tree: a row of the page's that gives its drag to it. */
 const row = () => {
   const node = doc.body.appendChild(doc.createElement('p'));
@@ -452,6 +542,23 @@ test('takeDrag: a closed branch opens under it and closes again where nothing wa
   el.setAttribute('movable', '');
   await settle();
   assert.equal(fire('index', 'dragover'), false, 'the release ended it');
+});
+
+test('takeDrag: a closed branch that is refused opens under it all the same, unmarked and with no drop: what is in it may be allowed', async () => {
+  await mount();
+  const told = [];
+  el.addEventListener('treedrop', ({ detail }) => told.push(detail.to?.id ?? detail.to));
+  byId('deep').insertAdjacentHTML('beforeend', '<ul></ul>');
+  await settle();
+  const state = () => byId('lib').getAttribute('aria-expanded');
+  give(row(), 1, (to) => to?.id === 'deep');
+  assert.deepEqual([fire('lib', 'dragover'), doc.querySelectorAll('[data-vera-drop]').length, state()], [false, 0, 'false']);
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(state(), 'true', 'opened');
+  assert.deepEqual([fire('lib', 'dragover'), doc.querySelectorAll('[data-vera-drop]').length], [false, 0], 'and it still may not');
+  assert.equal(fire('deep', 'dragover'), true, 'CONTROL: the one in it may');
+  fire('deep', 'drop');
+  assert.deepEqual([told, state()], [['deep'], 'true'], 'it stays open around the drop');
 });
 
 test('takeDrag: a second one closes what the first opened; a pointer that moves with no button ends it; a tree out of the page takes none', async () => {

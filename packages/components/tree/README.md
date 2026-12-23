@@ -204,10 +204,14 @@ themselves or to where they are, and nothing is fired for that. The focus stays 
 Your words: `moved-message` ("{count} moved to {place}"), `placed-message` ("{count} moved to {place}, {position} of {total}", for a place among other items; the position is the first
 moved one's), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved"). The place is the branch's name, or the tree's `aria-label` at the top level, and is left out where that has none.
 
+**Your say in where they may go:** `tree.mayMove = (to, before, items) => boolean`. It is asked about every move a person would make: at each place a drag comes to and again at its drop, at Ctrl+V, and at Alt with an
+arrow. A refused place takes no mark and no drop; refused by a key, "Not moved" is said, and what Ctrl+X marked stays marked. A closed branch that is refused still opens under a drag that stays on it, for the ones in it. The arguments are
+what `beforetreemove` would tell, and that event comes after it. `moveInto` does not ask: your script knows. Answer at once, not with a promise.
+
 While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`.
 
 **A drag from elsewhere on the page**, such as a list of a folder's contents beside the tree. In that node's `dragstart` call `tree.takeDrag(event, data, may)`: `data` is anything of yours, and `may(to, before)`, which you can leave out, answers
-whether a branch (or `null`, the top level) may take it, in front of `before` (or at the end for `null`); it is asked at each place entered and again at the drop. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to, before }`. The tree
+whether a branch (or `null`, the top level) may take it, in front of `before` (or at the end for `null`); it is asked at each place entered and again at the drop, and a function that ignores `items` can be `mayMove` too. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to, before }`. The tree
 moves nothing: that is yours. It answers `false` without `movable`, and for a drag that began in the tree. Set some data on the event, or an engine may not start the drag, and let `effectAllowed` include `move`. A drag needs another way
 beside it: a "Move to…" in a menu.
 

@@ -36,6 +36,10 @@ export const PROSE: Record<string, Prose> = {
     'was already defined by @vera-components/tree when @vera-components/tree/form loaded, so no tree on this page is a form field and none submits.',
     'Import @vera-components/tree/form before the plain entry, or instead of it.',
   ],
+  'tree-may-move': () => [
+    'has a mayMove that is no function, so it refuses nothing and every place can be moved to.',
+    'Set a function that answers whether the items may go there: tree.mayMove = (to, before, items) => to !== archive.',
+  ],
   'tree-rename-label': () => [
     'was asked to rename an item whose label has no text, or text in more than one place, so there is no one text a new name could be put in.',
     'Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden="true".',

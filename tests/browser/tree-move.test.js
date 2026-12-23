@@ -136,3 +136,33 @@ it('a closed branch opens under a drag that keeps moving between two nodes of it
   expect(left, `${ON}: CONTROL`).to.be.above(2);
   expect(unmarked, `${ON}: the mark stayed`).to.equal(0);
 });
+
+it('a closed branch that mayMove refuses opens under a drag that stays on it, unmarked, and one in it takes the drop', async function () {
+  this.timeout(10000);
+  await mount();
+  const [src, index] = ['src', 'index'].map((id) => holder.querySelector(`#${id}`));
+  index.append(document.createElement('ul'));
+  await frame();
+  el.mayMove = (to) => to === index;
+  const open = () => src.getAttribute('aria-expanded') === 'true';
+  src.focus();
+  await sendKeys({ press: 'ArrowLeft' });
+  expect(open(), `${ON}: CONTROL, closed`).to.equal(false);
+  let refused = 0;
+  /** In a listener after the tree's own: the engine goes on asking where nobody cancels. */
+  holder.addEventListener('dragover', (event) => (refused += event.defaultPrevented ? 0 : 1));
+  await drag('readme', 'src');
+  const [x, y] = center('src');
+  for (const start = performance.now(), i = { n: 0 }; !open() && performance.now() - start < 4000; i.n++) await sendMouse({ type: 'move', position: [x + (i.n % 2) * 4, y] });
+  expect(open(), `${ON}: it opened, ${refused} dragover refused`).to.equal(true);
+  expect(refused, `${ON}: CONTROL`).to.be.above(2);
+  expect(holder.querySelectorAll('[data-vera-drop]').length, `${ON}: no mark`).to.equal(0);
+  const [toX, toY] = center('index');
+  for (let i = 0; i < 40 && !index.hasAttribute('data-vera-drop'); i++) {
+    await sendMouse({ type: 'move', position: [toX + (i % 2) * 4, toY] });
+    await frame();
+  }
+  expect(index.hasAttribute('data-vera-drop'), `${ON}: the one in it is marked`).to.equal(true);
+  await sendMouse({ type: 'up' });
+  await until(() => holder.querySelector('#index > ul > #readme') !== null, `${ON}: it took the drop`, 2000);
+});
