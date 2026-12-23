@@ -84,6 +84,16 @@ test('an aria-disabled item is not chosen by a press, a key, a range or Ctrl+A, 
   assert.deepEqual([chosen(), said.at(-1)], ['a', 'a pointer'], 'CONTROL: in single there is one');
 });
 
+test('Space held down turns the item once (CONTROL: pressed again it turns back)', async () => {
+  await mount();
+  byId('a').focus();
+  key(' ');
+  key(' ', { repeat: true });
+  assert.equal(chosen(), 'a');
+  key(' ');
+  assert.equal(chosen(), '', 'CONTROL');
+});
+
 test('Shift with the arrows and End goes from where focus was, and back; a plain arrow ends the range; Shift+Space is the range from the last one chosen', async () => {
   await mount();
   byId('a').focus();

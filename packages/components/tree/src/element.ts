@@ -360,7 +360,10 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         const label = labelOf(item);
         if (key === 'Enter' && label?.localName === 'a') (label as HTMLElement).click();
         else if (key === ' ' && event.shiftKey && host.selection === 'multiple') stretch(item, 'keyboard');
-        else if (selecting) choose(item, 'keyboard', key === ' ');
+        else if (selecting) {
+          /** A held key would choose and unchoose in turn. */
+          if (!event.repeat) choose(item, 'keyboard', key === ' ');
+        }
         else if (group !== null) toggle(item, !expanded(item), 'keyboard');
       } else if (key.length === 1 && key !== ' ') {
         const all = visible();
