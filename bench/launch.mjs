@@ -10,7 +10,8 @@
  * The hung browser is found as this process's children running the engine's own executable
  * (`engine.executablePath()`), read at the moment of the hang: a launch has not returned, so no handle names it, and the
  * race holds no other browser of that engine while it launches (Firefox: one per page, closed before the next;
- * Chromium and WebKit: one launch at the start). Any other child (a keep-awake helper) runs another executable.
+ * Chromium and WebKit: one launch at the start). Any other child (a keep-awake helper) runs another executable. **A hang
+ * where none is found is a VOID at once**: a browser that may still be running beside the retry would spoil its timing.
  */
 import { execFileSync } from 'node:child_process';
 
@@ -40,13 +41,22 @@ const processes = () => {
 };
 
 /**
+ * Whether a process runs `executable`: Windows gives the path alone, `ps` the whole command line. Playwright's WebKit on a
+ * Mac is a shell script that starts the browser as its child, so there the line reads `bash …/pw_run.sh …`: the executable
+ * also counts as the first word after an interpreter, never anywhere later in the line.
+ */
+export const isRunning = (command, executable, platform = process.platform) => {
+  if (platform === 'win32') return command.toLowerCase() === executable.toLowerCase();
+  return [command, command.slice(command.indexOf(' ') + 1)].some((line) => line === executable || line.startsWith(`${executable} `));
+};
+
+/**
  * Kills the hung launch: each child of this process running `executable`, with every descendant, by exact PID.
  * Returns the PIDs killed (descendants first, so none is re-parented away before its turn).
  */
 export const killHung = (executable) => {
   const all = processes();
-  const same = (path) => (process.platform === 'win32' ? path.toLowerCase().startsWith(executable.toLowerCase()) : path.startsWith(executable));
-  const roots = all.filter((p) => p.ppid === process.pid && same(p.path)).map((p) => p.pid);
+  const roots = all.filter((p) => p.ppid === process.pid && isRunning(p.path, executable)).map((p) => p.pid);
   const order = [];
   const visit = (pid) => {
     for (const child of all) if (child.ppid === pid) visit(child.pid);
@@ -77,8 +87,13 @@ export const launchGuard = ({ timeoutMs = 60_000, kill = killHung, log = console
       const started = performance.now();
       const pending = engine.launch(options);
       let timer;
-      const got = await Promise.race([pending, new Promise((resolve) => (timer = setTimeout(resolve, timeoutMs, HUNG)))]);
-      clearTimeout(timer);
+      let got;
+      try {
+        got = await Promise.race([pending, new Promise((resolve) => (timer = setTimeout(resolve, timeoutMs, HUNG)))]);
+      } finally {
+        /** A launch that is refused leaves by here too, and the timer would hold the process for its whole length. */
+        clearTimeout(timer);
+      }
       if (got !== HUNG) {
         stats.launches++;
         stats.slowestMs = Math.max(stats.slowestMs, performance.now() - started);
@@ -90,7 +105,8 @@ export const launchGuard = ({ timeoutMs = 60_000, kill = killHung, log = console
         () => {},
       );
       const killed = kill(engine.executablePath());
-      const said = `${label}: the browser launch hung for ${timeoutMs / 1000} s; killed ${killed.length ? `PID ${killed.join(', ')}` : 'no process (none found)'}`;
+      const said = `${label}: the browser launch hung for ${timeoutMs / 1000} s; ${killed.length ? `killed PID ${killed.join(', ')}` : `no process running ${engine.executablePath()} was found to kill, so it may still run`}`;
+      if (killed.length === 0) throw Object.assign(new Error(`[vera] VOID: ${said}: end it by hand, then run the cell again alone, once`), { launchVoid: true });
       if (attempt === 2) throw Object.assign(new Error(`[vera] VOID: ${said}, the second hang for this sample: run the cell again alone, once`), { launchVoid: true });
       stats.retries++;
       log(`LAUNCH RETRY: ${said}; launching again for the same sample`);
