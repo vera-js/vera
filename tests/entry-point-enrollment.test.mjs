@@ -38,7 +38,7 @@ const entryPoints = () => {
     const json = JSON.parse(read(manifest));
     if (json.private) continue;
     for (const [subpath, target] of Object.entries(json.exports ?? {})) {
-      if (subpath.includes('*') || subpath.endsWith('.json')) continue;
+      if (subpath.includes('*') || subpath.endsWith('.json') || subpath.endsWith('.css')) continue;
       const production = typeof target === 'object' ? (target.default ?? target.import ?? null) : target;
       const bundle =
         typeof production === 'string' && production.endsWith('.min.js')
@@ -52,6 +52,12 @@ const entryPoints = () => {
   }
   return found.sort((a, b) => a.specifier.localeCompare(b.specifier));
 };
+
+/**
+ * **The components' entries are held by `tests/component-entries.test.mjs`**, which reads them from the manifests: imported on
+ * a server, compiled in a strict app, open to a recipe, their stylesheets shipped. `select` was here first and stays on these lists.
+ */
+const heldThere = (specifier) => specifier.startsWith('@vera-components/') && !/^@vera-components\/select(?:\/|$)/.test(specifier);
 
 /** Quoted `packages/…/*.min.js` paths named anywhere in a file — what its list actually covers. */
 const bundlePathsIn = (path, atLeast) => {
@@ -123,7 +129,8 @@ test('every entry that ships a bundle has its size tracked and claimed', () => {
   const shipped = entryPoints().filter(({ bundle }) => bundle !== null);
   assert.ok(shipped.length >= 25, `only ${shipped.length} entries resolved to a built bundle: the path is wrong, or nothing is built`);
   for (const { specifier, bundle } of entryPoints()) {
-    if (bundle === null || specifier in NO_SIZE_CLAIM) continue;
+    /** A component's size is not in the framework's table: 160 rows of it would bury the ones a page is chosen by. */
+    if (bundle === null || specifier in NO_SIZE_CLAIM || heldThere(specifier)) continue;
     if (!claimed.has(bundle)) missing.push(`${specifier} — not in scripts/size-modules.mjs`);
   }
   assert.deepEqual(missing, [], 'a shipped bundle whose size nothing generates will drift, and silently');
@@ -168,7 +175,7 @@ test('every entry point is on exactly one side of the Node-safety list', () => {
   const listed = specifiersIn('tests/node-import-safety.test.mjs', 10);
   const missing = entryPoints()
     .map(({ specifier }) => specifier)
-    .filter((specifier) => !(specifier in NOT_IMPORTABLE) && !listed.has(specifier));
+    .filter((specifier) => !(specifier in NOT_IMPORTABLE) && !heldThere(specifier) && !listed.has(specifier));
   assert.deepEqual(missing, [],
     'an entry in neither half is a claim nobody checks — `@verajs/ssr` reaches modules in Node with ' +
     'no DOM, and this list is what keeps that possible');
@@ -178,7 +185,7 @@ test('every importable entry can be reached from a documented recipe', () => {
   const mapped = specifiersIn('tests/docs-recipes.test.mjs', 8);
   const missing = entryPoints()
     .map(({ specifier }) => specifier)
-    .filter((specifier) => !(specifier in NO_RECIPE_MAPPING) && !mapped.has(specifier));
+    .filter((specifier) => !(specifier in NO_RECIPE_MAPPING) && !heldThere(specifier) && !mapped.has(specifier));
   assert.deepEqual(missing, [],
     'documented code is executed here — an entry the recipe runner cannot resolve is an entry whose ' +
     'documentation cannot be run, which is how a README stops being true');
@@ -200,7 +207,7 @@ test('every importable entry is exercised by the strict TypeScript consumer', ()
     .map(({ specifier }) => specifier)
     .filter(
       (specifier) =>
-        !(specifier in NO_CONSUMER_CHECK) && !imported.has(specifier) && !alsoSsr.has(specifier)
+        !(specifier in NO_CONSUMER_CHECK) && !heldThere(specifier) && !imported.has(specifier) && !alsoSsr.has(specifier)
     );
   assert.deepEqual(missing, [],
     'an entry no consumer check imports is an entry whose published TYPES nobody compiles');
@@ -253,6 +260,13 @@ test('every document that carries a size claim is one the sync script reads', ()
   const unchecked = carrying.filter((file) => !targets.has(file));
   assert.deepEqual(unchecked, [],
     'these make a size claim that nothing regenerates, so it is frozen at whatever was typed');
+});
+
+test('the components are held by their own test, and select by these lists', () => {
+  assert.ok(has('tests/component-entries.test.mjs'));
+  const there = entryPoints().filter(({ specifier }) => heldThere(specifier));
+  assert.ok(!there.some(({ specifier }) => specifier.startsWith('@vera-components/select')), 'select is on the lists above');
+  assert.ok(!heldThere('@verajs/core') && heldThere('@vera-components/alert') && heldThere('@vera-components/selectable'), 'CONTROL');
 });
 
 /** The exemptions are the part most likely to rot: a name kept after the entry it excused is gone. */

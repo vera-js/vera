@@ -24,7 +24,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { distUrl, isProduction } from './dist.mjs';
+import { distUrl, ENTRY, isProduction } from './dist.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
 
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
@@ -181,6 +181,8 @@ const PACKAGES = {
   '@verajs/directives/remote': 'directives/remote',
   '@verajs/motion/starter': 'motion/starter',
 };
+/** Every other entry of a component, under the name `dist.mjs` builds it by: a recipe may import any of them. */
+for (const key of Object.keys(ENTRY)) if (key.startsWith('vera-components/')) PACKAGES[`@${key}`] ??= key;
 
 /**
  * Point bare specifiers at the artifacts this run is testing, with a per-recipe cache-buster.

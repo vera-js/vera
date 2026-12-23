@@ -1,0 +1,102 @@
+/**
+ * **Every entry of every component, read from the manifests**: it can be imported on a server, its types compile in a strict
+ * app, and its stylesheet is in the package. `tests/entry-point-enrollment.test.mjs` holds the framework's entries to hand
+ * lists; the components have 160 entries, and a list that long goes stale, so here the manifests are the list.
+ *
+ * Read from the built files, as an app gets them. The types are the same files in both builds, so they are compiled in the
+ * development pass alone.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import { packageDirs, ROOT } from '../scripts/packages.mjs';
+import { ENTRY, isProduction } from './dist.mjs';
+
+const entries = packageDirs().filter((dir) => dir.startsWith('packages/components/')).flatMap((dir) => {
+  const manifest = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
+  return Object.entries(manifest.exports).map(([subpath, target]) => ({ dir, files: manifest.files, target, specifier: manifest.name + subpath.slice(1), css: subpath.endsWith('.css') }));
+});
+const modules = entries.filter((entry) => !entry.css).map((entry) => entry.specifier);
+const sheets = entries.filter((entry) => entry.css);
+
+test('the manifests were read: every component, its modules and its sheets', () => {
+  assert.ok(modules.length >= 150, `${modules.length} module entries`);
+  assert.ok(sheets.length >= 25, `${sheets.length} stylesheets`);
+  assert.ok(modules.includes('@vera-components/select/window') && modules.includes('@vera-components/alert'));
+});
+
+/** `dist.mjs` names every built entry, and the recipe runner takes the components' from it, so a README's example can import any. */
+test('every module entry can be imported by a recipe', () => {
+  assert.deepEqual(modules.filter((specifier) => !Object.hasOwn(ENTRY, specifier.slice(1))), []);
+});
+
+/**
+ * Imports each specifier in one Node process with no DOM, and answers each one's error (null for none). `first` is imported
+ * before them. One process for all: a failed import leaves the others as they are, and 160 processes would take minutes.
+ */
+const importAll = (specifiers, first) =>
+  new Promise((answer, fail) => {
+    const script = `${first ? `await import(${JSON.stringify(first)});` : ''}
+      const out = {};
+      for (const each of ${JSON.stringify(specifiers)}) out[each] = await import(each).then(() => null, (error) => String(error?.message ?? error));
+      process.stdout.write(JSON.stringify(out), () => process.exit(0));`;
+    execFile(process.execPath, ['--conditions', isProduction ? 'production' : 'development', '--input-type=module', '-e', script],
+      { cwd: fileURLToPath(new URL('..', import.meta.url)), maxBuffer: 1 << 24 },
+      (error, stdout, stderr) => (error ? fail(new Error(stderr || error.message)) : answer(JSON.parse(stdout))));
+  });
+/** A module that reads the page as it loads, which no component may do. */
+const PLANTED = 'data:text/javascript,document.body';
+const failing = (answers) => Object.entries(answers).filter(([, error]) => error !== null).map(([specifier, error]) => `${specifier}: ${error}`);
+
+test('every module entry can be imported on a server, beside @verajs/ssr', async () => {
+  const answers = await importAll([...modules, PLANTED], '@verajs/ssr');
+  assert.notEqual(answers[PLANTED], null, 'CONTROL: a module that reads document.body as it loads is told');
+  delete answers[PLANTED];
+  assert.equal(Object.keys(answers).length, modules.length);
+  assert.deepEqual(failing(answers), []);
+});
+
+test('without it, an entry imports or says HTMLElement is missing, and nothing else', async () => {
+  const answers = await importAll([...modules, PLANTED]);
+  assert.match(answers[PLANTED], /document is not defined/, 'CONTROL');
+  delete answers[PLANTED];
+  assert.deepEqual(failing(answers).filter((line) => !line.endsWith(': HTMLElement is not defined')), []);
+  assert.ok(failing(answers).length >= 40, `CONTROL: ${failing(answers).length} define a class as they load`);
+});
+
+/** What a strict app's compiler says of `files` (a path to its text, over what is on disk), with the consumer's own config. */
+const compile = (files) => {
+  const at = join(ROOT, 'tests/consumer');
+  const { config } = ts.readConfigFile(join(at, 'tsconfig.json'), ts.sys.readFile);
+  const { options } = ts.parseJsonConfigFileContent({ ...config, include: [], files: [] }, ts.sys, at);
+  const host = ts.createCompilerHost(options);
+  const slashed = Object.fromEntries(Object.entries(files).map(([file, text]) => [join(at, file).replaceAll('\\', '/'), text]));
+  const { fileExists, readFile, getSourceFile } = host;
+  const own = (file) => slashed[file.replaceAll('\\', '/')];
+  host.fileExists = (file) => own(file) !== undefined || fileExists(file);
+  host.readFile = (file) => own(file) ?? readFile(file);
+  host.getSourceFile = (file, ...rest) => (own(file) === undefined ? getSourceFile(file, ...rest) : ts.createSourceFile(file, own(file), ts.ScriptTarget.ES2022));
+  const program = ts.createProgram(Object.keys(slashed).filter((file) => file.endsWith('app.ts')), options, host);
+  return ts.getPreEmitDiagnostics(program).map((each) => `${each.file ? `${each.file.fileName.replace(/^.*\/(?=packages|tests)/, '')}: ` : ''}${ts.flattenDiagnosticMessageText(each.messageText, ' ')}`);
+};
+const app = (specifiers) => specifiers.map((each, i) => `import * as entry${i} from '${each}';\nvoid entry${i};\n`).join('');
+
+test("every module entry's types compile in a strict app", { skip: isProduction && 'the types are the same files in both builds' }, () => {
+  const broken = compile({ 'app.ts': app(['./planted.js', '@vera-components/not-one-of-ours']), 'planted.d.ts': 'export declare const held: NoSuchType;\n' });
+  assert.equal(broken.length, 2, `CONTROL: ${broken.join('; ')}`);
+  assert.ok(broken.some((line) => line.includes("Cannot find name 'NoSuchType'")), 'CONTROL: a broken declaration is told');
+  assert.ok(broken.some((line) => line.includes('@vera-components/not-one-of-ours')), 'CONTROL: and an entry with no types');
+  assert.deepEqual(compile({ 'app.ts': app(modules) }), []);
+});
+
+/** Whether the package ships `target`: the file is there, inside a directory or file its manifest lists. */
+const ships = ({ dir, files, target }) => typeof target === 'string' && files.some((each) => target === `./${each}` || target.startsWith(`./${each}/`)) && existsSync(join(ROOT, dir, target));
+test('every stylesheet entry names a file the package ships', () => {
+  assert.equal(ships({ ...sheets[0], target: './src/not-shipped.css' }), false, 'CONTROL: a file outside the list');
+  assert.equal(ships({ ...sheets[0], target: './dist/not-there.css' }), false, 'CONTROL: a file that is not there');
+  assert.deepEqual(sheets.filter((sheet) => !ships(sheet)).map((sheet) => sheet.specifier), []);
+});
