@@ -43,8 +43,8 @@ document.body.innerHTML = `
   (`value` is how many columns), `indent`, `outdent`, `move-up` and `move-down`. A second press takes
   a format off, and what was selected stays selected. `heading`, the lists and `quote` leave front
   matter alone (from `---` on the first line to the next `---`). `<vera-toolbar>` around the buttons gives them the arrow keys.
-- **`move-up` and `move-down`** take the block the caret is in past its neighbor: a list item with everything under it, a paragraph, a table, a code block, a quote. An item stays in
-  its list, a numbered list counts on, and a paragraph goes past a whole list. A heading goes alone, without what is under it. Alt with an arrow moves lines, whatever they are.
+- **`move-up` and `move-down`** take the block the caret is in past its neighbor: a list item with everything under it, a paragraph, a table, a code block, a quote. A numbered
+  list counts on, an item leaves its list only past the list's end, never the item it is in, and anything else goes past a whole list. A heading goes alone, without what is under it. Alt with an arrow moves lines, whatever they are.
 - **`aria-pressed`** on a button that has it follows the caret's line. Bold over two lines is not seen. In a code block only `code` is on, and only
   `code`, `indent`, `outdent` and the two moves do something. `tick` is on where the task is done.
 - **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link and Ctrl+Shift+X for strikethrough; the Command key on Apple platforms.

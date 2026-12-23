@@ -68,8 +68,8 @@ const readerOf = (text: string, level: number) => {
         gap = true;
         continue;
       }
-      /** Words right under an item or a quote go on with it, wherever they begin. */
-      const goesOn = !gap && (row.kind === 'words' || (head.kind === 'quote' && row.kind === 'quote'));
+      /** Words right under an item's or a quote's words go on with them, wherever they begin; under a heading or a divider in it they do not. */
+      const goesOn = !gap && ((row.kind === 'words' && OPEN.test(end.kind)) || (head.kind === 'quote' && row.kind === 'quote'));
       const underline = head.kind === 'words' && underlines(row, end);
       if (!goesOn && !underline && !(head.kind === 'item' && row.indent > head.indent)) break;
       end = row;
@@ -81,6 +81,14 @@ const readerOf = (text: string, level: number) => {
   const blockOf = (row: Row): Block => {
     let head = row;
     for (let up = above(head); up !== null && up.kind !== 'blank'; up = above(head)) {
+      if (head.kind === 'quote' && up.kind === 'words') {
+        /** Words that go on with a quote, between its lines. */
+        let top: Row | null = up;
+        while (top?.kind === 'words') top = above(top);
+        if (top?.kind !== 'quote') break;
+        head = top;
+        continue;
+      }
       const part = head.kind === 'words' || underlines(head, up) ? OPEN.test(up.kind) : head.kind === 'quote' && up.kind === 'quote';
       if (!part) break;
       head = up;
@@ -113,7 +121,7 @@ const parts = (over: Row, under: Row): boolean => {
   return !/^\d/.test(under.sign) || parseInt(under.sign, 10) === 1 || (/^\d/.test(over.sign) && over.indent === under.indent && over.sign.slice(-1) === under.sign.slice(-1));
 };
 
-/** A block that is no item goes past the whole list and not into it. */
+/** A block that is no item of it goes past the whole list and not into it. */
 const listOf = (block: Block, step: (block: Block) => Block | null): Block => {
   let found = block;
   for (let other = step(found); other !== null; other = step(found)) {
@@ -172,7 +180,9 @@ export const movedBlock = ({ text, from, to }: MarkdownState, up: boolean): Mark
       if (level > 0 && (up ? next(end) : previous(first)) === null) continue;
       return null;
     }
-    const other = near.head.kind === 'item' && blocks.some(({ head }) => head.kind !== 'item') ? listOf(near, step) : near;
+    const other = near.head.kind === 'item' && blocks.some(({ head }) => head.sign.slice(-1) !== near.head.sign.slice(-1)) ? listOf(near, step) : near;
+    /** Whatever the lines are: a text is never written twice. */
+    if (up ? other.end.to >= first.head.from : other.head.from <= end.end.to) return null;
     /** A fence that nothing closes would take in what comes after it. */
     if ([...blocks, other].some(({ head }) => head.kind === 'fence' && !CLOSED.test(text.slice(head.from, head.to)))) return null;
 
@@ -201,6 +211,7 @@ export const movedBlock = ({ text, from, to }: MarkdownState, up: boolean): Mark
     const tail = beside(bottom) && joint(newBottom.head, bottom, before[before.length - 1].head, bottom) !== '' ? `\n${blank.slice(0, -1)}` : '';
 
     const insert = `${lead}${up ? mine : theirs}${middle}${up ? theirs : mine}${tail}`;
+    if (insert === text.slice(begins, stops)) return null;
     const shift = begins + lead.length + (up ? 0 : theirs.length + middle.length) - first.head.from;
     const place = (at: number): number => moved(own, Math.max(first.head.from, Math.min(at, end.end.to)), true) + shift;
     return { from: begins, to: stops, insert, select: [place(from), place(to)] };

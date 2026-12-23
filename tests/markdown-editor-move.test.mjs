@@ -39,6 +39,12 @@ const CASES = [
   ['words go past the whole list', '1. a\n2. b\n\npara|', 'para|\n\n1. a\n2. b', null],
   ['in a quote', '> a\n>\n> b|', '> b|\n>\n> a', null],
   ['a quote with one block goes as a whole', 'x\n\n> q|\n> r\n\ny', '> q|\n> r\n\nx\n\ny', 'x\n\ny\n\n> q|\n> r'],
+  ['an item past the end of its list goes past the whole next one', '- a|\n\n1. b\n2. c', null, '1. b\n2. c\n\n- a|'],
+  ['words under a heading in an item are not the item\'s', '- a\n  # b\nc|', 'c|\n- a\n  # b', null],
+  ['an item over words that are not its own', '- a|\n  ***\nb', null, 'b\n- a|\n  ***'],
+  ['a quote with a line that has no mark, from its last', '> a\nb\n> c|\n\nd', null, 'd\n\n> a\nb\n> c|'],
+  ['a quote with a line that has no mark, under words', 'x\n\n> a\nb\n> c|', '> a\nb\n> c|\n\nx', null],
+  ['two empty items are the same after it', '- |\n- ', null, null],
   ['a fence with its empty lines', '```\na|\n\nb\n```\n\np', null, 'p\n\n```\na|\n\nb\n```'],
   ['nothing goes past a fence that is open', 'p|\n\n```\nopen', null, null],
   ['a heading alone, and one with its underline', 'T|\n---\n\n# U\n\nw', null, '# U\n\nT|\n---\n\nw'],
@@ -67,6 +73,30 @@ const shapeOf = (text) => {
   /** Signs only: a quote's marks are as many as its lines. */
   return found.filter((line) => !/ (?:QuoteMark|ListMark): $/.test(line)).sort();
 };
+
+test('random lines, well formed or not: every word is there once after a move, and the place is in the text', () => {
+  const STARTS = ['', '', '', '- ', '* ', '1. ', '2. ', '10. ', '2) ', '> ', '>', '  ', '   ', '    ', '\t', '# ', '### ', '---', '***', '===', '```', '~~~', '| ', '|-|', '- [ ] '];
+  let count = 0;
+  for (const seed of extendSeeds([5, 77, 4321])) {
+    let state = seed;
+    const below = (n) => (state = (state * 48271) % 2147483647) % n;
+    for (let i = 0; i < 20000; i++) {
+      const lines = Array.from({ length: 1 + below(9) }, (_, at) => STARTS[below(25)] + (below(2) === 0 ? STARTS[below(25)] : '') + (below(4) === 0 ? '' : `w${at}`));
+      const text = lines.join('\n');
+      const from = below(text.length + 1);
+      const to = below(3) === 0 ? Math.min(text.length, from + below(20)) : from;
+      const up = below(2) === 0;
+      const change = movedBlock({ text, from, to }, up);
+      if (change === null) continue;
+      count++;
+      const now = after({ text }, change);
+      const which = `seed ${seed}, ${up ? 'up' : 'down'}, ${from} to ${to}\n${text}\n=>\n${now.text}`;
+      assert.deepEqual(now.text.match(/w\d/g)?.sort(), text.match(/w\d/g)?.sort(), which);
+      assert.ok(now.from >= 0 && now.from <= now.to && now.to <= now.text.length && now.text !== text, which);
+    }
+  }
+  assert.ok(count > 6000, `CONTROL: ${count} moves`);
+});
 
 test('random texts: every block is still what it was, with the same words in the same kind of place, and the selection is on its words', () => {
   let count = 0;
