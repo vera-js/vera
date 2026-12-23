@@ -103,12 +103,63 @@ describe('playback', () => {
     }
   });
 
+  it('a finite loop turned round before its way back is done is still one run: its count begins again, and finished settles at the end of that', async () => {
+    const el = await mount("{ play: 0.6, ease: 'linear', loop: 2, keyframes: { translate-x: '0, 100' } }");
+    const it = playback(el);
+    const [loop] = el.getAnimations();
+    const pass = () => loop.effect.getComputedTiming();
+    let settled = false;
+    const done = it.finished.then(() => { settled = true; });
+    await until(() => pass().currentIteration === 1 && pass().progress > 0.5, 'its second pass', 3000);
+    it.reverse();
+    await until(() => loop.playbackRate < 0, 'the way back', 1000);
+    await frames(2);
+    expect(settled, 'on its way back').to.equal(false);
+    expect(across(el), 'CONTROL: turned round part of the way').to.be.above(0);
+    it.play();
+    await until(() => loop.playbackRate > 0, 'the turn', 1000);
+    expect(pass().iterations).to.equal(2);
+    expect(pass().currentIteration, 'the first of two again').to.equal(0);
+    await until(() => pass().currentIteration === 1, 'the second pass again', 2000);
+    expect(settled, 'before the end').to.equal(false);
+    await done;
+    expect(across(el)).to.equal(100);
+  });
+
+  it('a finite loop whose way back is done has ended that run: finished settles, and the next start is a new run of the whole count', async () => {
+    const el = await mount("{ play: 0.4, ease: 'linear', loop: 2, keyframes: { translate-x: '0, 100' } }");
+    const it = playback(el);
+    const first = it.finished;
+    await until(() => across(el) > 30, 'CONTROL: it moves', 3000);
+    it.reverse();
+    await first;
+    expect(across(el), 'settled at its start').to.equal(0);
+    it.play();
+    let settled = false;
+    const second = it.finished.then(() => { settled = true; });
+    const [loop] = el.getAnimations();
+    await until(() => loop.effect.getComputedTiming().currentIteration === 1, 'the second pass', 2000);
+    expect(settled, 'before the end').to.equal(false);
+    await second;
+    expect(across(el)).to.equal(100);
+  });
+
+  it('under reduced motion a loop does not run, and finished settles at once, finite and endless alike', async () => {
+    await emulateMedia({ reducedMotion: 'reduce' });
+    for (const loop of ['2', "'infinite'"]) {
+      const el = await mount(`{ play: 1, ease: 'linear', loop: ${loop}, keyframes: { translate-x: '0, 100' } }`);
+      let settled = false;
+      playback(el).finished.then(() => { settled = true; });
+      await until(() => settled, `loop ${loop} to settle`, 300);
+      expect(across(el), `loop ${loop} rests at its end`).to.equal(100);
+    }
+  });
+
   it('an element that leaves settles finished, and one with no motion or under reduced motion settles at once', async () => {
     const el = await mount("{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }");
     let settled = false;
     const done = playback(el).finished.then(() => { settled = true; });
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    expect(settled, 'CONTROL: an endless loop goes on').to.equal(false);
+    expect(await ever(() => settled, 150), 'CONTROL: an endless loop goes on').to.equal(false);
     el.remove();
     await done;
     const plain = host.appendChild(document.createElement('div'));

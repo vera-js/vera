@@ -29,8 +29,9 @@ export type Playback = {
   /** How fast it plays: 1 as written, 2 twice as fast. A number above 0. It holds for what is playing and for what these
    *  calls start; a play that scrolling starts later runs as written. */
   rate: number;
-  /** Settles when nothing is left to play, or the element is gone; at once with no motion. It never rejects. An endless
-   *  loop settles when it is stopped. */
+  /** Settles when nothing is left to play, or the element is gone; at once with no motion or under reduced motion. It never
+   *  rejects. An endless loop settles when it is stopped. A way back turned round before it is done is still the same run,
+   *  so it settles at the end of that; read it again for the next one. */
   readonly finished: Promise<void>;
 };
 
