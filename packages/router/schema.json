@@ -1,0 +1,181 @@
+{
+  "package": "@verajs/router",
+  "calls": [
+    {
+      "call": "addRoutes",
+      "on": "initRouter",
+      "argument": 0,
+      "each": true,
+      "keys": [
+        {
+          "name": "path",
+          "kind": [
+            "string",
+            "function"
+          ],
+          "required": true,
+          "description": "The pattern, relative to the parent route."
+        },
+        {
+          "name": "name",
+          "kind": [
+            "string"
+          ],
+          "description": "A stable handle for resolve(name, params)."
+        },
+        {
+          "name": "title",
+          "kind": [
+            "string",
+            "function"
+          ],
+          "description": "The document title."
+        },
+        {
+          "name": "meta",
+          "kind": [
+            "object"
+          ],
+          "description": "Your own data, handed to guards on the snapshot."
+        },
+        {
+          "name": "beforeEnter",
+          "kind": [
+            "function"
+          ],
+          "description": "A guard for this route; false cancels."
+        },
+        {
+          "name": "alias",
+          "kind": [
+            "string",
+            "array"
+          ],
+          "description": "Other paths that reach this route."
+        },
+        {
+          "name": "children",
+          "kind": [
+            "array"
+          ],
+          "of": "addRoutes",
+          "description": "Nested routes."
+        },
+        {
+          "name": "component",
+          "kind": [
+            "function"
+          ],
+          "description": "Returns what to render."
+        },
+        {
+          "name": "action",
+          "kind": [
+            "function"
+          ],
+          "description": "Runs when the route is entered."
+        },
+        {
+          "name": "redirect",
+          "kind": [
+            "string",
+            "function"
+          ],
+          "description": "Send this route somewhere else."
+        },
+        {
+          "name": "view",
+          "kind": [
+            "function",
+            "string",
+            "element",
+            "shadow-root"
+          ],
+          "description": "The outlet for this route."
+        },
+        {
+          "name": "load",
+          "kind": [
+            "function"
+          ],
+          "description": "Fetch the route's chunk, after its guards, before it renders."
+        }
+      ]
+    },
+    {
+      "call": "initRouter",
+      "argument": 1,
+      "keys": [
+        {
+          "name": "view",
+          "kind": [
+            "element",
+            "shadow-root",
+            "string"
+          ],
+          "required": true,
+          "description": "Where to render: a root, or a [view] outlet's name."
+        },
+        {
+          "name": "focusView",
+          "kind": [
+            "boolean"
+          ],
+          "default": true,
+          "description": "Move focus into the new view after routing."
+        },
+        {
+          "name": "handleInitial",
+          "kind": [
+            "boolean"
+          ],
+          "default": true,
+          "description": "Route the URL the page loaded with."
+        },
+        {
+          "name": "hashChangeFunction",
+          "kind": [
+            "function"
+          ],
+          "description": "Called with each fragment, # included."
+        },
+        {
+          "name": "pushHash",
+          "kind": [
+            "boolean"
+          ],
+          "default": true,
+          "description": "Let fragments reach the URL. Page-wide."
+        },
+        {
+          "name": "scrollBehavior",
+          "kind": [
+            "function"
+          ],
+          "description": "Replaces where the page scrolls to. Page-wide."
+        }
+      ]
+    },
+    {
+      "call": "router",
+      "argument": 0,
+      "keys": [
+        {
+          "name": "animate",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Wrap each navigation in a view transition."
+        },
+        {
+          "name": "base",
+          "kind": [
+            "string"
+          ],
+          "description": "The path prefix the app is served under."
+        }
+      ]
+    }
+  ]
+}

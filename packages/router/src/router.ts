@@ -1,6 +1,7 @@
 import type { AddRoutes, RouteEvent, RouteEventHandler, RouteOptions, RouterMethods, RouterOptions } from './types.js';
 import { diagnostic, misuse } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { INIT_ROUTER } from './options.js';
 import { on, off } from './events.js';
 import { elements, elementsData, pageWindow, routerSettings } from './state.js';
 import { enterWindow, navigate, stripBase } from './services.js';
@@ -38,7 +39,7 @@ export const initRouter = (
    * `__DEV__`-only, so a production bundle carries neither the list nor the text.
    */
   if (__DEV__) {
-    const known = ['view', 'focusView', 'handleInitial', 'hashChangeFunction', 'pushHash', 'scrollBehavior'];
+    const known = Object.keys(INIT_ROUTER.keys);
     for (const option of Object.keys(routerOptions))
       if (!known.includes(option))
         console.warn(diagnostic('router', 'initRouter', 'router-init-option', __DEV__ && PROSE['router-init-option'](option, known.join(', '))));

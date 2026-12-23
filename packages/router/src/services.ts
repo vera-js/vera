@@ -1,4 +1,4 @@
-import type { ElementsData, MatchFunction, ParamData, Route, RouteParams, RouteTarget, RouteTrigger } from './types.js';
+import type { ElementsData, MatchFunction, ParamData, Route, RouteParams, RouterModuleOptions, RouteTarget, RouteTrigger } from './types.js';
 /** Type-only: erased at build, so this package still imports nothing at runtime. */
 import type { Inserts } from '@verajs/inserts';
 
@@ -7,6 +7,7 @@ import { emitEvent, focusView, pageOf, removeHashFragment } from './utils.js';
 import { warnStringVerdict } from './events.js';
 import { diagnostic, hasWarned, misuse, SHARED, stripTrailingSlash, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { ROUTER } from './options.js';
 import type { Renderer } from '@verajs/shared-types';
 
 /**
@@ -48,16 +49,17 @@ let animateNavigations = false;
  * beside `renderer`, `collections` and `autoloader(…)`, and which of them is a descriptor and
  * which is a connector is not something an app should have to know.
  */
-export const router = (given: Inserts | { animate?: boolean; base?: string }): void | ((registry: Inserts) => void) => {
+export const router = (given: Inserts | RouterModuleOptions): void | ((registry: Inserts) => void) => {
   if (typeof (given as Inserts)?.get === 'function') {
     registry = given as Inserts;
     return;
   }
-  const options = (given ?? {}) as { animate?: boolean; base?: string };
+  const options = (given ?? {}) as RouterModuleOptions;
   if (__DEV__) {
+    const known = Object.keys(ROUTER.keys);
     for (const key of Object.keys(options))
-      if (key !== 'animate' && key !== 'base')
-        console.warn(diagnostic('router', 'router()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, 'animate, base')));
+      if (!known.includes(key))
+        console.warn(diagnostic('router', 'router()', 'unknown-option', __DEV__ && SHARED.unknownOption(key, known.join(', '))));
   }
   /** Applied immediately, not in the returned connector: the no-core path (`setRouterRenderer`)
    *  never wires the connector and must still be able to opt in. */

@@ -114,6 +114,8 @@ jobs:
       # in Vera Studio's inspector, which runs a production bundle where the prose has folded away.
       # Generated from the table in the package, so it drifts the moment nothing checks it.
       - run: node scripts/sync-diagnostics.mjs --check
+      # Each package's options as data, written from the table its development warnings read.
+      - run: node scripts/sync-schemas.mjs --check
       # @verajs/ssr decodes named character references from the HTML Standard's table, generated
       # into entities.ts from a vendored copy pinned by sha256: a stale file or an edited copy is red.
       - run: node scripts/gen-entities.mjs --check

@@ -143,3 +143,52 @@ export type ComponentDemo = {
   /** Parts reached only by interaction: the part's name and what to do to see it. */
   readonly interactive?: readonly { readonly part: string; readonly how: string }[];
 };
+
+/** What an option's value may be, as a word a reader of `schema.json` knows. */
+export type OptionKind = 'string' | 'number' | 'boolean' | 'function' | 'element' | 'shadow-root' | 'array' | 'object';
+type KindOf<V> = V extends string
+  ? 'string'
+  : V extends number
+    ? 'number'
+    : V extends boolean
+      ? 'boolean'
+      : V extends (...args: never[]) => unknown
+        ? 'function'
+        : V extends Element
+          ? 'element'
+          : V extends ShadowRoot
+            ? 'shadow-root'
+            : V extends readonly unknown[]
+              ? 'array'
+              : 'object';
+/** Every order of a union's members, each member once, so a list can be held to hold ALL of them. */
+type EachOnce<U, One = U> = [U] extends [never] ? readonly [] : One extends U ? readonly [One, ...EachOnce<Exclude<U, One>>] : never;
+
+/**
+ * **A call's options as data** — `src/options.ts` in each package that takes some, declared
+ * `as const satisfies OptionTable<TheOptionType>` (`satisfies` for the reason {@link ComponentSurface} gives). Development's
+ * unknown-option warning reads the names from it, and `scripts/sync-schemas.mjs` publishes it as the package's `schema.json`.
+ *
+ * Held to the option type, so none of it can drift: a key missing or made up, a kind left out or not allowed, and
+ * `required` where the type says otherwise each fail to compile. A `default` cannot be read from a type: each one
+ * stated has a row in `tests/module-schemas.test.mjs`.
+ */
+export type OptionTable<Options> = {
+  readonly call: string;
+  /** The call whose result has this one, for a method: `addRoutes` is on what `initRouter` returns. */
+  readonly on?: string;
+  /** Which argument holds the options, from 0. */
+  readonly argument: number;
+  /** The argument is a list, and each item takes these keys. */
+  readonly each?: true;
+  readonly keys: {
+    readonly [K in keyof Options]-?: {
+      readonly kind: EachOnce<KindOf<NonNullable<Options[K]>>>;
+      readonly default?: Extract<Options[K], string | number | boolean>;
+      /** For a list: the call whose keys each item takes. */
+      readonly of?: string;
+      /** One sentence. */
+      readonly description: string;
+    } & (undefined extends Options[K] ? { readonly required?: never } : { readonly required: true });
+  };
+};

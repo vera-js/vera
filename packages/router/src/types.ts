@@ -242,6 +242,9 @@ export interface RouterOptions extends BaseRouterOptions {
   scrollBehavior?: ScrollBehaviorFunction;
 }
 
+/** What `router({ … })` accepts, before it is wired. */
+export type RouterModuleOptions = { animate?: boolean; base?: string };
+
 /**
  * A route whose callbacks are typed from its own `path` literal.
  *

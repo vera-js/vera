@@ -1,6 +1,7 @@
 import type { Route, RouteOptions } from './types.js';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { ADD_ROUTES } from './options.js';
 import { routerSettings } from './state.js';
 
 import { currentBase, followWindow, navigate, stripBase } from './services.js';
@@ -190,7 +191,11 @@ const insertRoute = (element: HTMLElement, route: Route) => {
  *
  * `__DEV__`-only, so a production bundle carries neither the list nor the text.
  */
-const ROUTE_KEYS = ['path', 'name', 'title', 'meta', 'beforeEnter', 'alias', 'children', 'component', 'action', 'redirect', 'view', 'load'];
+const unknownKeys = (route: RouteOptions, known = Object.keys(ADD_ROUTES.keys)): void => {
+  for (const key of Object.keys(route))
+    if (!known.includes(key))
+      console.warn(diagnostic('router', 'addRoutes', 'router-route-option', __DEV__ && PROSE['router-route-option'](key, String(route.path), known.join(', '))));
+};
 
 export const addRoutes = (
   element: HTMLElement,
@@ -208,10 +213,7 @@ export const addRoutes = (
 ) => {
   for (let i = 0; i < routes.length; i++) {
     /** Not on the aliased pass — the same route objects are re-registered per alias, and one typo is one warning. */
-    if (__DEV__ && !aliased)
-      for (const key of Object.keys(routes[i]))
-        if (!ROUTE_KEYS.includes(key))
-          console.warn(diagnostic('router', 'addRoutes', 'router-route-option', __DEV__ && PROSE['router-route-option'](key, String(routes[i].path), ROUTE_KEYS.join(', '))));
+    if (__DEV__ && !aliased) unknownKeys(routes[i]);
     const { path } = routes[i];
     const completePath = typeof path === 'function' ? path : join(parentRoute, path);
 

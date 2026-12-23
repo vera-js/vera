@@ -47,6 +47,7 @@ const steps = [
   /** After the build: each package's production files against npm's of the same version (≈ 4 s for 15 packages; reads npm). */
   ['published bytes', 'node', ['scripts/check-published-bytes.mjs']],
   ['diagnostics', 'node', ['scripts/sync-diagnostics.mjs', '--check']],
+  ['option schemas', 'node', ['scripts/sync-schemas.mjs', '--check']],
   ['entity table', 'node', ['scripts/gen-entities.mjs', '--check']],
   ['scoped-css cases', 'node', ['scripts/scoped-css-cases.mjs', '--check']],
   ['hydration fixture', 'node', ['scripts/build-hydration-fixture.mjs', '--check']],
