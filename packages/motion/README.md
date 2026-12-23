@@ -72,13 +72,47 @@ await card.play().finished;  // or card.reverse()
 
 It controls the browser's own animations and creates none, so two calls for one element drive the one play. It answers
 from the frame after the element's motion starts. `finished` settles when nothing is left to play or the element is gone,
-and never rejects; **an endless loop has no end, so its `finished` waits until something stops the loop**. Every call does
+and never rejects; **an endless loop has no end, so its `finished` waits until something stops the loop**. A finite loop
+paused out of view waits too, until it has been seen again and has completed its count. Every call does
 nothing, and `finished` settles at once, on an element with no motion and on a scroll or pointer scrub. **For now that is so
 too on an element kinetics plays frame by frame: its `finished` settles at once, while it is still moving**, and that takes in
 a list of three stops or more on a page with kinetics and without `./keyframes`. Under reduced motion nothing plays and `finished` settles at once; `play` and `reverse` still
 set the state the element shows once motion is allowed again. `rate` holds for what is playing and for what these calls start;
 a play that scrolling starts later runs as written. Scrolling still plays an element as before: one you held goes back when it
 leaves through the bottom.
+
+### A loop's pause button
+
+Motion that starts by itself, lasts more than five seconds and sits beside other content
+needs a way to pause, stop or hide it (WCAG 2.2.2); an endless loop always lasts longer. Reduced motion does not
+cover it: that is a setting of the visitor's system, which they may not have made. A button with `./playback` is enough:
+
+<!-- recipe -->
+```js
+import { wireDirectives } from '@verajs/directives/core';
+import { motionHost } from '@verajs/motion/host';
+import { intersection } from '@verajs/motion/intersection';
+import { keyframes } from '@verajs/motion/keyframes';
+import { playback } from '@verajs/motion/playback';
+
+wireDirectives([motionHost, intersection, keyframes]);
+
+document.body.insertAdjacentHTML('beforeend', `
+  <i id="spinner" data-vd-motion="{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { rotate: '0, 360' } }"></i>
+  <button type="button" aria-pressed="false">Pause animation</button>`);
+
+const spinner = document.querySelector('#spinner');
+const button = document.querySelector('button');
+button.addEventListener('click', () => {
+  const paused = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', String(paused));
+  if (paused) playback(spinner).pause();
+  else playback(spinner).play();
+});
+```
+
+The pause holds wherever the page scrolls, until `play()` or until the loop leaves through the bottom and starts again;
+a page that wants it for good takes the `loop` away, or closes a `when` gate.
 
 ## A number over time
 
@@ -280,9 +314,7 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   A loop starts where the play would, pauses while neither it nor its parent is on the screen (a `position: fixed` element
   never pauses), and plays back to its start when it leaves through the bottom. A `when` gate that closes puts it back at its start at once, with no way back. Under
   reduced motion it does not run: the element rests at its end, or at `hold: 'start'`. It is left out, and named, beside
-  `run-once`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). WCAG 2.2.2 asks for a way to
-  stop anything that moves for more than five seconds beside other content: give an endless loop one, a `when` gate or
-  `./playback`'s `pause()`.
+  `run-once`, on a scrub, and beside a setting only kinetics plays (`motion-loop-with`). Give a loop [a way to pause it](#a-loops-pause-button).
 - **A stagger can be edited live**: changing a parent's `stagger`, or taking it away, starts its children again with the new
   offsets. A `stagger` added to a parent that had none reaches a child when that child next starts.
 - **On a server,** pass the rendered page (a full document, as for `renderMotion` below) and the SAME array the page

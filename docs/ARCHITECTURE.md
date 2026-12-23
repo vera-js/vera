@@ -159,7 +159,7 @@ naming audit of 2026-09-10:
   with their own authored attributes self-namespace under `data-` with the package word
   (`data-autoload`, `data-autoload-dir`, `data-autoload-ignore`).
 - **The machine writes `data-vm-*` and `--vm-*`, and an author never does.** Markers
-  (`data-vm-motion`, `data-vm-native`, `data-vm-armed`, `data-vm-on`,
+  (`data-vm-motion`, `data-vm-native`, `data-vm-armed`, `data-vm-on`, `data-vm-back`, `data-vm-held`,
   `data-vm-served` on a root a server pass marked, `data-vm-pass="host"` on the whole-page server pass's kinetics
   sheet,
   `data-vm-light`, `data-vm-select`, `data-vm-unassigned` — light slots' carrier, a standard

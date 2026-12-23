@@ -144,6 +144,60 @@ describe('playback', () => {
     expect(across(el)).to.equal(100);
   });
 
+  it('a loop paused by the caller while it is off the screen is still paused when it is back, and plays when asked', async () => {
+    const el = await mount("{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }");
+    host.style.height = '400vh';
+    try {
+      await until(() => across(el) > 5, 'CONTROL: it moves', 3000);
+      window.scrollTo(0, innerHeight * 1.5);
+      const [loop] = el.getAnimations();
+      await until(() => loop.playState === 'paused', 'the pause off screen', 3000);
+      playback(el).pause();
+      const seen = new Promise((resolve) => { new IntersectionObserver((entries, o) => { if (entries.some((e) => e.isIntersecting)) { o.disconnect(); resolve(); } }).observe(el); });
+      window.scrollTo(0, 0);
+      await seen;
+      expect(await ever(() => loop.playState !== 'paused', 200), 'held').to.equal(false);
+      playback(el).play();
+      await until(() => loop.playState === 'running', 'it to run again', 1000);
+    } finally {
+      host.style.height = '';
+    }
+  });
+
+  it('finished read first on the way back of a run that has settled is pending, and settles at the start', async () => {
+    const el = await mount("{ play: 0.6, ease: 'linear', loop: 2, keyframes: { translate-x: '0, 100' } }");
+    const it = playback(el);
+    await it.finished;
+    expect(across(el), 'CONTROL: its count is done').to.equal(100);
+    it.reverse();
+    await until(() => el.getAnimations()[0]?.playbackRate < 0, 'the way back', 1000);
+    let settled = false;
+    const back = it.finished.then(() => { settled = true; });
+    expect(await ever(() => settled, 100), 'on its way back').to.equal(false);
+    await back;
+    expect(across(el)).to.equal(0);
+  });
+
+  it('a settled run turned round on its way back is a new run of the whole count, whenever its finished was read', async () => {
+    const el = await mount("{ play: 0.6, ease: 'linear', loop: 2, keyframes: { translate-x: '0, 100' } }");
+    const it = playback(el);
+    await it.finished;
+    it.reverse();
+    const [loop] = el.getAnimations();
+    await until(() => loop.playbackRate < 0, 'the way back', 1000);
+    let settled = 0;
+    const done = [it.finished.then(() => { settled++; })];
+    await until(() => across(el) < 90, 'part of the way back', 1000);
+    it.play();
+    await until(() => loop.playbackRate > 0, 'the turn', 1000);
+    done.push(it.finished.then(() => { settled++; }));
+    expect(loop.effect.getComputedTiming().currentIteration, 'the first of two again').to.equal(0);
+    await until(() => loop.effect.getComputedTiming().currentIteration === 1, 'the second pass', 2000);
+    expect(settled, 'both pending through the fresh count').to.equal(0);
+    await Promise.all(done);
+    expect(across(el)).to.equal(100);
+  });
+
   it('under reduced motion a loop does not run, and finished settles at once, finite and endless alike', async () => {
     await emulateMedia({ reducedMotion: 'reduce' });
     for (const loop of ['2', "'infinite'"]) {

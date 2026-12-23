@@ -195,6 +195,8 @@ const PACKAGES = {
   '@verajs/motion/sequence': 'motion/sequence',
   '@verajs/motion/split': 'motion/split',
   '@verajs/motion/stagger': 'motion/stagger',
+  '@verajs/motion/keyframes': 'motion/keyframes',
+  '@verajs/motion/playback': 'motion/playback',
   '@verajs/motion/presets': 'motion/presets',
   '@verajs/motion/springs': 'motion/springs',
   '@verajs/motion/starter': 'motion/starter',
@@ -480,6 +482,7 @@ const EXPECTED_RECIPES = {
   'packages/lite/README.md': 3, // @verajs/lite, its own package (2026-11-17); 2 → 3: svg and mathml (2026-11-18)
   'packages/static/README.md': 2, // @verajs/static, its own package (2026-11-18)
   'packages/renderer/README.md': 9, // 8 → 7: the custom slot-strategy recipe retired with the contract (2026-10-02); 7 → 8: native-elements (2026-10-21); 8 → 9: portal (2026-10-22)
+  'packages/motion/README.md': 1, // a loop's pause button
   'packages/router/README.md': 2,
   'packages/styles/README.md': 2,
   /** The AI-facing spec, now executed like every other recipe surface — see `recipeSources`. */

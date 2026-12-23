@@ -42,6 +42,9 @@ const SHAPE = 'k1';
 /** The attribute that keeps the animation on an element that has left, while it plays back to its start. */
 const BACK = 'data-vm-back';
 
+/** `./playback` holds the element still, in view or out of it: the pause off screen does not start it again. */
+const HELD = 'data-vm-held';
+
 /** The settings that make a played element kinetics' own, whatever its lists. */
 const KINETIC_KEYS = ['function', 'progress', 'pointer', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia'];
 
@@ -190,7 +193,8 @@ type Span = { readonly lead: number; readonly share: number };
 const spanOf = (compiled: MotionCompiled, loop: MotionLoop | null): Span => {
   const gap = loop?.gap ?? 0;
   const whole = compiled.play + gap;
-  return { lead: loop?.alternate ? gap / 2 / whole : 0, share: compiled.play / whole };
+  /** `play: 0` with no gap takes no time: every stop where it is written, not at a share of nothing. */
+  return whole > 0 ? { lead: loop?.alternate ? gap / 2 / whole : 0, share: compiled.play / whole } : { lead: 0, share: 1 };
 };
 
 /* ── the rules ────────────────────────────────────────────────────────────── */
@@ -280,7 +284,7 @@ const settle = (element: Element, state: Live): void => {
     /** A finite loop that has ended is left ended: a pause and a play would start it again. */
     if (animation.playState !== 'running') return;
     animation.pause();
-  } else if (animation.playState === 'paused') animation.play();
+  } else if (animation.playState === 'paused' && !element.hasAttribute(HELD)) animation.play();
   state.paused = state.away;
 };
 
@@ -290,6 +294,7 @@ const settle = (element: Element, state: Live): void => {
  * attribute keeps the animation on the element until it is done.
  */
 const leave = (element: HTMLElement, state: Live): void => {
+  element.removeAttribute(HELD);
   element.setAttribute(BACK, '');
   const animation = animationOf(element, state);
   const effect = animation?.effect;
@@ -460,6 +465,7 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
     unwatch?.();
     driver.stop(element, seams);
     element.removeAttribute(BACK);
+    element.removeAttribute(HELD);
     element.removeAttribute('data-vm-motion');
   };
 };
