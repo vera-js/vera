@@ -50,6 +50,20 @@ A cell with one control gives it the focus. A text field or a `<select>` keeps t
 several controls Enter goes in, Tab goes round them, and **Escape is the way out**. Controls get `tabindex="-1"` while the grid has them,
 and yours back after. A Vera element inside a cell may have a stop of its own.
 
+## Column widths
+
+`@vera-components/table/resize` works in a grid as in a table: import it, mark the table `data-vera-table`, and write its handle in a header.
+
+```html
+<th data-key="name">Customer
+  <span data-vera-part="resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Column width"></span></th>
+```
+
+The header cell has the focus and the arrows go on through the cells. **Enter or F2 goes in to the handle**; there Left, Right, Home, End and Enter
+are the handle's, as that package's README has them, and **Escape goes back to the header**. In a header with a sort button too, Enter goes
+to the button and Tab on to the handle. The handle is no tab stop of its own. This is how the ARIA Authoring Practices have a grid cell whose control needs
+the arrows. A drag or a double click on the handle opens no cell and sorts nothing; an open cell is kept first, as by any press elsewhere.
+
 ## Editing
 
 `data-editable` on a column's `<th>` makes its body cells editable; its value is the input's type (`number`, `date`; empty is text). For a
@@ -91,5 +105,5 @@ The field's own `input` and `change` reach your listeners on the element too. It
 ## Not here
 
 - **`colspan` and `rowspan`**: such a table is left a plain one, and development says so. A body row of one cell across all ("No orders") is fine.
-- Virtual rows, ranges of cells, moving and resizing columns, copy and paste, filtering.
+- Virtual rows, ranges of cells, moving columns, copy and paste, filtering.
 - **If you scroll while a cell is open**, its field follows the cell and is not cut off at the edge of the scroller.

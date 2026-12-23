@@ -26,9 +26,11 @@ export const options = {
 /** What the browser's Tab would stop on inside a cell. The cells themselves are the grid's. */
 const CONTROLS =
   'a[href],area[href],button,input:not([type="hidden"]),select,textarea,summary,iframe,audio[controls],video[controls],[contenteditable]:not([contenteditable="false"]),[tabindex]:not(td):not(th)';
+/** A handle the arrows move, as a column's in its header is (`@vera-components/table/resize`). */
+const HANDLE = '[role="separator"]';
 /** Whether a control needs the arrows itself. */
 const keeps = (control: Element): boolean =>
-  control.localName === 'input' ? !/^(?:checkbox|button|submit|reset|image)$/.test((control as HTMLInputElement).type) : control.matches('select,textarea,iframe,audio,video,[contenteditable]');
+  control.localName === 'input' ? !/^(?:checkbox|button|submit|reset|image)$/.test((control as HTMLInputElement).type) : control.matches(`select,textarea,iframe,audio,video,[contenteditable],${HANDLE}`);
 /** Page Up and Page Down where no height can be read. */
 const PAGE = 10;
 
@@ -47,10 +49,10 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
   let leaving = 0;
 
   const controlsIn = (cell: Cell): HTMLElement[] => [...cell.querySelectorAll<HTMLElement>(CONTROLS)].filter((node) => cellOf(table, node) === cell && !node.matches(':disabled'));
-  /** What takes the focus for a cell: its one control, else itself. */
+  /** What takes the focus for a cell: its one control, else itself. Never a handle: with the focus there Left and Right would not go through the cells. */
   const targetOf = (cell: Cell): HTMLElement => {
     const controls = isEditable(table, cell) ? [] : controlsIn(cell);
-    return controls.length === 1 ? controls[0] : cell;
+    return controls.length === 1 && !controls[0].matches(HANDLE) ? controls[0] : cell;
   };
   const remember = (): void => {
     if (place === null) return;

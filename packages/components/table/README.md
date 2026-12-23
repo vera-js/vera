@@ -246,6 +246,9 @@ browser fits them to what is in them. `aria-disabled="true"` turns a handle off.
 `preventDefault()` puts the columns back, then `tableresize`. `detail` is `{ header, width, widths }`, in whole pixels: `widths` has every
 column that shows, first to last, and is empty after a double click or Enter.
 
+**In a `<vera-data-grid>`** the arrows go through the cells, so a handle there is no tab stop: Enter on its header goes in to it, the keys above are its
+own there, and Escape goes back.
+
 **Keeping the widths**: save `detail.widths`, and serve them with their sum as the table's width. The first paint is right with no script:
 
 ```html
