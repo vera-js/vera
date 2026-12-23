@@ -13,3 +13,5 @@ The editor shows few of your attributes, so no directive starts in it and no `id
 A picture written in its own address (`data:image/…`) opens. `keeps` in a plugin's spec names the other tags and the inner elements it keeps. Development names what is held and why, and a `data-vd-*` that no engine on the page answers for.
 
 A `<pre>` that begins with an empty line no longer loses it at each opening. A mark inside another is written once. The value is written in a document no window shows, so writing it loads no picture and makes no custom element.
+
+This makes the live part larger, the one that loads when the textarea comes into view, is pointed at or is focused: from 16.4 to 25.9 KB, gzipped. The element itself stays at 4.1 KB.
