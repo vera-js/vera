@@ -19,7 +19,7 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
-import { compile, kindOf, kineticFrames, lineOf, loopOf, object, read, shapesLost, stopsOf, unquote } from './compile.js';
+import { AS_LIST, KINETICALLY, compile, keyframesPlay, kindOf, lineOf, loopOf, object, read, stopsOf, unquote } from './compile.js';
 import { deliveryFor, enableMotion as forceRoots, mediaBlock, unforced, writeKeyframes, writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { gated } from './intersection.js';
@@ -55,9 +55,12 @@ const HELD = 'data-vm-held';
 const KINETIC_KEYS = ['function', 'progress', 'pointer', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia'];
 
 /** Whether a read value is this module's: a played list a transition cannot pass through, or a `loop`, and nothing only kinetics plays. */
-const isOurs = (parsed: Parsed, need: string | undefined, kind: MotionDriver['kind']): boolean =>
-  kind === 'play' && need === undefined && (parsed['loop'] !== undefined || shapesLost(parsed).length > 0) &&
-  !KINETIC_KEYS.some((key) => parsed[key] !== undefined) && !kineticFrames(parsed);
+const isOurs = (parsed: Parsed, need: string | undefined, kind: MotionDriver['kind']): boolean => {
+  if (kind !== 'play' || need !== undefined) return false;
+  for (const key of KINETIC_KEYS) if (parsed[key] !== undefined) return false;
+  const plays = keyframesPlay(parsed, true);
+  return parsed['loop'] === undefined ? plays === AS_LIST : plays !== KINETICALLY;
+};
 
 /* ── the keyframes ────────────────────────────────────────────────────────── */
 

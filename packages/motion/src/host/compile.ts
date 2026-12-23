@@ -197,11 +197,6 @@ const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
  */
 export const kineticOnly = (key: string, value: string): boolean => key === 'shadow' || key === 'path' || /[[{;]/.test(value);
 
-/** Whether any keyframe of a read value is one only kinetics plays (`kineticOnly`): kinetics' own question (`takes`). */
-export const kineticFrames = (parsed: Record<string, string>): boolean =>
-  Object.entries(object(parsed['keyframes'] ?? '{}') ?? {}).some(entryOnly);
-const entryOnly = ([key, value]: [string, string]): boolean => kineticOnly(key, value);
-
 /** Two commas or more: a value that may hold three stops. */
 const MANY = /,[^,]*,/;
 const quiet = (): void => {};
@@ -210,11 +205,10 @@ const quiet = (): void => {};
  * **The keys of a played value whose stops a transition cannot pass through**, which kinetics plays. A transition runs
  * from the first value to the last: a list that ends where it began (`'0, -20, 0'`), or whose values have no leading number
  * to shape a curve by (three colors), has nothing to run, and two keys that write one CSS property (`translate-y` and
- * `scale`) share one curve, so the second key's own would be lost. Read only with kinetics wired, and by the development
- * report.
+ * `scale`) share one curve, so the second key's own would be lost. Read only with kinetics or `./keyframes` wired, and by
+ * the development report.
  */
-export const shapesLost = (parsed: Record<string, string>): string[] => {
-  const frameMap = object(parsed['keyframes'] ?? '{}') ?? {};
+const shapesLost = (frameMap: Record<string, string>): string[] => {
   const lost: string[] = [];
   const curves = new Map<string, string | null>();
   for (const key in frameMap) {
@@ -227,6 +221,27 @@ export const shapesLost = (parsed: Record<string, string>): string[] => {
     else curves.set(css, curve);
   }
   return lost;
+};
+
+/** What the CSS path makes of a value's keyframes: it plays them; a list a transition cannot pass through (`shapesLost`); one only kinetics plays (`kineticOnly`). */
+export const PLAINLY = 0, AS_LIST = 1, KINETICALLY = 2;
+
+/**
+ * **Which of the three, from one read of the text**: kinetics and `./keyframes` ask it of every element of a page that wires
+ * them, and the read is most of what the question costs. The lists are looked at only for a `play` and only where a value
+ * has the commas for three stops, so a plain reveal makes nothing more.
+ */
+export const keyframesPlay = (parsed: Record<string, string>, played: boolean): 0 | 1 | 2 => {
+  /** Kept a call: kinetics' bundle has no other, and pasted in it is a function made for every element. */
+  const frameMap = /*@__NOINLINE__*/ object(parsed['keyframes'] ?? '{}');
+  if (!frameMap) return PLAINLY;
+  let many = false;
+  for (const key in frameMap) {
+    const value = frameMap[key]!;
+    if (kineticOnly(key, value)) return KINETICALLY;
+    if (played && MANY.test(value)) many = true;
+  }
+  return many && /*@__NOINLINE__*/ shapesLost(frameMap).length > 0 ? AS_LIST : PLAINLY;
 };
 
 /** Top-level keys this tier reads. Development only: anything else is named, never silently read as something. */
@@ -452,7 +467,7 @@ export const compile = (
     if (__DEV__) problem('motion-parse-failed', ['a keyframes key appears twice']);
     return null;
   }
-  if (__DEV__ && !scrub) for (const key of shapesLost(parsed)) problem('motion-needs-keyframes', [`${key}: ${unquote(frameMap[key]!)}`]);
+  if (__DEV__ && !scrub) for (const key of shapesLost(frameMap)) problem('motion-needs-keyframes', [`${key}: ${unquote(frameMap[key]!)}`]);
   /** Members per CSS property: several keys can compose one (`translate-y` and `scale` are both `transform`). */
   const slots = new Map<string, { at: number; base: string; on: string; timing: string | null }[]>();
   let depth = false;
