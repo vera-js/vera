@@ -14,12 +14,13 @@ import { until, ever, frames } from './until.js';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motionHost, enableMotion } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
+import { stagger } from '../../packages/motion/dist/development/vera-motion-stagger.js';
 
 const FADE = "{ keyframes: { opacity: '0, 1' }, play: 0.2 }";
 const filterOf = (el) => getComputedStyle(el).filter;
 
 let host;
-before(() => { wireDirectives([motionHost, intersection]); });
+before(() => { wireDirectives([motionHost, intersection, stagger]); });
 beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); window.scrollTo(0, 0); });
 afterEach(async () => {
   host.remove();
@@ -211,6 +212,33 @@ describe('the lean motion host in a real engine', () => {
     el.classList.add('later-open');
     await frames(3);
     expect(filterOf(el), 'reduced: open at once').to.equal('opacity(1)');
+    el.classList.remove('later-open');
+    await frames(3);
+    expect(filterOf(el), 'reduced: closed at once').to.equal('opacity(0)');
     await until(() => filterOf(held) === 'opacity(0)', 'the held motion to rest at its start', 4000);
+  });
+
+  it('reduced motion: a staggered group behind one gate opens and closes together, with no turn to wait for', async () => {
+    const group = document.createElement('section');
+    group.setAttribute('data-vd-motion', '{ stagger: 25 }');
+    for (let i = 0; i < 3; i++) {
+      const child = group.appendChild(document.createElement('p'));
+      child.setAttribute('data-vd-motion', "{ keyframes: { opacity: '0, 1' }, play: 2, ease: 'linear', when: '.group-open *' }");
+    }
+    host.append(group);
+    const all = () => [...group.children].map(filterOf);
+    await until(() => [...group.children].every((child) => child.hasAttribute('data-vm-on')), 'the group to be seen', 3000);
+    group.classList.add('group-open');
+    expect(await ever(() => dimmed(group.children[0]) && filterOf(group.children[0]) !== 'opacity(0)' && filterOf(group.children[2]) === 'opacity(0)', 900),
+      'CONTROL: with motion allowed, the last waits its turn').to.equal(true);
+    group.classList.remove('group-open');
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => all().every((filter) => filter === 'opacity(0)'), 'the closed group to rest', 5000);
+    group.classList.add('group-open');
+    await frames(3);
+    expect(all(), 'reduced: all open at once').to.deep.equal(['opacity(1)', 'opacity(1)', 'opacity(1)']);
+    group.classList.remove('group-open');
+    await frames(3);
+    expect(all(), 'reduced: all closed at once').to.deep.equal(['opacity(0)', 'opacity(0)', 'opacity(0)']);
   });
 });

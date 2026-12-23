@@ -8,7 +8,7 @@
  */
 import { mediaBlock, unforced } from './deliver.js';
 import { STAGGER_PROPERTY, STAGGER_BACK_PROPERTY } from './properties.js';
-import type { MotionCompiled, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
+import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionKernelSeams, MotionWrite } from '../types.js';
 
 /**
  * One observer per trigger line (`MotionCompiled.line`), made on first use: classic's default is the top ENTERING (100),
@@ -101,15 +101,19 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
   /**
    * The attribute written three times outranks every rule above wherever it sits, so reduced motion always wins: this
    * block is made once, and the rules of every motion written after the first come later in the sheet, where a doubled
-   * attribute only ties with them and loses. It rests at
-   * the played state, except a motion held at its start (`hold: 'start'`, `compiled.held`, so its own name), which
-   * rests at its base whatever the gate or the trigger says.
+   * attribute only ties with them and loses. It rests at the played state, except a motion held at its start
+   * (`hold: 'start'`, `compiled.held`, so its own name), which rests at its base whatever the gate or the trigger says.
    * **A gate still decides its state** (Brian, 2026-12-12: a `when` gate is a STATE): the played state only while the
    * gate matches, so an unmatched gate rests at its start, as classic's transition mode always has. Written for every
    * element before, the rule painted an unmatched gate played.
    */
   delivery.reduced ??= mediaBlock(sheet, '(prefers-reduced-motion: reduce)');
-  write(delivery.reduced, unforced(`${compiled.when && !compiled.held ? `:where(${compiled.when})` : ''}${self}${self}${self}`), [...(compiled.held ? compiled.base : compiled.on), ['transition-duration', '1ms']]);
+  const rest = `${self}${self}${self}`;
+  /** No time either way, and no turn in a group to wait for: a gate that closes is as sudden as one that opens. */
+  const still: MotionDeclaration[] = [['transition-duration', '1ms'], ...(compiled.staggered ? [['transition-delay', '0s'] as const] : [])];
+  const gate = compiled.held ? null : compiled.when;
+  write(delivery.reduced, unforced(rest), gate ? still : [...(compiled.held ? compiled.base : compiled.on), ...still]);
+  if (gate) write(delivery.reduced, unforced(`:where(${gate})${rest}`), compiled.on);
 };
 
 const start = (element: Element, compiled: MotionCompiled, line: number): void => {
