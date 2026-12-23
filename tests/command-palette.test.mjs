@@ -298,6 +298,23 @@ test('data-stay keeps the dialog open, and its click may write the list and the 
   assert.equal(dialog().open, false, 'CONTROL: a new press, and no data-stay');
 });
 
+test('a press or an Enter right after the page wrote the list, in the same task, is on what stands there now', async () => {
+  const host = await fresh(PALETTE(' filter="none"', '<li><button type="button">Ana</button></li>'));
+  const ran = [];
+  host.addEventListener('click', ({ target }) => ran.push([target.textContent, dialog().open]));
+  const write = (name) => ($('ul').innerHTML = `<li><button type="button">${name}</button></li>`);
+  host.show();
+  await type('kit');
+  write('Kit');
+  await click($('ul button'));
+  assert.deepEqual(ran, [['Kit', false]], 'the dialog was closed before the click');
+  host.show();
+  await settle();
+  write('Ana again');
+  await press('Enter');
+  assert.deepEqual(ran.slice(1), [['Ana again', false]]);
+});
+
 test('a command the page clicks while the dialog is closed is the page\'s own click', async () => {
   const host = await fresh(PALETTE());
   let before = 0;

@@ -404,7 +404,13 @@ const serve = (host: PaletteHost) => {
     return true;
   };
 
+  /** The page may have written the list, or closed the dialog, in this very task: read before what is done rests on it. */
+  const catchUp = (): void => {
+    if (watch.takeRecords().length > 0) refresh();
+  };
+
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (shown) catchUp();
     const { input, dialog } = parts;
     /** 229: Safari's key that ends a composition says nothing else of it. */
     if (!shown || dialog === null || input === null || event.composedPath()[0] !== input || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
@@ -440,8 +446,8 @@ const serve = (host: PaletteHost) => {
   const onInput = (event: Event): void => {
     const { input, list } = parts;
     if (!shown || input === null || event.composedPath()[0] !== input) return;
-    /** The page may have written the list, or closed the dialog, in this very task: `draw` drops what is recorded. */
-    if (watch.takeRecords().length > 0) refresh();
+    /** `draw` drops what is recorded. */
+    catchUp();
     if (!shown) return;
     moved = false;
     draw();
@@ -455,6 +461,7 @@ const serve = (host: PaletteHost) => {
       clicking = false;
       return;
     }
+    if (shown) catchUp();
     if (!shown) return;
     const path = event.composedPath();
     const command = commands.find(({ node }) => path.includes(node));
