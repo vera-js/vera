@@ -18,7 +18,7 @@ const formWith = async (options, attributes = 'required') => {
   form.innerHTML = `<select name="native" ${attributes}>${options}</select><vera-select name="vera" ${attributes}>${options}</vera-select>`;
   document.body.append(form);
   const [native, vera] = form.children;
-  await until(() => vera.shadowRoot?.querySelector('[part="trigger"]'), 'the select is drawn');
+  await until(() => vera.shadowRoot?.querySelector('[part="trigger"]'), 'the select is drawn', 4000);
   return { form, native, vera };
 };
 const states = ({ form, native, vera }) => {

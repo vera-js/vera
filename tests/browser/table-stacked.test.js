@@ -121,7 +121,7 @@ it('axe finds nothing in a stacked table (CONTROL: it sees a row whose table is 
   expect(isStacked(at), `${ON}: CONTROL, stacked`).to.equal(true);
   const found = async () => (await window.axe.run(box)).violations.map((violation) => violation.id);
   expect(await found(), ON).to.deep.equal([]);
-  at.setAttribute('role', 'presentation');
-  for (const section of [at.tHead, at.tBodies[0]]) section.setAttribute('role', 'presentation');
+  at.setAttribute('role', 'list');
+  for (const section of [at.tHead, at.tBodies[0]]) section.setAttribute('role', 'listitem');
   expect(await found(), `${ON}: CONTROL`).to.include('aria-required-parent');
 });

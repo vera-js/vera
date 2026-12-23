@@ -95,10 +95,11 @@ it('on its side the box has the shape that is seen, the picture fills it, and th
   const size = (node) => node.getBoundingClientRect();
   near(size(part('picture')).width, 40, 'CONTROL: upright');
   part('turn-right').click();
-  for (const limit of ['', '10px']) {
+  /** No narrower: the frame is a quarter of it, and has a border of 2 pixels at each side. */
+  for (const limit of ['', '16px']) {
     part('picture').style.maxInlineSize = limit;
     const [all, img, frame] = [part('picture'), part('picture').querySelector('img'), part('frame')].map(size);
-    near(all.width, limit === '' ? 20 : 10, 'the width');
+    near(all.width, limit === '' ? 20 : 16, 'the width');
     near(all.height, 2 * all.width, 'the height');
     for (const side of ['left', 'top', 'width', 'height']) near(img[side], all[side], `the picture's ${side}`);
     /** The top left piece is at the top right. */
