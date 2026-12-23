@@ -16,11 +16,13 @@
  */
 import { contentHash } from '../contentHash.js';
 import { holdsSheet, inert } from '../ssr.js';
-import { compile, isSetting, kindOf, read } from './compile.js';
+import { compile, isSetting, kindOf, loopLeftOut, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
 import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionServerPage, MotionServerTree } from '../types.js';
+
+declare const __DEV__: boolean;
 
 /** The marker the client's delivery looks for (`deliver.ts`); the host's own, never classic's `"motion"`. */
 const MARK = 'host';
@@ -162,7 +164,23 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
       const driver = drivers[kind];
       /** One kinetics takes is kinetics' pass's, by the client's rule (`host.ts` begin: its driver `needs` a key, or a
        *  keyframe or a played list only kinetics plays), whatever its kind; a scrub with no driver wired waits on the client too. Neither is counted here. */
-      if (kinetics?.takes(parsed, driver?.needs?.(parsed), kind)) {
+      const need = driver?.needs?.(parsed);
+      /** One `./keyframes` plays is served here, in this sheet, under the client's name. */
+      const lists = driver && kinetics?.serve?.(parsed, need, kind, settings, words, () => words.stagger?.(element) ?? null, problem);
+      if (lists !== undefined) {
+        if (lists) {
+          const delivery = deliveryIn(root);
+          if (!delivery.written.has(lists.name)) {
+            delivery.written.add(lists.name);
+            lists.rules(delivery);
+          }
+          element.setAttribute('data-vm-motion', lists.name);
+          rendered++;
+          marked++;
+        } else skipped++;
+        continue;
+      }
+      if (kinetics?.takes(parsed, need, kind)) {
         if (kineticsPass) owned.add(element);
         else {
           if (!unwired) problems.push({ code: 'motion-ssr-kinetics-unwired', args: ['@verajs/motion/ssr'] });
@@ -184,6 +202,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
         skipped++;
         continue;
       }
+      if (__DEV__ && parsed['loop'] !== undefined) loopLeftOut(parsed, kind, seams, problem);
       const compiled = compile(parsed, settings, words, words.stagger?.(element) ?? null, problem);
       if (!compiled) {
         skipped++;

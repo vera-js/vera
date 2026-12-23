@@ -157,6 +157,18 @@ export const PROSE: Record<string, Prose> = {
     `To use it, give the element play: 'scroll' and wire @verajs/motion/kinetics beside the scroll driver; otherwise remove "${key}".`,
   ],
   /** A key the CSS driver cannot play, on a page without kinetics: the element plays without that key. */
+  'motion-needs-keyframes': (key) => [
+    `"${key}" has steps a transition cannot pass through, so this element plays without them.`,
+    'Wire @verajs/motion/keyframes in the same call as the host (@verajs/motion/kinetics plays them too).',
+  ],
+  'motion-loop-value': (text) => [
+    `loop: '${text}' is not a repeat, so this element plays once.`,
+    "Write a whole number or infinite, then alternate, then gap and its seconds, in that order: 'infinite alternate gap 0.5'.",
+  ],
+  'motion-loop-with': (key) => [
+    `"loop" cannot run beside ${key}, so this element plays without it.`,
+    `Take out one of the two: a loop repeats a timed play, which ${key} is not.`,
+  ],
   'motion-needs-kinetics': (key) => [
     `"${key}" is played only by @verajs/motion/kinetics, which is not wired, so this element plays without it.`,
     `Wire kinetics beside the driver to play "${key}"; an element already playing moves to it when it is wired.`,

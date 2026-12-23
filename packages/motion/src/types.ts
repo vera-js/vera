@@ -1096,7 +1096,19 @@ export type MotionWrite = (parent: CSSStyleSheet | CSSGroupingRule, selector: st
  * per element, and one that started before it was wired is moved to it when it arrives (the host's `started`).
  */
 export type MotionKinetics = {
-  readonly kind: 'kinetics';
+  /** Who holds the seam: kinetics, or `./keyframes` wired before it (`next` is then kinetics, once it is wired). */
+  readonly kind: 'kinetics' | 'keyframes';
+  /** The module behind this one on the seam: `./keyframes` answers first and asks it for the rest. */
+  readonly next?: MotionKinetics;
+  /**
+   * An element this seam's module serves through the host's own sheet on a server (`renderHostMotion`): its name and rules,
+   * null when the value is refused, undefined when it is not the module's. `step` counts a staggered element, so it is
+   * asked only for one that is.
+   */
+  readonly serve?: (parsed: Record<string, string>, need: string | undefined, kind: MotionDriver['kind'], settings: MotionHostOptions,
+    words: MotionVocabulary, step: () => number | null, problem: (code: string, args: readonly string[]) => void) => MotionServed | null | undefined;
+  /** Show motion even while the system asks for less: the host's development-only `enableMotion()`. */
+  readonly force?: () => void;
   /**
    * Whether an element is this module's, asked before its driver compiles it: `need` is the first key its driver cannot
    * play (`MotionDriver.needs`). The module answers for the keyframes too, which the CSS drivers cannot tell.
@@ -1204,3 +1216,9 @@ export type MotionVocabulary = {
   /** The stagger step, as a fraction of `play` per sibling, for an element (`stagger`), or null. */
   stagger?: (element: Element) => number | null;
 };
+
+/** A `loop` as read: how many times (`'3'`, `'infinite'`), every second one backwards, and the seconds held between two. */
+export type MotionLoop = { readonly count: string; readonly alternate: boolean; readonly gap: number };
+
+/** What `MotionKinetics.serve` answers: the element's rule name, and its rules, written once per sheet. */
+export type MotionServed = { readonly name: string; readonly rules: (delivery: MotionDelivery) => void };

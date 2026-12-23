@@ -125,6 +125,11 @@
       "types": "./dist/development/vera-motion-stagger.d.ts",
       "development": "./dist/development/vera-motion-stagger.js",
       "default": "./dist/vera-motion-stagger.min.js"
+    },
+    "./keyframes": {
+      "types": "./dist/development/vera-motion-keyframes.d.ts",
+      "development": "./dist/development/vera-motion-keyframes.js",
+      "default": "./dist/vera-motion-keyframes.min.js"
     }
   },
   "files": [

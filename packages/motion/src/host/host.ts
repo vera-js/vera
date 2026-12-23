@@ -21,7 +21,7 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
-import { compile, isSetting, kindOf, lineOf, object, read } from './compile.js';
+import { compile, isSetting, kindOf, lineOf, loopLeftOut, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
 import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionVocabulary } from '../types.js';
 
@@ -52,6 +52,12 @@ const waiting = new Map<Element, Waiting>();
 /** A problem with an element, in development; production reports nothing, as the kernel does. */
 const report = (element: Element, code: string, args: readonly string[]): void => {
   if (__DEV__) console.warn('%s', diagnostic('motion', `<${element.localName}>`, code, PROSE[code]?.(...args)));
+};
+
+/** Development only: whether kinetics itself is wired, on the seam or behind `./keyframes`. */
+const hasKinetics = (seams: MotionKernelSeams): boolean => {
+  const held = seams.seam('motion-kinetics') as MotionKinetics | undefined;
+  return held !== undefined && (held.kind === 'kinetics' || held.next !== undefined);
 };
 
 /** What the wired modules give the compiler, read at each element so a module wired later is used from then on. */
@@ -151,6 +157,7 @@ const begin = (element: Element, value: string, parsed: Record<string, string>, 
   const need = (driver as MotionDriver).needs?.(parsed);
   /** Whether it is kinetics' is kinetics' to say (`MotionKinetics.takes`), so a page without it carries none of the question. */
   if (kinetics?.takes(parsed, need, driver.kind as MotionDriver['kind'])) return attach(element, value, kinetics);
+  if (__DEV__ && parsed['loop'] !== undefined) loopLeftOut(parsed, driver.kind as MotionDriver['kind'], seams, (code, args) => report(element, code, args));
   /** One caller, kept a call: pasted here as an IIFE it would build a function object per element (the host's no-arrow row). */
   const own = /*@__NOINLINE__*/ run(element, parsed, words, driver as MotionDriver, seams);
   return need ? hold(element, value, 'kinetics', own?.destroy) : own;
@@ -186,7 +193,7 @@ const directive = (seams: MotionKernelSeams) => ({
     /** A call, kept a call: pasted, it was an arrow built per element in init (the host's no-arrow row). */
     if (/*@__NOINLINE__*/ isSetting(parsed)) return;
     /** Kinetics wired alone plays nothing: it adds to a scroll or pointer driver, so the page is told which to wire. */
-    if (__DEV__) report(element, kind !== 'play' && seams.seam('motion-kinetics') ? 'motion-kinetics-without-driver' : 'motion-no-driver', [MODULE[kind]]);
+    if (__DEV__) report(element, kind !== 'play' && hasKinetics(seams) ? 'motion-kinetics-without-driver' : 'motion-no-driver', [MODULE[kind]]);
     return hold(element, value, kind);
   },
 });

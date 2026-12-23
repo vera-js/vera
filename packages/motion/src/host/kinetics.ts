@@ -396,7 +396,7 @@ const attach = (el: Element, raw: string): (() => void) | undefined => {
  * owns that element whole (`attach`). It is no driver of its own: an element reaches it only through a wired scroll or
  * pointer driver, so kinetics only adds options to them.
  */
-const seam: MotionKinetics & { readonly force?: () => void } = {
+const seam: MotionKinetics = {
   kind: 'kinetics',
   /**
    * A key its driver cannot play; a keyframe no CSS path writes (`kineticFrames`: paint's `shadow`, path's `path`, a band, a
@@ -456,7 +456,11 @@ const connect = (options: KineticsOptions) => (seams: MotionKernelSeams): void =
   /** `enableMotion()` called before this driver was wired: honor it now (development only). */
   if (__DEV__ && (seams.seam('motion') as { forced?: () => boolean } | undefined)?.forced?.()) forceClassic();
   seams.directive(group);
-  seams.contribute('motion-kinetics', seam);
+  /** `./keyframes` wired first holds the seam, and asks this one for what is not its own. A fresh object each time: it
+   *  joins the seam by changing the one it finds there. */
+  const first = seams.seam('motion-kinetics') as { next?: MotionKinetics; readonly kind: string } | undefined;
+  if (first?.kind === 'keyframes') first.next = seam;
+  else seams.contribute('motion-kinetics', { ...seam });
   /** The page's breakpoints, for a server pass in another bundle (`renderMotion`), which cannot read this module's. */
   seams.contribute('motion-scroll-breakpoints', () => breakpoints);
   /** Elements that started on a CSS driver before kinetics was wired, and need it, move to it now. */

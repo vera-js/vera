@@ -65,7 +65,7 @@ const arm = (): void => {
 };
 
 /** A gate's rule, and for one that names `:hover` two: the whole selector where a pointer hovers, and one without it where none does (`gate.ts`). */
-const gated = (parent: Parameters<MotionWrite>[0], when: string, write: MotionWrite, selector: (when: string) => string,
+export const gated = (parent: Parameters<MotionWrite>[0], when: string, write: MotionWrite, selector: (when: string) => string,
   declarations: Parameters<MotionWrite>[2]): void => {
   const still = unhovered(when);
   if (still !== null) write(mediaBlock(parent, TOUCHES), selector(still), declarations);

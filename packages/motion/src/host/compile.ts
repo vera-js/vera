@@ -13,7 +13,7 @@
  * `refusesUrl` runs on the authored value here and on the serialized value where the rule is written.
  */
 import { refusesUrl } from '@verajs/shared-utils';
-import type { MotionCompiled, MotionDeclaration, MotionDriver, MotionHostOptions, MotionVocabulary } from '../types.js';
+import type { MotionCompiled, MotionDeclaration, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionLoop, MotionVocabulary } from '../types.js';
 
 declare const __DEV__: boolean;
 
@@ -230,7 +230,7 @@ export const shapesLost = (parsed: Record<string, string>): string[] => {
 };
 
 /** Top-level keys this tier reads. Development only: anything else is named, never silently read as something. */
-const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective', 'hold']);
+const CARRIED = new Set(['keyframes', 'play', 'ease', 'stagger', 'run-once', 'will-change', 'when', 'perspective', 'hold', 'loop']);
 
 /**
  * **The scroll driver's own keys, by name** (2026-12-06): a key belonging to a driver that is not the element's own
@@ -447,7 +447,7 @@ export const compile = (
     if (__DEV__) problem('motion-parse-failed', ['a keyframes key appears twice']);
     return null;
   }
-  if (__DEV__ && !scrub) for (const key of shapesLost(parsed)) problem('motion-needs-kinetics', [`${key}: ${unquote(frameMap[key]!)}`]);
+  if (__DEV__ && !scrub) for (const key of shapesLost(parsed)) problem('motion-needs-keyframes', [`${key}: ${unquote(frameMap[key]!)}`]);
   /** Members per CSS property: several keys can compose one (`translate-y` and `scale` are both `transform`). */
   const slots = new Map<string, { at: number; base: string; on: string; timing: string | null }[]>();
   let depth = false;
@@ -522,3 +522,32 @@ export const compile = (
   if (!scrub && /*@__NOINLINE__*/ holdsStart(parsed, problem)) compiled.held = true;
   return compiled;
 };
+
+/* ── for `./keyframes`: exports a page without that module does not carry ──── */
+
+/** One stop of a list: its place in percent, and its value as written. */
+export type MotionStop = Stop;
+
+/** A keyframe's stops and the CSS property it writes, or null when it is no list (and `problem` has said why). */
+export const stopsOf = (key: string, raw: string, problem: Problem): { readonly css: string; readonly list: readonly MotionStop[] } | null => {
+  const list = stops(raw, key, problem);
+  return list && { css: PROPS[key]?.css ?? key, list };
+};
+
+/** `loop`'s one form: a whole number or `infinite`, then `alternate`, then `gap` and its seconds. */
+const LOOP = /^(infinite|[1-9]\d*)(\s+alternate)?(?:\s+gap\s+(\d+(?:\.\d+)?|\.\d+))?$/;
+
+/** A `loop` value read, or null when it is not one. */
+export const loopOf = (raw: string): MotionLoop | null => {
+  const found = LOOP.exec(unquote(raw).trim());
+  return found && { count: found[1]!, alternate: found[2] !== undefined, gap: +(found[3] ?? 0) };
+};
+
+/** Development only: say why an element plays without its `loop`: `./keyframes` is not wired, or did not take it. */
+export const loopLeftOut = (parsed: Record<string, string>, kind: MotionDriver['kind'], seams: MotionKernelSeams, problem: Problem): void => {
+  if (seams.seam('motion-keyframes')) problem('motion-loop-with', [besideLoop(parsed, kind)]);
+  else problem('motion-pack-unwired', ['', 'loop', 'keyframes']);
+};
+const besideLoop = (parsed: Record<string, string>, kind: MotionDriver['kind']): string =>
+  (kind !== 'play' ? "play: 'scroll'" : ['function', 'progress', 'pointer', 'pin', 'inertia', 'inertia-ease', 'transform-inertia', 'filter-inertia'].find((key) => parsed[key] !== undefined)) ??
+  'a keyframe only kinetics plays';

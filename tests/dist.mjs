@@ -268,6 +268,7 @@ export const ENTRY = {
   'motion/starter-lite': ['motion', 'vera-motion-starter-lite'],
   'motion/springs': ['motion', 'vera-motion-springs'],
   'motion/stagger': ['motion', 'vera-motion-stagger'],
+  'motion/keyframes': ['motion', 'vera-motion-keyframes'],
   'directives/remote': ['directives', 'vera-directives-remote'],
   'directives/query': ['directives', 'vera-directives-query'],
   'directives/sensors': ['directives', 'vera-directives-sensors'],
