@@ -7,9 +7,10 @@
  * plain entry it can change nothing, since the tag is taken, and development says so (`tree-form-too-late`).
  */
 import { define, effect } from '@verajs/core';
+import { type Begin, latePart } from '@verajs/components-utils';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { options, setup } from './element.js';
+import { listOf, options, setup } from './element.js';
 import type { TreeHost } from './element.js';
 import { fromHost, resetForm, restoreForm, syncForm } from './tree/form.js';
 import type { Field } from './tree/form.js';
@@ -60,8 +61,23 @@ const fieldOptions = {
  */
 const setupField = (host: Kept) => {
   setup(host);
-  const tree = host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
-  if (tree === null) return;
+  const tree = listOf(host);
+  if (tree === null) /*@__NOINLINE__*/ waitField(host);
+  else serveField(host, tree, effect);
+};
+
+/** With no list yet. The tree waits for it too, asked first, so the items say what is chosen by the time the form reads them; it is the one that warns. */
+const waitField = (host: Kept): void =>
+  latePart(
+    effect,
+    host,
+    () => listOf(host),
+    (tree, begin) => serveField(host, tree, begin),
+    () => {},
+  );
+
+/** `begin` is core's `effect` in a setup, and one that starts at once after it (`latePart`). */
+const serveField = (host: Kept, tree: HTMLElement, begin: Begin): void => {
   /**
    * One record for the element's life, as its internals are: a move or a framework's re-parenting reconnects it, and the
    * choice a reset goes back to, the value last written and the warning already given stay what they were.
@@ -71,14 +87,14 @@ const setupField = (host: Kept) => {
   let locked = false;
   /** Its inputs are read here and passed on: the effect below is subscribed to them, and a used read survives the production build. */
   const toForm = () => syncForm(field, host.name, host.required !== null, host.selection === 'single' || host.selection === 'multiple', host.requiredMessage);
-  effect(toForm);
+  begin(toForm);
   /** Only a field is held by a disabled fieldset: a tree with neither `name` nor `required` selects there as it always has. */
-  effect(() => {
+  begin(() => {
     locked = host.isDisabled && (host.name !== null || host.required !== null);
     if (locked) tree.setAttribute('aria-disabled', 'true');
     else tree.removeAttribute('aria-disabled');
   });
-  effect(() => {
+  begin(() => {
     const win = (host.ownerDocument.defaultView ?? globalThis) as Window & typeof globalThis;
     const hold = (event: Event) => {
       if (locked) event.preventDefault();

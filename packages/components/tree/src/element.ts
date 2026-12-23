@@ -92,7 +92,7 @@ const sibling = (node: Node | null, way: 'nextSibling' | 'previousSibling'): Ele
   return node as Element | null;
 };
 
-const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
+export const listOf = (host: Element): HTMLElement | null => host.querySelector<HTMLElement>(':scope > ul, :scope > ol');
 
 export const setup = (host: TreeHost) => {
   host.setAttribute('data-vera-tree', '');

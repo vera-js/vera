@@ -55,6 +55,28 @@ describe('tree-form', () => {
     }
   });
 
+  it(`${ON}: a list that comes after the element is a field too: sent, required, held in a disabled fieldset, and reset to its markup`, async () => {
+    const { form, tree } = await mount('selection="single" name="section" required', '', (inner) => `<fieldset>${inner}</fieldset>`);
+    expect(sent(form), `${ON}: CONTROL, no list yet`).to.deep.equal([]);
+    tree.insertAdjacentHTML('beforeend', ITEMS);
+    await frame();
+    expect(sent(form), ON).to.deep.equal(['guide']);
+    await press('news');
+    expect(sent(form), ON).to.deep.equal(['news']);
+    form.querySelector('fieldset').disabled = true;
+    await frame();
+    await press('blog');
+    form.querySelector('fieldset').disabled = false;
+    await frame();
+    expect(sent(form), `${ON}: held while disabled`).to.deep.equal(['news']);
+    form.reset();
+    await frame();
+    expect(sent(form), `${ON}: the markup's choice`).to.deep.equal(['guide']);
+    for (const item of tree.querySelectorAll('[aria-selected="true"]')) item.setAttribute('aria-selected', 'false');
+    await frame();
+    expect(form.checkValidity(), `${ON}: required`).to.equal(false);
+  });
+
   it(`${ON}: submits each chosen item's data-value, else its text, in document order; a collapsed branch's included`, async () => {
     const { form, tree } = await mount('selection="multiple" name="section"');
     expect(sent(form), `${ON}: CONTROL, the markup's choice`).to.deep.equal(['guide']);
