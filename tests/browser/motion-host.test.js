@@ -131,7 +131,8 @@ describe('the lean motion host in a real engine', () => {
       expect(document.createDocumentFragment().querySelector(when), `CONTROL: the engine takes ${when}`).to.equal(null);
       const el = mount(0, host, gatedBy(when, 0.4));
       await until(() => el.hasAttribute('data-vm-armed'), `${when} to start`, 3000);
-      await until(() => filterOf(el) === 'opacity(0.4)', `${when}: at its start, its gate matching nothing`, 3000);
+      expect(el.matches(when), `CONTROL: ${when} matches nothing here`).to.equal(false);
+      await until(() => filterOf(el) === 'opacity(0.4)', `${when}: at its start, its gate shut`, 3000);
       host.replaceChildren();
     }
   });

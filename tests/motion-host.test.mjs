@@ -330,10 +330,13 @@ test('a parent that carries only `stagger` is a setting: no refusal, unmarked, a
   }
 });
 
-/** jsdom refuses an open selector and one with a comment, so what an engine takes is the browser file's to say. */
+/**
+ * jsdom refuses an open selector and one with a comment, and its `insertRule` throws at a string that ends in an escaped
+ * backslash, so what an engine takes is the browser file's to say.
+ */
 test('a `when` that closes what it opens is taken, with brackets and quotes held as text', async () => {
-  const taken = CLOSED.filter((when) => !when.includes('/*'));
-  assert.equal(taken.length, 12);
+  const taken = CLOSED.filter((when) => !when.includes('/*') && !when.includes('\\\\"'));
+  assert.equal(taken.length, 11);
   const p = await page(taken.map(() => '<p></p>').join(''));
   const all = [...p.doc.querySelectorAll('p')];
   all.forEach((element, i) => element.setAttribute('data-vd-motion', gatedBy(taken[i], 0)));
@@ -345,11 +348,12 @@ test('a `when` that closes what it opens is taken, with brackets and quotes held
   });
 });
 
-test('a `when` of 100,000 characters is refused by its length, before anything reads through it', async () => {
-  for (const piece of ['/*', '"', '(', '\\']) {
+test('a `when` of 200,000 characters is refused by its length, before anything reads through it', async () => {
+  /** `/* ` opens a comment 66,667 times and closes none: read through, each opening looks to the end of the text. */
+  for (const piece of ['/* ', '"', '(', '\\']) {
     const p = await page('<p></p>');
     const element = p.doc.querySelector('p');
-    element.setAttribute('data-vd-motion', gatedBy(piece.repeat(100_000 / piece.length), 0));
+    element.setAttribute('data-vd-motion', gatedBy(piece.repeat(Math.ceil(200_000 / piece.length)), 0));
     const from = performance.now();
     await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection]));
     const took = performance.now() - from;
