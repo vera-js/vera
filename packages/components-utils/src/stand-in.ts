@@ -159,6 +159,16 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }:
       if (observer !== null) settle();
     });
   };
+  /** What can move the trigger while the popup is open. */
+  const hear = (on: boolean) => {
+    const method = (on ? 'addEventListener' : 'removeEventListener') as 'addEventListener';
+    view[method]('scroll', follow, true);
+    view[method]('resize', follow);
+    for (const root of roots) {
+      root[method]('transitionend', follow);
+      root[method]('animationend', follow);
+    }
+  };
 
   /**
    * An open we did not place (the page's `showPopover()`, another button's `popovertarget`): back to the trigger's own
@@ -181,12 +191,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }:
     observer = null;
     view.cancelAnimationFrame(frame);
     frame = 0;
-    view.removeEventListener('scroll', follow, true);
-    view.removeEventListener('resize', follow);
-    for (const root of roots) {
-      root.removeEventListener('transitionend', follow);
-      root.removeEventListener('animationend', follow);
-    }
+    hear(false);
     if (node !== null && isPopoverOpen(node)) node.hidePopover();
   };
 
@@ -216,12 +221,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }:
       roots = crossed;
       show();
       settle();
-      view.addEventListener('scroll', follow, true);
-      view.addEventListener('resize', follow);
-      for (const root of roots) {
-        root.addEventListener('transitionend', follow);
-        root.addEventListener('animationend', follow);
-      }
+      hear(true);
     },
     at(x, y) {
       hide();
