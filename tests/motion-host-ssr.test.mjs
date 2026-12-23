@@ -502,7 +502,8 @@ test('a played list a transition cannot carry is kinetics\' when wired, and name
     const markup = `<!doctype html><head></head><body><div data-vd-motion="{ keyframes: ${frames}, play: 0.6 }"></div></body>`;
     const dom = new JSDOM(markup, { url: 'http://localhost/' });
     const b = await scrollBundles(dom);
-    b.full(dom.window.document, { wire: [b.motionHost, b.intersection, b.scroll, b.kinetics] });
+    /** Paint too: a color is its key, and kinetics leaves an element alone whose key has no module. */
+    b.full(dom.window.document, { wire: [b.motionHost, b.intersection, b.scroll, b.kinetics, b.paint] });
     const sheets = [...dom.window.document.querySelectorAll('style')].map((style) => style.dataset.vmSheet);
     assert.deepEqual(sheets, [lost ? 'motion' : 'host'], frames);
     const { report } = await server(markup.slice(markup.indexOf('<div'), markup.indexOf('</body>')));
