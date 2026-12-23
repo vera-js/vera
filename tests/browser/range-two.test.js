@@ -126,6 +126,8 @@ it('a thumb dragged past the other stops at it, in the event the page hears, and
     expect([name, value <= 60], `${ON}: heard ${value}`).to.deep.equal(['from', true]);
     expect(text, ON).to.equal(value === 60 ? '60' : new Intl.NumberFormat('en').formatRange(value, 60));
   }
+  /** WebKit's comes from the element, a task after the release. */
+  await until(() => changed.length > 0, `${ON}: the change`, 2000);
   expect(changed, ON).to.deep.equal([['from', '60']]);
   low.value = '40';
   low.dispatchEvent(new Event('input'));
