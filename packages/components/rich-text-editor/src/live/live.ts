@@ -286,6 +286,8 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
       if (held === null && written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made };
       held = null;
       view.destroy();
+      /** ProseMirror empties an element it was mounted on and leaves it in the page. */
+      dom.remove();
     },
     format: (name, value) => {
       live.adopt();

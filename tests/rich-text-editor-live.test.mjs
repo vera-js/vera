@@ -71,6 +71,15 @@ test('the HTML both ways: read from the textarea, written back by a command, one
   live.release();
 });
 
+test('released, the editor is out of the page, and no empty box stands beside the textarea', () => {
+  const field = fieldOf('<p>a</p>');
+  const live = make(field);
+  assert.equal(live.view.dom.parentNode === field.parentNode, true, 'CONTROL');
+  live.release();
+  assert.deepEqual([live.view.dom.parentNode, field.nextSibling], [null, null]);
+  field.remove();
+});
+
 test('one empty paragraph is no text: the field is as empty as it began', () => {
   const field = fieldOf('<p>a</p>');
   const live = make(field);

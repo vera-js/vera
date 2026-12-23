@@ -977,11 +977,13 @@ it('moved to another window, undo goes on there', async () => {
   await settled(host);
   const before = editorOf(host);
   selectText(host, 'one');
+  await frame();
   expect(host.format('bold'), `${ON}: CONTROL`).to.equal(true);
   expect(field.value, `${ON}: CONTROL`).to.equal('<p><strong>one</strong></p>');
   await elsewhere(host);
   await until(() => host.getAttribute('data-vera-state') === 'live' && editorOf(host) !== null && editorOf(host) !== before, 'the editor there', 5000);
   expect([host.format('undo'), field.value], ON).to.deep.equal([true, '<p>one</p>']);
+  expect(host.querySelectorAll('[data-vera-part="editor"]').length, `${ON}: no empty box is left of the one before`).to.equal(1);
 });
 
 it('a script writes while the editor has focus: the next key keeps both, and undo takes one back at a time', async () => {
