@@ -612,6 +612,7 @@ export const beginRuntimeElement = (
    */
   const measured = getElementSize(node, settings.scrollDirection, settings.scrollElement);
   const measuredWin = getWindowSize(settings.scrollDirection, settings.scrollElement ?? window);
+  /** Its one caller, marked to stay a call: pasted in, it would grow this function by the memo it was split off to keep out. */
   const generatedCss = /*@__NOINLINE__*/ generateFor(parsed, measured.size + measuredWin.size, measuredWin, memo, text);
 
   /**
