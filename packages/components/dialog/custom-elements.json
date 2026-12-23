@@ -23,7 +23,7 @@
             },
             {
               "name": "dismiss",
-              "description": "Read at connect. Not with nonmodal. \"outside\": a press and release both outside the dialog close it (closedby where the engine has it). Never for role=\"alertdialog\"."
+              "description": "Read at connect. \"outside\": a press and release both outside the dialog close it (closedby where the engine has it); not with nonmodal, and never for role=\"alertdialog\". \"none\": Escape does not close it either, only the page or a button does."
             },
             {
               "name": "placement",

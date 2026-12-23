@@ -36,6 +36,10 @@ export const PROSE: Record<string, Prose> = {
     '<vera-dialog> is not registered, and the question is one.',
     "Import it too: import '@vera-components/dialog'.",
   ],
+  'dialog-stays-no-button': () => [
+    'opened with dismiss="none" and no button in it, so nobody can close it.',
+    'Put a button in it that ends it, such as <form method="dialog"><button>Done</button></form>.',
+  ],
   'dialog-handle-no-button': () => [
     'has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.',
     'Put a close button in the dialog, such as <form method="dialog"><button>Close</button></form>.',

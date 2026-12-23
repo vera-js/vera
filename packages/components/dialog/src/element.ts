@@ -14,7 +14,7 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, type Begin, borrowStyle, composing, dragOn, latePart, nextId } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOCK, LOCK_SHEET, LOOK, NARROW, SHEET } from './dialog/styles.js';
 
@@ -85,6 +85,8 @@ const focusOf = (dialog: Element): Element | null => {
 };
 /** A layer whose own Escape this is, wherever it stands in the dialog's root: a menu opened from in here may be elsewhere. One with `popover="manual"` has none. */
 const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open'];
+
+const hasLayer = (dialog: Element): boolean => LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && (dialog.getRootNode() as Document | ShadowRoot).querySelector(layer) !== null);
 
 /** The page's lock goes once no modal of ours is open. */
 const unlock = (doc: Document): void => {
@@ -158,10 +160,14 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     if (!beside && !trigger.hasAttribute('command')) trigger.setAttribute('command', 'show-modal');
   }
   /** Light dismiss on request, never for an alert dialog: `closedby` where the engine has it. */
-  const dismiss = host.getAttribute('dismiss') === 'outside';
+  const given = host.getAttribute('dismiss');
+  const dismiss = given === 'outside';
   if (__DEV__ && beside && dismiss) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-nonmodal-outside', __DEV__ && PROSE['dialog-nonmodal-outside']()));
   const outside = dismiss && !alert && !beside;
   if (outside && CLOSEDBY) dialog.setAttribute('closedby', 'any');
+  /** Only the page closes it, or a button in it. */
+  const stays = given === 'none';
+  if (stays && !beside && CLOSEDBY) dialog.setAttribute('closedby', 'none');
 
   const modal = MODAL && !isServer();
   /** Beside the page: the dialog's open state when the host's `open` was last in step with it (null before the first). */
@@ -249,9 +255,8 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
       };
       /** Heard here, so only with the focus inside; `closedby` would hear it wherever the focus is. One key closes one layer, the innermost. */
       const onKey = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || composing(event) || !dialog.open || (event.target as Element).closest('dialog') !== dialog) return;
-        const root = dialog.getRootNode() as Document | ShadowRoot;
-        if (LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && root.querySelector(layer) !== null)) return;
+        if (stays || event.key !== 'Escape' || event.defaultPrevented || composing(event) || !dialog.open || (event.target as Element).closest('dialog') !== dialog) return;
+        if (hasLayer(dialog)) return;
         event.preventDefault();
         ask(dialog);
       };
@@ -289,10 +294,24 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     });
 
   /**
+   * One that stays, where the engine has no `closedby`: the key's own work is taken from Escape while it is the topmost, after whatever in it wanted the key. A canceled
+   * `cancel` would not do: the second Escape in a row asks nobody.
+   */
+  if (modal && stays && !beside && !CLOSEDBY)
+    begin(() => {
+      const win = dialog.ownerDocument.defaultView as Window;
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !composing(event) && [...((dialog.ownerDocument.documentElement as Locked)[OPEN] ?? [])].at(-1) === dialog && !hasLayer(dialog)) event.preventDefault();
+      };
+      win.addEventListener('keydown', onKey);
+      return () => win.removeEventListener('keydown', onKey);
+    });
+
+  /**
    * **A drawer's handle**, the author's and the dialog's own child: dragged outward it takes the drawer with it. Only the handle drags, so a
    * scroll or a selection in the content never does. Its own effect, made only where there is one.
    */
-  const handle = !alert ? dialog.querySelector<HTMLElement>(':scope > [data-vera-part="handle"]') : null;
+  const handle = !alert && !stays ? dialog.querySelector<HTMLElement>(':scope > [data-vera-part="handle"]') : null;
   if (__DEV__ && handle !== null && dialog.querySelector('button') === null)
     console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-handle-no-button', __DEV__ && PROSE['dialog-handle-no-button']()));
   if (modal && handle !== null)
@@ -390,6 +409,8 @@ const onToggle = (event: Event) => {
   if (dialog === null) return;
   const host = dialog.parentElement!;
   if ((event as ToggleEvent).newState === 'open') {
+    if (__DEV__ && host.getAttribute('dismiss') === 'none' && dialog.querySelector('button, input[type="submit"], input[type="button"], [role="button"]') === null)
+      warnOnce('dialog', '<vera-dialog>', 'dialog-stays-no-button', __DEV__ && PROSE['dialog-stays-no-button']());
     /** One the page shows with `show()` is no modal, and the host's `open` would make it one. */
     if (dialog.matches(':modal') && !host.hasAttribute('open')) host.setAttribute('open', '');
   } else if (!dialog.open && host.hasAttribute('open')) host.removeAttribute('open');

@@ -53,6 +53,10 @@ the dialog: dragging out of a text field, or using the dialog's own scrollbar, d
 the platform's `closedby`, the element sets `closedby="any"`; elsewhere it applies the same rule itself. An
 `role="alertdialog"` never closes on a press outside.
 
+**One that stays** until the page or a button ends it, such as a first step with nothing behind it: `dismiss="none"`, read when the element connects. Escape does not close it, however often, nor does a phone's back.
+Canceling `cancel` is not enough for that, by the rule above. Your script's `close()`, a form in it, the host's `open` taken off, and an invoker with `command="close"` or `"request-close"` do (the last fires `cancel` first,
+which you may cancel). So it must have a button that ends it; development says so where it has none. Where the engine has `closedby`, the element sets `closedby="none"`.
+
 **Its name.** With no `aria-label` or `aria-labelledby`, the dialog is named by its first heading (or an element marked
 `data-vera-part="title"`), and described by an element marked `data-vera-part="description"`. An unnamed dialog makes
 development say so. An alert dialog (`role="alertdialog"` on the `<dialog>`) also needs a description and an

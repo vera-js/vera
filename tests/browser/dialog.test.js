@@ -144,6 +144,57 @@ it('an alertdialog never closes on a press outside, even with dismiss="outside" 
   await until(() => !dialogOf(el).open, `${ON}: CONTROL: Escape closed it`, 2000);
 });
 
+for (const has of [true, false])
+  it(`dismiss="none"${has ? '' : ', in an engine with no closedby'}: Escape, twice too, and a press outside leave it open; the page, a form and an invoker close it (CONTROL: Escape closes one without it)`, async () => {
+    let tag = 'vera-dialog';
+    if (!has) {
+      /** The element's own copy, made while the engine says that it has none. */
+      const proto = HTMLDialogElement.prototype;
+      const own = Object.getOwnPropertyDescriptor(proto, 'closedBy');
+      delete proto.closedBy;
+      try {
+        const copy = await import('../../packages/components/dialog/dist/development/vera-dialog-element.js?no-closedby');
+        copy.defineAs((tag = 'x-dialog-no-closedby'));
+      } finally {
+        if (own !== undefined) Object.defineProperty(proto, 'closedBy', own);
+      }
+    }
+    const el = await mount(FORM, 'dismiss="none"', tag);
+    const dialog = dialogOf(el);
+    if (!has) expect(dialog.hasAttribute('closedby'), `${ON}: CONTROL: the platform is asked for nothing`).to.equal(false);
+    const other = await mount(FORM, '', tag);
+    const keys = [];
+    const onKey = ({ key }) => keys.push(key);
+    addEventListener('keydown', onKey);
+    try {
+      el.querySelector('[slot="trigger"]').click();
+      await until(() => modal(el), 'it is open', 2000);
+      for (let i = 0; i < 3; i++) await sendKeys({ press: 'Escape' });
+      await sendMouse({ type: 'click', position: [5, 5] });
+      for (let i = 0; i < 2; i++) await sendKeys({ press: 'Escape' });
+      await frame();
+      expect([modal(el), el.hasAttribute('open'), keys], ON).to.deep.equal([true, true, Array(5).fill('Escape')]);
+      /** One over it closes by the key, and it stays. */
+      other.setAttribute('open', '');
+      await until(() => modal(other), 'the other is open over it', 2000);
+      await sendKeys({ press: 'Escape' });
+      await until(() => !dialogOf(other).open, `${ON}: CONTROL: Escape closed the one without it`, 2000);
+      await sendKeys({ press: 'Escape' });
+      await frame();
+      expect(modal(el), `${ON}: under it`).to.equal(true);
+      dialog.querySelector('[value="save"]').click();
+      await until(() => !dialog.open && !el.hasAttribute('open'), `${ON}: its form closed it`, 2000);
+      for (const close of [() => dialog.close(), () => el.removeAttribute('open'), ...(dialog.requestClose ? [() => dialog.requestClose()] : [])]) {
+        el.setAttribute('open', '');
+        await until(() => modal(el), 'open again', 2000);
+        close();
+        await until(() => !dialog.open, `${ON}: ${close}`, 2000);
+      }
+    } finally {
+      removeEventListener('keydown', onKey);
+    }
+  });
+
 it('focus goes back to the trigger when what opened it is gone (CONTROL: the platform returns it when it is not)', async () => {
   const el = await mount();
   const opener = document.createElement('button');

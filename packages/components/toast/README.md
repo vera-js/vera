@@ -50,6 +50,7 @@ A message from the server needs no script call; it shows when the element connec
   `timeout`, `close`, `action`, `swipe`, `escape` or `api`.
 - **Modals:** put a `<vera-toast>` inside a `<dialog>` and `toast()` uses it while that modal is open. Without one, the
   page's region shows above the modal, to read but not to press (everything outside a modal is inert).
+- **A script that looks for an open menu** by `:popover-open` finds the region too: it is a `popover="manual"` while it shows a toast. Leave it out: `:popover-open:not([data-vera-toast])`.
 - **Touch:** swipe a toast sideways to close it.
 - **Placement:** `top-start`, `top`, `top-end`, `bottom-start`, `bottom`, `bottom-end` (default).
 - **Motion:** a toast comes in with a short slide, and a closing one goes out toward its stack's own edge (right from the

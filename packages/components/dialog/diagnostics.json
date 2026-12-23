@@ -48,6 +48,12 @@
       "params": [],
       "message": "has dismiss=\"outside\" on a nonmodal dialog, which a press outside does not close: the page beside it is there to be used.",
       "fix": "Take dismiss off, or use a popover for a surface that goes away on a press outside."
+    },
+    {
+      "code": "dialog-stays-no-button",
+      "params": [],
+      "message": "opened with dismiss=\"none\" and no button in it, so nobody can close it.",
+      "fix": "Put a button in it that ends it, such as <form method=\"dialog\"><button>Done</button></form>."
     }
   ]
 }
