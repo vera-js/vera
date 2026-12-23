@@ -9,29 +9,38 @@
  *   node scripts/check-links.mjs --self-check the control: a planted broken link is found, a good one is not
  *
  * Read: markdown links and images `[text](target)` whose target is not a URL (`http:`, `https:`, `mailto:`) or a bare
- * anchor; the `#fragment` and `?query` are dropped, and the path resolves from the linking file's directory.
+ * anchor; the `#fragment` and `?query` are dropped, and the path resolves from the linking file's directory. A page of the docs
+ * site writes the site's own addresses, `/docs/components/card`: each is the page `card.md` or `card/_index.md` below its content.
  */
 import { existsSync, globSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packageFiles } from './packages.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LINK = /!?\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
 
+const SITE = join(root, 'docs/site/content');
+/** Whether a link's path is there: from the file, or, for an address of the docs site in one of its pages, as a page of it. */
+const isThere = (path, file) => {
+  if (!path.startsWith('/') || !file.startsWith(SITE + sep)) return existsSync(resolve(dirname(file), path));
+  const page = join(SITE, path.replace(/\/$/, ''));
+  return existsSync(`${page}.md`) || existsSync(join(page, '_index.md'));
+};
+
 /** The broken relative links in `text`, a file at `file` (absolute): each `{ line, target }`. */
 export const broken = (text, file) => {
   const out = [];
-  /** Fenced code shows syntax, not links: its lines are skipped. */
+  /** Code shows syntax, not links: a fence's lines are skipped, and what stands between backticks in a line. */
   let fenced = false;
   text.split('\n').forEach((line, i) => {
     if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
     if (fenced) return;
-    for (const m of line.matchAll(LINK)) {
+    for (const m of line.replace(/(`+)(?!`).*?(?<!`)\1(?!`)/g, '').matchAll(LINK)) {
       const target = m[1];
       if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('#')) continue;
       const path = target.split('#')[0].split('?')[0];
-      if (path && !existsSync(resolve(dirname(file), decodeURIComponent(path)))) out.push({ line: i + 1, target });
+      if (path && !isThere(decodeURIComponent(path), file)) out.push({ line: i + 1, target });
     }
   });
   return out;
@@ -39,10 +48,12 @@ export const broken = (text, file) => {
 
 if (process.argv.includes('--self-check')) {
   const here = join(root, 'README.md');
-  const sample = '[good](./package.json) [web](https://example.com) [anchor](#top)\n[bad](./no-such-file.md)\n```\n[in code](./also-missing.md)\n```\n';
+  const sample = '[good](./package.json) [web](https://example.com) [anchor](#top)\n[bad](./no-such-file.md) [`named by code`](./nor-this.md)\n```\n[in code](./also-missing.md)\n```\n`[in a line](address)` and ``[two `ticks`](address)``\n';
   const found = broken(sample, here).map((b) => b.target);
-  const ok = found.length === 1 && found[0] === './no-such-file.md';
-  console.log(`self-check: ${ok ? 'the planted broken link FOUND, the good ones and the fenced one not' : `WRONG: ${JSON.stringify(found)}`}`);
+  const pages = broken('[page](/docs/components/card#top) [folder](/docs/components) [slash](/docs/)\n[bad](/docs/components/no-such-page)\n', join(SITE, '_index.md')).map((b) => b.target);
+  const outside = broken('[an address of the site](/docs/components/card)\n', here).length;
+  const ok = found.join() === './no-such-file.md,./nor-this.md' && pages.join() === '/docs/components/no-such-page' && outside === 1;
+  console.log(`self-check: ${ok ? 'the planted broken links FOUND, the good ones and those in code not' : `WRONG: ${JSON.stringify({ found, pages, outside })}`}`);
   process.exit(ok ? 0 : 1);
 }
 
