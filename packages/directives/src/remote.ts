@@ -271,7 +271,6 @@ const fetchDirective: Directive = {
          *  can never land after a fast one and write stale state. */
         let inflight: AbortController | null = null;
 
-        let polling: Polling | undefined;
         const run = async (event?: Event, tick?: boolean): Promise<void> => {
           /** A form's own navigation is not what was asked for. */
           if (event && trigger === 'submit') event.preventDefault();
@@ -341,9 +340,14 @@ const fetchDirective: Directive = {
             if (status) context.set(status, 'error');
             context.reject('fetch-threw', [String((error as Error)?.message ?? error)]);
           } finally {
-            if (inflight === controller) inflight = null;
-            /** An aborted one is no answer: its successor's is, or the element's next apply. */
-            if (!controller.signal.aborted) polling?.end();
+            /**
+             * An aborted one is no answer: its successor holds `inflight`, or its apply is over and `end` does nothing.
+             * Asking its `signal` instead makes one, 780 instructions on an answer from the cache (Node, 2026-12-23).
+             */
+            if (inflight === controller) {
+              inflight = null;
+              polling?.end();
+            }
           }
         };
 
@@ -481,7 +485,8 @@ const fetchDirective: Directive = {
           held = setTimeout(() => { held = null; void run(); }, debounce);
         };
 
-        polling = polled?.({ element, context, cfg, method, href: target.href, call: () => inflight ?? run(undefined, true) });
+        /** Below `run`, which reads it: nothing runs before the apply is set up. */
+        const polling = polled?.({ element, context, cfg, method, href: target.href, call: () => inflight ?? run(undefined, true) });
         if (__DEV__ && !polled && cfg['every'] !== undefined)
           warnOnce('directives', 'data-vd-fetch', 'fetch-poll-unwired', __DEV__ && (() => PROSE['fetch-poll-unwired']!()), element);
 

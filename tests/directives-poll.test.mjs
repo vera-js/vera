@@ -275,6 +275,32 @@ row('a click while a tick is out takes its place: the aborted tick is no answer,
   assert.deepEqual(at.timers(), [6000], 'one answer, one step');
 });
 
+/** An element whose arrival asks again, at once and once: the request inside starts while the one that brought it is being applied. */
+let asksAgain = false;
+let arrived = 0;
+customElements.define('asks-again', class extends HTMLElement {
+  connectedCallback() {
+    arrived++;
+    if (!asksAgain) return;
+    asksAgain = false;
+    /** Not `click()`: called inside another `click()` of the same element, it does nothing (HTML Standard). */
+    $('#ask').dispatchEvent(new dom.window.Event('click'));
+  }
+});
+row('an answer from the cache whose own markup asks again steps the rhythm once', page("every: '1s 5s 9s 13s', cache: 60"), async (at) => {
+  $('#ask').click();
+  await turns();
+  await at.answer('<asks-again></asks-again>');
+  assert.deepEqual(at.timers(), [5000], 'CONTROL: one answer, one step');
+  assert.equal(arrived, 1);
+  asksAgain = true;
+  $('#ask').click();
+  await turns();
+  assert.equal(arrived, 3, 'CONTROL: the cached answer was applied, and the one it asked for inside it');
+  assert.equal(at.asked.length, 1, 'CONTROL: both answers came from the cache');
+  assert.deepEqual(at.timers(), [9000], 'two answers, the first one replaced before it ended: one step');
+});
+
 row('a failure steps on, and the poll goes on', page("every: '1s 5s'"), async (at) => {
   await at.pass(1000);
   await at.fail();
