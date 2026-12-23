@@ -792,8 +792,9 @@ export const createSelector = <K>(source: () => K): ((key: K) => boolean) => {
 /**
  * Wire it: `wire([renderer, lists])`. A CONNECTOR (a function `wire` hands the registry): core's registry carries the
  * hook machinery (`$q`, `$z`) and the raw walk (`$w`); automatic `.map` results are recognized on the renderer's `'value'` insert.
+ * `get` is named so `wire`'s registry is assignable: TypeScript refuses one that shares no member with a type of optional ones.
  */
-export const lists = (registry: { $q?: unknown; $qb?: unknown; $zh?: unknown; $ow?: unknown; $own?: unknown; $so?: unknown; $z?: unknown; $w?: unknown; $wr?: unknown; $M?: unknown; $t?: unknown; $k?: unknown; $s?: unknown }, w: (item: unknown) => void) => {
+export const lists = (registry: { get(name: never): unknown; $q?: unknown; $qb?: unknown; $zh?: unknown; $ow?: unknown; $own?: unknown; $so?: unknown; $z?: unknown; $w?: unknown; $wr?: unknown; $M?: unknown; $t?: unknown; $k?: unknown; $s?: unknown }, w: (item: never) => void) => {
   hook = registry.$q as typeof hook;
   bareHook = registry.$qb as typeof bareHook;
   retireHook = registry.$zh as typeof retireHook;
@@ -808,5 +809,5 @@ export const lists = (registry: { $q?: unknown; $qb?: unknown; $zh?: unknown; $o
   makeHook = (registry.$s as unknown[] | undefined)?.[2] as typeof makeHook;
   walk = registry.$w as typeof walk;
   rawOf = registry.$wr as typeof rawOf;
-  w({ on: 'value', fn: eachValue, priority: 50 });
+  w({ on: 'value', fn: eachValue, priority: 50 } as never);
 };

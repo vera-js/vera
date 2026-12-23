@@ -48,8 +48,10 @@ let animateNavigations = false;
  * Named for the thing rather than the act, because `wire` is already the verb — it sits in a list
  * beside `renderer`, `collections` and `autoloader(…)`, and which of them is a descriptor and
  * which is a connector is not something an app should have to know.
+ *
+ * **Typed as its two calls**: with one signature the configured form may return nothing, which `wire`'s list refuses.
  */
-export const router = (given: Inserts | RouterModuleOptions): void | ((registry: Inserts) => void) => {
+export const router = ((given: Inserts | RouterModuleOptions): void | ((registry: Inserts) => void) => {
   if (typeof (given as Inserts)?.get === 'function') {
     registry = given as Inserts;
     return;
@@ -65,7 +67,7 @@ export const router = (given: Inserts | RouterModuleOptions): void | ((registry:
   return (given_: Inserts) => {
     registry = given_;
   };
-};
+}) as { (registry: Inserts): void; (options: RouterModuleOptions): (registry: Inserts) => void };
 
 /**
  * THE NAVIGATION GUARDS — whether a routed render animates, as a named-guard fold (the flip
