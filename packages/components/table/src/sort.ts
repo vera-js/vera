@@ -59,8 +59,9 @@ const place = (body: HTMLTableSectionElement, entries: readonly Entry[]): void =
   const root = body.getRootNode() as Document | ShadowRoot;
   const active = root.activeElement as HTMLElement | null;
   const held = active !== null && body.contains(active);
-  let end = body.lastElementChild;
-  while (end !== null && end.getAttribute('data-vera-part') === EMPTY) end = end.previousElementSibling;
+  let last = body.rows.length - 1;
+  while (last >= 0 && body.rows[last]!.getAttribute('data-vera-part') === EMPTY) last--;
+  const end = body.rows[last] ?? null;
   let before: Node | null = end?.nextSibling ?? null;
   let next: Element | null = end?.nextElementSibling ?? null;
   for (let i = entries.length - 1; i >= 0; i--) {
