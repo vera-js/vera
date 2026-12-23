@@ -21,7 +21,7 @@ export type SplitViewHost = HTMLElement & { orientation: string | null; sizes: s
 
 /** What changed it: a drag or a double click, a key, or find-in-page. */
 export type SplitViewReason = 'pointer' | 'keyboard' | 'find';
-/** `sizes` is the attribute's new text, `collapsed` which panes are, `pane` the one before the bar. */
+/** Of both events. `sizes` is the attribute's new text (what a drag's end would write, while it goes on), `collapsed` which panes are, `pane` the one before the bar. */
 export type SplitViewResizeDetail = { sizes: string; collapsed: boolean[]; pane: HTMLElement; reason: SplitViewReason };
 
 const MARK = 'data-vera-split-view';
@@ -63,7 +63,8 @@ const serve = (host: SplitViewHost): (() => void) => {
   let bars: HTMLElement[] = [];
   /** Each bar's drag, and whether the bar is ours to take away. */
   const wired = new Map<HTMLElement, { drop: () => void; ours: boolean }>();
-  let dragging = false;
+  /** The bar under a hand. */
+  let dragging: HTMLElement | null = null;
   /** A change the page made during a drag, taken at its end. */
   let missed = false;
 
@@ -153,11 +154,14 @@ const serve = (host: SplitViewHost): (() => void) => {
     return parseFloat(size) * (size.endsWith('rem') ? rem() : size.endsWith('em') ? parseFloat(style.fontSize) : 1);
   };
 
+  const send = (name: 'splitviewresize' | 'splitviewresizing', at: number, reason: SplitViewReason, sizes = host.getAttribute('sizes') ?? sizesAll().join(' '), collapsed = every.map(isShut)): void => {
+    const detail: SplitViewResizeDetail = { sizes, collapsed, pane: panes[at] as HTMLElement, reason };
+    host.dispatchEvent(new win.CustomEvent(name, { detail, bubbles: true }));
+  };
   const tell = (at: number, reason: SplitViewReason): void => {
     const bar = bars[at];
     if (bar !== undefined) say(bar);
-    const detail: SplitViewResizeDetail = { sizes: host.getAttribute('sizes') ?? sizesAll().join(' '), collapsed: every.map(isShut), pane: panes[at] as HTMLElement, reason };
-    host.dispatchEvent(new win.CustomEvent('splitviewresize', { detail, bubbles: true }));
+    send('splitviewresize', at, reason);
   };
 
   /** What a bar moved by `by` makes of everything: the new sizes and which panes are collapsed. Null where nothing can move. */
@@ -177,17 +181,20 @@ const serve = (host: SplitViewHost): (() => void) => {
     const closed = shut.some((is, i) => is && !isShut(panes[i] as HTMLElement));
     return { sizes: closed ? sizesNow() : resized(sizesNow(), now, held.map(({ rims }) => rims), at, shut), shut, now };
   };
-  const commit = (at: number, made: ReturnType<typeof plan>, reason: SplitViewReason): void => {
-    if (made === null) return;
+  /** The attribute's text for a plan's sizes: a pane the page hides keeps its own. */
+  const textOf = (sizes: readonly string[], was: readonly string[]): string => every.map((pane, i) => sizes[panes.indexOf(pane)] ?? was[i]).join(' ');
+  /** Whether it told. `before` is a drag's press: a listener may have written the new `sizes` already. */
+  const commit = (at: number, made: ReturnType<typeof plan>, reason: SplitViewReason, before = stateNow()): boolean => {
+    if (made === null) return false;
     const { sizes, shut } = made;
     const was = sizesAll();
-    const text = every.map((pane, i) => sizes[panes.indexOf(pane)] ?? was[i]).join(' ');
-    const resizes = text !== was.join(' ');
-    const changed = resizes || panes.some((pane, i) => isShut(pane) !== shut[i]);
+    const text = textOf(sizes, was);
     panes.forEach((pane, i) => pane.toggleAttribute(COLLAPSED, shut[i] as boolean));
-    if (resizes) host.setAttribute('sizes', text);
+    if (text !== was.join(' ')) host.setAttribute('sizes', text);
     draw();
+    const changed = stateNow() !== before;
     if (changed) tell(at, reason);
+    return changed;
   };
 
   const off = (bar: Element): boolean => host.hasAttribute('disabled') || (bar.getAttribute('aria-disabled') === 'true' && !marks.isOurs(bar, 'aria-disabled'));
@@ -205,6 +212,23 @@ const serve = (host: SplitViewHost): (() => void) => {
     /** Which panes were collapsed at the press; empty where a page has the view scaled, whose pixels are not the screen's. */
     let closed = '';
     let larger = 0;
+    /** The frame a `splitviewresizing` waits for, 0 with none. */
+    let frame = 0;
+    /** The layout at the press, and as the page last heard of it. */
+    let begun = '';
+    let told = '';
+    /** Read from the plan: nothing here lays out. */
+    const onFrame = (): void => {
+      frame = 0;
+      const { sizes, shut } = last as Exclude<typeof last, null>;
+      const was = sizesAll();
+      const text = textOf(sizes, was);
+      const collapsed = every.map((pane) => shut[panes.indexOf(pane)] ?? isShut(pane));
+      const state = [text, collapsed.join()].join();
+      if (state === told) return;
+      told = state;
+      send('splitviewresizing', at, 'pointer', text === was.join(' ') ? undefined : text, collapsed);
+    };
     /**
      * A move writes one pane, the larger beside the bar takes what is left and the others stand: beside 5,000 nodes in that one a move costs 8.7 ms in
      * Firefox, and 12.1 with both written, as a grid does (Windows, headless, 2026-12-03; Chromium and WebKit the same either way). Where a pane collapses or opens, its room goes where the sizes say.
@@ -231,7 +255,8 @@ const serve = (host: SplitViewHost): (() => void) => {
         room = sum(held);
         moves = false;
         last = null;
-        dragging = true;
+        begun = told = stateNow();
+        dragging = bar;
         /** The press is canceled, so no focus comes of it. A mouse gets no ring where the engine can be told. */
         bar.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
         return true;
@@ -250,14 +275,20 @@ const serve = (host: SplitViewHost): (() => void) => {
         /** With the marks: a pane's own minimum would hold it open. What the page reads is written at the end. */
         panes.forEach((pane, i) => shutOne(pane, made.shut[i]));
         follow(made);
+        /** Nothing promises one move a frame. */
+        if (frame === 0) frame = win.requestAnimationFrame(onFrame);
         return true;
       },
       end: (back) => {
-        dragging = false;
+        dragging = null;
+        win.cancelAnimationFrame(frame);
+        frame = 0;
         const drawn = moves && !back && last !== null;
-        if (drawn) commit(at, last, 'pointer');
-        /** What the page changed meanwhile, or the drag's own marks undone where nothing was committed: one draw, not two. */
-        if (missed || !drawn) track();
+        const ended = drawn && commit(at, last, 'pointer', begun);
+        /** What the page changed meanwhile, or the drag's own marks undone where nothing was committed: one draw, not two. Not where a listener took the view out. */
+        if ((missed || !drawn) && wired.has(bar)) track();
+        /** Put back, or dragged back to where it began: no other event says so to a page that drew the sizes in between. */
+        if (!ended && told !== begun && told !== stateNow()) send('splitviewresizing', at, 'pointer');
       },
     });
     const onDouble = (event: MouseEvent): void => {
@@ -278,6 +309,7 @@ const serve = (host: SplitViewHost): (() => void) => {
       ours,
       drop: () => {
         drop();
+        win.cancelAnimationFrame(frame);
         bar.removeEventListener('dblclick', onDouble);
         bar.removeEventListener('focus', onFocus);
       },
@@ -388,7 +420,7 @@ const serve = (host: SplitViewHost): (() => void) => {
   /** A page may move a pane's `style` at each frame: that alone lays out again, and only where our part of it is gone. */
   const observer = new win.MutationObserver((records) => {
     if (records.some(({ attributeName }) => attributeName !== 'style')) track();
-    else if (!dragging && panes.some((pane) => flexOf(pane) !== laid.get(pane))) layNow();
+    else if (dragging === null && panes.some((pane) => flexOf(pane) !== laid.get(pane))) layNow();
   });
   /** `style` too: a page that binds the whole attribute wipes the layout with it. */
   const watch = (): void => {
@@ -396,12 +428,13 @@ const serve = (host: SplitViewHost): (() => void) => {
     for (const bar of bars) observer.observe(bar, { attributeFilter: ['aria-disabled'] });
     for (const pane of host.children) if (!isBar(pane)) observer.observe(pane, { attributeFilter: ['hidden', 'style', COLLAPSED, 'data-vera-collapsible'] });
   };
-  /** Not in a drag: it has its own sizes, and what changes then is taken at its end. */
+  /** Not in a drag: it has its own sizes, and what changes then is taken at its end. One whose bar the page took out hears of no end, so it is over. */
   const track = (): void => {
-    if (dragging) {
+    if (dragging?.parentNode === host) {
       missed = true;
       return;
     }
+    dragging = null;
     missed = false;
     observer.disconnect();
     find();

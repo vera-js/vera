@@ -28,6 +28,12 @@ export const splitViewSurface = {
       detail: "{ sizes: string, collapsed: boolean[], pane: HTMLElement, reason: 'pointer' | 'keyboard' | 'find' }",
       description: 'After a drag, a key, a double click or find-in-page changed the layout, once, on the host, bubbling. pane is the one before the bar.',
     },
+    {
+      name: 'splitviewresizing',
+      detail: "{ sizes: string, collapsed: boolean[], pane: HTMLElement, reason: 'pointer' }",
+      description:
+        'While a bar is dragged, at most once a frame and only where the sizes changed since the last one, on the host, bubbling. Its detail is what splitviewresize would have then, and it never comes after that one. A drag put back (Escape) sends a last one with the sizes it went back to.',
+    },
   ],
   methods: [],
   slots: [],

@@ -282,3 +282,244 @@ test('a bar of the author\'s that is disabled later leaves the Tab order, and co
   await settle();
   assert.equal(bar.getAttribute('tabindex'), '0');
 });
+
+/**
+ * A drag with the frames in hand: `frame()` runs what waits for one, `waiting` says how many do. jsdom has no pointer capture and no
+ * `pointerId`. `log` has both events in order, and each dispatch of the view's own, heard or not.
+ */
+const hand = (t) => {
+  const { window } = dom;
+  const own = [window.requestAnimationFrame, window.cancelAnimationFrame];
+  const { hasPointerCapture } = window.Element.prototype;
+  const asked = new Map();
+  let id = 0;
+  window.requestAnimationFrame = (run) => {
+    asked.set(++id, run);
+    return id;
+  };
+  window.cancelAnimationFrame = (which) => asked.delete(which);
+  window.Element.prototype.hasPointerCapture = () => false;
+  t.after(() => {
+    [window.requestAnimationFrame, window.cancelAnimationFrame] = own;
+    window.Element.prototype.hasPointerCapture = hasPointerCapture;
+  });
+  const sent = [];
+  const { dispatchEvent } = host;
+  host.dispatchEvent = (event) => {
+    sent.push(event.type);
+    return dispatchEvent.call(host, event);
+  };
+  const log = [];
+  const hear = () => {
+    for (const type of ['splitviewresizing', 'splitviewresize']) host.addEventListener(type, ({ detail }) => log.push([type, detail]));
+  };
+  const [bar] = bars();
+  const send = (type, clientX = 0) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX });
+    bar.dispatchEvent(Object.assign(event, { pointerId: 1, isPrimary: true }));
+  };
+  const frame = () => {
+    const runs = [...asked.values()];
+    asked.clear();
+    for (const run of runs) run(0);
+  };
+  return { bar, send, frame, hear, log, sent, waiting: () => asked.size, names: () => log.map(([type]) => type), sizes: () => log.map(([, { sizes }]) => sizes) };
+};
+const said = ({ sizes, collapsed, pane, reason }) => [sizes, collapsed, panes().indexOf(pane), reason];
+
+test('a drag tells its sizes once a frame, the newest, and the end event has the same detail and comes last', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, frame, hear, log, waiting, names, sizes } = hand(t);
+  hear();
+  send('pointerdown');
+  for (const x of [10, 20, 30]) send('pointermove', x);
+  assert.deepEqual([names(), waiting()], [[], 1], 'three moves ask for one frame');
+  frame();
+  assert.deepEqual([sizes(), host.getAttribute('sizes')], [['270px 1fr'], '240px 1fr'], 'the newest, and the attribute is not written yet');
+  send('pointermove', 40);
+  frame();
+  send('pointerup', 40);
+  assert.deepEqual(names(), ['splitviewresizing', 'splitviewresizing', 'splitviewresize']);
+  assert.deepEqual(said(log[1][1]), ['280px 1fr', [false, false], 0, 'pointer']);
+  assert.deepEqual(said(log[2][1]), said(log[1][1]), 'the same detail');
+});
+
+test('a move that changes nothing tells nothing: none from the press, and none past a bound', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, frame, hear, sizes } = hand(t);
+  hear();
+  send('pointerdown');
+  send('pointermove', 0);
+  frame();
+  assert.deepEqual(sizes(), []);
+  for (const x of [-200, -250, -300]) {
+    send('pointermove', x);
+    frame();
+  }
+  assert.deepEqual(sizes(), ['100px 1fr'], 'once at the minimum');
+  send('pointermove', -100);
+  frame();
+  assert.deepEqual(sizes(), ['100px 1fr', '140px 1fr'], 'CONTROL: away from it');
+});
+
+test('a release before the frame leaves none waiting: the end event alone has the last sizes', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, frame, hear, waiting, names, sizes } = hand(t);
+  hear();
+  send('pointerdown');
+  send('pointermove', 20);
+  frame();
+  send('pointermove', 30);
+  assert.equal(waiting(), 1, 'CONTROL: one waits');
+  send('pointerup', 30);
+  assert.equal(waiting(), 0);
+  frame();
+  assert.deepEqual([names(), sizes()], [['splitviewresizing', 'splitviewresize'], ['260px 1fr', '270px 1fr']]);
+});
+
+test('put back by Escape, by a lost pointer or by hand, the page hears of the sizes it went back to, and of nothing if it heard none', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { bar, send, frame, hear, log, waiting, names, sizes } = hand(t);
+  hear();
+  const ways = { Escape: () => press(bar, 'Escape'), pointercancel: () => send('pointercancel'), 'by hand': () => (send('pointermove', 0), send('pointerup')) };
+  for (const [way, back] of Object.entries(ways)) {
+    send('pointerdown');
+    send('pointermove', 20);
+    back();
+    assert.deepEqual([names(), waiting()], [[], 0], `${way}: before the first frame`);
+    send('pointerdown');
+    send('pointermove', 20);
+    frame();
+    send('pointermove', 30);
+    back();
+    assert.deepEqual([names(), sizes(), waiting()], [['splitviewresizing', 'splitviewresizing'], ['260px 1fr', '240px 1fr'], 0], way);
+    assert.equal(tracks(), '0 1 240px | 1 1 0%', way);
+    log.length = 0;
+  }
+});
+
+test('a capture lost during a drag ends it where it is: the end event, and no frame left', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, hear, waiting, names, sizes } = hand(t);
+  hear();
+  send('pointerdown');
+  send('pointermove', 30);
+  assert.equal(waiting(), 1, 'CONTROL: one waits');
+  send('lostpointercapture', 30);
+  assert.deepEqual([names(), sizes(), waiting()], [['splitviewresize'], ['270px 1fr'], 0]);
+});
+
+test('a pane collapsed in a drag is told as collapsed, with the sizes the end event has', async (t) => {
+  await mount('<nav style="min-width:100px" data-vera-collapsible>a</nav><main>b</main>', 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, frame, hear, log } = hand(t);
+  hear();
+  send('pointerdown');
+  send('pointermove', -200);
+  frame();
+  assert.deepEqual(said(log[0][1]), ['240px 1fr', [true, false], 0, 'pointer']);
+  assert.equal(panes()[0].hasAttribute('data-vera-collapsed'), false, 'not written before the end');
+  send('pointerup', -200);
+  assert.deepEqual([log.length, said(log[1][1])], [2, said(log[0][1])]);
+});
+
+test('with nobody listening a drag asks for one frame and sends one event in it, however many moves', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, frame, sent, waiting } = hand(t);
+  send('pointerdown');
+  for (let i = 1; i <= 5; i++) {
+    for (let j = 1; j <= 4; j++) send('pointermove', i * 10 + j);
+    assert.equal(waiting(), 1, `frame ${i}`);
+    frame();
+    assert.deepEqual([sent.length, waiting()], [i, 0], `frame ${i}`);
+  }
+  send('pointerup', 54);
+  assert.deepEqual(sent, [...Array(5).fill('splitviewresizing'), 'splitviewresize']);
+});
+
+test('taken out in a drag the view leaves no frame and sends nothing', async (t) => {
+  await mount('<nav>a</nav><main>b</main>', 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, waiting, sent } = hand(t);
+  send('pointerdown');
+  send('pointermove', 20);
+  assert.equal(waiting(), 1, 'CONTROL: one waits');
+  host.remove();
+  assert.deepEqual([waiting(), sent], [0, []]);
+});
+
+test('a listener that takes the view out ends the drag with it, and nothing of ours stays', async (t) => {
+  await mount('<nav>a</nav><main>b</main>', 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, frame, waiting, sent } = hand(t);
+  host.addEventListener('splitviewresizing', () => host.remove(), { once: true });
+  send('pointerdown');
+  send('pointermove', 20);
+  frame();
+  send('pointermove', 40);
+  send('pointerup', 40);
+  await settle();
+  assert.deepEqual([sent, waiting(), host.innerHTML], [['splitviewresizing'], 0, '<nav>a</nav><main>b</main>']);
+});
+
+test('taken out at the end event after the page changed a pane in the drag, the view is not served again', async (t) => {
+  await mount('<nav>a</nav><main>b</main>', 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, sent } = hand(t);
+  host.addEventListener('splitviewresize', () => host.remove());
+  send('pointerdown');
+  send('pointermove', 20);
+  host.lastElementChild.setAttribute('data-vera-collapsible', '');
+  await settle();
+  send('pointerup', 20);
+  await settle();
+  assert.deepEqual([sent, bars().length, panes().length], [['splitviewresize'], 0, 0]);
+});
+
+test('a listener that writes the sizes does not lose the end event', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { send, frame, hear, names, sizes } = hand(t);
+  hear();
+  host.addEventListener('splitviewresizing', ({ detail }) => host.setAttribute('sizes', detail.sizes));
+  send('pointerdown');
+  send('pointermove', 30);
+  frame();
+  await settle();
+  assert.equal(host.getAttribute('sizes'), '270px 1fr', 'CONTROL: written during the drag');
+  send('pointerup', 30);
+  await settle();
+  assert.deepEqual([names(), sizes(), tracks()], [['splitviewresizing', 'splitviewresize'], ['270px 1fr', '270px 1fr'], '0 1 270px | 1 1 0%']);
+});
+
+test('a listener that replaces the panes ends the drag, and the new ones are served at once', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { bar, send, frame, waiting } = hand(t);
+  host.addEventListener('splitviewresizing', () => host.replaceChildren(doc.createElement('section'), doc.createElement('article')), { once: true });
+  send('pointerdown');
+  send('pointermove', 30);
+  frame();
+  await settle();
+  assert.deepEqual([bars().length, bars()[0] === bar, panes().map((pane) => pane.localName)], [1, false, ['section', 'article']]);
+  assert.equal(tracks(), '0 1 240px | 1 1 0%');
+  send('pointermove', 60);
+  assert.equal(waiting(), 0, 'the old bar is no bar');
+});
+
+test('a key tells the end event alone', async (t) => {
+  await mount(TWO, 'sizes="240px 1fr"');
+  size(240, 300);
+  const { bar, frame, hear, waiting, names } = hand(t);
+  hear();
+  press(bar, 'ArrowRight');
+  assert.equal(waiting(), 0);
+  frame();
+  assert.deepEqual(names(), ['splitviewresize']);
+});

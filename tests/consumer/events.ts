@@ -83,6 +83,7 @@ document.addEventListener('schedulerrange', (e) => e.detail.date);
 document.addEventListener('beforesortablechange', (e) => e.detail.from);
 document.addEventListener('sortablechange', (e) => e.detail.from);
 document.addEventListener('splitviewresize', (e) => e.detail.pane);
+document.addEventListener('splitviewresizing', (e) => e.detail.sizes);
 document.addEventListener('beforetablesort', (e) => e.detail.direction);
 document.addEventListener('tablesort', (e) => e.detail.direction);
 document.addEventListener('tableselect', (e) => e.detail.selected);

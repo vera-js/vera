@@ -42,6 +42,12 @@ In a drag, Escape puts it back. A double click gives back the `sizes` the view w
 **`splitviewresize`** fires on the element and bubbles, once for each change made by hand or by find-in-page: `{ sizes, collapsed, pane, reason }`. `pane` is the one before the bar and `reason` is
 `pointer`, `keyboard` or `find`. Store `sizes` and `collapsed`, and serve them in the markup.
 
+**`splitviewresizing`** fires while a bar is dragged, for what you draw by the sizes (a canvas, a chart, a preview): at most once a frame, before it is painted, and only when
+the sizes changed since the last one. Its detail is the one `splitviewresize` would have if the bar were let go there. Listen to both: a release sends `splitviewresize` last, with the final sizes, and no
+`splitviewresizing` after it. A drag that ends where it began, by Escape or by hand, sends no `splitviewresize`, but one last `splitviewresizing` with the sizes it went back to, if you were told of others.
+Keys, a double click and find-in-page send only `splitviewresize`: each is a finished change.
+Do not write `sizes` in it: the drag does at its end, and Escape goes back to what the attribute says. What you change in the panes is taken in at the end of the drag; taking its bar out ends the drag, with no event.
+
 **The bars** are the APG's window splitter: `role="separator"`, the share of the pane before it as `aria-valuenow`, and a name: that pane's own label or first heading, else `divider-label`,
 else "Resize". Write your own `<div data-vera-part="divider">` between two panes for a grip in it, or for a name of its own: a press anywhere in it drags but on a link, button or field of yours; `aria-disabled="true"` on it fixes that one. **`disabled`** on the view fixes them all.
 
@@ -56,6 +62,6 @@ else "Resize". Write your own `<div data-vera-part="divider">` between two panes
 
 **Before the script** the panes are blocks, one after the other. `data-vera-look="none"` drops the bars' look and keeps the layout.
 
-**Not here:** an event for each move, a bar that moves more than the two panes beside it, a grid in two directions.
+**Not here:** a bar that moves more than the two panes beside it, a grid in two directions.
 
 `@vera-components/split-view/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side effect at import.

@@ -9,7 +9,7 @@ import { renderer } from '@verajs/renderer';
 import '@vera-components/split-view';
 /** On the same page: its collapsed rules key on the attribute a collapsed pane has too. */
 import '@vera-components/resizer';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 import { ON } from './engine.js';
 
 wire([renderer]);
@@ -344,4 +344,106 @@ it('a drag that only collapses writes no sizes (CONTROL: one that moves the bar 
   expect([host.hasAttribute('sizes'), host.heard.length], ON).to.deep.equal([false, 1]);
   await drag(bars(host)[0], 300);
   expect(host.hasAttribute('sizes'), `${ON}: CONTROL`).to.equal(true);
+});
+
+/** Every event the view sends, heard or not, with the frame it came in. The count is asked for first, so it is up before the view's own frame. */
+const follow = (host) => {
+  const sent = [];
+  let frame = 0;
+  let on = true;
+  const count = () => {
+    frame++;
+    if (on) requestAnimationFrame(count);
+  };
+  requestAnimationFrame(count);
+  const { dispatchEvent } = host;
+  host.dispatchEvent = (event) => {
+    if (event.type.startsWith('splitview')) sent.push({ type: event.type, frame, detail: event.detail });
+    return dispatchEvent.call(host, event);
+  };
+  return { sent, stop: () => (on = false) };
+};
+const resizings = (sent) => sent.filter(({ type }) => type === 'splitviewresizing');
+const same = (a, b) => a.sizes === b.sizes && a.collapsed.join() === b.collapsed.join() && a.pane === b.pane && a.reason === b.reason;
+
+it('splitviewresizing comes at most once a frame in a real drag, with the sizes laid out, and splitviewresize last with the same detail', async () => {
+  const host = await mount(THREE, 'sizes="200px 1fr 200px"');
+  const { sent, stop } = follow(host);
+  const shown = [];
+  host.addEventListener('splitviewresizing', ({ detail }) => shown.push([parseFloat(detail.sizes), wide(host)[0]]));
+  const { left, top, height } = bars(host)[0].getBoundingClientRect();
+  const y = Math.round(top + height / 2);
+  await grab(bars(host)[0], 20);
+  for (const by of [30, 40, 50, 60]) await sendMouse({ type: 'move', position: [Math.round(left + 3.5) + by, y] });
+  await until(() => shown.at(-1)?.[1] === 260, () => `${ON}: the last move told: ${JSON.stringify(shown)}`, 2000);
+  await sendMouse({ type: 'up' });
+  await until(() => host.heard.length === 1, `${ON}: the end`, 2000);
+  await frames(2);
+  stop();
+  const told = resizings(sent);
+  expect(new Set(told.map(({ frame }) => frame)).size, `${ON}: one a frame`).to.equal(told.length);
+  expect(shown.every(([says, is]) => Math.abs(says - is) <= 1), `${ON}: what it says is laid out: ${JSON.stringify(shown)}`).to.equal(true);
+  expect(sent.map(({ type }) => type).indexOf('splitviewresize'), `${ON}: the end event is the last`).to.equal(sent.length - 1);
+  expect(same(told.at(-1).detail, sent.at(-1).detail), `${ON}: the same detail: ${told.at(-1).detail.sizes}, ${sent.at(-1).detail.sizes}`).to.equal(true);
+});
+
+it('several moves in one frame send one splitviewresizing though nobody listens, and moves that change nothing send none', async () => {
+  const host = await mount(THREE, 'sizes="200px 1fr 200px"');
+  const [bar] = bars(host);
+  const { sent, stop } = follow(host);
+  /** A pointer of our own: a real mouse cannot be made to move three times in one frame, and its own moves are left out. */
+  const fire = (type, by, buttons = 1) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 77, button: type === 'pointermove' ? -1 : 0, buttons, clientX: 200 + by, clientY: 10 }));
+  const move = (by) => fire('pointermove', by);
+  fire('pointerdown', 0);
+  for (let i = 1; i <= 3; i++) {
+    for (const by of [2, 4, 6]) move(i * 10 + by);
+    await frames(2);
+    expect(resizings(sent).map(({ detail }) => parseFloat(detail.sizes)), `${ON}: frame ${i}`).to.deep.equal([216, 226, 236].slice(0, i));
+  }
+  for (const by of [36, 36]) {
+    move(by);
+    await frames(2);
+  }
+  expect(resizings(sent).length, `${ON}: the same place again`).to.equal(3);
+  move(46);
+  fire('pointerup', 46, 0);
+  await frames(2);
+  stop();
+  expect(sent.slice(3).map(({ type }) => type), `${ON}: the end alone, and nothing after it`).to.deep.equal(['splitviewresize']);
+  expect(parseFloat(sent.at(-1).detail.sizes), `${ON}: with the last sizes`).to.equal(246);
+});
+
+it('Escape after a splitviewresizing sends one more, with the sizes and the layout put back, and none waits', async () => {
+  const host = await mount(THREE, 'sizes="200px 1fr 200px"');
+  const { sent, stop } = follow(host);
+  await grab(bars(host)[0], 60);
+  await until(() => parseFloat(sent.at(-1)?.detail.sizes) === 260, `${ON}: CONTROL, told of the drag`, 2000);
+  await sendKeys({ press: 'Escape' });
+  near(wide(host), [200, 400, 200], 'back');
+  const count = sent.length;
+  expect([sent.at(-1).type, sent.at(-1).detail.sizes], ON).to.deep.equal(['splitviewresizing', '200px 1fr 200px']);
+  await sendMouse({ type: 'up' });
+  await frames(2);
+  stop();
+  expect([sent.length, host.heard.length], `${ON}: and no more`).to.deep.equal([count, 0]);
+});
+
+it('a listener that replaces the panes, or takes the view out, in a drag: the new ones drag, and nothing more is sent', async () => {
+  const host = await mount('<nav>a</nav><main>b</main>', 'sizes="200px 1fr"', 'inline-size:807px;block-size:200px');
+  const [old] = bars(host);
+  host.addEventListener('splitviewresizing', () => host.replaceChildren(document.createElement('section'), document.createElement('article')), { once: true });
+  await grab(old, 40);
+  await until(() => bars(host).length === 1 && bars(host)[0] !== old && bars(host)[0].hasAttribute('role'), `${ON}: a new bar`, 2000);
+  await sendMouse({ type: 'up' });
+  near(wide(host), [200, 600], 'as the attribute says');
+  await drag(bars(host)[0], 50);
+  near(wide(host), [250, 550], 'the new bar drags');
+  const { sent, stop } = follow(host);
+  host.addEventListener('splitviewresizing', () => host.remove(), { once: true });
+  await grab(bars(host)[0], 40);
+  await until(() => !host.isConnected, `${ON}: taken out`, 2000);
+  await sendMouse({ type: 'up' });
+  await frames(2);
+  stop();
+  expect(sent.map(({ type }) => type), `${ON}: the one that took it out`).to.deep.equal(['splitviewresizing']);
 });

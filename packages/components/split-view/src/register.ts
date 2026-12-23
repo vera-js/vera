@@ -27,5 +27,6 @@ declare global {
   // eslint-disable-next-line no-restricted-syntax -- GlobalEventHandlersEventMap is the DOM library's interface; only an interface merges into it
   interface GlobalEventHandlersEventMap {
     splitviewresize: CustomEvent<SplitViewResizeDetail>;
+    splitviewresizing: CustomEvent<SplitViewResizeDetail>;
   }
 }
