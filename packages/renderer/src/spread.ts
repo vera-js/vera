@@ -195,7 +195,7 @@ const write = (binding: Binding, given: unknown, adopting?: boolean) => {
    * by `.name` or `!name`, is RECORDED, not written, exactly as for a written binding. Any other name is written, and a
    * component's property is always delivered.
    */
-  if (adopting && binding._read === null && (kind === LIVE || kind === PROPERTY) && isPersonState(element, name as string)) {
+  if (adopting && binding._read === null && (kind === LIVE || kind === PROPERTY) && /*@__NOINLINE__*/ isPersonState(element, name as string)) {
     binding._committed = value;
     return;
   }

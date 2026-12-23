@@ -404,7 +404,7 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element) =
    * lives in its internals and its template has no native control); a choice made between a child's hydration and its
    * parent's commit is overruled by the parent's `!name`, which is what `!` means on every client render.
    */
-  if (kind === SELECT || kind === SELECT_INDEX || ((kind === LIVE || kind === PROPERTY) && isPersonState(live, name))) {
+  if (kind === SELECT || kind === SELECT_INDEX || ((kind === LIVE || kind === PROPERTY) && /*@__NOINLINE__*/ isPersonState(live, name))) {
     bindings[slot + 1] = raw;
     return;
   }
