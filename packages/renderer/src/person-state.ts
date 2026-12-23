@@ -7,7 +7,7 @@
  *
  * Asked of every property binding adopted, so the names are compared one by one and not by a pattern, and each caller is
  * marked to keep the call, or the minifier pastes this in as a function made anew at every binding. The two together were
- * 500 to 640 instructions a binding.
+ * 500 to 640 instructions for an input with two such bindings.
  */
 export const isPersonState = (element: Element, name: string): boolean => {
   if (name !== 'value') return name === 'checked' || name === 'selected' || name === 'open';
