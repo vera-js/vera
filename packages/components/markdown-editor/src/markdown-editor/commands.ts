@@ -20,14 +20,14 @@ export type MarkdownChange = {
   insert: string;
   select: [from: number, to: number];
 };
-type Edit = {
+export type Edit = {
   from: number;
   to: number;
   insert: string;
 };
 
 /** Where `at` is after the edits; an insertion right at it is before it where `after` is true. */
-const moved = (edits: Edit[], at: number, after: boolean): number => {
+export const moved = (edits: Edit[], at: number, after: boolean): number => {
   let shift = 0;
   for (const { from, to, insert } of edits) {
     if (from > at || (from === at && (to > at || (to === at && !after)))) break;
@@ -194,6 +194,13 @@ const list = (state: MarkdownState, kind: ListKind): MarkdownChange | null => {
   );
 };
 
+/** Ticks the tasks the selection touches, or takes the ticks off where all have one. */
+const tick = (state: MarkdownState): MarkdownChange | null => {
+  const boxes = bodyOf(state).filter((line) => line.list === 'tasks').map((line) => state.text.indexOf('[', line.mark[0] + line.sign.length) + 1);
+  const off = boxes.every((at) => state.text[at] !== ' ');
+  return onLines(state, boxes.map((at) => ({ from: at, to: at + 1, insert: off ? ' ' : state.text[at] === ' ' ? 'x' : state.text[at] })));
+};
+
 const quote = (state: MarkdownState): MarkdownChange | null => {
   const lines = bodyOf(state);
   const off = lines.every((line) => line.quoted > line.from);
@@ -310,6 +317,7 @@ export const COMMANDS = {
   bullets: (state) => list(state, 'bullets'),
   numbers: (state) => list(state, 'numbers'),
   tasks: (state) => list(state, 'tasks'),
+  tick,
   quote,
   divider,
   table,
@@ -342,6 +350,7 @@ export const marksAt = ({ text, from, to }: MarkdownState, fences: [number, numb
   const line = lineAt(text, from);
   const on = new Set<string>();
   if (line.list !== null) on.add(line.list);
+  if (line.list === 'tasks' && !/\[ \]\s*$/.test(text.slice(...line.mark))) on.add('tick');
   if (line.quoted > line.from) on.add('quote');
   if (line.heading > 0) on.add('heading');
   const [a, b] = [Math.max(from, line.words), Math.max(from, line.words, Math.min(to, line.to))];

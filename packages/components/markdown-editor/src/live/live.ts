@@ -12,6 +12,7 @@ import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
 import type { MarkdownChange } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import type { EmphasisKind } from '../markdown-editor/emphasis.js';
+import { movedBlock } from '../markdown-editor/move.js';
 import { styling, symbolsShown } from './styling.js';
 import { drawnTables, stepCell } from './tables.js';
 
@@ -21,6 +22,8 @@ export type LiveOptions = Omit<FieldOptions, 'language'> & { symbols: boolean };
 export type Live = FieldEditor & {
   /** Bold, italic or strikethrough, by the editor's own tree. */
   emphasis: (kind: EmphasisKind) => MarkdownChange | null;
+  /** The block the caret is in, one place up or down. */
+  moved: (up: boolean) => MarkdownChange | null;
   showSymbols: (on: boolean) => void;
   /** Goes to the next cell of the table the caret is in, or the one before. */
   stepCell: (back: boolean) => boolean;
@@ -62,6 +65,7 @@ export const createLive = ({ symbols, ...options }: LiveOptions): Live => {
       const tree = syntaxTree(view.state);
       return emphasized(text, from, to, kind, parse, tree.length < text.length ? undefined : tree);
     },
+    moved: (up: boolean) => movedBlock(editor.state, up),
     showSymbols: (on: boolean) => view.dispatch({ effects: signs.reconfigure(symbolsShown.of(on)) }),
     stepCell: (back: boolean) => stepCell(view, back),
   });

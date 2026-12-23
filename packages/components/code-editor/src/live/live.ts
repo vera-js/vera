@@ -35,10 +35,6 @@ export type Live = FieldEditor & {
   indent: (less: boolean) => boolean;
   show: (shown: Shown) => void;
   problems: (list: readonly CodeProblem[]) => void;
-  /** Selects, and scrolls there. No focus. */
-  select: (from: number, to: number) => void;
-  /** Scrolls a place to the middle. The selection stays. */
-  reveal: (at: number) => void;
   /** The plugins' extensions, in place of those before. */
   plug: (extensions: Extension) => void;
 };
@@ -81,9 +77,7 @@ export const createLive = ({ shown, extensions = [], ...options }: LiveOptions):
     language: [asked.of(extensionsOf(shown)), flagged.of([]), bracketMatching(), indentOnInput(), keymap.of(lintKeymap), highlighting, EditorView.theme(LOOK)],
     extensions: plugged.of(extensions),
   });
-  const { view } = editor;
-  /** A place in the text. CodeMirror throws a RangeError at one that is NaN or past the end. */
-  const inside = (at: unknown, or: number): number => (typeof at === 'number' && !Number.isNaN(at) ? Math.max(0, Math.min(Math.trunc(at), view.state.doc.length)) : or);
+  const { view, inside } = editor;
   /** Not spread: `state` is read anew at each use. */
   return Object.assign(editor, {
     indent: (less: boolean) => (less ? indentLess : indentMore)(view),
@@ -106,11 +100,6 @@ export const createLive = ({ shown, extensions = [], ...options }: LiveOptions):
       view.dispatch(setDiagnostics(view.state, marks), now === wrong ? {} : { effects: flagged.reconfigure(now ? WRONG : []) });
       wrong = now;
     },
-    select: (from: number, to: number) => {
-      const start = inside(from, 0);
-      view.dispatch({ selection: { anchor: start, head: inside(to, start) }, scrollIntoView: true });
-    },
-    reveal: (at: number) => view.dispatch({ effects: EditorView.scrollIntoView(inside(at, 0), { y: 'center' }) }),
     plug: (now: Extension) => view.dispatch({ effects: plugged.reconfigure(now) }),
   });
 };

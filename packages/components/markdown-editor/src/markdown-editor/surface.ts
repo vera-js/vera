@@ -14,7 +14,7 @@ export const markdownEditorSurface = {
     { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
     { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },
   ],
-  properties: [{ name: 'plugins', type: 'MarkdownPlugin[]', description: 'Objects with commands, keys and paste of your own, read when they are used, and CodeMirror extensions, read once, as the live editor loads.' }],
+  properties: [{ name: 'plugins', type: 'MarkdownPlugin[]', description: 'Objects with commands, keys and paste of your own, read when they are used, and CodeMirror extensions, read once, as the live editor loads.' }, { name: 'selection', type: '{ from: number, to: number } | null', description: 'Read only. What is selected, as places in the textarea\'s value; the same place twice for a cursor. null before the live editor is there.' }],
   events: [
     { name: 'beforeformat', detail: '{ name: string; value: string | undefined; change: MarkdownChange }', description: 'Bubbling, cancelable, before a command changes the text.' },
     { name: 'beforefiles', detail: '{ files: File[]; at: number }', description: 'Bubbling, cancelable: files were pasted, or dropped with accepts-files. Cancel it to take them, then call insert().' },
@@ -23,6 +23,9 @@ export const markdownEditorSurface = {
     { name: 'ready', description: 'ready() loads the live editor. A promise of true once it is in the textarea\'s place, false where the textarea stays.' },
     { name: 'format', description: 'format(name, value?) runs a command as a press on its button does. False where it had nothing to do or the live editor is not there yet, which it then loads.' },
     { name: 'receive', description: 'receive(text, { from, undo }?) puts in a whole text from outside, beside what was typed since `from`, the text it was made from. A promise of { taken: true }, or of { taken: false, now, clashes } where both changed one line, and then nothing is written.' },
+    { name: 'select', description: 'select(from, to = from) selects, or puts the cursor at a place, and scrolls there. Focus stays where it is. False before the live editor is there.' },
+    { name: 'reveal', description: 'reveal(at) scrolls a place to the middle. The selection and the focus stay. False before the live editor is there.' },
+    { name: 'commands', description: 'commands() lists every command, a plugin\'s too, as { name, keys, on, value }: its keys or null, whether it is on at the caret, and the level of a heading.' },
     { name: 'insert', description: 'insert(text, at?) puts text in at a place, or over the selection. False where the editor takes none or is not there yet.' },
   ],
   slots: [],

@@ -586,3 +586,45 @@ it('marks: typing in front of one with real keys keeps it on its words, and F8 g
   expect([view.state.selection.main.from, view.state.selection.main.to], ON).to.deep.equal([8, 11]);
   await until(() => host.querySelector('[data-vera-part="mark-note"]')?.textContent === 'Why two?', `${ON}: the note`, 2000);
 });
+
+it('selection, select and reveal: a place far down is brought into view, and the focus stays where it was', async () => {
+  const text = Array.from({ length: 400 }, (_, i) => `line ${i}`).join('\n');
+  const { host, field, view } = await place(text, '', 'style="block-size: 120px"');
+  view.dom.style.blockSize = '120px';
+  const after = box.querySelector('#after');
+  after.focus();
+  const seen = (place) => {
+    const line = view.coordsAtPos(place);
+    const { top, bottom } = view.scrollDOM.getBoundingClientRect();
+    return line !== null && line.top >= top - 1 && line.bottom <= bottom + 1;
+  };
+  const far = text.indexOf('line 300');
+  expect([host.selection, seen(far)], `${ON}: CONTROL`).to.deep.equal([{ from: 0, to: 0 }, false]);
+  expect(host.select(far, far + 8), ON).to.equal(true);
+  await until(() => seen(far), 'the selected line in view', 3000);
+  expect(host.reveal(0), ON).to.equal(true);
+  await until(() => seen(0), 'the first line in view', 3000);
+  expect([host.selection, document.activeElement === after], ON).to.deep.equal([{ from: far, to: far + 8 }, true]);
+  /** Counted in what the page wrote a moment ago. */
+  field.value = `new\n${text}`;
+  expect(host.select(0, 3), ON).to.equal(true);
+  expect(view.state.sliceDoc(host.selection.from, host.selection.to), ON).to.equal('new');
+});
+
+it('commands() says what there is, its keys and what is on at the caret, a plugin\'s too; tick and move-up are run by their names', async () => {
+  const { host, field, view } = await place('## a\n\n- [ ] one\n- [ ] two', '', '', (editor) => {
+    editor.plugins = [{ name: 'mine', commands: { mark: () => null }, keys: { 'Mod-Shift-h': 'mark', 'Mod-k': 'mark' } }];
+  });
+  const said = (name) => host.commands().find((command) => command.name === name);
+  select(view, 3);
+  expect([said('heading'), said('bold'), said('tasks')], ON).to.deep.equal([{ name: 'heading', keys: null, on: true, value: '2' }, { name: 'bold', keys: 'Mod-b', on: false }, { name: 'tasks', keys: null, on: false }]);
+  /** The plugin took the link's keys. */
+  expect([said('link').keys, said('mark').on, typeof said('mark').keys], ON).to.deep.equal([null, false, 'string']);
+  expect(new Set(host.commands().map(({ name }) => name)).size, `${ON}: each once`).to.equal(host.commands().length);
+  select(view, field.value.length);
+  expect([host.format('tick'), said('tick').on, host.format('move-up'), host.format('move-up')], ON).to.deep.equal([true, true, true, false]);
+  expect(field.value, ON).to.equal('## a\n\n- [x] two\n- [ ] one');
+  expect(view.hasFocus, ON).to.equal(true);
+  await sendKeys({ press: `${MOD}+z` });
+  expect(field.value, `${ON}: one undo`).to.equal('## a\n\n- [ ] one\n- [x] two');
+});

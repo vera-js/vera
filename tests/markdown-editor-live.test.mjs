@@ -198,6 +198,19 @@ test('bold by the editor\'s own tree, and back in one undo', () => {
   assert.equal(doc(), 'a word b');
 });
 
+test('a block moved is one undo step, and places are brought inside the text', () => {
+  open('- a\n- b');
+  live.select(99, NaN);
+  assert.deepEqual([live.state.from, live.state.to], [7, 7]);
+  assert.equal(live.moved(false), null, 'CONTROL: it is the last');
+  assert.equal(live.apply(live.moved(true)), true);
+  assert.deepEqual([field.value, live.state.from], ['- b\n- a', 3]);
+  live.reveal(-1);
+  assert.equal(live.state.from, 3);
+  undo(live.view);
+  assert.equal(field.value, '- a\n- b');
+});
+
 test('release gives the textarea the selection, and the view is gone', () => {
   open('a word b');
   live.view.dispatch({ selection: EditorSelection.single(2, 6) });

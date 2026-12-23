@@ -39,12 +39,14 @@ document.body.innerHTML = `
   letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
   Line breaks come back as `\n`, whatever the text had: a textarea holds them so. What the textarea's own undo knew is gone once the editor is in its place.
 - **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link`, `heading` (`value` is the
-  level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `quote`, `divider`, `table`
-  (`value` is how many columns), `indent` and `outdent`. A second press takes
+  level, 1 to 6, or 0 for plain text; 2 without one), `bullets`, `numbers`, `tasks`, `tick` (the box of a task), `quote`, `divider`, `table`
+  (`value` is how many columns), `indent`, `outdent`, `move-up` and `move-down`. A second press takes
   a format off, and what was selected stays selected. `heading`, the lists and `quote` leave front
   matter alone (from `---` on the first line to the next `---`). `<vera-toolbar>` around the buttons gives them the arrow keys.
+- **`move-up` and `move-down`** take the block the caret is in past its neighbor: a list item with everything under it, a paragraph, a table, a code block, a quote. An item stays in
+  its list, a numbered list counts on, and a paragraph goes past a whole list. A heading goes alone, without what is under it. Alt with an arrow moves lines, whatever they are.
 - **`aria-pressed`** on a button that has it follows the caret's line. Bold over two lines is not seen. In a code block only `code` is on, and only
-  `code`, `indent` and `outdent` do something.
+  `code`, `indent`, `outdent` and the two moves do something. `tick` is on where the task is done.
 - **Keys:** Ctrl+B, Ctrl+I, Ctrl+K for a link and Ctrl+Shift+X for strikethrough; the Command key on Apple platforms.
 - **Tables** are drawn as tables while the caret is not in them. A press in a cell, or the caret coming in, shows the text. One in a quote or a list stays text.
 - **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
@@ -62,6 +64,10 @@ document.body.innerHTML = `
 - **Events:** `beforeformat`, cancelable, with `{ name, value, change }`. For the text itself listen to the textarea's `input`.
 - **`format(name, value)` and `insert(text, at)`** do the same from a script, once the live editor is there: `await editor.ready()` first, which loads it and is
   false where the textarea stays.
+- **Places in the text:** `editor.selection` is `{ from, to }`, or `null` before the live editor is there. `editor.select(from, to)` selects and scrolls there
+  (one number puts the cursor), and `editor.reveal(at)` scrolls a place to the middle and leaves the selection. Neither takes the focus. The document's own `selectionchange` says when to read it again.
+- **`editor.commands()`** lists the commands for a menu of your own, a plugin's too: `[{ name: 'bold', keys: 'Mod-b', on: true }, …]`. `keys` is null with none, `on` says whether the caret stands in it
+  (always false for a plugin's own), and a heading that is on has its level as `value`. `format(name)` runs one.
 - **A whole text from outside,** such as another writer's, or one a server or an assistant made: `await editor.receive(text, { from })`, where `from` is the text it
   was made from (left out, the text as it is now). What was typed since stays. It answers `{ taken: true }`, or, where the person changed the same line since,
   `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is (an empty place where the person took the lines out). It waits for an input method to finish, fires

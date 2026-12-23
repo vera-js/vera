@@ -46,6 +46,12 @@ export type FieldEditor = {
   set: (text: string, arrival?: boolean) => void;
   /** A text from outside, put beside what was typed since the one it was made from. Waits for a composition's end. */
   receive: (text: string, options?: ReceiveOptions) => Promise<Received>;
+  /** A place in the text for `at`, or `or` where it is no number. CodeMirror throws a RangeError at one that is NaN or past the end. */
+  inside: (at: unknown, or: number) => number;
+  /** Selects, and scrolls there. No focus. */
+  select: (from: number, to: number) => void;
+  /** Scrolls a place to the middle. The selection stays. */
+  reveal: (at: number) => void;
   /** Reads the textarea's own attributes again. */
   follow: () => void;
   /** Takes a value the page wrote on the textarea since our last write. */
@@ -272,6 +278,12 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
       });
       return { taken: true };
     },
+    inside: (at, or) => (typeof at === 'number' && !Number.isNaN(at) ? Math.max(0, Math.min(Math.trunc(at), view.state.doc.length)) : or),
+    select(from, to) {
+      const start = live.inside(from, 0);
+      view.dispatch({ selection: { anchor: start, head: live.inside(to, start) }, scrollIntoView: true });
+    },
+    reveal: (at) => view.dispatch({ effects: EditorView.scrollIntoView(live.inside(at, 0), { y: 'center' }) }),
     follow: () => view.dispatch({ effects: rights.reconfigure(rightsOf()) }),
     adopt() {
       take();

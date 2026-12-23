@@ -61,6 +61,10 @@ const CASES = [
   ['numbers', undefined, '- [[a\n- b]]', '1. [[a\n2. b]]', '[[a\nb]]'],
   ['tasks', undefined, '- a|', '- [ ] a|', 'a|'],
   ['bullets', undefined, '> a|', '> - a|'],
+  ['tick', undefined, '- [ ] a|', '- [x] a|'],
+  ['tick', undefined, '> 2. [X] a|', '> 2. [ ] a|', '> 2. [x] a|'],
+  ['tick', undefined, '[[- [x] a\n- b\n- [ ] c]]', '[[- [x] a\n- b\n- [x] c]]', '[[- [ ] a\n- b\n- [ ] c]]'],
+  ['tick', undefined, '- a [ ] b|', '- a [ ] b|'],
   ['quote', undefined, '[[a\n\nb]]', '> [[a\n> \n> b]]'],
   ['indent', undefined, '- a|', '  - a|', '    - a|'],
   ['outdent', undefined, '  - a|', '- a|', '- a|'],
@@ -72,7 +76,7 @@ const CASES = [
 ];
 
 test('each command leaves the text and the selection it should, and a second press takes it back', () => {
-  assert.ok(new Set(CASES.map(([name]) => name)).size === 11, 'CONTROL: every command');
+  assert.ok(new Set(CASES.map(([name]) => name)).size === 12, 'CONTROL: every command');
   for (const [name, value, before, want, back = before] of CASES) {
     const press = (marked) => show(after(read(marked), formatted(read(marked), name, value)));
     assert.equal(press(before), want, `${name}: ${before}`);
@@ -133,7 +137,8 @@ const MARKS = [
   ["snake_ca|se_x", ""],
   ["2 * 3 | * 4", ""],
   ["\\*a|\\*", ""],
-  ["- [x] **a|**", "bold,tasks"],
+  ["- [x] **a|**", "bold,tasks,tick"],
+  ["- [ ] a|", "tasks"],
   ["`**a|**`", "code"],
   ["# a|", "heading"],
   ["```\n**a|**", "code"],
@@ -159,6 +164,14 @@ test('a long line of quote marks, and one of marks that pair with nothing, are r
   const from = performance.now();
   marksAt({ text, from: 9, to: 9 }, []);
   assert.ok(performance.now() - from < 50, `${performance.now() - from} ms a frame`);
+});
+
+test('a fence set in deep, in a list in a list, is one; a line set in by four in a fence does not end it', () => {
+  const text = '- a\n  - b\n    - c\n\n      ```\n      # d\n      ```\n';
+  assert.deepEqual(fencesOf(text).map(([from, to]) => text.slice(from, to).trim().split('\n').length), [3]);
+  assert.equal(formatted({ text, from: text.indexOf('d'), to: text.indexOf('d') }, 'heading', '3'), null);
+  const shown = '```\n    ```\n```';
+  assert.deepEqual(fencesOf(shown), [[0, shown.length]]);
 });
 
 const BITS = ['a', 'bc', ' ', '\n', '*', '**', '_', '~~', '`', '```', '- ', '1. ', '> ', '# ', '[', '](u)', '\\','  ', '- [ ] ', '---'];

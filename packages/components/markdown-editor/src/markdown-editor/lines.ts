@@ -84,14 +84,15 @@ export const linesOf = (text: string, from: number, to: number): Line[] => {
 export const fencesOf = (text: string): [from: number, to: number][] => {
   const found: [number, number][] = [];
   if (!text.includes('```') && !text.includes('~~~')) return found;
-  let open: { from: number; sign: string } | null = null;
+  let open: { from: number; sign: string; space: number } | null = null;
   /** One way to match each space: a line of many quote marks is read once. So the quote's own space is counted to the next part. */
-  for (const line of text.matchAll(/^(?: {0,4}>)* {0,4}(`{3,}|~{3,})(.*)$/gm)) {
-    const [, sign, info] = line;
+  for (const line of text.matchAll(/^(?: {0,4}>)*( *)(`{3,}|~{3,})(.*)$/gm)) {
+    const [, { length: space }, sign, info] = line;
     if (open === null) {
       /** Backticks after it make it inline code. */
-      if (sign[0] !== '`' || !info.includes('`')) open = { from: line.index, sign };
-    } else if (sign[0] === open.sign[0] && sign.length >= open.sign.length && info.trim() === '') {
+      if (sign[0] !== '`' || !info.includes('`')) open = { from: line.index, sign, space };
+      /** One set in by four more than the fence it stands in is a line of its code. */
+    } else if (space < open.space + 4 && sign[0] === open.sign[0] && sign.length >= open.sign.length && info.trim() === '') {
       found.push([open.from, line.index + line[0].length]);
       open = null;
     }
