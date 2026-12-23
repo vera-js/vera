@@ -67,26 +67,52 @@
             {
               "name": "description",
               "description": "Optional, the dialog's description (aria-describedby): an element marked data-vera-part=\"description\"."
+            },
+            {
+              "name": "cancel",
+              "description": "With confirm() from @vera-components/dialog/confirm: the button that answers false, first focused when the question is dangerous."
+            },
+            {
+              "name": "confirm",
+              "description": "With confirm() from @vera-components/dialog/confirm: the button that answers true."
             }
           ],
           "cssProperties": [
             {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-accent-fg"
+            },
+            {
+              "name": "--vera-bg"
+            },
+            {
               "name": "--vera-border"
             },
             {
-              "name": "--vera-radius"
+              "name": "--vera-border-control"
             },
             {
-              "name": "--vera-surface"
+              "name": "--vera-danger"
+            },
+            {
+              "name": "--vera-dialog-backdrop"
             },
             {
               "name": "--vera-fg"
             },
             {
+              "name": "--vera-focus"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
               "name": "--vera-shadow"
             },
             {
-              "name": "--vera-dialog-backdrop"
+              "name": "--vera-surface"
             }
           ],
           "vera-states": [],

@@ -71,6 +71,8 @@ const PINS = {
    */
   'packages/components/dialog/dist/vera-dialog-element.min.js': 3,
   'packages/components/dialog/dist/vera-dialog.min.js': 3,
+  /** 1 (2026-12-23, new): afterMotion, once per question answered. */
+  'packages/components/dialog/dist/vera-dialog-confirm.min.js': 1,
   /**
    * 6 each (2026-11-25, new): checkbox's one-caller helpers (the input lookup, the tracking, the marks and their writes,
    * the serving, the mixed listener) run once per input served, never per frame; these bytes were raced headed on

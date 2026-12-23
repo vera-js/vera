@@ -42,4 +42,8 @@ export const dialogDemo = {
       markup: '<vera-dialog open><dialog><h2>Welcome</h2><form method="dialog"><button autofocus>Start</button></form></dialog></vera-dialog>',
     },
   ],
+  interactive: [
+    { part: 'cancel', how: "Call confirm({ title: 'Delete this file?' }), from @vera-components/dialog/confirm, in a script." },
+    { part: 'confirm', how: 'The same, beside it.' },
+  ],
 } as const satisfies ComponentDemo;

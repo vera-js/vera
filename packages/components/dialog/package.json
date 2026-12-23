@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "A modal dialog over the author's own <dialog>: wired in place, opened by the platform's invokers or a trigger, named by its heading, light-dismissible on request, with a host open attribute that binds both ways and a CSS-only sheet placement.",
+  "description": "A modal dialog over the author's own <dialog>: wired in place, opened by the platform's invokers or a trigger, named by its heading, light-dismissible on request, with a host open attribute that binds both ways and a CSS-only sheet placement; confirm() asks from script, from an entry of its own.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -29,6 +29,11 @@
       "types": "./dist/development/vera-dialog-element.d.ts",
       "development": "./dist/development/vera-dialog-element.js",
       "default": "./dist/vera-dialog-element.min.js"
+    },
+    "./confirm": {
+      "types": "./dist/development/vera-dialog-confirm.d.ts",
+      "development": "./dist/development/vera-dialog-confirm.js",
+      "default": "./dist/vera-dialog-confirm.min.js"
     }
   },
   "sideEffects": [

@@ -28,6 +28,14 @@ export const PROSE: Record<string, Prose> = {
     'has dismiss="outside" on a nonmodal dialog, which a press outside does not close: the page beside it is there to be used.',
     'Take dismiss off, or use a popover for a surface that goes away on a press outside.',
   ],
+  'dialog-confirm-no-page': () => [
+    'there is no page to ask on: no document, or one that shows no modal dialog (a server, a test DOM).',
+    'Call it in the browser, in answer to something the user did.',
+  ],
+  'dialog-confirm-no-element': () => [
+    '<vera-dialog> is not registered, and the question is one.',
+    "Import it too: import '@vera-components/dialog'.",
+  ],
   'dialog-handle-no-button': () => [
     'has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.',
     'Put a close button in the dialog, such as <form method="dialog"><button>Close</button></form>.',

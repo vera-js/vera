@@ -14,6 +14,18 @@
       "fix": "Mark the message data-vera-part=\"description\", or give the <dialog> an aria-describedby."
     },
     {
+      "code": "dialog-confirm-no-element",
+      "params": [],
+      "message": "<vera-dialog> is not registered, and the question is one.",
+      "fix": "Import it too: import '@vera-components/dialog'."
+    },
+    {
+      "code": "dialog-confirm-no-page",
+      "params": [],
+      "message": "there is no page to ask on: no document, or one that shows no modal dialog (a server, a test DOM).",
+      "fix": "Call it in the browser, in answer to something the user did."
+    },
+    {
       "code": "dialog-handle-no-button",
       "params": [],
       "message": "has a handle and no button, so without a drag (a keyboard has Escape, a switch or a head pointer may have neither) nobody can close it.",

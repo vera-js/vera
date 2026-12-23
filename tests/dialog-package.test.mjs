@@ -55,6 +55,22 @@ if (SCENARIO === 'ssr') {
     const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
     out.states = { 'at rest': parts() };
+    /** confirm()'s two buttons: its own entry, and a stand-in for the modal dialog this DOM has not. */
+    Object.assign(dom.window.HTMLDialogElement.prototype, {
+      showModal() {
+        this.setAttribute('open', '');
+      },
+      close(value) {
+        this.returnValue = value;
+        this.removeAttribute('open');
+        this.dispatchEvent(new dom.window.Event('close'));
+      },
+    });
+    const { confirm } = await load('vera-components/dialog/confirm');
+    const answer = confirm({ title: 'Title', body: 'Text' });
+    out.states['a question'] = [...new Set([...document.querySelectorAll('[data-vera-confirm] [data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
+    document.querySelector('[data-vera-part="confirm"]').click();
+    out.answer = await answer;
     /** A part that renders only in some state (open, invalid, with a value) is reached here: drive the state, flush, read. */
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
@@ -101,7 +117,8 @@ if (SCENARIO === 'ssr') {
    */
   test('every part the element renders is declared and every declared part renders; no attribute it observes is undeclared', async () => {
     const { dialogSurface } = await import('../packages/components/dialog/src/dialog/surface.ts');
-    const { states, observed, said } = run('surface');
+    const { states, observed, answer, said } = run('surface');
+    assert.equal(answer, true, 'CONTROL: the question was asked and answered');
     const parts = dialogSurface.parts.map((part) => part.name);
     const rendered = [...new Set(Object.values(states).flat())].sort();
     assert.ok(rendered.length > 0, 'CONTROL: the element rendered a part');

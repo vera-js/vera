@@ -9,4 +9,6 @@ export default [
   /** `.` registers (`src/register.ts`); `./element` is the options and setup with no side effect (`src/index.ts`). */
   defaultRollupConfig(pkg.filename, external, mangle, { input: 'src/register.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
+  /** `./confirm`: a question asked from script; it registers nothing and imports nothing from the element. */
+  defaultRollupConfig(`${pkg.filename}-confirm`, external, mangle, { input: 'src/confirm.ts', alwaysExternal: external }),
 ];

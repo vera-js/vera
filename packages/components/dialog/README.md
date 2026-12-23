@@ -118,3 +118,40 @@ Every name is in `custom-elements.json`.
 restyles every component on the page. Dark mode follows the page: with `color-scheme: light dark` on `:root` the
 defaults switch with the system, and with no `color-scheme` they are the light ones. The look's floor is the engines
 with CSS `light-dark()` (Chromium 123, Firefox 120, Safari 17.5); the behavior works below it.
+
+## A question from script
+
+`confirm()` is the browser's `confirm()` as a dialog of the page's: it opens a `<vera-dialog>` of its own and answers with a promise. It
+is an entry of its own, so a page that does not import it carries none of it. The element is imported as well:
+
+```js
+import '@vera-components/dialog';
+import { confirm } from '@vera-components/dialog/confirm';
+
+document.querySelector('#delete').addEventListener('click', async () => {
+  const sure = await confirm({
+    title: 'Delete this file?',
+    body: 'It cannot be restored.',
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (sure) remove();
+});
+```
+
+- **True is the confirm button alone.** The cancel button, Escape, a press outside and the `signal` answer false.
+- **`title`** is its heading and its name, **`body`** the text under it. Both are text, never markup; a line break in `body` is kept.
+  For a list, a field or a third answer, write a dialog.
+- **`confirmLabel`** and **`cancelLabel`** are the buttons' words, "OK" and "Cancel" without them. Say what the first one does, and give
+  both in the page's language.
+- **`danger: true`** is for what cannot be undone: an alert dialog, its confirm button in `--vera-danger`, the first focus on cancel, and a
+  press outside leaves it open. Give it a `body`; development asks for one. Without it the first focus is on the confirm button.
+- **The Enter that asked is no answer:** held down, it presses nothing in the dialog until it is let go and pressed again.
+- **Focus** goes back to where it was at the call.
+- **Two calls at once** are two dialogs, the later one over the first. Each has its own answer, and the later one is answered first.
+- **`signal`**, an `AbortSignal`, closes it: when the page moves on, or the file is gone by itself. Aborted already, nothing opens. A page
+  that takes the dialog out of the document by itself has no answer, so abort it instead.
+- **`parent`** is where the dialog is put while it is open, `document.body` without it: an element of another window, or a shadow root.
+- **On a server** the promise is rejected, as it is where `<vera-dialog>` is not registered: an answer nobody gave is not "no".
+- **Look:** `[data-vera-confirm]` is the element (`="danger"` for a dangerous one), with the parts `title`, `description`, `cancel` and
+  `confirm`. Every rule has zero specificity, so yours win.

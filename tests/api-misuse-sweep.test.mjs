@@ -179,6 +179,22 @@ const SIGNATURES = [
   ['signature-pad: no file', () => signing('M10 10L20 20L10 20Z')],
 ];
 
+/** dialog's confirm(): a DOM with no modal dialog, and a page where <vera-dialog> is not registered. */
+const { confirm } = await load('vera-components/dialog/confirm');
+const asking = async () => {
+  const { prototype } = dom.window.HTMLDialogElement;
+  prototype.showModal = () => {};
+  try {
+    return await confirm({ title: 'x' });
+  } finally {
+    delete prototype.showModal;
+  }
+};
+const QUESTIONS = [
+  ['dialog: confirm() with no page', () => confirm({ title: 'x' })],
+  ['dialog: confirm() with no element', asking],
+];
+
 /** rich-text-editor's live editor: two plugins naming one mark, a plugin allowing an element that runs, and a value a node's validate refuses. */
 const { createLive } = await load('vera-components/rich-text-editor/live');
 const richText = (plugins) => {
@@ -220,7 +236,7 @@ const RICH_TEXT = [
   ],
 ];
 
-const REJECTING = [...CROPS, ...SIGNATURES, ...RICH_TEXT, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice]];
+const REJECTING = [...CROPS, ...SIGNATURES, ...QUESTIONS, ...RICH_TEXT, ['navigate(notAPath)', () => navigate(42)], ['core: store-defaults-twice', doorTwice]];
 
 for (const [label, call, expected] of CASES) {
   test(`${label} names the mistake`, { skip }, () => {

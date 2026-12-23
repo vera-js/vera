@@ -1,0 +1,108 @@
+/**
+ * **The `./confirm` entry: a question with two answers, asked from script.** `await confirm({ title })` opens a `<vera-dialog>` of its
+ * own and answers true or false. Apart from the element, so a page that writes its dialogs pays nothing for it. It registers
+ * nothing: the page imports `@vera-components/dialog` as well, whose element does the modal work, the names, the light dismiss
+ * and the page's lock.
+ */
+import { adoptOwnSheet, afterMotion } from '@verajs/components-utils';
+import { misuse } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { CONFIRM_LOOK, CONFIRM_SHEET } from './dialog/confirm-styles.js';
+
+export type ConfirmOptions = {
+  /** The question: the dialog's heading and its name. Text, never markup, as every option here. */
+  title: string;
+  /** What follows from the answer, under the heading; a line break in it is kept. */
+  body?: string;
+  /** The button that answers true; default "OK". Say what it does: "Delete". */
+  confirmLabel?: string;
+  /** The button that answers false; default "Cancel". */
+  cancelLabel?: string;
+  /** What is confirmed cannot be undone: an alert dialog, whose first focus is the cancel button and which a press outside leaves open. */
+  danger?: boolean;
+  /** Closes it, and the answer is false. */
+  signal?: AbortSignal;
+  /** Where the dialog is put while it is open; default the document's body. For another window, or a shadow root. */
+  parent?: Element | ShadowRoot;
+};
+
+/** The dialog's `returnValue` for the one answer that is true. Escape, a press outside and the signal leave it empty. */
+const YES = 'confirm';
+
+/**
+ * Asks, and answers true for the confirm button alone: the cancel button, Escape, a press outside and the signal are false. Each call
+ * has a dialog of its own, so two at once stand one over the other, the later on top, and each has its own answer. Rejects
+ * where there is no page to ask on (a server) and where `<vera-dialog>` is not registered: an answer nobody gave is not false.
+ */
+export const confirm = async ({ title, body, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, signal, parent }: ConfirmOptions): Promise<boolean> => {
+  const at = parent ?? (typeof document === 'undefined' ? null : document.body);
+  const doc = at?.ownerDocument;
+  const win = doc?.defaultView;
+  if (at == null || doc == null || typeof win?.HTMLDialogElement?.prototype.showModal !== 'function')
+    throw new Error(misuse('confirm()', 'dialog-confirm-no-page', __DEV__ && PROSE['dialog-confirm-no-page']()));
+  if (win.customElements.get('vera-dialog') === undefined) throw new Error(misuse('confirm()', 'dialog-confirm-no-element', __DEV__ && PROSE['dialog-confirm-no-element']()));
+  if (signal?.aborted) return false;
+
+  const make = <K extends keyof HTMLElementTagNameMap>(name: K, part: string, text: string): HTMLElementTagNameMap[K] => {
+    const node = doc.createElement(name);
+    node.setAttribute('data-vera-part', part);
+    node.textContent = text;
+    return node;
+  };
+  const no = make('button', 'cancel', cancelLabel);
+  const yes = make('button', 'confirm', confirmLabel);
+  no.type = yes.type = 'button';
+  (danger ? no : yes).setAttribute('autofocus', '');
+  const actions = doc.createElement('div');
+  actions.append(no, yes);
+  const dialog = doc.createElement('dialog');
+  dialog.append(make('h2', 'title', title));
+  if (body !== undefined) dialog.append(make('p', 'description', body));
+  dialog.append(actions);
+  const host = doc.createElement('vera-dialog');
+  host.setAttribute('data-vera-confirm', danger ? 'danger' : '');
+  host.setAttribute('open', '');
+  if (danger) dialog.setAttribute('role', 'alertdialog');
+  else host.setAttribute('dismiss', 'outside');
+  host.append(dialog);
+
+  return new Promise<boolean>((answer) => {
+    /** The host's `open` first: closed in the task it opened in, the element would come to it later and open the dialog again. */
+    const closeWith = (value: string): void => {
+      host.removeAttribute('open');
+      dialog.close(value);
+    };
+    const close = (): void => closeWith('');
+    const end = (): void => {
+      signal?.removeEventListener('abort', close);
+      host.removeAttribute('open');
+      answer(dialog.returnValue === YES);
+      /** It is closed, and the focus is back: what is left is the look's way out. */
+      afterMotion(dialog, () => host.remove());
+    };
+    no.addEventListener('click', close);
+    yes.addEventListener('click', () => closeWith(YES));
+    /** One that is open again was only moved. */
+    dialog.addEventListener('close', () => {
+      if (!dialog.open) end();
+    });
+    /**
+     * The Enter that asked is no answer: held down it repeats on the button that has the focus now, and one heard at `keydown` still
+     * sends its `keypress` there, which is what presses a button. Only an Enter pressed anew counts.
+     */
+    let anew = false;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.type === 'keydown' && !event.repeat) anew = true;
+      else if (!anew && event.key === 'Enter') event.preventDefault();
+    };
+    dialog.addEventListener('keydown', onKey);
+    dialog.addEventListener('keypress', onKey);
+    signal?.addEventListener('abort', close);
+    at.append(host);
+    adoptOwnSheet(host, CONFIRM_SHEET, CONFIRM_LOOK);
+    /** Now, and not when the element comes to its `open`: the focus to give back is the one there is at the call. */
+    if (!dialog.open) dialog.showModal();
+    /** A `beforetoggle` listener of the page canceled it. */
+    if (!dialog.open) end();
+  });
+};
