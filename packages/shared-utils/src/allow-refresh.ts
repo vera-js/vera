@@ -8,9 +8,9 @@ export type RefreshRule = true | ((url: URL, element: Element) => boolean);
  * **What `allowRefresh()` returns and the `allowRefresh` option takes**: asked at each write of a bound `content` on a
  * `<meta http-equiv>`, whether that text may be written. `$refresh` marks it (a `$` name, which no bundle renames): the
  * option refuses anything without it, because a bare predicate would be handed the content's text and not its URL, and a
- * bare `true` would allow every scheme.
+ * bare `true` would allow every scheme. `into` is the document an element not yet inserted is rendered into.
  */
-export type RefreshGate = ((content: string, element: Element) => boolean) & { readonly $refresh: true };
+export type RefreshGate = ((content: string, element: Element, into?: Document | null) => boolean) & { readonly $refresh: true };
 
 export const isRefreshGate = (given: unknown): given is RefreshGate => typeof given === 'function' && (given as { $refresh?: unknown }).$refresh === true;
 
@@ -35,13 +35,19 @@ export const allowRefresh = (rule: RefreshRule): RefreshGate => {
     console.warn(diagnostic('allowRefresh', '<meta>', 'refresh-refused', __DEV__ && SHARED.refreshRefused(quoted(content), detail)));
     return false;
   };
-  const gate = (content: string, element: Element): boolean => {
+  const gate = (content: string, element: Element, into?: Document | null): boolean => {
     const equiv = element.getAttribute('http-equiv');
     /** No instruction at all: a `<meta name="description">`'s content. */
     if (equiv === null) return true;
     if (equiv.toLowerCase() !== 'refresh') return refused(content, __DEV__ ? `its http-equiv is ${quoted(equiv)}, not a refresh` : '');
-    /** Null where `@verajs/ssr` asks. */
-    const doc = element.ownerDocument as Document | null;
+    /**
+     * The document the target resolves in, or null where `@verajs/ssr` asks: the one the element will navigate. A template's
+     * element is first asked about before it is inserted, while it belongs to this page or to the inert document a `<template>`
+     * keeps its content in, which has no window and no address; `into` is then where it is going.
+     */
+    const own = element.ownerDocument as Document | null;
+    const near = own === null || element.isConnected ? own : (into ?? own);
+    const doc = near !== null && near.defaultView === null ? document : near;
     const url = refreshTarget(content, doc ?? NOWHERE);
     if (url !== null && CARRIES_CODE.test(url.protocol)) return refused(content, __DEV__ ? `a ${url.protocol} target is never allowed` : '');
     if (rule === true) return true;

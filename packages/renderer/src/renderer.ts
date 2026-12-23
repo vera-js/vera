@@ -1039,7 +1039,7 @@ const commit = (template: Template, bindings: unknown[], i: number, kind: number
       if (value === committed) return;
       bindings[slot + 1] = value;
       if (value == null) (node as Element).removeAttribute('content');
-      else if ((registry as Registry).$A!(value as string, node as Element)) (node as Element).setAttribute('content', value as string);
+      else if ((registry as Registry).$A!(value as string, node as Element, renderRoot?.ownerDocument)) (node as Element).setAttribute('content', value as string);
     } else if (kind !== REFUSED) {
       const parts = template.$J[i];
       let text: string;

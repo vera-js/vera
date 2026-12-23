@@ -44,7 +44,7 @@ const WRITERS = {
     return {
       said,
       write: async (value) => {
-        renderInto(host, html(strings, value));
+        renderInto(html(strings, value), host);
         return host.querySelector('meta').getAttribute('content');
       },
       element: () => host.querySelector('meta'),
@@ -103,6 +103,18 @@ for (const [writer, open] of Object.entries(WRITERS)) {
     assert.equal(await p.write(null), null);
     assert.deepEqual(p.lines, []);
   });
+
+  /** Each writer treats the two as it does on any attribute: a template writes the word, a directive takes them for off and on. */
+  row('false and true as the whole content are what they are on any attribute of this writer', allowRefresh(true), async (p) => {
+    assert.equal(await p.write('0;url=/next'), '0;url=/next', 'CONTROL');
+    assert.equal(await p.write(false), writer === 'template' ? 'false' : null);
+    assert.equal(await p.write(true), writer === 'template' ? 'true' : '');
+  });
+  const plain = '<meta name="description"';
+  row('CONTROL: the same two on a meta that is no instruction', undefined, async (p) => {
+    assert.equal(await p.write(false), writer === 'template' ? 'false' : null);
+    assert.equal(await p.write(true), writer === 'template' ? 'true' : '');
+  }, plain);
 
   const asked = [];
   row('a function is asked with the URL and the element, once a text, and its true writes', allowRefresh((url, element) => (asked.push([url.href, element]), url.origin === 'https://page.example')), async (p) => {
@@ -184,13 +196,44 @@ test('template: the parts of a content are judged joined, and a bound http-equiv
   const { renderer, renderInto } = await load('renderer', q);
   wire([renderer({ allowRefresh: gates.template((url) => url.pathname === '/next/7') })]);
   const host = doc.createElement('div');
-  const draw = (id) => renderInto(host, html`<meta http-equiv="refresh" content="0;url=/next/${id}">`);
+  const draw = (id) => renderInto(html`<meta http-equiv="refresh" content="0;url=/next/${id}">`, host);
   draw(7);
   assert.equal(host.firstElementChild.getAttribute('content'), '0;url=/next/7');
   await saying(() => draw(8));
   assert.equal(host.firstElementChild.getAttribute('content'), '0;url=/next/7');
-  await saying(() => renderInto(host, html`<meta http-equiv=${'refresh'} content="0;url=/x">`));
+  await saying(() => renderInto(html`<meta http-equiv=${'refresh'} content="0;url=/x">`, host));
   assert.equal(host.querySelector('meta').hasAttribute('http-equiv'), false);
+});
+
+/**
+ * The target is judged where the browser will resolve it. A template's element is asked about before it is inserted, so its own
+ * document is not that place yet: not for a plain element of the other window, nor for a component of this page moved there.
+ */
+test('template: in another window a target is resolved against that window, the first write included', async () => {
+  const frame = doc.createElement('iframe');
+  doc.body.append(frame);
+  const there = frame.contentDocument;
+  there.head.append(Object.assign(there.createElement('base'), { href: 'https://other.example/x/' }));
+  dom.window.customElements.define('refresh-moved', class extends dom.window.HTMLElement {});
+  for (const [what, host, base] of [
+    ['CONTROL: this page', doc.createElement('div'), 'https://page.example/'],
+    ["the other window's own element", there.createElement('div'), 'https://other.example/x/'],
+    ['a component of this page moved there', doc.createElement('refresh-moved'), 'https://other.example/x/'],
+  ]) {
+    const q = `?allow-refresh-${++made}`;
+    const { html, wire } = await load('core', q);
+    const { renderer, renderInto } = await load('renderer', q);
+    const asked = [];
+    wire([renderer({ allowRefresh: gates.template((url) => asked.push(url.href) > 0) })]);
+    (base.includes('other') ? there : doc).body.append(host);
+    const draw = (to) => renderInto(html`<meta http-equiv="refresh" content="0;url=${to}">`, host);
+    draw('first');
+    draw('second');
+    assert.deepEqual(asked, [`${base}first`, `${base}second`], what);
+    assert.equal(host.firstElementChild.baseURI, base === 'https://page.example/' ? 'https://page.example/at' : base, `${what}: where the browser resolves it`);
+    host.remove();
+  }
+  frame.remove();
 });
 
 test('allowRefresh takes true or a function, and says so', () => {
