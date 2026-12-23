@@ -132,7 +132,7 @@ export const bagged = (rule: TagParseRule, { reading, keeps, holds, mark, drawin
     if (lacks.length > 0) own.lacks = lacks;
     if (holds !== null) {
       /** An item always begins with a paragraph, so one that begins with another block has an empty one, which is not the page's. */
-      const first = firstBlockOf(dom, reading.tags());
+      const first = /*@__NOINLINE__*/ firstBlockOf(dom, reading.tags());
       if (first === null || (holds === 'item' && first !== 'p')) own.bare = true;
     }
     if (mark) {
@@ -155,7 +155,8 @@ export const bagged = (rule: TagParseRule, { reading, keeps, holds, mark, drawin
     getAttrs: (dom) => {
       const given = getAttrs === undefined ? attrs : getAttrs(dom);
       if (given === false) return false;
-      const own = bagOf(dom, given);
+      /** Once an element of the page's text: a call, and not a function made anew for each. */
+      const own = /*@__NOINLINE__*/ bagOf(dom, given);
       return own === null ? given : { ...given, own };
     },
   };

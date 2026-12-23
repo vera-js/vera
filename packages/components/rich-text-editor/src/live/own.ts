@@ -118,11 +118,11 @@ const unescaped = (text: string): string =>
 /** What ran from a style in an engine of its time, and an address that is a script. `scroll-behavior` is neither. */
 const RUNS = /url\(["']*(?:javascript|vbscript):|expression\(|(?<![\w-])behavior:|-moz-binding/i;
 /** With its comments and without: inside `url(` a comment's signs are the address's own. */
-const isStyle = (text: string): boolean => ![text, text.replace(/\/\*[^]*?(?:\*\/|$)/g, '')].some((each) => RUNS.test(unescaped(each).replace(/[\0- ]+/g, '')));
+const isStyle = (text: string): boolean => ![text, text.replace(/\/\*[^]*?(?:\*\/|$)/g, '')].some((each) => RUNS.test(/*@__NOINLINE__*/ unescaped(each).replace(/[\0- ]+/g, '')));
 
-/** Whether the page's attribute may stay, on an element of this tag. */
+/** Whether the page's attribute may stay, on an element of this tag. Asked of every attribute read, so what it asks stays a call: the minifier would paste a function made anew for each. */
 export const isKeepable = (tag: string, name: string, value: string): boolean => {
-  if (!isName(name)) return false;
+  if (/*@__NOINLINE__*/ isName(name) === false) return false;
   switch (rowOf(name).value) {
     case 'refused':
       return false;
@@ -134,7 +134,7 @@ export const isKeepable = (tag: string, name: string, value: string): boolean =>
       /** An address in a frame's or a sound's `src` is no picture. */
       return isSafeAddress(value) || ((name !== 'src' || tag === 'img') && isPictureData(value));
     case 'candidates':
-      return candidatesOf(value).every((each) => isSafeAddress(each) || isPictureData(each));
+      return /*@__NOINLINE__*/ candidatesOf(value).every((each) => isSafeAddress(each) || isPictureData(each));
     case 'addresses':
       return value.split(/[\t\n\f\r ]+/).every(isSafeAddress);
     case 'style':
@@ -143,7 +143,7 @@ export const isKeepable = (tag: string, name: string, value: string): boolean =>
       /** The page a link opens would reach ours. */
       return !/(?:^|[\t\n\f\r ])opener(?:$|[\t\n\f\r ])/i.test(value);
     case 'other':
-      return !isScript(value);
+      return /*@__NOINLINE__*/ isScript(value) === false;
   }
 };
 

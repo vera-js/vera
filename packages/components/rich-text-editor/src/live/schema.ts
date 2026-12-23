@@ -32,9 +32,9 @@ const TEXT: NodeSpec = { group: 'inline' };
 
 const isPlain = (value: unknown): boolean => value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 
-/** An attribute with no `validate` takes text, numbers, booleans and null alone: an array from a document's JSON would be drawn as an element. */
+/** Once a value, as `isOwn` below, so both stay calls. An attribute with no `validate` takes text, numbers, booleans and null alone: an array from a document's JSON would be drawn as an element. */
 const plainOnly = (name: string): ((value: unknown) => void) => (value) => {
-  if (!isPlain(value)) throw new RangeError(misuse(name, 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`the attribute ${name} takes text, a number, a boolean or null`)));
+  if (/*@__NOINLINE__*/ isPlain(value) === false) throw new RangeError(misuse(name, 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`the attribute ${name} takes text, a number, a boolean or null`)));
 };
 const guarded = (attrs: Readonly<Record<string, AttributeSpec>> = {}): Record<string, AttributeSpec> => {
   const out: Record<string, AttributeSpec> = {};
@@ -76,7 +76,7 @@ const withOwn = (owner: string, name: string, attrs: Readonly<Record<string, Att
     ...guarded(attrs),
     own: { default: null, validate: (value: unknown) => {
       if (value === null || passed.has(value as object)) return;
-      if (!isOwn(value, tags, inner)) throw new RangeError(misuse('own', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`what ${name} keeps of the page's element holds what no page's text can`)));
+      if (/*@__NOINLINE__*/ isOwn(value, tags, inner) === false) throw new RangeError(misuse('own', 'rich-text-editor-bad-value', __DEV__ && PROSE['rich-text-editor-bad-value'](`what ${name} keeps of the page's element holds what no page's text can`)));
       passed.add(value as object);
     } },
   };

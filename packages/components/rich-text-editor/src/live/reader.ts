@@ -149,13 +149,14 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
 
   /** The nodes of the page's text, or of a holder in it that is read now. */
   const readIn: Reader['read'] = (nodes, isLoose = false) => {
-    const { parts, after } = partsOf(nodes);
+    /** Once a holder, and `holds` once a part: calls, or a function would be made at each. */
+    const { parts, after } = /*@__NOINLINE__*/ partsOf(nodes);
     /** What stood before one that is nothing stands before the next. */
     let owed = '';
     const [known, isInner] = [lossy, isPutOff];
     const made = parts.map((part, index) => {
       const loose = isLoose && index === 0;
-      const isHolder = holds(part);
+      const isHolder = /*@__NOINLINE__*/ holds(part);
       const mayCare = part.isRun || blocks.has((part.nodes[0] as Element).localName);
       const isKnown = isHolder && mayCare && known !== null && part.nodes[0].contains(known);
       const wasSettled = isSettled;
