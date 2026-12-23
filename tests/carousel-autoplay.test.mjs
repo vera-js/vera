@@ -15,6 +15,12 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
 const said = [];
 console.warn = (...args) => said.push(String(args[0]));
 
+/** jsdom says `:hover` of an element no pointer was ever on. */
+const { matches } = win.Element.prototype;
+win.Element.prototype.matches = function (selector) {
+  return selector !== ':hover' && matches.call(this, selector);
+};
+
 /** The timeouts long enough to be the carousel's clock, by id: what each runs and after how long. 7000 is how long the live region keeps a message. */
 const clocks = new Map();
 let ids = 1e9;

@@ -61,7 +61,20 @@ if (SCENARIO === 'ssr') {
     element.innerHTML = '<input type="date" aria-label="Departure">';
     document.body.append(element);
     await settle();
-    out.states = { 'at rest': parts(element) };
+    const served = async (markup, attributes = '') => {
+      const holder = document.createElement('div');
+      holder.innerHTML = `<${TAG}${attributes}><input type="date" aria-label="Departure">${markup}</${TAG}>`;
+      document.body.append(holder);
+      await settle();
+      /** The calendar's parts are its own. */
+      for (const calendar of holder.querySelectorAll('vera-calendar')) calendar.replaceChildren();
+      return parts(holder);
+    };
+    out.states = {
+      'at rest': parts(element),
+      'with a clear button': await served('', ' clear-label="Clear"'),
+      'a popover of the page\'s, with a preset': await served('<div popover data-vera-part="popup"><vera-calendar></vera-calendar><button type="button" data-vera-part="preset" value="today">Today</button></div>'),
+    };
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
