@@ -129,9 +129,9 @@ const PINS = {
   'packages/components/gradient-editor/dist/vera-gradient-editor-element.min.js': 19,
   'packages/components/gradient-editor/dist/vera-gradient-editor.min.js': 19,
   'packages/components/hover-card/dist/vera-hover-card.min.js': 4,
-  'packages/components/image-cropper/dist/vera-image-cropper-element.min.js': 8,
-  'packages/components/image-cropper/dist/vera-image-cropper-export.min.js': 5,
-  'packages/components/image-cropper/dist/vera-image-cropper.min.js': 8,
+  'packages/components/image-cropper/dist/vera-image-cropper-element.min.js': 10, // 8 → 10: the turn's arithmetic, at a press alone
+  'packages/components/image-cropper/dist/vera-image-cropper-export.min.js': 6, // 5 → 6: the same arithmetic, once a file
+  'packages/components/image-cropper/dist/vera-image-cropper.min.js': 10, // the same as its ./element
   'packages/components/image/dist/vera-image.min.js': 1,
   'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 7,
   'packages/components/inline-edit/dist/vera-inline-edit.min.js': 7,

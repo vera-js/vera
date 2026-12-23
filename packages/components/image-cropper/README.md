@@ -37,12 +37,28 @@ document.body.innerHTML = `
   keyboard's way to zoom. Ctrl with the wheel over the picture zooms too, which is what a trackpad's pinch sends in Chromium and
   Firefox; the wheel alone scrolls the page. Safari's pinch is not heard yet: it has not been tried on a Mac.
   `min-width` is the nearest it goes.
+- **Turning**, by quarters. The turn is a field too, so it is sent with the crop:
+
+  ```html
+  <label>Turned, in degrees <input type="number" name="turn" data-vera-part="turn" min="0" max="270" step="90" value="0"></label>
+  <button type="button" data-vera-part="turn-left" hidden>Turn left</button>
+  <button type="button" data-vera-part="turn-right" hidden>Turn right</button>
+  <p role="status" data-vera-part="turned"></p>
+  ```
+
+  The turn is clockwise, and the four numbers are then **of the picture as it is turned**, as you see it. So a server works in this order: upright by
+  the EXIF data, turned by `turn`, cropped by the four. The five numbers served again show the same crop.
+  A turn keeps the same part of the picture. Under a `ratio` it cannot, so the crop keeps its middle and its share of the largest there can be, and a
+  turn back gives the size back. `min-width` and `ratio` are of what is seen.
+  The buttons are shown once they work. After a press the `turned` part says "Turned to 90 degrees", which `turned-text` changes; without that part a
+  screen reader is told nothing. A typed turn goes to the nearest quarter. Write the field as a number field: a form reset does not put a hidden one back.
+  A picture on its side is as wide as it is high upright, or as its container. To keep a tall one short, give the picture box a `max-inline-size`.
 - **Events are the fields' own:** `input` while it moves, `change` when it is let go. Listen on the element.
 - **Preview:** an `<img>` of the same picture in `data-vera-part="preview"`. Give that box a width; CSS does the rest. The numbers are on the element
-  as `--vera-image-cropper-left`, `-top`, `-width`, `-height` and `-ratio`; it writes them, the page reads them. Yours to set are
+  as `--vera-image-cropper-left`, `-top`, `-width`, `-height` and `-ratio`, and as `-turn` where there is that field; it writes them, the page reads them. Yours to set are
   `--vera-image-cropper-shade`, over what is cut away, and `--vera-image-cropper-edge`, around a handle.
-- **A file in the page:** `toFile(element, { type, quality, max, name })` from `@vera-components/image-cropper/export`. Whole pixels, rounded inward, never larger
+- **A file in the page:** `toFile(element, { type, quality, max, name })` from `@vera-components/image-cropper/export`. Turned as you see it, in whole pixels, rounded inward, never larger
   than in the picture. It rejects where the engine cannot write the type, where others give a PNG under that name. A picture of another
   origin needs `crossorigin`.
 - **Your rules win:** the look has zero specificity, and `data-vera-look="none"` drops it. What places the frame stays.
-- **Not in this version:** turning, a pinch of two fingers on a touch screen, a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.
+- **Not in this version:** turning by any angle (the numbers would be of a box larger than the picture, with empty corners), a pinch of two fingers on a touch screen, a round frame (use `border-radius` on the frame and the preview), moving the frame itself by keys.

@@ -10,6 +10,7 @@ export const NUMBERS = {
   width: '--vera-image-cropper-width',
   height: '--vera-image-cropper-height',
   ratio: '--vera-image-cropper-ratio',
+  turn: '--vera-image-cropper-turn',
 } as const;
 export type Fields = Record<Side, HTMLInputElement>;
 
@@ -26,8 +27,24 @@ export const partsIn = (host: Element) => {
   }
   /** Not needed: a range of the author's, which zooms. */
   const zoom = part<HTMLInputElement>(host, 'zoom');
-  return { picture, image: picture?.querySelector('img') ?? null, fields, zoom, missing };
+  /** Not needed: a field of the author's for the turn, in degrees. Its buttons and its status are looked for only beside it. */
+  const turn = part<HTMLInputElement>(host, 'turn');
+  const beside = <T extends HTMLElement>(name: string): T | null => (turn === null ? null : part<T>(host, name));
+  return {
+    picture,
+    image: picture?.querySelector('img') ?? null,
+    fields,
+    zoom,
+    turn,
+    turnLeft: beside<HTMLButtonElement>('turn-left'),
+    turnRight: beside<HTMLButtonElement>('turn-right'),
+    status: beside('turned'),
+    missing,
+  };
 };
+
+/** How many quarters the picture is turned, clockwise, from 0 to 3: the nearest to the field's degrees, and none where it holds no number. */
+export const quartersOf = (turn: HTMLInputElement | null): number => (turn === null ? 0 : Math.round(Number(turn.value) / 90) & 3);
 
 /** The four numbers as they stand; NaN where a field holds none. */
 export const read = (fields: Fields): Crop => ({

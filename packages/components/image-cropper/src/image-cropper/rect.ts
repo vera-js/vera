@@ -52,6 +52,31 @@ export const fit = (typed: Crop, by: string, limits: Limits): Crop => {
   return { left: clamp(number(typed.left, 0), 0, 100 - width), top: clamp(number(typed.top, 0), 0, 100 - height), width, height };
 };
 
+/**
+ * A part of a picture of `across` by `down` where it lies once that picture is turned by `quarters`, clockwise; a negative one turns it back.
+ * In percent as it stands, in pixels with the picture's own.
+ */
+export const turned = (part: Crop, quarters: number, across = 100, down = 100): Crop => {
+  let { left, top, width, height } = part;
+  for (let i = quarters & 3; i > 0; i--) {
+    [left, top, width, height] = [down - top - height, left, height, width];
+    [across, down] = [down, across];
+  }
+  return { left, top, width, height };
+};
+
+/**
+ * The crop after a turn, from the limits before it to those after: the same part of the picture. Under a ratio it cannot be, since the ratio is of
+ * what is seen, so it keeps its middle and its share of the largest crop there can be: a turn back gives the size back.
+ */
+export const turnedCrop = (from: Crop, quarters: number, was: Limits, limits: Limits): Crop => {
+  const crop = turned(from, quarters);
+  if (was.aspect === null || limits.aspect === null) return fit(crop, '', limits);
+  const width = (from.width * Math.min(1, limits.aspect)) / Math.min(1, was.aspect);
+  const height = width / limits.aspect;
+  return fit({ left: crop.left + (crop.width - width) / 2, top: crop.top + (crop.height - height) / 2, width, height }, '', limits);
+};
+
 /** Whole pixels of a picture of `across` by `down`, rounded inward, so nothing the user left out is taken in. At least one. */
 export const pixels = (crop: Crop, across: number, down: number): { x: number; y: number; width: number; height: number } => {
   const span = (start: number, size: number, all: number): [number, number] => {

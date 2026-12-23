@@ -11,7 +11,7 @@
           "customElement": true,
           "tagName": "vera-image-cropper",
           "name": "VeraImageCropper",
-          "description": "Choosing a part of a picture: your picture and four number fields, with a frame to drag over them.",
+          "description": "Choosing a part of a picture: your picture and four number fields, with a frame to drag over them, and a turn by quarters.",
           "attributes": [
             {
               "name": "ratio",
@@ -20,6 +20,10 @@
             {
               "name": "min-width",
               "description": "The least width of the crop, in pixels of the picture. Observed."
+            },
+            {
+              "name": "turned-text",
+              "description": "What the turned part says after a press on a turn button. Default: \"Turned to {degrees} degrees\"."
             },
             {
               "name": "data-vera-look",
@@ -55,6 +59,22 @@
               "description": "Yours, not needed: a range, min=\"1\" and step=\"any\", which zooms the crop about its middle; it follows the crop."
             },
             {
+              "name": "turn",
+              "description": "Yours, not needed: a number field for the turn, clockwise in degrees: 0, 90, 180 or 270. With it the four numbers are of the picture as it is turned."
+            },
+            {
+              "name": "turn-left",
+              "description": "Yours, beside turn: a button for a quarter to the left. Write it hidden; the element shows it."
+            },
+            {
+              "name": "turn-right",
+              "description": "Yours, beside turn: a button for a quarter to the right. Write it hidden, as turn-left."
+            },
+            {
+              "name": "turned",
+              "description": "Yours, beside turn: an empty element with role=\"status\", which tells a screen reader what a turn button did."
+            },
+            {
               "name": "preview",
               "description": "Yours: a box with an <img> of the same picture, which shows the crop alone."
             },
@@ -84,6 +104,9 @@
             },
             {
               "name": "--vera-image-cropper-top"
+            },
+            {
+              "name": "--vera-image-cropper-turn"
             },
             {
               "name": "--vera-image-cropper-width"

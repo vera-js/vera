@@ -20,6 +20,12 @@
       "fix": "Give the SVG both."
     },
     {
+      "code": "image-cropper-no-turn",
+      "params": [],
+      "message": "has a button that turns the picture and no field for the turn, so the button does nothing.",
+      "fix": "Write <input type=\"number\" name=\"turn\" data-vera-part=\"turn\" min=\"0\" max=\"270\" step=\"90\" value=\"0\">: the crop's numbers are of the turned picture."
+    },
+    {
       "code": "image-cropper-parts",
       "params": [
         "missing"

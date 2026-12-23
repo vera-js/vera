@@ -3,17 +3,17 @@
  * entry registers nothing.
  *
  * The author's four number fields, in percent of the upright picture, are the value, the way in by keyboard and the way with no
- * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same.
+ * script. The frame is another way to set them: it is out of the accessibility tree, since the fields say the same. A fifth field, where the
+ * author writes one, holds the turn, and the four are then of the picture as it is turned.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, borrowStyle, dragOn, onReset, serveFound, tellField, wheelPixels, writeField } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, dragOn, onReset, serveFound, tellField, wheelPixels, writeField, writeText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { NUMBERS, partsIn, read, SIDES } from './image-cropper/parts.js';
-import type { Fields } from './image-cropper/parts.js';
-import { drag, fit, zoomOf, zoomTo } from './image-cropper/rect.js';
+import { NUMBERS, partsIn, quartersOf, read, SIDES } from './image-cropper/parts.js';
+import { drag, fit, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
 import type { Crop, Limits } from './image-cropper/rect.js';
-import { LOOK, SHEET } from './image-cropper/sheet.js';
+import { ACROSS, LOOK, SHEET, UPRIGHT } from './image-cropper/sheet.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-image-cropper', ownsChildren: true } as const;
@@ -25,7 +25,9 @@ const FREE: Limits = { aspect: null, width: 1, height: 1 };
 /** Two decimals: a hundredth of a percent is half a pixel of a picture 5000 wide. */
 const two = (value: number): number => Number(value.toFixed(2));
 
-const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement, fields: Fields, zoom: HTMLInputElement | null): (() => void) => {
+type Parts = ReturnType<typeof partsIn>;
+
+const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement, { fields, zoom, turn, turnLeft, turnRight, status }: Parts): (() => void) => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   const frame = doc.createElement('div');
@@ -33,9 +35,16 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   frame.setAttribute('aria-hidden', 'true');
   for (const name of HANDLES) frame.appendChild(doc.createElement('i')).setAttribute('data-handle', name);
 
+  /** How many quarters the picture is turned, clockwise. */
+  let quarters = quartersOf(turn);
+  /** The picture's width and height as they are seen. */
+  const size = (): [number, number] => {
+    const { naturalWidth: across, naturalHeight: down } = image;
+    return quarters % 2 === 1 ? [down, across] : [across, down];
+  };
   /** Before the picture has loaded it has no size, so nothing but the edges limits the crop, and no typed value is changed. */
   const limits = (): Limits => {
-    const { naturalWidth: across, naturalHeight: down } = image;
+    const [across, down] = size();
     if (!(across > 0 && down > 0)) return FREE;
     const ratio = parseFloat(host.getAttribute('ratio') ?? '');
     const least = parseFloat(host.getAttribute('min-width') ?? '');
@@ -44,7 +53,7 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   const styles = borrowStyle(host);
   const draw = (crop: Crop): void => {
     for (const side of SIDES) styles.write(NUMBERS[side], String(crop[side]));
-    const { naturalWidth: across, naturalHeight: down } = image;
+    const [across, down] = size();
     styles.write(NUMBERS.ratio, across > 0 && down > 0 ? String((crop.width * across) / (crop.height * down)) : 'auto');
     frame.toggleAttribute('data-whole', two(crop.width) === 100 && two(crop.height) === 100);
     /** The range follows the crop, except while it is the one moving it. */
@@ -53,8 +62,28 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       if (zoom.value !== near) zoom.value = near;
     }
   };
-  /** Writes the fields whose number differs ("50.0" is 50) and says so as a typed change does. */
-  const write = (crop: Crop, type: 'input' | 'change'): void => {
+  /** The turn, for the sheet: apart from `draw`, which runs at every move of a drag. */
+  const pose = (): void => {
+    if (turn === null) return;
+    const [across, down] = size();
+    const known = across > 0 && down > 0;
+    styles.write(NUMBERS.turn, String(quarters * 90));
+    if (known) {
+      styles.write(UPRIGHT, String(image.naturalWidth / image.naturalHeight));
+      styles.write(ACROSS, `${across}px`);
+    }
+    host.setAttribute(MARK, known && quarters > 0 ? String(quarters * 90) : '');
+  };
+  let writing = false;
+  /** Says a change of ours as a typed one is said. */
+  const tell = (field: HTMLInputElement, type: 'input' | 'change'): void => {
+    writing = true;
+    tellField(field, type);
+    writing = false;
+  };
+  /** Shows a crop, and writes the fields whose number differs ("50.0" is 50). */
+  const put = (crop: Crop): void => {
+    draw(crop);
     const changed: HTMLInputElement[] = [];
     for (const side of SIDES) {
       const value = two(crop[side]);
@@ -63,35 +92,68 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       changed.push(fields[side]);
     }
     /** All four are written before anyone hears of one. */
-    for (const field of changed) tellField(field, type);
+    for (const field of changed) tell(field, 'input');
   };
 
-  let writing = false;
   /** The range is being moved by the user. */
   let sliding = false;
-  /** The fields as a zoom found them: at its end each one it changed tells `change`, as after a drag. */
+  /** The fields as a zoom or a turn found them: at its end each one it changed tells `change`, as after a drag. */
   let zoomFrom: string[] | null = null;
-  const off = (): boolean => SIDES.some((side) => fields[side].matches(':disabled') || fields[side].readOnly);
+  const fixed = (field: HTMLInputElement): boolean => field.matches(':disabled') || field.readOnly;
+  const off = (): boolean => SIDES.some((side) => fixed(fields[side]));
+  const values = (): string[] => SIDES.map((side) => fields[side].value);
   const zoomed = (to: number): void => {
     if (held !== null || off()) return;
-    zoomFrom ??= SIDES.map((side) => fields[side].value);
-    const crop = zoomTo(fit(read(fields), '', limits()), to, limits());
-    draw(crop);
-    writing = true;
-    write(crop, 'input');
-    writing = false;
+    zoomFrom ??= values();
+    put(zoomTo(fit(read(fields), '', limits()), to, limits()));
   };
   const zoomEnd = (): void => {
     if (zoomFrom === null) return;
     const was = zoomFrom;
     zoomFrom = null;
-    writing = true;
     SIDES.forEach((side, i) => {
-      if (fields[side].value !== was[i]) tellField(fields[side], 'change');
+      if (fields[side].value !== was[i]) tell(fields[side], 'change');
     });
-    writing = false;
+  };
+  /** The same part of the picture, in numbers of the picture as it now lies. A drag under way ends where it is. */
+  const turnTo = (to: number): void => {
+    if (to === quarters) return;
+    const was = limits();
+    const from = fit(read(fields), '', was);
+    zoomFrom ??= held?.values ?? values();
+    held = null;
+    const by = to - quarters;
+    quarters = to;
+    pose();
+    put(turnedCrop(from, by, was, limits()));
+  };
+  const onTurn = (event: Event): void => {
+    if (event.defaultPrevented || turn === null) return;
+    /** A button with no `type` would submit. */
+    event.preventDefault();
+    if (off() || fixed(turn)) return;
+    const to = (quarters + (event.currentTarget === turnLeft ? 3 : 1)) & 3;
+    /** Before the four, which are heard at once and are of the picture as it is turned. */
+    writeField(turn, String(to * 90));
+    turnTo(to);
+    tell(turn, 'input');
+    zoomEnd();
+    tell(turn, 'change');
+    if (status !== null) writeText(status, (host.getAttribute('turned-text') ?? 'Turned to {degrees} degrees').replace('{degrees}', String(to * 90)));
   };
   const onInput = (event: Event): void => {
+    if (turn !== null && event.target === turn) {
+      if (writing) return;
+      turnTo(quartersOf(turn));
+      if (event.type !== 'change') return;
+      /** Done typing: a quarter, whatever was typed. */
+      const now = String(quarters * 90);
+      if (turn.value !== now) {
+        writeField(turn, now);
+        tell(turn, 'input');
+      }
+      return zoomEnd();
+    }
     if (zoom !== null && event.target === zoom) {
       sliding = event.type === 'input';
       if (sliding) return zoomed(zoom.valueAsNumber);
@@ -101,12 +163,9 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
     const by = SIDES.find((side) => fields[side] === event.target);
     if (by === undefined || writing) return;
     const crop = fit(read(fields), by, limits());
-    draw(crop);
     /** While it is typed the fields are left alone: "5" is on the way to "50". */
-    if (event.type !== 'change') return;
-    writing = true;
-    write(crop, 'input');
-    writing = false;
+    if (event.type === 'change') put(crop);
+    else draw(crop);
   };
 
   let held: { handle: string; x: number; y: number; from: Crop; values: string[] } | null = null;
@@ -114,9 +173,9 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   const dropDrag = dragOn(frame, {
     start: (event) => {
       const handle = (event.target as Element).getAttribute('data-handle') ?? '';
-      if (SIDES.some((side) => fields[side].matches(':disabled') || fields[side].readOnly) || (handle === '' && frame.hasAttribute('data-whole'))) return false;
+      if (off() || (handle === '' && frame.hasAttribute('data-whole'))) return false;
       const box = picture.getBoundingClientRect();
-      held = { handle, x: event.clientX - box.left, y: event.clientY - box.top, from: fit(read(fields), '', limits()), values: SIDES.map((side) => fields[side].value) };
+      held = { handle, x: event.clientX - box.left, y: event.clientY - box.top, from: fit(read(fields), '', limits()), values: values() };
       return true;
     },
     move: (event) => {
@@ -124,22 +183,16 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
       const { handle, x, y, from } = held;
       /** Read at each move, before anything is written: a scroll moves the picture under the pointer. */
       const box = picture.getBoundingClientRect();
-      const crop = drag(from, handle, (100 * (event.clientX - box.left - x)) / box.width, (100 * (event.clientY - box.top - y)) / box.height, limits());
-      draw(crop);
-      writing = true;
-      write(crop, 'input');
-      writing = false;
+      put(drag(from, handle, (100 * (event.clientX - box.left - x)) / box.width, (100 * (event.clientY - box.top - y)) / box.height, limits()));
       return true;
     },
     end: (back) => {
       if (held === null) return;
-      const { values } = held;
+      const { values: was } = held;
       held = null;
-      const changed = SIDES.filter((side, i) => fields[side].value !== values[i]);
-      writing = true;
-      if (back) SIDES.forEach((side, i) => writeField(fields[side], values[i] as string));
-      for (const side of changed) tellField(fields[side], back ? 'input' : 'change');
-      writing = false;
+      const changed = SIDES.filter((side, i) => fields[side].value !== was[i]);
+      if (back) SIDES.forEach((side, i) => writeField(fields[side], was[i] as string));
+      for (const side of changed) tell(fields[side], back ? 'input' : 'change');
       draw(fit(read(fields), '', limits()));
     },
   });
@@ -147,12 +200,12 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   /** What is sent is what the frame shows: with a `ratio` or a `min-width` the served numbers may not be a crop it allows. */
   const redraw = (): void => {
     if (held !== null) return;
+    /** A turn that was served, reset or restored came with its own four numbers: they are of that turn already. */
+    quarters = quartersOf(turn);
+    pose();
     const crop = fit(read(fields), '', limits());
-    draw(crop);
-    if (image.naturalWidth === 0) return;
-    writing = true;
-    write(crop, 'input');
-    writing = false;
+    if (image.naturalWidth === 0) draw(crop);
+    else put(crop);
   };
   /**
    * Ctrl with the wheel over the picture zooms, which is also what a trackpad's pinch sends in Chromium and Firefox (Safari's is a
@@ -171,6 +224,14 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   const dropReset = onReset(host, () => fields.left.form, redraw);
   const observer = new win.MutationObserver(redraw);
   observer.observe(host, { attributes: true, attributeFilter: ['ratio', 'min-width'] });
+  /** Written hidden, since with no script they do nothing. */
+  const marks = turn === null ? null : /*@__NOINLINE__*/ borrow();
+  const spoken = status?.textContent ?? '';
+  for (const button of [turnLeft, turnRight]) {
+    if (button === null) continue;
+    marks?.write(button, 'hidden', null);
+    button.addEventListener('click', onTurn);
+  }
   picture.append(frame);
   redraw();
   image.addEventListener('load', redraw);
@@ -180,6 +241,10 @@ const serve = (host: HTMLElement, picture: HTMLElement, image: HTMLImageElement,
   return () => {
     held = null;
     win.clearTimeout(still);
+    for (const button of [turnLeft, turnRight]) button?.removeEventListener('click', onTurn);
+    marks?.giveBack();
+    if (status !== null && status.textContent !== spoken) writeText(status, spoken);
+    if (turn !== null) host.setAttribute(MARK, '');
     picture.removeEventListener('wheel', onWheel);
     dropReset();
     dropDrag();
@@ -204,17 +269,19 @@ export const setup = (host: HTMLElement) => {
       const release = serveFound(
         host,
         () => {
-          const { picture, image, fields, zoom } = partsIn(host);
-          return { picture, image, zoom, ...fields };
+          const { fields, ...parts } = partsIn(host);
+          return { ...parts, ...fields };
         },
         () => {
-          const { picture, image, fields, zoom, missing } = partsIn(host);
-          return missing === '' ? serve(host, picture as HTMLElement, image as HTMLImageElement, fields, zoom) : null;
+          const parts = partsIn(host);
+          return parts.missing === '' ? serve(host, parts.picture as HTMLElement, parts.image as HTMLImageElement, parts) : null;
         },
         () => {
           if (!__DEV__) return;
-          const { missing } = partsIn(host);
+          const { missing, turn } = partsIn(host);
           if (missing !== '') console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-parts', __DEV__ && PROSE['image-cropper-parts'](missing)));
+          if (turn === null && host.querySelector('[data-vera-part="turn-left"],[data-vera-part="turn-right"]') !== null)
+            console.warn(diagnostic('image-cropper', `<${host.localName}>`, 'image-cropper-no-turn', __DEV__ && PROSE['image-cropper-no-turn']()));
         },
       );
       return () => {

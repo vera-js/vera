@@ -1,7 +1,7 @@
-/** **The crop's arithmetic** (`drag`, `fit`, `pixels`): the edges, the aspect and the least size, by hand-counted cases and by a seeded sweep. */
+/** **The crop's arithmetic** (`drag`, `fit`, `pixels`, the zoom and the turn): the edges, the aspect and the least size, by hand-counted cases and by a seeded sweep. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drag, fit, pixels, zoomOf, zoomTo } from '../packages/components/image-cropper/src/image-cropper/rect.ts';
+import { drag, fit, pixels, turned, turnedCrop, zoomOf, zoomTo } from '../packages/components/image-cropper/src/image-cropper/rect.ts';
 
 const crop = (left, top, width, height) => ({ left, top, width, height });
 const free = { aspect: null, width: 5, height: 5 };
@@ -69,4 +69,33 @@ test('a zoom: about the middle, the shape kept, moved in at an edge, held at the
   const there = zoomTo(crop(30, 20, 40, 30), 5, free);
   const back = zoomTo(there, zoomOf(crop(30, 20, 40, 30)), free);
   for (const side of ['left', 'top', 'width', 'height']) assert.ok(Math.abs(back[side] - crop(30, 20, 40, 30)[side]) < 1e-9, side);
+});
+
+test('a quarter to the right: what was at the bottom left is at the top left; back is back, in percent and in pixels', () => {
+  assert.deepEqual(turned(crop(0, 90, 20, 10), 1), crop(0, 0, 10, 20), 'the bottom left corner');
+  assert.deepEqual(turned(crop(0, 0, 20, 10), 1), crop(90, 0, 10, 20), 'the top left one is at the top right');
+  assert.deepEqual(turned(crop(10, 20, 30, 40), 2), crop(60, 40, 30, 40));
+  assert.deepEqual(turned(crop(10, 20, 30, 40), -1), turned(crop(10, 20, 30, 40), 3));
+  assert.deepEqual(turned(crop(10, 20, 30, 40), 0), crop(10, 20, 30, 40), 'CONTROL: no turn');
+  /** 20 by 10 pixels, turned: 10 by 20. */
+  assert.deepEqual(turned(crop(3, 1, 5, 4), 1, 20, 10), crop(5, 3, 4, 5));
+  for (const quarters of [1, 2, 3]) {
+    const [across, down] = quarters === 2 ? [20, 10] : [10, 20];
+    assert.deepEqual(turned(turned(crop(3, 1, 5, 4), quarters, 20, 10), -quarters, across, down), crop(3, 1, 5, 4), `${quarters} and back`);
+  }
+});
+
+test('a turned crop: the same part where it is free, and under a ratio its share of the largest, so four turns change nothing', () => {
+  /** 400 by 200 pixels, then 200 by 400. */
+  const limits = (ratio, on) => ({ aspect: ratio === null ? null : on ? ratio * 2 : ratio / 2, width: 1, height: 1 });
+  const free = turnedCrop(crop(10, 20, 30, 40), 1, limits(null, false), limits(null, true));
+  assert.deepEqual(free, crop(40, 10, 40, 30));
+  assert.deepEqual(turnedCrop(fit(crop(0, 0, 100, 100), '', limits(2, false)), 1, limits(2, false), limits(2, true)), crop(0, 37.5, 100, 25), 'the largest of 2 to 1 is the largest again');
+  assert.deepEqual(turnedCrop(crop(25, 0, 25, 50), 1, limits(1, false), limits(1, true)), crop(50, 25, 50, 25), 'a square is the same part');
+  for (const ratio of [null, 0.4, 1, 2, 3]) {
+    const start = fit(crop(30, 30, 20, 20), '', limits(ratio, false));
+    let now = start;
+    for (let i = 0; i < 4; i++) now = turnedCrop(now, 1, limits(ratio, i % 2 === 1), limits(ratio, i % 2 === 0));
+    for (const side of ['left', 'top', 'width', 'height']) assert.ok(Math.abs(now[side] - start[side]) < 1e-9, `${ratio}: ${side}: ${now[side]}, not ${start[side]}`);
+  }
 });

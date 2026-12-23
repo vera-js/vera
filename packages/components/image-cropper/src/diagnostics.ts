@@ -6,6 +6,10 @@ export const PROSE: Record<string, Prose> = {
     `lacks ${missing}, so there is no frame to drag.`,
     'Write <div data-vera-part="picture"><img …></div> and four number inputs marked data-vera-part="left", "top", "width" and "height".',
   ],
+  'image-cropper-no-turn': () => [
+    'has a button that turns the picture and no field for the turn, so the button does nothing.',
+    'Write <input type="number" name="turn" data-vera-part="turn" min="0" max="270" step="90" value="0">: the crop\'s numbers are of the turned picture.',
+  ],
   'image-cropper-no-parts': () => ['was given an element without the parts of an image cropper.', 'Pass the <vera-image-cropper> itself.'],
   'image-cropper-no-size': () => ['cannot crop a picture with no size of its own, as an SVG without width and height.', 'Give the SVG both.'],
   'image-cropper-no-file': () => [
