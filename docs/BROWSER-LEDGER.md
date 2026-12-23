@@ -772,6 +772,11 @@ from another machine, or after that is undone, has a variable changed.
   page's centered content 7.5 px under `scrollbar-gutter: stable`. Playwright 1.65, Windows 11, 2026-11-23. Consequence:
   `<vera-dialog>` gives the root the gutter only when the page was scrolling at open (one read at `beforetoggle`, a mark
   on the root); a browser row pins the mark and the computed gutter on all three engines.
+- **Escape gives focus back for the first `popover="auto"` of a stack only.** With a popover open inside another and focus in the
+  inner one, Escape closed the inner popover and left focus on `body`, on Chromium 159, Firefox 159 and WebKit 27 (Playwright,
+  headless, Windows 11, 2026-12-22); Escape in a popover with none around it gave focus back to its trigger on all three.
+  The HTML standard says so: an element to go back to is kept only when no auto popover was open. Consequence:
+  `<vera-menu>` inside another focuses its own trigger at `beforetoggle`; a row in `tests/browser/menu-submenu.test.js` holds it.
 - **An input's `normal` line height is taller in Firefox on macOS, so block padding on an input does not fix its height.**
   A `<vera-input>` box with `min-block-size: 2.25em` around an inner input with `padding: .5em 0` and `font: inherit`
   read 37.2 px at a 16px page (36 expected) in Playwright's Firefox 159.0 (revision 1572, Playwright 1.65.1, headless) on
