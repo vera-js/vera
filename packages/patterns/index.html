@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>Patterns: features in tabs</title>
+<title>A pattern on a page of its own</title>
 <style>
   :root { color-scheme: light dark; background: Canvas; }
   body { margin: 0; padding: 64px 24px; font: 17px/1.6 system-ui, sans-serif; }
 </style>
-<link rel="stylesheet" href="features/features.css">
 <script type="importmap">
 { "imports": {
   "@verajs/core": "/packages/core/dist/vera.min.js",
@@ -26,8 +25,15 @@
   import { motion } from '@verajs/motion';
   import '@vera-components/tabs/structure';
 
-  /** The pattern as it is copied into a page. */
-  document.querySelector('main').innerHTML = await (await fetch('features/features.html')).text();
+  /** `?features/1` names the pattern and its version. Its paths are its own folder's. */
+  const folder = /^\?([a-z-]+\/\d+)$/.exec(location.search)?.[1] ?? 'features/1';
+  const base = document.createElement('base');
+  base.href = `/packages/patterns/${folder}/`;
+  const look = document.createElement('link');
+  look.rel = 'stylesheet';
+  look.href = 'pattern.css';
+  document.head.append(base, look);
+  document.querySelector('main').innerHTML = await (await fetch('pattern.html')).text();
   wireDirectives([motion]);
 </script>
 </body>

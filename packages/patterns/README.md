@@ -1,0 +1,21 @@
+# Patterns
+
+Pieces of a page, made of [Vera components](../components) with no look of their own (`./structure`), plain CSS, and motion. **You copy a pattern's
+markup and its CSS, and both are yours.** The components stay packages: a newer one mends how they work and leaves your copy as it is.
+
+This folder is not a package. Nothing in it is published to npm.
+
+| Pattern | Versions | Components |
+| --- | --- | --- |
+| Features in tabs, a picture in each | [`features/1`](features/1) | tabs, motion |
+
+To see one, build, run `node examples/components/serve.js`, and open `/packages/patterns/?features/1` on the address it prints.
+
+## What a pattern is held to
+
+- **A folder a version**: `<name>/<version>/pattern.html`, `pattern.css`, `images/`. A version does not change once it is out; a mend is the next version.
+- **It names itself** on the first line of both files: `Vera pattern: features, version 1`.
+- **It can be put in a page twice**: no `id`, and one class, `vp-<name>`, with every rule beneath it.
+- **It stands before the script runs**: the CSS is keyed on what the markup says, and only a state the component writes (`aria-selected`) on what it writes.
+- **Its colors are the page's** `--vera-*` properties, each with Vera's own default after it, light and dark.
+- **A `display` on something that can be `hidden` says `:not([hidden])`.**
