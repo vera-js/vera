@@ -1,7 +1,8 @@
 /**
  * **The badge's look, one rule set**, on what the author writes (`data-vera-badge`, on a `<span>` most often): a static label,
  * never a control. Its value is the tone: `accent`, `success`, `warning`, `danger`, anything else neutral. Keyed on our mark,
- * never a bare element, at zero specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * never a bare element, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight;
+ * `data-vera-look="none"` drops it.
  *
  * - **Soft by default**, `data-vera-badge-variant="solid"` or `"outline"` for the others: the soft tint is the quietest that
  *   still reads as a tone (Radix's and Chakra's default; shadcn, Mantine, Fluent and Web Awesome default to solid, Primer

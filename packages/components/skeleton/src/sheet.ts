@@ -1,6 +1,7 @@
 /**
  * **The skeleton's look, one rule set**, on what the author writes (`data-vera-skeleton`): a placeholder the shape of what is
- * loading. Keyed on our mark, at zero specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * loading. Keyed on our mark, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight;
+ * `data-vera-look="none"` drops it.
  *
  * - **The fill** is the shared border token, one step from the surface (every library read: a neutral a step darker), at half
  *   the shared radius. `"text"` is a line of text (a bar the height of the letters, inline, as wide as the author says);

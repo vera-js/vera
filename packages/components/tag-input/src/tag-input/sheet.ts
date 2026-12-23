@@ -1,6 +1,7 @@
 /**
  * **<vera-tag-input>'s look**, adopted into the host's own root, keyed on the element's own marks (never the tag, so
- * `defineAs` looks the same) and `:where()`, so any rule of the page wins. `data-vera-look="none"` drops all of it.
+ * `defineAs` looks the same) and `:where()`, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
+ * `data-vera-look="none"` drops all of it.
  *
  * Each tag is its row, with its button inside at 24px or more. The text input keeps the page's own look, or the one
  * `<vera-input>` gives it.
@@ -24,9 +25,7 @@ export const LOOK =
   `${part('remove', ':focus-visible')}{outline:2px solid ${FOCUS}}` +
   `${part('remove')}::before{content:"\\00d7";content:"\\00d7" / ""}` +
   `${part('refusal', ':not([hidden])')}{margin:.5em 0 0;color:${DANGER}}` +
-  `@media (forced-colors:active){${part('remove', ':focus-visible')}{outline-color:Highlight}${part('remove', ':disabled')}{opacity:1;color:GrayText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${part('remove', ':focus-visible')}{outline-color:Highlight}${part('remove', ':disabled')}{opacity:1;color:GrayText}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-tag-input-host][hidden]:not([hidden="until-found"]),[data-vera-tag-input-host] [data-vera-part="list"][hidden]:not([hidden="until-found"])){display:none}';

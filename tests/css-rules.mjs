@@ -55,3 +55,35 @@ export const blocksOf = (css, out = [], under = []) => {
     at = end;
   }
 };
+
+/** A selector's functions, outermost, as `[name, what is in the brackets]`, and the rest of it without them. */
+export const functions = (selector) => {
+  const found = [];
+  let rest = selector;
+  for (let at; (at = /::?([a-z-]+)\(/.exec(rest)) !== null; ) {
+    const open = at.index + at[0].length - 1;
+    const close = closeOf(rest, open);
+    found.push([at[1], rest.slice(open + 1, close)]);
+    rest = rest.slice(0, at.index) + rest.slice(close + 1);
+  }
+  return { found, rest };
+};
+/** One simple selector, in what `functions` leaves. */
+export const SIMPLE = /\[[^\]]+\]|::?[a-z-]+|[.#][\w-]+|(?<![\w-])[a-z][\w-]*/g;
+
+/** A selector's specificity, read before `:where()` and `:is()` are distributed: the first adds nothing, the second its strongest. */
+export const strength = (selector) => {
+  const { found, rest } = functions(selector);
+  const sum = [0, 0, 0];
+  for (const one of rest.match(SIMPLE) ?? []) sum[one[0] === '#' ? 0 : one.startsWith('::') || /^[a-z]/.test(one) ? 2 : 1]++;
+  for (const [name, inside] of found) {
+    if (name === 'where') continue;
+    if (!['is', 'not', 'has'].includes(name)) sum[name === 'slotted' || name === 'part' ? 2 : 1]++;
+    if (!['is', 'not', 'has', 'host', 'slotted'].includes(name)) continue;
+    const strongest = split(inside, (c) => c === ',').map(strength).sort(weigh).at(-1);
+    strongest?.forEach((n, i) => (sum[i] += n));
+  }
+  return sum;
+};
+/** Which of two specificities is the stronger: below, at or above zero, as `sort` asks. */
+export const weigh = (a, b) => a.reduce((order, n, i) => order || n - b[i], 0);

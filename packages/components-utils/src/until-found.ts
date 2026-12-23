@@ -6,6 +6,7 @@ export const opensByFind = (node: Element): boolean => 'onbeforematch' in node &
  * rule that sets `display` outranks the engine's `[hidden]{display:none}`, so a sheet that gives a root or a part a
  * display would keep a hidden one on the page. Keyed this way the rule never matches a hidden element, and the engine's
  * own rule hides it, with no re-hide rule after it; `hidden="until-found"` keeps the box (the engine hides its content,
- * not the box, so find-in-page can open it). Inside `:where()` it adds no specificity, so any rule a page writes wins.
+ * not the box, so find-in-page can open it). Inside `:where()` it adds no specificity, so a page's rule wins: in a document any in no layer, in a shadow root
+ * any with a weight.
  */
 export const SHOWN = ':is(:not([hidden]),[hidden="until-found"])';

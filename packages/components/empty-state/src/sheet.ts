@@ -1,7 +1,7 @@
 /**
  * **The empty state's look, one rule set**, on what the author writes (`data-vera-empty-state` on a `<section>` or `<div>`):
- * what a view says when it has nothing yet. Keyed on our mark, at zero specificity (`:where`), so any rule a page writes wins;
- * `data-vera-look="none"` drops it.
+ * what a view says when it has nothing yet. Keyed on our mark, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a
+ * shadow root any with a weight; `data-vera-look="none"` drops it.
  *
  * - **A centered column**: an `icon` part, the author's own heading (any of `h2` to `h4`: a look cannot choose the level, so the
  *   author does, as Primer's `as` does), a line of muted text no wider than 40 characters and balanced, and an `actions` row.

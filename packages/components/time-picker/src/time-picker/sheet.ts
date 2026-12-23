@@ -1,6 +1,6 @@
 /**
  * **<vera-time-picker>'s two rule sets**, adopted into the host's own root, keyed on the element's own marks (never the
- * tag, so `defineAs` looks the same) and at zero specificity, so any rule of the page wins.
+ * tag, so `defineAs` looks the same) and at zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
  *
  * - **Kept under `data-vera-look="none"`**: the list is under the input, from its start, flipping where it does not fit and
  *   scrolling within itself; and the engine's own picker button is not shown beside ours, where an engine lets a page hide it.
@@ -41,10 +41,8 @@ export const LOOK =
   `${part('popup')}{border-color:CanvasText}` +
   `${part('option', '[aria-disabled="true"]')}{color:GrayText}` +
   `${part('option', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
-  `${part('option', '[aria-selected="true"]:focus-visible')}{outline-color:HighlightText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${part('option', '[aria-selected="true"]:focus-visible')}{outline-color:HighlightText}}` +
+  /** From here on, what holds with the look off too. */
   /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
   '@supports (position-anchor:--a){:where([data-vera-time-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-time-picker-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */

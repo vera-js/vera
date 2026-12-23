@@ -1,6 +1,7 @@
 /**
  * **<vera-otp-input>'s look**, adopted into the host's own root, keyed on the element's own marks (never the tag, so
- * `defineAs` looks the same) and `:where()`, so any rule of the page wins. `data-vera-look="none"` drops all of it.
+ * `defineAs` looks the same) and `:where()`, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
+ * `data-vera-look="none"` drops all of it.
  *
  * - **The boxes are the input's own background**, behind its visible text, so the caret, the selection and a press on a
  *   digit stay the platform's. Every length comes from the text: a step is `1ch` plus the letter-spacing, equal to the
@@ -67,10 +68,8 @@ export const LOOK =
   /** An engine may replace an autofilled input's background with its own, the boxes with it: one frame around the characters is left. */
   `${input(':autofill')}{box-shadow:0 0 0 1px ${BORDER_CONTROL}}` +
   `@media (forced-colors:active){${input()}{forced-color-adjust:none;--_vera-otp-line:CanvasText;--_vera-otp-fill:Canvas;--_vera-otp-ring:Highlight;color:CanvasText}` +
-  `${input()}::placeholder{color:GrayText}${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-edge:2px}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${input()}::placeholder{color:GrayText}${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-edge:2px}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}` +
+  /** From here on, what holds with the look off too. */
   `:where([data-vera-otp-input-host][masked]:not([${SHOWN}])) :where(input){-webkit-text-security:disc}` +
   /** The placeholder is no code. */
   ':where([data-vera-otp-input-host][masked]) :where(input)::placeholder{-webkit-text-security:none}' +

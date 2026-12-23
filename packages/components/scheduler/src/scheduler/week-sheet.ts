@@ -22,10 +22,8 @@ export const WEEK_LOOK =
   `${look(`${DAY}>:is(h2,h3,h4,h5,h6)`)}{padding:.4rem .25rem;font-size:.875rem;text-align:center}` +
   `${look(`${DAY}>:is(ol,ul)`)}{background:repeating-linear-gradient(${BORDER} 0 1px,transparent 1px var(--_vera-scheduler-hour)) 0 calc(var(--_vera-scheduler-lines,0)*var(--_vera-scheduler-row))}` +
   `${look(`${GUTTER}>:not(:first-child)`)}{padding-inline-end:.35rem;font-size:.75rem;line-height:1;text-align:end;color:${FG_MUTED}}` +
-  `${look(EVENT)}{padding:.1rem .35rem;border:1px solid ${BORDER};border-inline-start:3px solid ${ACCENT};border-radius:${RADIUS};background:${SURFACE};font-size:.875rem}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WEEK_WORKS =
+  `${look(EVENT)}{padding:.1rem .35rem;border:1px solid ${BORDER};border-inline-start:3px solid ${ACCENT};border-radius:${RADIUS};background:${SURFACE};font-size:.875rem}` +
+  /** From here on, what holds with the look off too. */
   `:where(${LIST}${SHOWN}){--_vera-scheduler-head:2.25rem;--_vera-scheduler-row:var(--vera-scheduler-row,1.6rem);--_vera-scheduler-hour:var(--vera-scheduler-hour,3rem);display:flex;align-items:flex-start;max-block-size:min(${STRIP} + var(--_vera-scheduler-shown,10)*var(--_vera-scheduler-hour),80vh);margin:0;padding:0;overflow:auto;list-style:none;scroll-padding-block-start:${STRIP};scroll-padding-inline-start:3.5rem}` +
   `:where(${DAY}${SHOWN}){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:${HEAD} auto;flex:1 0 6rem;box-sizing:border-box;min-inline-size:0}` +
   /** In the head, which stays, and not after 24 hours. */

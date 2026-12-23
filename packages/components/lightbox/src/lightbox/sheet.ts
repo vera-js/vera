@@ -1,6 +1,6 @@
 /**
  * **<vera-lightbox>'s look**, adopted into the host's own root, keyed on the element's own marks (never the tag, so `defineAs` looks
- * the same) and at zero specificity, so any rule of the page wins.
+ * the same) and at zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
  *
  * - **What makes it a viewer stays under `data-vera-look="none"`**: the dialog fills the screen, the list scrolls and snaps on x with
  *   the browser's own swipe (`touch-action: pan-x`), and a zoomed list neither scrolls nor lets the browser take the fingers.
@@ -31,10 +31,8 @@ export const LOOK =
   `${LOOKED} :where([data-vera-part="bar"]>:is(button,a)[aria-disabled="true"]){opacity:.5}` +
   `${LOOKED} :where([data-vera-part="bar"]>:is(button,a):focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${LOOKED} :where([data-vera-part="count"]){margin-inline-start:auto;padding:6px 10px}` +
-  `@media (forced-colors:active){${LOOKED} :where([data-vera-part="bar"]>:is(button,a)){border-color:ButtonText;background:ButtonFace;color:ButtonText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${LOOKED} :where([data-vera-part="bar"]>:is(button,a)){border-color:ButtonText;background:ButtonFace;color:ButtonText}}` +
+  /** From here on, what holds with the look off too. */
   `${VIEWER}{position:fixed;inset:0;box-sizing:border-box;inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;margin:0;padding:0;border:0;overflow:hidden}` +
   `${LIST}{display:flex;block-size:100%;margin:0;padding:0;list-style:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;` +
   'overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +

@@ -1,8 +1,8 @@
 /**
  * **`<vera-dialog>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`, menu's and tabs' way). Every rule
  * is keyed on our mark on the author's own `<dialog>` (`[data-vera-part="dialog"]` inside `[data-vera-dialog]`) and is
- * zero specificity, so a page's own rule wins, but for the page's lock, which is behavior; `data-vera-look="none"` on the host drops the look and keeps the scroll
- * lock and the placement.
+ * zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
+ * `data-vera-look="none"` on the host drops the look and keeps the scroll lock and the placement.
  *
  * **Two sheets.** `LOCK` (the page's scroll lock) is adopted into the DOCUMENT: it styles the root element, which a sheet
  * in a shadow root cannot reach, so a dialog inside another component's shadow root still locks the page. `LOOK` is
@@ -30,7 +30,10 @@ const D = ':where(dialog[data-vera-part="dialog"])';
 /** The dialog's own child, so a handle inside another component there is left alone. */
 const HANDLE = ' > :where([data-vera-part="handle"])';
 
-/** `:has` crosses no shadow boundary, so the lock keys on the root's own mark, set while a dialog is open. Behavior, not look, so it outweighs a page's `html{overflow-y:scroll}`. */
+/**
+ * `:has` crosses no shadow boundary, so the lock keys on the root's own mark, set while a dialog is open. In `@layer vera` as every rule here, so a page's
+ * `html{overflow-y:scroll}` in no layer undoes the lock, and one in a layer named before `vera` does not.
+ */
 export const LOCK =
   ':root[data-vera-locked]{overflow:hidden}' + ':root[data-vera-locked][data-vera-scrolled]{scrollbar-gutter:stable}';
 
@@ -66,10 +69,8 @@ export const LOOK =
   `${look(D)},${look(`${D}::backdrop`)}{transition:opacity 160ms ease,translate 160ms ease,display 160ms allow-discrete,overlay 160ms allow-discrete}` +
   `${look(`${D}:not([open])`)},${look(`${D}:not([open])::backdrop`)}{opacity:0}` +
   `@starting-style{${look(`${D}[open]`)},${look(`${D}[open]::backdrop`)}{opacity:0}}` +
-  '}';
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  '}' +
+  /** From here on, what holds with the look off too. */
   /** `margin:auto` is the engine's own for a dialog, and centers it: a page's reset (`*{margin:0}`) takes that away. */
   `${DIALOG}{overscroll-behavior:contain;margin:auto}` +
   /** The place `:modal` has from the engine. With no top layer it needs a z-index, which a page's own rule can change. */

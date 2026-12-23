@@ -1,6 +1,7 @@
 /**
- * **<vera-scheduler>'s sheet**, adopted into the host's own root. The look is `:where()`, so any rule of the page wins, and `data-vera-look="none"` on the host
- * drops it. What a view is stays without it: the days that are not on show, and the month's seven columns.
+ * **<vera-scheduler>'s sheet**, adopted into the host's own root. The look is `:where()`, so a page's rule wins: in a document any in no layer, in a shadow
+ * root any with a weight, and `data-vera-look="none"` on the host drops it. What a view is stays without it: the days that are not on show, and the month's
+ * seven columns.
  *
  * In a month the date in the corner is drawn from `data-vera-date`, and the day's heading is kept for a reader who does not see the grid: the page's headings
  * and ours then look alike, whatever the page wrote in its own. Nothing is told by color alone: today's date is also bold and underlined, a day that takes
@@ -56,10 +57,8 @@ export const LOOK =
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{outline:2px solid Highlight;outline-offset:-2px}` +
   `${on(`${DAY}[data-vera-drop]`)}{outline-color:Highlight}` +
   `${on(`${DAY}:focus-visible`)},${on(`${MONTH}${DAY} :focus-visible`)}{outline-color:CanvasText}` +
-  `${on(`${DAY}[data-vera-unavailable]`)}{color:GrayText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${on(`${DAY}[data-vera-unavailable]`)}{color:GrayText}}` +
+  /** From here on, what holds with the look off too. */
   `:where(${ROOT}${SHOWN}){display:block;position:relative}` +
   `:where(${ROOT}>:is([data-vera-part="place"],[data-vera-part="box"])){position:absolute;box-sizing:border-box;pointer-events:none;z-index:3}` +
   `:where(${ROOT}${MONTH}${LIST}${SHOWN}){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
@@ -68,8 +67,6 @@ export const WORKS =
   /** The edge of `resizable` stands in it, without the look too. */
   `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li){position:relative}` +
   `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
-  /** An agenda is the days that hold something. */
-  `${ROOT}${LIST}>[data-vera-out],${ROOT}${AGENDA}${LIST}>[data-vera-own]{display:none!important}` +
   /** A host with a height of its own shares it among the weeks. */
   `${on(MONTH + SHOWN)}{display:flex;flex-direction:column}` +
   `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} :is([data-vera-part="cut"],[data-vera-part="picked"])){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
@@ -81,3 +78,8 @@ export const WORKS =
   `:where(${ROOT} [data-vera-own="later"]){cursor:pointer}` +
   /** The end edge: 8 px, as `length.ts` reads it. A pseudo-element, so that nothing is in the page's nodes; over the link, which would be pressed there. */
   `:where(${ROOT}[resizable]${MONTH}${DAY}>:is(ol,ul)>li:is([data-vera-ends],:not([data-vera-bar])))::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}`;
+
+/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
+export const IMPORTANT =
+  /** An agenda is the days that hold something. */
+  `${ROOT}${LIST}>[data-vera-out],${ROOT}${AGENDA}${LIST}>[data-vera-own]{display:none!important}`;

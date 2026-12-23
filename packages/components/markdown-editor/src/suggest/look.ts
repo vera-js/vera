@@ -1,6 +1,6 @@
 /**
- * **The menu's rules**, adopted into the editor's own root, keyed on the menu's own mark and at zero specificity, so any rule of the page wins. The list
- * itself looks as every list of suggestions does (`suggestionLook`).
+ * **The menu's rules**, adopted into the editor's own root, keyed on the menu's own mark and at zero specificity, so a page's rule wins: in a document any in
+ * no layer, in a shadow root any with a weight. The list itself looks as every list of suggestions does (`suggestionLook`).
  */
 import { FG_MUTED, suggestionLook } from '@verajs/components-utils';
 
@@ -16,10 +16,8 @@ export const LOOK =
   `${part('list')}{min-inline-size:12em}` +
   `${part('group-label')}{padding:6px 8px 2px;color:${FG_MUTED};font-size:.85em}` +
   `${part('option-icon')}{display:inline-block;min-inline-size:1.5em;margin-inline-end:.25em;text-align:center}` +
-  `@media (forced-colors:active){${forced}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${forced}}` +
+  /** From here on, what holds with the look off too. */
   kept +
   /** The box around it lets a press through, and may be higher than the list. */
   `:where([${MARK}="list"]){min-block-size:0;pointer-events:auto}` +

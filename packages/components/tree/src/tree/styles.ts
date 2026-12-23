@@ -1,8 +1,8 @@
 /**
  * **`<vera-tree>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`). Every rule is keyed on our marks on
  * the author's own lists (`[data-vera-part="tree"]`, the `role` the element writes on each item and group) and is zero
- * specificity, so a page's own rule wins; `data-vera-look="none"` on the host drops the look and keeps the structure
- * (collapsed groups are `hidden`, which needs no rule).
+ * specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` on the host drops the look
+ * and keeps the structure (collapsed groups are `hidden`, which needs no rule).
  *
  * **Indentation comes from nesting**: each group is padded on its inline start, so depth needs no inline style and no
  * per-item write, and logical properties turn it in right to left. A branch's label draws a chevron `::before`, turned by

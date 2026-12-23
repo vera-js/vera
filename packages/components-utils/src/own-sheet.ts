@@ -2,14 +2,12 @@
  * **A component's own sheet, adopted into the root it renders in, without `@verajs/styles`**, so it does not depend on
  * the app having wired the styles module.
  *
- * - **Two texts: `look`, and `works`**, what the component cannot work without (kbd's spoken words live in CSS alt text; a
- *   dragged thing is placed by its rules). In a document the look goes in `@layer vera`, so an app's own CSS wins over it:
- *   an unlayered rule, or a class of a layer named after `vera` (Tailwind's utilities, once the page states the order).
- *   `works` stays out of the layer, so a reset or a utility does not take it by accident.
- * - **So a rule of `works` wins over any rule of the look**, whatever its weight: a property both set on one element is
- *   settled in the sheets, not by order. In a shadow root both stand in one sheet with no layer, `works` after the look, where
- *   two rules of one weight come out the same way.
- * - **No `!important` in a look:** a layer turns its order around, and it would win over the page's own `!important`.
+ * - **All of it in `@layer vera` in a document**, the look and what the component works by alike, so an app's own CSS wins over
+ *   it: an unlayered rule, or a class of a layer named after `vera` (Tailwind's utilities, once the page states the order). A
+ *   page's reset wins too, unless it is in a layer named before `vera`. Inside the layer the rules stand to each other as in
+ *   a shadow root, which gets the same text with no layer: a layer there has a cost on WebKit, and a root's own CSS wins by weight.
+ * - **Only rules with `!important` stay out** (`unlayered`): a layer turns importance around, and there ours would beat the
+ *   app's own `!important`.
  * - **Per root, keyed by a string on the root** (`key`, a `_$…$` name the minifier leaves alone), so two copies of a
  *   package agree and there is no module-level state: the root holds its sheet.
  * - **Built by the root's own window's `CSSStyleSheet`.** A constructed sheet may be adopted only by the document that
@@ -43,10 +41,10 @@ type Adopting = (Document | ShadowRoot) & { adoptedStyleSheets: CSSStyleSheet[] 
  * @param element The component's host; or a root itself (a document or a shadow root is its own root), which is how a
  *   style-only package adopts its sheet with no element of its own
  * @param key A `_$…$` string naming this sheet on the root (one per package and rule)
- * @param look What an app may change: every rule under the `data-vera-look="none"` guard
- * @param works What holds with the look off too
+ * @param layered The rules, those of the look first, so that one that hides wins over a display of the look
+ * @param unlayered The rules with `!important`, and nothing else
  */
-export const adoptOwnSheet = (element: Node, key: string, look: string, works = ''): void => {
+export const adoptOwnSheet = (element: Node, key: string, layered: string, unlayered = ''): void => {
   /** A server's document has no roots, and a style-only package adopts at its import. */
   if (typeof element.getRootNode !== 'function') return;
   const root = element.getRootNode() as Node;
@@ -61,21 +59,23 @@ export const adoptOwnSheet = (element: Node, key: string, look: string, works = 
   let sheet = holder[key] as (CSSStyleSheet & Holder) | undefined;
   if (sheet === undefined || sheet[key] !== doc) {
     sheet = new Sheet() as CSSStyleSheet & Holder;
-    sheet.replaceSync(doc === root ? `@layer vera{${look}}${works}` : look + works);
+    /** `!important` stays out: importance turns around in a layer, so ours would beat the app's own unlayered one, and nobody could override it. */
+    sheet.replaceSync(shadow ? layered + unlayered : `@layer vera{${layered}}${unlayered}`);
     sheet[key] = doc;
     holder[key] = sheet;
   }
   if (!adopting.adoptedStyleSheets.includes(sheet)) adopting.adoptedStyleSheets = [...adopting.adoptedStyleSheets, sheet];
   if (shadow) sheet[LIGHT] = holder[LIGHT] = true;
   /** Asked here too, so the pair is made once per class and not per component created. Kept a call: pasted in, it would be a new function for each. */
-  if (!Object.hasOwn(Object.getPrototypeOf(element) as object, key)) /*@__NOINLINE__*/ afterMove(element, key, adoptAgain, [look, works]);
+  if (!Object.hasOwn(Object.getPrototypeOf(element) as object, key)) /*@__NOINLINE__*/ afterMove(element, key, adoptAgain, [layered, unlayered]);
 };
 
 /**
- * After a kept move, from a document into a shadow root or back too: each root's sheet is made for its own kind. A root that holds the sheet is left alone by two reads, because most moves are a reorder inside one
- * root, and `adoptedStyleSheets` builds a new array on every read in Chrome.
+ * After a kept move, from a document into a shadow root or back too: each root's sheet is made for its own kind. A root that
+ * holds the sheet is left alone by two reads, because most moves are a reorder inside one root, and `adoptedStyleSheets`
+ * builds a new array on every read in Chrome.
  */
-const adoptAgain = (element: Node, key: string, [look, works]: [string, string]): void => {
+const adoptAgain = (element: Node, key: string, [layered, unlayered]: [string, string]): void => {
   const sheet = (element.getRootNode() as unknown as Holder)[key] as Holder | undefined;
-  if (sheet?.[key] !== element.ownerDocument) adoptOwnSheet(element, key, look, works);
+  if (sheet?.[key] !== element.ownerDocument) adoptOwnSheet(element, key, layered, unlayered);
 };

@@ -10,7 +10,7 @@ import { adoptOwnSheet, borrow, composing, hasSpans, SPANS } from '@verajs/compo
 import { diagnostic } from '@verajs/shared-utils';
 import { along, cellIn, cellOf, endRow, headerOf, inSight, isEditable, nextRow, shown } from './data-grid/cells.js';
 import { createEditor, TYPES } from './data-grid/editor.js';
-import { SHEET, WORKS } from './data-grid/sheet.js';
+import { LOOK, SHEET } from './data-grid/sheet.js';
 import { PROSE } from './diagnostics.js';
 import type { Cell } from './data-grid/cells.js';
 
@@ -403,7 +403,7 @@ export const setupWith = (extra?: Extra) => (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, '', WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       return gridding(host, extra);
     },
     { timing: 'layout' },

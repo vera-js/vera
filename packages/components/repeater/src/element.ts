@@ -12,7 +12,7 @@ import { adoptOwnSheet, nextId, onReset, reflectName, serveFound, borrow, type B
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { nameAt } from './repeater/names.js';
-import { LOOK, SHEET, WORKS } from './repeater/sheet.js';
+import { LOOK, SHEET } from './repeater/sheet.js';
 
 /** What was done to the rows. */
 export type RepeaterKind = 'add' | 'copy' | 'remove' | 'move' | 'undo';
@@ -417,7 +417,7 @@ export const setup = (host: RepeaterHost) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
       const release = serveFound(
         host,

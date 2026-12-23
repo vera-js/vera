@@ -1,6 +1,6 @@
 /**
  * **<vera-date-picker>'s two rule sets**, adopted into the host's own root, keyed on the element's own marks (never the
- * tag, so `defineAs` looks the same) and at zero specificity, so any rule of the page wins.
+ * tag, so `defineAs` looks the same) and at zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
  *
  * - **Kept under `data-vera-look="none"`**: the popover is under the input, from its start, flipping where it does not fit
  *   and scrolling where it is taller than the window; and the engine's own picker button is not shown beside ours, where an
@@ -33,10 +33,8 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${part('trigger', ':disabled')}{opacity:1;color:GrayText;border-color:GrayText}` +
   `${part('trigger', ':focus-visible')}{outline-color:CanvasText}` +
-  `${part('popup')}{border-color:CanvasText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${part('popup')}{border-color:CanvasText}}` +
+  /** From here on, what holds with the look off too. */
   /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
   '@supports (position-anchor:--a){:where([data-vera-date-picker="popup"]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-date-picker-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */

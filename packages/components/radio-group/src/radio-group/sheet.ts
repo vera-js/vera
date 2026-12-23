@@ -1,6 +1,6 @@
 /**
- * **<vera-radio-group>'s look**, adopted into the host's own root, every selector `:where()` so any rule of the page wins.
- * `data-vera-look="none"` on the host drops all of it.
+ * **<vera-radio-group>'s look**, adopted into the host's own root, every selector `:where()` so a page's rule wins: in a document any in no layer, in a
+ * shadow root any with a weight. `data-vera-look="none"` on the host drops all of it.
  *
  * **The selected state is never written by script**: `label:has(> input:checked)`. The plain look keeps the engine's own
  * radio, in the accent. `segmented`, `button` and `card` draw on the label and lay the radio over it, invisible and the size
@@ -90,9 +90,7 @@ export const LOOK =
   `${look('rating', LABEL)}{forced-color-adjust:none}` +
   `${glyphOf('before')}{background:CanvasText}${glyphOf('after')}{background:Canvas}` +
   `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}` +
-  `${look('rating', at(':disabled'))}::before,${HOST}[appearance="rating"]) :where(label${CHOSEN}:has(> input:disabled))::after{background:GrayText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${look('rating', at(':disabled'))}::before,${HOST}[appearance="rating"]) :where(label${CHOSEN}:has(> input:disabled))::after{background:GrayText}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-radio-group][hidden]:not([hidden="until-found"]),[data-vera-radio-group] :is(fieldset,label)[hidden]:not([hidden="until-found"])){display:none}';

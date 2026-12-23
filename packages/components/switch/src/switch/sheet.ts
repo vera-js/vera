@@ -1,8 +1,8 @@
 /**
  * **The look of `<vera-switch>`**, drawn on the author's own input (`appearance: none`) and keyed on the mark the
- * element writes onto it (`data-vera-switch`), never on the tag or on a bare `input`; every selector is `:where()`, so
- * any rule of the page wins. The selector, the 24px target ring, print and the failed-check state are shared with the
- * checkbox's look (`checkable-look.ts` in components-utils), which is its own package's.
+ * element writes onto it (`data-vera-switch`), never on the tag or on a bare `input`; every selector is `:where()`, so a page's rule wins: in a document any
+ * in no layer, in a shadow root any with a weight. The selector, the 24px target ring, print and the failed-check state are shared with the checkbox's look
+ * (`checkable-look.ts` in components-utils), which is its own package's.
  *
  * **States come from the platform's own pseudo-classes** (`:checked`, `:disabled`, `:focus-visible`), so the look
  * follows the input whatever changed it: a click, a script, a form reset, back/forward restore.

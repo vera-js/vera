@@ -6,7 +6,8 @@
  * - **Keyed on our own part attributes, never the tag**, so `defineAs('my-input')` looks the same: the part's name
  *   AND `data-vera-input`, the mark every part this element writes carries. Part names are one vocabulary shared by
  *   every component, so a rule on the name alone styled any component's `clear` (a browser row, red on all three).
- * - **Zero specificity** (`:where`), so any rule a page writes wins (a utility class on a part included).
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight (a utility class on a part
+ *   included).
  * - **`data-vera-look="none"`** on the host or on a part drops the look; the parts stay.
  * - **`[hidden]` is never overridden**: an author `display` beats the UA's `[hidden]{display:none}` at any
  *   specificity, so every rule that sets `display` skips a hidden part.
@@ -67,7 +68,8 @@ const BUTTON =
  * hold for the box to be a box, and a page's ordinary rules (`input {…}`, `.x :where(input)`, Bootstrap's
  * `.form-control`) drew a box inside the box and kept the page's font size, so `sm` and `lg` read alike. So that one rule
  * is keyed `input[data-vera-input]:not(…)` (0,2,1), above those: a rule styling the input inside the box is that
- * mistake. It is outside the layer too (`WORKS`), or any of them would win. Everything else stays at zero specificity, the parts included (a page's own class on a part is deliberate
+ * mistake. That is a shadow root's cascade: in a document the sheet is in `@layer vera`, and a page's rule in no layer wins
+ * over this one too. Everything else stays at zero specificity, the parts included (a page's own class on a part is deliberate
  * and wins), and `data-vera-look="none"` still drops all of it.
  */
 const BOX =
@@ -77,6 +79,7 @@ const BOX =
   `background:${SURFACE};color:${FG};transition:border-color .15s,outline-color .15s}` +
   `${box('[data-vera-input-host="sm"]')}{font-size:.875em}` +
   `${box('[data-vera-input-host="lg"]')}{font-size:1.125em}` +
+  `${inner}{flex:1;align-self:stretch;min-inline-size:0;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;outline:0}` +
   `${box()} ${served('')}::placeholder{color:${FG_MUTED};opacity:1}` +
   `${box(':focus-within')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${boxWhen(':is(input[aria-invalid="true"],input:user-invalid)')}{border-color:${DANGER}}` +
@@ -109,9 +112,5 @@ export const LOOK =
   '@keyframes vera-input-turn{to{transform:rotate(1turn)}}' +
   '@keyframes vera-input-pulse{50%{opacity:.35}}' +
   `@media (prefers-reduced-motion:reduce){${part('loading')}{animation:vera-input-pulse 2s ease-in-out infinite}}` +
-  `@media (forced-colors:active){${part('loading')}{forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}`;
-
-/** What stays outside the layer (`adoptOwnSheet`): the inner input's resets, which make the box a box, and the clear part's going. */
-export const WORKS =
-  `${inner}{flex:1;align-self:stretch;min-inline-size:0;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;outline:0}` +
+  `@media (forced-colors:active){${part('loading')}{forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}` +
   CLEAR_GONE;

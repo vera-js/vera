@@ -1,7 +1,7 @@
 /**
- * **<vera-kanban>'s sheet**, adopted into the host's own root. The look is `:where()`, so any rule of the page wins, and
- * `data-vera-look="none"` on the host drops it. What a drag needs stays without it: the handle's touch rules, the lifted
- * card above the others, no snapping while one is held, and a height for an empty column, which has no place otherwise.
+ * **<vera-kanban>'s sheet**, adopted into the host's own root. The look is `:where()`, so a page's rule wins: in a document any in no layer, in a shadow root
+ * any with a weight, and `data-vera-look="none"` on the host drops it. What a drag needs stays without it: the handle's touch rules, the lifted card above
+ * the others, no snapping while one is held, and a height for an empty column, which has no place otherwise.
  *
  * A column over its limit is told by its border's style too, never by color alone.
  */
@@ -38,18 +38,21 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${on(`${CARD}[data-vera-lifted]`)}{outline-color:Highlight}` +
   `${on(`${HANDLE}:focus-visible`)}{outline-color:CanvasText}` +
-  `${on(`${HANDLE}:disabled`)}{opacity:1;color:GrayText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
-  /** `!important`: a page's `button{touch-action:manipulation}` is common, and with it a touch drag scrolls the page instead. */
-  `:where(${ROOT}${HANDLE}){touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
-  `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none;scroll-snap-type:none!important}` +
+  `${on(`${HANDLE}:disabled`)}{opacity:1;color:GrayText}}` +
+  /** From here on, what holds with the look off too. */
+  `:where(${ROOT}${HANDLE}){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
+  `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none}` +
   `:where(${ROOT} [data-vera-lifted]){position:relative;z-index:1}` +
   /** A scroller that follows the held card, or one standing aside, as its anchor scrolls on without end. */
-  `:where(${ROOT}[data-vera-sorting],${ROOT}[data-vera-sorting] *){overflow-anchor:none!important}` +
+  `:where(${ROOT}[data-vera-sorting],${ROOT}[data-vera-sorting] *){overflow-anchor:none}` +
   `:where(${ROOT}${COLUMN}){min-block-size:3em}` +
   /** The author's "no cards" row goes while a card is there. */
   `:where(${ROOT}${COLUMN}:has(>li:not([data-vera-part="empty"]))>[data-vera-part="empty"]){display:none}` +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where(${ROOT},${ROOT}${HANDLE}):where([hidden]:not([hidden="until-found"])){display:none}`;
+
+/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
+export const IMPORTANT =
+  /** `!important`: a page's `button{touch-action:manipulation}` is common, and with it a touch drag scrolls the page instead. */
+  `:where(${ROOT}${HANDLE}){touch-action:none!important}` +
+  `:where(${ROOT}[data-vera-sorting]){scroll-snap-type:none!important}`;

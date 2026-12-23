@@ -1,8 +1,8 @@
 /**
  * **The breadcrumb's look, one rule set**, on the `<nav>` and list the author writes: `data-vera-breadcrumb` is on the `<nav>`.
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins; a separator's rule weighs its one pseudo-element.
- *   `data-vera-look="none"` on the `<nav>` drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; a separator's rule weighs its
+ *   one pseudo-element. `data-vera-look="none"` on the `<nav>` drops the look.
  * - **The separator is generated content with empty alternative text**, so a screen reader hears the links and no slashes. The
  *   declaration without the text comes first, for an engine that refuses the other whole.
  *   The default is a chevron drawn by borders, which turns with the writing direction; `data-separator="slash"` is a slash.
@@ -29,9 +29,7 @@ export const LOOK =
   `${at(`:not([data-separator])${LATER}`)}::before{content:"";flex:none;box-sizing:border-box;inline-size:.4em;block-size:.4em;margin-inline:.25em;` +
   'border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}' +
   `${at(`:not([data-separator])${LATER}:dir(rtl)`)}::before{transform:rotate(45deg) scale(-1)}` +
-  `${at(`[data-separator="slash"]${LATER}`)}::before{content:"/";content:"/" / ""}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${at(`[data-separator="slash"]${LATER}`)}::before{content:"/";content:"/" / ""}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-breadcrumb] :is(ol,ul,li,a)[hidden]:not([hidden="until-found"])){display:none}';

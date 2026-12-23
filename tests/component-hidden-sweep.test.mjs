@@ -14,7 +14,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { posix } from '../scripts/fs-path.mjs';
-import { blocksOf, closeOf, split } from './css-rules.mjs';
+import { blocksOf, closeOf, functions, SIMPLE, split, strength, weigh } from './css-rules.mjs';
 import { withoutComments, withoutCssComments } from './source-comments.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -62,20 +62,6 @@ const expand = (selector) => {
 };
 const compounds = (selector) => split(selector, (c) => /[\s>+~]/.test(c));
 
-/** A selector's functions, outermost, as `[name, what is in the brackets]`, and the rest of it without them. */
-const functions = (selector) => {
-  const found = [];
-  let rest = selector;
-  for (let at; (at = /::?([a-z-]+)\(/.exec(rest)) !== null; ) {
-    const open = at.index + at[0].length - 1;
-    const close = closeOf(rest, open);
-    found.push([at[1], rest.slice(open + 1, close)]);
-    rest = rest.slice(0, at.index) + rest.slice(close + 1);
-  }
-  return { found, rest };
-};
-const SIMPLE = /\[[^\]]+\]|::?[a-z-]+|[.#][\w-]+|(?<![\w-])[a-z][\w-]*/g;
-
 /** Everything a compound asks for, each on its own: attributes, type, classes, states, and each thing it must not be. */
 const asks = (compound) => {
   const { found, rest } = functions(compound);
@@ -84,22 +70,6 @@ const asks = (compound) => {
     ...found.flatMap(([name, inside]) => (name === 'not' ? split(inside, (c) => c === ',').map((one) => `:not(${one})`) : name === 'host' ? [':host', ...asks(inside)] : [`:${name}(${inside})`])),
   ]);
 };
-
-/** A selector's specificity, read before `:where()` and `:is()` are distributed: the first adds nothing, the second its strongest. */
-const strength = (selector) => {
-  const { found, rest } = functions(selector);
-  const sum = [0, 0, 0];
-  for (const one of rest.match(SIMPLE) ?? []) sum[one[0] === '#' ? 0 : one.startsWith('::') || /^[a-z]/.test(one) ? 2 : 1]++;
-  for (const [name, inside] of found) {
-    if (name === 'where') continue;
-    if (!['is', 'not', 'has'].includes(name)) sum[name === 'slotted' || name === 'part' ? 2 : 1]++;
-    if (!['is', 'not', 'has', 'host', 'slotted'].includes(name)) continue;
-    const strongest = split(inside, (c) => c === ',').map(strength).sort(weigh).at(-1);
-    strongest?.forEach((n, i) => (sum[i] += n));
-  }
-  return sum;
-};
-const weigh = (a, b) => a.reduce((order, n, i) => order || n - b[i], 0);
 
 /** Whether whatever matches `narrow` has `ask`: the same, or `[a]` where `narrow` has `[a="v"]`. */
 const has = (narrow, ask) => narrow.has(ask) || (/^\[[\w-]+\]$/.test(ask) && [...narrow].some((one) => one.startsWith(ask.slice(0, -1)) && /^[~|^$*]?=/.test(one.slice(ask.length - 1))));
@@ -162,13 +132,12 @@ const isSheet = (value) => typeof value === 'string' && value.includes('{') && /
 
 const bundle = (options) =>
   buildSync({ absWorkingDir: root, bundle: true, write: false, outdir: 'out', outbase: 'packages', format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' }, logLevel: 'silent', ...options }).outputFiles;
-/** The sheets a bundled module exports, a look with what holds without it (`WORKS`) after it, as a shadow root gets them (`adoptOwnSheet`). */
+/** The sheets a bundled module exports, a look with its `!important` rules (`IMPORTANT`) after it, as a shadow root gets them (`adoptOwnSheet`). */
 const exportedBy = async ({ text }) => {
   const module = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
-  const works = (name) => module[name.replace(/LOOK$/, 'WORKS')];
   return Object.keys(module)
-    .filter((name) => typeof module[name] === 'string' && !(name.endsWith('WORKS') && name.replace(/WORKS$/, 'LOOK') in module))
-    .map((name) => (name.endsWith('LOOK') ? module[name] + (works(name) ?? '') : module[name]))
+    .filter((name) => typeof module[name] === 'string' && name !== 'IMPORTANT')
+    .map((name) => (name === 'LOOK' ? module.LOOK + (module.IMPORTANT ?? '') : module[name]))
     .filter(isSheet);
 };
 const DISPLAY = /display\s*:/;

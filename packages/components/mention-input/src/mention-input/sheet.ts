@@ -1,7 +1,8 @@
 /**
  * **<vera-mention-input>'s rules**, adopted into the host's own root, keyed on the element's own marks (never the tag, so
- * `defineAs` looks the same) and at zero specificity, so any rule of the page wins. Kept under `data-vera-look="none"`: the host is a
- * positioned block, which the caret's place is written against, and the list scrolls inside itself. The field keeps the page's own look.
+ * `defineAs` looks the same) and at zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. Kept under
+ * `data-vera-look="none"`: the host is a positioned block, which the caret's place is written against, and the list scrolls inside itself. The field keeps
+ * the page's own look.
  */
 import { ACCENT, suggestionLook } from '@verajs/components-utils';
 
@@ -15,10 +16,8 @@ const HIDDEN = '[hidden]:not([hidden="until-found"])';
 export const LOOK =
   look +
   fade +
-  `@media (forced-colors:active){${forced}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${forced}}` +
+  /** From here on, what holds with the look off too. */
   `:where([${MARK}-host]){display:block;position:relative}` +
   kept +
   /** The marks: over the field, taking no pointer, its text transparent; a mention tinted with the accent, its corners round on each line. */

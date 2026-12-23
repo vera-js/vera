@@ -8,7 +8,7 @@
  *   every component shares, so a rule keyed on `[data-vera-part="label"]` alone would style another component's
  *   label part too (a browser row): each part also carries `data-vera-spinner`, and every rule asks for both. The pre-upgrade rule is the one exception: an
  *   element awaiting its definition has no part yet, so it can only be found by its tag (the default one).
- * - **Zero specificity** (`:where`), so any rule a page writes wins.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
  * - **`data-vera-look="none"`** on the host or on the arc drops the look; the part stays.
  * - **Compositor only:** the turn animates `transform`, the reduced-motion pulse `opacity`; neither lays out.
  * - **Reduced motion keeps "busy" visible**: the turn becomes a slow pulse, never nothing.

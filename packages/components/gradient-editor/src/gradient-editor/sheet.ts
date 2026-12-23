@@ -37,10 +37,8 @@ export const LOOK =
   `:where(${LOOKED}${PANEL} :is(input,select,button):focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${look('options')}{display:flex;flex-wrap:wrap;gap:8px 12px;padding-block-start:8px;border-block-start:1px solid ${BORDER};justify-self:stretch}` +
   `${look('options')} :where(label){display:flex;align-items:center;gap:6px}` +
-  `${look('dial')}{border:1px solid ${BORDER_CONTROL};border-radius:50%;cursor:grab}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${look('dial')}{border:1px solid ${BORDER_CONTROL};border-radius:50%;cursor:grab}` +
+  /** From here on, what holds with the look off too. */
   `:where(${HOST}){display:block}` +
   `${part('bar')}{position:relative;touch-action:none;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background-size:auto,16px 16px}` +
   `${part('handle')}{position:absolute;box-sizing:border-box;inline-size:14px;inset-block:-4px;translate:-50%;touch-action:none;cursor:ew-resize}` +

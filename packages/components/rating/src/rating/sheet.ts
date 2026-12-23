@@ -1,6 +1,7 @@
 /**
- * **<vera-rating>'s look**, adopted into the host's own root, every selector `:where()` so any rule of the page wins, and keyed
- * on marks the element writes, so `defineAs('my-rating')` looks the same. `data-vera-look="none"` on the host drops all of it.
+ * **<vera-rating>'s look**, adopted into the host's own root, every selector `:where()` so a page's rule wins: in a document any in no layer, in a shadow
+ * root any with a weight, and keyed on marks the element writes, so `defineAs('my-rating')` looks the same. `data-vera-look="none"` on the host drops all of
+ * it.
  *
  * - **A star is a CSS shape** (`clip-path`), not an image, which a strict CSP may refuse; the page can give another.
  * - **Filled by tenths, a rule each**, not an inline style, which a strict CSP refuses too.
@@ -29,9 +30,7 @@ export const LOOK =
   `${ONE}::before,${ONE}::after{content:"";position:absolute;inset:6%;clip-path:var(--vera-rating-glyph,${STAR});background:${cut(FILL, 'var(--_vera-rating-edge)')}}` +
   `${ONE}::after{scale:.7;background:${cut(`calc((${FILL} - 15%)/.7)`, 'var(--_vera-rating-off)')}}` +
   /** The stars are backgrounds, which forced colors replace: system colors by name. */
-  `@media (forced-colors:active){${STARS}{forced-color-adjust:none;--_vera-rating-on:Highlight;--_vera-rating-edge:CanvasText;--_vera-rating-off:Canvas}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${STARS}{forced-color-adjust:none;--_vera-rating-on:Highlight;--_vera-rating-edge:CanvasText;--_vera-rating-off:Canvas}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-rating][hidden]:not([hidden="until-found"])){display:none}';

@@ -19,7 +19,7 @@ import { admitted, axisOf, durationOf, LEAST_MS, parseDuration, parseMax, paused
 import { asksOf, behindModal, firstControl, isToast, REGION } from './toast/dom.js';
 import { CLOSE, MADE, STATE } from './toast/protocol.js';
 import type { ToastCloseDetail, ToastCloseReason, ToastRegion } from './toast/protocol.js';
-import { LOOK, SHEET, WORKS } from './toast/sheet.js';
+import { IMPORTANT, LOOK, SHEET } from './toast/sheet.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
@@ -340,7 +340,7 @@ export const setup = (host: ToastHost) => {
 
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK, IMPORTANT);
       const win = doc.defaultView;
       if (win === null) return undefined;
       const own = borrow();

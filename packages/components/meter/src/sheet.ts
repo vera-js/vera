@@ -1,7 +1,7 @@
 /**
  * **The meter's look, one rule set**, on the native `<meter data-vera-meter>` the author writes: its value, `min`, `max`, `low`,
  * `high` and `optimum` are the platform's, read by assistive technology as they are. Keyed on our mark, at zero specificity
- * (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` drops it.
  *
  * - **No library read styles the native `<meter>`**: each draws a track and a fill in two boxes. The engines draw it through
  *   their own pseudo-elements, Chromium and WebKit `::-webkit-meter-*` under `appearance: none`, Firefox `::-moz-meter-bar` with

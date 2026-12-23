@@ -1,6 +1,6 @@
 /**
  * **@vera-components/button-group's look, one rule set**, keyed on its own mark (`data-vera-button-group`), at zero
- * specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` drops it.
  *
  * It attaches the buttons and draws nothing else: each button's own look is its own (`<vera-button>`'s, or the page's). A
  * button of the group is a direct child, or the direct child of one (`<vera-button>`, a `<vera-menu>`'s trigger), never

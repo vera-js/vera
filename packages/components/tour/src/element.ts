@@ -12,7 +12,7 @@ import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, composing, flatText, nextId, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET, TARGET_SHEET, TARGET_WORKS, WORKS } from './tour/sheet.js';
+import { LOOK, SHEET, TARGET_LOOK, TARGET_SHEET } from './tour/sheet.js';
 import { EDGE, GAP, isSide, sideFor } from './tour/side.js';
 
 /** `beforetourstep`'s and `tourstep`'s detail: the step's place, from 0, and the author's element for it. */
@@ -161,7 +161,7 @@ const serve = (host: TourHost): (() => void) => {
 
     if (target !== null) {
       onStep.write(target, TARGET, '');
-      adoptOwnSheet(target, TARGET_SHEET, '', TARGET_WORKS);
+      adoptOwnSheet(target, TARGET_SHEET, TARGET_LOOK);
       /** An id does not reach out of a shadow root: there, the name alone says what it is about. */
       if (target.getRootNode() === panel.getRootNode() && !target.hasAttribute('aria-details')) onStep.write(target, 'aria-details', panel.id);
       /** First into view, then measured: the middle leaves room on both sides. */
@@ -290,7 +290,7 @@ export const setup = (host: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
       const release = serve(host);
       let timer = 0;

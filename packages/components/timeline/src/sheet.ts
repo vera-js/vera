@@ -1,8 +1,8 @@
 /**
  * **The timeline's look, one rule set**, on the `<ol>` the author writes (`data-vera-timeline`): events down a line.
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins; a marker's rule weighs its one pseudo-element.
- *   `data-vera-look="none"` on the list drops the look. Only its own items are served: a list inside one is the author's.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; a marker's rule weighs its one
+ *   pseudo-element. `data-vera-look="none"` on the list drops the look. Only its own items are served: a list inside one is the author's.
  * - **The state is the author's**: `aria-current` on the item, or `data-status="complete"` or `"error"`. Each has its own sign
  *   (a filled disc, a check, an exclamation mark) as well as its color. The signs are silent: alternative text is empty, and
  *   the declaration without it comes first, for an engine that refuses the other whole.

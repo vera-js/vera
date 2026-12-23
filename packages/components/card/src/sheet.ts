@@ -1,7 +1,7 @@
 /**
  * **The card's look, one rule set**, on what the author writes (`data-vera-card` on an `<article>`, `<section>` or `<div>`), its
- * parts by `data-vera-part`. Keyed on our mark, at zero specificity (`:where`), so any rule a page writes wins;
- * `data-vera-look="none"` drops it.
+ * parts by `data-vera-part`. Keyed on our mark, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any
+ * with a weight; `data-vera-look="none"` drops it.
  *
  * - **A surface with an edge**: the shared surface fill, a 1px border in the border token, 1.5 times the shared radius (12px;
  *   the libraries' 8-12px), and `--vera-card-padding` (1.5em: 24px in 16px text) on every side. Flat by default;

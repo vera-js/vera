@@ -2,8 +2,8 @@
  * **The navigation list's look, one rule set**, on the `<nav>` the author writes (`data-vera-nav`): links in a list, with
  * native `<details>` for groups, so nothing here needs a script.
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins; the chevron's rule weighs its one pseudo-element.
- *   `data-vera-look="none"` on the `<nav>` drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; the chevron's rule weighs its
+ *   one pseudo-element. `data-vera-look="none"` on the `<nav>` drops the look.
  * - **What is served**: the `<nav>`'s own lists, and one directly in an item's `<details>`, at any depth. A list in anything else
  *   inside an item (a menu's panel) is the author's, but for one in a `<details>` that is itself in a list item there.
  * - **The current page** is the author's `aria-current`: an edge and a weight, never color alone. A closed group that holds it

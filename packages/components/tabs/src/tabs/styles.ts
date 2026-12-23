@@ -1,8 +1,8 @@
 /**
  * **`<vera-tabs>`'s sheet**, adopted by the element into its root (kbd's way: `adoptOwnSheet`). Every rule is keyed on
  * our mark on the author's own nodes (`[data-vera-part="tablist"][data-vera-tabs]`, the tabs inside it), never a tag,
- * and is zero specificity, so a page's own rule wins; `data-vera-look="none"` on the host drops the look and keeps the
- * structure (only the hidden panels, which `hidden` itself handles).
+ * and is zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` on the host
+ * drops the look and keeps the structure (only the hidden panels, which `hidden` itself handles).
  *
  * **The indicator is the tablist container's own `::after`**, anchored to the selected tab. One anchor name,
  * `--_vera-tabs`, is given by a rule here to the `[aria-selected="true"]` tab, and the container scopes it with

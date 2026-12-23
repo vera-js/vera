@@ -1,7 +1,7 @@
 /**
  * **<vera-notification-center>'s two rule sets**, adopted into the host's own root, keyed on the element's own marks
  * (never the tag, so `defineAs` looks the same, and never a bare part name, which another component may use) and at zero
- * specificity, so any rule of the page wins.
+ * specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
  *
  * - **Kept under `data-vera-look="none"`**: the popover is under its button, ending where it ends, flipping where it does
  *   not fit and scrolling within itself.
@@ -47,10 +47,8 @@ export const LOOK =
   `${part('row', UNREAD)}{border-inline-start-color:Highlight}` +
   `${part('read-all', '[aria-disabled="true"]')}{opacity:1;color:GrayText;border-color:GrayText}` +
   `${part('popup', ':focus-visible')},${button(':focus-visible')}{outline-color:CanvasText}` +
-  `${part('count', ':not(:empty)')}{forced-color-adjust:none;background:Highlight;color:HighlightText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${part('count', ':not(:empty)')}{forced-color-adjust:none;background:Highlight;color:HighlightText}}` +
+  /** From here on, what holds with the look off too. */
   /** `inset:auto` waits for the engine's support: without it the popover keeps the platform's own centered place. */
   '@supports (position-anchor:--a){:where([data-vera-notification-center="popup"][popover]){position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-notification-center-anchor);' +
   /** The second by the popover's own direction: the first reads the page's, which a part of it may differ from. An engine without `self-` keeps the first. */

@@ -13,7 +13,7 @@ import { PROSE } from './diagnostics.js';
 import { NUMBERS, partsIn, quartersOf, read, SIDES } from './image-cropper/parts.js';
 import { drag, fit, pinched, quarter, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
 import type { Crop, Limits, Point } from './image-cropper/rect.js';
-import { ACROSS, LOOK, SHEET, UPRIGHT, WORKS } from './image-cropper/sheet.js';
+import { ACROSS, LOOK, SHEET, UPRIGHT } from './image-cropper/sheet.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-image-cropper', ownsChildren: true } as const;
@@ -325,7 +325,7 @@ export const setup = (host: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
       const release = serveFound(
         host,

@@ -1,6 +1,7 @@
 /**
  * **<vera-listbox>'s look**, adopted into the host's own root, keyed on the element's own marks (never the tag, so
- * `defineAs` looks the same) and `:where()`, so any rule of the page wins. `data-vera-look="none"` on the host drops it.
+ * `defineAs` looks the same) and `:where()`, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
+ * `data-vera-look="none"` on the host drops it.
  *
  * **The chosen and the disabled state follow the control itself** (`:has(:checked)`, `:has(:disabled)`), so a value a
  * script wrote is shown at once; a row with no control follows its `aria-selected`. Chosen is told by a check mark, not by
@@ -40,11 +41,12 @@ export const LOOK =
   `${row(CHOSEN)}::before{forced-color-adjust:none;background:CanvasText}` +
   `${row(OFF)}{opacity:1;color:GrayText}` +
   `${row(`${OFF}${CHOSEN}`)}::before{background:GrayText}` +
-  `${row(':focus-visible')}{outline-color:Highlight}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${row(':focus-visible')}{outline-color:Highlight}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. The controls are hidden by it too. */
-  ':where([data-vera-listbox][hidden]:not([hidden="until-found"]),[data-vera-listbox] [hidden]:not([hidden="until-found"])){display:none}' +
+  ':where([data-vera-listbox][hidden]:not([hidden="until-found"]),[data-vera-listbox] [hidden]:not([hidden="until-found"])){display:none}';
+
+/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
+export const IMPORTANT =
   /** The one rule a page cannot win by accident: `input{display:block}` would put a control back inside an option. */
   ':where([data-vera-listbox] [role="option"]) :where(input[hidden]){display:none!important}';

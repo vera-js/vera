@@ -17,7 +17,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, holdsMarkup, labelName, languageOf, ownNodes, tellField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { CUT, END, FROM, LOOK, PAIR, SHEET, TICKS, TO, WORKS, tickStops } from './range/sheet.js';
+import { CUT, END, FROM, IMPORTANT, LOOK, PAIR, SHEET, TICKS, TO, tickStops } from './range/sheet.js';
 
 /**
  * The tag, handed to core's `define` by `register.ts`. No declared attribute: each would be a reactive prop every
@@ -352,7 +352,7 @@ export const setup = (host: HTMLElement) => {
   const served: Served = { control: null, high: null, value: null, release: undefined, speaks: false, speaksHigh: false, key: undefined, format: undefined, timer: undefined };
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK, IMPORTANT);
       return tracking(host, served);
     },
     { timing: 'layout' },

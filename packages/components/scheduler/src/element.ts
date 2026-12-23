@@ -24,7 +24,7 @@ import { serveMove } from './scheduler/move.js';
 import type { Moving } from './scheduler/move.js';
 import { servePick } from './scheduler/pick.js';
 import type { Picking } from './scheduler/pick.js';
-import { LOOK, SHEET, WORKS } from './scheduler/sheet.js';
+import { IMPORTANT, LOOK, SHEET } from './scheduler/sheet.js';
 import type { SchedulerDay, SchedulerRules, SchedulerServed, SchedulerView } from './scheduler/views.js';
 import { isWords } from './scheduler/words-on.js';
 import type { SchedulerDropDetail, SchedulerMoveDetail, SchedulerPickDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerResizeDetail, SchedulerSelectDetail } from './types.js';
@@ -128,7 +128,7 @@ const warn = (host: SchedulerHost, list: HTMLElement): void => {
 export const setup = (host: SchedulerHost) => {
   host.setAttribute('data-vera-scheduler', '');
   if (isServer()) return;
-  effect(() => adoptOwnSheet(host, SHEET, LOOK, WORKS), { timing: 'layout' });
+  effect(() => adoptOwnSheet(host, SHEET, LOOK, IMPORTANT), { timing: 'layout' });
 
   /** Set while the element serves a list. */
   let show: (() => void) | undefined;

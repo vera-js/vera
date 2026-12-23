@@ -14,7 +14,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET, WORKS } from './tag-input/sheet.js';
+import { LOOK, SHEET } from './tag-input/sheet.js';
 import { pieces, sameAs, separates, tidy } from './tag-input/split.js';
 import type { TagInputAddDetail, TagInputChangeDetail, TagInputReason, TagInputRemoveDetail } from './types.js';
 
@@ -471,7 +471,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       return serve(host);
     },
     { timing: 'layout' },

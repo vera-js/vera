@@ -5,8 +5,8 @@
  *
  * - **Keyed on our marks**: `data-vera-disclosure` on a `<details>` (valued `box` for an edge around it), or
  *   `data-vera-accordion` on what holds several, whose direct `<details>` children are served. Never a bare `details`.
- * - **Zero specificity** (`:where`), so any rule a page writes wins; a pseudo-element's rule weighs that one pseudo-element.
- *   `data-vera-look="none"` on a `<details>` or on the accordion drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; a pseudo-element's rule weighs
+ *   that one pseudo-element. `data-vera-look="none"` on a `<details>` or on the accordion drops the look.
  * - **The chevron is a box's two borders**, turned when open, so it is never the engine's triangle beside ours and takes the
  *   text's color, forced colors included. It points down when closed and up when open, the same in every direction.
  * - **The height moves only where the engine animates to `auto`** (`interpolate-size`) and has `::details-content`; elsewhere

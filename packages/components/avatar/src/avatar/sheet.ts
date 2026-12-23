@@ -4,8 +4,8 @@
  * - **Keyed on marks the element writes, never the tag**, so `defineAs('my-avatar')` looks the same: the host carries
  *   `data-vera-avatar-host`, the author's `<img>` `data-vera-avatar` (valued loading, loaded or failed), and the
  *   fallback `data-vera-avatar-fallback` (valued with its hue). The status dot is the author's own part, a child of
- *   the host. Every selector is zero specificity, so any rule of the page wins; `data-vera-look="none"` on the host
- *   drops all of it, on one node drops that node's.
+ *   the host. Every selector is zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight;
+ *   `data-vera-look="none"` on the host drops all of it, on one node drops that node's.
  * - **`scale` and `shape` are read here, from the host's attributes**: no script runs when they change.
  * - **A failed picture is transparent, never removed or hidden**: it keeps its box and its `alt`, so it goes on naming
  *   the avatar, and one with `loading="lazy"` still loads when its `src` is mended (an engine never loads a lazy

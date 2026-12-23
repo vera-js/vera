@@ -1,6 +1,7 @@
 /**
  * **@vera-components/copy-button's look, one rule set**, keyed on its own mark (`data-vera-copy-button`), never a bare
- * element, at zero specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * element, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"`
+ * drops it.
  *
  * The button's own shape is the author's (a plain button, or one inside `<vera-button>`): this draws only the two seconds
  * of feedback, a mark over the label, which stays in place unseen, so the width never changes. The mark's alt text is

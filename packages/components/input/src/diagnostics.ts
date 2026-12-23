@@ -24,7 +24,7 @@ export const PROSE: Record<string, Prose> = {
     'Write one key, alone or after modifiers joined by "+": "/", "Mod+K", "F2". A named key is spelled as ARIA spells it, such as "ArrowDown".',
   ],
   'input-inner-border': () => [
-    'draws a border on the input inside its box, from a page rule stronger than the look (an id or !important), so the box shows a box inside it.',
-    'Scope that rule away from inputs inside <vera-input>, or set data-vera-look="none" on the host to style the input yourself.',
+    'draws a border on the input inside its box, from a rule of the page that wins over the look, so the box shows a box inside it.',
+    'Put that rule in a cascade layer named before "vera", or keep it off inputs inside <vera-input>, or set data-vera-look="none" on the host to style the input yourself.',
   ],
 };

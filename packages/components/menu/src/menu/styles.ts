@@ -1,7 +1,8 @@
 /**
  * **`<vera-menu>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`, tabs' and kbd's way). Every rule is
  * keyed on our mark on the author's own container (`[data-vera-part="menu"][data-vera-menu]`) and is zero specificity,
- * so a page's own rule wins; `data-vera-look="none"` on the host drops the look and keeps the placement.
+ * so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` on the host drops the look and keeps the
+ * placement.
  *
  * **Placement is CSS only.** The container is a popover in the top layer, anchored by a per-instance anchor name the
  * element writes on the trigger (or on its one point node: at the pointer in context mode, over a transformed trigger) and hands over in `--_vera-menu-anchor`:
@@ -24,8 +25,8 @@ const SUB = `${MENU}:where([data-placement="inline-end"])`;
 /** An item that opens a submenu, found by the slot it fills in the submenu's host. */
 const OPENER = `${MENU} :where([data-vera-menu] > [slot="trigger"])`;
 
-/** Its place: what holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+/** Its place, with the look off too. */
+const PLACE =
   '@supports (position-anchor:--a){' +
   `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);` +
   'position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;' +
@@ -62,5 +63,6 @@ export const LOOK =
   `@starting-style{${look(`${MENU}:popover-open`)}{opacity:0}}}` +
   '@media (forced-colors:active){' +
   `${look(`${ITEM}:focus`)}{background:Highlight;color:HighlightText}}` +
-  /** Last: the display above would win over the engine's own rule for `hidden`. */
-  `${look(`${ITEM}:where([hidden]:not([hidden="until-found"]))`)}{display:none}`;
+  /** The display above would win over the engine's own rule for `hidden`. */
+  `${look(`${ITEM}:where([hidden]:not([hidden="until-found"]))`)}{display:none}` +
+  PLACE;

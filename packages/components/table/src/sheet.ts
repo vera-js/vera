@@ -2,9 +2,9 @@
  * **The table's look, one rule set**, on the `<table>` the author writes (`data-vera-table`) and the wrapper around it
  * (`data-vera-table-scroll`).
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins; a sort sign's rule weighs its one pseudo-element.
- *   `data-vera-look="none"` on the table drops the look and keeps the behavior. Only its own cells are served: a table in a
- *   cell is the author's.
+ * - **Zero specificity** (`:where`), so a page's rule wins, a `:where()` one too, in a shadow root as well: this sheet has its own `@layer vera` there. A sort sign's
+ *   rule weighs its one pseudo-element. `data-vera-look="none"` on the table drops the look and keeps the behavior. Only its own cells are served: a table in a cell is the
+ *   author's.
  * - **No rule sets `display` on a table, a section, a row or a cell** but where the author asks for a stacked one: in an engine
  *   that ties roles to it, that would take the table away from a screen reader. So a stacked table is one whose every part
  *   says its role (`stacked.ts`), and any other stays a table. It is measured by its wrapper, not the screen: what is

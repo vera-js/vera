@@ -15,7 +15,7 @@ import { PROSE } from '../diagnostics.js';
 import type { MarkdownChange, MarkdownFormatDetail, MarkdownHost, MarkdownPlugin } from '../element.js';
 import { hostOf, liveIn } from '../markdown-editor/host-of.js';
 import { endOf } from '../markdown-editor/lines.js';
-import { LOOK, MARK, SHEET, WORKS } from './look.js';
+import { LOOK, MARK, SHEET } from './look.js';
 import { foundIn, placeAt } from './place.js';
 import type { SuggestSign } from './place.js';
 
@@ -288,7 +288,7 @@ const menuOf = (triggers: readonly SuggestTrigger[]): Extension => {
   const create = (view: EditorView): TooltipView => {
     const doc = view.dom.ownerDocument;
     const { id } = view.plugin(asker)!;
-    adoptOwnSheet(hostOf(view) ?? view.dom, SHEET, LOOK, WORKS);
+    adoptOwnSheet(hostOf(view) ?? view.dom, SHEET, LOOK);
     const made = (name: string, part = name): HTMLElement => {
       const node = doc.createElement('div');
       node.setAttribute(MARK, name);

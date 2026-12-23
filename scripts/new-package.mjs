@@ -267,7 +267,7 @@ if (typeof document !== 'undefined') adopt(document);
 `,
           'src/sheet.ts': `/**
  * **${own}'s look, one rule set**, keyed on its own mark (\`data-vera-${name}\`), never a bare element, at zero
- * specificity (\`:where\`), so any rule a page writes wins; \`data-vera-look="none"\` drops it.
+ * specificity (\`:where\`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; \`data-vera-look="none"\` drops it.
  */
 
 /** The root's key for the rules (\`adoptOwnSheet\`), a \`_$…$\` name the minifier leaves alone. */

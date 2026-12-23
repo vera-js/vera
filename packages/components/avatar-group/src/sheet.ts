@@ -1,7 +1,8 @@
 /**
  * **@vera-components/avatar-group's look, one rule set**, on the list the author writes (`data-vera-avatar-group`).
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins; `data-vera-look="none"` on the list drops it.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` on the
+ *   list drops it.
  * - **The overlap is a cut-out**, a mask (of which only the opacity counts: `CanvasText` is an opaque color) on every item but the first, so it is right on any background. The first face is
  *   whole and each later one is cut on its leading side, so the order seen is the order read.
  * - **A mask clips a focus ring too**, so an item holding focus is whole and on top; `isolation` keeps that inside the list.

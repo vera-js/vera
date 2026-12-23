@@ -1,8 +1,8 @@
 /**
  * **What the checkbox's look and the switch's look share: the selector, the 24px target, print and the failed check.**
  * Each is drawn on the author's own input (`appearance: none`) and keyed on the mark the element writes onto it (or the
- * author writes, for the look alone), never on a tag or on a bare `input`; every selector is `:where()`, so any rule
- * of the page wins. No token is read here: each look reads its own, so each bundle carries only the ones it uses.
+ * author writes, for the look alone), never on a tag or on a bare `input`; every selector is `:where()`, so a page's rule wins: in a document any in no
+ * layer, in a shadow root any with a weight. No token is read here: each look reads its own, so each bundle carries only the ones it uses.
  *
  * **The hit area is the input's own box, at least 24 × 24 CSS px** (WCAG 2.2, 2.5.8): the visible box is drawn on the
  * padding box, and a transparent border makes up the rest (`max(…, 13px − half the visible size)`), so a small font

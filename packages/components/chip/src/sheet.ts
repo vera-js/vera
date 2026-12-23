@@ -2,8 +2,8 @@
  * **The chip's look, one rule set**, on what the author writes (`data-vera-chip`): a `<span>` or `<li>` with a `<button>` that
  * removes it, or a `<label>` around a checkbox or a radio.
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins; a sign's rule weighs its one pseudo-element.
- *   `data-vera-look="none"` on the chip drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; a sign's rule weighs its one
+ *   pseudo-element. `data-vera-look="none"` on the chip drops the look.
  * - **In a filter chip the input is the pill**: it covers the label, under its text, and draws the selected edge, the check and
  *   the focus ring itself, so those need no `:has()`. `isolation` keeps its `z-index` inside the chip.
  * - **Selected is a check and a thicker edge**, never color alone; the check's room is always there, so nothing moves.
@@ -40,9 +40,7 @@ export const LOOK =
   `${input(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${FADED}{opacity:.5;cursor:default}` +
   /** A transparent border is drawn in forced colors (by the specification; not measured here), so the unselected edge is the thin one. */
-  `@media (forced-colors:active){${input()}{border:1px solid ButtonText}${input(':disabled')}{border-color:GrayText}${input(':checked')}{border:2px solid Highlight}${input(':checked')}::before{border-color:CanvasText}${FADED}{opacity:1;color:GrayText;border-color:GrayText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${input()}{border:1px solid ButtonText}${input(':disabled')}{border-color:GrayText}${input(':checked')}{border:2px solid Highlight}${input(':checked')}::before{border-color:CanvasText}${FADED}{opacity:1;color:GrayText;border-color:GrayText}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-chip][hidden]:not([hidden="until-found"]),[data-vera-chip]>[hidden]:not([hidden="until-found"])){display:none}';

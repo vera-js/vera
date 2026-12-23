@@ -36,10 +36,8 @@ export const LOOK =
   `:where(${LOOKED} ${FRAME}){border:2px solid ${ACCENT};box-shadow:0 0 0 100vmax var(--vera-image-cropper-shade,rgb(0 0 0/.5))}` +
   `:where(${LOOKED} [data-handle])::after{content:"";position:absolute;inset:6px;background:${ACCENT};border:2px solid var(--vera-image-cropper-edge,#fff);box-sizing:border-box}` +
   /** Forced colors drop the shade and the backgrounds: a border stays. */
-  `@media (forced-colors:active){:where(${LOOKED} [data-handle])::after{border-color:Highlight;background:Canvas}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){:where(${LOOKED} [data-handle])::after{border-color:Highlight;background:Canvas}}` +
+  /** From here on, what holds with the look off too. */
   `:where(${HOST}){display:block}` +
   /**
    * The box is as large as the picture: the frame's percents are of it. `clip` cuts the shade at its edge. Over it two fingers are the crop's, so the page's own

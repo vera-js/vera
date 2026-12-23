@@ -13,8 +13,8 @@
  *   never styles the control, nor sets a token for it: a token set on the field would reach every part inside (a
  *   `<vera-kbd>` in the hint would turn red too).
  * - **Keyed on our own mark** (`data-vera-field`) and part names, never the tag, so `defineAs('my-field')` looks the
- *   same; **zero specificity** (`:where`), so any rule a page writes wins; `data-vera-look="none"` on the field drops
- *   all of it; `[hidden]` is never overridden (the errors not shown are hidden, and stay so).
+ *   same; **zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"`
+ *   on the field drops all of it; `[hidden]` is never overridden (the errors not shown are hidden, and stay so).
  */
 import { DANGER, FG, FG_MUTED } from '@verajs/components-utils';
 

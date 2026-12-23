@@ -4,8 +4,8 @@
  *
  * - **Keyed on marks the element writes** (`data-vera-progress`, valued with the scale, `data-vera-variant`,
  *   `data-vera-shape`), never the tag, so `defineAs('my-progress')` looks the same.
- * - **Zero specificity** (`:where`), so any rule a page writes wins. A pseudo-element cannot sit inside `:where()`, so
- *   those rules weigh one pseudo-element and no more. `data-vera-look="none"` drops everything.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. A pseudo-element cannot sit
+ *   inside `:where()`, so those rules weigh one pseudo-element and no more. `data-vera-look="none"` drops everything.
  * - **The bar's length is the engine's own**: `::-webkit-progress-value` on Chromium and WebKit, `::-moz-progress-bar`
  *   on Firefox, each in a rule of its own, because a selector list holding one an engine does not know is dropped whole.
  *   They mirror under rtl by themselves. No transition: a bar updated many times a second would lag behind its value.

@@ -7,7 +7,7 @@ import { adoptOwnSheet, createStandIn, isPopoverOpen, markAnchor, markCrossed } 
 import { warnOnce } from '@verajs/shared-utils';
 import type { StandIn } from '@verajs/components-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET, WORKS } from './sheet.js';
+import { LOOK, SHEET } from './sheet.js';
 
 /** A root's key for "listening", and a popover's key for its stand-in: `_$…$` names the minifier leaves alone. */
 const LISTENING = '_$veraPopoverOn$';
@@ -108,7 +108,7 @@ const onEvent = (event: Event): void => {
 
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  adoptOwnSheet(root, SHEET, LOOK, WORKS);
+  adoptOwnSheet(root, SHEET, LOOK);
   const holder = root as unknown as Holder;
   if (holder[LISTENING] === true) return;
   holder[LISTENING] = true;

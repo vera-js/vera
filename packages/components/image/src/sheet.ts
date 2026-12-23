@@ -1,6 +1,6 @@
 /**
  * **@vera-components/image's look, one rule set**, keyed on its own mark (`data-vera-image`), never a bare element, at zero
- * specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` drops it.
  *
  * - **The placeholder is the box's background**, off once the image has loaded, so it never shows through a transparent picture.
  * - **A failed image is made transparent, not hidden**, and only where there is a fallback to see: its `alt` stays its name.

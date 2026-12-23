@@ -2,8 +2,8 @@
  * **<vera-toast>'s sheet, adopted by the element into the root it renders in** (`adoptOwnSheet`).
  *
  * - **Keyed on marks the element writes** (`data-vera-toast` on the region, `data-vera-toast-state` on each toast), never
- *   the tag, at zero specificity (`:where`), so any rule a page writes wins. The one exception is a waiting or closed
- *   toast: it is `display:none !important`, since an author's `display:flex` would keep it on screen.
+ *   the tag, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. The one exception is a
+ *   waiting or closed toast: it is `display:none !important`, since an author's `display:flex` would keep it on screen.
  * - **The region is a popover**: `:popover-open` alone gives it a box (an author-origin `display` beats the UA's closed
  *   rule), and it takes no pointer itself, so the page beside its toasts stays clickable.
  * - **Entry motion needs `data-vera-entering`**, which the element takes off when the motion ends: hiding and showing
@@ -54,10 +54,8 @@ export const LOOK =
   'to{block-size:0;min-block-size:0;margin-block:0;padding-block:0;border-block-width:0}}' +
   `@starting-style{:where(${MOVES}[data-vera-entering]){opacity:0;translate:0 .5rem}` +
   `:where(${REGION}[placement^="top"]:not([data-vera-look="none"]):not([data-vera-motion="none"],[data-vera-motion="none"] *)>${TOAST}[data-vera-entering]){translate:0 -.5rem}}}` +
-  `@media (forced-colors:active){:where(${LOOK_ON}){border-color:CanvasText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){:where(${LOOK_ON}){border-color:CanvasText}}` +
+  /** From here on, what holds with the look off too. */
   `:where(${REGION}:popover-open){display:flex;flex-direction:column;position:fixed;inset:auto;margin:0;padding:0;border:0;` +
   'background:none;color:inherit;overflow:visible;box-sizing:border-box;pointer-events:none;outline-offset:4px;' +
   `inline-size:min(24rem,calc(100vw - 2rem));inset-block-end:${edge('bottom')};inset-inline-end:${edge('right')}}` +
@@ -65,7 +63,6 @@ export const WORKS =
   `:where(${REGION}[placement^="top"]:popover-open){inset-block:${edge('top')} auto;flex-direction:column-reverse}` +
   `:where(${REGION}[placement$="start"]:popover-open){inset-inline:${edge('left')} auto}` +
   `:where(${REGION}:is([placement="top"],[placement="bottom"]):popover-open){inset-inline:0;margin-inline:auto}` +
-  `${REGION}>${TOAST}:is([data-vera-toast-state="waiting"],[data-vera-toast-state="closed"]){display:none!important}` +
   `:where(${REGION}>${TOAST}){pointer-events:auto;flex:none;touch-action:pan-y}` +
   /**
    * A leaving toast goes out toward its stack's own edge, then gives back its height, so the toasts beside it close the
@@ -78,3 +75,7 @@ export const WORKS =
   `:where(${REGION}[placement$="start"]:dir(rtl)){--_vera-toast-out:${FAR} 0}` +
   `:where(${REGION}[placement="bottom"]){--_vera-toast-out:0 ${FAR}}` +
   `:where(${REGION}[placement="top"]){--_vera-toast-out:0 calc(-1*${FAR})}`;
+
+/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
+export const IMPORTANT =
+  `${REGION}>${TOAST}:is([data-vera-toast-state="waiting"],[data-vera-toast-state="closed"]){display:none!important}`;

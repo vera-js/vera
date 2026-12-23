@@ -21,9 +21,7 @@ export const LOOK =
   `${on(' [data-vera-part="empty"]')}{color:${FG_MUTED}}` +
   /** The box alone: in a `<vera-listbox>` it is hidden, and the option has that element's own look for it. */
   `${on(' li input[type="checkbox" i][aria-disabled="true"]')}{opacity:.5;cursor:not-allowed}` +
-  `@media (forced-colors:active){${on(`${REMOVE}:disabled`)}{opacity:1;color:GrayText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${on(`${REMOVE}:disabled`)}{opacity:1;color:GrayText}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-transfer-list],[data-vera-transfer-list]${REMOVE}):where([hidden]:not([hidden="until-found"])){display:none}`;

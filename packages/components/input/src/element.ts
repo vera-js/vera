@@ -18,7 +18,7 @@ import { capsHint } from './input/caps.js';
 import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
 import { inputOf, isOurs, put, typeOf } from './input/served.js';
-import { LOOK, SHEET, WORKS } from './input/sheet.js';
+import { LOOK, SHEET } from './input/sheet.js';
 import { firstText, followDefault, giveWaiting, handOver, takeOver, textBefore } from './input/value.js';
 import type { InputHost } from './types.js';
 import { hearing } from './input/shortcut.js';
@@ -112,8 +112,8 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
     else if (code === 'input-size-on-host') console.warn(diagnostic('input', subject, 'input-size-on-host', __DEV__ && PROSE['input-size-on-host']()));
     else code satisfies never;
   /**
-   * A box inside the box: the look resets the inner input's border above a page's ordinary rules, so a border still
-   * computed there comes from a rule stronger still (an id, `!important`). Read once, here, in development only, and
+   * A box inside the box: the look resets the inner input's border, so a border still computed there comes from a
+   * rule of the page that wins over it: in a document any in no layer, in a shadow root a stronger one. Read once, here, in development only, and
    * only where the look is in force: the box itself draws a border (where the sheet could not be adopted, jsdom
    * among them, the input keeps the UA's border and nothing is wrong).
    */
@@ -311,7 +311,7 @@ export const setup = (host: InputHost) => {
      */
     effect(
       () => {
-        adoptOwnSheet(host, SHEET, LOOK, WORKS);
+        adoptOwnSheet(host, SHEET, LOOK);
         if (late && inputOf(host) === null) own.value = true;
         late = false;
       },

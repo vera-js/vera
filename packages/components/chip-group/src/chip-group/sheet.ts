@@ -1,6 +1,7 @@
 /**
  * **`<vera-chip-group>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`), keyed on our mark on the host
- * (`[data-vera-chip-group]`) and at zero specificity, so a page's own rule wins; `data-vera-look="none"` on the host drops it.
+ * (`[data-vera-chip-group]`) and at zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight;
+ * `data-vera-look="none"` on the host drops it.
  *
  * The host, or a list that is its child, is a wrapping row with a gap; a list loses its markers and room for them. The chips keep
  * their own look (`@vera-components/chip`'s, or the page's).

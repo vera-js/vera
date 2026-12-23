@@ -1,7 +1,8 @@
 /**
  * **The error summary's look, one rule set**, on the container the author writes (`data-vera-error-summary`).
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins. `data-vera-look="none"` on it drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. `data-vera-look="none"` on it
+ *   drops the look.
  * - No rule sets `display` on the container, so its `hidden` hides it. The list keeps its bullets, and with them its role.
  * - **The ring is on `:focus`**, not `:focus-visible`: a script moves focus here after a press of the pointer too, and where
  *   it went must be seen.

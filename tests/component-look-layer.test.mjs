@@ -1,11 +1,12 @@
 /**
- * **What of a component's sheet is its look, and what it works by** (`adoptOwnSheet`): in a document the look stands in
- * `@layer vera`, where an app's own CSS wins over it, and the rest stands outside. The line is the guard: a rule that
- * `data-vera-look="none"` turns off is look. Read from every call in the components' source, so a new component is held to it:
+ * **A component's sheet in a document is in `@layer vera`, all but its `!important` rules** (`adoptOwnSheet`), so an app's own
+ * CSS wins over it. Read from every call in the components' source, so a new component is held to it:
  *
- * - no `!important` in a look: a layer turns its order around, and it would win over the page's own `!important`;
- * - each rule of a look carries the guard, and none of the others does, but for those in `EXCEPT`;
- * - an animation stands with the rule that names it.
+ * - no `!important` in the layered text, since a layer turns importance around and it would win over the page's own, and nothing
+ *   but `!important` in the unlayered one;
+ * - the look first, which is each rule that `data-vera-look="none"` turns off, then what holds without it, but for the rules in
+ *   `EXCEPT`: of two rules of one weight the later wins, so one that hides or places wins over the look;
+ * - no rule of the look weighs more than one that holds without it, where both write one property: it would win from before it.
  *
  * Then the text a document and a shadow root get, there and back in one move, on stand-ins for the two (jsdom adopts no sheet).
  * tests/browser/look-layer.test.js reads the same in the engines.
@@ -17,57 +18,73 @@ import { posix as path } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { posix } from '../scripts/fs-path.mjs';
-import { blocksOf, split } from './css-rules.mjs';
+import { blocksOf, split, strength, weigh } from './css-rules.mjs';
 import { withoutComments, withoutCssComments } from './source-comments.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** Rules on the other side of the line than their guard says: the component, the side they stand on, a piece of the selector, why. */
+/** Rules out of the order "the look, then the rest": the component, a piece of the selector, why. */
 const EXCEPT = [
-  ['alert', 'works', '[data-vera-alert-measure]', '!important'],
-  ['alert', 'works', '[data-vera-alert-measure="gone"]', '!important'],
-  ['calendar', 'works', '[data-vera-part="heading"]', 'unseen'],
-  ['input', 'works', 'input[data-vera-input]:not([data-vera-look="none"])', 'reset'],
-  ['range', 'works', '[data-vera-range-end="high"]:focus-visible', '!important'],
-  ['resizer', 'works', '[aria-disabled="true"]', 'cursor'],
-  ['scheduler', 'works', '[data-vera-view="month"]:is(', 'layout'],
-  ['scheduler', 'works', '>:is(h2,h3,h4,h5,h6))', 'unseen'],
-  ['split-view', 'works', '[aria-disabled="true"]', 'cursor'],
-  /** The table's sheets were in `@layer vera` of their own, in a shadow root too, before the others. */
-  ['table', 'look', '>th[data-movable]', 'layered'],
-  ['table', 'look', '>th [data-vera-part="resize"]', 'layered'],
-  ['table', 'look', '[data-vera-table-scroll]', 'layered'],
-  ['table', 'look', ':where([data-vera-look="none"])', 'layered'],
-  ['table', 'look', '[data-vera-part="expand"])[hidden]', 'layered'],
-  ['table', 'look', '>tr[data-vera-part="detail"][hidden]', 'layered'],
-  ['table', 'look', '>tr [data-vera-part="expand"][type="button"]', 'layered'],
+  ['command-palette', ':where([data-vera-command-palette="dialog"])', 'first: the look has its own margin above'],
+  ['resizer', '[aria-disabled="true"]', "last: over the bar's cursor, which holds without the look"],
+  ['scheduler', '[data-vera-view="month"]:is(', "last: over the element's own display"],
+  ['split-view', '[aria-disabled="true"]', "last: over the bar's cursor, which holds without the look"],
 ];
 
 const GUARD = ':not([data-vera-look="none"]';
 
+/** A rule's selectors, and whether the guard is on all of them. */
+const selectorsOf = (head) => split(head, (c) => c === ',');
+const isLook = (head) => selectorsOf(head).every((one) => one.includes(GUARD));
+const declarations = (body) => split(body, (c) => c === ';').map((one) => [one.slice(0, one.indexOf(':')).trim(), one.slice(one.indexOf(':') + 1).trim()]);
+
+/** One name for a side and its logical twin, so `top` meets `inset-block-start`. */
+const plain = (property) =>
+  property
+    .replace(/^-webkit-/, '')
+    .replace(/^(?:top|right|bottom|left)$/, 'inset')
+    .replace(/^(min-|max-|)(?:inline-size|block-size|width|height)$/, '$1size');
+/** Whether two properties can write one value: the same, or one the shorthand of the other. Two sides of one shorthand count as apart. */
+const meet = (a, b) => {
+  const [one, other] = [plain(a), plain(b)].sort((x, y) => x.length - y.length);
+  return one === other || (other.startsWith(`${one}-`) && !/^(?:border-.*radius|outline-offset|overflow-(?:wrap|anchor)|flex-(?:direction|wrap))$/.test(other));
+};
+/** What a selector draws on: `::before`, or the element itself. */
+const drawn = (selector) => /::[\w-]+/.exec(selector)?.[0] ?? '';
+
+/** Each rule of the look that weighs more than one that holds without it, on one property. */
+const outweighed = (rules) => {
+  const wrong = [];
+  const [looks, rest] = [true, false].map((look) => rules.filter(({ head }) => isLook(head) === look).map(({ head, body }) => ({ head, ones: selectorsOf(head).map((one) => ({ on: drawn(one), weight: strength(one) })), written: declarations(body) })));
+  for (const look of looks)
+    for (const other of rest) {
+      if (!look.ones.some((a) => other.ones.some((b) => a.on === b.on && weigh(a.weight, b.weight) > 0))) continue;
+      const both = look.written.find(([a]) => other.written.some(([b]) => meet(a, b)));
+      if (both !== undefined) wrong.push(`${both[0]} of the look outweighs what holds without it: ${look.head} over ${other.head}`);
+    }
+  return wrong;
+};
+
 /** What is wrong with one sheet, and which of `EXCEPT` it needed. */
-const faults = (component, look, works, except = EXCEPT) => {
+const faults = (component, layered, unlayered, except = EXCEPT) => {
   const wrong = [];
   const used = new Set();
-  let rules = 0;
-  for (const [side, css] of [['look', look], ['works', works]]) {
-    const blocks = blocksOf(withoutCssComments(css));
-    const named = blocks.filter(({ head }) => !head.startsWith('@')).map(({ body }) => body).join(';');
-    for (const { head, body } of blocks) {
-      if (side === 'look' && /!\s*important/.test(body)) wrong.push(`!important in the look: ${head}`);
-      const animation = /^@(?:-webkit-)?keyframes\s+(\S+)/.exec(head)?.[1];
-      if (animation !== undefined && !named.includes(`animation:${animation} `)) wrong.push(`${animation} is named on the other side`);
-      if (head.startsWith('@')) continue;
-      rules++;
-      const ones = split(head, (c) => c === ',');
-      const guarded = side === 'look' ? ones.every((one) => one.includes(GUARD)) : ones.some((one) => one.includes(GUARD));
-      if (guarded === (side === 'look')) continue;
-      const at = except.findIndex(([of, on, piece], i) => of === component && on === side && head.includes(piece) && (side === 'look' || !used.has(i)));
-      if (at === -1) wrong.push(side === 'look' ? `in the look with no guard: ${head}` : `guarded, outside the look: ${head}`);
-      else used.add(at);
+  const [inside, outside] = [layered, unlayered].map((css) => blocksOf(withoutCssComments(css)));
+  for (const { head, body } of inside) if (/!\s*important/.test(body)) wrong.push(`!important in the layer: ${head}`);
+  for (const { head, body } of outside) if (!declarations(body).every(([, value]) => /!\s*important$/.test(value))) wrong.push(`outside the layer with no !important: ${head}`);
+  const rules = inside.filter(({ head }) => !head.startsWith('@'));
+  /** The table's sheets have a layer of their own inside this one, in a shadow root too, and an order of their own there. */
+  const own = rules.length > 0 && rules.every(({ under }) => under.includes('@layer vera'));
+  let after = null;
+  if (!own)
+    for (const { head } of rules) {
+      const at = except.findIndex(([of, piece], i) => of === component && head.includes(piece) && !used.has(i));
+      if (at !== -1) used.add(at);
+      else if (!isLook(head)) after ??= head;
+      else if (after !== null) wrong.push(`the look after what holds without it: ${head} after ${after}`);
     }
-  }
-  return { wrong, used, rules };
+  wrong.push(...outweighed(rules));
+  return { wrong, used, rules: rules.length, looks: rules.filter(({ head }) => isLook(head)).length, important: outside.length };
 };
 
 /** Every call of `adoptOwnSheet` in the components, its two texts read from the modules that export them. */
@@ -81,8 +98,8 @@ const calls = [];
       return at === undefined ? file : path.join(path.dirname(file), at[2].replace(/\.js$/, '.ts'));
     };
     for (const [, inside] of source.matchAll(/adoptOwnSheet\(([^;]*?)\)(?:;|,)/g)) {
-      const [, key, look, works = "''"] = split(inside, (c) => c === ',');
-      calls.push({ component: file.split('/')[2], file, key, texts: [look, works].map((name) => (name === "''" ? null : { name, file: from(name) })) });
+      const [, key, layered, unlayered = "''"] = split(inside, (c) => c === ',');
+      calls.push({ component: file.split('/')[2], file, key, texts: [layered, unlayered].map((name) => (name === "''" ? null : { name, file: from(name) })) });
     }
   }
 }
@@ -93,44 +110,48 @@ const built = new Map();
   for (const [i, { text }] of outputFiles.entries()) built.set(entryPoints[i], await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`));
 }
 const textOf = (each) => (each === null ? '' : built.get(each.file)[each.name]);
-const sheets = calls.map(({ component, file, key, texts }) => ({ component, file, key, look: textOf(texts[0]), works: textOf(texts[1]) }));
+const sheets = calls.map(({ component, file, key, texts }) => ({ component, file, key, layered: textOf(texts[0]), unlayered: textOf(texts[1]) }));
 
-test('each rule of a look has the guard and no !important, and no other rule has it, but for the named', () => {
-  assert.deepEqual(sheets.filter(({ look, works }) => typeof look !== 'string' || typeof works !== 'string').map(({ file, key }) => `${file} ${key}`), [], 'export the text, so it can be read');
+test('only !important is outside the layer, and in it the look comes first, but for the named', () => {
+  assert.deepEqual(sheets.filter(({ layered, unlayered }) => typeof layered !== 'string' || typeof unlayered !== 'string').map(({ file, key }) => `${file} ${key}`), [], 'export the text, so it can be read');
   const wrong = [];
   const used = new Set();
-  let rules = 0;
-  for (const { component, look, works } of sheets) {
-    const read = faults(component, look, works);
+  const count = { rules: 0, looks: 0, important: 0 };
+  for (const { component, layered, unlayered } of sheets) {
+    const read = faults(component, layered, unlayered);
     wrong.push(...read.wrong.map((each) => `${component}: ${each}`));
     for (const at of read.used) used.add(at);
-    rules += read.rules;
+    for (const name of Object.keys(count)) count[name] += read[name];
   }
   assert.deepEqual([...new Set(wrong)], []);
   assert.deepEqual(EXCEPT.filter((_, i) => !used.has(i)).map((each) => each.join(' ')), [], 'an exception nothing needs');
-  /** Exact, so a sheet or a rule it stopped seeing is seen. */
-  assert.deepEqual([sheets.length, new Set(sheets.map(({ component }) => component)).size, rules], [CALLS, COMPONENTS, RULES]);
+  /** Exact, so a sheet or a rule it stopped seeing is seen, and a guard lost. */
+  assert.deepEqual({ sheets: sheets.length, components: new Set(sheets.map(({ component }) => component)).size, ...count }, COUNTS);
 });
 
 test('each fault is named, planted in a shipped sheet, and the sheet as it ships has none', () => {
-  const { look, works } = sheets.find(({ component }) => component === 'chip');
-  const of = (l, w, except = []) => faults('chip', l, w, except).wrong;
-  assert.deepEqual(of(look, works), [], 'CONTROL');
-  const important = look.replace('cursor:pointer', 'cursor:pointer!important');
-  assert.notEqual(important, look);
-  assert.match(of(important, works).join(), /^!important in the look/);
-  assert.match(of(look + works, '').join(), /^in the look with no guard: :where\(\[data-vera-chip\]\[hidden\]/);
-  assert.match(of(look.replace(GUARD, ':not([data-x]'), works).join(), /^in the look with no guard/);
+  const { layered } = sheets.find(({ component }) => component === 'chip');
+  const of = (inside, outside = '', except = []) => faults('chip', inside, outside, except).wrong;
+  assert.deepEqual(of(layered), [], 'CONTROL');
+  const important = layered.replace('cursor:pointer', 'cursor:pointer!important');
+  assert.notEqual(important, layered);
+  assert.match(of(important).join(), /^!important in the layer/);
+  assert.match(of(layered, 'b{color:red}').join(), /^outside the layer with no !important: b/);
+  assert.match(of(layered, 'b{color:red!important;margin:0}').join(), /^outside the layer with no !important: b/, 'one of two');
+  assert.deepEqual(of(layered, 'b{color:red!important;margin:0 !important}'), [], 'CONTROL: both');
   const guarded = ':where([data-vera-chip]:not([data-vera-look="none"])){color:red}';
-  assert.match(of(look, works + guarded).join(), /^guarded, outside the look/);
-  assert.deepEqual(of(look, works + guarded, [['chip', 'works', '[data-vera-chip]:not(', 'planted']]), [], 'CONTROL: an exception lets it through');
-  assert.equal(of(look, works + guarded + guarded, [['chip', 'works', '[data-vera-chip]:not(', 'planted']]).length, 1, 'one exception, one rule');
-  assert.match(of(`${look}@keyframes vera-chip-x{to{opacity:0}}`, `${works}[data-x]{animation:vera-chip-x 1s}`).join(), /vera-chip-x is named on the other side/);
-  assert.match(of(look, `${works}:where([data-vera-look="none"] [data-vera-chip]){color:red}`).join(), /^$/, 'CONTROL: a rule for the look turned off');
+  assert.match(of(layered + guarded).join(), /^the look after what holds without it/);
+  assert.deepEqual(of(layered + guarded, '', [['chip', '[data-vera-chip]:not([data-vera-look="none"])){', 'planted'], ['chip', '[data-vera-chip][hidden]', 'planted']]), [], 'CONTROL: an exception lets it through');
+  assert.match(of(`:where([data-vera-chip]){color:red}${layered}`).join(), /^the look after what holds without it/, 'a guard forgotten');
+  const heavy = '[data-vera-chip]:not([data-vera-look="none"]){display:flex}';
+  assert.match(of(heavy + layered).join(), /^display of the look outweighs what holds without it/);
+  assert.deepEqual(of(`:where(${heavy.replace('{', '){')}${layered}`), [], 'CONTROL: of no weight');
+  assert.deepEqual(of(heavy.replace('display:flex', 'color:red') + layered), [], 'CONTROL: another property');
+  assert.deepEqual([meet('margin', 'margin-block-start'), meet('top', 'inset'), meet('width', 'inline-size'), meet('border', 'border-start-start-radius'), meet('margin-top', 'margin-left')], [true, true, true, false, false]);
 });
 
 /** `adoptOwnSheet` on stand-ins for what it reads: a window's sheet, the two kinds of root, and a class core wrapped. */
-test('a document gets the look in its layer, a shadow root the same text with no layer, there and back in one move', async () => {
+test('a document gets the sheet in the layer and its !important after it, a shadow root the same text with no layer, there and back in one move', async () => {
   const { outputFiles } = buildSync({ absWorkingDir: root, entryPoints: ['packages/components-utils/src/own-sheet.ts'], bundle: true, write: false, format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' } });
   const { adoptOwnSheet } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
   class Sheet {
@@ -138,12 +159,12 @@ test('a document gets the look in its layer, a shadow root the same text with no
       this.text = text;
     }
   }
-  const aDocument = (defaultView = { CSSStyleSheet: Sheet }) => ({ ownerDocument: null, defaultView, adoptedStyleSheets: [] });
+  const aDocument = (defaultView = { CSSStyleSheet: Sheet }) => ({ nodeType: 9, ownerDocument: null, defaultView, adoptedStyleSheets: [] });
   const doc = aDocument();
-  const aShadow = () => ({ ownerDocument: doc, adoptedStyleSheets: [] });
+  const aShadow = () => ({ nodeType: 11, host: {}, ownerDocument: doc, adoptedStyleSheets: [] });
   const texts = (root) => root.adoptedStyleSheets.map((sheet) => sheet.text);
-  const LOOK = 'a{color:red}';
-  const WORKS = 'a{display:block}';
+  const LAYERED = 'a{color:red}a{display:block}';
+  const IMPORTANT = 'a{margin:0!important}';
   class Host {
     connectedCallback() {}
     ownerDocument = doc;
@@ -157,12 +178,12 @@ test('a document gets the look in its layer, a shadow root the same text with no
     }
   }
   const host = new Host();
-  adoptOwnSheet(host, '_$test$', LOOK, WORKS);
-  adoptOwnSheet(host, '_$test$', LOOK, WORKS);
-  assert.deepEqual(texts(doc), ['@layer vera{a{color:red}}a{display:block}'], 'once');
+  adoptOwnSheet(host, '_$test$', LAYERED, IMPORTANT);
+  adoptOwnSheet(host, '_$test$', LAYERED, IMPORTANT);
+  assert.deepEqual(texts(doc), ['@layer vera{a{color:red}a{display:block}}a{margin:0!important}'], 'once');
   const shadow = aShadow();
   host.move(shadow);
-  assert.deepEqual(texts(shadow), ['a{color:red}a{display:block}'], 'moved in: what works is last, over a look of its own weight');
+  assert.deepEqual(texts(shadow), ['a{color:red}a{display:block}a{margin:0!important}'], 'moved in: the same text, no layer');
   host.move(doc);
   host.move(shadow);
   assert.deepEqual([texts(doc).length, texts(shadow).length], [1, 1], 'and back');
@@ -173,17 +194,15 @@ test('a document gets the look in its layer, a shadow root the same text with no
     root = aShadow();
   }
   const other = new Other();
-  adoptOwnSheet(other, '_$other$', LOOK);
+  adoptOwnSheet(other, '_$other$', LAYERED);
   other.move(doc);
-  assert.deepEqual(texts(doc).slice(1), ['@layer vera{a{color:red}}'], 'from a shadow root into the document, with a look alone');
+  assert.deepEqual(texts(doc).slice(1), ['@layer vera{a{color:red}a{display:block}}'], 'from a shadow root into the document, with nothing !important');
   /** Nowhere to adopt into: each does nothing, and throws nothing. */
   const windowless = aDocument(null);
-  for (const root of [windowless, { ownerDocument: doc }, null]) adoptOwnSheet({ getRootNode: () => root }, '_$test$', LOOK, WORKS);
-  adoptOwnSheet({}, '_$test$', LOOK, WORKS);
+  for (const root of [windowless, { nodeType: 1, ownerDocument: doc }]) adoptOwnSheet({ getRootNode: () => root }, '_$test$', LAYERED, IMPORTANT);
+  adoptOwnSheet({}, '_$test$', LAYERED, IMPORTANT);
   assert.deepEqual(texts(windowless), []);
 });
 
-/** The calls read, the components they are of, and the rules in their texts. */
-const CALLS = 88;
-const COMPONENTS = 77;
-const RULES = 1414;
+/** What is read: the calls, the components they are of, the rules in the layer, those of them the look's guard is on, and the `!important` rules. */
+const COUNTS = { sheets: 89, components: 78, rules: 1421, looks: 1090, important: 19 };

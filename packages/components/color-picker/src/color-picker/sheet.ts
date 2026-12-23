@@ -21,10 +21,8 @@ export const LOOK =
   `:where(${LOOKED}${PANEL} [data-vera-part="thumb"]){border:2px solid #fff;outline:1px solid #000;border-radius:50%}` +
   `:where(${LOOKED}${PANEL} [data-vera-part="area"]:has(:focus-visible)){outline:2px solid ${FOCUS};outline-offset:2px}` +
   `:where(${LOOKED}${PANEL} :is([data-vera-part="hue"],[data-vera-part="alpha"])){appearance:none;inline-size:100%;block-size:24px;margin:0;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
-  `:where(${LOOKED}${PANEL} [data-vera-part="swatch"]){block-size:24px;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `:where(${LOOKED}${PANEL} [data-vera-part="swatch"]){block-size:24px;border-radius:${RADIUS};border:1px solid ${BORDER_CONTROL}}` +
+  /** From here on, what holds with the look off too. */
   `:where(${HOST}){display:block}` +
   `${part('area')}{position:relative;touch-action:none;forced-color-adjust:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:linear-gradient(#0000,#000),linear-gradient(to right,#fff,hsl(var(--_vera-color-picker-hue) 100% 50%))}` +
   /** The two ranges are there for keys and screen readers; the pointer is the area's. */

@@ -1,7 +1,7 @@
 /**
  * **Code's look, one rule set**, on what the author writes: `data-vera-code` on a `<code>`, `<samp>` or `<pre>`, or on a box of
- * prose, where it styles every `code`, `samp` and `pre` inside. Keyed on our mark, at zero specificity (`:where`), so any rule
- * a page writes wins; `data-vera-look="none"` drops it.
+ * prose, where it styles every `code`, `samp` and `pre` inside. Keyed on our mark, at zero specificity (`:where`), so a page's rule wins: in a document any
+ * in no layer, in a shadow root any with a weight; `data-vera-look="none"` drops it.
  *
  * - **Inline code is a quiet tint**, from the text's own color, with no edge: the bordered, raised box is a key (`<kbd>`, kbd's
  *   keycap look), so the two never read as one at the same size. Its size is the libraries' 87.5%, rounded to a whole pixel
@@ -28,8 +28,6 @@ const TINT = `color-mix(in srgb,${FG} 8%,transparent)`;
 export const LOOK =
   `${INLINE},${BLOCK}{font-family:${MONO};font-size:.875em;font-size:round(.875em,1px)}` +
   `${INLINE}{padding:.125em .3em;border:1px solid transparent;border-radius:calc(${RADIUS} * .5);background:${TINT};white-space:break-spaces;overflow-wrap:anywhere}` +
-  `${BLOCK}{box-sizing:border-box;margin:1em 0;padding:1em;border:1px solid transparent;border-radius:${RADIUS};background:${TINT};overflow-x:auto;white-space:pre;tab-size:2;line-height:1.5}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${BLOCK}{box-sizing:border-box;margin:1em 0;padding:1em;border:1px solid transparent;border-radius:${RADIUS};background:${TINT};overflow-x:auto;white-space:pre;tab-size:2;line-height:1.5}` +
+  /** From here on, what holds with the look off too. */
   ':where(pre[data-vera-code] code,[data-vera-code] pre code){font-size:1em;padding:0;border:0;background:none}';

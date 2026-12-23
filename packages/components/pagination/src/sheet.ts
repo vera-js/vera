@@ -2,7 +2,8 @@
  * **The pagination's look, one rule set**, on the `<nav>` and list of links or buttons the author writes:
  * `data-vera-pagination` is on the `<nav>`.
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins. `data-vera-look="none"` on the `<nav>` drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. `data-vera-look="none"` on the
+ *   `<nav>` drops the look.
  * - **The current page** is the author's `aria-current="page"`: an edge and a heavier number, never color alone.
  * - Each target is at least 24px (2.25em on a 16px page is 36px). The numbers keep one width, so a row does not shift as
  *   the page changes. `data-orientation` is not read: a list of pages is a row, and wraps.
@@ -33,9 +34,7 @@ export const LOOK =
   `background:${SURFACE};color:${FG};font:inherit;font-variant-numeric:tabular-nums}` +
   `${at('>form input')}{inline-size:5em}` +
   `${at(`${CONTROL}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
-  `@media (forced-colors:active){${at(`${LIST}>li>[aria-current="page"]`)}{border-color:Highlight}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${at(`${LIST}>li>[aria-current="page"]`)}{border-color:Highlight}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-pagination] :is(ol,ul,li,a,button,form)[hidden]:not([hidden="until-found"])){display:none}';

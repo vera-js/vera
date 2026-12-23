@@ -5,14 +5,14 @@
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
 import { listen } from './resizer.js';
-import { LOOK, SHEET, WORKS } from './sheet.js';
+import { IMPORTANT, LOOK, SHEET } from './sheet.js';
 import type { ResizerResizeDetail } from './resizer.js';
 
 export type { ResizerReason, ResizerResizeDetail } from './resizer.js';
 
 /** Adopts the look into `root` (a document or a shadow root) and listens there for bars, once. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  adoptOwnSheet(root, SHEET, LOOK, WORKS);
+  adoptOwnSheet(root, SHEET, LOOK, IMPORTANT);
   listen(root);
 };
 

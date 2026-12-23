@@ -30,12 +30,12 @@ const SHEET = '_$veraKbdWords$';
 /**
  * A symbol key's word, spoken from the alt text of empty generated content (`content: "" / …`): never shown, never
  * copied. The trailing space keeps the words apart ("Shift Command K", not "ShiftCommandK", measured). Zero specificity,
- * so a page's own rule wins. Keyed on our own attributes, never the tag: under `defineAs('my-kbd')` a tag selector
- * matched nothing and every symbol was silent (a browser row). And on `data-vera-kbd`, the mark every key this element
- * writes carries: part names are one vocabulary shared by every component, so a rule on the name alone would speak a
- * word on another component's `key` part (a browser row).
+ * so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. Keyed on our own attributes, never the tag: under
+ * `defineAs('my-kbd')` a tag selector matched nothing and every symbol was silent (a browser row). And on `data-vera-kbd`, the mark every key this element
+ * writes carries: part names are one vocabulary shared by every component, so a rule on the name alone would speak a word on another component's `key` part
+ * (a browser row).
  */
-export const WORDS = ':where([data-vera-part="key"][data-vera-kbd][data-vera-word])::before{content:"" / attr(data-vera-word) " "}';
+const WORDS = ':where([data-vera-part="key"][data-vera-kbd][data-vera-word])::before{content:"" / attr(data-vera-word) " "}';
 
 /**
  * The tag and the element's declared attributes, handed to core's `define` by `register.ts`, and **on a server only**
@@ -63,7 +63,7 @@ const own = (name: string): string =>
  * from `currentColor` without it, so a key follows the color of the text it sits in (an error's red, a button's
  * label), which two schemes could not; forced colors replace all of it with the system's. Its corners are a share of
  * the shared `--vera-radius` (.35 of it: 3.5px by default), so one token rounds every component and a 13px keycap is
- * never a pill. Zero specificity, so a page's own rule wins (one rule gives mono keycaps back).
+ * never a pill. Zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight (one rule gives mono keycaps back).
  *
  * The borders alone have a floor, 1px and 2px: an engine rounds a border to whole device pixels, so at body size
  * .0625em and .125em both drew 1px and the keycap lost its depth (a browser row). Longhands, not the `border`
@@ -89,7 +89,8 @@ export const LOOK =
   'border-style:solid;border-width:max(.0625em,1px);border-block-end-width:max(.125em,2px);' +
   'border-color:var(--vera-border,color-mix(in srgb,currentColor 30%,transparent));' +
   `border-radius:calc(${RADIUS} * .35);background:color-mix(in srgb,currentColor 6%,transparent)}` +
-  `${own('combo')} ${own('key')}{margin-inline:.1em}`;
+  `${own('combo')} ${own('key')}{margin-inline:.1em}` +
+  WORDS;
 
 const PLATFORMS: readonly string[] = ['apple', 'windows', 'other'];
 
@@ -123,7 +124,7 @@ const chosen = (host: KbdHost, hydrating: boolean): Platform => {
  */
 export const setup = (host: KbdHost) => {
   const hydrating = signal(!isServer() && host.firstChild !== null);
-  effect(() => adoptOwnSheet(host, SHEET, LOOK, WORDS), { timing: 'layout' });
+  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
   if (hydrating.value) effect(() => void (hydrating.value = false), { timing: 'layout' });
   return () => {
     const keys = host.keys ?? '';

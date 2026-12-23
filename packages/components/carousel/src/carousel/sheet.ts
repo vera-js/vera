@@ -1,6 +1,6 @@
 /**
  * **<vera-carousel>'s look**, adopted into the host's own root, keyed on the element's own marks (never the tag, so `defineAs` looks
- * the same) and at zero specificity, so any rule of the page wins.
+ * the same) and at zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
  *
  * - **The list scrolls and snaps, kept under `data-vera-look="none"`**: without it there is no carousel. A slide is as wide as
  *   `--vera-carousel-slide`, the whole view without it. Its scrollbar is the engine's own, and stays.
@@ -21,10 +21,8 @@ export const LOOK =
   `${page()}::before{content:"";box-sizing:border-box;inline-size:8px;block-size:8px;border:4px solid ${BORDER_CONTROL};border-radius:4px}` +
   `${page('[aria-current="true"]')}::before{inline-size:20px;border-color:${ACCENT}}` +
   `${page(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px;border-radius:4px}` +
-  `@media (forced-colors:active){${page()}::before{border-color:ButtonText}${page('[aria-current="true"]')}::before{border-color:Highlight}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${page()}::before{border-color:ButtonText}${page('[aria-current="true"]')}::before{border-color:Highlight}}` +
+  /** From here on, what holds with the look off too. */
   `${LIST}{display:flex;gap:var(--vera-carousel-gap,0px);margin:0;padding:0;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}` +
   ':where([data-vera-carousel-slides]>*){flex:none;box-sizing:border-box;inline-size:var(--vera-carousel-slide,100%);scroll-snap-align:start}' +
   /** A display of the look would win over the engine's own rule for `hidden`. */

@@ -5,8 +5,8 @@
  *
  * - **Keyed on our mark** (`textarea[data-vera-textarea]`), never a bare `textarea`, so a page's other textareas are
  *   untouched. The mark's value is the scale: `sm` and `lg` around the page's size, anything else `md`.
- * - **Zero specificity** (`:where`), so any rule a page writes wins; `data-vera-look="none"` on the textarea or around
- *   it drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` on the
+ *   textarea or around it drops the look.
  * - **Input's look, one family**: the same hairline border, radius, surface, text and focus tokens, the same danger edge
  *   on `aria-invalid="true"` (which `<vera-field>` sets while it shows an error) or `:user-invalid`, the same disabled
  *   fade, reduced motion and forced colors. `font: inherit`, because a textarea does not inherit the page's font.
@@ -19,7 +19,8 @@
  * Those rules set `box-sizing: content-box`, so `min-block-size` counts lines only, whatever the padding and border,
  * and they hold under `data-vera-look="none"` too: the grow is behavior, not look. The box-sizing is `textarea[…]`
  * (0,1,1), not zero specificity, because a page's `*, ::before, ::after { box-sizing: border-box }` would otherwise turn
- * the floor into lines minus padding; the floors are `:where`, so a page's class sets its own. A content box is wider
+ * the floor into lines minus padding: in a shadow root always, in a document where that reset is in a layer named before `vera`
+ * (one in no layer wins). The floors are `:where`, so a page's class sets its own. A content box is wider
  * than its `width` by its padding and border, so `width: 100%` would overflow: `max-inline-size` is the room there is
  * (`stretch`, by each engine's older name too). A `rows` outside 1–10 gets no floor rule: write `min-block-size: <n>lh` on it.
  * A cap is the author's: `max-block-size: 8lh` scrolls past eight lines (overflow is never touched).
@@ -53,10 +54,8 @@ export const LOOK =
   `${served(':is([aria-invalid="true"],:user-invalid)')}{border-color:${DANGER}}` +
   `${served(':disabled')}{opacity:.5;cursor:not-allowed;resize:none}` +
   `@media (prefers-reduced-motion:reduce){${served()}{transition:none}}` +
-  `@media (forced-colors:active){${served(':focus-visible')}{outline-color:Highlight}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${served(':focus-visible')}{outline-color:Highlight}}` +
+  /** From here on, what holds with the look off too. */
   'textarea[data-vera-autosize]{field-sizing:content;box-sizing:content-box;resize:none}' +
   ':where(textarea[data-vera-autosize]){max-inline-size:-moz-available;max-inline-size:-webkit-fill-available;max-inline-size:stretch}' +
   ':where(textarea[data-vera-autosize]){min-inline-size:min(20ch,100%)}' +

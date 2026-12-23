@@ -1,8 +1,8 @@
 /**
  * **<vera-alert>'s sheet, adopted by the element into the root it renders in** (`adoptOwnSheet`).
  *
- * - **Keyed on the mark the element writes** (`data-vera-alert`), never the tag, at zero specificity (`:where`), so any
- *   rule a page writes wins. `data-vera-look="none"` drops the look; the severity word stays, since it is content.
+ * - **Keyed on the mark the element writes** (`data-vera-alert`), never the tag, at zero specificity (`:where`), so a page's rule wins: in a document any in
+ *   no layer, in a shadow root any with a weight. `data-vera-look="none"` drops the look; the severity word stays, since it is content.
  * - **The severity word is the alt text of empty generated content**, as kbd says its symbols: never shown, never copied,
  *   and no node of ours in the author's markup, so nothing a framework renders or hydrates is disturbed. On the heading
  *   when there is one, so it is part of the heading's text and of the name the heading gives the box.
@@ -52,11 +52,12 @@ export const LOOK =
   `:where(${MOVES}[data-vera-alert-leaving]:dir(rtl)){translate:calc(-1*${FAR}) 0}` +
   '@keyframes vera-alert-collapse{from{block-size:var(--_vera-alert-height)}' +
   'to{block-size:0;margin-block:0 var(--_vera-alert-rest,0px);padding-block:0;border-block-width:0}}}' +
-  `@media (forced-colors:active){:where(${ON}){border-color:CanvasText}}`;
+  `@media (forced-colors:active){:where(${ON}){border-color:CanvasText}}` +
+  /** From here on, what holds with the look off too. */
+  ':where([data-vera-alert-word])::before{content:"" / attr(data-vera-alert-word) " "}';
 
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
-  ':where([data-vera-alert-word])::before{content:"" / attr(data-vera-alert-word) " "}' +
+/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
+export const IMPORTANT =
   /** The two layouts read at close (the element's `restOf`): collapsed as the motion ends, then gone. */
   `${ON}[data-vera-alert-measure]{overflow:hidden!important;block-size:0!important;margin-block:0!important;` +
   'padding-block:0!important;border-block-width:0!important;transition:none!important;animation:none!important}' +

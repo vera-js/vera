@@ -21,7 +21,7 @@ import type { Spot } from './mention-input/caret.js';
 import { createMarks } from './mention-input/marks.js';
 import { mentionsIn, queryAt } from './mention-input/query.js';
 import type { Query } from './mention-input/query.js';
-import { LOOK, MARK, SHEET, WORKS } from './mention-input/sheet.js';
+import { LOOK, MARK, SHEET } from './mention-input/sheet.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-mention-input', ownsChildren: true } as const;
@@ -461,7 +461,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer() || typeof host.showPopover !== 'function') return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       const win = host.ownerDocument.defaultView as Window & typeof globalThis;
       host.setAttribute(`${MARK}-host`, '');
       let served: Served | null = null;

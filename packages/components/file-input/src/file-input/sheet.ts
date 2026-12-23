@@ -1,6 +1,7 @@
 /**
  * **<vera-file-input>'s look**, adopted into the host's own root, keyed on the element's own marks (never the tag, so
- * `defineAs` looks the same) and `:where()`, so any rule of the page wins. `data-vera-look="none"` drops all of it.
+ * `defineAs` looks the same) and `:where()`, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
+ * `data-vera-look="none"` drops all of it.
  *
  * The native input stays in sight: it is what is focused, so the ring is on it, and its button is the one drawn. The host is
  * the drop zone. While files are over it the border turns solid as well as accented, so the state is never color alone.

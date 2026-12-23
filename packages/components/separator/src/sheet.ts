@@ -1,6 +1,7 @@
 /**
  * **The separator's look, one rule set**, on what the author writes (`data-vera-separator`), keyed on our mark, never a bare
- * `<hr>`, at zero specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * `<hr>`, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"`
+ * drops it.
  *
  * - **Across is the native `<hr>`**, which is a separator to assistive technology already, horizontal by default: no role is
  *   written. The engine's own `<hr>` is an inset, two-tone 2px groove; ours is one 1px line in the shared border token (every

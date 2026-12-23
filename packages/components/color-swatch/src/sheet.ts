@@ -2,7 +2,8 @@
  * **The color swatch's look, one rule set**, on what the author writes (`data-vera-color-swatch`): a `<button>`, or a `<label>`
  * around a radio or a checkbox, whose input is then the swatch.
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins. `data-vera-look="none"` on the mark drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. `data-vera-look="none"` on the
+ *   mark drops the look.
  * - A `<span>` only shows a color, so it takes no pointer.
  * - **The color is `--vera-color-swatch-color`**, painted over a checkerboard, so a transparent one shows how much.
  * - **Selected** (`:checked`, or a button's `aria-pressed="true"`) is a ring outside the color, with a gap: text color on the
@@ -41,9 +42,7 @@ export const LOOK =
   `${swatch(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${swatch(`${SELECTED}:focus-visible`)}{outline-offset:6px}` +
   `${swatch(DISABLED)}{background:${painted(line(BG, FG))};cursor:default}` +
-  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(DISABLED)}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${swatch()}{border-color:CanvasText}${swatch(SELECTED)}{${ring('Canvas', 'CanvasText')}}${swatch(DISABLED)}{background:${painted(line('Canvas', 'GrayText'))}}${swatch(':focus-visible')}{outline-color:Highlight}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-color-swatch][hidden]:not([hidden="until-found"])){display:none}';

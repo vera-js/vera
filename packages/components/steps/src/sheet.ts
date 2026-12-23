@@ -1,8 +1,8 @@
 /**
  * **The steps' look, one rule set**, on the `<ol>` the author writes (`data-vera-steps`): where someone is in a sequence.
  *
- * - **Zero specificity** (`:where`), so any rule a page writes wins; a marker's rule weighs its one pseudo-element.
- *   `data-vera-look="none"` on the list drops the look.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; a marker's rule weighs its one
+ *   pseudo-element. `data-vera-look="none"` on the list drops the look.
  * - **The state is the author's**: `aria-current="step"` on the current item or the link in it, `data-status="complete"` or
  *   `"error"` on an item. Each has its own sign as well as its color: a check, an exclamation mark, a filled number.
  * - **The marker is generated content**: a counter, so the numbers are right whatever is added, its alternative text empty,
@@ -67,9 +67,7 @@ export const LOOK =
   `${at(DOWN, COMPLETE)}::after{background:${ACCENT}}` +
   /** Backgrounds go: the current one's border is thick instead, and the lines are system colors. */
   `@media (forced-colors:active){${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
-  `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}` +
+  /** From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-steps]${GONE},[data-vera-steps]>li${GONE}){display:none}`;

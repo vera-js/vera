@@ -1,7 +1,7 @@
 /**
  * **`<vera-toolbar>`'s sheet**, adopted by the element into its root (`adoptOwnSheet`). Every rule is keyed on our mark
- * on the host (`[data-vera-toolbar]`) and the roles the element writes, and is zero specificity, so a page's own rule
- * wins; `data-vera-look="none"` on the host drops the look.
+ * on the host (`[data-vera-toolbar]`) and the roles the element writes, and is zero specificity, so a page's rule wins: in a document any in no layer, in a
+ * shadow root any with a weight; `data-vera-look="none"` on the host drops the look.
  *
  * The host is a wrapping flex row (a column when vertical) with a small gap, so the author's own controls keep their
  * own look. A separator is a 1px line across the axis. A pressed toggle and a checked radio are filled with the hover
@@ -31,14 +31,15 @@ export const LOOK =
   `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:${HOVER}}` +
   '@media (forced-colors:active){' +
   `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:Highlight;color:HighlightText}` +
-  `${HOST} :where([role="separator"]){background:CanvasText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${HOST} :where([role="separator"]){background:CanvasText}}` +
+  /** From here on, what holds with the look off too. */
   /** With the look off the element would be inline, which has no width to fit a row in. */
   `:where([data-vera-toolbar][data-vera-look="none"][${ROW}]${SHOWN}){display:block}` +
   /** Closed is one line even where a fraction of a pixel would wrap it. */
-  `:where([data-vera-toolbar][${ROW}="closed"]){flex-wrap:nowrap}` +
+  `:where([data-vera-toolbar][${ROW}="closed"]){flex-wrap:nowrap}`;
+
+/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
+export const IMPORTANT =
   /**
    * Everything on one line at its own size, in the width the toolbar is given. Two levels, since a child may be a wrapper with no box.
    * No transition: a page's `transition: all` would answer with the old value.

@@ -1,8 +1,8 @@
 /**
  * **The look of the author's list of links**, adopted by the element into the root it renders in (`adoptOwnSheet`), keyed on the
- * mark the element writes (`data-vera-toc`), never the tag, at zero specificity (`:where`), so any rule a page writes wins.
- * `data-vera-look="none"` on the element drops it. The current link has an edge as well as a color; the edge is always there
- * and transparent, so nothing moves. The bullets go only inside a `<nav>`, where Safari still says that it is a list.
+ * mark the element writes (`data-vera-toc`), never the tag, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow
+ * root any with a weight. `data-vera-look="none"` on the element drops it. The current link has an edge as well as a color; the edge is always there and
+ * transparent, so nothing moves. The bullets go only inside a `<nav>`, where Safari still says that it is a list.
  */
 import { ACCENT, FG, FG_MUTED, FOCUS, RADIUS } from '@verajs/components-utils';
 

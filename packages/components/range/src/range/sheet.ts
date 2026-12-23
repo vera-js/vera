@@ -4,8 +4,8 @@
  *
  * - **Keyed on marks the element writes** (`data-vera-range`, valued with the scale, `data-vera-variant`,
  *   `data-vera-orientation`), never the tag, so `defineAs('my-range')` looks the same.
- * - **Zero specificity** (`:where`), so any rule a page writes wins. A pseudo-element cannot sit inside `:where()`, so
- *   those rules weigh one pseudo-element and no more. `data-vera-look="none"` drops everything.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. A pseudo-element cannot sit
+ *   inside `:where()`, so those rules weigh one pseudo-element and no more. `data-vera-look="none"` drops everything.
  * - **Each engine's pseudo-element has a rule of its own**, because a selector list holding one an engine does not know is
  *   dropped whole.
  * - **The fill** is a gradient on the track between two private properties, shares of the thumb's own travel: a thumb's
@@ -80,7 +80,7 @@ const TWO =
   /** Disabled, a slider is seen through, so the low end is clipped too, or the two would add up in the second half. */
   `${on(`${LOW}:disabled`)}{${clip(1, `100% - (${MIDDLE})`)}}${on(`${LOW}:disabled:dir(rtl)`)}{${clip(3, `100% - (${MIDDLE})`)}}` +
   `${on(`${LOW}:disabled${VERTICAL}`)}{${clip(0, `100% - (${MIDDLE})`)}}` +
-  /** The ring is on the thumb the keys move: around the whole slider it would not say which. A half to draw it in, at an end too. */
+  /** The ring is on the thumb the keys move: around the whole slider it would not say which. A half to draw it in, at an end too (`IMPORTANT`). */
   `${on(`[${END}]:focus-visible`)}{outline:none}${ring('-webkit-slider-thumb')}${ring('-moz-range-thumb')}}`;
 
 export const LOOK =
@@ -105,15 +105,15 @@ export const LOOK =
   ':where([data-vera-part="value"][data-vera-range]:not([data-vera-look="none"])){font-variant-numeric:tabular-nums}' +
   `@media (forced-colors:active){${on()}{forced-color-adjust:none;--_vera-range-tone:Highlight;--_vera-range-track:Canvas;` +
   '--_vera-range-edge:CanvasText;--_vera-range-face:ButtonFace;--_vera-range-ring:Highlight;outline-color:Highlight}' +
-  `${on(':disabled')}{opacity:1;--_vera-range-tone:GrayText;--_vera-range-edge:GrayText}}`;
-
-/**
- * What stays outside the layer (`adoptOwnSheet`). The host of two inputs is the block they are placed in, so what clips or
- * scrolls it takes both, and no other slider's anchor is in reach. Upright, its label can stand beside it, as one thumb's can.
- * The cut of the focused end is `!important` over the one the element writes on the input, and a layer turns that around.
- */
-export const WORKS =
+  `${on(':disabled')}{opacity:1;--_vera-range-tone:GrayText;--_vera-range-edge:GrayText}}` +
+  /** From here on, what holds with the look off too. */
+  /**
+   * The host of two inputs is the block they are placed in, so what clips or scrolls it takes both, and no other slider's anchor
+   * is in reach. Upright, its label can stand beside it, as one thumb's can.
+   */
   '@supports (anchor-name:--a){' +
   `:where([${PAIR}]${SHOWN}){display:block;position:relative;anchor-scope:--_vera-range}` +
-  `:where([${PAIR}][orientation="vertical"]${SHOWN}){display:inline-block}` +
-  `${on(`${HIGH}:focus-visible`)}{${CUT}:calc((var(${FROM}) + var(${TO}))/2)!important}}`;
+  `:where([${PAIR}][orientation="vertical"]${SHOWN}){display:inline-block}}`;
+
+/** Over the cut the element writes on the input; out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
+export const IMPORTANT = `@supports (anchor-name:--a){${on(`${HIGH}:focus-visible`)}{${CUT}:calc((var(${FROM}) + var(${TO}))/2)!important}}`;

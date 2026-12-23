@@ -69,7 +69,7 @@ export const RULES =
   `${PANEL}:has(canvas) [data-vera-part="hue"]{background:linear-gradient(to right,${HUES})}`;
 
 const ground = (host: HTMLElement, area: HTMLElement): ((hue: number) => void) => {
-  adoptOwnSheet(host, SHEET, '', RULES);
+  adoptOwnSheet(host, SHEET, RULES);
   const canvas = host.ownerDocument.createElement('canvas');
   canvas.width = WIDE;
   canvas.height = HIGH;

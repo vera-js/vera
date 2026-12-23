@@ -1,7 +1,8 @@
 /**
  * **The open cell's field and the focus ring**, adopted by the element into the root it renders in (`adoptOwnSheet`).
  *
- * - **Keyed on the marks the element writes**, never the tag, at zero specificity (`:where`), so any rule a page writes wins.
+ * - **Keyed on the marks the element writes**, never the tag, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a
+ *   shadow root any with a weight.
  * - The editor is over its cell, above a sticky header, and the cell's own size; its place is written on it.
  * - The ring is inside the cell: a scroller would cut one drawn outside.
  */
@@ -10,8 +11,7 @@ import { DANGER, FG, FOCUS, SURFACE } from '@verajs/components-utils';
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraDataGridLook$';
 
-/** All of it holds with no look to turn off: where the open field is, and what says where the focus is. */
-export const WORKS =
+export const LOOK =
   `:where(table[data-vera-data-grid]) :where(td,th):where(:focus-visible){outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `:where(table[data-vera-data-grid]) :where(td,th):where([tabindex]){scroll-margin-block-start:3.5em}` +
   `:where([data-vera-data-grid][data-vera-part="editor"]){position:absolute;z-index:3;box-sizing:border-box}` +

@@ -7,7 +7,7 @@ import { adoptOwnSheet, hoverLayer, markCrossed } from '@verajs/components-utils
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { holds } from './holds.js';
-import { LOOK, SHEET, WORKS } from './sheet.js';
+import { LOOK, SHEET } from './sheet.js';
 
 /** The link's card; the id resolves in the link's own root. */
 const cardOf = (link: Element): HTMLElement | undefined =>
@@ -51,7 +51,7 @@ const listen = hoverLayer({
 
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  adoptOwnSheet(root, SHEET, LOOK, WORKS);
+  adoptOwnSheet(root, SHEET, LOOK);
   listen(root);
 };
 

@@ -2,7 +2,7 @@
  * **The stat's look, one rule set**, on the `<dl data-vera-stat>` the author writes: each figure a `<div>` holding its label
  * (`<dt>`), its value (`<dd>`) and, if it has one, its change (`<dd data-vera-part="change" data-vera-trend="up">`). A
  * definition list is what a label and its value are (Chakra's, the one library read with a stat). Keyed on our mark, at zero
- * specificity (`:where`), so any rule a page writes wins; `data-vera-look="none"` drops it.
+ * specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` drops it.
  *
  * - **The figures sit in a row** that wraps, each at least 10em wide; in a card they need no padding of their own.
  * - **The label is small and muted, the value large** (1.5em, 600) with tabular digits, so a value that updates does not

@@ -16,7 +16,7 @@ import type { Borrowed, StandIn } from '@verajs/components-utils';
 import { adoptOwnSheet, borrow, createStandIn, CROSSED, dayOf, isoOf, labelName, markCrossed, nextId, parseDay } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET, WORKS } from './date-picker/sheet.js';
+import { LOOK, SHEET } from './date-picker/sheet.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-date-picker', ownsChildren: true } as const;
@@ -433,7 +433,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       const win = host.ownerDocument.defaultView as Window & typeof globalThis;
       host.setAttribute(`${MARK}-host`, '');
       let inputs: readonly HTMLInputElement[] = [];

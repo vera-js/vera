@@ -12,7 +12,7 @@ import { PROSE } from './diagnostics.js';
 import { toText } from './color-picker/color.js';
 import type { Format, Hsva, Rgba } from './color-picker/color.js';
 import { parse } from './color-picker/parse.js';
-import { LOOK, SHEET, WORKS } from './color-picker/sheet.js';
+import { LOOK, SHEET } from './color-picker/sheet.js';
 import { HSV } from './color-picker/space.js';
 import type { Space } from './color-picker/space.js';
 
@@ -343,7 +343,7 @@ export const setupIn = (spaceOf: (host: HTMLElement) => Space) => (host: HTMLEle
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK, WORKS);
+      adoptOwnSheet(host, SHEET, LOOK);
       host.setAttribute(MARK, '');
       const release = serveFound(
         host,

@@ -6,7 +6,7 @@
  *   `data-vera-button-host`, and the author's own `<button>` or `<a>` carries `data-vera-button` (valued with the
  *   scale), `data-vera-variant` and `data-vera-appearance`. No rule reaches a control through its parent: every rule's
  *   subject is the control itself, by its own attributes.
- * - **Zero specificity** (`:where`), so any rule a page writes wins, a utility class included.
+ * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight, a utility class included.
  * - **The host is `display: contents`**, so the control is the box: a grid cell, `width: 100%` and a flex gap apply to
  *   the button itself. The rule skips `[hidden]`: an author-origin `display` beats the UA's `[hidden]{display:none}` at
  *   any specificity, so without it a hidden button stayed on the page.
@@ -59,10 +59,8 @@ export const LOOK =
   /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would). */
   `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
-  `@media (forced-colors:active){${on()}{border-color:ButtonText}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `@media (forced-colors:active){${on()}{border-color:ButtonText}}` +
+  /** From here on, what holds with the look off too. */
   ':where([data-vera-button-host]:not([hidden])){display:contents}' +
   /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
   ':where([data-vera-button][data-vera-pending]){-webkit-text-fill-color:transparent}' +

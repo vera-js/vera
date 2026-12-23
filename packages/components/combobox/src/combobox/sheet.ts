@@ -1,6 +1,6 @@
 /**
  * **<vera-combobox>'s two rule sets**, adopted into the host's own root, keyed on the element's own marks (never the
- * tag, so `defineAs` looks the same) and at zero specificity, so any rule of the page wins.
+ * tag, so `defineAs` looks the same) and at zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight.
  *
  * - **Kept under `data-vera-look="none"`**: the list scrolls inside itself, never the page with it. Where it is placed and
  *   how tall it may be is written by `@verajs/hooks/anchor` while it is open.
@@ -30,10 +30,8 @@ export const LOOK =
   '@media (forced-colors:active){' +
   `${part('trigger', ':disabled')}{opacity:1;color:GrayText;border-color:GrayText}` +
   `${part('trigger', ':focus-visible')}{outline-color:CanvasText}` +
-  `${LIST.forced}}`;
-
-/** What holds with the look off too, outside the layer (`adoptOwnSheet`). */
-export const WORKS =
+  `${LIST.forced}}` +
+  /** From here on, what holds with the look off too. */
   LIST.kept +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-combobox-host]${HIDDEN},[data-vera-combobox]${HIDDEN}){display:none}`;
