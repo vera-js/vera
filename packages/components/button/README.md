@@ -76,8 +76,8 @@ Production builds carry none of this.
 - The rules are adopted by the element itself, so the look is there whether or not the app wired `@verajs/styles`.
   Every rule is keyed on marks written onto your control, never the tag, so `defineAs('my-button')` looks the same.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
-- `data-vera-look="none"` on the host or on the control drops the look. Pending works as before, and that is its mark and the hidden label too:
-  `pending-mark="none"` turns those two off.
+- `data-vera-look="none"` on the host or on the control drops the look. Pending still draws its mark and hides the label under it;
+  `pending-mark="none"` turns both off.
 
 ## Before the script runs
 
