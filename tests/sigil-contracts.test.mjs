@@ -84,19 +84,19 @@ const SHARED = {
   /** An owner's teardown flag: a `Row` / `List` starts it `false`, as core does for an element it initializes. */
   _$x$: ['core', 'renderer'],
   /**
-   * A component's props record and store, carried across a development-only REDEFINITION by `@verajs/hot` (2026-10-22):
-   * the new class's element takes the old one's, so state survives the edit. Development only — `@verajs/hot` never runs
+   * A component's props record and store, carried across a development-only REDEFINITION by `@verajs/hmr` (2026-10-22):
+   * the new class's element takes the old one's, so state survives the edit. Development only — `@verajs/hmr` never runs
    * in a production page, which is what makes a second writer of these fields acceptable. (Core's own retirement swaps
    * the same two fields; both writers are known.)
    */
-  _$raw$: ['core', 'hot'],
+  _$raw$: ['core', 'hmr'],
   /**
    * …and `@verajs/lite` keeps its props record under core's name, the same record by meaning (its types say so). No
    * collision is possible: every element is defined by exactly one package, so core's and lite's writes never meet on one
-   * element. `@verajs/hot` reads `_$v$` too, but only on a redefinition through core's `define`, never on a lite element,
+   * element. `@verajs/hmr` reads `_$v$` too, but only on a redefinition through core's `define`, never on a lite element,
    * so the shared meaning carries nothing across packages today.
    */
-  _$v$: ['core', 'hot', 'lite'],
+  _$v$: ['core', 'hmr', 'lite'],
   /**
    * A component's render root: core's, `@verajs/lite`'s and `@verajs/static`'s (where static also reads it as "rendered
    * already"), each only on elements its own `define` made (one package per element), the same meaning.

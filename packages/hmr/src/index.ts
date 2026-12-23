@@ -2,32 +2,32 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 
 /**
- * **`@verajs/hot` — redefine a component in development, and its live elements run the new code** (Brian 2026-09-30;
- * built 2026-10-22). `wire([renderer, hot])` FIRST in the entry, before any component module defines a tag; after that,
+ * **`@verajs/hmr` — redefine a component in development, and its live elements run the new code** (Brian 2026-09-30;
+ * built 2026-10-22). `wire([renderer, hmr])` in a module the entry imports FIRST, before any that defines a tag; after that,
  * `define('x-card', …)` or `customElements.define('x-card', …)` again does not throw: the live `<x-card>`s swap to the new
- * code in place. Development only — production carries nothing of it (core's one read of `$hot` is in its development
- * branch).
+ * code in place. Development only: an app wires it behind its bundler's flag, which leaves it out of production (README), and
+ * core's one read of `$hot` is in its development branch.
  *
- * - **How a swap gets in, at zero production bytes.** At a tag's FIRST define, hot puts forwarders in front of the class's
+ * - **How a swap gets in, at zero production bytes.** At a tag's FIRST define, hmr puts forwarders in front of the class's
  *   `connectedCallback`, `disconnectedCallback` and `attributeChangedCallback` before core's own `customElements.define`
  *   wrapper captures them, so core's lifecycle (moves kept, the one teardown) runs around them unchanged. A redefine points
  *   the forwarders at the new class's callbacks — whose closure already holds the new setup, options and prop defaults —
  *   copies its prototype members onto the registered prototype, and re-runs every live element: core's teardown (`$td`:
  *   old cleanups once, hooks retired), then its `connectedCallback`, which sets it up fresh, as a re-add does.
  * - **Kept across a swap:** the element itself (its place, focus, attributes, children, and every reference to it, the
- *   parent template's included), stores at module scope, and its props: hot holds the props record and its store across
+ *   parent template's included), stores at module scope, and its props: hmr holds the props record and its store across
  *   its own teardown call, so code outside the component that reads its props stays subscribed. Lost: what the setup
  *   created — the setup runs again.
  * - **What a live element cannot take is a RELOAD REQUEST:** a change of shadow-root mode (a root cannot be detached),
- *   `formAssociated` or `disabledFeatures` (frozen per tag by the platform). A cancelable `vera-hot-reload` event on the
+ *   `formAssociated` or `disabledFeatures` (frozen per tag by the platform). A cancelable `vera-hmr-reload` event on the
  *   element's window carries `{ tag, reason }`; uncanceled, that window reloads. A class component's constructor or field
  *   changes apply to NEW elements only (an existing instance is never constructed again); reload for the live ones.
  * - **Attributes:** the platform snapshots `observedAttributes` at the first define. A name a new version stops observing
  *   is filtered out; a name it starts observing is watched per element (a `MutationObserver`) and its current value
  *   replayed once — asynchronously, where a native reaction is synchronous, until a reload.
- * - **Why it must be wired first, and through `wire`:** hot's `customElements.define` must sit OUTSIDE core's. It installs
- *   itself when wired (a connector), and wiring goes through core's `wire`, so core's wrapper is already there; hot checks
- *   that by defining a probe tag and refuses otherwise. A tag defined before hot was wired keeps its real class and says so
+ * - **Why it must be wired first, and through `wire`:** hmr's `customElements.define` must sit OUTSIDE core's. It installs
+ *   itself when wired (a connector), and wiring goes through core's `wire`, so core's wrapper is already there; hmr checks
+ *   that by defining a probe tag and refuses otherwise. A tag defined before hmr was wired keeps its real class and says so
  *   on a redefine.
  */
 
@@ -78,8 +78,8 @@ const reload = (element: Element$ | undefined, tag: string, reason: string) => {
   requested = true;
   const view = element === undefined ? (globalThis as { window?: Window }).window : element.ownerDocument.defaultView;
   if (view == null) return;
-  console.warn(diagnostic('hot', `<${tag}>`, 'hot-reload', __DEV__ && PROSE['hot-reload'](tag, reason)));
-  if (view.dispatchEvent(new (view as unknown as { CustomEvent: typeof CustomEvent }).CustomEvent('vera-hot-reload', { cancelable: true, detail: { tag, reason } }))) view.location.reload();
+  console.warn(diagnostic('hmr', `<${tag}>`, 'hmr-reload', __DEV__ && PROSE['hmr-reload'](tag, reason)));
+  if (view.dispatchEvent(new (view as unknown as { CustomEvent: typeof CustomEvent }).CustomEvent('vera-hmr-reload', { cancelable: true, detail: { tag, reason } }))) view.location.reload();
 };
 
 /**
@@ -177,7 +177,7 @@ const swap = (tag: Tag, name: string, Registered: CustomElementConstructor, Next
 /** Core's wrapper is below when a class it is handed comes back with the `disconnectedCallback` core always installs. */
 const coreBelow = () => {
   let name: string;
-  do name = `vera-hot-probe-${probes++}`;
+  do name = `vera-hmr-probe-${probes++}`;
   while (customElements.get(name) !== undefined);
   const Probe = class extends HTMLElement {};
   customElements.define(name, Probe);
@@ -185,15 +185,16 @@ const coreBelow = () => {
 };
 
 /**
- * Wire it: `wire([renderer, hot])`, first. A CONNECTOR: `wire` hands it the registry, which carries core's teardown
+ * Wire it: `wire([renderer, hmr])`, first. A CONNECTOR: `wire` hands it the registry, which carries core's teardown
  * (`$td`); `$hot` tells core's development `tag-defined-again` check that a redefine is a swap. Wired twice into the same
  * registry (two copies, or the module reloaded), the second does nothing.
  */
-export const hot = (registry: Registry, w: Wire) => {
+export const hmr = (registry: Registry, w: Wire) => {
   const reg = registry as unknown as Core;
   if (reg.$hot || typeof customElements === 'undefined') return;
-  if (!coreBelow()) throw new Error(diagnostic('hot', 'wire([hot])', 'hot-no-core', __DEV__ && PROSE['hot-no-core']()));
+  if (!coreBelow()) throw new Error(diagnostic('hmr', 'wire([hmr])', 'hmr-no-core', __DEV__ && PROSE['hmr-no-core']()));
   core = reg;
+  /** `$hot` and `vera.hot` keep the package's first name: core 0.5.3 and the components published beside it read them. */
   reg.$hot = true;
   w({ on: 'init', fn: onInit, priority: -1 } as never);
   const below = customElements.define.bind(customElements);
@@ -201,7 +202,7 @@ export const hot = (registry: Registry, w: Wire) => {
     const known = tags.get(name);
     const Registered = customElements.get(name);
     if (known !== undefined && Registered !== undefined) return swap(known, name, Registered, Class);
-    if (Registered !== undefined) throw new Error(diagnostic('hot', `<${name}>`, 'hot-defined-first', __DEV__ && PROSE['hot-defined-first'](name)));
+    if (Registered !== undefined) throw new Error(diagnostic('hmr', `<${name}>`, 'hmr-defined-first', __DEV__ && PROSE['hmr-defined-first'](name)));
     const proto = Class.prototype as Record<string, Callback>;
     const statics = Class as unknown as Statics;
     const tag: Tag = {
@@ -218,11 +219,11 @@ export const hot = (registry: Registry, w: Wire) => {
     };
     tags.set(name, tag);
     /**
-     * **The class hot registers is marked** (`Symbol.for('vera.hot')`), so a component's own registration guard can tell
-     * a hot-managed tag (define again, and hot swaps it) from a real second copy of the package (warn and stand down): the
-     * registered class IS the original here, with no stand-in to recognize. Development only, like everything hot does.
+     * **The class hmr registers is marked** (`Symbol.for('vera.hot')`), so a component's own registration guard can tell
+     * an hmr-managed tag (define again, and hmr swaps it) from a real second copy of the package (warn and stand down): the
+     * registered class IS the original here, with no stand-in to recognize. Development only, like everything hmr does.
      * Not on a frozen or sealed class (a library may freeze its statics): the write would throw in a module, so such a
-     * class is simply unmarked, and a guard reads its tag as defined before hot (it stands down instead of redefining).
+     * class is simply unmarked, and a guard reads its tag as defined before hmr (it stands down instead of redefining).
      */
     if (__DEV__ && Object.isExtensible(Class)) (Class as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] = true;
     proto.connectedCallback = function (this: Element$) {

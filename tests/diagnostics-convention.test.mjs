@@ -349,7 +349,7 @@ const ONCE_ALLOWED = new Map([
   ['jsx/src/standalone.ts printedHelpers', 'jsx-helper-missing ships to production, once per helper URL'],
   /** Behavior state, not a memory of what was said. */
   ['renderer/src/hydration.ts causesThisPass', 'once per hydration PASS: cleared at the next microtask, which warnOnce never does'],
-  ['hot/src/index.ts requested', 'gates the ONE reload a page requests, not only its warning: behavior state, not a memory of what was said'],
+  ['hmr/src/index.ts requested', 'gates the ONE reload a page requests, not only its warning: behavior state, not a memory of what was said'],
 ]);
 /** Every module-level once-shaped binding read in a function that prints, and every binding named said…/warned…. */
 const onceFlags = (where, text) => {

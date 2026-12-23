@@ -18,7 +18,7 @@ import { ROOT } from './packages.mjs';
 const SOURCES = ['tests/**/*.mjs', 'tests/**/*.js', 'scripts/**/*.mjs'];
 const CALL = /mkdtemp(?:Sync)?\(([^\n]*)/g;
 const QUOTED = /'([^']*)'/g;
-/** `join(process.cwd(), 'tests', '.raw-')` or `join(root, '.probe', 'hot-vite-')`: from the repository root. */
+/** `join(process.cwd(), 'tests', '.raw-')` or `join(root, '.probe', 'hmr-vite-')`: from the repository root. */
 const JOINED = /^join\((?:process\.cwd\(\)|root|ROOT)\s*,\s*((?:'[^']*'\s*,\s*)*'[^']*')\s*\)/;
 /** `fsPath(new URL('./.styles-', import.meta.url))`: beside the file. */
 const BESIDE = /^fsPath\(new URL\('\.\/([^']*)'\s*,\s*import\.meta\.url\)\)/;

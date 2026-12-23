@@ -210,7 +210,7 @@ export const define = <M extends Methods = Record<never, never>, P extends objec
   customElements.define(tag, Class);
   /**
    * The REGISTERED class, not the local one (Brian 2026-10-22, +4 B gz): the same in every first define, and on a
-   * development redefine — which `@verajs/hot` turns into a swap, so this local class is never registered — the one
+   * development redefine — which `@verajs/hmr` turns into a swap, so this local class is never registered — the one
    * `new` can construct and `instanceof` answers for.
    */
   return customElements.get(tag) as unknown as DefinedClass<WithAttributes<P, A> & M>;

@@ -83,7 +83,7 @@ const checkDefine = (area: string, tag: unknown, setup: unknown, swapping: boole
   if (typeof tag !== 'string' || tag.indexOf('-') < 1)
     throw new TypeError(misuse('define', 'define-tag', __DEV__ && SHARED.defineTag(typeof tag === 'string' ? `'${tag}'` : String(tag))));
   if (typeof setup !== 'function') throw new TypeError(misuse('define', 'define-setup', __DEV__ && SHARED.defineSetup(String(setup))));
-  /** Silent while `@verajs/hot` is wired (`swapping`: it sets `$hot` on core's registry): a redefine is then a swap. */
+  /** Silent while `@verajs/hmr` is wired (`swapping`: it sets `$hot` on core's registry): a redefine is then a swap. */
   if (customElements.get(tag) !== undefined && !swapping) console.warn(diagnostic(area, `define('${tag}')`, 'tag-defined-again', __DEV__ && SHARED.tagDefinedAgain(tag)));
 };
 

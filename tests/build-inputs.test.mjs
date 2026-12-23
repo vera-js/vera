@@ -2,7 +2,7 @@
  * **Every package's build lists, among its inputs, the source of every other package its bundles inline** (2026-11-18).
  * wireit reruns a build step only when one of its `files` changed, so a step that inlines a workspace package's source
  * without listing it goes stale on a change there — silently, since an incremental build just reuses the old output.
- * `@verajs/hot` inlined `@verajs/shared-utils` and did not list it (found while `@verajs/lite` became a package). What a
+ * `@verajs/hmr` inlined `@verajs/shared-utils` and did not list it (found while `@verajs/lite` became a package). What a
  * bundle inlines is read from its source map, never guessed from imports: an import a build keeps external brings in no
  * source, and a doc comment's example import brings in nothing at all.
  */

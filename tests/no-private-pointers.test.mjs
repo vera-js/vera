@@ -173,7 +173,7 @@ const TEST_PINS = {
   'tests/fixtures/ssr/automatic-list-ssr-counted.js': 1,
   'tests/fixtures/ssr/automatic-list-ssr.js': 1,
   'tests/fuzz-seeds.mjs': 2,
-  'tests/hot-vite.test.mjs': 1,
+  'tests/hmr-vite.test.mjs': 1,
   'tests/hydrate-automatic-lists.test.mjs': 2,
   'tests/hydrate-namespaces.test.mjs': 1,
   'tests/hydrate-slots.test.mjs': 1,

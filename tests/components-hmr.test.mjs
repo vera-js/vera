@@ -1,15 +1,15 @@
 /**
- * **A component's registration guard lets hot swap it**. Every component's register module defines its tag
+ * **A component's registration guard lets hmr swap it**. Every component's register module defines its tag
  * only when the tag is free, so a real second copy of the package warns `defined-twice` and stands down. Under
- * `@verajs/hot` (development), the module evaluated again (a fresh URL, as a Vite re-run is) finds its tag held by the
- * class hot registered, which hot marks with `Symbol.for('vera.hot')`: the guard reads the mark and defines again, so
- * hot swaps the live elements. Before the guard read it, the re-run warned and the live elements kept the old code.
+ * `@verajs/hmr` (development), the module evaluated again (a fresh URL, as a Vite re-run is) finds its tag held by the
+ * class hmr registered, which hmr marks with `Symbol.for('vera.hot')`: the guard reads the mark and defines again, so
+ * hmr swaps the live elements. Before the guard read it, the re-run warned and the live elements kept the old code.
  *
- * A swap is read off the registered prototype: hot copies the new class's members onto it, so its accessors and methods
- * are the new evaluation's functions (its declared attributes' accessors; the lifecycle callbacks are hot's forwarders,
- * kept). CONTROL: core's own `define` of a tag with an attribute, twice under hot, is read the same way. One row per
+ * A swap is read off the registered prototype: hmr copies the new class's members onto it, so its accessors and methods
+ * are the new evaluation's functions (its declared attributes' accessors; the lifecycle callbacks are hmr's forwarders,
+ * kept). CONTROL: core's own `define` of a tag with an attribute, twice under hmr, is read the same way. One row per
  * guard form the components use: the one-line form (button), select's helper, tree's form entry. The stand-down of a
- * real second copy without hot stays held by each package's own rows (`tests/<name>-package.test.mjs`).
+ * real second copy without hmr stays held by each package's own rows (`tests/<name>-package.test.mjs`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,11 +21,11 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'Node'
   if (dom.window[key] !== undefined) globalThis[key] = dom.window[key];
 const { define, html, wire, flush } = await load('core');
 const { renderer } = await load('renderer');
-const { hot } = await load('hot');
-wire([renderer, hot]);
+const { hmr } = await load('hmr');
+wire([renderer, hmr]);
 const settle = async () => { flush(); await new Promise((resolve) => setTimeout(resolve, 0)); flush(); };
 
-/** Every function on a prototype (methods, getters, setters), by key: hot's swap replaces them with the new ones. */
+/** Every function on a prototype (methods, getters, setters), by key: hmr's swap replaces them with the new ones. */
 const functionsOf = (proto) => {
   const out = new Map();
   for (const key of Reflect.ownKeys(proto)) {
@@ -56,14 +56,14 @@ const again = async (tag, run) => {
   return { renewed: renewed(Registered.prototype, before), kept: customElements.get(tag) === Registered, said, threw, marked: Registered[Symbol.for('vera.hot')] === true, total: before.size };
 };
 
-test('CONTROL: core\'s own define, twice under hot, swaps (renewed functions, nothing said, nothing thrown)', { skip: isProduction && 'hot is development-only' }, async () => {
-  define({ tag: 'x-hot-guard-control', attributes: ['label'] }, () => () => html`<i>one</i>`);
-  const live = document.body.appendChild(document.createElement('x-hot-guard-control'));
+test('CONTROL: core\'s own define, twice under hmr, swaps (renewed functions, nothing said, nothing thrown)', { skip: isProduction && 'hmr is development-only' }, async () => {
+  define({ tag: 'x-hmr-guard-control', attributes: ['label'] }, () => () => html`<i>one</i>`);
+  const live = document.body.appendChild(document.createElement('x-hmr-guard-control'));
   await settle();
-  const seen = await again('x-hot-guard-control', () => define({ tag: 'x-hot-guard-control', attributes: ['label'] }, () => () => html`<i>two</i>`));
+  const seen = await again('x-hmr-guard-control', () => define({ tag: 'x-hmr-guard-control', attributes: ['label'] }, () => () => html`<i>two</i>`));
   assert.equal(seen.threw, null);
   assert.deepEqual(seen.said, []);
-  assert.equal(seen.kept, true, 'hot keeps the registered class and swaps its members');
+  assert.equal(seen.kept, true, 'hmr keeps the registered class and swaps its members');
   assert.ok(seen.total > 0 && seen.renewed > 0, `the swap is seen on the prototype: ${seen.renewed} of ${seen.total} functions renewed`);
   assert.match(live.textContent || live.shadowRoot?.textContent || '', /two/);
   live.remove();
@@ -74,18 +74,18 @@ for (const [form, name, tag] of [
   ['select\'s own define helper', 'vera-components/select', 'vera-select'],
   ['tree\'s form entry', 'vera-components/tree/form', 'vera-tree'],
 ])
-  test(`${form} (${tag}): its register evaluated again under hot ${isProduction ? 'stands down (hot is development-only)' : 'defines again, and hot swaps the live element'}`, async () => {
-    await import(distUrl(name, '?hot-guard=1'));
+  test(`${form} (${tag}): its register evaluated again under hmr ${isProduction ? 'stands down (hmr is development-only)' : 'defines again, and hmr swaps the live element'}`, async () => {
+    await import(distUrl(name, '?hmr-guard=1'));
     const live = document.body.appendChild(document.createElement(tag));
     await settle();
-    assert.equal(isProduction || customElements.get(tag)[Symbol.for('vera.hot')] === true, true, 'CONTROL: hot registered (and marked) the class');
-    const seen = await again(tag, () => import(distUrl(name, '?hot-guard=2')));
+    assert.equal(isProduction || customElements.get(tag)[Symbol.for('vera.hot')] === true, true, 'CONTROL: hmr registered (and marked) the class');
+    const seen = await again(tag, () => import(distUrl(name, '?hmr-guard=2')));
     assert.equal(seen.threw, null, String(seen.threw));
     assert.equal(seen.kept, true);
     if (isProduction) assert.equal(seen.renewed, 0, 'production: nothing swaps');
     else {
-      assert.deepEqual(seen.said.filter((line) => line.includes('defined-twice')), [], 'no defined-twice for a tag hot manages');
-      assert.ok(seen.renewed > 0, `the second define went through hot's swap: ${seen.renewed} of ${seen.total} functions renewed`);
+      assert.deepEqual(seen.said.filter((line) => line.includes('defined-twice')), [], 'no defined-twice for a tag hmr manages');
+      assert.ok(seen.renewed > 0, `the second define went through hmr's swap: ${seen.renewed} of ${seen.total} functions renewed`);
     }
     assert.equal(live.isConnected, true, 'the live element is kept');
     live.remove();

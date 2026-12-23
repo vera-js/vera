@@ -11,7 +11,7 @@ import { wire, define, init, html, signal, computed, effect, flush } from '../..
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import { styles, css } from '../../packages/styles/dist/development/vera-styles.js';
 import { adoptOwnSheet } from '../../packages/components-utils/dist/development/vera-components-utils.js';
-import { hot } from '../../packages/hot/dist/development/vera-hot.js';
+import { hmr } from '../../packages/hmr/dist/development/vera-hmr.js';
 import '../../packages/components/kbd/dist/development/vera-kbd.js';
 import '../../packages/components/checkbox/dist/development/vera-checkbox.js';
 import '../../packages/components/switch/dist/development/vera-switch.js';
@@ -183,12 +183,12 @@ it("a subclass with no styles of its own does not take its base's on a move", as
   expect([color(base), color(child) === RED]).to.deep.equal([RED, false]);
 });
 
-/** Last: hot's own `customElements.define` stays in place once wired. */
-it('a hot redefine keeps the call: the component still carries its block to another root', async () => {
-  wire([hot]);
-  define({ tag: 'x-hot-move', styles: red }, () => () => html`<b>1</b>`);
-  const host = await mounted(page(), '<x-hot-move></x-hot-move>');
-  define({ tag: 'x-hot-move', styles: red }, () => () => html`<b>2</b>`);
+/** Last: hmr's own `customElements.define` stays in place once wired. */
+it('a hmr redefine keeps the call: the component still carries its block to another root', async () => {
+  wire([hmr]);
+  define({ tag: 'x-hmr-move', styles: red }, () => () => html`<b>1</b>`);
+  const host = await mounted(page(), '<x-hmr-move></x-hmr-move>');
+  define({ tag: 'x-hmr-move', styles: red }, () => () => html`<b>2</b>`);
   flush();
   await frames(2);
   expect([host.textContent, color(host)], 'CONTROL: swapped, before the move').to.deep.equal(['2', RED]);

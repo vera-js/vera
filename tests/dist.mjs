@@ -274,9 +274,9 @@ export const ENTRY = {
   'directives/expressions': ['directives', 'vera-directives-expressions'],
   'directives/untrusted': ['directives', 'vera-directives-untrusted'],
   'store/collections': ['store', 'vera-store-collections'],
-  hot: ['hot', 'vera-hot'],
+  hmr: ['hmr', 'vera-hmr'],
   /** The Vite adapter: Node-side tooling (the `node` export condition), built like every entry. */
-  'hot/vite': ['hot', 'vera-hot-vite'],
+  'hmr/vite': ['hmr', 'vera-hmr-vite'],
 };
 
 /**

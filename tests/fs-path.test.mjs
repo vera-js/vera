@@ -109,7 +109,7 @@ test('the hand-built detector fires on each shape (planted)', () => {
 /**
  * **No module is imported by a file PATH** (2026-11-21): an import specifier is a URL, and a Windows path (`C:\…`, or
  * `C:/…`) reads as the URL scheme `c:` (ERR_UNSUPPORTED_ESM_URL_SCHEME). `import(join(…))`, `import(fileURLToPath(…))`
- * and a root path spliced into a child's `import('${root}…')` failed jsx-coded-errors, hot-vite and
+ * and a root path spliced into a child's `import('${root}…')` failed jsx-coded-errors, hmr-vite and
  * renderer-template-shape there. Import the URL: `new URL(…, import.meta.url).href`, or `pathToFileURL(path).href`.
  */
 const PATH_IMPORT = /\bimport\(\s*(?:join|resolve|fileURLToPath|fsPath)\(|\bimport\(\s*'\$\{root\}/;

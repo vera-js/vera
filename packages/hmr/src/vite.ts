@@ -1,6 +1,6 @@
 /**
- * **`@verajs/hot/vite` — the Vite adapter** (2026-10-25): in `vite dev`, a save re-runs the component module, its second
- * `define` swaps the live elements in place (`@verajs/hot`, which the app wires FIRST in its entry), and the page keeps
+ * **`@verajs/hmr/vite` — the Vite adapter** (2026-10-25): in `vite dev`, a save re-runs the component module, its second
+ * `define` swaps the live elements in place (`@verajs/hmr`, which the app wires FIRST in its entry), and the page keeps
  * its state. Development only (`apply: 'serve'`), Node-side only (its export is the `node` condition), and a plain object:
  * it imports nothing, `vite` included.
  *
@@ -52,8 +52,8 @@ export const swappable = (code: string): boolean => {
   return true;
 };
 
-export const hotVite = (): Plugin => ({
-  name: 'vera-hot',
+export const hmrVite = (): Plugin => ({
+  name: 'vera-hmr',
   apply: 'serve',
   transform(code, id) {
     if (id.includes('/node_modules/') || !SCRIPT.test(id.split('?')[0]!) || !swappable(code)) return null;

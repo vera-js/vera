@@ -1,8 +1,8 @@
 {
-  "name": "@verajs/hot",
-  "version": "0.0.0",
+  "name": "@verajs/hmr",
+  "version": "0.1.0",
   "private": true,
-  "description": "Development-only redefinition of VeraJS components: redefine a tag and its live instances run the new code, keeping their state. Wire it in development; it adds nothing to production.",
+  "description": "Development-only redefinition of VeraJS components: redefine a tag and its live instances run the new code, keeping their state. Wired behind your bundler's development flag, it is not in production.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -10,22 +10,22 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vera-js/vera.git",
-    "directory": "packages/hot"
+    "directory": "packages/hmr"
   },
   "author": "Brian Grider <hello@verajs.com>",
   "homepage": "https://verajs.dev",
-  "main": "./dist/vera-hot.min.js",
-  "types": "./dist/development/vera-hot.d.ts",
+  "main": "./dist/vera-hmr.min.js",
+  "types": "./dist/development/vera-hmr.d.ts",
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/development/vera-hot.d.ts",
-      "development": "./dist/development/vera-hot.js",
-      "default": "./dist/vera-hot.min.js"
+      "types": "./dist/development/vera-hmr.d.ts",
+      "development": "./dist/development/vera-hmr.js",
+      "default": "./dist/vera-hmr.min.js"
     },
     "./vite": {
-      "types": "./dist/development/vera-hot-vite.d.ts",
-      "node": "./dist/development/vera-hot-vite.js"
+      "types": "./dist/development/vera-hmr-vite.d.ts",
+      "node": "./dist/development/vera-hmr-vite.js"
     }
   },
   "files": [
@@ -102,7 +102,7 @@
       ]
     }
   },
-  "filename": "vera-hot",
+  "filename": "vera-hmr",
   "keywords": [
     "verajs",
     "vera",

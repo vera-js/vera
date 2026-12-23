@@ -122,8 +122,8 @@ const PACKAGES = {
   '@verajs/motion/starter': 'motion/starter',
   '@verajs/motion/starter-lite': 'motion/starter-lite',
   '@verajs/motion/stagger': 'motion/stagger',
-  '@verajs/hot': 'hot',
-  '@verajs/hot/vite': 'hot/vite',
+  '@verajs/hmr': 'hmr',
+  '@verajs/hmr/vite': 'hmr/vite',
 };
 
 /** Packages resolved from source rather than a bundle — see below. */

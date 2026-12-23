@@ -119,8 +119,8 @@
       "@verajs/motion/internal": [
         "./packages/motion/src/internal-entry.ts"
       ],
-      "@verajs/hot": [
-        "./packages/hot/src/index.ts"
+      "@verajs/hmr": [
+        "./packages/hmr/src/index.ts"
       ],
       "@verajs/lite": [
         "./packages/lite/src/index.ts"

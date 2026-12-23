@@ -343,7 +343,7 @@ export type CoreSeams = {
   $F?: ForeignNodesOption;
   /** The app default for `shadow` (as `$F`). */
   $S?: ShadowOption;
-  /** Set by the hot-reload module: a tag defined twice is a reload, not a mistake (`define`'s warning reads it). */
+  /** Set by `@verajs/hmr`, under its first name: a tag defined twice is a reload, not a mistake (`define`'s warning reads it). */
   $hot?: true;
   /** Set by native-elements: built-in hosts are supported (`init`'s development check reads it). */
   $ne?: unknown;

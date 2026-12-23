@@ -104,7 +104,7 @@ const MIGRATED = [
   ['inserts', '../core/dist/vera.min.js'],
   ['components/select', 'dist/*.min.js'],
   ['components/icon', 'dist/*.min.js'],
-  ['hot', 'dist/*.min.js'],
+  ['hmr', 'dist/*.min.js'],
   ['lite', 'dist/vera-lite.min.js'],
   ['static', 'dist/vera-static.min.js'],
   ['autoloader', 'dist/*.min.js'],

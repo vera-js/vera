@@ -82,6 +82,8 @@ const PROD = {
   'motion-starter-lite': 'packages/motion/dist/vera-motion-starter-lite.min.js',
   'motion-springs': 'packages/motion/dist/vera-motion-springs.min.js',
   'motion-stagger': 'packages/motion/dist/vera-motion-stagger.min.js',
+  hmr: 'packages/hmr/dist/vera-hmr.min.js',
+  'hmr-vite': 'packages/hmr/dist/vera-hmr-vite.min.js',
 };
 
 /**

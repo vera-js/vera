@@ -1,5 +1,5 @@
 /**
- * **`@verajs/hot/vite` — the Vite adapter** (2026-10-25). Which modules a save may swap in place (a module CALLING
+ * **`@verajs/hmr/vite` — the Vite adapter** (2026-10-25). Which modules a save may swap in place (a module CALLING
  * `define`, whose exports are only components), and end to end: a real Vite dev server, a real edit, the live element
  * swapped in place, a store from ANOTHER module the same instance after the edit, setup run once more.
  */
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const { hotVite, swappable } = await import(pathToFileURL(join(root, 'packages/hot/dist/development/vera-hot-vite.js')).href);
+const { hmrVite, swappable } = await import(pathToFileURL(join(root, 'packages/hmr/dist/development/vera-hmr-vite.js')).href);
 
 test('a module CALLING define is swappable — both forms — and lookalikes are not', () => {
   assert.equal(swappable(`define('x-a', () => () => 1);`), true, 'define(');
@@ -55,8 +55,8 @@ test('exports are read from the raw source, so every limit of the comment stripp
 });
 
 test('the plugin: development only, appends the accept to a swappable module and to nothing else', () => {
-  const p = hotVite();
-  assert.deepEqual([p.name, p.apply], ['vera-hot', 'serve']);
+  const p = hmrVite();
+  assert.deepEqual([p.name, p.apply], ['vera-hmr', 'serve']);
   assert.match(p.transform(`define('x-c', () => () => 1);`, '/app/card.js').code, /import\.meta\.hot\.accept\(\);\n$/);
   assert.equal(p.transform(`const a = 1;`, '/app/util.js'), null, 'no define');
   assert.equal(p.transform(`define('x-c', () => () => 1);`, '/app/node_modules/lib/card.js'), null, 'a dependency');
@@ -75,7 +75,7 @@ test('END TO END: a real Vite dev server, a real edit — swapped in place, a st
     browser = await chromium.launch({ headless: true });
   } catch (error) {
     const reason = `chromium could not launch (${String(error.message).split('\n')[0]})`;
-    console.log(`hot vite: ${reason} — skipped`);
+    console.log(`hmr vite: ${reason} — skipped`);
     t.skip(reason);
     return;
   }
@@ -83,14 +83,14 @@ test('END TO END: a real Vite dev server, a real edit — swapped in place, a st
   try {
     /** `.probe/` is gitignored, so a fresh checkout has none: made here, or `mkdtemp` fails before the test begins. */
     mkdirSync(join(root, '.probe'), { recursive: true });
-    dir = mkdtempSync(join(root, '.probe', 'hot-vite-'));
+    dir = mkdtempSync(join(root, '.probe', 'hmr-vite-'));
     const card = join(dir, 'card.js');
     const write = (label) => writeFileSync(card, `import { define, html } from '@verajs/core';\nimport { shared } from './shared.js';\nwindow.__setups = (window.__setups ?? 0) + 1;\ndefine('x-vcard', () => () => html\`<b>${label} \${shared.n}</b>\`);\n`);
     writeFileSync(join(dir, 'shared.js'), `import { createStore } from '@verajs/core';\nexport const shared = createStore({ n: 1 });\nwindow.__shared = shared;\n`);
-    writeFileSync(join(dir, 'main.js'), `import { wire } from '@verajs/core';\nimport { renderer } from '@verajs/renderer';\nimport { hot } from '@verajs/hot';\nwire([renderer, hot]);\nawait import('./card.js');\ndocument.body.append(document.createElement('x-vcard'));\nwindow.__ready = true;\n`);
+    writeFileSync(join(dir, 'main.js'), `import { wire } from '@verajs/core';\nimport { renderer } from '@verajs/renderer';\nimport { hmr } from '@verajs/hmr';\nwire([renderer, hmr]);\nawait import('./card.js');\ndocument.body.append(document.createElement('x-vcard'));\nwindow.__ready = true;\n`);
     writeFileSync(join(dir, 'index.html'), `<!doctype html><body><script type="module" src="/main.js"></script></body>`);
     write('one');
-    server = await createServer({ root: dir, configFile: false, logLevel: 'silent', plugins: [hotVite()], server: { port: 0 }, resolve: { conditions: ['development'] } });
+    server = await createServer({ root: dir, configFile: false, logLevel: 'silent', plugins: [hmrVite()], server: { port: 0 }, resolve: { conditions: ['development'] } });
     await server.listen();
     const url = server.resolvedUrls.local[0];
     const page = await browser.newPage();

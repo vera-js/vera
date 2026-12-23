@@ -17,7 +17,7 @@
  *   is whichever copy loaded last: two cores in development is the known mis-resolution trap, not a supported setup, and
  *   the two-copies row runs in production only. A component moved back before the release is no longer there,
  *   and survives.
- * - **A connector**, as `@verajs/hot` is: each core it is wired into gets its own watch and release, against its own
+ * - **A connector**, as `@verajs/hmr` is: each core it is wired into gets its own watch and release, against its own
  *   teardown and mark. It imports nothing.
  */
 type Registry = { $td?: (element: Element) => void; $m?: symbol };

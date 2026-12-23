@@ -47,7 +47,7 @@
       "dependencies": [
         "./packages/autoloader:build",
         "./packages/directives:build",
-        "./packages/hot:build",
+        "./packages/hmr:build",
         "./packages/core:build",
         "./packages/inserts:build",
         "./packages/jsx:build",
