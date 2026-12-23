@@ -540,10 +540,12 @@ const move = (by: 1 | -1) => (): Command => (state, dispatch) => {
     const size = run.reduce((sum, node) => sum + node.nodeSize, 0);
     const tr = state.tr.replaceWith(start, start + size + other.nodeSize, by < 0 ? [...run, other] : [other, ...run]);
     const shift = by < 0 ? -other.nodeSize : other.nodeSize;
+    /** An end at the very start of the block they passed would be past the last one. */
+    const at = (pos: number): ResolvedPos => tr.doc.resolve(Math.min(pos + shift, tr.doc.content.size));
     tr.setSelection(
       selection instanceof NodeSelection
         ? NodeSelection.create(tr.doc, selection.from + shift)
-        : TextSelection.between(tr.doc.resolve(selection.anchor + shift), tr.doc.resolve(selection.head + shift)),
+        : TextSelection.between(at(selection.anchor), at(selection.head)),
     );
     dispatch(tr.scrollIntoView());
   }

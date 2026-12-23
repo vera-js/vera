@@ -342,6 +342,21 @@ test('move-up and move-down take every top block the selection touches past the 
   live.release();
 });
 
+test('a move down past the last block, with a selection that ends at the very start of that one, moves and throws nothing', () => {
+  const field = fieldOf('<p>a</p><p>bb</p><p>c</p>');
+  const live = make(field);
+  const view = viewOf(live);
+  const { doc } = view.state;
+  const last = doc.content.size - doc.lastChild.nodeSize + 1;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, 1, last)));
+  assert.equal(view.state.selection.$to.parentOffset, 0, 'CONTROL: it ends at the start of the last one');
+  assert.equal(live.format('move-down'), true);
+  assert.equal(field.value, '<p>c</p>\n<p>a</p>\n<p>bb</p>');
+  const { from, to } = view.state.selection;
+  assert.equal(view.state.doc.textBetween(from, to, '|'), 'a|bb');
+  live.release();
+});
+
 test('a move with a selection that ends at the very start of the next block leaves that block where it is', () => {
   const field = fieldOf('<p>a</p><p>bb</p><p>cc</p>');
   const live = make(field);
