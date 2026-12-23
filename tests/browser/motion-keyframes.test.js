@@ -77,6 +77,49 @@ describe('multi-step plays and loops in a real engine', () => {
     });
   }
 
+  for (const [what, turn] of [['on its way back', 0], ['waiting its turn to go back', 2]]) {
+    it(`a loop ${what} when reduced motion is turned on is done with it: allowed again, nothing runs and it is at its start`, async () => {
+      const el = mount(LOOP, 2);
+      into(el);
+      await until(() => across(el) > 50 && across(el) < 90, 'it to be part of the way', 4000);
+      /** A stagger's wait before the way back, in plays, as the stagger module writes it. */
+      if (turn) el.style.setProperty('--vm-sb', String(turn));
+      window.scrollTo(0, 0);
+      await until(() => el.hasAttribute('data-vm-back'), 'the way back to be marked', 3000);
+      expect(el.getAnimations()[0].playState, 'CONTROL: the case it is').to.equal(turn ? 'paused' : 'running');
+      await emulateMedia({ reducedMotion: 'reduce' });
+      await until(() => el.getAnimations().length === 0, 'CONTROL: the animation gone', 1000);
+      await until(() => !el.hasAttribute('data-vm-back'), 'the mark gone with it', 1000);
+      await emulateMedia({ reducedMotion: 'no-preference' });
+      expect(await ever(() => el.getAnimations().length > 0 || across(el) !== 0, turn ? 2300 : 500), 'nothing runs').to.equal(false);
+    });
+  }
+
+  /** The engine sends the event a frame after; sent by hand, it comes as late as it could. */
+  it('an animation taken away on an earlier way back says nothing about the one after it', async () => {
+    const el = mount(LOOP, 2);
+    /** Two plays to wait, so the second way back is still waiting when the event comes. */
+    el.style.setProperty('--vm-sb', '2');
+    const leaves = async () => {
+      into(el);
+      await until(() => across(el) > 50 && across(el) < 90, 'it to be part of the way', 4000);
+      window.scrollTo(0, 0);
+      await until(() => el.hasAttribute('data-vm-back'), 'the way back to be marked', 3000);
+      return el.getAnimations()[0];
+    };
+    const first = await leaves();
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => el.getAnimations().length === 0 && !el.hasAttribute('data-vm-back'), 'the first way back over', 1000);
+    await emulateMedia({ reducedMotion: 'no-preference' });
+    const second = await leaves();
+    expect(second === first, 'CONTROL: a new animation').to.equal(false);
+    expect(second.playState, 'CONTROL: it waits its turn').to.equal('paused');
+    first.dispatchEvent(new Event('cancel'));
+    expect(el.hasAttribute('data-vm-back'), 'the mark stays').to.equal(true);
+    await until(() => second.playState === 'running', 'its turn to come', 3500);
+    await until(() => across(el) === 0 && !el.hasAttribute('data-vm-back'), 'its start', 3000);
+  });
+
   it('an endless loop that comes back during its way back goes on from there, and still repeats', async () => {
     const el = mount("{ play: 2, ease: 'linear', loop: 'infinite', keyframes: { translate-x: '0, 100' } }", 2);
     into(el);

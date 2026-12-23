@@ -266,6 +266,8 @@ type Live = {
   paused: boolean;
   /** A staggered element waiting its turn to play back. */
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** The animation that is playing back, or waiting its turn to. */
+  back: Animation | undefined;
 };
 
 /** Every element this module runs. Module-level, as the play driver's own record is: a page has one of each. */
@@ -310,6 +312,15 @@ const leave = (element: HTMLElement, state: Live): void => {
   animation.pause();
   animation.currentTime = at;
   state.paused = false;
+  /** Reduced motion takes the animation away, and `onfinish` never comes: the way back is over, or never begins. The mark
+   *  left on would start the motion by itself when motion is allowed again. The event comes later, when the element may
+   *  be on its way back again with a new animation, which this one says nothing about. */
+  state.back = animation;
+  animation.oncancel = () => {
+    if (state.back !== animation) return;
+    clearTimeout(state.timer);
+    element.removeAttribute(BACK);
+  };
   const back = (): void => {
     /** At the page's own rate, if `./playback` set one. */
     animation.playbackRate = -Math.abs(animation.playbackRate);
@@ -328,6 +339,7 @@ const leave = (element: HTMLElement, state: Live): void => {
 const enter = (element: Element, state: Live): void => {
   if (!element.hasAttribute(BACK)) return;
   clearTimeout(state.timer);
+  state.back = undefined;
   const animation = animationOf(element, state);
   if (animation) {
     animation.onfinish = null;
@@ -478,7 +490,7 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   element.setAttribute('data-vm-motion', name);
   const state: Live = {
     name, loop, span: spanOf(compiled, loop), play: compiled.play,
-    on: false, rested: !loop && compiled.when !== null && element.matches(compiled.when), views: new Set(), away: false, paused: false, timer: undefined,
+    on: false, rested: !loop && compiled.when !== null && element.matches(compiled.when), views: new Set(), away: false, paused: false, timer: undefined, back: undefined,
   };
   live.set(element, state);
   watchMarks(element);
@@ -488,6 +500,7 @@ const attachWith = (seams: MotionKernelSeams) => (element: Element, value: strin
   return () => {
     live.delete(element);
     clearTimeout(state.timer);
+    state.back = undefined;
     unwatch?.();
     for (const type of RUNS) (element as HTMLElement).removeEventListener(type, ran);
     played.delete(element);
