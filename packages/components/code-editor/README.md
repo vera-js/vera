@@ -37,6 +37,18 @@ document.body.innerHTML = `
   same way (completion, your own highlighter, which replaces ours). One that must come before ours says so by CodeMirror's `Prec`. One whose
   `extensions` fail leaves the textarea, as a failed load does: an editor is never there by half. To change them later (a language picked on
   the page), `editor.setPlugins(list)`: the open editor takes the new ones, and where they fail those before stay (`code-editor-no-plugin`).
+- **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:
+  `editor.plugins = [{ name: 'marks', extensions: async () => (await import('@vera-components/code-editor/marks')).marks() }]`. From the same entry:
+  - `setMarks(editor, 'comments', [{ id, from, to, kind, note, actions: [{ name, label }] }], { from })` puts a source's marks in place of the ones it gave before, and leaves the
+    other sources'. `from` is the text the places are counted in, where that is older than the textarea's: each is moved past what was written since, and one whose words changed is left out.
+  - A mark stays on its words while the text changes; what is typed at its edge is outside it. It is never in the textarea's value.
+  - `marksOf(editor, source)` says where they are now, `goToMark(editor, source, id)` selects one and opens its note, and `replaceMark(editor, source, id, text)` writes over its words, as one undo step.
+  - **Events,** bubbling: `markaction` (`{ source, mark, action }`), a button in the note was pressed; `markschange` (`{ gone, back }`, each a list of `{ source, id }`),
+    their words were taken out, or undo brought them back; `markcurrent` (`{ marks }`), those the caret is in now.
+  - **The note** is text, with a button for each action. It opens under the pointer, at a press, and by F8, which goes to the next mark (Shift+F8 to the one before) and tells it to a screen
+    reader. Ctrl or Cmd with the period goes to its buttons, Escape closes it. Where there are problems (`setProblems`), F8 is theirs.
+  - **The look** is by kind: `[data-vera-part="mark"][data-kind="comment"]` is yours to style. `spelling` has a wavy line, any other a straight one.
+  - A line moved with Alt and an arrow takes the marks off the line it changes places with; undo brings them back. Not tried with a screen reader yet.
 - **Find and replace** is a plugin too, in an entry of its own: install `@codemirror/search`, then
   `editor.plugins = [{ name: 'search', extensions: async () => (await import('@vera-components/code-editor/search')).search() }]`. Ctrl or Cmd with F
   opens its panel, F3 goes to the next match, Escape closes it. The browser's own find sees only the lines on screen. For a button of your own

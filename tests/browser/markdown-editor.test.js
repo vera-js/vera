@@ -547,3 +547,42 @@ it('receive while the user types: both are kept, the caret stays at the typed wo
   const answer = await host.receive('ONE\ntwo\nthree', { from: base });
   expect([answer.taken, answer.clashes[0], field.value], ON).to.deep.equal([false, { from: 0, to: 10 }, 'one typed!\nTWO\nthree and more']);
 });
+
+it('marks: a wavy line under a misspelling, its note at a press, and its button tells the page, which writes over the words', async () => {
+  const { marks, marksOf, replaceMark, setMarks } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-marks.js');
+  const { host, field, view } = await place('one tow three', '', '', (each) => {
+    each.plugins = [{ name: 'marks', extensions: () => marks() }];
+  });
+  const heard = [];
+  host.addEventListener('markaction', ({ detail }) => {
+    heard.push([detail.source, detail.mark.id, detail.action]);
+    replaceMark(host, detail.source, detail.mark.id, 'two');
+  });
+  view.focus();
+  setMarks(host, 'spelling', [{ id: '1', from: 4, to: 7, kind: 'spelling', note: 'Did you mean "two"?', actions: [{ name: 'fix', label: 'Use it' }] }]);
+  const word = host.querySelector('[data-vera-part="mark"]');
+  const { textDecorationStyle, textDecorationLine } = getComputedStyle(word);
+  expect([word.textContent, textDecorationLine, textDecorationStyle], ON).to.deep.equal(['tow', 'underline', 'wavy']);
+  const { left, top, width, height } = word.getBoundingClientRect();
+  await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+  await until(() => host.querySelector('[data-vera-part="mark-note"] button') !== null, `${ON}: the note`, 2000);
+  await sendKeys({ press: `${MOD}+.` });
+  expect(document.activeElement.textContent, `${ON}: by key to its button`).to.equal('Use it');
+  await sendKeys({ press: 'Enter' });
+  expect([heard, field.value, marksOf(host, 'spelling'), view.hasFocus], ON).to.deep.equal([[['spelling', '1', 'fix']], 'one two three', [], true]);
+});
+
+it('marks: typing in front of one with real keys keeps it on its words, and F8 goes to it', async () => {
+  const { marks, marksOf, setMarks } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-marks.js');
+  const { host, view } = await place('one two', '', '', (each) => {
+    each.plugins = [{ name: 'marks', extensions: () => marks() }];
+  });
+  view.focus();
+  view.dispatch({ selection: { anchor: 0 } });
+  setMarks(host, 'comments', [{ id: 'c', from: 4, to: 7, kind: 'comment', note: 'Why two?' }]);
+  await sendKeys({ type: 'and ' });
+  expect(marksOf(host, 'comments').map(({ from, to }) => [from, to]), ON).to.deep.equal([[8, 11]]);
+  await sendKeys({ press: 'F8' });
+  expect([view.state.selection.main.from, view.state.selection.main.to], ON).to.deep.equal([8, 11]);
+  await until(() => host.querySelector('[data-vera-part="mark-note"]')?.textContent === 'Why two?', `${ON}: the note`, 2000);
+});

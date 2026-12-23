@@ -88,11 +88,26 @@ const within = (before: string, now: string, at: number, fine: boolean): TextEdi
   const [low, lowIs] = [was.toLowerCase(), is.toLowerCase()];
   /** Not in a long text, where each piece is one more to keep, nor where a letter's other case is two. */
   if (!fine || low.length !== was.length || lowIs.length !== is.length) return [{ from, to: from + was.length, insert: is }];
-  const [same, tail] = ends(low, lowIs);
   const pieces: TextEdit[] = [];
   const letters = (first: number, last: number, shift: number): void => {
     for (let i = first; i < last; i++) if (was[i] !== is[i + shift]) pieces.push({ from: from + i, to: from + i + 1, insert: is[i + shift] });
   };
+  /** Words put around it, or taken off around it, are two edits: what is on the words between them stays. */
+  const around = low === '' ? -1 : lowIs.indexOf(low);
+  if (around > 0 && around + low.length < lowIs.length) {
+    pieces.push({ from, to: from, insert: is.slice(0, around) });
+    letters(0, was.length, around);
+    pieces.push({ from: from + was.length, to: from + was.length, insert: is.slice(around + was.length) });
+    return pieces;
+  }
+  const inside = lowIs === '' ? -1 : low.indexOf(lowIs);
+  if (inside > 0 && inside + lowIs.length < low.length) {
+    pieces.push({ from, to: from + inside, insert: '' });
+    letters(inside, inside + is.length, -inside);
+    pieces.push({ from: from + inside + is.length, to: from + was.length, insert: '' });
+    return pieces;
+  }
+  const [same, tail] = ends(low, lowIs);
   letters(0, same, 0);
   if (same + tail < Math.max(was.length, is.length)) pieces.push({ from: from + same, to: from + was.length - tail, insert: is.slice(same, is.length - tail) });
   letters(was.length - tail, was.length, is.length - was.length);

@@ -6,6 +6,7 @@ const external = Object.keys(pkg.peerDependencies);
 
 export default [
   defaultRollupConfig(pkg.filename, external, undefined, { alwaysExternal: external }),
-  /** Not through the index: an editor without find would import CodeMirror's search all the same. */
+  /** Not through the index: an editor without find would import CodeMirror's search all the same, and marks are for a page that has some. */
   defaultRollupConfig(`${pkg.filename}-search`, external, undefined, { input: 'src/search.ts', alwaysExternal: external }),
+  defaultRollupConfig(`${pkg.filename}-marks`, external, undefined, { input: 'src/marks.ts', alwaysExternal: external }),
 ];

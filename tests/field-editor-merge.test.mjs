@@ -35,6 +35,10 @@ test('two far edits are two, and in a line only what differs is one', () => {
   assert.deepEqual(changesBetween('a\nb', 'a\nb\nc'), [{ from: 3, to: 3, insert: '\nc' }]);
   assert.deepEqual(changesBetween('a\nb\nc', 'a\nc'), [{ from: 2, to: 4, insert: '' }]);
   assert.deepEqual(changesBetween('same', 'same'), []);
+  /** Signs put around a word, and taken off. */
+  assert.deepEqual(changesBetween('a word', 'a **word**'), [{ from: 2, to: 2, insert: '**' }, { from: 6, to: 6, insert: '**' }]);
+  assert.deepEqual(changesBetween('a **word**', 'a word'), [{ from: 2, to: 4, insert: '' }, { from: 8, to: 10, insert: '' }]);
+  assert.deepEqual(changesBetween('hi', '(HI)').length, 4, 'in capitals too');
 });
 
 test('the lines that meet are told as they stand in the person\'s text, each once', () => {

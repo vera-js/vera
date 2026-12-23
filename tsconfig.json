@@ -71,6 +71,9 @@
       "@vera-components/*/typing": [
         "./packages/components/*/src/typing/typing.ts"
       ],
+      "@vera-components/*/marks": [
+        "./packages/components/*/src/marks/marks.ts"
+      ],
       "@vera-components/*/search": [
         "./packages/components/*/src/search/search.ts"
       ],
@@ -160,6 +163,9 @@
       ],
       "@verajs/field-editor": [
         "./packages/field-editor/src/index.ts"
+      ],
+      "@verajs/field-editor/marks": [
+        "./packages/field-editor/src/marks.ts"
       ],
       "@verajs/field-editor/search": [
         "./packages/field-editor/src/search.ts"

@@ -7,6 +7,7 @@ import { EditorState } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, ViewPlugin } from '@codemirror/view';
 import { ACCENT, BORDER, BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SURFACE, WARNING } from '@verajs/components-utils';
+import { viewIn } from './view-in.js';
 
 export type SearchOptions = {
   /** The panel is over the text. Default true. */
@@ -52,8 +53,7 @@ export const search = ({ top = true, words }: SearchOptions = {}): Extension => 
 
 /** Opens the panel with the focus in it, for a page's own button: a phone has no Ctrl. False before the live editor is there, and in one without `search`. */
 export const openSearch = (editor: Element): boolean => {
-  const dom = editor.querySelector<HTMLElement>('[data-vera-part="editor"]');
-  const view = dom && EditorView.findFromDOM(dom);
+  const view = viewIn(editor);
   if (!view || view.plugin(quiet) === null) return false;
   openSearchPanel(view);
   /** Asked again, one that is open takes the focus: opening it only selects the words in it. */

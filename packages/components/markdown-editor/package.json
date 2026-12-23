@@ -39,6 +39,11 @@
       "types": "./dist/development/vera-markdown-editor-search.d.ts",
       "development": "./dist/development/vera-markdown-editor-search.js",
       "default": "./dist/vera-markdown-editor-search.min.js"
+    },
+    "./marks": {
+      "types": "./dist/development/vera-markdown-editor-marks.d.ts",
+      "development": "./dist/development/vera-markdown-editor-marks.js",
+      "default": "./dist/vera-markdown-editor-marks.min.js"
     }
   },
   "sideEffects": [

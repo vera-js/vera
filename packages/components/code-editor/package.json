@@ -39,6 +39,11 @@
       "types": "./dist/development/vera-code-editor-search.d.ts",
       "development": "./dist/development/vera-code-editor-search.js",
       "default": "./dist/vera-code-editor-search.min.js"
+    },
+    "./marks": {
+      "types": "./dist/development/vera-code-editor-marks.d.ts",
+      "development": "./dist/development/vera-code-editor-marks.js",
+      "default": "./dist/vera-code-editor-marks.min.js"
     }
   },
   "sideEffects": [

@@ -23,6 +23,11 @@
       "types": "./dist/development/vera-field-editor-search.d.ts",
       "development": "./dist/development/vera-field-editor-search.js",
       "default": "./dist/vera-field-editor-search.min.js"
+    },
+    "./marks": {
+      "types": "./dist/development/vera-field-editor-marks.d.ts",
+      "development": "./dist/development/vera-field-editor-marks.js",
+      "default": "./dist/vera-field-editor-marks.min.js"
     }
   },
   "files": [

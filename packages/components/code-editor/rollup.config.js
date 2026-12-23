@@ -26,4 +26,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-live`, external, mangle, { input: 'src/live/live.ts', alwaysExternal: external }),
   /** `./search`: find and replace, for a page's plugin. */
   defaultRollupConfig(`${pkg.filename}-search`, external, mangle, { input: 'src/search/search.ts', alwaysExternal: external }),
+  /** `./marks`: comments and what a checker found, on the text's words. */
+  defaultRollupConfig(`${pkg.filename}-marks`, external, mangle, { input: 'src/marks/marks.ts', alwaysExternal: external }),
 ];

@@ -117,6 +117,7 @@ const PINS = {
   'packages/components/carousel/dist/vera-carousel.min.js': 8, // the same two
   'packages/components/code-editor/dist/vera-code-editor-element.min.js': 12, // 10 → 12 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
   'packages/components/code-editor/dist/vera-code-editor-live.min.js': 5, // 2 → 5 (2026-12-23: receive()'s steps (the changes between two texts, their places, two sets of changes merged), run once per text that comes from outside, never at a key)
+  'packages/components/code-editor/dist/vera-code-editor-marks.min.js': 0,
   'packages/components/code-editor/dist/vera-code-editor-search.min.js': 0,
   'packages/components/code-editor/dist/vera-code-editor.min.js': 12, // 10 → 12 (2026-12-23): the same two
   'packages/components/color-picker/dist/vera-color-picker-element.min.js': 9,
@@ -133,6 +134,7 @@ const PINS = {
   'packages/components/inline-edit/dist/vera-inline-edit.min.js': 7,
   'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 22, // 20 → 22 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
   'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 14, // 11 → 14 (2026-12-23: receive()'s steps (the changes between two texts, their places, two sets of changes merged), run once per text that comes from outside, never at a key)
+  'packages/components/markdown-editor/dist/vera-markdown-editor-marks.min.js': 0,
   'packages/components/markdown-editor/dist/vera-markdown-editor-search.min.js': 0,
   'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 22, // 20 → 22 (2026-12-23): the same two
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 9,
