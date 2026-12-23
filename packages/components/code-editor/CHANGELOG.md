@@ -1,0 +1,19 @@
+# @vera-components/code-editor
+
+## 0.1.1
+
+### Patch Changes
+
+- 93d1e78: `selection`, `select(from, to)` and `reveal(at)`: read and set what is selected, and scroll to a place, without taking the focus.
+- 5f63406: A little smaller, with nothing changed in how they work.
+- d29b792: Undo no longer empties a text that your page put in after the editor was there: one that arrives in an empty editor nobody has written in is no undo step.
+- 839db23: An editor in a frame that the page takes out, or in a window that is closed, ends with it. In Chromium it reported a ResizeObserver error at every frame from then on.
+- e0ee718: A value your script writes on the textarea while the editor has focus is no longer lost at the next letter: the two are compared line by line and both kept, each an undo step of its own, and `change` is told only for what the person changed. No plugin's filter refuses part of such a value.
+- aa3ff55: Marks on the words of a text, for comments, spelling or a checker's findings: the new `./marks` entry has `marks()` for a plugin, `setMarks`, `marksOf`, `goToMark` and `replaceMark`. They stay on their words while the text changes and are never in it.
+- 05c4cd8: A new entry, `./place`: `placeOf(editor)` is where a person was, with what undo knows, as plain data, and `restorePlace(editor, place)` brings both back on the next page.
+- 1403681: `receive(text, { from, undo })` puts in a whole text from outside beside what was typed since the text it was made from. Where the person changed the same line it writes nothing and answers where.
+- 4261d44: Find and replace: the new `./search` entry gives a plugin CodeMirror's search panel in the shared look, and `openSearch(editor)` opens it from a button. `@codemirror/search` is an optional peer, needed only by that entry.
+- 4eac253: Suggested changes, shown in the text and accepted or refused one by one or all at once: the new `./suggestions` entry has `suggestions()` for a plugin, `propose`, `setSuggestions`, `suggestionsOf`, `acceptSuggestion`, `refuseSuggestion` and `goToSuggestion`. The textarea's value has none of it until it is accepted.
+- d9ece4e: Undo goes on where the element moves to another window, or is taken out and put back, with the same text in it.
+- a65f8ec: A form around the editor hears one `input` for a change, from the textarea. The browser's own event for the editable area came to it as well, with no value to read: in every browser for the rich text editor, in Firefox and Safari for the other two.
+- e08dc42: The textarea's `maxlength` counts what an edit came to, after the CodeMirror extensions of a plugin that rewrite edits: before, such a rewrite could pass it.

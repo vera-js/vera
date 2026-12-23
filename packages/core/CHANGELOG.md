@@ -1,5 +1,13 @@
 # @verajs/core
 
+## 0.5.4
+
+### Patch Changes
+
+- 9e6025a: Development: an option `define()` does not have is named as `define()`'s, with the options it takes. It was named as `init()`'s, and the list offered `host`, which `define()` does not take. Production is unchanged.
+- 151ad68: Development names an option that `effect()` or `signal()` does not have, and lists the ones it has. A misspelled `timing` was ignored in silence, and the effect ran at the default time. `signal(value, null)` no longer throws in development, as it never did in production. Production is unchanged.
+- c44d425: Development: a module that claims `persist` as its own option is named (`option-claimed-twice`), as one claiming `host`, `shadow` or `foreignNodes` was, and each key claimed twice is named, not only the first on the page. Production is unchanged.
+
 ## 0.5.3
 
 ### Patch Changes

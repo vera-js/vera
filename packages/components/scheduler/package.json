@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/scheduler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": {
     "access": "public"
   },
@@ -51,7 +51,7 @@
     "./dist/vera-scheduler.min.js"
   ],
   "dependencies": {
-    "@verajs/hooks": "^0.2.0"
+    "@verajs/hooks": "^0.2.1"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"

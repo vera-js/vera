@@ -64,16 +64,16 @@ hook packages of their own instead: a page moving from one swaps those two lines
 ```html
 <script type="importmap">
 { "imports": {
-    "@verajs/core":              "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.3/dist/vera.min.js",
-    "@verajs/renderer":          "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer.min.js",
-    "@verajs/renderer/spread":   "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer-spread.min.js",
-    "@verajs/renderer/keyed":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer-keyed.min.js",
-    "@verajs/renderer/slots":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer-slots.min.js",
+    "@verajs/core":              "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.4/dist/vera.min.js",
+    "@verajs/renderer":          "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.7/dist/vera-renderer.min.js",
+    "@verajs/renderer/spread":   "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.7/dist/vera-renderer-spread.min.js",
+    "@verajs/renderer/keyed":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.7/dist/vera-renderer-keyed.min.js",
+    "@verajs/renderer/slots":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.7/dist/vera-renderer-slots.min.js",
     "@verajs/styles":            "https://cdn.jsdelivr.net/npm/@verajs/styles@0.2.1/dist/vera-styles.min.js",
-    "@verajs/hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.0/dist/vera-hooks-light-dismiss.min.js",
-    "@verajs/hooks/selectable":  "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.0/dist/vera-hooks-selectable.min.js",
-    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.0/dist/vera-select.min.js",
-    "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.0/dist/vera-select-window.min.js"
+    "@verajs/hooks/light-dismiss": "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.1/dist/vera-hooks-light-dismiss.min.js",
+    "@verajs/hooks/selectable":  "https://cdn.jsdelivr.net/npm/@verajs/hooks@0.2.1/dist/vera-hooks-selectable.min.js",
+    "@vera-components/select":   "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.1/dist/vera-select.min.js",
+    "@vera-components/select/window": "https://cdn.jsdelivr.net/npm/@vera-components/select@0.2.1/dist/vera-select-window.min.js"
 } }
 </script>
 

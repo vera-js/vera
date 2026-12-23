@@ -1,5 +1,47 @@
 # @verajs/directives
 
+## 0.3.0
+
+### Minor Changes
+
+- 3ab6e07: A `data-vd-fetch` that runs without a person's act (`on: 'load'`, `vera:in-view`, any trigger but a click, a submit, a key, a pointer press or a field's change) may only read: GET or HEAD. Any other method, or a `body`, is refused with `fetch-auto-send` and nothing is sent.
+  
+  What may break: a page that sends on such a trigger allows it where it wires the pack, `remote({ allowAutoSend: (url) => url.pathname === '/seen' })`, or `true` for every address.
+- e97f23e: `data-vd-fetch` goes by the answer's `content-type`: `text/html` is swapped in, `application/json`, `text/json` and any type ending in `+json` patch state (in any letter case), and any other type, or none, is refused with `fetch-not-html`, before the body is read and with nothing written. Where there is nothing to show, answer 204: it writes nothing and `status` reads `idle`. A refused answer is no longer held by `cache`, and the `status` key stays `error` after `fetch-foreign-markup`.
+  
+  What may break: a server that answers markup sends it as `text/html`, and one that answers with nothing to show, such as a bare "OK", sends a 204. A 204 leaves the target as it is: to empty it, answer an empty `text/html`. A `new Response(html)` made by hand, as in a service worker or a test, needs the header `content-type: text/html`.
+- ccdd635: `send` on a `data-vd-stream` WebSocket needs `remote({ socketSend: true })`. Without it the stream opens and its messages patch state as before, and `send` is refused (`stream-socket-send`).
+  
+  What may break: a page whose `data-vd-stream` uses `send` adds one option, `wireDirectives([remote({ socketSend: true })])`.
+
+### Patch Changes
+
+- 20e4b3e: A page can allow its own bound `<meta http-equiv="refresh">`, which every tier refuses by default. `allowRefresh(true)` or `allowRefresh((url, element) => boolean)`, from `@verajs/renderer/allow-refresh` or `@verajs/directives/allow-refresh`, goes in `renderer({ allowRefresh })` or `interactions({ allowRefresh })`. The function is given the URL the browser would go to, and only `true` writes the value. A `javascript:` or `data:` target and every other `http-equiv` stay refused. A server serves it under `allowRefresh(true)`.
+- e7155d0: A page with both the kernel (`@verajs/directives/core`, wired with motion) and the full engine is no longer told that the
+  kernel's directives are unknown, nor that a loader failed to find them. A name nobody runs is still reported, once the page
+  has loaded, so a pack wired by a later script is not reported either. Wiring a kernel directive into the engine says where it belongs.
+- 0afd152: `data-vd-scroll-lock` and `data-vd-doc-class` count their holders on the document, so two copies of the pack on one page share the count:
+  the last to let go used to leave the page locked. A popped-out window has a count of its own, and an overflow the page writes while it is
+  locked stays. A `data-vd-focus-trap` inside another keeps the focus: one Tab moved it twice, past an item or out of the inner trap. A
+  trap inside a shadow root goes round its own items, and Tab from the trap element itself goes to the first item.
+- ade8d34: `@verajs/directives/poll`: a `data-vd-fetch` with `every: '30s 2m 5m'` asks again on that rhythm, once the page wires
+  `remote({ poll })`. It is an entry of its own, so a page that never polls does not load it. A tick that brings the same answer
+  leaves the page alone, news starts the rhythm again, and it stops while the page is hidden, while `when` is not true and
+  after `idle` (15 minutes by default) without input. GET only.
+- cf3e794: `data-vd-fetch` always sends `x-vera-fetch: 1`. A `remote({ headers })` that spelled it, or `Content-Type`, with capitals had its value joined to the pack's own.
+- f983b5a: What an action, a handler or a directive throws is always recorded, under a code of ours. A thrown `DOMException` was filed
+  under its number (12 for a bad selector), an error with a string code of its own under that (`ENOENT`), and a thrown `null` or
+  `undefined` was not recorded at all: it raised a second error in its place. A handler that parsed and then threw is
+  `directive-threw`, where it was `value-bad`, "could not parse". Development says the error's own code beside its message.
+- b02739f: A second element with the same unknown `data-vd-*` name gets the same advice as the first. With a loader wired, the first was told
+  the loader declined the name and every later one to wire its pack.
+- 86cb032: A `data-vd-watch` whose assignments throw is reported (`directive-threw`) and keeps watching. It used to stop for good: one bad
+  change left it silent on every later one, where an `on-*` handler that threw still runs at its next event.
+- b44c771: A write no longer subscribes the hook that makes it. A `data-vd-watch` that sets `page`, or a persisted or query-bound key
+  restored inside a hook, used to run once more, for nothing, each time something else changed that key. Reads are unchanged:
+  one still follows a key that a nearer element declares later.
+- 76f832b: Development says when `interactions({ … })` is given an option it does not have, as `remote` and `sensors` already did.
+
 ## 0.2.0
 
 ### Minor Changes

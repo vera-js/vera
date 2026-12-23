@@ -1,5 +1,15 @@
 # @vera-components/select
 
+## 0.2.1
+
+### Patch Changes
+
+- 5f63406: A little smaller, with nothing changed in how they work.
+- f6fc93e: An option whose value is empty can be chosen by `value`, by `selected` in the markup and by a reset. `value = ''` always chose nothing. With `required`, an empty first option is no answer, as in a native select.
+- b9b71a0: A tenth smaller: the notes in its style sheet are no longer sent to the page.
+- Updated dependencies [9c5c506]
+  - @verajs/hooks@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes

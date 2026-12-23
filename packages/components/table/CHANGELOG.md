@@ -1,0 +1,13 @@
+# @vera-components/table
+
+## 0.1.1
+
+### Patch Changes
+
+- 8161cc1: The package ships its public names as data, `components.json`: attributes with their words, functions, events, parts, states, tokens and entries, for a tool to read. `package.json` names it at `vera.surface`.
+- 3b609e6: A row can open to show its details: write `<button type="button" data-vera-part="expand">` in the row, and the `<tr data-vera-part="detail">` right after it is shown and hidden by a press. `beforetableexpand` can stop it, `tableexpand` follows it, and `expand(row, open)` does it from a script. A page that links `table.css` shows a closed row where scripting is off.
+- 41267f6: A new entry, `@vera-components/table/move`, puts columns in another order: import it and write `data-movable` on the headers that may move, then drag one, or press Shift and an arrow with the focus in it. The cells move in every row, a screen reader hears where the column went (`data-moved-message`), and a column without the attribute stays where it is. `beforetablecolumnmove` can refuse a move or let a framework do it, and `tablecolumnmove` says it is done. It works in `<vera-data-grid>` too, where an open edit now stays over its cell when its column or row moves. A page that does not import the entry carries nothing of it.
+- b45ae67: A new entry, `@vera-components/table/resize`, resizes columns: import it, write a handle, `<span data-vera-part="resize" role="separator" tabindex="0" aria-orientation="vertical">`, in a header and drag it or use its arrow keys. A double click or Enter gives every column back to your CSS. `beforetableresize` can refuse a width, and `tableresize` carries every column's width, to save and serve. A page that does not import the entry carries nothing of it.
+- 461431e: `data-stacked` on a table in the scrolling wrapper shows each row as a block, one cell a line under its column's name, where the wrapper is narrower than 30em. The headers that sort stay in a line above the rows. The table's roles are written out, so that it stays a table for a screen reader; no screen reader was tested. Call `syncStacked(table)` after your code adds a table or rows, or changes a header.
+- Updated dependencies [9c5c506]
+  - @verajs/hooks@0.2.1

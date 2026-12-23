@@ -1,5 +1,20 @@
 # @verajs/ssr
 
+## 0.3.14
+
+### Patch Changes
+
+- 20e4b3e: A page can allow its own bound `<meta http-equiv="refresh">`, which every tier refuses by default. `allowRefresh(true)` or `allowRefresh((url, element) => boolean)`, from `@verajs/renderer/allow-refresh` or `@verajs/directives/allow-refresh`, goes in `renderer({ allowRefresh })` or `interactions({ allowRefresh })`. The function is given the URL the browser would go to, and only `true` writes the value. A `javascript:` or `data:` target and every other `http-equiv` stay refused. A server serves it under `allowRefresh(true)`.
+- f9f4b4b: A stray quote or `=` right before an expression in a tag (`<p a"${value}>`) is refused as a name that holds an expression, in development by the renderer and in every build by the server. Its value was dropped silently. The renderer's development build also names the attribute in `<p a=x b${value}>`, which failed with an unrelated error.
+  
+  What may break: a server that rendered such a template until now throws on it. Remove the stray character, or give the attribute its `=`.
+- effd880: The package loads where `crypto.randomUUID` is missing: a worker of a sandboxed frame, or of a page not served over https. It threw at import there.
+- 61939ad: `parsePage(html)` parses a whole rendered page into `{ head, body, querySelector, querySelectorAll, createElement }` and gives it back with `toString()`, so a pass that needs the page as a document (motion's server render) no longer needs jsdom. What it does not touch comes back byte for byte. A page it will not guess at throws `ssr-page-declined`, naming why.
+- efa3b72: A selector a browser refuses is refused on the server too, with the same error: write `[data-k="1"]`, not `[data-k=1]`, and `.\31 a`, not `.1a`. Names are read as CSS writes them, so `.md\:flex` and `.été` find their elements, and a comma inside quotes is part of the value.
+- 30d6dde: The server's DOM keeps at most 500 selectors it has read.
+- 5d667cc: A selector the server knows and cannot answer (`:hover`, `:focus-within`, `:is(.a, .b)`) is refused when there is an element to ask. On a fragment or an element that holds none, `querySelector` is `null` and `querySelectorAll` is empty, as in a browser, so a motion's `when: '.card:hover *'` is taken on the server as it is in the page.
+- 54e71d5: Reading a tag's attributes costs less where they have no value (`disabled required`): the rule that any run of whitespace may stand before an attribute's `=` no longer looks ahead at the end of each name. What is served is the same.
+
 ## 0.3.13
 
 ### Patch Changes

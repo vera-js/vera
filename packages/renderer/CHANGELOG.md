@@ -1,5 +1,15 @@
 # @verajs/renderer
 
+## 0.3.7
+
+### Patch Changes
+
+- 20e4b3e: A page can allow its own bound `<meta http-equiv="refresh">`, which every tier refuses by default. `allowRefresh(true)` or `allowRefresh((url, element) => boolean)`, from `@verajs/renderer/allow-refresh` or `@verajs/directives/allow-refresh`, goes in `renderer({ allowRefresh })` or `interactions({ allowRefresh })`. The function is given the URL the browser would go to, and only `true` writes the value. A `javascript:` or `data:` target and every other `http-equiv` stay refused. A server serves it under `allowRefresh(true)`.
+- f9f4b4b: A stray quote or `=` right before an expression in a tag (`<p a"${value}>`) is refused as a name that holds an expression, in development by the renderer and in every build by the server. Its value was dropped silently. The renderer's development build also names the attribute in `<p a=x b${value}>`, which failed with an unrelated error.
+  
+  What may break: a server that rendered such a template until now throws on it. Remove the stray character, or give the attribute its `=`.
+- 8152bbb: `wire([renderer, router({ animate: true })])` and `wire([renderer, lists])` compile under strict TypeScript. The types of both were refused by `wire`, though both lines ran as documented. Types only: nothing changes at run time.
+
 ## 0.3.6
 
 ### Patch Changes

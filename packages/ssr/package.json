@@ -1,6 +1,6 @@
 {
   "name": "@verajs/ssr",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "description": "Vera-native server-side rendering. Node or a Web Worker, plain ESM, no third-party dependencies.",
   "license": "MIT",
   "engines": {

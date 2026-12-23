@@ -1,5 +1,13 @@
 # @verajs/router
 
+## 0.2.5
+
+### Patch Changes
+
+- b69003d: Development gives a route whose outlet is named `element` the right reason when that outlet is missing. It was told the router
+  had been given its root outlet as an element.
+- 8152bbb: `wire([renderer, router({ animate: true })])` and `wire([renderer, lists])` compile under strict TypeScript. The types of both were refused by `wire`, though both lines ran as documented. Types only: nothing changes at run time.
+
 ## 0.2.4
 
 ### Patch Changes

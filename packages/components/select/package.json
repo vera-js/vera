@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/select",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },
@@ -46,7 +46,7 @@
     "@verajs/renderer": "^0.3.6"
   },
   "dependencies": {
-    "@verajs/hooks": "^0.2.0"
+    "@verajs/hooks": "^0.2.1"
   },
   "files": [
     "dist",

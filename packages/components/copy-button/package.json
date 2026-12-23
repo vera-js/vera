@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/copy-button",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": {
     "access": "public"
   },
@@ -33,7 +33,7 @@
     "./dist/vera-copy-button.css"
   ],
   "dependencies": {
-    "@verajs/hooks": "^0.2.0"
+    "@verajs/hooks": "^0.2.1"
   },
   "files": [
     "dist",

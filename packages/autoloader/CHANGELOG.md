@@ -1,5 +1,11 @@
 # @verajs/autoloader
 
+## 0.2.3
+
+### Patch Changes
+
+- b2935d3: Production behaves as it did; its file is two bytes smaller. In development, `autoloader()` or `directiveLoader()` given a string where its options go no longer warns about an unknown option for each letter.
+
 ## 0.2.2
 
 ### Patch Changes

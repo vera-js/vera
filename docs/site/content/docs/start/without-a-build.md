@@ -14,8 +14,8 @@ Save this as an HTML file and open it.
 ```html
 <script type="importmap">
   { "imports": {
-      "@verajs/core":     "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.3/dist/vera.min.js",
-      "@verajs/renderer": "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.6/dist/vera-renderer.min.js"
+      "@verajs/core":     "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.4/dist/vera.min.js",
+      "@verajs/renderer": "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.7/dist/vera-renderer.min.js"
   } }
 </script>
 
@@ -39,7 +39,7 @@ The import map gives each name an address. Put it before the first module script
 
 ## Pin the versions
 
-Keep the version in each address, such as `@0.5.3`. Without one, the CDN can hand your page a new release at any time.
+Keep the version in each address, such as `@0.5.4`. Without one, the CDN can hand your page a new release at any time.
 
 While Vera is at 0.x, a change in the middle number can break your code. Read the changes before you move to it.
 
