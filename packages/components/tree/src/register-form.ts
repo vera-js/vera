@@ -2,7 +2,7 @@
  * **The `./form` entry: registers <vera-tree> as a form field**, in place of `.`. A page that wants a tree to submit its
  * choice imports this one; every other page imports `.`, whose tree carries no form code and is in no `form.elements`.
  * With a `name`, a selecting tree submits one entry per chosen item in document order, each its `data-value`, else its
- * label's text (`tree/form.ts`); `required` blocks an empty submission; a form's reset chooses the markup's items again;
+ * label's text (`tree/form.ts`), and a tree with checkboxes one per checked item that has no items in it; `required` blocks an empty submission; a form's reset chooses the markup's items again;
  * the back/forward cache restores the choice; a `<fieldset disabled>` holds a field's selection as it is. Imported after the
  * plain entry it can change nothing, since the tag is taken, and development says so (`tree-form-too-late`).
  */
@@ -12,7 +12,7 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { listOf, options, setup } from './element.js';
 import type { TreeHost } from './element.js';
-import { fieldName, fromHost, isRequired, resetForm, restoreForm, syncForm } from './tree/form.js';
+import { fieldName, fromHost, isRequired, markOf, resetForm, restoreForm, syncForm } from './tree/form.js';
 import type { Field, FieldHost } from './tree/form.js';
 
 /** A tree that may be a field: the attributes and the state the form adds. */
@@ -54,7 +54,7 @@ const fieldOptions = {
 /**
  * The tree, then its form side through the tree's public surface alone, so the plain tree carries no form code: its own
  * `treeselect` (sent after the choice is written) writes the form in the same task; `beforetreeselect`, canceled, holds a
- * field inside a disabled fieldset; an observer of the items and their `aria-selected` catches what no event tells (items
+ * field inside a disabled fieldset; an observer of the items and their `aria-selected` or `aria-checked` catches what no event tells (items
  * added or removed, a script's own write, a page that stopped `treeselect` before it reached the host).
  */
 const setupField = (host: Kept) => {
@@ -84,7 +84,7 @@ const serveField = (host: Kept, tree: HTMLElement, begin: Begin): void => {
   field.tree = tree;
   let locked = false;
   /** Its inputs are read here and passed on: the effect below is subscribed to them, and a used read survives the production build. */
-  const toForm = () => syncForm(field, fieldName(host), isRequired(host), host.selection === 'single' || host.selection === 'multiple', host.requiredMessage);
+  const toForm = () => syncForm(field, fieldName(host), isRequired(host), markOf(host.selection), host.requiredMessage);
   begin(toForm);
   /** Only a field is held by a disabled fieldset: a tree with neither `name` nor `required` selects there as it always has. */
   begin(() => {
@@ -101,7 +101,7 @@ const serveField = (host: Kept, tree: HTMLElement, begin: Begin): void => {
     const observer = new win.MutationObserver(write);
     host.addEventListener('beforetreeselect', hold);
     host.addEventListener('treeselect', write);
-    observer.observe(tree, { childList: true, subtree: true, attributeFilter: ['aria-selected', 'data-value'] });
+    observer.observe(tree, { childList: true, subtree: true, attributeFilter: ['aria-selected', 'aria-checked', 'data-value'] });
     return () => {
       observer.disconnect();
       host.removeEventListener('beforetreeselect', hold);

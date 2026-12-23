@@ -19,7 +19,7 @@
             },
             {
               "name": "name",
-              "description": "Observed, with the ./form entry only. The field's name: a selecting tree submits one entry under it per chosen item, in document order, each its data-value, else its label's text."
+              "description": "The field's name, with the ./form entry only: a selecting tree submits one entry under it per chosen item, in document order, each its data-value, else its label's text. With checkboxes a branch is sent by its items, and by itself only where it is empty or not loaded."
             },
             {
               "name": "required",

@@ -14,7 +14,7 @@ export const treeSurface = {
       name: 'selection',
       description: '"single" or "multiple": items are chosen by a press, Enter or Space (Space adds in multiple), and carry aria-selected. "checkbox": every item has a checkbox and carries aria-checked, and a branch is checked, unchecked or mixed as its items are. Absent: no selection; a link to the current page is aria-current="page".',
     },
-    { name: 'name', description: "Observed, with the ./form entry only. The field's name: a selecting tree submits one entry under it per chosen item, in document order, each its data-value, else its label's text." },
+    { name: 'name', description: "The field's name, with the ./form entry only: a selecting tree submits one entry under it per chosen item, in document order, each its data-value, else its label's text. With checkboxes a branch is sent by its items, and by itself only where it is empty or not loaded." },
     { name: 'required', description: 'Observed, with the ./form entry only. Present: nothing chosen blocks the submission (valueMissing).' },
     { name: 'required-message', description: 'Observed, with the ./form entry only. The message then. Default "Choose an item".' },
     { name: 'loaded-message', description: 'Read when a lazy branch fills. What is announced, {count} replaced by the number of items that arrived. Default "{count} items".' },
