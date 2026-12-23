@@ -361,21 +361,6 @@ test('the last lock on what stands between two blocks: words there are not writt
   done();
 });
 
-test('a block dragged inside the editor keeps what is its own', () => {
-  const { view, done } = make('<p class="x">one</p>');
-  const slice = view.state.doc.slice(0, view.state.doc.content.size);
-  const pasted = () => {
-    let got = slice;
-    view.someProp('transformPasted', (turn) => void (got = turn(got, view, false)));
-    return got.content.firstChild.attrs.own;
-  };
-  assert.equal(pasted(), null, 'CONTROL: the same slice, from elsewhere');
-  view.dragging = { slice, move: true };
-  assert.deepEqual(pasted(), { attributes: [['class', 'x']] });
-  view.dragging = null;
-  done();
-});
-
 test('a picture written in its own address opens from the page\'s text and is drawn; not from a paste, and not by the command', () => {
   const text = `<figure><img src="${PIXEL}" alt="a"><figcaption>x</figcaption></figure>`;
   assert.equal(written(text), text);

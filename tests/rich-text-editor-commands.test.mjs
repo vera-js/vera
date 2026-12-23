@@ -212,3 +212,106 @@ test('a heading typed as Markdown keeps what the page has on the block', () => {
   assert.equal(field.value, '<h2 class="a" id="i">one</h2>');
   done();
 });
+
+/** A clipboard as the browser hands one over: what `read` makes of the HTML is what a paste reads. */
+const carrier = (read = (html) => html) => {
+  const held = {};
+  return { files: [], clearData: () => {}, setData: (kind, text) => (held[kind] = text), getData: (kind) => (kind === 'text/html' && held[kind] !== undefined ? read(held[kind]) : (held[kind] ?? '')), held };
+};
+const send = (view, name, data) => {
+  const event = new win.Event(name, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, name === 'drop' ? 'dataTransfer' : 'clipboardData', { value: data });
+  view.dom.dispatchEvent(event);
+};
+const RICH = '<h2 class="a" id="i" data-vd-motion="fade">one <b class="b" id="j">two</b></h2>\n<p id="k">three</p>\n<p>end</p>';
+
+test('what is copied out has none of the page\'s own, in its HTML or in what the engine writes beside it', () => {
+  const { view, choose, done } = make(`<ul class="u" id="u"><li class="l"><p class="a" id="i">one two</p></li></ul>\n${RICH}`);
+  for (const [from, to] of [['one', undefined], ['two', 'three'], ['one', 'end']]) {
+    if (to === undefined) view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3, 6)));
+    else choose(from, to);
+    const data = carrier();
+    send(view, 'copy', data);
+    const html = data.held['text/html'];
+    assert.match(html, /data-pm-slice/, 'CONTROL: copied');
+    assert.equal(/class|id=|motion|&quot;own&quot;:\{|"own":\{/.test(html), false, html);
+  }
+  done();
+});
+
+test('a cut and a paste in the editor bring it all back, as the browser gives the HTML too; a copy and a paste, less the ids that are still there', () => {
+  for (const read of [(html) => html, (html) => `<meta charset='utf-8'>${html}`, (html) => `<html>\r\n<body>\r\n<!--StartFragment-->${html}<!--EndFragment-->\r\n</body>\r\n</html>`]) {
+    const { view, field, live, choose, done } = make(RICH);
+    const data = carrier(read);
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 1 + 'one two'.length)));
+    send(view, 'cut', data);
+    assert.equal(field.value.includes('two'), false, 'CONTROL: cut');
+    choose('end');
+    send(view, 'paste', data);
+    assert.ok(field.value.endsWith('<p>endone <b class="b" id="j">two</b></p>'), field.value);
+    live.format('undo');
+    live.format('undo');
+    assert.equal(field.value, RICH);
+    /** Two blocks whole: from the end of the last, so they come in as blocks. */
+    choose('one ', 'three');
+    send(view, 'copy', data);
+    choose('end');
+    live.format('divider');
+    choose('end');
+    send(view, 'paste', data);
+    assert.ok(field.value.startsWith(RICH.slice(0, RICH.indexOf('\n<p>end'))), 'the first ones keep their ids');
+    assert.equal(field.value.match(/id="/g).length, 3, field.value);
+    assert.equal(field.value.match(/class="b"/g).length, 2, field.value);
+    done();
+  }
+});
+
+test('a paste over what was copied keeps its id, and one of HTML that only holds what was copied is any paste', () => {
+  const { view, field, live, choose, done } = make('<p>a <b class="b" id="j">two</b> c</p>');
+  const data = carrier();
+  choose('two', 'two');
+  send(view, 'copy', data);
+  send(view, 'paste', data);
+  assert.equal(field.value, '<p>a <b class="b" id="j">two</b> c</p>');
+  live.format('undo');
+  choose('two', 'two');
+  send(view, 'cut', data);
+  send(view, 'paste', carrierOf(`${data.held['text/html']}<p>more</p>`));
+  assert.equal(field.value.includes('class'), false, field.value);
+  assert.ok(field.value.includes('more'), 'CONTROL');
+  done();
+});
+const carrierOf = (html) => {
+  const data = carrier();
+  data.setData('text/html', html);
+  return data;
+};
+
+test('from another editor none of it comes, by the same HTML', () => {
+  const [one, two] = [make(RICH), make('<p>x</p>')];
+  one.choose('one ', 'three');
+  const data = carrier();
+  send(one.view, 'copy', data);
+  two.choose('x');
+  send(two.view, 'paste', data);
+  assert.ok(two.field.value.includes('three'), 'CONTROL');
+  assert.equal(/class|id=|motion/.test(two.field.value), false, two.field.value);
+  one.done();
+  two.done();
+});
+
+test('a drag inside the editor moves an id with its words; a copying drag leaves it where it was', () => {
+  for (const copies of [false, true]) {
+    const { view, field, choose, done } = make(RICH);
+    choose('two', 'two');
+    /** As the engine's dragstart does; where it is let go is the browser's to know. */
+    const { slice } = view.serializeForClipboard(view.state.selection.content());
+    view.dragging = { slice, move: !copies };
+    view.posAtCoords = () => ({ pos: view.state.doc.content.size - 1, inside: -1 });
+    view.setProps({ dragCopies: () => copies });
+    send(view, 'drop', carrier());
+    delete view.posAtCoords;
+    assert.equal(field.value, copies ? RICH.replace('end', 'end<b class="b">two</b>') : RICH.replace('<b class="b" id="j">two</b>', '').replace('end', 'end<b class="b" id="j">two</b>'), `copies: ${copies}`);
+    done();
+  }
+});

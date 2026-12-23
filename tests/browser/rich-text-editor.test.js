@@ -1131,3 +1131,30 @@ it('a div and a span of the page\'s are written in by real keys, and Enter twice
   await sendKeys({ press: 'Enter' });
   await until(() => field.value === '<div class="card" id="d"><p>one <span class="s">twxo</span></p></div>\n<p></p>\n<p>end</p>', 'the paragraph after it', 2000);
 });
+
+it('Enter by a real key in the middle of a block leaves its id and the comment before it on the first half', async () => {
+  const { host, field } = place('<p>a</p>\n<!--more-->\n<p class="c" id="i">one two</p>');
+  await settled(host);
+  caretAfter(host, 'one');
+  await frame();
+  await sendKeys({ press: 'Enter' });
+  await until(() => field.value === '<p>a</p>\n<!--more-->\n<p class="c" id="i">one</p>\n\n<p class="c"> two</p>', () => `the two halves, in ${field.value}`, 2000);
+  await sendKeys({ type: 'x' });
+  await until(() => field.value.endsWith('<p class="c">x two</p>'), () => `the caret in the second, in ${field.value}`, 2000);
+});
+
+it('a cut and a paste by real keys and the real clipboard bring back what the page had on the words, and a second paste no second id', async () => {
+  const { host, field } = place('<p>one <b class="b" id="j">two</b></p>\n<p>end</p>');
+  await settled(host);
+  selectText(host, 'two');
+  await frame();
+  await sendKeys({ press: `${MOD}+x` });
+  await until(() => field.value === '<p>one </p>\n<p>end</p>', () => `the cut, in ${field.value}`, 2000);
+  caretAfter(host, 'end');
+  await frame();
+  await sendKeys({ press: `${MOD}+v` });
+  await until(() => field.value === '<p>one </p>\n<p>end<b class="b" id="j">two</b></p>', () => `the paste, in ${field.value}`, 2000);
+  await sendKeys({ press: `${MOD}+v` });
+  await until(() => field.value.split('two').length === 3, () => `the second paste, in ${field.value}`, 2000);
+  expect([field.value.split('id="j"').length, field.value.split('class="b"').length], `${ON}: ${field.value}`).to.deep.equal([2, 3]);
+});

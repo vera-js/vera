@@ -11,7 +11,7 @@ import { EditorView } from 'prosemirror-view';
 import { scrollerOf, shownOf, tellField, writeField } from '@verajs/components-utils';
 import type { LiveField } from '@verajs/components-utils';
 import type { RichTextPlugin } from '../element.js';
-import { bagless } from './bag.js';
+import { clipboard } from './clipboard.js';
 import { fromPage, once } from './doubled.js';
 import { BASE_KEYS, FEATURES, undoing } from './features.js';
 import { inserter } from './inserter.js';
@@ -226,10 +226,7 @@ export const createLive = ({ field: textarea, host, label, plugins: given, lossy
     state: kept?.state.reconfigure({ plugins: working }) ?? EditorState.create({ doc: first, schema, plugins: working }),
     attributes: attributesOf,
     editable: () => !isOff(),
-    /** The paste is read in a document that loads and runs nothing, with only what is allowed. */
-    transformPastedHTML: (html, view) => check.clean(html, view.dom.ownerDocument).innerHTML,
-    /** Nothing that says it is the page's own comes with one, by `data-pm-slice` either. What is dragged from this editor comes this way too, and is the page's. */
-    transformPasted: (slice, view) => (view.dragging?.slice === slice ? slice : bagless(slice)),
+    ...clipboard(check),
     handleDOMEvents: {
       focus: () => {
         live.adopt();
