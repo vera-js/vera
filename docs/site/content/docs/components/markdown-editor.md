@@ -32,11 +32,11 @@ Put a `<textarea>` inside `<vera-markdown-editor>`, with buttons for the command
 
 `data-format` is the command: `bold`, `italic`, `strike`, `code`, `link`, `heading`, `bullets`, `numbers`, `tasks`, `tick`, `quote`, `divider`, `table`, `indent`, `outdent`, `move-up` or `move-down`. A second press takes a format off. `tick` checks the box of a task, and the two moves take a paragraph or a list item past the one beside it.
 
-A button's `value` is the heading's level, or how many columns a table has. With `aria-pressed`, a button shows whether its format is on.
+A button's `value` is the heading's level, how many columns a table has, or a link's address. Level 0 makes a heading plain text again. With `aria-pressed`, a button shows whether its format is on.
 
 ## Keep the Markdown signs in sight
 
-The signs, such as `**`, show only where the caret is. `symbols` shows them all the time.
+The signs, such as `**`, show only where the cursor is. `symbols` shows them all the time.
 
 ```html
 <vera-markdown-editor symbols load="eager">…</vera-markdown-editor>
@@ -45,23 +45,178 @@ The signs, such as `**`, show only where the caret is. `symbols` shows them all 
 ## Know the keys
 
 - Ctrl+B is bold, Ctrl+I is italic, Ctrl+K is a link and Ctrl+Shift+X is strikethrough. Use Command on a Mac.
+- Ctrl+Alt+1 to 6 makes a heading of that level, and Ctrl+Alt+0 plain text. On a Mac it is Command+Option.
 - Enter in a list starts the next item. On an empty item it ends the list.
-- Pasting an address over selected words makes them a link.
+- Pasting an address over selected words makes them a link. Ctrl+Shift+V pastes as plain text.
+- A task has a checkbox. A press on it ticks the task in the text.
 - Tab leaves the editor. With `tab-indents` it indents a list instead, and Escape then Tab leaves.
 
-## Take files
+## Upload files
 
-Pasted files send `beforefiles` with the files in `detail.files`. Add `accepts-files` to take dropped ones too. Call `preventDefault()`, upload the files yourself, and then call `insert(text, at)` with the Markdown to add. `detail.at` is the place.
+Add the `uploads` plugin and give it a function that sends a file and returns its address. Set `plugins` before the editor loads. If you use several plugins, put them all in one list.
+
+```js
+import { uploads } from '@vera-components/markdown-editor/uploads';
+
+editor.plugins = [
+  uploads({
+    upload: async (file, { signal }) => {
+      const answer = await fetch('/files', { method: 'POST', body: file, signal });
+      if (!answer.ok) throw new Error(answer.statusText);
+      return (await answer.json()).url;
+    },
+  }),
+];
+```
+
+- It takes pasted files. Add `accepts-files` to the element to take dropped ones too. For a file field of your own, call `uploadFiles(editor, input.files)` from the same import.
+- While a file is on its way, its place in the text says so, and people write on. Then an image becomes a picture and any other file a link.
+- A file that fails says so, with a button to try again and one to give up.
+- `takes: (file) => file.type.startsWith('image/')` takes only images. For a progress bar, call `onprogress` with a number from 0 to 1. It comes beside `signal`.
+- A file on its way is not in the textarea's value. Before you save, `uploadsOf(editor)` lists those that are missing. `uploadschange` comes when that changes.
+
+To handle files yourself, listen for `beforefiles`. The files are in `detail.files`, and their place is in `detail.at`. Call `preventDefault()`, and then `insert(text, at)` with the Markdown to add.
+
+## Show pictures in the text
+
+```js
+import { pictures } from '@vera-components/markdown-editor/pictures';
+
+editor.plugins = [pictures({ address: (written) => new URL(written, 'https://my.site/posts/').href })];
+```
+
+- A picture is drawn in place of its Markdown. With the cursor in it, the Markdown shows too. A press selects it, and Backspace deletes it.
+- `address` gets the address in the text and returns the one to load. Return `null` to load none. Leave `address` out to load each as it is written.
+- A picture from another site tells that site that someone opened the text. If people write texts for each other, return `null` for those.
+
+## Edit a table's rows and columns
+
+```js
+import { tableTools } from '@vera-components/markdown-editor/tables';
+
+editor.plugins = [tableTools()];
+```
+
+Then add buttons to the element. They work on the table the cursor is in.
+
+```html
+<button type="button" data-format="row-after" aria-disabled="true">Add row</button>
+<button type="button" data-format="column-after" aria-disabled="true">Add column</button>
+<button type="button" data-format="align-center" aria-pressed="false">Center</button>
+```
+
+| To | Commands |
+| --- | --- |
+| Add | `row-before`, `row-after`, `column-before`, `column-after` |
+| Move | `row-up`, `row-down`, `column-left`, `column-right` |
+| Delete | `row-delete`, `column-delete`, `table-delete` |
+| Align a column | `align-left`, `align-center`, `align-right` |
+| Line up the Markdown | `table-tidy` |
+
+The header row stays first, and can't be deleted alone. With `aria-disabled`, a button shows when its command has nothing to do.
+
+## Show a card for a link
+
+While the cursor is in a link, the card shows where it goes. People can open it, change the address or take the link off.
+
+```js
+import { linkCard } from '@vera-components/markdown-editor/link-card';
+
+editor.plugins = [linkCard()];
+```
+
+The card is your own HTML, in the element after the textarea. Leave out any part you don't want.
+
+```html
+<div data-vera-part="link-card" role="group" aria-label="Link" hidden>
+  <a data-vera-part="link-address" target="_blank" rel="noopener noreferrer"></a>
+  <input data-vera-part="link-input" aria-label="Address">
+  <button type="button" data-format="link">Unlink</button>
+</div>
+```
+
+Enter in the field changes the address, and Escape goes back to the text. Give the field no `name`, or your form sends it.
+
+## Show an outline
+
+The outline lists the text's headings, and a press goes to one. It needs an empty `<nav>`, anywhere on your page.
+
+```html
+<nav id="outline" aria-label="Outline"></nav>
+```
+
+```js
+import { outline } from '@vera-components/markdown-editor/outline';
+
+editor.plugins = [outline(document.querySelector('#outline'))];
+```
+
+The heading that the cursor is under has `aria-current="location"`, for your style. The plugin also adds two commands for buttons, `section-up` and `section-down`. They move a heading with everything under it.
+
+## Open a menu while typing
+
+A sign opens a menu at the cursor: `/` for blocks, `:` for emoji, `@` for people, or any other you choose.
+
+```js
+import { suggest } from '@vera-components/markdown-editor/suggest';
+
+editor.plugins = [
+  suggest({
+    triggers: [
+      {
+        open: '/',
+        label: 'Blocks',
+        items: [
+          { label: 'Heading', command: 'heading', value: '2' },
+          { label: 'Table', command: 'table' },
+        ],
+      },
+      {
+        open: '@',
+        label: 'People',
+        items: async (query, { signal }) => (await fetch(`/people?q=${encodeURIComponent(query)}`, { signal })).json(),
+      },
+    ],
+  }),
+];
+```
+
+- `items` is a list, which is searched as people type, or a function that returns what it finds.
+- An item writes its `insert` text, or its `label` if it has none. With `command`, it runs that command instead.
+- `note` adds a second line, `icon` a sign or an emoji, and `group` a heading over the items.
+- The arrow keys move, Enter or Tab chooses, and Escape closes the menu.
+
+To refuse a choice, cancel `beforesuggest`.
+
+## Keep the formatting of a paste
+
+```js
+import { richPaste } from '@vera-components/markdown-editor/paste';
+
+editor.plugins = [richPaste()];
+```
+
+Text from a web page, Word or Google Docs becomes Markdown, with its headings, lists, tables and links. Colors and fonts are left out. Ctrl+Shift+V still pastes plain text.
+
+## Load a plugin with the editor
+
+`uploads`, `pictures` and `suggest` bring CodeMirror with them, so an import at the top of your file loads it with the page. To load a plugin only when the editor loads, import it inside `extensions`.
+
+```js
+editor.plugins = [
+  { name: 'pictures', extensions: async () => (await import('@vera-components/markdown-editor/pictures')).pictures().extensions() },
+];
+```
 
 ## Run a command from your code
 
 Wait for `await editor.ready()`. It is false if the plain textarea stayed. Then call `format('bold')` or `insert('text')`.
 
-For a menu of your own, `editor.commands()` lists every command. Each has its `name`, its `keys`, and `on`, which says whether the caret is in that format.
+For a menu of your own, `editor.commands()` lists every command. Each has its `name`, its `keys`, and `on`, which says whether the cursor is in that format.
 
 ## Add find and replace
 
-The browser's own search finds only the lines on the screen. Install `@codemirror/search`, and add this plugin. If you use several plugins, put them all in one list.
+The browser's own search finds only the lines on the screen. Install `@codemirror/search`, and add this plugin.
 
 ```js
 editor.plugins = [
