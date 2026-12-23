@@ -37,6 +37,24 @@ const write = (driven: Driven, value: number): void => {
   driven.run?.(value);
 };
 
+/** Tell everyone who waits for this ramp that it is over, once. */
+const tell = (driven: Driven): void => {
+  const { told } = driven;
+  if (told === null) return;
+  driven.told = null;
+  for (const done of told) done();
+};
+
+/**
+ * **A promise of a running ramp's end**: it arrived, wherever it was aimed by then, or it was stopped (`dispose`). A ramp
+ * turned round is the same one, still running. Arriving and being stopped are its only ways out of the loop (`syncTo`
+ * leaves a ramp alone), and each already happens once, so the loop asks nothing.
+ */
+export const arrival = (driven: Driven): Promise<void> =>
+  new Promise((resolve) => {
+    (driven.told ??= []).push(resolve);
+  });
+
 const tick = (now: number): void => {
   /** Floored at 0 like the ramp's t below, same find, worse consequence here: a negative dt
    *  (Firefox's rAF timestamp lagging the performance.now() ensureTicking captured) FLIPS THE
@@ -55,7 +73,7 @@ const tick = (now: number): void => {
       const t = driven.rampDuration <= 0 ? 1
         : Math.min(1, Math.max(0, (now - driven.rampStart) / (driven.rampDuration * 1000)));
       write(driven, driven.rampFrom + (driven.target - driven.rampFrom) * t);
-      if (t >= 1) { driven.mode = 'idle'; active.delete(driven); driven.ended?.(); }
+      if (t >= 1) { driven.mode = 'idle'; active.delete(driven); driven.ended?.(); tell(driven); }
       continue;
     }
     const gap = driven.target - (driven.written ?? driven.target);
@@ -133,4 +151,5 @@ export const rampTo = (driven: Driven, value: number, seconds: number, delay: nu
 export const dispose = (driven: Driven): void => {
   driven.mode = 'idle';
   active.delete(driven);
+  tell(driven);
 };

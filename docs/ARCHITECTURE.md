@@ -164,6 +164,7 @@ naming audit of 2026-09-10:
   sheet,
   `data-vm-light`, `data-vm-select`, `data-vm-unassigned` — light slots' carrier, a standard
   `<ins hidden>` — and the value-discriminated `data-vm-sheet="motion"` / `data-vm-sheet="styles"`),
+  one event, `vm:motion:wait` (`./playback` asking kinetics when a play is over),
   plumbing variables (`--vm-p`, `--vm-s`, `--vm-so`, `--vm-r0`, `--vm-r1`), and generated keyframes
   names (`vm-<hash>`). The machine adds no element of its own name: an undefined dashed name matches
   `:not(:defined)` forever. The test: if a name appears in an

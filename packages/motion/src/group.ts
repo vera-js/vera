@@ -21,6 +21,7 @@ import { getWindowSize } from './dom.js';
 
 import { scrollListener, resizeListener } from './eventListeners.js';
 import { POINTER_QUERY, POINTER_REST, pointerSourceValue, resolvePointerSource, restElement } from './runtime.js';
+import { arrival } from './drive.js';
 import { createVisibilityTracker } from './visibility.js';
 
 import { emit, EVENTS } from './events.js';
@@ -724,6 +725,12 @@ export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<st
       retrack();
       queuePaint();
       marked = true;
+    },
+
+    _arrivals(node) {
+      const over: Promise<void>[] = [];
+      for (const { driven } of byNode.get(node)?.generated?.drives ?? []) if (driven.mode === 'ramp') over.push(arrival(driven));
+      return over;
     },
 
     destroy() {

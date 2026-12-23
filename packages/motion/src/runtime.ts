@@ -912,6 +912,7 @@ export const finishRuntimeElements = (batch: readonly PendingElement[], settings
           /** A run-once PLAY completes when this ramp arrives (see `completeRun`); one slice reports it. */
           ended: v.name === generatedCss.varName && element.runOnce && typeof parsed.settings['play'] === 'number'
             ? () => completeRun(element) : null,
+          told: null,
         },
         tau: Number(parsed.settings[v.inertiaKey] ?? settings.inertia),
       })),

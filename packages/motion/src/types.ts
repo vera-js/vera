@@ -47,6 +47,8 @@ export type Driven = {
    * (omni's play lane latches at `t >= 1` the same way). The runtime checks the target was the end.
    */
   readonly ended: (() => void) | null;
+  /** Who waits for this ramp to be over, or null while nobody does: called once, when it arrives or is stopped (`arrival`). */
+  told: (() => void)[] | null;
 };
 
 /** Value units the grammar accepts — LITERAL here (types.ts imports nothing); the runtime
@@ -866,6 +868,17 @@ export type Region = {
   destroy(): void;
   /** @internal preference plumbing */
   _setEnabled(on: boolean): void;
+  /** @internal One promise for each ramp of `node` that runs now (`arrival`); none when it is not playing. */
+  _arrivals(node: Element): Promise<void>[];
+};
+
+/**
+ * The `detail` of the event `./playback` asks with (`events.ts` WAIT): what is asked about, and where each runtime on the
+ * page that plays it frame by frame hands in a promise of its end.
+ */
+export type MotionWaitDetail = {
+  readonly element: Element;
+  readonly wait: (over: Promise<void>) => void;
 };
 
 /**

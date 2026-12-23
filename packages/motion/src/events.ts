@@ -55,6 +55,13 @@ export const EVENTS = {
   complete: `${NAMESPACE}:complete`,
 } as const;
 
+/**
+ * **The one question asked the other way**, by `./playback`: is an element being played frame by frame, and when is that
+ * over. Each kinetics on the page hears it on the document and hands its promises to `detail.wait`; with none nobody
+ * answers. An event because the two are separate bundles that share no module, and a page may hold two copies of either.
+ * Dispatched composed and not bubbling, so only a capture listener hears it. The machine's own name (`vm`): no page listens.
+ */
+export const WAIT = 'vm:motion:wait';
 
 /**
  * Dispatches one notification.

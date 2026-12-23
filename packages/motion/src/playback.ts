@@ -13,9 +13,12 @@
  * (`data-vm-on`), so playing and reversing write that attribute, and pausing and seeking go to the browser's own
  * animation of it (`getAnimations`). It holds no state but the rate, so any number of calls drive the one play. It
  * answers from the frame after an element's motion starts. An element with no motion, one scrubbed by scroll or a
- * pointer, and one that kinetics runs frame by frame have no animation to answer, so each call does nothing. Under reduced
- * motion nothing plays: `play` and `reverse` still write the state, which shows once motion is allowed again.
+ * pointer, and one that kinetics runs frame by frame have no animation to answer, so each call does nothing; `finished` still
+ * waits for the play kinetics runs, by asking it. Under reduced motion nothing plays: `play` and `reverse` still write the
+ * state, which shows once motion is allowed again.
  */
+import { WAIT } from './events.js';
+import type { MotionWaitDetail } from './types.js';
 
 export type Playback = {
   /** Play to the end, from where it is; from the start when it is at its end. */
@@ -60,6 +63,14 @@ const turn = (element: Element, on: boolean): Animation[] => {
 
 /** Whether the play driver runs this element: it marks what it starts, and nothing is written on any other. */
 const isPlayed = (element: Element): boolean => element.hasAttribute('data-vm-armed') || element.hasAttribute(ON);
+
+/** The ends of what a kinetics on the page plays on this element frame by frame, if one does (`events.ts` WAIT). */
+const framesOf = (element: Element): Promise<void>[] => {
+  const over: Promise<void>[] = [];
+  const detail: MotionWaitDetail = { element, wait: (one) => void over.push(one) };
+  element.dispatchEvent(new CustomEvent(WAIT, { composed: true, detail }));
+  return over;
+};
 
 const isList = (animation: Animation): boolean => 'animationName' in animation;
 const isEnded = (animation: Animation): boolean => animation.playState === 'finished';
@@ -145,9 +156,10 @@ export const playback = (element: Element): Playback => {
         for (;;) {
           /** After what this task wrote has been heard (`reverse` on a list). */
           await undefined;
-          const left = animationsOf(element).filter((animation) => !isEnded(animation));
+          const left: Promise<unknown>[] = framesOf(element);
+          for (const animation of animationsOf(element)) if (!isEnded(animation)) left.push(animation.finished);
           if (!left.length) return;
-          await Promise.allSettled(left.map((animation) => animation.finished));
+          await Promise.allSettled(left);
         }
       })();
     },

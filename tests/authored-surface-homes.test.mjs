@@ -42,6 +42,8 @@ test('every event the framework dispatches is on the manifest — names are API'
   const SPEC = [
     'vera:after-route', 'vera:autoload-error', 'vera:in-view', 'vera:route-error',
     'vd:motion:active', 'vd:motion:idle', 'vd:motion:complete',
+    /** The machine's own: playback asks, kinetics answers (docs/ARCHITECTURE.md, the machine's names). */
+    'vm:motion:wait',
   ];
   const found = new Set();
   const walk = (dir) => {
@@ -49,7 +51,7 @@ test('every event the framework dispatches is on the manifest — names are API'
       if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== 'dist') walk(`${dir}/${entry.name}`);
       else if (/\.(ts|js)$/.test(entry.name)) {
         const text = read(`${dir}/${entry.name}`);
-        for (const m of text.matchAll(/['"`](vera:[a-z][a-z-]+|vd:motion:[a-z]+)['"`]/g)) found.add(m[1]);
+        for (const m of text.matchAll(/['"`](vera:[a-z][a-z-]+|v[dm]:motion:[a-z]+)['"`]/g)) found.add(m[1]);
         /** motion builds names from a NAMESPACE constant — resolve the template form too. */
         for (const m of text.matchAll(/\$\{NAMESPACE\}:([a-z]+)/g)) found.add(`vd:motion:${m[1]}`);
       }

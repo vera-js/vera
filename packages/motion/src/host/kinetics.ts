@@ -26,11 +26,12 @@ import { wireFunctions } from '../functions.js';
 import { VOCABULARY } from './vocabulary.js';
 import { accept } from './register.js';
 import { kineticFrames, shapesLost } from './compile.js';
+import { WAIT } from '../events.js';
 import { regrouping } from './regroup.js';
 import { KINETICS } from '../options.js';
 import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
-import type { MotionKernelSeams, MotionKinetics, ParsedElement, Range, Region } from '../types.js';
+import type { MotionKernelSeams, MotionKinetics, MotionWaitDetail, ParsedElement, Range, Region } from '../types.js';
 
 declare const __DEV__: boolean;
 
@@ -402,6 +403,15 @@ const seam: MotionKinetics = {
   force: __DEV__ ? forceClassic : undefined,
 };
 
+/** `./playback` asks when an element's play is over (`events.ts` WAIT): its region answers, if a ramp of its runs. */
+const answer = (event: Event): void => {
+  const { element, wait } = (event as CustomEvent<MotionWaitDetail>).detail;
+  const host = element.closest(`[${CONFIG_ATTR}]`);
+  /** The region it joined (`regionFor`): a group written on a member is not its own. */
+  const region = host && host !== element ? regions.get(host) : pageRegion;
+  for (const over of region?._arrivals(element) ?? []) wait(over);
+};
+
 /* ── the connector ────────────────────────────────────────────────────────── */
 
 /**
@@ -449,6 +459,8 @@ const connect = (options: KineticsOptions) => (seams: MotionKernelSeams): void =
   /** `enableMotion()` called before this driver was wired: honor it now (development only). */
   if (__DEV__ && (seams.seam('motion') as { forced?: () => boolean } | undefined)?.forced?.()) forceClassic();
   seams.directive(group);
+  /** For as long as the kernel holds this driver, which is the page's life; wired again, the same listener is one. */
+  if (typeof document !== 'undefined') document.addEventListener(WAIT, answer, true);
   /** `./keyframes` wired first holds the seam, and asks this one for what is not its own. A fresh object each time: it
    *  joins the seam by changing the one it finds there. */
   const first = seams.seam('motion-kinetics') as { next?: MotionKinetics; readonly kind: string } | undefined;

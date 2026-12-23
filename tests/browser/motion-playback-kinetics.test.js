@@ -1,0 +1,145 @@
+/**
+ * **`@verajs/motion/playback`'s `finished` on an element kinetics plays frame by frame.** Such a play has no browser
+ * animation, so `finished` asks kinetics (`vm:motion:wait`) and settles when the play arrives or is stopped. Without the
+ * asking it settled at once, while the element was still moving. A file of its own: this page has kinetics and no
+ * `./keyframes`, so a list of three stops is kinetics'.
+ */
+import './production-skips.js';
+import { expect } from '@esm-bundle/chai';
+import { emulateMedia } from '@web/test-runner-commands';
+import { until, ever } from './until.js';
+import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
+import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
+import { intersection } from '../../packages/motion/dist/development/vera-motion-intersection.js';
+import { kinetics } from '../../packages/motion/dist/development/vera-motion-kinetics.js';
+import { playback } from '../../packages/motion/dist/development/vera-motion-playback.js';
+
+const across = (el) => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); return m ? +m[1].split(',')[4] : 0; };
+/** Out past its end and back to 100, so the place it rests at is neither its start nor its farthest. */
+const LIST = "keyframes: { translate-x: '0, 200, 100' }";
+
+let host;
+before(() => { wireDirectives([motionHost, intersection, kinetics]); });
+beforeEach(() => { host = document.body.appendChild(document.createElement('div')); window.scrollTo(0, 0); });
+afterEach(async () => {
+  host.remove();
+  await emulateMedia({ reducedMotion: 'no-preference' });
+});
+
+const add = (value, parent = host) => {
+  const el = parent.appendChild(document.createElement('div'));
+  el.style.cssText = 'height: 40px; width: 40px';
+  el.setAttribute('data-vd-motion', value);
+  return el;
+};
+/** The element once it moves, by no browser animation: the whole file is about those. */
+const moving = async (el) => {
+  await until(() => across(el) > 5, 'CONTROL: it moves', 3000);
+  expect(el.getAnimations().length, 'CONTROL: frame by frame').to.equal(0);
+  return el;
+};
+/** Whether `finished`, read now, has settled. */
+const watch = (el) => {
+  const state = { settled: false };
+  state.done = playback(el).finished.then(() => { state.settled = true; });
+  return state;
+};
+
+describe('finished on an element kinetics plays', () => {
+  it('settles when the play arrives, for every reader, and at once after', async () => {
+    const el = await moving(add(`{ play: 0.6, ease: 'linear', ${LIST} }`));
+    const one = watch(el);
+    const two = watch(el);
+    expect(await ever(() => one.settled || two.settled, 100), 'while it plays').to.equal(false);
+    await one.done;
+    await two.done;
+    expect(across(el)).to.be.closeTo(100, 0.5);
+    const after = watch(el);
+    await until(() => after.settled, 'finished with nothing left to play', 300);
+  });
+
+  it('a gate that closes and opens again during the play is one run: it settles at the end of that', async () => {
+    host.className = 'open';
+    const el = await moving(add(`{ play: 0.8, ease: 'linear', when: '.open *', ${LIST} }`));
+    const run = watch(el);
+    await until(() => across(el) > 100, 'part of the way', 2000);
+    host.className = '';
+    /** `when` is read again when the element's own attributes change, or the page scrolls. */
+    el.setAttribute('data-turn', '1');
+    expect(await ever(() => run.settled, 100), 'on its way back').to.equal(false);
+    host.className = 'open';
+    el.setAttribute('data-turn', '2');
+    expect(await ever(() => run.settled, 100), 'turned round').to.equal(false);
+    await run.done;
+    expect(across(el)).to.be.closeTo(100, 0.5);
+    host.className = '';
+    el.setAttribute('data-turn', '3');
+    const back = watch(el);
+    expect(await ever(() => back.settled, 100), 'all the way back').to.equal(false);
+    await back.done;
+    expect(across(el)).to.be.closeTo(0, 0.5);
+  });
+
+  it('settles when the play is stopped: the element gone, its group torn down, motion reduced during it', async () => {
+    const gone = await moving(add(`{ play: 4, ${LIST} }`));
+    const first = watch(gone);
+    expect(await ever(() => first.settled, 100), 'CONTROL: it goes on').to.equal(false);
+    gone.remove();
+    await until(() => first.settled, 'the element gone', 500);
+
+    const group = host.appendChild(document.createElement('div'));
+    group.setAttribute('data-vd-motion-group', '');
+    const member = await moving(add(`{ play: 4, ${LIST} }`, group));
+    const second = watch(member);
+    expect(await ever(() => second.settled, 100), 'CONTROL: a member goes on').to.equal(false);
+    group.removeAttribute('data-vd-motion-group');
+    await until(() => second.settled, 'its group torn down', 500);
+
+    const reduced = await moving(add(`{ play: 4, ${LIST} }`));
+    const third = watch(reduced);
+    expect(await ever(() => third.settled, 100), 'CONTROL: the third goes on').to.equal(false);
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => third.settled, 'motion reduced', 1000);
+    expect(across(reduced), 'at its end').to.be.closeTo(100, 0.5);
+  });
+
+  it('an edited value plays again, and finished waits for the new play', async () => {
+    const el = await moving(add(`{ play: 4, ${LIST} }`));
+    const run = watch(el);
+    el.setAttribute('data-vd-motion', "{ play: 0.6, ease: 'linear', keyframes: { translate-x: '0, 200, 60' } }");
+    expect(await ever(() => run.settled, 150), 'the new play').to.equal(false);
+    await run.done;
+    expect(across(el)).to.be.closeTo(60, 0.5);
+  });
+
+  it('is heard from inside a shadow root', async () => {
+    const root = host.attachShadow({ mode: 'open' });
+    const el = add(`{ play: 0.6, ease: 'linear', ${LIST} }`, root);
+    let asked = null;
+    const hear = (event) => { asked = event.detail.element; };
+    document.addEventListener('vm:motion:wait', hear, true);
+    try {
+      playback(el).finished.then(() => {});
+      await until(() => asked !== null, 'the question at the document', 500);
+      expect(asked === el).to.equal(true);
+    } finally {
+      document.removeEventListener('vm:motion:wait', hear, true);
+    }
+  });
+
+  it('a run-once play says it is complete before finished settles', async () => {
+    const el = add(`{ play: 0.5, run-once: true, ${LIST} }`);
+    const order = [];
+    el.addEventListener('vd:motion:complete', () => order.push('complete'));
+    await moving(el);
+    await playback(el).finished.then(() => order.push('finished'));
+    expect(order.join()).to.equal('complete,finished');
+  });
+
+  it('a scrub is not a play: finished settles at once', async () => {
+    const el = add("{ play: 'scroll', inertia: 2, keyframes: { translate-x: '0, 200, 100' } }");
+    await until(() => el.hasAttribute('data-vm-motion'), 'its rules', 3000);
+    const run = watch(el);
+    await until(() => run.settled, 'a scrub', 300);
+  });
+});
