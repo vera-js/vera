@@ -77,6 +77,10 @@ document.body.innerHTML = `
   A key runs a command by its name, with a value after a space. `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
   editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
+- **A paste with formatting,** from a web page, Word or Google Docs, becomes Markdown with a plugin in an entry of its own: `import { richPaste } from '@vera-components/markdown-editor/paste'`,
+  then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept; colors, fonts and pictures that come as data are
+  not. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of
+  several looks touch with no space between, Markdown may have no signs for all of them: some looks are left out then, never a word.
 - **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:
   `editor.plugins = [{ name: 'marks', extensions: async () => (await import('@vera-components/markdown-editor/marks')).marks() }]`. From the same entry:
   - `setMarks(editor, 'comments', [{ id, from, to, kind, note, actions: [{ name, label }] }], { from })` puts a source's marks in place of the ones it gave before, and leaves the
@@ -112,5 +116,4 @@ document.body.innerHTML = `
   opens its panel, F3 goes to the next match, Escape closes it. The browser's own find sees only the lines on screen. For a button of your own
   (a phone has no Ctrl), `openSearch(editor)` from the same entry; false where the live editor or the plugin is not there. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
   the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
-- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), a new row by Tab, rich text pasted
-  as Markdown. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.
+- **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), a new row by Tab. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.

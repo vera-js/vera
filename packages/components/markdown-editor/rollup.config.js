@@ -30,4 +30,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-marks`, external, mangle, { input: 'src/marks/marks.ts', alwaysExternal: external }),
   /** `./suggestions`: changes somebody else suggests, accepted or refused one by one. */
   defaultRollupConfig(`${pkg.filename}-suggestions`, external, mangle, { input: 'src/suggestions/suggestions.ts', alwaysExternal: external }),
+  /** `./paste`: a paste with formatting, as Markdown. */
+  defaultRollupConfig(`${pkg.filename}-paste`, external, mangle, { input: 'src/paste/paste.ts', alwaysExternal: external }),
 ];

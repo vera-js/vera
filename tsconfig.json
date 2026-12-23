@@ -77,6 +77,9 @@
       "@vera-components/*/typing": [
         "./packages/components/*/src/typing/typing.ts"
       ],
+      "@vera-components/*/paste": [
+        "./packages/components/*/src/paste/paste.ts"
+      ],
       "@vera-components/*/marks": [
         "./packages/components/*/src/marks/marks.ts"
       ],

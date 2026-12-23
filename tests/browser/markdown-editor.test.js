@@ -299,6 +299,34 @@ it('an address pasted over words is their link, pasted files are offered, and a 
   expect([paste((data) => data.setData('text/plain', 'https://a.b')), field.value], `${ON}: a plugin's paste`).to.deep.equal([true, 'P']);
 });
 
+it('richPaste: formatting becomes Markdown, in one undo step, and runs nothing; plain words are the browser\'s own paste (CONTROL)', async () => {
+  const { richPaste } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-paste.js');
+  const made = await place('one ', '', '', (host) => (host.plugins = [richPaste()]));
+  const { view, field } = made;
+  const paste = (html, text) => {
+    const data = new DataTransfer();
+    data.setData('text/html', html);
+    data.setData('text/plain', text);
+    const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    view.contentDOM.dispatchEvent(event);
+  };
+  select(view, 4);
+  window.pastedRan = false;
+  paste('<img src="x" onerror="window.pastedRan = true"><b>bold</b> and <a href="https://a.b">a link</a>', 'bold and a link');
+  expect(field.value, ON).to.equal('one **bold** and [a link](https://a.b)');
+  paste('<ul><li>a</li><li>b</li></ul>', 'a b');
+  expect(field.value, ON).to.equal('one **bold** and [a link](https://a.b)\n\n- a\n- b');
+  undo(view);
+  expect(field.value, ON).to.equal('one **bold** and [a link](https://a.b)');
+  select(view, 0);
+  paste('<p>plain *words*</p>', 'plain *words*');
+  expect(field.value.startsWith('plain *words*'), `${ON}: CONTROL, ${field.value}`).to.equal(true);
+  /** As long as a picture of the page's own needs to fail. */
+  await new Promise((resolve) => Object.assign(new Image(), { onerror: resolve, src: 'x' }));
+  expect(window.pastedRan, ON).to.equal(false);
+  delete window.pastedRan;
+});
+
 it('a dropped file is kept from opening only with accepts-files, taken or not (CONTROL: without it the drag is not refused)', async () => {
   for (const accepts of [false, true]) {
     const { host, view } = await place('one', accepts ? 'accepts-files' : '');
