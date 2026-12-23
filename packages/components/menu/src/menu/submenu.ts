@@ -11,19 +11,18 @@ export interface StackHost extends HTMLElement {
 }
 
 /** The menu list a node belongs to: the nearest above it, so a submenu's items are its own and never the outer menu's. */
-export const listOf = (node: Element): Element | null => node.closest('[slot="menu"]');
+export const listOf = (node: Element | null): Element | null => node?.closest('[slot="menu"]') ?? null;
 
 /** The menu host a host sits in, or null for a menu that is no submenu. */
 export const outerOf = (host: Element): StackHost | null => {
-  const outer = host.parentElement === null ? null : (listOf(host.parentElement)?.parentElement ?? null);
+  const outer = listOf(host.parentElement)?.parentElement;
   return outer?.hasAttribute('data-vera-menu') ? (outer as StackHost) : null;
 };
 
 /** The first menu of the stack a host is in: itself, when it is no submenu. */
 export const topOf = (host: StackHost): StackHost => {
-  let top = host;
-  for (let outer = outerOf(top); outer !== null; outer = outerOf(top)) top = outer;
-  return top;
+  const outer = outerOf(host);
+  return outer === null ? host : topOf(outer);
 };
 
 /** A mouse passing over the item opens nothing. */

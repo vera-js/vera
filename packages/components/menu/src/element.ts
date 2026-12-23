@@ -413,7 +413,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     };
 
     /** The menu list around this one, whoever serves it. */
-    const list = trigger === null || host.parentElement === null ? null : listOf(host.parentElement);
+    const list = trigger === null ? null : listOf(host.parentElement);
     host._$menuShow$ = (where) => {
       if (target !== null && !open()) place(target, 0, 0);
       /** Kept for an opening whose `toggle` has not come yet: the last call says where focus goes. */
