@@ -1097,6 +1097,11 @@ export type MotionWrite = (parent: CSSStyleSheet | CSSGroupingRule, selector: st
  */
 export type MotionKinetics = {
   readonly kind: 'kinetics';
+  /**
+   * Whether an element is this module's, asked before its driver compiles it: `need` is the first key its driver cannot
+   * play (`MotionDriver.needs`). The module answers for the keyframes too, which the CSS drivers cannot tell.
+   */
+  readonly takes: (parsed: Record<string, string>, need: string | undefined, kind: MotionDriver['kind']) => boolean;
   readonly attach: (element: Element, value: string) => (() => void) | undefined;
 };
 

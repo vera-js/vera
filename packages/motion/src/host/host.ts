@@ -21,7 +21,7 @@
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { contentHash } from '../contentHash.js';
-import { compile, isSetting, kindOf, kineticOnly, lineOf, object, read, shapesLost } from './compile.js';
+import { compile, isSetting, kindOf, lineOf, object, read } from './compile.js';
 import { deliveryFor, writeRule, forced, enableMotion as forceRoots } from './deliver.js';
 import type { MotionCompiled, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionVocabulary } from '../types.js';
 
@@ -139,12 +139,6 @@ const attach = (element: Element, value: string, driver: Pick<MotionDriver, 'att
   return off && { destroy: off };
 };
 
-/** A keyframe entry only kinetics plays (compile.ts `kineticOnly`, the test the CSS path refuses it by). The server's
- *  `kineticFrames` (compile.ts) is the same test; begin writes it here because sharing that function cost the full
- *  starter 7 B gz (9,035 against 9,028, measured), and the agreement row in tests/motion-scroll-lean.test.mjs holds the
- *  two to one answer. */
-const lost = ([key, value]: [string, string]): boolean => kineticOnly(key, value);
-
 /**
  * Start an element under its driver. A key only kinetics plays (the driver's `needs` names it) hands the element to
  * kinetics whole, looked up now, never held, so wiring order never matters; without kinetics the CSS form plays what it
@@ -155,14 +149,8 @@ const begin = (element: Element, value: string, parsed: Record<string, string>, 
   if (driver.attach) return attach(element, value, driver);
   const kinetics = seams.seam('motion-kinetics') as MotionKinetics | undefined;
   const need = (driver as MotionDriver).needs?.(parsed);
-  /**
-   * With kinetics wired, a keyframe the CSS path cannot write (compile.ts `kineticOnly`: `shadow`, `path`, a band, a
-   * `{ frames }` object) is kinetics' too, so the page plays it as written: the same test, on the same parse, so
-   * `text-shadow` and `clip-path` (real CSS) stay the CSS path's. So is a played list a transition cannot pass through
-   * (`shapesLost`).
-   */
-  if (kinetics && (need || Object.entries(object(parsed['keyframes'] ?? '{}') ?? {}).some(lost)
-    || ((driver as MotionDriver).kind === 'play' && shapesLost(parsed).length > 0))) return attach(element, value, kinetics);
+  /** Whether it is kinetics' is kinetics' to say (`MotionKinetics.takes`), so a page without it carries none of the question. */
+  if (kinetics?.takes(parsed, need, driver.kind as MotionDriver['kind'])) return attach(element, value, kinetics);
   /** One caller, kept a call: pasted here as an IIFE it would build a function object per element (the host's no-arrow row). */
   const own = /*@__NOINLINE__*/ run(element, parsed, words, driver as MotionDriver, seams);
   return need ? hold(element, value, 'kinetics', own?.destroy) : own;

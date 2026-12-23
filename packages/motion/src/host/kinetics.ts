@@ -25,6 +25,7 @@ import { parseEasing, parseSelector, parseOrigin, pageProblem, elementProblem } 
 import { wireFunctions } from '../functions.js';
 import { VOCABULARY } from './vocabulary.js';
 import { accept } from './register.js';
+import { kineticFrames, shapesLost } from './compile.js';
 import { regrouping } from './regroup.js';
 import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
@@ -397,6 +398,12 @@ const attach = (el: Element, raw: string): (() => void) | undefined => {
  */
 const seam: MotionKinetics & { readonly force?: () => void } = {
   kind: 'kinetics',
+  /**
+   * A key its driver cannot play; a keyframe no CSS path writes (`kineticFrames`: paint's `shadow`, path's `path`, a band, a
+   * `{ frames }` object); and, played, a list a transition cannot pass through (`shapesLost`). `text-shadow` and
+   * `clip-path` are real CSS and stay the CSS path's.
+   */
+  takes: (parsed, need, kind) => need !== undefined || kineticFrames(parsed) || (kind === 'play' && shapesLost(parsed).length > 0),
   attach,
   /** The classic runtime's own override, reached only through the host's development-only `enableMotion()`. */
   force: __DEV__ ? forceClassic : undefined,

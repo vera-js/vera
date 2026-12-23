@@ -16,11 +16,11 @@
  */
 import { contentHash } from '../contentHash.js';
 import { holdsSheet, inert } from '../ssr.js';
-import { compile, isSetting, kindOf, kineticFrames, read, shapesLost } from './compile.js';
+import { compile, isSetting, kindOf, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
-import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionServerPage, MotionServerTree } from '../types.js';
+import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionServerPage, MotionServerTree } from '../types.js';
 
 /** The marker the client's delivery looks for (`deliver.ts`); the host's own, never classic's `"motion"`. */
 const MARK = 'host';
@@ -106,7 +106,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
    */
   const words = vocabulary(seams);
   /** The client's two seams (`host.ts` SEAM), one per kind. */
-  const kinetics = seams.seam('motion-kinetics') !== undefined;
+  const kinetics = seams.seam('motion-kinetics') as MotionKinetics | undefined;
   const drivers = { play: seams.seam('motion-driver'), scroll: seams.seam('motion-driver-scroll'), pointer: seams.seam('motion-driver-pointer') } as Record<MotionDriver['kind'], MotionDriver | undefined>;
   const sheets = new Map<MotionServerTree, { delivery: MotionDelivery; sheet: ReturnType<typeof textSheet> }>();
   let rendered = 0;
@@ -162,7 +162,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: Document | Motio
       const driver = drivers[kind];
       /** One kinetics takes is kinetics' pass's, by the client's rule (`host.ts` begin: its driver `needs` a key, or a
        *  keyframe or a played list only kinetics plays), whatever its kind; a scrub with no driver wired waits on the client too. Neither is counted here. */
-      if (kinetics && (driver?.needs?.(parsed) !== undefined || kineticFrames(parsed) || (kind === 'play' && shapesLost(parsed).length > 0))) {
+      if (kinetics?.takes(parsed, driver?.needs?.(parsed), kind)) {
         if (kineticsPass) owned.add(element);
         else {
           if (!unwired) problems.push({ code: 'motion-ssr-kinetics-unwired', args: ['@verajs/motion/ssr'] });

@@ -197,8 +197,7 @@ const POSITIONING = /^(position|z-index|inset.*|top|right|bottom|left)$/i;
  */
 export const kineticOnly = (key: string, value: string): boolean => key === 'shadow' || key === 'path' || /[[{;]/.test(value);
 
-/** Whether any keyframe of a read value is one only kinetics plays (`kineticOnly`): the server's route (`serve.ts`), the
- *  test the client's `begin` (`host.ts`) writes in place. */
+/** Whether any keyframe of a read value is one only kinetics plays (`kineticOnly`): kinetics' own question (`takes`). */
 export const kineticFrames = (parsed: Record<string, string>): boolean =>
   Object.entries(object(parsed['keyframes'] ?? '{}') ?? {}).some(entryOnly);
 const entryOnly = ([key, value]: [string, string]): boolean => kineticOnly(key, value);
