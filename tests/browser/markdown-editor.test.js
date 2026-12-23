@@ -395,6 +395,8 @@ it('richPaste: formatting becomes Markdown, in one undo step, and runs nothing; 
     data.setData('text/html', html);
     data.setData('text/plain', text);
     const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    /** Firefox makes the event with no data of ours. */
+    if (event.clipboardData?.types.length !== data.types.length) Object.defineProperty(event, 'clipboardData', { value: data });
     view.contentDOM.dispatchEvent(event);
   };
   select(view, 4);

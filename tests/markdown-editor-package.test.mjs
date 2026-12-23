@@ -23,7 +23,7 @@ if (SCENARIO === 'ssr') {
   /** This DOM has no layout, and CodeMirror measures. */
   dom.window.Range.prototype.getClientRects = () => [];
   dom.window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
-  const MARKUP = '<button type="button" data-format="bold">Bold</button><textarea aria-label="Text">| a |\n| - |\n| b |</textarea>';
+  const MARKUP = '<button type="button" data-format="bold">Bold</button><textarea aria-label="Text">| a |\n| - |\n| b |\n\n- [ ] c</textarea>';
   const said = [];
   console.warn = (...args) => said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
@@ -131,7 +131,9 @@ if (SCENARIO === 'ssr') {
     assert.ok(rendered.length > 0, 'CONTROL: the element rendered a part');
     for (const [state, names] of Object.entries(states))
       assert.deepEqual(names.filter((name) => !parts.includes(name)), [], `a part rendered ${state} and not declared: add it to surface.ts with the element`);
-    assert.deepEqual(parts.filter((name) => !rendered.includes(name)), [], 'a part declared and rendered in no state the scenario drives: drive that state, or remove the part');
+    /** Drawn by an entry a page asks for: each has rows of its own, in tests/browser/markdown-editor.test.js. */
+    const others = ['picture', 'upload', 'link-card', 'link-address', 'link-input'];
+    assert.deepEqual(parts.filter((name) => !rendered.includes(name)), others, 'a part declared and rendered in no state the scenario drives: drive that state, or remove the part');
     /** One way only: an attribute read at connect (`getAttribute`) is declared and never observed, which is not drift. */
     const declared = markdownEditorSurface.attributes.map((attribute) => attribute.name);
     assert.deepEqual(observed.filter((name) => !declared.includes(name)), [], 'an attribute observed and not declared: add it to surface.ts with the element');

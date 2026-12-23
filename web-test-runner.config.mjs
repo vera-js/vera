@@ -182,11 +182,13 @@ const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
 const minifiedImports = {
   name: 'vera-production-imports',
   resolveImport({ source, context }) {
-    if (!production || !source.includes('/dist/development/') || !source.endsWith('.js')) return undefined;
-    const path = new URL(source, `http://pass${context.path}`).pathname;
+    if (!production || !source.includes('/dist/development/')) return undefined;
+    const { pathname: path, search } = new URL(source, `http://pass${context.path}`);
+    if (!path.endsWith('.js')) return undefined;
     const min = path.replace('/dist/development/', '/dist/').replace(/\.js$/, '.min.js');
     if (!existsSync(join(ROOT, decodeURIComponent(min)))) throw new Error(`[vera] production pass: ${source} has no minified bundle at ${min}`);
-    return min;
+    /** With its query, by which a test asks for a second copy. */
+    return min + search;
   },
 };
 /**

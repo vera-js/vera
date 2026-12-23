@@ -66,6 +66,25 @@ it('a moved row keeps its state, an undone removal too, and a copy and a new row
   expect(open(), `${ON}: a new row`).to.deep.equal([true, false, true, true, true]);
 });
 
+/** What a plain form does here, for a row whose field was given no focus: whether the engine focuses an invalid field at all, now. */
+const plainly = async () => {
+  const plain = document.body.appendChild(document.createElement('form'));
+  plain.innerHTML = '<input required aria-label="Plain">';
+  plain.requestSubmit();
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const has = document.activeElement === plain.firstElementChild;
+  plain.remove();
+  return `a plain form's invalid field ${has ? 'has' : 'has not'} the focus`;
+};
+/** As `until`, and says what a plain form does where it fails. */
+const focused = async (is, what) => {
+  try {
+    await until(is, what, 4000);
+  } catch (error) {
+    throw new Error(`${error.message}; ${await plainly()}`);
+  }
+};
+
 it('a submit with an invalid field in a folded row opens that row and focuses the field (CONTROL: a valid folded row stays, and it submits)', async () => {
   await place();
   let sent = 0;
@@ -78,7 +97,7 @@ it('a submit with an invalid field in a folded row opens that row and focuses th
   field(1).value = '';
   form.requestSubmit();
   expect([open(), sent], ON).to.deep.equal([[false, true, true], 0]);
-  await until(() => document.activeElement === field(1), () => `${ON}: focus, not ${document.activeElement?.outerHTML.slice(0, 80)}; the page has it: ${document.hasFocus()}; drawn: ${field(1).checkVisibility()}`, 4000);
+  await focused(() => document.activeElement === field(1), () => `${ON}: focus, not ${document.activeElement?.outerHTML.slice(0, 80)}; the page has it: ${document.hasFocus()}; drawn: ${field(1).checkVisibility()}`);
   field(1).value = 'b';
   part('fold', 1).click();
   form.requestSubmit();
@@ -117,7 +136,7 @@ it('a repeater in a folded row keeps its own rows, and an invalid field in it op
   expect(states(), `${ON}: CONTROL`).to.deep.equal(['false', 'false']);
   box.firstElementChild.requestSubmit();
   expect(states(), ON).to.deep.equal(['true', 'true']);
-  await until(() => document.activeElement?.id === 'deep', `${ON}: focus`, 4000);
+  await focused(() => document.activeElement?.id === 'deep', `${ON}: focus`);
 });
 
 it('taken out, a folded row is open and its button as it was written; a repeater with none has nothing written (CONTROL)', async () => {

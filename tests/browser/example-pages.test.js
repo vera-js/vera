@@ -178,7 +178,7 @@ it('components: a component\'s look wins over the page\'s plain-control rules, w
   for (const [what, el] of [['brand filled', brand], ['neutral', neutral], ['square icon', icon]]) expect(el !== null, `CONTROL: the page has a ${what} vera-button`).to.equal(true);
   await until(() => brand.hasAttribute('data-vera-variant'), 'the brand button served', 4000);
   /** A plain demo button no component holds: the page's look is still its own. */
-  const plain = [...doc.querySelectorAll('.preview button')].find((b) => !b.matches('[slot],[data-vera-part],[part],[role]') && ![...ancestors(b)].some((at) => at.localName.startsWith('vera-')));
+  const plain = [...doc.querySelectorAll('.preview button')].find((b) => !b.matches('[slot],[data-vera-part],[part],[role]') && ![b, ...ancestors(b)].some((at) => at.localName.startsWith('vera-') || at.getAttributeNames().some((name) => name.startsWith('data-vera-'))));
   expect(plain !== undefined, 'CONTROL: the page has a plain demo button').to.equal(true);
   const bg = (el) => win.getComputedStyle(el).backgroundColor;
   expect(bg(brand), `the brand filled button is its own color, not the neutral one's (${bg(brand)})`).to.not.equal(bg(neutral));

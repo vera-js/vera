@@ -171,7 +171,8 @@ for (const [name] of MIGRATED) {
 
 for (const [name, bundle] of MIGRATED) {
   test(`${name}: no inline message — every throw and warning goes through its table`, () => {
-    const files = glob(`packages/${name}/src/**/*.ts`, { cwd: root }).filter((file) => !file.endsWith('diagnostics.ts'));
+    /** A demo's words are its page's own, and no bundle has them. */
+    const files = glob(`packages/${name}/src/**/*.ts`, { cwd: root }).filter((file) => !/(?:diagnostics|demo)\.ts$/.test(file));
     assert.ok(files.length > 0, 'CONTROL: the package has sources');
     const inline = [];
     for (const file of files) {

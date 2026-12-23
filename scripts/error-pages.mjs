@@ -277,6 +277,7 @@ const listOf = (packages) => new Intl.ListFormat('en').formatToParts(packages.ma
  * own wording).
  */
 const WHEN = {
+  'fetch-not-html': { '': 'When the answer says a type', type: 'When the answer says none' },
   'motion-bad-unit': { '': 'When the property takes units', takes: 'When the property takes no unit' },
   'motion-no-such-key': { '': 'When a known key is close to the one written', meant: 'When no known key is close to the one written' },
   'motion-option-unusable': { '': 'When the option has a default', fallback: 'When the option has no default' },

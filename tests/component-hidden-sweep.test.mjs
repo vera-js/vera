@@ -43,6 +43,9 @@ const OWN = [
 /** Files that write `display:` and hold no sheet, with what it is. */
 const NO_SHEET = {
   'color-picker/src/color-picker/demo.ts': 'the inline style of a swatch the demo page writes',
+  'markdown-editor/src/pictures/pictures.ts': "an editor's own theme: the picture it draws",
+  'markdown-editor/src/suggest/suggest.ts': "an editor's own theme: the box around the list, whose sheet is look.ts's",
+  'markdown-editor/src/uploads/uploads.ts': "an editor's own theme: the line it draws for a file",
   'resizer/src/resizer/demo.ts': 'the inline style of the rows a bar stands in',
   'select/src/fonts.ts': 'the inline style of a font preview, a node it makes',
   'tabs/src/diagnostics.ts': 'the words of a warning',
@@ -298,5 +301,5 @@ test('the shipped tabs sheet with its key taken out is named', () => {
 });
 
 /** Sheets read, and selectors in them that show something and let `hidden` hide it. */
-const SHEETS = 71;
-const COVERED = 250;
+const SHEETS = 72;
+const COVERED = 253;

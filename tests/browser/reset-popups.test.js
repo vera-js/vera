@@ -95,7 +95,8 @@ it('every dialog and popover of the components page, open, is as it was before a
   }
   const ours = [...new Set(changes.filter((change) => !change.startsWith('plain')))];
   expect(changes.some((change) => change.startsWith('plain dialog in no layer: margin-top middle -> start')), `${ON}: CONTROL, a plain one changes`).to.equal(true);
-  expect(seen.size >= 8, `${ON}: CONTROL, opened: ${[...seen]}`).to.equal(true);
+  /** The `div` is a popover of an attribute's own; the other components make theirs as they open it. */
+  expect([...seen].sort(), `${ON}: CONTROL, opened`).to.deep.equal(['div', 'vera-command-palette', 'vera-date-picker', 'vera-dialog', 'vera-file-browser', 'vera-menu', 'vera-notification-center']);
   expect(ours, ON).to.deep.equal([]);
 });
 

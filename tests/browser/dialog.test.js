@@ -189,7 +189,8 @@ for (const has of [true, false])
         el.setAttribute('open', '');
         await until(() => modal(el), 'open again', 2000);
         close();
-        await until(() => !dialog.open, `${ON}: ${close}`, 2000);
+        /** The host's `open` goes as the dialog tells of its close, a task later: written before that, it would be no change. */
+        await until(() => !dialog.open && !el.hasAttribute('open'), `${ON}: ${close}`, 2000);
       }
       /** Asked for no longer: from the next opening on it closes as any other. */
       el.removeAttribute('dismiss');

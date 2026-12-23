@@ -68,6 +68,7 @@ test('the codes with another wording, and the parameter each turns on', () => {
   assert.deepEqual(
     found.sort(),
     [
+      'fetch-not-html without type',
       'motion-bad-unit without takes',
       'motion-no-such-key without meant',
       'motion-option-unusable without fallback',

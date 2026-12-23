@@ -36,8 +36,11 @@ const grab = async (handle, dx) => {
   await sendMouse({ type: 'move', position: [x + Math.round(dx / 2), y] });
   await sendMouse({ type: 'move', position: [x + dx, y] });
 };
-/** As far to the left as the window goes: past any bound of the first column. */
-const allTheWay = (handle) => 2 - Math.round(handle.getBoundingClientRect().right);
+/** To 2 pixels from the window's left edge: past any bound of the first column, and not out of the window, where Firefox tells no `pointerup`. */
+const allTheWay = (handle) => {
+  const { left, width } = handle.getBoundingClientRect();
+  return 2 - Math.round(left + width / 2);
+};
 const near = (read, want, what) => expect(Math.abs(read - want), `${ON}: ${what}, read ${read}, not ${want}`).to.be.at.most(1);
 
 for (const [name, options] of [
