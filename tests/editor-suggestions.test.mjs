@@ -27,6 +27,8 @@ const win = dom.window;
 for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'KeyboardEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range', 'Window'])
   globalThis[key] = win[key];
 if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
+/** The key CodeMirror reads as Mod here. */
+const MOD = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
 /** jsdom has no layout: every text is nowhere. */
 win.Range.prototype.getClientRects = () => [];
 win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
@@ -204,7 +206,7 @@ for (const name of ['code-editor', 'markdown-editor']) {
 
   test(`${name}: F7 goes from one to the next and around, places with no words too, and says what each does`, () => {
     const { host, live } = open('one two three', { extensions: suggestions({ words: { added: 'neu' } }) });
-    assert.deepEqual([press(live, 'F7'), press(live, 'F7', { shiftKey: true }), press(live, '.', { ctrlKey: true }), press(live, 'Escape')], [false, false, false, false], 'CONTROL: none');
+    assert.deepEqual([press(live, 'F7'), press(live, 'F7', { shiftKey: true }), press(live, '.', MOD), press(live, 'Escape')], [false, false, false, false], 'CONTROL: none');
     setSuggestions(host, [suggest('a', 0, 3, '1', { by: 'Ann', note: 'Shorter' }), suggest('b', 7, 7, ' and'), suggest('c', 8, 13, '')]);
     const seen = [];
     for (const shiftKey of [false, false, false, false, true, true]) {
@@ -221,12 +223,12 @@ for (const name of ['code-editor', 'markdown-editor']) {
     setSuggestions(host, [suggest('a', 0, 3, '1'), suggest('b', 4, 7, '2')]);
     live.view.focus();
     live.view.dispatch({ selection: { anchor: 1 } });
-    assert.equal(press(live, '.', { ctrlKey: true }), true);
+    assert.equal(press(live, '.', MOD), true);
     assert.equal(document.activeElement.textContent, 'Accept');
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     document.activeElement.dispatchEvent(event);
     assert.deepEqual([event.defaultPrevented, note(host), live.view.hasFocus], [true, null, true]);
-    press(live, '.', { ctrlKey: true });
+    press(live, '.', MOD);
     document.activeElement.click();
     assert.deepEqual([field.value, note(host), live.view.hasFocus], ['1 two', null, true]);
     goToSuggestion(host, 'b');
@@ -325,9 +327,9 @@ for (const name of ['code-editor', 'markdown-editor']) {
 
   test(`${name}: a list an assistant wrote: no \`insert\` takes the words out, a fraction is cut, and what is no number is left out`, () => {
     const { host, field } = open('one two');
-    setSuggestions(host, [{ id: '1', from: 0.5, to: 4.5 }, { id: '2', from: NaN, to: 5, insert: 'x' }, { id: '3', from: 5, to: undefined, insert: 'x' }]);
-    assert.deepEqual(suggestionsOf(host).map(({ id, from, to, insert }) => [id, from, to, insert]), [['1', 0, 4, '']]);
-    assert.equal(acceptSuggestion(host), true);
+    setSuggestions(host, [{ id: '1', from: 0.5, to: 4.5 }, { id: '2', from: NaN, to: 5, insert: 'x' }, { id: '3', from: 5, to: undefined, insert: 'x' }, { id: '4', from: 4, to: 7, insert: null }]);
+    assert.deepEqual(suggestionsOf(host).map(({ id, from, to, insert }) => [id, from, to, insert]), [['1', 0, 4, ''], ['4', 4, 7, '']]);
+    assert.equal(acceptSuggestion(host, '1'), true);
     assert.equal(field.value, 'two');
   });
 }

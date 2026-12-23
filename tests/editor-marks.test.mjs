@@ -25,6 +25,8 @@ const win = dom.window;
 for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'KeyboardEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range', 'Window'])
   globalThis[key] = win[key];
 if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
+/** The key CodeMirror reads as Mod here. */
+const MOD = /Mac/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
 /** jsdom has no layout: every text is nowhere. */
 win.Range.prototype.getClientRects = () => [];
 win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
@@ -164,9 +166,9 @@ for (const name of ['code-editor', 'markdown-editor']) {
     setMarks(host, 'a', [mark('1', 0, 3, { actions: [{ name: 'fix', label: 'Fix' }] })]);
     live.view.focus();
     live.view.dispatch({ selection: { anchor: 6 } });
-    assert.deepEqual([press(live, '.', { ctrlKey: true }), press(live, 'Escape')], [false, false], 'CONTROL');
+    assert.deepEqual([press(live, '.', MOD), press(live, 'Escape')], [false, false], 'CONTROL');
     live.view.dispatch({ selection: { anchor: 1 } });
-    assert.equal(press(live, '.', { ctrlKey: true }), true);
+    assert.equal(press(live, '.', MOD), true);
     assert.equal(document.activeElement.textContent, 'Fix');
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     document.activeElement.dispatchEvent(event);

@@ -21,7 +21,7 @@ export type Suggestion = {
   from: number;
   to: number;
   /** What would be in the place of the words, as text; left out, they are taken out. */
-  insert?: string | undefined;
+  insert?: string | null | undefined;
   /** Why, as text. */
   note?: string | undefined;
   /** Who suggests it, as text. */
@@ -272,9 +272,9 @@ const put = (view: EditorView, list: readonly Suggestion[], counted: string): vo
   const now = view.state.doc.toString();
   const changes = ChangeSet.of(changesBetween(counted, now), counted.length);
   const kept: Placed[] = [];
-  for (const { id, insert = '', note, by, ...given } of list) {
+  for (const { id, insert, note, by, ...given } of list) {
     const read = placesIn(given, counted.length);
-    const placed = read && follow({ held: { id, insert: asHeld(insert), note, by }, ...read }, changes);
+    const placed = read && follow({ held: { id, insert: asHeld(insert ?? ''), note, by }, ...read }, changes);
     if (placed === null || now.slice(placed.from, placed.to) === placed.held.insert) continue;
     /** Two over the same words cannot both be accepted: the first is kept. */
     const meets = (other: Placed): boolean =>

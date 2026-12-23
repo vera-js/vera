@@ -216,7 +216,7 @@ const serve = (host: MarkdownHost, field: HTMLTextAreaElement): (() => void) => 
     const { heading, on } = swap.live.marks();
     for (const button of buttons) {
       const name = button.getAttribute('data-format') ?? '';
-      if (button.closest(host.localName) !== host || !names.includes(name)) continue;
+      if (button.closest(host.localName) !== host || !names.includes(name) || name.startsWith('move-')) continue;
       pressed.write(button, 'aria-pressed', String(name === 'heading' ? heading === Number(button.getAttribute('value') || 2) : on.has(name)));
     }
   };

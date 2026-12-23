@@ -11,6 +11,8 @@ import { extendSeeds } from './fuzz-seeds.mjs';
 /** The sources name each other as the build writes them. */
 registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('./') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context) });
 const { entered, formatted, marksAt, pastedLink } = await import('../packages/components/markdown-editor/src/markdown-editor/commands.ts');
+const { COMMANDS } = await import('../packages/components/markdown-editor/src/markdown-editor/commands.ts');
+const { NAMES: LISTED } = await import('../packages/components/markdown-editor/src/markdown-editor/names.ts');
 const { fencesOf } = await import('../packages/components/markdown-editor/src/markdown-editor/lines.ts');
 
 const read = (marked) => {
@@ -110,6 +112,10 @@ const ENTERS = [
   ["  - |", "|"],
   ["* * *|", "* * *|"],
 ];
+
+test('the list of names has every command once, and no other', () => {
+  assert.deepEqual([...LISTED].sort(), ['bold', 'italic', 'strike', 'move-up', 'move-down', ...Object.keys(COMMANDS)].sort());
+});
 
 test('Enter starts the next item or line of a quote, ends an empty one, and is the browser\'s anywhere else', () => {
   for (const [before, want] of ENTERS) assert.equal(show(after(read(before), entered(read(before)))), want, before);
