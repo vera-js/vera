@@ -24,6 +24,12 @@
       "params": [],
       "message": "was not sorted: a cell in its body spans several rows, and its rows cannot be moved apart.",
       "fix": "Repeat the cell in each row, or sort it yourself on beforetablesort."
+    },
+    {
+      "code": "table-stacked-rowspan",
+      "params": [],
+      "message": "is marked data-stacked and will not stack: a cell in its body spans several rows, and would stand in the first of them alone.",
+      "fix": "Repeat the cell in each row, or take data-stacked off."
     }
   ]
 }

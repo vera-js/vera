@@ -175,7 +175,7 @@ it('an engine without style queries keeps the look under a switched-off ancestor
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(layer.cssText);
   const rules = sheet.cssRules[0].cssRules;
-  const queries = [...rules].flatMap((rule, i) => (rule instanceof CSSContainerRule ? [i] : []));
+  const queries = [...rules].flatMap((rule, i) => (/^@container style\(/.test(rule.cssText) ? [i] : []));
   expect(queries.length, `${ON}: CONTROL, the look carries one style query`).to.equal(1);
   const host = place('');
   const root = host.attachShadow({ mode: 'open' });

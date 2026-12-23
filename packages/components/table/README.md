@@ -43,6 +43,7 @@ On the `<table data-vera-table>`:
 | `data-zebra` | stripes every other row that shows: a `hidden` row is not counted |
 | `data-density="compact"`, `"comfortable"` | less or more room in each cell |
 | `data-borders="all"`, `"none"` | every line, or none; a line under each row without it |
+| `data-stacked` | each row is a block of its own, one cell a line, where the wrapper is narrow: see "Stacked where it is narrow" |
 | `data-sticky="header"`, `"column"`, `"header column"` | the `<thead>`, the first cell of each row, or both stay in view |
 
 On a cell, `data-numeric` aligns it at the end with digits of one width: write it on the `<th>` and on each cell under it.
@@ -53,7 +54,7 @@ its focus ring, its only sign of focus. The look needs cascade layers (Chrome 99
 ancestor also needs container style queries on custom properties (Chrome 111, Firefox 151, Safari 18), and an engine without
 them keeps the look and the switch on the table itself. Turning the look off from an ancestor restyles every table under it
 once. No
-rule changes the `display` of a table, a row or a cell, and there is no stacked layout for narrow screens: use the wrapper.
+rule changes the `display` of a table, a row or a cell unless you write `data-stacked`: without it a wide table scrolls in its wrapper.
 
 **The look as a file.** `@vera-components/table/table.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
@@ -73,6 +74,38 @@ script the browser decides whether Tab reaches it: Chrome and Firefox are report
 
 Its limit: the key must reach the page. A Tab that comes in from the browser's own bars finds the wrapper as the last Tab left
 it. If that matters to you, write the three attributes yourself. Full keyboard access on iOS was not tested.
+
+## Stacked where it is narrow
+
+```html
+<div data-vera-table-scroll>
+  <table data-vera-table data-stacked>…</table>
+</div>
+```
+
+With `data-stacked`, a table in a wrapper narrower than 30em (480 pixels at the usual text size) shows each row as a block, with
+each cell on a line of its own under its column's name. It is the wrapper's width that counts, so a table in a sidebar stacks on a
+wide screen too. Without the wrapper it never stacks, and neither does it in a browser without container queries (Chrome 105,
+Firefox 110, Safari 16).
+
+**Scrolling is the better answer where people compare rows**: a stacked table can no longer be read down a column. Stack one whose rows
+are read one at a time, such as orders or contacts.
+
+- **A cell's name** is its header's `abbr`, else the header's text: `<th abbr="Total">Total, with tax</th>`. It is written in the cell's
+  `data-label`. A cell across several columns gets none. A header that holds more than its name (a filter's button) needs `abbr`.
+- **Sorting** still works: headers with a button, a link or a field stay, in a line above the rows. The others are not drawn, and are
+  still there for a screen reader. A sticky first column does not stick; a sticky header does.
+- **The roles** a table has by itself are written out (`table`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`), because a browser may
+  drop them with the layout: Safari did before version 17, as Adrian Roselli found. The caption's `id` goes in the table's `aria-labelledby`.
+- **After your code adds the table or rows, or changes a header**, call `syncStacked(table)`: tables in the page when it loads are done by
+  themselves, and nothing is watched. Until then a table with a new row in it scrolls as a table, and does not stack. To have it
+  stacked at the first paint, serve the roles and `data-label`, and link `table.css`.
+- **Not stacked**: a table with a `rowspan` in its body, one with a `role` of yours, and one in `<vera-data-grid>`, whose arrow keys follow
+  the columns.
+- **The wrapper needs a width from around it**, since it no longer takes one from the table: in a flex row give it `flex: 1`.
+
+**Not tested with any screen reader**: that the written roles keep a stacked table a table, that a cell is read with its header, and that
+the names drawn in the cells are not read a second time. Test with the ones your readers use, or let the table scroll.
 
 ## Sorting
 

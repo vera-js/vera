@@ -5,8 +5,10 @@
  * - **Zero specificity** (`:where`), so any rule a page writes wins; a sort sign's rule weighs its one pseudo-element.
  *   `data-vera-look="none"` on the table drops the look and keeps the behavior. Only its own cells are served: a table in a
  *   cell is the author's.
- * - **No rule sets `display` on a table, a section, a row or a cell**: in an engine that ties roles to it, that would take the
- *   table away from a screen reader. One gives a closed detail row a row's own, where scripting is off.
+ * - **No rule sets `display` on a table, a section, a row or a cell** but where the author asks for a stacked one: in an engine
+ *   that ties roles to it, that would take the table away from a screen reader. So a stacked table is one whose every part
+ *   says its role (`stacked.ts`), and any other stays a table. It is measured by its wrapper, not the screen: what is
+ *   narrow is the room it has. One gives a closed detail row a row's own, where scripting is off.
  * - **Separate borders at no spacing**, because a collapsed border belongs to the table and stays behind when a cell sticks.
  * - **The sort sign** is drawn in the button with empty alternative text: both triangles where the column can be sorted, one
  *   where it is (a shape, never color alone). The declaration without the text comes first, for an engine that refuses the other.
@@ -41,6 +43,10 @@ const DISABLED = ':is(:disabled,[aria-disabled="true"])';
 const HEADER = '[data-sticky~="header"]';
 const COLUMN = '[data-sticky~="column"]';
 const ALL = '[data-borders="all"]';
+/** A table that may stack: every row and every cell says its role. */
+const STACKED = '[data-stacked][role="table"]:not(:has(>*>tr:not([role]),>*>tr>:not([role])))';
+const SHOWS = ':not([hidden])';
+const LABEL = `${CELL}[data-label]`;
 /** A row's first cell that shows: the page may hide a column. */
 const FIRST = `${CELL}:nth-child(1 of :not([hidden]))`;
 /** CSS's escape for a new line, inside a string. */
@@ -48,6 +54,8 @@ const LINE = '\\a ';
 
 const RULES =
   `:where([data-vera-table-scroll]){position:relative;overflow:auto;max-inline-size:100%}` +
+  /** Only then: a container takes no width from what is in it. */
+  `:where([data-vera-table-scroll]:has(>[data-vera-table][data-stacked])){container:vera-table/inline-size}` +
   /** Inside the edge: the wrapper's own box may be cut by what is around it. */
   `:where([data-vera-table-scroll]:focus-visible){outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `@media print{:where([data-vera-table-scroll]){overflow:visible}}` +
@@ -80,6 +88,19 @@ const RULES =
   `${at(`${EXPAND}[aria-expanded="true"]`)}::before{content:"\u2212";content:"\u2212" / ""}` +
   /** Stripes and a row's tint go with every other background, so each row keeps a line; the checked box says which is selected. */
   `@media (forced-colors:active){${at(CELL)}{border-color:CanvasText;border-block-end-width:1px}${buttons(DISABLED)}{color:GrayText}}` +
+  /**
+   * Stacked: each row a block, each cell a line of it under its column's name, which has no alternative text, since the
+   * cell's header is read with it. The header's buttons and boxes stay in reach, in a line above the rows; a header with
+   * neither is clipped, so it still heads its column for a screen reader.
+   */
+  `@container vera-table (inline-size<30em){` +
+  `${at('', STACKED + SHOWS)},${at(`>:is(caption,thead,tbody,tfoot)${SHOWS}`, STACKED)},${at(`>:is(thead,tbody,tfoot)>tr${SHOWS}`, STACKED)},${at(CELL + SHOWS, STACKED)}{display:block}` +
+  `${at('', STACKED)}{max-inline-size:100%;border-width:0}` +
+  `${at('>:is(tbody,tfoot)>tr', STACKED)}{padding-block:.5em;border-block-end:1px solid ${BORDER}}` +
+  `${at(CELL, STACKED)}{position:static;padding:.25em .75em;border-width:0;text-align:start}` +
+  `${at(LABEL, STACKED)}::before{content:attr(data-label);content:attr(data-label) / "";display:block;color:${FG_MUTED};font-size:.875em;font-weight:400}` +
+  `${at(`>thead>tr>:is(td,th)${SHOWS}`, STACKED)}{display:inline-block}` +
+  `${at('>thead>tr>:not(:has(a,button,input,select))', STACKED)}{position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}` +
   /** On paper nothing scrolls or sticks; the browser repeats the `<thead>` on each page by itself. */
   `@media print{${at('>thead')},${at(FIRST)}{position:static}${at('>:is(thead,tbody,tfoot)>tr')}{break-inside:avoid}` +
   `${at('>thead>tr>th:not([aria-sort="ascending"],[aria-sort="descending"]) [data-vera-part="sort"]')}::after,${at(EXPAND)}::before{content:none}}` +
@@ -92,7 +113,7 @@ const RULES =
  * a hidden button's are not the look's and stay, as with the switch on the table.
  */
 const OWN = [
-  at(), at('>caption'), at('>thead'), at('>:is(thead,tbody,tfoot)>tr'), at(CELL),
+  at(), at('>:is(caption,thead,tbody,tfoot)'), at('>:is(thead,tbody,tfoot)>tr'), at(CELL), `${at(LABEL)}::before`,
   at('>tbody :is(a,button,input,select,textarea,[tabindex])'), at(SORT), `${at(SORT)}::after`, at(EXPAND), `${at(EXPAND)}::before`,
 ];
 

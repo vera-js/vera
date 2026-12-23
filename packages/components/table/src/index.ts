@@ -12,11 +12,13 @@ import { watchTab } from './scroll.js';
 import { reachable, selected, syncSelection } from './selection.js';
 import { LOOK, SHEET } from './sheet.js';
 import { sort } from './sort.js';
+import { syncStacked } from './stacked.js';
 import type { TableExpandDetail, TableSelectDetail, TableSortDetail } from './types.js';
 
 export { expand } from './expand.js';
 export { sort } from './sort.js';
 export { syncSelection } from './selection.js';
+export { syncStacked } from './stacked.js';
 export type { TableExpandDetail, TableSelectDetail, TableSortDetail, TableSortDirection } from './types.js';
 
 type Root = Document | ShadowRoot;
@@ -101,7 +103,10 @@ const onFocus = (event: Event): void => {
 };
 
 const syncAll = (root: Root): void => {
-  for (const table of root.querySelectorAll('[data-vera-table]')) syncSelection(table);
+  for (const table of root.querySelectorAll<HTMLTableElement>('[data-vera-table]')) {
+    syncSelection(table);
+    if (table.hasAttribute('data-stacked')) syncStacked(table);
+  }
 };
 
 /** `reset` fires before the boxes change, so they are read a task later; the timer is one shot and nothing waits on it. */
