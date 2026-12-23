@@ -5,12 +5,12 @@
  *   node scripts/first-publish.mjs             # the plan: every check, each package packed and dry-run, nothing sent
  *   node scripts/first-publish.mjs --publish   # the publish, in a real terminal: npm asks for the second factor itself
  *
- * What it publishes comes from the manifests alone: every public package npm has never seen, each after the ones it
- * needs. Run it on that commit, gated and NOT pushed. One at
- * a time it publishes the packed tarball, reads it back and compares its integrity, binds the package to `release.yml`,
- * and enters the binding in `scripts/confirmed-publishers.json`. After the first four it shows what npm holds for them and
- * asks before it goes on. It stops at the first failure; run again, it takes up
- * where the registry says it stopped. It reads and stores no token.
+ * What it publishes comes from the manifests alone: every public package npm has never seen. Run it on that commit, gated
+ * and NOT pushed. **It takes two runs, some minutes apart**: npm takes a new package at once and lists it minutes later. The
+ * first sends every packed tarball, one after another, and waits for none. The next reads each back, compares its
+ * integrity, binds the package to `release.yml`, and enters the binding in `scripts/confirmed-publishers.json`; one npm
+ * does not list yet is left for another run, and is never sent twice. It stops at the first failure; run again, it takes up
+ * where it stopped. It reads and stores no token.
  *
  * `VERA_NPM_REGISTRY` names another registry, for the plan's reads only: with `--publish` it is refused.
  */
@@ -21,7 +21,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { canonicalCwd } from './fs-path.mjs';
 import { npmCommand } from './npm.mjs';
 import { CONFIRMED_LIST, readRecord } from './publisher-verdict.mjs';
-import { checkoutFaults, npmFault, pack, planOf, publishAll, readNew, tarballDir } from './first-publish-steps.mjs';
+import { checkoutFaults, npmFault, pack, planOf, publishAll, readNew, sendAll, sentBefore, tarballDir } from './first-publish-steps.mjs';
 
 canonicalCwd();
 const root = process.cwd();
@@ -60,7 +60,7 @@ if (old) faults.push(old);
 if (publishing && (await npm(['whoami'])).code !== 0) faults.push('npm is not logged in: npm login, then run this again');
 
 const confirmed = JSON.parse(readFileSync(CONFIRMED_LIST, 'utf8')).bindings;
-const plan = await planOf(root, { read, confirmed }).catch((error) => stop([...faults, `the registry could not be read: ${error.message}`]));
+const plan = await planOf(root, { read, confirmed, sent: sentBefore(root) }).catch((error) => stop([...faults, `the registry could not be read: ${error.message}`]));
 faults.push(...plan.faults);
 /** The plan is printed whatever is wrong, so one run shows everything there is to fix. */
 console.log(plan.order.length ? `${plan.order.length} to do, in this order:` : 'Nothing to do: npm has every public package, and each one is bound.');
@@ -101,15 +101,17 @@ const typed = async (question, word) => {
 if (!(await typed('A publish cannot be taken back. Type publish to begin: ', 'publish'))) stop(['nothing was sent']);
 const now = new Date();
 const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
-const ended = await publishAll(root, plan.order, tarballs, {
-  npm, read, wait, day,
-  say: (line) => console.log(line),
-  goOn: (left) => typed(`Look at them on npm. Type go on for the other ${left}, anything else to stop here: `, 'go on'),
-});
-console.log(`${ended.done.length} of ${plan.order.length} done.`);
-if (ended.failed) stop([ended.why, `left: ${ended.left.join(', ')}`]);
-if (ended.stopped) {
-  console.log(`Stopped as asked. Run this again for the other ${ended.left.length}; until then ${CONFIRMED_LIST} is changed and stays uncommitted.`);
-  process.exit(0);
-}
-console.log(`Next: commit ${CONFIRMED_LIST}, node scripts/tag-release.mjs, and one atomic push (docs/RELEASING.md).`);
+/** Every new package is sent first, and none is waited for; then the ones npm lists already are read back and bound. */
+const only = (action) => plan.order.filter((each) => each.action === action);
+const say = (line) => console.log(line);
+const sent = await sendAll(root, only('publish'), tarballs, { npm, say });
+if (sent.failed) stop([sent.why, `${sent.done.length} of ${only('publish').length} sent`]);
+const ended = await publishAll(root, only('bind'), tarballs, { npm, read, wait, day, say, goOn: async () => true });
+if (ended.failed) stop([ended.why, `left to bind: ${ended.left.join(', ')}`]);
+const waiting = sent.done.length + only('wait').length;
+console.log(`${sent.done.length} sent, ${ended.done.length} bound, ${waiting} for npm to list.`);
+console.log(
+  waiting
+    ? `Run this again in ten minutes, to bind them. Until then ${CONFIRMED_LIST} is changed and stays uncommitted.`
+    : `Next: commit ${CONFIRMED_LIST}, node scripts/tag-release.mjs, and one atomic push (docs/RELEASING.md).`,
+);

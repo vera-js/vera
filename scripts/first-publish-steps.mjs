@@ -4,7 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtDigest, readGate } from './gate-record.mjs';
 import { packageDirs } from './packages.mjs';
@@ -67,15 +67,23 @@ export const npmFault = (version) => {
   return `npm ${version.trim()} is older than ${NPM_FROM.join('.')}, which npm trust --allow-publish needs`;
 };
 
+/** The version npm itself lists for a new package while it works on the real one (seen 2026-12-23). */
+const PLACEHOLDER = '0.0.0-stage';
+
+const sentFile = (root) => join(git(root, 'rev-parse', '--absolute-git-dir').trim(), 'vera-first-publish-sent.json');
+/** What this checkout's runs have sent and npm has taken, each name with its version. */
+export const sentBefore = (root) => (existsSync(sentFile(root)) ? JSON.parse(readFileSync(sentFile(root), 'utf8')) : {});
+
 /**
  * **What is left to do, in the order to do it**, read from the manifests and the registry alone, so a run that stopped is
  * taken up where it stopped. A package is listed when npm has never seen it (`publish`), or when its version is up by hand
  * and its binding is not confirmed (`bind`). Everything a listed package needs from this repository is before it in the
  * list, or already up at this tree's version; anything else is a fault, as is a cycle.
  *
- * `read(name)` answers the registry's record or null; `confirmed` is the confirmed list's bindings.
+ * `read(name)` answers the registry's record or null; `confirmed` is the confirmed list's bindings; `sent` is what earlier
+ * runs sent (`sentBefore`). One npm took and does not list yet is `wait`: a later run binds it.
  */
-export const planOf = async (root, { read, confirmed }) => {
+export const planOf = async (root, { read, confirmed, sent = {} }) => {
   const packages = publicPackages(root);
   const byName = new Map(packages.map((each) => [each.name, each]));
   const ours = allNames(root);
@@ -87,8 +95,10 @@ export const planOf = async (root, { read, confirmed }) => {
   for (const each of packages) {
     const record = records.get(each.name);
     const up = record === null ? undefined : entry(record, each.version);
-    if (record === null) todo.set(each.name, { ...each, action: 'publish' });
-    else if (up && !up._npmUser?.trustedPublisher && Object.keys(record.versions).length === 1 && !Object.hasOwn(confirmed, each.name))
+    const versions = Object.keys(record?.versions ?? {}).filter((version) => version !== PLACEHOLDER);
+    /** Taken by npm and not listed yet: never sent twice, and named, so none is dropped from the list in silence. */
+    if (versions.length === 0) todo.set(each.name, { ...each, action: record !== null || sent[each.name] === each.version ? 'wait' : 'publish' });
+    else if (up && !up._npmUser?.trustedPublisher && versions.length === 1 && !Object.hasOwn(confirmed, each.name))
       todo.set(each.name, { ...each, action: 'bind', integrity: up.dist?.integrity });
   }
   for (const each of todo.values()) {
@@ -212,6 +222,24 @@ export const finish = async (root, each, tarball, { npm, read, wait, say, day })
   kept.bindings = Object.fromEntries(Object.entries({ ...kept.bindings, [name]: binding }).sort(([a], [b]) => (a < b ? -1 : 1)));
   writeFileSync(at, `${JSON.stringify(kept, null, 2)}\n`);
   say(`${name}@${version}: up, and bound`);
+};
+
+/**
+ * **Sends every package of `order`, one after another, and waits for none**: npm takes a new package at once and lists it
+ * minutes later, so each is read back and bound by a later run. Each is written down the moment npm has taken it; a
+ * refusal stops there, and a second run goes on from it.
+ */
+export const sendAll = async (root, order, tarballs, { npm, say }) => {
+  const done = [];
+  for (const { name, version } of order) {
+    say(`${name}@${version}: publishing (${done.length + 1} of ${order.length})`);
+    const { code, output } = await npm(['publish', tarballs.get(name).file, '--access', 'public', '--ignore-scripts'], { show: true });
+    if (code !== 0)
+      return { done, failed: name, why: LIMIT.test(output) ? `${name}: npm refused it for a limit. Run this again later; what is up stays up` : `${name}: npm publish failed. Nothing after it was sent` };
+    writeFileSync(sentFile(root), `${JSON.stringify({ ...sentBefore(root), [name]: version }, null, 2)}\n`);
+    done.push(name);
+  }
+  return { done };
 };
 
 /** How many packages go up before a person looks at them on npm: each run stops there once, when more are left. */

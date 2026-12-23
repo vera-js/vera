@@ -13,7 +13,7 @@ import { createServer } from 'node:http';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { builtDigest, cleanHead, clearRecord, readGate, recordGreen } from '../scripts/gate-record.mjs';
-import { bindingOf, checkoutFaults, npmFault, pack, planOf, publishAll, readNew, tarballDir } from '../scripts/first-publish-steps.mjs';
+import { bindingOf, checkoutFaults, npmFault, pack, planOf, publishAll, readNew, sendAll, sentBefore, tarballDir } from '../scripts/first-publish-steps.mjs';
 import { CONFIRMED_LIST, confirmedFault, readRecord } from '../scripts/publisher-verdict.mjs';
 
 const made = [];
@@ -399,6 +399,45 @@ test('a package npm has taken and does not list yet is read by its latest versio
   assert.equal(fake.calls.filter((call) => call.startsWith('publish') && call.includes('date')).length, 1);
   assert.ok(asked.includes('@t%2fdate/latest'));
   assert.deepEqual(fake.waits.filter((ms) => ms === 5000), [], 'nothing is waited for');
+});
+
+test('every new package is sent, and none waited for; what npm does not list yet is not sent again, and is bound once it is listed', async () => {
+  const root = checkout();
+  const fake = fakeNpm();
+  const listed = new Set(['@t/old']);
+  /** npm's own placeholder is there before the version is (2026-12-23), for one of the two. */
+  const read = async (name) => (listed.has(name) ? fake.records.get(name) : name === '@t/date' && fake.records.has(name) ? recordOf('0.0.0-stage', BY_HAND, 'sha512-stage') : null);
+  const plan = async () => (await planOf(root, { read, confirmed: confirmedIn(root).bindings, sent: sentBefore(root) })).order;
+  const first = await plan();
+  assert.ok(first.length >= 2 && first.every(({ action }) => action === 'publish'), 'CONTROL: all are new');
+  const tarballs = new Map();
+  for (const each of first) tarballs.set(each.name, await pack(root, each, tarballDir(root), fake.npm));
+  const sent = await sendAll(root, first, tarballs, { npm: fake.npm, say: () => {} });
+  assert.deepEqual([sent.failed, sent.done, fake.waits], [undefined, first.map(({ name }) => name), []]);
+  assert.deepEqual((await plan()).map(({ action, name }) => [name, action]), first.map(({ name }) => [name, 'wait']), 'each is still named, and none is to be sent');
+  /** Listed now, one of them with the placeholder still beside it. */
+  for (const { name } of first) listed.add(name);
+  fake.records.get('@t/date').versions['0.0.0-stage'] = { _npmUser: BY_HAND, dist: { integrity: 'sha512-stage' } };
+  const last = await plan();
+  assert.deepEqual(last.map(({ action, name }) => [name, action]), first.map(({ name }) => [name, 'bind']));
+  const ended = await publishAll(root, last, tarballs, { npm: fake.npm, read, wait: fake.wait, day: '2026-12-23', say: () => {}, goOn: async () => true });
+  assert.equal(ended.failed, undefined, ended.why);
+  assert.deepEqual(await plan(), []);
+  assert.equal(fake.calls.filter((call) => call.startsWith('publish')).length, first.length, 'each was sent once');
+});
+
+test('a refusal while sending stops there, and the next run sends the rest and not what went before', async () => {
+  const root = checkout();
+  let refused;
+  const fake = fakeNpm((args) => (args[0] === 'publish' && fake.calls.filter((call) => call.startsWith('publish')).length === 2 && !refused ? ((refused = true), { code: 1, output: 'npm error code E429' }) : undefined));
+  const plan = async () => (await planOf(root, { read: async (name) => (name === '@t/old' ? fake.records.get(name) : null), confirmed: {}, sent: sentBefore(root) })).order;
+  const first = await plan();
+  const tarballs = new Map();
+  for (const each of first) tarballs.set(each.name, await pack(root, each, tarballDir(root), fake.npm));
+  const sent = await sendAll(root, first, tarballs, { npm: fake.npm, say: () => {} });
+  assert.deepEqual([sent.done, sent.failed], [[first[0].name], first[1].name]);
+  assert.match(sent.why, /refused it for a limit/);
+  assert.deepEqual((await plan()).map(({ action }) => action), ['wait', ...first.slice(1).map(() => 'publish')]);
 });
 
 test('npm asking for the second factor to read a binding gets the terminal, and the binding is then read', async () => {
