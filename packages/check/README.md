@@ -35,7 +35,7 @@ npx -p @verajs/check -p @babel/parser vera-check [folder] [--root <dir>] [--json
 | `check-import-map-ignored` | An import map the browser ignores whole, such as one with a missing comma. |
 | `check-wire-order` | A warning: a component is imported above `wire([renderer])` and its tag is already in the page, so it draws nothing there until something it reads changes. Static imports run before every line of their module. |
 | `check-no-renderer` | A warning: a component draws with core, and nothing its page loads imports `wire` or a renderer, so nothing puts it on the page. Said only where every module the page loads was read. |
-| `check-unknown-option` | An option its call does not have, such as `initRouter(el, { routes })`: it is ignored in silence. Read in an object written in the call itself. A warning where nothing says which version the app uses. |
+| `check-unknown-option` | An option its call does not have, such as `initRouter(el, { routes })`: it is ignored in silence. Read in an object written in the call itself, but not in `init()` or `define()`, which a wired module may add options to: development names those on the page. A warning where nothing says which version the app uses. |
 | `check-old-init` | An object where `init`'s setup goes: `init(this, { mode: 'open' })`, the form of before core 0.4. A warning where nothing says core's version. |
 | `check-two-cores` | A warning: two copies of `@verajs/core`, in one import map or in `package-lock.json`. |
 

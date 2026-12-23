@@ -185,6 +185,8 @@ export type OptionTable<Options> = {
   readonly argument: number;
   /** The argument is a list, and each item takes these keys. */
   readonly each?: true;
+  /** A wired module may add keys of its own (`VeraInitOptions`), so a key that is not here is not yet a wrong one. */
+  readonly open?: true;
   readonly keys: {
     readonly [K in keyof Options]-?: {
       readonly kind: EachOnce<KindOf<NonNullable<Options[K]>>>;

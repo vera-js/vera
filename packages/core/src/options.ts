@@ -14,6 +14,7 @@ const SHADOW = { kind: ['string', 'boolean', 'object'], values: ['open', 'closed
 export const INIT = {
   call: 'init',
   argument: 0,
+  open: true,
   keys: {
     foreignNodes: FOREIGN_NODES,
     host: { kind: ['element'], required: true, description: 'The component: this, in connectedCallback.' },
@@ -26,6 +27,7 @@ export const INIT = {
 export const DEFINE = {
   call: 'define',
   argument: 0,
+  open: true,
   keys: {
     tag: { kind: ['string'], required: true, description: "The element's name, with a hyphen in it." },
     props: { kind: ['object'], description: 'Properties it declares, by name, each with its default.' },

@@ -4,6 +4,7 @@
     {
       "call": "define",
       "argument": 0,
+      "open": true,
       "keys": [
         {
           "name": "tag",
@@ -126,6 +127,7 @@
     {
       "call": "init",
       "argument": 0,
+      "open": true,
       "keys": [
         {
           "name": "foreignNodes",

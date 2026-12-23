@@ -43,8 +43,8 @@ export const known = async (directories = packageDirs(), root = ROOT) => {
         (packages[name].draws ??= { tag: `vera-${name.split('/')[1]}`, files: [] }).files.push(own);
       if (isLoaded) packages[name].files[own] = [...new Set(imports.filter((each) => !each.dynamic && !/^\.{0,2}\//.test(each.from)).map((each) => each.from))].sort();
     }
-    /** One that is a method of what another returns (`on`) is not called by an imported name. */
-    if (schema) packages[name].calls = Object.fromEntries(schema.calls.filter((each) => !each.on).map(({ call, argument, keys }) => [call, { argument, options: keys.map((key) => key.name) }]));
+    /** One that is a method of what another returns (`on`) is not called by an imported name, and one a wired module may add keys to (`open`) has no full list. */
+    if (schema) packages[name].calls = Object.fromEntries(schema.calls.filter((each) => !each.on && !each.open).map(({ call, argument, keys }) => [call, { argument, options: keys.map((key) => key.name) }]));
   }
   if (Object.keys(packages).length === 0) throw new Error('no built package was found');
   return packages;

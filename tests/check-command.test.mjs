@@ -265,6 +265,12 @@ test('an address that names no file here is said, a wrong root and a lone percen
   assert.deepEqual(notRead.map(({ file, why }) => [file, why]), ['/100%.js', '/gone.js'].map((path) => ['a.html', `it loads ${path}, which was not found here or could not be read`]));
 });
 
+test("an option a wired module adds to init or define is not named, and effect's misspelled one is", () => {
+  const app = "import { define, effect, init } from '@verajs/core';\ninit({ host, styles }, () => () => '');\ndefine({ tag: 'x-a', observeSlots: 'lazy' }, () => () => '');\neffect(() => {}, { timming: 'sync' });";
+  const { problems } = json({ 'index.html': mapped({ imports: { '@verajs/core': CORE } }, load('app.js')), 'app.js': app });
+  assert.deepEqual(problems.map(({ code, subject, line }) => [code, subject, line]), [['check-unknown-option', 'timming', 4]]);
+});
+
 test('a folder named with # or ? is read as any other', () => {
   for (const name of ['x#y', 'x%20y', 'é 1', ...(process.platform === 'win32' ? [] : ['x?y'])])
     assert.deepEqual(json({ [`b/${name}/index.html`]: mapped({ imports: { '@verajs/core': CORE } }, load('app.js')), [`b/${name}/app.js`]: "import '@verajs/router';" }).problems.map(({ subject }) => subject), ['@verajs/router'], name);
@@ -276,6 +282,8 @@ test('the build knows every public package: its version, what its bundles import
   const { version } = JSON.parse(readFileSync(join(PACKAGE, '../store/package.json'), 'utf8'));
   assert.deepEqual([known['@verajs/store'].version, known['@verajs/store'].files['vera-store-resource.min.js']], [version, ['@verajs/core']]);
   assert.deepEqual(known['@verajs/router'].calls.router, { argument: 0, options: ['animate', 'base'] });
+  /** `init` and `define` also take what a wired module adds, `styles` for one, so no list says which key is wrong. */
+  assert.deepEqual(Object.keys(known['@verajs/core'].calls).sort(), ['effect', 'signal']);
 });
 
 /** Every name a page of select or date-picker needs, each at its own bundle. */
