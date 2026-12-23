@@ -76,7 +76,9 @@ const hold = (handle: Element): Held | null => {
   const mine = header.colSpan === 1 ? columns.find((column) => column.at === at) : undefined;
   if (mine === undefined) return null;
   const style = header.ownerDocument.defaultView!.getComputedStyle(header);
-  const bound = (value: string, none: number): number => (value.endsWith('px') && value !== '0px' ? parseFloat(value) : none);
+  /** As the engine means them: a content box's are without its padding and border. Firefox holds a fixed column to that `min-width` itself. */
+  const rims = style.boxSizing === 'border-box' ? 0 : rimsOf(style, false);
+  const bound = (value: string, none: number): number => (value.endsWith('px') && value !== '0px' ? parseFloat(value) + rims : none);
   const box = header.getBoundingClientRect();
   const line = handle.getBoundingClientRect();
   const styles: [CSSStyleDeclaration, string][] = [

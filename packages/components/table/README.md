@@ -234,8 +234,8 @@ browser fits them to what is in them. `aria-disabled="true"` turns a handle off.
 
 - **The first change fixes every column** at the width it has. From then on one column changes alone, and the table grows or shrinks
   with it: keep it in the scrolling wrapper. Long words wrap in a narrow column.
-- **The bounds** are the header's `min-width` and `max-width` in pixels, its padding and border included. Without them a column is at least 40
-  pixels wide and has no widest.
+- **The bounds** are the header's `min-width` and `max-width` in pixels, as your CSS means them: its padding and border come on top, unless it is a
+  `border-box`. Without them a column is at least 40 pixels wide and has no widest.
 - **Where the widths are written**: on your `<col>`s if the table has them, one for each column, else on the cells of the first header
   row. A table whose header has two rows needs the `<col>`s. If you hide a column, hide its `<col>` too. A header across several columns has none to change.
 - **Right to left** needs nothing. In a stacked table the handles are not shown. On paper the lines are not drawn, and the widths stay.

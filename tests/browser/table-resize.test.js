@@ -98,12 +98,18 @@ it('Escape in a drag puts every column back and tells nothing', async () => {
 });
 
 it('a drag stops at the header\'s bounds, and at 40 pixels with none; a long word wraps in its column', async () => {
-  const { handle, heard, widths } = place({ style: 'min-width:120px' });
-  await grab(handle, allTheWay(handle));
-  await sendMouse({ type: 'up' });
-  await until(() => heard.length === 1, `${ON}: tableresize`, 2000);
-  near(widths()[0], 120, 'its min-width');
-  box.remove();
+  for (const sizing of ['content-box', 'border-box']) {
+    const { handle, headers, heard, widths } = place({ style: `min-width:120px;box-sizing:${sizing}` });
+    const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } = getComputedStyle(headers[0]);
+    const rims = [paddingLeft, paddingRight, borderLeftWidth, borderRightWidth].reduce((sum, each) => sum + parseFloat(each), 0);
+    expect(rims, `${ON}: CONTROL`).to.be.above(1);
+    await grab(handle, allTheWay(handle));
+    await sendMouse({ type: 'up' });
+    await until(() => heard.length === 1, `${ON}: tableresize`, 2000);
+    near(widths()[0], sizing === 'border-box' ? 120 : 120 + rims, `its min-width, ${sizing}`);
+    expect(handle.getAttribute('aria-valuemin'), `${ON}: ${sizing}`).to.equal(String(Math.round(widths()[0])));
+    box.remove();
+  }
   const bare = place({ word: 'incomprehensibilities' });
   await grab(bare.handle, allTheWay(bare.handle));
   await sendMouse({ type: 'up' });
