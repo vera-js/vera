@@ -171,7 +171,7 @@ editor.plugins = [{
 ## Markdown as you type
 
 The shortcuts Notion, Gutenberg and Google Docs answer, in a plugin of its own, `./typing`, so its one dependency
-(`prosemirror-inputrules`, an optional peer: `npm install prosemirror-inputrules`) is only on the pages that ask for it.
+(`prosemirror-inputrules`) is only on the pages that ask for it.
 
 ```js
 import { typing } from '@vera-components/rich-text-editor/typing';

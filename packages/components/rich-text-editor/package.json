@@ -72,11 +72,6 @@
     "prosemirror-transform": "^1.12.8",
     "prosemirror-view": "^1.44.3"
   },
-  "peerDependenciesMeta": {
-    "prosemirror-inputrules": {
-      "optional": true
-    }
-  },
   "files": [
     "dist",
     "custom-elements.json"
