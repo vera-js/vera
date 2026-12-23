@@ -388,7 +388,7 @@ export const setup = (host: InputHost) => {
   if (!renders) return undefined;
   /** The text, not the input: a render that held it would keep a removed one alive. */
   const before = supplied === null ? null : supplied.getAttribute('value');
-  const left = textBefore(host, supplied);
+  const left = /*@__NOINLINE__*/ textBefore(host, supplied);
   let text: string | null | undefined;
   return () => {
     if (!own.value) return null;

@@ -114,10 +114,10 @@ const PINS = {
   'packages/components/button-group/dist/vera-button-group.min.js': 0,
   'packages/components/carousel/dist/vera-carousel-element.min.js': 8, // 6 → 8 (2026-12-22): pagesOf has one caller since the two axes share one measure (once per measure), and unmoved is asked once per rest; neither runs per frame. Read in the bundle and counted; timing owed
   'packages/components/carousel/dist/vera-carousel.min.js': 8, // the same two
-  'packages/components/code-editor/dist/vera-code-editor-element.min.js': 10,
-  'packages/components/code-editor/dist/vera-code-editor-live.min.js': 2,
+  'packages/components/code-editor/dist/vera-code-editor-element.min.js': 12, // 10 → 12 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
+  'packages/components/code-editor/dist/vera-code-editor-live.min.js': 5, // 2 → 5 (2026-12-23: receive()'s steps (the changes between two texts, their places, two sets of changes merged), run once per text that comes from outside, never at a key)
   'packages/components/code-editor/dist/vera-code-editor-search.min.js': 0,
-  'packages/components/code-editor/dist/vera-code-editor.min.js': 10,
+  'packages/components/code-editor/dist/vera-code-editor.min.js': 12, // 10 → 12 (2026-12-23): the same two
   'packages/components/color-picker/dist/vera-color-picker-element.min.js': 9,
   'packages/components/color-picker/dist/vera-color-picker.min.js': 9,
   'packages/components/copy-button/dist/vera-copy-button.min.js': 4,
@@ -130,10 +130,10 @@ const PINS = {
   'packages/components/image/dist/vera-image.min.js': 1,
   'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 7,
   'packages/components/inline-edit/dist/vera-inline-edit.min.js': 7,
-  'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 20,
-  'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 11,
+  'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 22, // 20 → 22 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
+  'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 14, // 11 → 14 (2026-12-23: receive()'s steps (the changes between two texts, their places, two sets of changes merged), run once per text that comes from outside, never at a key)
   'packages/components/markdown-editor/dist/vera-markdown-editor-search.min.js': 0,
-  'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 20,
+  'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 22, // 20 → 22 (2026-12-23): the same two
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 9,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 14,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-list-view.min.js': 4,
@@ -222,7 +222,8 @@ const PINS = {
   'packages/components/virtual-list/dist/vera-virtual-list.min.js': 8,
   'packages/hooks/dist/vera-hooks-sortable.min.js': 7,
   'packages/hooks/dist/vera-hooks-virtual-range.min.js': 1,
-  'packages/field-editor/dist/vera-field-editor.min.js': 2, // private, inlined into the two editors and never shipped
+  'packages/field-editor/dist/vera-field-editor-search.min.js': 0,
+  'packages/field-editor/dist/vera-field-editor.min.js': 4, // 2 → 4 (2026-12-23): receive()'s steps, once per text from outside; private, inlined into the two editors and never shipped
   'packages/components/alert/dist/vera-alert-element.min.js': 6, // 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
   'packages/components/alert/dist/vera-alert.min.js': 6,
   'packages/components/button/dist/vera-button-element.min.js': 5,
