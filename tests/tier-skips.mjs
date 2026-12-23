@@ -409,6 +409,7 @@ export const TIERS = {
           "a write notifies when the new value is not Object.is the held one: -0 over 0 is a change, NaN over NaN is not": "core-only: core",
           "what a signal holds comes back as written, and mutating inside it notifies nothing": "core-only: core",
           "a signal written into a store comes back as itself, and a read through the store still subscribes": "core-only: core",
+          "null for the options is none given, in both builds: development threw on it": "core-only: core",
           "a non-boolean deep is the DEFAULT in both builds; development names it once per call": "core-only: core"
         },
         "allRefused": true
