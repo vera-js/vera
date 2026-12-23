@@ -203,8 +203,7 @@ test('every whitespace-like character at every place the server reads markup ser
 
 /**
  * HTML passes any run of whitespace between an attribute's name and its `=`. The server's tag scan passed one character of
- * it and read `="` as a new name after a second, so a bound value was lost and markup inside a quoted value was read as
- * tags. Every run must serve what one space serves, once the run itself is taken out of the page.
+ * it and read `="` as a new name after a second, so a bound value was lost. Every run must serve what one space serves, once the run itself is taken out of the page.
  */
 test('any run of whitespace before the = of an attribute serves what one space serves', () => {
   const RUNS = ['  ', '\n    ', '\r\n', '\t\t', ' \t\f\r\n '];
