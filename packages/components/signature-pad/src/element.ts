@@ -8,7 +8,7 @@
  */
 import { effect, isServer, untrack } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet, borrow, serveFound } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, reflectName, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './signature-pad/sheet.js';
@@ -19,14 +19,14 @@ import type { Point } from './signature-pad/stroke.js';
 export type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void };
 /** A `_$…$` name the minifier leaves alone. */
 const KEPT = '_$veraSignaturePad$';
-export type SignatureHost = HTMLElement & { value: string; [KEPT]?: Kept };
+export type SignatureHost = HTMLElement & { value: string; name: string | null; [KEPT]?: Kept };
 const kept = (host: SignatureHost): Kept => (host[KEPT] ??= { disabled: false, touched: false });
 
-/** The tag and the element's options, handed to core's `define` by `register.ts`. Attributes but `value` are read at use. */
+/** The tag and the element's options, handed to core's `define` by `register.ts`. Attributes but `value` and `name` are read at use. */
 export const options = {
   tag: 'vera-signature-pad',
   props: { value: '' },
-  attributes: ['value'],
+  attributes: ['value', 'name'],
   /** The drawing is sent under its `name`; the typed name is the field's own. */
   formAssociated: true,
   ownsChildren: true,
@@ -247,10 +247,13 @@ const serve = (host: SignatureHost, { field, undo, clear }: Parts): (() => void)
   };
 };
 
-/** The setup: no render (the children are the author's). One effect serves them, before paint; the other draws a script's value. */
+/** The setup: no render (the children are the author's). One effect serves them, before paint; the other draws a script's value and follows its name. */
 export const setup = (element: HTMLElement) => {
-  if (isServer()) return undefined;
   const host = element as SignatureHost;
+  if (isServer()) {
+    reflectName(host);
+    return undefined;
+  }
   effect(
     () => {
       const win = host.ownerDocument.defaultView;
@@ -277,6 +280,7 @@ export const setup = (element: HTMLElement) => {
   );
   effect(
     () => {
+      reflectName(host);
       /** Read here, so a write to it is drawn: by a condition, since production drops a read that nothing uses. Before `draw` is asked for: it may not be there yet. */
       if (host.value !== null) host[KEPT]?.draw?.();
     },

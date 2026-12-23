@@ -32,7 +32,7 @@ With no script it is the field alone, and the buttons stay hidden.
 - **The value** is the data of one filled SVG path a stroke, in a box of 1000 by 400. Show it anywhere, at any size:
   `<svg viewBox="0 0 1000 400"><path d="…"></path></svg>`. It is the shape only, its width included. The times and the raw pressures, which would be
   biometric data, are not kept.
-- **In a form** it is sent under the element's `name`. A pad never drawn on sends nothing; one cleared again sends an empty value. A
+- **In a form** it is sent under the element's `name`, given as an attribute or a property. A pad never drawn on sends nothing; one cleared again sends an empty value. A
   reset goes back to the `value` attribute, or to nothing. `disabled`, on it or on a fieldset around it, stops it and
   drops a stroke being drawn. So does swapping the field or a button.
 - **`input` and `change`** bubble from the element after a stroke, an undo or a clear. The field's own bubble too: look at

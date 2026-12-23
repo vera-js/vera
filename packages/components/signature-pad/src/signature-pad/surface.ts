@@ -10,7 +10,7 @@ export const signaturePadSurface = {
   description:
     'Your own field for a typed name, with a pad to draw a signature beside it: strokes kept as paths, so a resize, a zoom and a print keep them, with undo and clear.',
   attributes: [
-    { name: 'name', description: 'The name the drawing is sent under. Without it the drawing is not sent.' },
+    { name: 'name', description: 'The name the drawing is sent under. Without it the drawing is not sent. Observed.' },
     { name: 'value', description: 'The drawing it starts with, and goes back to at a reset: path data from an earlier value. Observed.' },
     { name: 'disabled', description: 'Nothing is drawn, undone, cleared or sent. A disabled fieldset around it does the same.' },
     { name: 'pen-width', description: "The pen's width in the pad's units (1000 by 400). Default 8. Read at each stroke." },
@@ -24,7 +24,10 @@ export const signaturePadSurface = {
     { name: 'undone-label', description: 'Said once at an undo. Default: Last stroke removed.' },
     { name: 'data-vera-look', description: '"none" drops the border, corners and surface of the pad; it still draws. Read by the sheet.' },
   ],
-  properties: [{ name: 'value', type: 'string', description: 'The drawing: the data of one SVG path a stroke, in a box of 1000 by 400, or an empty string. Anything but path letters and numbers is drawn as nothing.' }],
+  properties: [
+    { name: 'value', type: 'string', description: 'The drawing: the data of one SVG path a stroke, in a box of 1000 by 400, or an empty string. Anything but path letters and numbers is drawn as nothing.' },
+    { name: 'name', type: 'string | null', description: 'The name the drawing is sent under. A write sets the attribute, and null or undefined removes it.' },
+  ],
   events: [
     { name: 'input', detail: 'none', description: 'Bubbling, from the element, after a stroke, an undo or a clear. The text field fires its own.' },
     { name: 'change', detail: 'none', description: 'Bubbling, right after input.' },

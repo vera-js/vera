@@ -15,7 +15,10 @@ const SCENARIO = process.env.VERA_PACKAGE_SCENARIO;
 if (SCENARIO === 'ssr') {
   const { renderToString } = await import('@verajs/ssr');
   const { html } = await renderToString(distUrl('vera-components/signature-pad'), { tag: TAG });
-  process.stdout.write(JSON.stringify({ html }));
+  const named = [];
+  for (const more of [{ props: { name: 'given' } }, { attributes: { name: 'given' } }, {}, { props: { name: undefined } }])
+    named.push(/<vera-signature-pad[^>]*>/.exec((await renderToString(distUrl('vera-components/signature-pad'), { tag: TAG, ...more })).html)[0]);
+  process.stdout.write(JSON.stringify({ html, named }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -49,6 +52,30 @@ if (SCENARIO === 'ssr') {
     flush();
     await Promise.resolve();
     out.drawn = element.querySelector('[data-vera-part="pad"]')?.getAttribute('aria-label');
+  } else if (SCENARIO === 'name') {
+    await load('vera-components/signature-pad');
+    const settle = async () => {
+      flush();
+      await new Promise((resolve) => dom.window.setTimeout(resolve, 5));
+    };
+    const make = (give) => {
+      const host = document.createElement(TAG);
+      host.innerHTML = '<label>Name <input></label>';
+      give(host);
+      document.body.append(host);
+      return host;
+    };
+    const written = (host) => host.getAttribute('name');
+    out.attribute = make((host) => host.setAttribute('name', 'given')).name;
+    /** Read in the task that connects it. */
+    const host = make((element) => (element.name = 'given'));
+    out.names = [written(host)];
+    for (const name of ['other', null, 'given', undefined]) {
+      host.name = name;
+      await settle();
+      out.names.push(written(host));
+    }
+    out.first = [null, undefined].map((none) => written(make((element) => (element.name = none))));
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/signature-pad');
     const element = document.createElement(TAG);
@@ -119,8 +146,21 @@ if (SCENARIO === 'ssr') {
     assert.deepEqual(said, []);
   });
 
+  test('a name given as a property is on the element as it connects, follows it, and goes with null and undefined', () => {
+    const { attribute, names, first, said } = run('name');
+    assert.equal(attribute, 'given', 'the attribute is the property too');
+    assert.deepEqual(names, ['given', 'other', null, 'given', null]);
+    assert.deepEqual(first, [null, null]);
+    assert.deepEqual(said, []);
+  });
+
   test('a server imports "." through @verajs/ssr and renders the element', () => {
     const { html } = run('ssr');
     assert.ok(html.includes(`<${TAG}`), html);
+  });
+
+  test('a server writes the name it was given as a property on the tag (CONTROL: as an attribute; none, or undefined, writes none)', () => {
+    const { named } = run('ssr');
+    assert.deepEqual(named.map((tag) => / name="([^"]*)"/.exec(tag)?.[1] ?? null), ['given', 'given', null, null], named.join(' '));
   });
 }

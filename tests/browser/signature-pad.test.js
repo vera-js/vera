@@ -300,3 +300,35 @@ it('toFile draws the whole pad at its width, each stroke filled on its own, on a
   await toFile(host).catch((error) => (refused = error.message));
   expect(refused).to.contain('signature-pad-nothing-drawn');
 });
+
+it('a name given as a property is sent, changed and taken off (CONTROL: the attribute)', async () => {
+  const DRAWN = 'M100 100L300 100L300 300Z';
+  const all = () => JSON.stringify([...new FormData(form)]);
+  const entry = (name) => JSON.stringify(name === null ? [] : [[name, DRAWN]]);
+  const field = '<label>Name <input></label>';
+  box.innerHTML = `<form><vera-signature-pad name="attribute" value="${DRAWN}">${field}</vera-signature-pad></form>`;
+  form = box.firstElementChild;
+  await until(() => all() === entry('attribute'), () => `CONTROL: ${all()}`, 4000);
+  host = document.createElement('vera-signature-pad');
+  host.innerHTML = field;
+  host.name = 'given';
+  host.value = DRAWN;
+  form.replaceChildren(host);
+  await until(() => all() === entry('given'), () => `the name it connects with: ${all()}`, 4000);
+  for (const none of [null, undefined]) {
+    host.name = 'other';
+    await until(() => all() === entry('other'), () => `the new name: ${all()}`, 4000);
+    host.name = none;
+    await until(() => all() === entry(null), () => `no entry at ${none}: ${all()}`, 4000);
+    expect(host.hasAttribute('name'), `${ON}: ${none}`).to.equal(false);
+  }
+  for (const none of [null, undefined]) {
+    const bare = document.createElement('vera-signature-pad');
+    bare.innerHTML = field;
+    bare.name = none;
+    bare.value = DRAWN;
+    form.replaceChildren(bare);
+    await until(() => bare.querySelector('path') !== null, 'the drawing', 4000);
+    expect([bare.hasAttribute('name'), all()], `${ON}: ${none} at first`).to.deep.equal([false, entry(null)]);
+  }
+});

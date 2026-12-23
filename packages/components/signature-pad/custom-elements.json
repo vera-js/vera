@@ -15,7 +15,7 @@
           "attributes": [
             {
               "name": "name",
-              "description": "The name the drawing is sent under. Without it the drawing is not sent."
+              "description": "The name the drawing is sent under. Without it the drawing is not sent. Observed."
             },
             {
               "name": "value",
@@ -74,6 +74,14 @@
                 "text": "string"
               },
               "description": "The drawing: the data of one SVG path a stroke, in a box of 1000 by 400, or an empty string. Anything but path letters and numbers is drawn as nothing."
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The name the drawing is sent under. A write sets the attribute, and null or undefined removes it."
             }
           ],
           "events": [
