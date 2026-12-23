@@ -41,7 +41,7 @@ const quiet = ViewPlugin.define((view) => {
   };
 });
 
-/** For a plugin's `extensions`. Ctrl or Cmd with F opens the panel, G or F3 goes to the next match, and Escape closes it. */
+/** For a plugin's `extensions`. Ctrl or Cmd with F opens the panel, G or the third function key goes to the next match, and Escape closes it. */
 export const search = ({ top = true, words }: SearchOptions = {}): Extension => [
   panel({ top }),
   keymap.of(searchKeymap),
