@@ -42,8 +42,21 @@ test('the gate has steps to compare', () => {
   assert.ok(gateSteps.some((s) => s.name === 'browser × 3'), 'and parsed them correctly');
 });
 
+/**
+ * **The one step that differs, by its flag alone**: the gate passes `--first-by-hand`, under which a package npm has never
+ * seen is owed and not red, because the commit that makes it public is gated before its first publish. CI runs the same
+ * check without it, so that commit pushed too early is red there, before Release tries the new name.
+ */
+const GATE_ONLY_FLAG = new Map([['node scripts/check-publishers.mjs --first-by-hand', 'node scripts/check-publishers.mjs']]);
+
 test('every gate step also runs in CI', () => {
-  const missing = gateSteps.filter(({ command }) => {
+  for (const [gate, inCi] of GATE_ONLY_FLAG) {
+    assert.ok(gateSteps.some(({ command }) => command === gate), `the gate runs ${gate}`);
+    assert.ok(ci.split('\n').some((line) => line.trim() === `- run: ${inCi}`), `CI runs ${inCi}, with no flag`);
+    assert.ok(!ci.includes('--first-by-hand'), 'and never with it');
+  }
+  const missing = gateSteps.filter(({ command: written }) => {
+    const command = GATE_ONLY_FLAG.get(written) ?? written;
     const resolved = resolve(command);
     return !ci.includes(command) && !ci.includes(resolved);
   });

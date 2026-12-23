@@ -90,10 +90,17 @@ export const entry = (record, version) => (record.versions && Object.hasOwn(reco
  * @param {string} name
  * @param {string} version
  * @param {null | { 'dist-tags'?: { latest?: string }, versions?: Record<string, { _npmUser?: { name?: string, trustedPublisher?: unknown } }> }} record
+ * **`firstByHand`: a package npm has never seen is `owed`, not red.** The commit that makes a package public is gated before
+ * its first publish and pushed after it, so that gate meets exactly such packages. Only the gate asks for it; CI does not,
+ * so a push made before the publish is red there. Every other verdict is the same.
+ *
  * @param {unknown} [confirmed]
- * @returns {{ verdict: 'skip' | 'ok' | 'red', why: string }}
+ * @param {{ firstByHand?: boolean }} [options]
+ * @returns {{ verdict: 'skip' | 'ok' | 'owed' | 'red', why: string }}
  */
-export const verdict = (name, version, record, confirmed) => {
+export const verdict = (name, version, record, confirmed, { firstByHand = false } = {}) => {
+  if (record === null && firstByHand && confirmed === undefined)
+    return { verdict: 'owed', why: `${name} was never published: ${version} is published by hand from this commit, before it is pushed (node scripts/first-publish.mjs)` };
   if (record === null)
     return { verdict: 'red', why: `${name} was never published: publish ${version} by hand and configure its Trusted Publisher, then release it` };
   const latest = record['dist-tags']?.latest;

@@ -134,14 +134,19 @@ one back, compares its bytes, binds it to `release.yml` with `npm trust github`,
 and enters it in `scripts/confirmed-publishers.json`, under `bindings`. It stops at the first failure; run again, it takes
 up where it stopped. `main` stays frozen from the gate until the push at the end.
 
+The gate prints each package npm has never seen as owed, and is green on it; CI is red on the same commit, so a push made
+before the publish stops there and not in the release.
+
 An entry is `"@verajs/<name>": { "workflow": "release.yml", "read": "<the day>", "line": "<its line, as printed>" }`. The release
 gate and CI read the registry, which shows only who published the latest version; for a package whose only version was
 published by hand that is never the trusted publisher, so without the entry `check-publishers` is red and nothing
 publishes. The entry turns red itself once CI has published the package: remove it in the next commit.
 
 ```sh
-git add scripts/confirmed-publishers.json && git commit    # it changes no shipped byte: the release tests, not a second gate
+# One commit: scripts/confirmed-publishers.json, and the "on npm" sentences of llms.txt and README.md. It changes no shipped
+# byte, so it needs the release tests and the docs tests, not a second gate. The docs tests read the tags: tag first.
 node scripts/tag-release.mjs
+node --test tests/release-invariants.test.mjs tests/check-publishers.test.mjs && node scripts/check-publishers.mjs
 git push --atomic origin HEAD:main $(git tag --points-at HEAD)   # CI publishes everything else
 ```
 

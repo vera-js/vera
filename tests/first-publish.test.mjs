@@ -5,11 +5,13 @@
  */
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
 import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { builtDigest, cleanHead, clearRecord, readGate, recordGreen } from '../scripts/gate-record.mjs';
 import { bindingOf, checkoutFaults, npmFault, pack, planOf, publishAll, tarballDir } from '../scripts/first-publish-steps.mjs';
 import { CONFIRMED_LIST, confirmedFault } from '../scripts/publisher-verdict.mjs';
@@ -109,6 +111,39 @@ const confirmedIn = (root) => JSON.parse(readFileSync(join(root, CONFIRMED_LIST)
 
 test('a clean checkout on the commit its gate passed, ahead of origin/main, may publish', () => {
   assert.deepEqual(faultsOf(checkout()), []);
+});
+
+/**
+ * The real `check-publishers.mjs`, with the arguments `gate.mjs` gives it, in a checkout whose packages npm has never seen:
+ * a gate red there would leave no record, and the script could never run. The registry is a server on this machine.
+ */
+test("the gate's own publishers step is green on the commit that makes a package public, and CI's is red", async () => {
+  const gate = readFileSync(new URL('../scripts/gate.mjs', import.meta.url), 'utf8');
+  const step = /\['publishers', 'node', \[([^\]]*)\]\]/.exec(gate);
+  assert.notEqual(step, null, 'the gate has the step');
+  const [, ...flags] = [...step[1].matchAll(/'([^']*)'/g)].map(([, each]) => each);
+  const script = fileURLToPath(new URL('../scripts/check-publishers.mjs', import.meta.url));
+  const { records } = fakeNpm();
+  const server = createServer((request, response) => {
+    const found = records.get(decodeURIComponent(request.url.slice(1)));
+    response.writeHead(found ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(found ?? {}));
+  });
+  await new Promise((up) => server.listen(0, '127.0.0.1', up));
+  try {
+    const root = checkout();
+    clearRecord(root);
+    const env = { ...process.env, VERA_NPM_REGISTRY: `http://127.0.0.1:${server.address().port}` };
+    const check = (args) => new Promise((ended) => execFile(process.execPath, [script, ...args], { cwd: root, env }, (error, stdout, stderr) => ended({ code: error?.code ?? 0, output: stdout + stderr })));
+    const [local, inCi] = await Promise.all([check(flags), check([])]);
+    assert.equal(local.code, 0, local.output);
+    assert.match(local.output, /… @t\/a-form was never published/);
+    assert.match(local.output, /3 public packages read; 2 to publish, 2 of them by hand first, 0 that cannot/);
+    assert.equal(inCi.code, 1, 'CI, with no flag, stops the same commit');
+    recordGreen(root, cleanHead(root));
+    assert.deepEqual(faultsOf(root), [], 'so its record is there for the script');
+  } finally {
+    server.close();
+  }
 });
 
 test('a changed, staged or untracked file refuses; the confirmed list this script writes does not', () => {

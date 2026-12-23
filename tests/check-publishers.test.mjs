@@ -90,6 +90,17 @@ test('a package never published is red: its first publish is made by hand', () =
   assert.match(red.why, /never published/);
 });
 
+test("under the gate's flag a package never published is owed, and every other verdict is the same", () => {
+  const flag = { firstByHand: true };
+  assert.equal(verdict('@verajs/new', '0.1.0', null, undefined, flag).verdict, 'owed');
+  assert.equal(verdict('@verajs/new', '0.1.0', null, CONFIRMED, flag).verdict, 'red', 'a binding confirmed for a package npm does not have');
+  for (const [version, latest, user, confirmed] of [
+    ['0.5.0', '0.5.0', TRUSTED], ['0.5.1', '0.5.0', TRUSTED], ['0.1.1', '0.1.0', BY_HAND], ['0.1.1', '0.1.0', BY_HAND, CONFIRMED],
+    ['0.1.1', '0.1.0', TRUSTED, CONFIRMED], ['0.1.1', '0.1.0', BY_HAND, {}],
+  ])
+    assert.deepEqual(verdict('@verajs/x', version, record(latest, user), confirmed, flag), verdict('@verajs/x', version, record(latest, user), confirmed));
+});
+
 test('a record without a latest, or a latest with no publisher, is red, never a pass', () => {
   assert.equal(verdict('@verajs/x', '1.0.0', { versions: {} }).verdict, 'red');
   assert.equal(verdict('@verajs/x', '1.0.1', { 'dist-tags': { latest: '1.0.0' }, versions: { '1.0.0': {} } }).verdict, 'red');

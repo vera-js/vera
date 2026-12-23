@@ -28,6 +28,7 @@
  * (`.github/workflows/release.yml`). Renaming that file breaks every publish while each verdict here still reads ok.
  *
  *   node scripts/check-publishers.mjs                  # every public package of the working tree
+ *   node scripts/check-publishers.mjs --first-by-hand  # the gate's: a package npm has never seen is owed, not red (`verdict`)
  *   node scripts/check-publishers.mjs --read <name>@<version>   # one published version's publisher (exit 1 if not trusted)
  *
  * `VERA_NPM_REGISTRY` names another registry (the offline row of `tests/check-publishers.test.mjs` uses it).
@@ -43,6 +44,7 @@ const REGISTRY = (process.env.VERA_NPM_REGISTRY ?? 'https://registry.npmjs.org')
 const record = (name) => readRecord(name, { registry: REGISTRY });
 
 const read = process.argv.indexOf('--read');
+const firstByHand = process.argv.includes('--first-by-hand');
 try {
   if (read !== -1) {
     const spec = process.argv[read + 1] ?? '';
@@ -66,13 +68,14 @@ try {
   if (packages.length === 0) throw new Error('found no public package: the check would pass on nothing');
   const confirmed = JSON.parse(readFileSync(CONFIRMED_LIST, 'utf8')).bindings ?? {};
   const results = await Promise.all(
-    packages.map(async ({ name, version }) => verdict(name, version, await record(name), Object.hasOwn(confirmed, name) ? confirmed[name] : undefined))
+    packages.map(async ({ name, version }) => verdict(name, version, await record(name), Object.hasOwn(confirmed, name) ? confirmed[name] : undefined, { firstByHand }))
   );
   results.push(...listFaults(confirmed, new Set(packages.map((each) => each.name))));
   const red = results.filter((result) => result.verdict === 'red');
-  for (const result of results) if (result.verdict !== 'skip') console.log(`${result.verdict === 'ok' ? '✓' : '✗'} ${result.why}`);
+  for (const result of results) if (result.verdict !== 'skip') console.log(`${{ ok: '✓', owed: '…', red: '✗' }[result.verdict]} ${result.why}`);
   const releasing = results.filter((result) => result.verdict !== 'skip').length;
-  console.log(`${packages.length} public packages read; ${releasing} to publish, ${red.length} that cannot publish from CI.`);
+  const owed = results.filter((result) => result.verdict === 'owed').length;
+  console.log(`${packages.length} public packages read; ${releasing} to publish, ${owed ? `${owed} of them by hand first, ` : ''}${red.length} that cannot publish from CI.`);
   process.exit(red.length ? 1 : 0);
 } catch (error) {
   console.error(`✗ could not check the publishers: ${error?.message ?? error} (red: an unread registry is never a pass)`);

@@ -20,7 +20,8 @@ canonicalCwd();
 const steps = [
   ['sync-packages', 'npm', ['run', 'check']],
   ['tag-release', 'node', ['scripts/tag-release.mjs', '--check']],
-  ['publishers', 'node', ['scripts/check-publishers.mjs']],
+  /** Here a package npm has never seen is owed, not red; in CI it is red (`verdict`, `scripts/publisher-verdict.mjs`). */
+  ['publishers', 'node', ['scripts/check-publishers.mjs', '--first-by-hand']],
   /**
    * **Before `typecheck`, because `typecheck`'s last pass reads generated files.**
    *
