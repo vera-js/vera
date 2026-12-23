@@ -157,30 +157,31 @@ describing the bytes honestly.)*
 | `@verajs/directives/allow-refresh` | 672 B | `allowRefresh(rule)` for `interactions({ allowRefresh })` |
 | `@verajs/directives/expressions` | 2 453 B | the expression tier — arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | 5 463 B | the interaction pack — events, reflections, state |
+| `@verajs/directives/poll` | 982 B | `poll` for `remote({ poll })`: a fetch that asks again on a rhythm |
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 203 B | the sensors pack — environment to state |
-| `@verajs/directives/remote` | 4 348 B | the remote pack — server-driven interactions |
-| `@verajs/motion/ssr` | 17 716 B | renderMotion — mark a server document, emit its sheet |
-| `@verajs/motion` | 7 408 B | the whole motion bundle — the lean host, play-once, scroll and pointer drivers and presets, wired by motion; no kernel |
-| `@verajs/motion/host` | 3 664 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
-| `@verajs/motion/intersection` | 1 009 B | the play-once driver — the trigger and the transition rules |
-| `@verajs/motion/kinetics` | 24 350 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
+| `@verajs/directives/remote` | 4 411 B | the remote pack — server-driven interactions |
+| `@verajs/motion/ssr` | 18 260 B | renderMotion — mark a server document, emit its sheet |
+| `@verajs/motion` | 7 565 B | the whole motion bundle — the lean host, play-once, scroll and pointer drivers and presets, wired by motion; no kernel |
+| `@verajs/motion/host` | 3 672 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
+| `@verajs/motion/intersection` | 1 191 B | the play-once driver — the trigger and the transition rules |
+| `@verajs/motion/kinetics` | 25 937 B | the scrub driver — native view() where it can, one scroll variable where it cannot |
 | `@verajs/motion/pointer` | 1 859 B | the pointer scrub as CSS — a paused animation per property seeked by a registered --vm-p |
 | `@verajs/motion/tilt` | 819 B | the device tilt as pointer sources |
 | `@verajs/motion/scroll` | 2 140 B | the native-only scrub driver — view() through @keyframes, the finished state where an engine has none |
 | `@verajs/motion/paint` | 452 B | the paint vocabulary for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
-| `@verajs/motion/sequence` | 4 701 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
+| `@verajs/motion/sequence` | 4 682 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
 | `@verajs/motion/split` | 4 277 B | split an element's text into chars, words or lines, each piece animated |
-| `@verajs/motion/host-ssr` | 5 574 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
+| `@verajs/motion/host-ssr` | 5 683 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
 | `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
-| `@verajs/motion/starter` | 9 151 B | the reveal page in one file: the kernel and the whole motion bundle |
-| `@verajs/motion/starter-lite` | 6 557 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
-| `@verajs/motion/stagger` | 519 B | staggered children for the lean host |
-| `@verajs/motion/keyframes` | 0 B | multi-step plays and loops for the lean host |
-| `@verajs/motion/tween` | 0 B | a number over time |
-| `@verajs/motion/playback` | 0 B | an element's motion from script |
+| `@verajs/motion/starter` | 9 306 B | the reveal page in one file: the kernel and the whole motion bundle |
+| `@verajs/motion/starter-lite` | 6 724 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
+| `@verajs/motion/stagger` | 767 B | staggered children for the lean host |
+| `@verajs/motion/keyframes` | 6 500 B | multi-step plays and loops for the lean host |
+| `@verajs/motion/tween` | 1 082 B | a number over time |
+| `@verajs/motion/playback` | 909 B | an element's motion from script |
 | `@vera-components/select` | 12 034 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
 | `@vera-components/select/elements` | 11 967 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
