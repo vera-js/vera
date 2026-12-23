@@ -32,8 +32,9 @@ const inOrder = (roots: Loaded[]): Loaded[] => {
 
 /**
  * **A component defined before the first `wire`, whose tag is written in the page**: the browser upgrades that tag at once, no
- * renderer is there, and it stays empty (Chromium, Firefox and WebKit, 2026-12-23). A static `import` runs before every line
- * of its module, so one above `wire([renderer])` does this. The walk ends at the first module that could wire, or that was
+ * renderer is there, and it is empty until a store it reads is written (Chromium 159, Firefox 159, WebKit 27.2, 2026-12-23). A
+ * tag added after `wire` draws at once. A static `import` runs before every line of its module, so one above
+ * `wire([renderer])` does this. The walk ends at the first module that could wire, or that was
  * not read: past it nothing is certain. `tags`: those written in the page, outside a `<template>`.
  */
 export const wireOrder = (page: string, roots: Loaded[], tags: Set<string>): Found[] => {
