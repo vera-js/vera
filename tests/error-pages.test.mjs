@@ -53,8 +53,8 @@ test('every code in every committed diagnostics.json has exactly one page, on di
     const { status, stderr } = run('--out', dir);
     assert.equal(status, 0, stderr);
     const written = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length;
-    assert.equal(written, codes.length + 1, 'a page per code, and the index');
-    const missing = codes.filter((code) => !existsSync(join(dir, 'e', code, 'index.html')));
+    assert.equal(written, codes.length + 2, 'a page per code, the index and the 404');
+    const missing = codes.filter((code) => !existsSync(join(dir, 'e', `${code}.html`)));
     assert.deepEqual(missing, [], 'codes with no page');
   });
 });
@@ -65,7 +65,7 @@ test('a page says what its entry says: the message, the fix, and the lines as pr
   const bare = (text) => text.replaceAll('`', '');
   for (const { name, entries } of tables)
     for (const { code, message, fix, others = [] } of entries) {
-      const html = site.get(`e/${code}/index.html`);
+      const html = site.get(`e/${code}.html`);
       const text = bare(textOf(html));
       assert.ok(html.includes(`<title>${code} — `), `${code}: the title names it`);
       const wordings = [{ message, fix }, ...others];
@@ -93,7 +93,7 @@ test("the JSX compile error's production form is the one llms.txt documents", ()
   const documented = `app.jsx:1:15 — https://verajs.dev/e/${code}`;
   assert.ok(readFileSync(`${root}llms.txt`, 'utf8').includes(documented), 'CONTROL: llms.txt shows the form');
   const shown = documented.replace('app.jsx:1:15', '{file}:{line}:{column}');
-  assert.ok(textOf(site.get(`e/${code}/index.html`)).includes(shown), `the page shows ${shown}`);
+  assert.ok(textOf(site.get(`e/${code}.html`)).includes(shown), `the page shows ${shown}`);
 });
 
 test('a placeholder is marked, code in braces is not, and a nested or bare backtick pair keeps its text', () => {
@@ -123,7 +123,7 @@ test('text holding markup comes out inert, on the page and in the index', () => 
   assert.deepEqual(tagsOf(pageOf(bad)), tagsOf(pageOf(good)), 'the page has only the tags the script writes');
   assert.deepEqual(tagsOf(indexPage([bad])), tagsOf(indexPage([good])), 'the index has only the tags the script writes');
   assert.ok(textOf(pageOf(bad)).includes(`[vera] {area}: {subject} — ${hostile} {key} ${hostile} (probe-code)`), 'and the text is all there, as text');
-  for (const code of ['../up', 'a/b', '', 'A', '<b>']) assert.throws(() => pagesOf([table({ code })]), /is not a URL slug/, `a code becomes a folder: ${JSON.stringify(code)}`);
+  for (const code of ['../up', 'a/b', '', 'A', '<b>', 'index']) assert.throws(() => pagesOf([table({ code })]), /cannot name a page/, `a code becomes a file name: ${JSON.stringify(code)}`);
 });
 
 test('every link resolves to a page written here, and no page asks for anything from anywhere', () => {
@@ -133,7 +133,8 @@ test('every link resolves to a page written here, and no page asks for anything 
   for (const [path, html] of site) {
     for (const [, href] of html.matchAll(/<a [^>]*?href="([^"]*)"/g)) {
       links++;
-      if (!href.startsWith('/') || !site.has(`${href.slice(1)}index.html`)) dead.push(`${path} → ${href}`);
+      /** As a static host answers: a folder's index at its slash, a file without its `.html`. */
+      if (!href.startsWith('/') || !site.has(href.endsWith('/') ? `${href.slice(1)}index.html` : `${href.slice(1)}.html`)) dead.push(`${path} → ${href}`);
     }
     /** Tags and the style, not the text: a message may spell `url(` or `src=`. */
     const own = [...tagsOf(html), /<style>([^]*?)<\/style>/.exec(html)[1]].filter((part) => part !== '<link rel="icon" href="data:,">');
@@ -142,7 +143,7 @@ test('every link resolves to a page written here, and no page asks for anything 
   }
   assert.deepEqual(dead, [], 'links that open nothing');
   assert.deepEqual(requests, [], 'parts that would ask for something');
-  assert.equal(links, codes.length * 2, 'the index links to every page, and every page back to it');
+  assert.equal(links, codes.length * 2 + 1, 'the index links to every page, and every page and the 404 back to it');
 });
 
 test('the filter keeps the rows holding every word, and hides a package with none', () => {
@@ -195,7 +196,7 @@ test('it refuses a missing --out and a folder it did not write, naming the reaso
   assert.throws(() => siteOf([]), /no diagnostic codes were read/, 'empty tables are not an empty site');
 
   inScratch((dir) => {
-    const FOREIGN = { 'notes.txt': 'mine', 'e/index.html': '<!doctype html><title>mine</title>', 'e/probe-code/index.html': 'mine', 'e/probe-code/more.txt': 'mine' };
+    const FOREIGN = { 'notes.txt': 'mine', 'e/index.html': '<!doctype html><title>mine</title>', 'e/probe-code.html': 'mine', 'e/more.txt': 'mine', '404.html': 'mine' };
     for (const [path, content] of Object.entries(FOREIGN)) {
       const out = join(dir, path.replace(/\W/g, '-'));
       mkdirSync(join(out, path, '..'), { recursive: true });
@@ -215,18 +216,17 @@ test('a second run rewrites its own folder and keeps the page of a code since re
     assert.equal(run('--out', out).status, 0, 'a folder that does not exist yet is made');
     const index = readFileSync(join(out, 'e', 'index.html'), 'utf8');
     const removed = pageOf(table({ code: 'retired-code' }));
-    mkdirSync(join(out, 'e', 'retired-code'));
-    writeFileSync(join(out, 'e', 'retired-code', 'index.html'), removed);
+    writeFileSync(join(out, 'e', 'retired-code.html'), removed);
     writeFileSync(join(out, 'e', 'index.html'), index.replace('</main>', 'stale</main>'));
     const { status, stderr } = run('--out', out);
     assert.equal(status, 0, stderr);
     assert.equal(readFileSync(join(out, 'e', 'index.html'), 'utf8'), index, 'its own page is rewritten');
-    assert.equal(readFileSync(join(out, 'e', 'retired-code', 'index.html'), 'utf8'), removed, 'released bundles still link to it');
+    assert.equal(readFileSync(join(out, 'e', 'retired-code.html'), 'utf8'), removed, 'released bundles still link to it');
   });
 });
 
 test('a code only older releases print keeps its page, which says so, and is listed apart', () => {
-  const page = (code) => textOf(site.get(`e/${code}/index.html`));
+  const page = (code) => textOf(site.get(`e/${code}.html`));
   assert.ok(page('obsolete-raw-text').includes('\nLast printed by @verajs/renderer 0.3.0; later versions do not print it.\n'));
   assert.ok(page('define-twice').includes('\nPrinted by older versions of several Vera packages.\n'));
   const index = textOf(site.get('e/index.html'));
@@ -241,7 +241,7 @@ test('the Markdown pages hold every code, and say what the HTML pages say', () =
   /** Letters and digits alone, so neither writer's punctuation counts, and the HTML page's own title and link back are cut. */
   const words = (text) => text.replace(/[^\p{L}\p{N}]/gu, '');
   for (const [code, body] of pages) {
-    const html = site.get(`e/${code}/index.html`);
+    const html = site.get(`e/${code}.html`);
     assert.equal(words(body.replace(/^`{3,}text$/gm, '')), words(textOf(`<body>${html.slice(html.indexOf('</h1>'), html.indexOf('</main>'))}`)), code);
   }
   assert.throws(() => markdownOf([]), /no diagnostic codes were read/, 'empty tables are not an empty site');

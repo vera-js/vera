@@ -7,9 +7,10 @@
  *
  * A site with a look of its own takes the same pages as Markdown, from `markdownOf`.
  *
- * It writes `<dir>/e/<code>/index.html` per code and `<dir>/e/index.html`, an index by package. `<dir>` is the site's
- * root: the links are root-absolute (`/e/`), so they hold whether a host serves a page at `/e/<code>` or `/e/<code>/`
- * (a relative link would differ between the two), and a local look needs a static server rather than a `file:` URL.
+ * It writes `<dir>/e/<code>.html` per code, `<dir>/e/index.html`, an index by package, and `<dir>/404.html`. `<dir>` is
+ * the site's root: the links are root-absolute, so a local look needs a static server that serves `/e/<code>` from
+ * `<code>.html`, as static hosts do. A file per code, not a folder: Cloudflare answers the printed address from a file,
+ * and sends a reader on to `/e/<code>/` where it is a folder's index (its html-handling page, read 2026-12-23).
  *
  * **A released code keeps its page.** A released bundle links to its codes for good, so a code since removed from the
  * tables is read from `scripts/retired-diagnostics.json`, and the page an earlier run left is never deleted. It writes only into a new or empty folder, or one holding nothing but its
@@ -70,7 +71,8 @@ export const pagesOf = (tables) => {
   const pages = new Map();
   for (const table of tables)
     for (const { code, params, message, fix, others = [] } of table.entries) {
-      if (!new RegExp(`^${SLUG}$`).test(code)) throw new Error(`${table.name}: ${JSON.stringify(code)} is not a URL slug`);
+      /** `index` would take the place of the index. */
+      if (code === 'index' || !new RegExp(`^${SLUG}$`).test(code)) throw new Error(`${table.name}: ${JSON.stringify(code)} cannot name a page`);
       if (!pages.has(code)) pages.set(code, { code, texts: [] });
       const { texts } = pages.get(code);
       const same = texts.find((text) => isDeepStrictEqual([text.message, text.fix, text.others], [message, fix, others]));
@@ -116,7 +118,7 @@ const inlineHtml = (parts) =>
       if (typeof part === 'string') return escapeHtml(part);
       if (part.code) return `<code>${inlineHtml(part.code)}</code>`;
       if (part.placeholder) return `<var>${escapeHtml(part.placeholder)}</var>`;
-      return `<a href="${BASE}${part.to && `${part.to}/`}">${inlineHtml(part.inside)}</a>`;
+      return `<a href="${BASE}${part.to}">${inlineHtml(part.inside)}</a>`;
     })
     .join('');
 
@@ -421,6 +423,19 @@ ${htmlOf(groups)}
   );
 };
 
+/**
+ * What a host serves, with a 404, for an address nothing is at: a code mistyped, or one from a version newer than the
+ * site. At the root, since the nearest one answers for every folder.
+ */
+const notFoundPage = () =>
+  documentOf(
+    'Nothing is here — Vera',
+    `<main>
+<h1>Nothing is at this address</h1>
+${htmlOf([{ say: ['If a message in the console sent you here, its code is the last part of the address, and stands in brackets at the end of the message. ', { to: '', inside: ['All diagnostic codes'] }, ' lists the ones this site knows.'] }])}
+</main>`,
+  );
+
 /** `tables`, refused when no code was read: an empty site would take every page down. */
 const somePages = (tables) => {
   const pages = pagesOf(tables);
@@ -449,11 +464,10 @@ export const markdownOf = (tables) => {
  */
 export const siteOf = (tables) => {
   const pages = somePages(tables);
-  return new Map([[`${FOLDER}/index.html`, indexPage(tables)], ...pages.map((page) => [`${FOLDER}/${page.code}/index.html`, errorPage(page)])]);
+  return new Map([['404.html', notFoundPage()], [`${FOLDER}/index.html`, indexPage(tables)], ...pages.map((page) => [`${FOLDER}/${page.code}.html`, errorPage(page)])]);
 };
 
-const OWN_FOLDER = new RegExp(`^${FOLDER}(/${SLUG})?$`);
-const OWN_FILE = new RegExp(`^${FOLDER}/(${SLUG}/)?index\\.html$`);
+const OWN_FILE = new RegExp(`^(404|${FOLDER}/${SLUG})\\.html$`);
 /**
  * The first thing under `dir` this script did not write, or undefined. A link counts as foreign, so no page is written
  * through one. The top level is read first: a wrong folder is refused without walking it.
@@ -462,7 +476,7 @@ const foreignIn = (dir, under = '') => {
   const folders = [];
   for (const entry of readdirSync(join(dir, under), { withFileTypes: true })) {
     const path = under ? `${under}/${entry.name}` : entry.name;
-    if (entry.isDirectory() && OWN_FOLDER.test(path)) folders.push(path);
+    if (entry.isDirectory() && path === FOLDER) folders.push(path);
     else if (!(entry.isFile() && OWN_FILE.test(path) && readFileSync(join(dir, path), 'utf8').startsWith(HEAD))) return path;
   }
   for (const folder of folders) {
@@ -489,7 +503,7 @@ const main = () => {
     mkdirSync(join(out, dirname(path)), { recursive: true });
     writeFileSync(join(out, path), html);
   }
-  console.log(`wrote ${site.size - 1} pages and their index under ${posix(join(out, FOLDER))}`);
+  console.log(`wrote ${site.size - 2} pages and their index under ${posix(join(out, FOLDER))}, and 404.html beside it`);
 };
 
 if (comparable(fsPath(import.meta.url)) === comparable(process.argv[1] ?? '')) {
