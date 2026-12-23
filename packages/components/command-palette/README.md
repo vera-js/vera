@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/command-palette';
 
-wire([renderer]);
 document.body.innerHTML = `
   <button type="button" commandfor="commands" command="show-modal">Commands</button>
   <vera-command-palette shortcut="mod+k">

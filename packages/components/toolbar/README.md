@@ -8,12 +8,8 @@ renders nothing of its own and never moves your nodes; what it writes is given b
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { styles } from '@verajs/styles';
 import '@vera-components/toolbar';
 
-wire([renderer, styles]);
 document.body.innerHTML = `
   <vera-toolbar aria-label="Formatting" toggles>
     <button type="button" aria-pressed="false">Bold</button>

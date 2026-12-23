@@ -7,11 +7,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/signature-pad';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <vera-signature-pad name="signature">

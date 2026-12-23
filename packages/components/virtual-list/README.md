@@ -6,11 +6,8 @@ screen readers.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/virtual-list';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-virtual-list count="10000" estimate="32" aria-label="Files" style="block-size: 20rem">
     <ul></ul>

@@ -36,7 +36,8 @@
     "./dist/vera-rating.min.js"
   ],
   "peerDependencies": {
-    "@verajs/core": "^0.5.3"
+    "@verajs/core": "^0.5.3",
+    "@verajs/renderer": "^0.3.6"
   },
   "files": [
     "dist",

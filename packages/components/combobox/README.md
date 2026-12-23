@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/combobox';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-combobox>
     <label>City <input name="city" list="cities"></label>

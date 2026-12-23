@@ -4,12 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { styles } from '@verajs/styles';
 import '@vera-components/data-grid';
 
-wire([renderer, styles]);
 document.body.innerHTML = `
   <vera-data-grid>
     <table>

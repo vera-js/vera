@@ -6,11 +6,8 @@ Tested in Chromium, Firefox and WebKit. **Not tested:** touch, screen readers an
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/listbox';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <vera-listbox aria-label="Send to" required>

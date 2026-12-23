@@ -9,12 +9,8 @@ keys (Home and End too), and shows one panel. It renders nothing of its own and 
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { styles } from '@verajs/styles';
 import '@vera-components/tabs';
 
-wire([renderer, styles]);
 document.body.innerHTML = `
   <vera-tabs>
     <div slot="tabs">

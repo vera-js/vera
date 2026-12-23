@@ -5,11 +5,8 @@ it, so focus is never lost, the caret lands where it was pressed, and with no sc
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/inline-edit';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-inline-edit>
     <input name="title" aria-label="Title" value="Quarterly report" required>

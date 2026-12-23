@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/rich-text-editor';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <label for="body">Text</label>
@@ -174,7 +171,7 @@ editor.plugins = [{
 ## Markdown as you type
 
 The shortcuts Notion, Gutenberg and Google Docs answer, in a plugin of its own, `./typing`, so its one dependency
-(`prosemirror-inputrules`) is only on the pages that ask for it.
+(`prosemirror-inputrules`, an optional peer: `npm install prosemirror-inputrules`) is only on the pages that ask for it.
 
 ```js
 import { typing } from '@vera-components/rich-text-editor/typing';

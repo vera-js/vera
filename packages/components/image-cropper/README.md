@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/image-cropper';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <vera-image-cropper ratio="1" min-width="200">

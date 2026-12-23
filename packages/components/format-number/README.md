@@ -5,11 +5,8 @@ language.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/format-number';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-format-number currency="EUR"><data value="1234.5">1234.50 EUR</data></vera-format-number>`;
 ```

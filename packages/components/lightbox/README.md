@@ -5,11 +5,8 @@ pinch and keys to zoom.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/lightbox';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-lightbox>
     <a href="harbor.jpg"><img src="harbor-small.jpg" alt="The harbor at dawn" width="300" height="200"></a>

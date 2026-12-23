@@ -13,6 +13,9 @@ document.body.innerHTML = '<vera-calendar aria-label="Departure" name="departure
 document.querySelector('vera-calendar').addEventListener('change', (event) => console.log(event.target.value));
 ```
 
+This element draws, so it needs the renderer. Where `<vera-calendar>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 For a date alone with no design of your own, `<input type="date">` costs nothing and works with no script. This element
 has no fallback of its own: with no script and no server render it is empty.
 

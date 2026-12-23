@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/notification-center';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-notification-center>
     <button type="button" popovertarget="inbox" data-vera-part="trigger">Notifications <span data-vera-part="count">1</span></button>

@@ -6,11 +6,8 @@ Tested in Chromium, Firefox and WebKit. **Not tested:** composition with an inpu
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/tag-input';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-tag-input max="5">
     <fieldset>

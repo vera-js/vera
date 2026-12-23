@@ -14,6 +14,9 @@ wire([renderer]);
 document.body.innerHTML = '<vera-spinner label="Loading results" done-label="Results loaded"></vera-spinner>';
 ```
 
+This element draws, so it needs the renderer. Where `<vera-spinner>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 Use `<progress>` instead when you know how far along the work is: it says how much is done, and it needs no script.
 
 ## What a screen reader hears

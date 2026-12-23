@@ -7,11 +7,8 @@ and screen readers.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/otp-input';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <label>Code from the text message

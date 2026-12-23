@@ -6,11 +6,8 @@ Tested in Chromium, Firefox and WebKit. **Not tested:** phones, screen readers, 
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/file-input';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-file-input max-size="5MB" max-files="3" previews>
     <label>Photos, up to 3 of 5 MB <input type="file" name="photos" accept="image/*" multiple></label>

@@ -26,6 +26,15 @@ const KNOWN_UNDECLARED = {};
  * the server entries need none. It is still another package's code, so a bundle that carries it is held to `INLINES`.
  */
 const WIRED_BY_THE_PAGE = { motion: ['@verajs/directives'] };
+/**
+ * A bundle that takes `html` from core draws, and what it draws is on the page only with a renderer, which the page wires: so its package names
+ * the renderer as a peer, and not as an optional one, though no bundle of it imports it.
+ */
+const RENDERER = '@verajs/renderer';
+const draws = (file) => {
+  const text = readFileSync(file, 'utf8');
+  return parse(text)[0].some((i) => i.n === '@verajs/core' && /[{,]\s*html\b/.test(text.slice(i.ss, i.s)));
+};
 
 const bundles = (dir, pattern) => (existsSync(dir) ? readdirSync(dir).filter((f) => pattern.test(f)).map((f) => join(dir, f)) : []);
 /** The `@verajs` packages a bundle imports (static and dynamic), by package name. */
@@ -39,8 +48,15 @@ const packages = packageDirs().map((path) => path.slice('packages/'.length)).map
   const declared = new Set([...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {})].filter((n) => /^@(?:verajs|vera-components)\//.test(n)));
   const optional = Object.entries(manifest.peerDependenciesMeta ?? {}).filter(([, meta]) => meta.optional === true).map(([n]) => n);
   const own = (files) => new Set(files.flatMap(veraImports).filter((n) => n !== manifest.name));
-  return { dir, name: manifest.name, declared, optional, dev, prod, devImports: own(dev), prodImports: own(prod) };
+  return { dir, name: manifest.name, declared, optional, dev, prod, devImports: own(dev), prodImports: own(prod), draws: prod.some(draws) };
 }).filter((p) => p.dev.length + p.prod.length > 0);
+
+test('a package that draws names the renderer as a peer that is not optional (CONTROL: some draw, most components do not)', () => {
+  const drawing = packages.filter((p) => p.draws);
+  assert.ok(drawing.length >= 5 && drawing.some((p) => p.dir === 'components/avatar'), `CONTROL: ${drawing.map((p) => p.dir)}`);
+  assert.ok(!packages.find((p) => p.dir === 'components/dialog').draws, 'CONTROL: a dialog draws nothing');
+  assert.deepEqual(drawing.filter((p) => !p.declared.has(RENDERER) || p.optional.includes(RENDERER)).map((p) => p.name), []);
+});
 
 test('the floor: built bundles found for the packages that build them, lite among them, none empty', () => {
   assert.ok(packages.length >= 10, `only ${packages.length} packages have built bundles — run the build first`);
@@ -63,7 +79,7 @@ for (const p of packages)
     assert.deepEqual(undeclared.filter((n) => !known.has(n)).sort(), [], `${p.name} imports what it does not declare`);
     assert.deepEqual([...known].filter((n) => !undeclared.includes(n)).sort(), [], `${p.name}'s allowance names imports that are now declared or gone: remove them from KNOWN_UNDECLARED`);
     const wired = WIRED_BY_THE_PAGE[p.dir] ?? [];
-    assert.deepEqual([...p.declared].filter((n) => !imported.has(n) && !wired.includes(n)).sort(), [], `${p.name} declares what no bundle imports`);
+    assert.deepEqual([...p.declared].filter((n) => !imported.has(n) && !wired.includes(n) && !(p.draws && n === RENDERER)).sort(), [], `${p.name} declares what no bundle imports`);
     assert.deepEqual(wired.filter((n) => imported.has(n) || !p.optional.includes(n)), [], `${p.name}: WIRED_BY_THE_PAGE names a package that is no optional peer, or that a bundle imports: remove it`);
     assert.deepEqual([...p.prodImports].filter((n) => !p.declared.has(n) && !known.has(n)).sort(), [], `${p.name}'s production bundles import what it does not declare`);
   });

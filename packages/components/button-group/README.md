@@ -33,12 +33,9 @@ A main action with a menu of others beside it is a group around a button and `@v
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/button-group';
 import '@vera-components/menu';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <div role="group" aria-label="Save" data-vera-button-group>

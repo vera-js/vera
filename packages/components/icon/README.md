@@ -14,6 +14,9 @@ document.body.innerHTML = `
   <vera-icon src="#check" label="Saved"></vera-icon>`;
 ```
 
+This element draws, so it needs the renderer. Where `<vera-icon>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 ## Two sources
 
 - **Your own `<svg>` as a child.** It is kept exactly as you wrote it, and shows before JavaScript loads.

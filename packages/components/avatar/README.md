@@ -18,6 +18,9 @@ document.body.innerHTML = `
   </vera-avatar>`;
 ```
 
+This element draws, so it needs the renderer. Where `<vera-avatar>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 ## Your picture
 
 Write the `<img>` inside the element, in a `<picture>` or a link if you like. It is never made, moved or copied, so

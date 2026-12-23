@@ -7,11 +7,8 @@ takes effect only when its form is sent, or that can be mixed, is a checkbox: `@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/switch';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-switch><label><input type="checkbox" name="wifi" checked> Wi-Fi</label></vera-switch>
   <vera-switch><label><input type="checkbox" name="sync"> Sync over mobile data</label></vera-switch>`;

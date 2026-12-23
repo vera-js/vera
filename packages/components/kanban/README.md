@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/kanban';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-kanban>
     <section aria-labelledby="todo"><h3 id="todo">To do</h3>

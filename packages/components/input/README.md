@@ -17,6 +17,9 @@ document.body.innerHTML =
   '<label>Search <vera-input clearable><input type="search" name="q"></vera-input></label>';
 ```
 
+This element draws, so it needs the renderer. Where `<vera-input>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 `<vera-input>` never labels: put it in a `<label>`, point a `<label for>` at the input, or wrap it in `<vera-field>`.
 Development warns when the input has no accessible name.
 

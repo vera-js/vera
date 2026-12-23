@@ -13,6 +13,9 @@ wire([renderer]);
 document.body.innerHTML = '<p>Search with <vera-kbd keys="Mod+K"></vera-kbd>.</p>';
 ```
 
+This element draws, so it needs the renderer. Where `<vera-kbd>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 A key with no `Mod` in it can be a plain `<kbd>Esc</kbd>`, in your own style; `<vera-kbd keys="Esc">` gives it the
 keycap look below.
 

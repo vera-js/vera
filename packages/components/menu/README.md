@@ -11,12 +11,8 @@ moves your nodes.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { styles } from '@verajs/styles';
 import '@vera-components/menu';
 
-wire([renderer, styles]);
 document.body.innerHTML = `
   <vera-menu>
     <button slot="trigger" popovertarget="actions">Actions</button>

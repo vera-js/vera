@@ -5,11 +5,8 @@ framework rendered it or `toast()` made it.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import { toast } from '@vera-components/toast';
 
-wire([renderer]);
 document.body.innerHTML = '<vera-toast label="Notifications"></vera-toast>';
 
 toast('Draft saved');
@@ -34,8 +31,8 @@ A message from the server needs no script call; it shows when the element connec
   `politeness`, `in` (the region), and `until`, `done`, `failed`. It returns `{ update, close }`. With no region on the
   page it makes one on `body`. On a server it does nothing.
 - **How long:** 80 ms a character and at least 5 seconds. A toast with an action, or any control besides close, stays
-  until it is answered. `duration` on the region (or `data-duration` on a toast) sets it, `none` to stay; an app's
-  "longer messages" setting is that one attribute. Put anything a user must not miss on the page as well.
+  until it is answered. `data-duration` on a toast sets its own time; `duration` on the region sets it for every toast that
+  asks nothing. `none` is to stay. An app's "longer messages" setting is that one attribute on the region. Put anything a user must not miss on the page as well.
 - **Time stops** while a mouse or pen is over the toasts, while focus is inside them and while the tab is hidden, and
   then starts again whole. Behind a modal, a toast with a control waits; one that is only text runs.
 - **`max`** (3) timed toasts show at once. The rest wait, unsaid, and come in order. Toasts that stay are not counted.

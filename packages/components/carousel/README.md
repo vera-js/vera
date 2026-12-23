@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/carousel';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-carousel aria-label="Rooms">
     <ul><li>Garden room</li><li>Sea room</li><li>Attic</li></ul>

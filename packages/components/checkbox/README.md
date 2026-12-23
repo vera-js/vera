@@ -6,11 +6,8 @@ script runs. An on/off setting is a switch, its own package: `@vera-components/s
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/checkbox';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-checkbox><label><input type="checkbox" name="terms"> I accept the terms</label></vera-checkbox>
   <vera-checkbox indeterminate><label><input type="checkbox" name="all"> Select all</label></vera-checkbox>`;

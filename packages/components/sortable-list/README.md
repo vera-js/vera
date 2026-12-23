@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/sortable-list';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <vera-sortable-list>

@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/scheduler';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-scheduler date="2026-12-03" movable aria-label="Posts" lang="en">
     <button type="button" data-vera-part="previous">Earlier</button>

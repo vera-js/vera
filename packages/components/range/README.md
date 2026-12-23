@@ -6,11 +6,8 @@ the script runs. One thumb, or [two](#two-thumbs) on one track.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/range';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-range unit="percent">
     <label for="volume">Volume</label> <span data-vera-part="value"></span>

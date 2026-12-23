@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/local-time';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-local-time date-style="long" time-style="short">
     <time datetime="2026-12-02T10:00:00Z">December 2, 2026, 10:00 UTC</time>

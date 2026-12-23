@@ -5,11 +5,8 @@ and your own second list. Tested in Chromium, Firefox and WebKit. **Not tested:*
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/transfer-list';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <vera-transfer-list>

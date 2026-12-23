@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/split-view';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-split-view sizes="240px 1fr 320px" style="block-size: 100vh">
     <nav aria-label="Files" style="min-width: 160px" data-vera-collapsible>Files</nav>

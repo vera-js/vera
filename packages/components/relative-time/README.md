@@ -5,11 +5,8 @@ once that says more.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/relative-time';
 
-wire([renderer]);
 document.body.innerHTML = `
   <p>Posted <vera-relative-time><time datetime="2026-12-02T10:00:00Z">December 2, 2026</time></vera-relative-time></p>`;
 ```

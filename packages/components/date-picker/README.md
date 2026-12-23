@@ -16,6 +16,9 @@ document.body.innerHTML = `
 document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
 ```
 
+Its calendar is drawn, so it needs the renderer. Where `<vera-date-picker>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 With no script the input is there and works. For a date people know, such as a birthday, a calendar is in the way: use
 the input alone, or three text fields as GOV.UK does.
 

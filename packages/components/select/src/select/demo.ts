@@ -7,7 +7,7 @@ import type { ComponentDemo } from '@verajs/shared-types';
 const FLAVORS =
   '<optgroup label="Classics"><option value="vanilla">Vanilla</option><option value="chocolate" data-description="the safe pick">Chocolate</option></optgroup>' +
   '<vera-option value="pistachio" data-group="Modern"><svg slot="icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg> Pistachio<span slot="description">polarizing, correctly</span></vera-option>' +
-  '<option value="strawberry" data-group="Modern">Strawberry</option>';
+  '<optgroup label="Modern"><option value="strawberry">Strawberry</option></optgroup>';
 
 export const selectDemo = {
   ask: "Open it near the top and the bottom of the window, and scroll while it is open: the list stays on screen, below or above. Move with the arrow keys, type a letter to jump, search, pick several. Does anything feel slower or stranger than a native select?",

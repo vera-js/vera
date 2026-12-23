@@ -5,11 +5,8 @@ script the list works as it is.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/toc';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-toc>
     <nav aria-label="On this page">

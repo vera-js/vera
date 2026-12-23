@@ -10,12 +10,8 @@ never moves your nodes, and puts one of its own among them only while an item is
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { styles } from '@verajs/styles';
 import '@vera-components/tree';
 
-wire([renderer, styles]);
 document.body.innerHTML = `
   <vera-tree aria-label="Files">
     <ul>
@@ -226,13 +222,9 @@ for typing, the filter and what is announced. A form's value is still the whole 
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { styles } from '@verajs/styles';
 import '@vera-components/menu';
 import '@vera-components/tree';
 
-wire([renderer, styles]);
 document.body.innerHTML = `
   <vera-menu opener="context">
     <vera-tree slot="target" aria-label="Files" renamable movable accepts-files>

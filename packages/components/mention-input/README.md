@@ -6,11 +6,8 @@ screen readers.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/mention-input';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-mention-input>
     <label>Comment <textarea name="body"></textarea></label>

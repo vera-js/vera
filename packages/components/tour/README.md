@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/tour';
 
-wire([renderer]);
 document.body.innerHTML = `
   <button id="export">Export</button>
   <input id="find" aria-label="Find">

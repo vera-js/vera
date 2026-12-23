@@ -4,11 +4,8 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/radio-group';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-radio-group appearance="segmented">
     <fieldset>

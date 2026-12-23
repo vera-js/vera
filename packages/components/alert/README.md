@@ -5,11 +5,8 @@ message that comes and goes by itself, use `@vera-components/toast`.
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/alert';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-alert variant="warning">
     <h3>Storage almost full</h3>
@@ -18,7 +15,7 @@ document.body.innerHTML = `
   </vera-alert>`;
 ```
 
-- **Severity is a word as well as a color.** `variant` is `info`, `success`, `warning` or `danger`, said as "Information:",
+- **Severity is a word as well as a color.** `variant` is `info`, `success`, `warning` or `danger` (without one it is `neutral`, and no word is said), said as "Information:",
   "Success:", "Warning:" or "Error:" before the title. `variant-label` gives your own word or your page's language, with a
   colon after it unless it ends in punctuation of its own; empty says none. The word is never shown, never copied, and adds no node to your markup.
 - **Served with the page, it says nothing**; a screen reader meets it in its place. **Added later**, or shown again by

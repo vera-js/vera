@@ -5,11 +5,8 @@ reader gets its role, value and busy state from the platform, and it works befor
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/progress';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-progress done-label="Upload complete">
     <label for="upload">Upload</label> <span data-vera-part="value"></span>

@@ -5,11 +5,8 @@ every part is your own markup, so a server can render the whole field and the sc
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/field';
 
-wire([renderer]);
 document.body.innerHTML = `
   <form>
     <vera-field>

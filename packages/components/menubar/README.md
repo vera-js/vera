@@ -7,12 +7,9 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/menu';
 import '@vera-components/menubar';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-menubar aria-label="Document">
     <vera-menu>

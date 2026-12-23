@@ -4,12 +4,9 @@
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/chip';
 import '@vera-components/chip-group';
 
-wire([renderer]);
 document.body.innerHTML = `
   <vera-chip-group aria-label="Tags">
     <ul role="list">

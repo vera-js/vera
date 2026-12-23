@@ -7,11 +7,8 @@ accessible name. Your control stays where you wrote it, so a submit button is st
 
 <!-- recipe -->
 ```js
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
 import '@vera-components/button';
 
-wire([renderer]);
 document.body.innerHTML =
   '<form><vera-button variant="brand" appearance="filled"><button type="submit">Save</button></vera-button></form>';
 ```

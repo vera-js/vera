@@ -12,6 +12,9 @@ wire([renderer]);
 document.body.innerHTML = '<vera-rating value="3.7">3.7 out of 5</vera-rating>';
 ```
 
+This element draws, so it needs the renderer. Where `<vera-rating>` is in the page's HTML already, put the `wire` line in a file
+of its own and import that file first: imports run before the lines under them.
+
 **Choosing** a rating is `<vera-radio-group appearance="rating">` (`@vera-components/radio-group`): your own radios, with a form
 value. This one only shows one.
 
