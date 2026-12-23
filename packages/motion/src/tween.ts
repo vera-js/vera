@@ -49,7 +49,7 @@ const curve = (seconds: number, ease: string): ((ms: number) => number) => {
 /**
  * Run from `from` to `to`. The promise answers **true at the end and false when it was stopped**, by its signal or by
  * an `onUpdate` that threw (whose error is reported as any uncaught one is); it never rejects, so it can be left
- * unawaited. Under reduced motion, with no duration, or where there are no frames (a server), `onUpdate` gets `to`
+ * unawaited. Under reduced motion, with no duration, or where the platform has no animations (a server), `onUpdate` gets `to`
  * once and that is all.
  */
 export const tween = (from: number, to: number, options: TweenOptions): Promise<boolean> => {
@@ -77,7 +77,8 @@ export const tween = (from: number, to: number, options: TweenOptions): Promise<
       }
     };
     if (signal?.aborted) return resolve(false);
-    if (!(duration > 0) || typeof requestAnimationFrame !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    /** Asked for by the name it uses: `@verajs/ssr`'s DOM has frames and `matchMedia`, and no animations. */
+    if (!(duration > 0) || typeof KeyframeEffect !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (tell(to)) end(true);
       return;
     }
