@@ -141,6 +141,20 @@ test("static: a meta's instruction is not written, the rest of the template is",
   assert.equal(refresh.getAttribute('content'), '5', 'CONTROL: a written instruction');
 });
 
+/** A form's control named `content` is a browser's row (`tests/browser/static-content.test.js`): jsdom's form does not answer the name. */
+test("static: only a <template>'s content is entered: a template with a written meta renders", () => {
+  for (const [label, draw, want] of [
+    ['a written meta', (h) => h`<meta name="description" content="x"><p>${'kept'}</p>`, '<meta name="description" content="x"><p>kept</p>'],
+  ]) {
+    const Class = st.define(tag('static-content'), () => () => draw(st.html));
+    const element = new Class();
+    element.connectedCallback();
+    assert.equal(element.innerHTML, want, label);
+  }
+  const Class = st.define(tag('static-template'), () => () => st.html`<template><p>${'x'}</p></template>`);
+  assert.throws(() => new Class().connectedCallback(), /static-hole/, "CONTROL: a value in a template's content still refuses");
+});
+
 /** Last, and imported here: the server installs its own DOM globals over jsdom's. */
 test("the server: a meta's instruction is never served, from a template or a spread; a description's content is", async () => {
   const { serializeTemplate } = await import('@verajs/ssr');

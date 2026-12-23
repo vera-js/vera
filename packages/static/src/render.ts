@@ -265,7 +265,11 @@ const judge = (parent: Node, strict: boolean): number => {
         /** `setAttribute`, not `attribute.value =`: the server's DOM hands out copies of its attributes (a browser's are live). */
         else element.setAttribute(attribute.name, value);
       }
-      const content = (element as HTMLTemplateElement).content;
+      /**
+       * Asked of a `<template>` alone: a `<meta>`'s `content` is a string, and a `<form>` answers the name with its own
+       * control named `content`. By its name and by its fragment: an SVG `template` has no `content`.
+       */
+      const content = name === 'template' ? (element as HTMLTemplateElement).content : undefined;
       if (content !== undefined) seen += judge(content, true);
       /**
        * RAW text, where the parser decodes nothing — an HTML `<style>` or JSON data block (Brian, 2026-11-17: a value there
