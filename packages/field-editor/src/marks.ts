@@ -162,7 +162,7 @@ const telling = ({ view, state, transactions, docChanged, selectionSet, startSta
 };
 
 /**
- * For a plugin's `extensions`. F8 goes to the next mark and Shift with F8 to the one before, with its note; Ctrl or Cmd with the period goes to the
+ * For a plugin's `extensions`. The eighth function key goes to the next mark, with Shift to the one before, with its note; Ctrl or Cmd with the period goes to the
  * note's buttons, and Escape closes it.
  */
 export const marks = ({ label = 'Marked' }: MarksOptions = {}): Extension => [

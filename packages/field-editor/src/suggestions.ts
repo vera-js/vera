@@ -232,7 +232,7 @@ const telling = ({ view, state, transactions }: ViewUpdate): void => {
 };
 
 /**
- * For a plugin's `extensions`. F7 goes to the next suggestion and Shift with F7 to the one before, with its note; Ctrl or Cmd with the period goes to the
+ * For a plugin's `extensions`. The seventh function key goes to the next suggestion, with Shift to the one before, with its note; Ctrl or Cmd with the period goes to the
  * note's buttons, and Escape closes it.
  */
 export const suggestions = ({ words = {} }: SuggestionsOptions = {}): Extension => [
