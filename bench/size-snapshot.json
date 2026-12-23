@@ -155,8 +155,8 @@
       "gzip": 3203
     },
     "directives-remote": {
-      "raw": 11091,
-      "gzip": 4488
+      "raw": 11134,
+      "gzip": 4507
     },
     "motion-ssr": {
       "raw": 54440,
@@ -175,8 +175,8 @@
       "gzip": 1191
     },
     "motion-kinetics": {
-      "raw": 77858,
-      "gzip": 25939
+      "raw": 77925,
+      "gzip": 25959
     },
     "motion-pointer": {
       "raw": 3642,
@@ -231,11 +231,11 @@
       "gzip": 767
     },
     "motion-keyframes": {
-      "raw": 15560,
-      "gzip": 6519
+      "raw": 15688,
+      "gzip": 6562
     },
     "motion-tween": {
-      "raw": 1930,
+      "raw": 1923,
       "gzip": 1082
     },
     "motion-playback": {
