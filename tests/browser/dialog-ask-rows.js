@@ -127,7 +127,11 @@ export const rows = (without) =>
       expect(asked.length, `${ON}: and nothing is asked of a closed one`).to.equal(1);
     });
 
-    for (const pressed of [true, false])
+    /**
+     * With none, and no `closedby` to tell the platform to leave the dialog alone, the two are one group to it, and one key closes both (Chromium 126 to 133): nothing here can
+     * stop that, and the README says so. So there the rows have a press.
+     */
+    for (const pressed of without === 'closedby' ? [true] : [true, false])
       for (const by of ['showModal()', 'confirm()'])
         it(`a question the page opens as it is asked, by ${by}, ${pressed ? 'with a press on the page between' : 'with none'}: Escape closes it alone, asked once for each try`, async () => {
           const { confirm } = await import('../../packages/components/dialog/dist/development/vera-dialog-confirm.js');

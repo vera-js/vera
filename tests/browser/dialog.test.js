@@ -185,7 +185,8 @@ for (const has of [true, false])
       await sendKeys({ press: 'Escape' });
       await frame();
       expect(modal(el), `${ON}: under it`).to.equal(true);
-      /** A modal of the page's own over it has the key too. */
+      /** A modal of the page's own over it has the key too. With a press before it: two opened with none are closed by one key, by the platform's rule, where it is not told `closedby`. */
+      await sendMouse({ type: 'click', position: center(dialog.querySelector('h2')) });
       const own = document.createElement('dialog');
       own.innerHTML = '<button>Close</button>';
       el.parentElement.append(own);

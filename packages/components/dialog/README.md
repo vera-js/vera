@@ -65,7 +65,8 @@ which you may cancel). So it must have a button that ends it; development says s
 
 Every try to leave, by Escape or by a press and release outside, fires one `cancel` on the `<dialog>` that you may cancel, the second in a row too: cancel it to stay, and say
 or ask what you like; not canceled, it closes. An app that holds `open` in its own state cancels always, and changes its state. Where the browser has `CloseWatcher` and `closedby`, a phone's back is asked the same way (not tried by hand on a phone yet);
-elsewhere it may leave the page. An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is not asked by a press outside, and beside the page
+elsewhere it may leave the page. In Chromium before 134, which has no `closedby`, a question that opens with nobody having pressed on the page since the dialog opened is closed by the same Escape as the dialog.
+An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is not asked by a press outside, and beside the page
 (`nonmodal`) Escape asks each time with the plain entry too. With the plain entry a modal goes by the rule above, a second Escape closes it, and development says so.
 
 **Its name.** With no `aria-label` or `aria-labelledby`, the dialog is named by its first heading (or an element marked
