@@ -35,11 +35,14 @@ const mount = async (attributes = '', crop = [10, 20, 30, 40], more = FIELD.repl
   document.body.innerHTML = '';
   await settle();
   warned.length = 0;
-  document.body.innerHTML = `<form><vera-image-cropper ${attributes}><div data-vera-part="picture"><img alt=""></div>${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more}</vera-image-cropper></form>`;
-  host = document.querySelector('vera-image-cropper');
+  /** Outside the page until the picture has its size: the element is served as it comes in. */
+  const holder = document.createElement('div');
+  holder.innerHTML = `<form><vera-image-cropper ${attributes}><div data-vera-part="picture"><img alt=""></div>${SIDES.map((side, i) => `<input type="number" step="any" data-vera-part="${side}" value="${crop[i]}">`).join('')}${more}</vera-image-cropper></form>`;
+  host = holder.querySelector('vera-image-cropper');
   const image = host.querySelector('img');
   Object.defineProperty(image, 'naturalWidth', { value: 400 });
   Object.defineProperty(image, 'naturalHeight', { value: 200 });
+  document.body.replaceChildren(...holder.childNodes);
   events = [];
   document.querySelector('form').addEventListener('submit', (event) => {
     event.preventDefault();
