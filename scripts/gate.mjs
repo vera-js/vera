@@ -12,6 +12,7 @@
 import { heavyBatch } from './heavy-batch.mjs';
 import { duration, runSteps } from './run-steps.mjs';
 import { canonicalCwd } from './fs-path.mjs';
+import { cleanHead, clearRecord, recordGreen } from './gate-record.mjs';
 
 /** Every child inherits the canonical cwd, whichever shell launched this (scripts/fs-path.mjs). */
 canonicalCwd();
@@ -96,5 +97,10 @@ const cool = heavyBatch('gate');
 const paused = performance.now() - begun;
 if (paused >= 1000) console.log(`  (batch pause took ${duration(paused)})`);
 
+/** A green gate records its commit and its built bytes, for the publish made by hand from this tree (`gate-record.mjs`). */
+const root = process.cwd();
+const beganOn = cleanHead(root);
+clearRecord(root);
 const failed = runSteps(steps, { cool });
+if (failed === 0 && recordGreen(root, beganOn) === null) console.log('  (no record of this gate: the tree had changes, or the commit moved while it ran)');
 process.exit(failed ? 1 : 0);

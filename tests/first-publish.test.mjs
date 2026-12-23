@@ -1,0 +1,320 @@
+/**
+ * **`scripts/first-publish.mjs`, held offline**: a checkout made in a temporary directory, a fake registry and a fake npm.
+ * Nothing here reaches the network, and no row runs the real npm. The script makes a publish that cannot be taken back, so
+ * each refusal has a control: the same checkout, or the same list, without the fault, passes.
+ */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import { builtDigest, cleanHead, clearRecord, readGate, recordGreen } from '../scripts/gate-record.mjs';
+import { bindingOf, checkoutFaults, npmFault, pack, planOf, publishAll, tarballDir } from '../scripts/first-publish-steps.mjs';
+import { CONFIRMED_LIST, confirmedFault } from '../scripts/publisher-verdict.mjs';
+
+const made = [];
+after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 5 })));
+const put = (root, file, text) => {
+  mkdirSync(dirname(join(root, file)), { recursive: true });
+  writeFileSync(join(root, file), typeof text === 'string' ? text : `${JSON.stringify(text, null, 2)}\n`);
+};
+const git = (root, ...args) =>
+  execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...args], { encoding: 'utf8' }).trim();
+
+const OPEN = { publishConfig: { access: 'public' } };
+/** `@t/old` is up through CI; `@t/form` needs `@t/date`, which needs `@t/old`; `@t/hidden` is private. In npm's order by name, form is not after date by luck: `@t/a-form`. */
+const MANIFESTS = {
+  old: { ...OPEN },
+  date: { ...OPEN, peerDependencies: { '@t/old': '^0.1.0' } },
+  'a-form': { ...OPEN, dependencies: { '@t/date': '^0.1.0', 'left-pad': '^1.0.0' } },
+  hidden: { private: true },
+};
+/** A checkout with `manifests`, built, committed, its `origin/main` one commit behind, and a green gate recorded on it. */
+const make = (manifests) => {
+  const root = mkdtempSync(join(tmpdir(), 'vera-first-publish-'));
+  made.push(root);
+  git(root, 'init', '-q', '-b', 'main');
+  put(root, 'package.json', { private: true, workspaces: ['packages/*'] });
+  put(root, '.gitignore', 'dist\n');
+  put(root, CONFIRMED_LIST, { about: 'the list', bindings: {} });
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'base');
+  git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  for (const [name, more] of Object.entries(manifests)) {
+    put(root, `packages/${name}/package.json`, { name: `@t/${name}`, version: '0.1.0', ...more });
+    put(root, `packages/${name}/dist/${name}.min.js`, `export const x = '${name}';\n`);
+  }
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'public');
+  assert.notEqual(recordGreen(root, cleanHead(root)), null, 'the gate of a clean checkout is recorded');
+  return root;
+};
+/** The usual checkout is made once and copied: each git call is a process, a dozen for each checkout made. */
+let usual;
+const checkout = (manifests = MANIFESTS) => {
+  if (manifests !== MANIFESTS) return make(manifests);
+  usual ??= make(MANIFESTS);
+  const root = mkdtempSync(join(tmpdir(), 'vera-first-publish-'));
+  made.push(root);
+  cpSync(usual, root, { recursive: true });
+  return root;
+};
+const faultsOf = (root) => checkoutFaults(root, { fetch: () => {} });
+
+const TRUSTED = { name: 'GitHub Actions', trustedPublisher: { id: 'github' } };
+const BY_HAND = { name: 'someone' };
+const recordOf = (version, user, integrity) => ({ 'dist-tags': { latest: version }, versions: { [version]: { _npmUser: user, dist: { integrity } } } });
+const integrityOf = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`;
+
+const BINDING = 'type: github\nid: 1\nfile: release.yml\nrepository: vera-js/vera\npermissions: publish\n';
+/**
+ * npm and its registry in memory. `on(args)` may answer a call itself (a failure), by returning `{ code, output }`. Every
+ * call is kept in `calls`, with whether it had the terminal.
+ */
+const fakeNpm = (on = () => undefined) => {
+  const records = new Map([['@t/old', recordOf('0.1.0', TRUSTED, 'sha512-old')]]);
+  const bound = new Set();
+  const calls = [];
+  const waits = [];
+  const npm = async (args, { show = false, cwd } = {}) => {
+    calls.push(`${args.join(' ')}${show ? ' [shown]' : ''}`);
+    const own = on(args, { records, bound, show });
+    if (own) return own;
+    if (args[0] === 'pack') {
+      const { name, version } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
+      writeFileSync(join(args.at(-1), `${name.slice(1).replace('/', '-')}-${version}.tgz`), `tarball of ${name}@${version}`);
+    } else if (args[0] === 'publish') {
+      const [, short, version] = /^t-(.+)-(\d.*)\.tgz$/.exec(basename(args[1]));
+      records.set(`@t/${short}`, recordOf(version, BY_HAND, integrityOf(readFileSync(args[1]))));
+    } else if (args[1] === 'github') bound.add(args[2]);
+    else if (args[1] === 'list') return { code: 0, output: bound.has(args[2]) ? BINDING : 'no trusted publishers\n' };
+    return { code: 0, output: '' };
+  };
+  return { npm, calls, waits, records, bound, read: async (name) => records.get(name) ?? null, wait: async (ms) => void waits.push(ms) };
+};
+/** A whole run, from the plan to the end, as the script makes it. */
+const run = async (root, fake) => {
+  const confirmed = JSON.parse(readFileSync(join(root, CONFIRMED_LIST), 'utf8')).bindings;
+  const { order, faults } = await planOf(root, { read: fake.read, confirmed });
+  assert.deepEqual(faults, []);
+  const tarballs = new Map();
+  for (const each of order) tarballs.set(each.name, await pack(root, each, tarballDir(root), fake.npm));
+  const said = [];
+  const ended = await publishAll(root, order, tarballs, { npm: fake.npm, read: fake.read, wait: fake.wait, day: '2026-12-23', say: (line) => said.push(line) });
+  return { ...ended, order: order.map((each) => `${each.action} ${each.name}`), said };
+};
+const confirmedIn = (root) => JSON.parse(readFileSync(join(root, CONFIRMED_LIST), 'utf8'));
+
+test('a clean checkout on the commit its gate passed, ahead of origin/main, may publish', () => {
+  assert.deepEqual(faultsOf(checkout()), []);
+});
+
+test('a changed, staged or untracked file refuses; the confirmed list this script writes does not', () => {
+  const root = checkout();
+  put(root, CONFIRMED_LIST, { about: 'the list', bindings: { x: 1 } });
+  assert.deepEqual(faultsOf(root), [], 'CONTROL: a run that stopped halfway leaves the list changed');
+  put(root, 'packages/date/README.md', 'new');
+  assert.deepEqual(faultsOf(root), ['the tree has changes: packages/date/README.md']);
+});
+
+test('origin/main moved past HEAD refuses', () => {
+  const root = checkout();
+  const head = git(root, 'rev-parse', 'HEAD');
+  const other = git(root, 'commit-tree', 'origin/main^{tree}', '-p', 'origin/main', '-m', 'someone else');
+  git(root, 'update-ref', 'refs/remotes/origin/main', other);
+  assert.deepEqual(faultsOf(root), ['origin/main has commits HEAD does not: rebase, and gate again']);
+  git(root, 'update-ref', 'refs/remotes/origin/main', head);
+  assert.deepEqual(faultsOf(root), [], 'CONTROL: origin/main at HEAD');
+});
+
+test('origin/main is fetched, and a fetch that fails refuses', () => {
+  const root = checkout();
+  let fetched = 0;
+  assert.deepEqual(checkoutFaults(root, { fetch: () => void fetched++ }), []);
+  assert.equal(fetched, 1);
+  /** This checkout has no remote, so the script's own fetch fails here, with no network asked. */
+  const [fault, ...more] = checkoutFaults(root);
+  assert.match(fault, /^origin\/main could not be fetched/);
+  assert.deepEqual(more, []);
+});
+
+test('a commit no gate passed refuses: none recorded, or one on another commit', () => {
+  const root = checkout();
+  const gated = git(root, 'rev-parse', 'HEAD');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'after the gate');
+  assert.deepEqual(faultsOf(root), [`the last green gate here was on ${gated.slice(0, 9)}, and HEAD is ${git(root, 'rev-parse', 'HEAD').slice(0, 9)}`]);
+  clearRecord(root);
+  assert.deepEqual(faultsOf(root), ['no green gate is recorded in this checkout: run node scripts/gate.mjs on this commit']);
+});
+
+test('a dist/ built again with other bytes since the gate refuses, and names its package', () => {
+  const root = checkout();
+  put(root, 'packages/date/dist/date.min.js', 'export const x = 1;\n');
+  put(root, 'packages/hidden/dist/hidden.min.js', 'a private package is not published, so its bytes are not asked about\n');
+  assert.deepEqual(faultsOf(root), ['@t/date: its dist/ is not the one the gate passed']);
+  rmSync(join(root, 'packages/date/dist'), { recursive: true });
+  assert.deepEqual(faultsOf(root), ['@t/date: its dist/ is not the one the gate passed'], 'and with none at all');
+});
+
+test('a gate on a changed tree, or one whose commit moved while it ran, records nothing', () => {
+  const root = checkout();
+  clearRecord(root);
+  const began = cleanHead(root);
+  put(root, 'packages/date/README.md', 'new');
+  assert.equal(cleanHead(root), null);
+  assert.equal(recordGreen(root, cleanHead(root)), null, 'it began on a changed tree');
+  assert.equal(recordGreen(root, began), null, 'it ended on one');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'while the gate ran');
+  assert.equal(recordGreen(root, began), null, 'the commit moved');
+  assert.equal(readGate(root), null);
+  assert.equal(recordGreen(root, cleanHead(root)), git(root, 'rev-parse', 'HEAD'), 'CONTROL');
+});
+
+test('a digest reads names and bytes', () => {
+  const root = checkout();
+  const dir = join(root, 'packages/date');
+  const was = builtDigest(dir);
+  put(dir, 'dist/more/x.js', '');
+  const more = builtDigest(dir);
+  assert.notEqual(more, was, 'one more file, empty');
+  rmSync(join(dir, 'dist/more'), { recursive: true });
+  assert.equal(builtDigest(dir), was, 'CONTROL: the same files again');
+  rmSync(join(dir, 'dist'), { recursive: true });
+  assert.equal(builtDigest(dir), null);
+});
+
+test('npm older than 11.15 refuses', () => {
+  for (const version of ['11.14.9', '10.99.0']) assert.match(npmFault(version), /older than 11\.15/);
+  for (const version of ['11.15.0', '11.20.0\n', '12.0.0']) assert.equal(npmFault(version), undefined);
+});
+
+test('the list: what npm has never seen, each after what it needs, and nothing private or published', async () => {
+  const { order, faults } = await planOf(checkout(), { read: fakeNpm().read, confirmed: {} });
+  assert.deepEqual(faults, []);
+  assert.deepEqual(order.map((each) => each.name), ['@t/date', '@t/a-form'], 'by name alone a-form would be first');
+});
+
+test('the list refuses a package with no public access, a need that is private here or not on npm, and a cycle', async () => {
+  const of = async (manifests) => (await planOf(checkout(manifests), { read: fakeNpm().read, confirmed: {} })).faults;
+  assert.deepEqual(await of({ ...MANIFESTS, date: { peerDependencies: { '@t/old': '^0.1.0' } } }), ['@t/date: its manifest has no "publishConfig": { "access": "public" }']);
+  assert.deepEqual(await of({ ...MANIFESTS, date: { ...OPEN, dependencies: { '@t/hidden': '^0.1.0' } } }), ['@t/date needs @t/hidden, which is private here']);
+  assert.deepEqual(await of({ ...MANIFESTS, old: { ...OPEN, version: '0.2.0' } }), ['@t/date needs @t/old@0.2.0, which is not on npm']);
+  assert.deepEqual(await of({ ...MANIFESTS, date: { ...OPEN, dependencies: { '@t/a-form': '^0.1.0' } } }), ['a cycle: @t/a-form needs @t/date needs @t/a-form']);
+});
+
+test('a whole run: each package published, read back, bound and entered, one after another', async () => {
+  const root = checkout();
+  const fake = fakeNpm();
+  const ended = await run(root, fake);
+  assert.deepEqual(ended.order, ['publish @t/date', 'publish @t/a-form']);
+  assert.deepEqual([ended.done, ended.left, ended.failed], [['@t/date', '@t/a-form'], [], undefined]);
+  const steps = fake.calls.filter((call) => !call.startsWith('pack')).map((call) => call.replace(/^publish \S+?([^\\/ ]+\.tgz)/, 'publish $1'));
+  const each = (name, short) => [
+    `publish t-${short}-0.1.0.tgz --access public --ignore-scripts [shown]`,
+    `trust list ${name}`,
+    `trust github ${name} --file release.yml --repo vera-js/vera --allow-publish -y [shown]`,
+    `trust list ${name}`,
+  ];
+  assert.deepEqual(steps, [...each('@t/date', 'date'), ...each('@t/a-form', 'a-form')]);
+  const { about, bindings } = confirmedIn(root);
+  assert.equal(about, 'the list', 'what the list says of itself is kept');
+  assert.deepEqual(Object.keys(bindings), ['@t/a-form', '@t/date']);
+  for (const binding of Object.values(bindings)) assert.equal(confirmedFault(binding), undefined);
+  assert.deepEqual(faultsOf(root), [], 'and the checkout still passes: only the list changed');
+  assert.deepEqual((await run(root, fake)).order, [], 'run again, nothing is left');
+});
+
+test('a failure in the middle stops there, says whether the registry has it, and a second run takes up the rest', async () => {
+  const root = checkout();
+  let broken = true;
+  const fake = fakeNpm((args) => (broken && args[0] === 'publish' && args[1].includes('a-form') ? { code: 1, output: 'npm error network' } : undefined));
+  const first = await run(root, fake);
+  assert.deepEqual([first.done, first.failed, first.left], [['@t/date'], '@t/a-form', ['@t/a-form']]);
+  assert.equal(first.why, '@t/a-form: npm publish failed, and the registry does not have it');
+  assert.deepEqual(Object.keys(confirmedIn(root).bindings), ['@t/date'], 'what is done is entered already');
+  broken = false;
+  const second = await run(root, fake);
+  assert.deepEqual([second.order, second.done], [['publish @t/a-form'], ['@t/a-form']]);
+});
+
+test('a limit stops the run at once: the refused publish is not tried again', async () => {
+  const fake = fakeNpm((args) => (args[0] === 'publish' ? { code: 1, output: 'npm error code E429\nnpm error 429 Too Many Requests' } : undefined));
+  const ended = await run(checkout(), fake);
+  assert.deepEqual([ended.done, ended.failed], [[], '@t/date']);
+  assert.match(ended.why, /refused it for a limit\. Run this again later/);
+  assert.equal(fake.calls.filter((call) => call.startsWith('publish')).length, 1);
+});
+
+test('published and then not bound: a second run binds it and does not publish it again', async () => {
+  const root = checkout();
+  let broken = true;
+  const fake = fakeNpm((args) => (broken && args[1] === 'github' ? { code: 1, output: 'npm error' } : undefined));
+  const first = await run(root, fake);
+  assert.match(first.why, /@t\/date: it is on npm, and npm trust github failed\. Run this again to bind it/);
+  broken = false;
+  const second = await run(root, fake);
+  assert.deepEqual(second.order, ['bind @t/date', 'publish @t/a-form']);
+  assert.deepEqual(second.done, ['@t/date', '@t/a-form']);
+  assert.equal(fake.calls.filter((call) => /^publish .*t-date-/.test(call)).length, 1);
+});
+
+test('a binding that is there already is read, not made again', async () => {
+  const root = checkout();
+  const fake = fakeNpm();
+  fake.bound.add('@t/date');
+  assert.equal((await run(root, fake)).failed, undefined);
+  assert.equal(fake.calls.filter((call) => call.startsWith('trust github @t/date')).length, 0);
+  assert.equal(fake.calls.filter((call) => call.startsWith('trust github @t/a-form')).length, 1, 'CONTROL');
+});
+
+test('other bytes on the registry than were packed: stopped, and not bound', async () => {
+  const root = checkout();
+  const fake = fakeNpm((args, { records }) => {
+    if (args[0] !== 'publish') return undefined;
+    records.set('@t/date', recordOf('0.1.0', BY_HAND, 'sha512-other'));
+    return { code: 0, output: '' };
+  });
+  const ended = await run(root, fake);
+  assert.match(ended.why, /the registry holds sha512-other, and this tree packs sha512-.*Not bound/);
+  assert.deepEqual(fake.calls.filter((call) => call.startsWith('trust')), []);
+  assert.deepEqual(confirmedIn(root).bindings, {});
+});
+
+test('a registry slow to show a publish is read again, and one that never does stops the run', async () => {
+  const root = checkout();
+  let hidden = 3;
+  const slow = fakeNpm();
+  const read = slow.read;
+  slow.read = async (name) => {
+    const record = await read(name);
+    return name === '@t/date' && record && hidden-- > 0 ? null : record;
+  };
+  assert.equal((await run(root, slow)).failed, undefined);
+  assert.equal(slow.waits.filter((ms) => ms === 5000).length, 3, 'read until it was there');
+  const never = fakeNpm((args) => (args[0] === 'publish' ? { code: 0, output: '' } : undefined));
+  const ended = await run(checkout(), never);
+  assert.match(ended.why, /published, and not on the registry after 2 minutes/);
+  assert.equal(never.calls.filter((call) => call.startsWith('publish')).length, 1, 'and it is not published again');
+});
+
+test('npm asking for the second factor to read a binding gets the terminal, and the binding is then read', async () => {
+  let asked = false;
+  const fake = fakeNpm((args, { show }) => {
+    if (args[1] !== 'list') return undefined;
+    if (show) asked = true;
+    return asked ? undefined : { code: 1, output: 'npm error code EOTP' };
+  });
+  const ended = await run(checkout(), fake);
+  assert.equal(ended.failed, undefined);
+  assert.equal(fake.calls.filter((call) => call.startsWith('trust list') && call.endsWith('[shown]')).length, 1, 'asked once');
+});
+
+test('a binding of another repository or file is no binding', () => {
+  assert.equal(confirmedFault(bindingOf(BINDING, '2026-12-23')), undefined, 'CONTROL');
+  assert.equal(bindingOf(BINDING.replace('vera-js/vera', 'someone/else'), '2026-12-23'), null);
+  assert.equal(bindingOf(BINDING.replace('release.yml', 'ci.yml'), '2026-12-23'), null);
+  assert.equal(bindingOf('no trusted publishers', '2026-12-23'), null);
+});

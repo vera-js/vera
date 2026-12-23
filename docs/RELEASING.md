@@ -120,25 +120,27 @@ design. The first version goes up by hand; every version after that is an ordina
 entered in `scripts/confirmed-publishers.json` (below).
 
 ```sh
-npx changeset version                       # bump everything that has a changeset
-npm install --package-lock-only             # the lockfile follows the new versions
+# On main's head. In the package's manifest: remove "private", and add "publishConfig": { "access": "public" }
+# (without it npm takes a new scoped package as private). Commit it, and do NOT push it: pushed first, it starts a
+# release that tries the new name from CI, which npm refuses.
+node scripts/gate.mjs                       # green, on that commit; it records the commit and the bytes it built
 
-# First publish of the new package only. Run this in a real terminal, one package at a time:
-# npm's 2FA approval prints a URL and polls for it, so it needs a TTY and cannot be scripted.
-cd packages/<name> && npm publish && cd ../..
-
-# Attach the trusted publisher, so CI owns it from here on. Needs no 2FA approval.
-npm trust github @verajs/<name> --file release.yml --repo vera-js/vera --allow-publish -y
-npm trust list @verajs/<name>               # confirm before pushing (needs the second factor)
+node scripts/first-publish.mjs              # the plan: every check, each package packed and dry-run, nothing sent
+node scripts/first-publish.mjs --publish    # in a real terminal: npm asks for the second factor in the browser
 ```
 
-Then enter what `npm trust list` printed in `scripts/confirmed-publishers.json`, under `bindings`:
-`"@verajs/<name>": { "workflow": "release.yml", "read": "<the day>", "line": "<its line, as printed>" }`. The release
+The script publishes every public package npm has never seen, one at a time, each after the ones it needs. It reads each
+one back, compares its bytes, binds it to `release.yml` with `npm trust github`, reads the binding with `npm trust list`
+and enters it in `scripts/confirmed-publishers.json`, under `bindings`. It stops at the first failure; run again, it takes
+up where it stopped. `main` stays frozen from the gate until the push at the end.
+
+An entry is `"@verajs/<name>": { "workflow": "release.yml", "read": "<the day>", "line": "<its line, as printed>" }`. The release
 gate and CI read the registry, which shows only who published the latest version; for a package whose only version was
 published by hand that is never the trusted publisher, so without the entry `check-publishers` is red and nothing
 publishes. The entry turns red itself once CI has published the package: remove it in the next commit.
 
 ```sh
+git add scripts/confirmed-publishers.json && git commit    # it changes no shipped byte: the release tests, not a second gate
 node scripts/tag-release.mjs
 git push --atomic origin HEAD:main $(git tag --points-at HEAD)   # CI publishes everything else
 ```
@@ -147,7 +149,7 @@ Order matters only in that the manual publish must happen before the push. `chan
 skips any version already on the registry, so CI sees the new package as done and publishes the
 others — no conflict, no failed job.
 
-Publish one package at a time. `changeset publish` runs them in parallel, which races several
+The script publishes one package at a time. `changeset publish` runs them in parallel, which races several
 browser approvals at once and fails; that is what made the original bootstrap awkward.
 
 A brand-new package needs **no changeset**. Changesets describe *changes to* a released package; a
