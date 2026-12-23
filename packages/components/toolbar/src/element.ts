@@ -158,7 +158,8 @@ export const setup = (host: ToolbarHost) => {
         if (!separator.hasAttribute('aria-orientation') || lent.isOurs(separator, 'aria-orientation'))
           lent.write(separator, 'aria-orientation', vertical ? 'horizontal' : 'vertical');
       }
-      if (roving !== null) return;
+      /** The stop may have been removed, which leaves every other control out of the Tab order; and one added is a stop of its own until this. */
+      if (roving !== null) return roving.refresh();
       for (const control of host.querySelectorAll(ROLES)) {
         if (control.matches(NATIVE)) continue;
         const owner = control.parentElement?.closest(OWNED);

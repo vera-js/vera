@@ -307,6 +307,20 @@ test('a separator and a role-only control a framework adds later are wired too (
   drop(el);
 });
 
+test('the control with the tab stop removed, another takes it; one added is no stop of its own (CONTROL: the stop before)', async () => {
+  const el = await mount();
+  byId(el, 'italic').focus();
+  byId(el, 'italic').blur();
+  assert.deepEqual(stops(el), ['italic'], 'CONTROL');
+  byId(el, 'italic').remove();
+  await settle();
+  assert.deepEqual(stops(el), ['bold'], 'Tab can still enter');
+  el.insertAdjacentHTML('beforeend', '<button type="button" id="late">Late</button>');
+  await settle();
+  assert.deepEqual([stops(el), byId(el, 'late').getAttribute('tabindex')], [['bold'], '-1']);
+  drop(el);
+});
+
 test('in a shadow root, focus already inside starts the tab stop when the setup runs again (CONTROL: the same in the document)', async () => {
   for (const shadow of [false, true]) {
     const holder = doc.createElement('div');
