@@ -41,6 +41,9 @@ import ts from 'typescript';
 import { withoutComments } from './source-comments.mjs';
 import { scaffold } from '../scripts/new-package.mjs';
 
+/** What a scaffold is made for. */
+const VERSIONS = { core: '0.4.1', renderer: '0.3.6' };
+
 /** The `.mjs` registries a new package must appear in, read as code with comments stripped. */
 const REGISTRIES = { dist: 'tests/dist.mjs', docsImports: 'tests/docs-imports.test.mjs', docsRecipes: 'tests/docs-recipes.test.mjs', sizes: 'scripts/size-modules.mjs' };
 
@@ -681,7 +684,7 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
  */
 test('a package new-package.mjs writes passes every rule (and a planted gap in it is found)', () => {
   for (const kind of ['component', 'attribute']) {
-    const { dir, own, testFile, written, edits } = scaffold(kind, 'zz-scaffold', '0.4.1', 'A scaffolded element, for this row.');
+    const { dir, own, testFile, written, edits } = scaffold(kind, 'zz-scaffold', VERSIONS, 'A scaffolded element, for this row.');
     const files = { LICENSE: true };
     for (const [path, text] of Object.entries(written))
       if (path.startsWith(`${dir}/`) && (path === `${dir}/README.md` || /\/src\/.+\.ts$/.test(path))) files[path.slice(dir.length + 1)] = text;
@@ -710,7 +713,7 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
   }
   /** A hook is an entry of the one package: its index and suite written, the package's own files edited where they stand. */
   {
-    const { own, testFile, written, edits } = scaffold('hook', 'zz-scaffold', '0.4.1');
+    const { own, testFile, written, edits } = scaffold('hook', 'zz-scaffold', VERSIONS);
     const added = (file) => edits.filter((edit) => edit.file === file).map((edit) => edit.line).join('\n');
     const edited = (file) => {
       const edit = edits.find((one) => one.file === file);
@@ -731,8 +734,8 @@ test('a package new-package.mjs writes passes every rule (and a planted gap in i
     assert.deepEqual(hookEntryProblems('zz-scaffold', { manifest, rollup: code(edited('packages/hooks/rollup.config.js')), files }, registered), [], `${own} as new-package.mjs writes it`);
     assert.deepEqual(hookEntryProblems('zz-scaffold', { manifest, rollup: hooksRollup, files }, registered).map(codeOf), ['hook-build'], 'PLANT: the rollup line left out');
   }
-  assert.throws(() => scaffold('component', 'zz-scaffold', '0.4.1'), /a component needs its description/, 'a component is refused without one');
-  assert.throws(() => scaffold('attribute', 'zz-scaffold', '0.4.1'), /an attribute needs its description/, 'an attribute is refused without one');
+  assert.throws(() => scaffold('component', 'zz-scaffold', VERSIONS), /a component needs its description/, 'a component is refused without one');
+  assert.throws(() => scaffold('attribute', 'zz-scaffold', VERSIONS), /an attribute needs its description/, 'an attribute is refused without one');
 });
 
 /**

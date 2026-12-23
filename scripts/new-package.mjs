@@ -43,13 +43,13 @@ import { ROOT } from './packages.mjs';
  *
  * @param {'component' | 'attribute' | 'hook'} kind What to make
  * @param {string} name Lowercase, digits and hyphens
- * @param {string} coreVersion `@verajs/core`'s version, for a component's peer range
+ * @param {{ core: string, renderer: string }} versions The two packages' versions, for a component's peer ranges
  * @param {string} [description] A component's or an attribute's: what it is, in one paragraph (its surface's, its
  *   manifest's, its package.json's); a hook takes none
  * @return The package's directory, name, tag, suite path, `.` entry source, and every file it writes, keyed by path
  *   from the repository root
  */
-export const scaffold = (kind, name, coreVersion, description) => {
+export const scaffold = (kind, name, versions, description) => {
   if (!['component', 'attribute', 'hook'].includes(kind) || !/^[a-z][a-z0-9-]*$/.test(name ?? ''))
     throw new Error('usage: node scripts/new-package.mjs <component|attribute|hook> <name> ["<description>"]   (name: lowercase, digits, hyphens)');
   const component = kind === 'component';
@@ -72,11 +72,12 @@ export const scaffold = (kind, name, coreVersion, description) => {
   if (shelved && name.startsWith('hook-')) throw new Error(`${aKind} name never starts with hook- (that prefix names hook suites in tests/)`);
 
   /**
-   * **The peers are exactly the framework packages `src/` imports** (package-structure holds both directions): the component template imports core and nothing else, and a hook imports nothing yet. A package that
-   * later imports the renderer or styles adds the peer in the same change.
+   * **The peers are exactly the framework packages `src/` needs** (package-structure holds both directions): the component template imports core and draws, for which the page wires the renderer, and a hook imports
+   * nothing yet. A package that later imports styles adds the peer in the same change, and one that stops drawing drops the renderer.
    */
-  const peers = component ? { '@verajs/core': `^${coreVersion}` } : {};
-  const external = Object.keys(peers);
+  const peers = component ? { '@verajs/core': `^${versions.core}`, '@verajs/renderer': `^${versions.renderer}` } : {};
+  /** What is imported. */
+  const external = component ? ['@verajs/core'] : [];
 
   /** One build entry's three conditions. */
   const entry = (file) => ({ types: `./dist/development/${file}.d.ts`, development: `./dist/development/${file}.js`, default: `./dist/${file}.min.js` });
@@ -528,8 +529,9 @@ await attributePackage('${name}', import.meta.url);
 /** The command, only when this file was started: `argv[1]` is absent under `node -e`, a REPL or a script over stdin. */
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [kind, name, description] = process.argv.slice(2);
-  const coreVersion = JSON.parse(readFileSync(`${ROOT}packages/core/package.json`, 'utf8')).version;
-  const { component, dir, own, testFile, written, edits } = scaffold(kind, name, coreVersion, description);
+  const versionOf = (key) => JSON.parse(readFileSync(`${ROOT}packages/${key}/package.json`, 'utf8')).version;
+  const versions = { core: versionOf('core'), renderer: versionOf('renderer') };
+  const { component, dir, own, testFile, written, edits } = scaffold(kind, name, versions, description);
   if (existsSync(ROOT + dir)) throw new Error(`${dir} already exists`);
   if (existsSync(ROOT + testFile)) throw new Error(`${testFile} already exists`);
 

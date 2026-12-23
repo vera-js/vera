@@ -14,6 +14,9 @@ import { scaffold } from '../scripts/new-package.mjs';
 import { comments } from './source-comments.mjs';
 import { pointers } from './private-pointers.mjs';
 
+/** What a scaffold is made for. */
+const VERSIONS = { core: '0.0.0', renderer: '0.0.0' };
+
 const SCRIPT = fileURLToPath(new URL('../scripts/new-package.mjs', import.meta.url));
 /** Files whose comments are source: the package's code and its suite. */
 const SOURCE = /\.(ts|js|mjs)$/;
@@ -34,7 +37,7 @@ const findings = (written) => {
 
 for (const kind of ['component', 'attribute', 'hook'])
   test(`a scaffolded ${kind} carries no private pointer`, () => {
-    const { written } = scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.');
+    const { written } = scaffold(kind, 'zz-output', VERSIONS, 'A scaffolded element.');
     const { found, read } = findings(written);
     /** The floor: a scaffold that wrote nothing, or a reader that found no comment, would pass an empty list. */
     /** A hook is an entry of @verajs/hooks: its index and its suite, the package's own files edited in place. */
@@ -71,7 +74,7 @@ test('importing the script where nothing set argv[1] (a script over stdin) runs 
  */
 test('every registry edit the scaffold makes is anchored on a line its file still has', () => {
   for (const kind of ['component', 'attribute', 'hook']) {
-    const { edits } = scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.');
+    const { edits } = scaffold(kind, 'zz-output', VERSIONS, 'A scaffolded element.');
     assert.ok(edits.length >= 4, `CONTROL: the ${kind} scaffold makes ${edits.length} registry edits`);
     assert.ok(!edits.some(({ file }) => file === 'tsconfig.json'), `${kind}: the root tsconfig maps it by a pattern`);
     for (const { file, anchor } of edits)
@@ -80,7 +83,7 @@ test('every registry edit the scaffold makes is anchored on a line its file stil
 });
 
 test('a component is registered on the diagnostics tables AND in MIGRATED; a hook or an attribute in neither', () => {
-  const lines = (kind) => scaffold(kind, 'zz-output', '0.0.0', 'A scaffolded element.').edits.map(({ file, line }) => `${file} ${line.trim()}`);
+  const lines = (kind) => scaffold(kind, 'zz-output', VERSIONS, 'A scaffolded element.').edits.map(({ file, line }) => `${file} ${line.trim()}`);
   const component = lines('component');
   assert.ok(component.includes("scripts/diagnostic-tables.mjs { name: 'components/zz-output', tables: ['src/diagnostics.ts'], sources: SOURCES },"), component.join('\n'));
   assert.ok(component.includes("tests/diagnostics-through-tables.test.mjs ['components/zz-output', 'dist/*.min.js'],"), component.join('\n'));
