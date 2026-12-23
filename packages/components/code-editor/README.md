@@ -1,6 +1,6 @@
 # @vera-components/code-editor
 
-`<vera-code-editor>`: a code editor over the `<textarea>` you write. Private until launch.
+`<vera-code-editor>`: a code editor over the `<textarea>` you write.
 
 <!-- recipe -->
 ```js

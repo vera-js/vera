@@ -1,6 +1,6 @@
 # @vera-components/alert
 
-`<vera-alert>`: a message that sits in the page, around your own heading, text and buttons. Private until launch. For a
+`<vera-alert>`: a message that sits in the page, around your own heading, text and buttons. For a
 message that comes and goes by itself, use `@vera-components/toast`.
 
 <!-- recipe -->

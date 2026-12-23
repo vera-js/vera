@@ -1,6 +1,6 @@
 # @vera-components/toolbar
 
-`<vera-toolbar>`: a toolbar over your own controls, wired in place. Private until launch.
+`<vera-toolbar>`: a toolbar over your own controls, wired in place.
 
 **Put your controls in it.** The host is the toolbar: every button, link, field and select inside it, at any depth, is
 an item, in document order. The element writes `role="toolbar"` on the host (where you wrote no role) and manages `tabindex` on the items. It

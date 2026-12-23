@@ -1,7 +1,6 @@
 # @vera-components/tooltip
 
-`[data-vera-tooltip]`: a tooltip on the markup you write, with no element of its own and nothing per trigger. Private
-until launch.
+`[data-vera-tooltip]`: a tooltip on the markup you write, with no element of its own and nothing per trigger.
 
 ```html
 <button aria-describedby="save-tip">Save</button>

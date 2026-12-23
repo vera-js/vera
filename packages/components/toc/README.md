@@ -1,7 +1,7 @@
 # @vera-components/toc
 
 `<vera-toc>`: around your own list of links to the headings of a page. It marks the link whose section is being read. With no
-script the list works as it is. Private until launch.
+script the list works as it is.
 
 <!-- recipe -->
 ```js

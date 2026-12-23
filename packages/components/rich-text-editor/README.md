@@ -1,6 +1,6 @@
 # @vera-components/rich-text-editor
 
-`<vera-rich-text-editor>`: a rich text editor over the `<textarea>` you write, whose HTML stays the form's. Private until launch.
+`<vera-rich-text-editor>`: a rich text editor over the `<textarea>` you write, whose HTML stays the form's.
 
 <!-- recipe -->
 ```js

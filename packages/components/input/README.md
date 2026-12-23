@@ -3,7 +3,7 @@
 `<vera-input>` wraps your own `<input>` and adds what a text field usually needs around it: your prefix and suffix, a
 clear button that keeps the input's undo history, a password reveal, a caps-lock hint and a loading state. Your input stays the form participant, so
 autofill, password managers, validity, form reset, `<fieldset disabled>` and the back-forward cache are all the
-browser's. Private until launch.
+browser's.
 
 <!-- recipe -->
 ```js

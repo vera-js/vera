@@ -1,6 +1,6 @@
 # @vera-components/scheduler
 
-`<vera-scheduler>`: a calendar of events over days the page writes, each with its list. A month, an agenda, and views of the page's own, with events moved by a drag, by keys and by a date field. Private until launch.
+`<vera-scheduler>`: a calendar of events over days the page writes, each with its list. A month, an agenda, and views of the page's own, with events moved by a drag, by keys and by a date field.
 
 <!-- recipe -->
 ```js

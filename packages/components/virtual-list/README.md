@@ -1,7 +1,7 @@
 # @vera-components/virtual-list
 
 `<vera-virtual-list>`: a list of thousands of rows that has only those near what is seen in the page. Your page renders them, with
-whatever it renders with, and the element says which. Private until launch. **Not built or run on any engine yet.**
+whatever it renders with, and the element says which. **Not built or run on any engine yet.**
 
 <!-- recipe -->
 ```js

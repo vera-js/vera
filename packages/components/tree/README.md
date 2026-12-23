@@ -1,6 +1,6 @@
 # @vera-components/tree
 
-`<vera-tree>`: a tree view over your own nested lists, wired in place. Private until launch.
+`<vera-tree>`: a tree view over your own nested lists, wired in place.
 
 **Write a nested list.** The direct child `<ul>` (or `<ol>`) is the tree; each `<li>` is an item, and its label is its
 first child element that is not a list: a `<span>`, or an `<a href>` for a link. A nested `<ul>` inside an `<li>` makes

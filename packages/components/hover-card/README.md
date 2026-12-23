@@ -1,6 +1,6 @@
 # @vera-components/hover-card
 
-A preview of where a link goes, shown when the pointer rests on it or a keyboard user stops there. Private until launch.
+A preview of where a link goes, shown when the pointer rests on it or a keyboard user stops there.
 
 <!-- recipe -->
 ```js

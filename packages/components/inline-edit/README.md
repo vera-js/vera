@@ -1,8 +1,7 @@
 # @vera-components/inline-edit
 
 `<vera-inline-edit>`: your own text field, drawn as text until it is hovered or focused. There is no read view to swap for
-it, so focus is never lost, the caret lands where it was pressed, and with no script it is a field in a form. Private until
-launch.
+it, so focus is never lost, the caret lands where it was pressed, and with no script it is a field in a form.
 
 <!-- recipe -->
 ```js

@@ -1,6 +1,6 @@
 # @vera-components/rating
 
-`<vera-rating>`: a rating shown as stars, beside your own words. Private until launch.
+`<vera-rating>`: a rating shown as stars, beside your own words.
 
 <!-- recipe -->
 ```js

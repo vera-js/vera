@@ -1,6 +1,6 @@
 # @vera-components/breadcrumb
 
-A look for your own `<nav>` of links: where a page is in the site. Private until launch.
+A look for your own `<nav>` of links: where a page is in the site.
 
 <!-- recipe -->
 ```js

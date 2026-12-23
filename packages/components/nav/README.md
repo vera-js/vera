@@ -1,6 +1,6 @@
 # @vera-components/nav
 
-`[data-vera-nav]`: a look for your own navigation list, its groups native `<details>`. Private until launch.
+`[data-vera-nav]`: a look for your own navigation list, its groups native `<details>`.
 
 <!-- recipe -->
 ```js

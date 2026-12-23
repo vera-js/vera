@@ -1,6 +1,6 @@
 # @vera-components/avatar-group
 
-`[data-vera-avatar-group]`: people's faces, overlapped, on the list you write. Private until launch.
+`[data-vera-avatar-group]`: people's faces, overlapped, on the list you write.
 
 <!-- recipe -->
 ```js

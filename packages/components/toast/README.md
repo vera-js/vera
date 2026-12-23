@@ -1,7 +1,7 @@
 # @vera-components/toast
 
 `<vera-toast>`: the region for a page's short messages. Each element child is a toast, whether the server wrote it, a
-framework rendered it or `toast()` made it. Private until launch.
+framework rendered it or `toast()` made it.
 
 <!-- recipe -->
 ```js

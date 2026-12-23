@@ -1,7 +1,7 @@
 # @vera-components/lightbox
 
 `<vera-lightbox>`: your own links to pictures, opened full screen in a modal dialog, with the browser's own swipe between them,
-pinch and keys to zoom. Private until launch.
+pinch and keys to zoom.
 
 <!-- recipe -->
 ```js

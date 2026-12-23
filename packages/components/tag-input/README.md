@@ -1,6 +1,6 @@
 # @vera-components/tag-input
 
-`<vera-tag-input>`: your own checkboxes and text input, wired in place as a tag field. Private until launch.
+`<vera-tag-input>`: your own checkboxes and text input, wired in place as a tag field.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** composition with an input method, touch keyboards and screen readers.
 

@@ -1,6 +1,6 @@
 # @vera-components/color-swatch
 
-A look for your own button, radio or checkbox that stands for a color. Private until launch.
+A look for your own button, radio or checkbox that stands for a color.
 
 <!-- recipe -->
 ```js

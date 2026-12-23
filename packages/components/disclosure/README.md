@@ -1,6 +1,6 @@
 # @vera-components/disclosure
 
-A look for your own `<details>`: one disclosure, or an accordion of them. Private until launch.
+A look for your own `<details>`: one disclosure, or an accordion of them.
 
 <!-- recipe -->
 ```js

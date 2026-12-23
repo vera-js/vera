@@ -1,6 +1,6 @@
 # @vera-components/resizer
 
-A bar you write between two elements, which resizes one of them: a sidebar, an inspector, a console. Private until launch.
+A bar you write between two elements, which resizes one of them: a sidebar, an inspector, a console.
 
 ```html
 <div style="display:flex">

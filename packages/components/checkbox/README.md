@@ -2,7 +2,7 @@
 
 `<vera-checkbox>`: a checkbox around your own `<input type="checkbox">`. The input stays the form participant, so
 submit, reset, `<fieldset disabled>`, autofill and back/forward restore are the platform's, and it works before the
-script runs. Private until launch. An on/off setting is a switch, its own package: `@vera-components/switch`.
+script runs. An on/off setting is a switch, its own package: `@vera-components/switch`.
 
 <!-- recipe -->
 ```js

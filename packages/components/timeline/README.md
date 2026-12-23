@@ -1,6 +1,6 @@
 # @vera-components/timeline
 
-A look for your own ordered list of events. Private until launch.
+A look for your own ordered list of events.
 
 <!-- recipe -->
 ```js

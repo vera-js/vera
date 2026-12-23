@@ -1,7 +1,6 @@
 # @vera-components/carousel
 
 `<vera-carousel>`: your own list of slides, scrolled and snapped by the browser, with your own buttons. Nothing is cloned or moved.
-Private until launch.
 
 <!-- recipe -->
 ```js

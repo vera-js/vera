@@ -1,6 +1,6 @@
 # @vera-components/listbox
 
-`<vera-listbox>`: your own list of checkboxes or radios, wired in place as a listbox. Private until launch.
+`<vera-listbox>`: your own list of checkboxes or radios, wired in place as a listbox.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** touch, screen readers and the browser's message bubble.
 

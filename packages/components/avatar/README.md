@@ -1,7 +1,7 @@
 # @vera-components/avatar
 
 `<vera-avatar>`: your own `<img>`, with initials in a color from the name when there is no picture or it fails to
-load. The name is announced exactly once. Private until launch.
+load. The name is announced exactly once.
 
 <!-- recipe -->
 ```js

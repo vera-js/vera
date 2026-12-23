@@ -1,6 +1,6 @@
 # @vera-components/popover
 
-A place and a look for the `popover` you write. Private until launch.
+A place and a look for the `popover` you write.
 
 <!-- recipe -->
 ```js

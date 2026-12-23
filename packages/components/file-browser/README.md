@@ -1,6 +1,6 @@
 # @vera-components/file-browser
 
-`<vera-file-browser>`: the folders as a tree, the open folder as a list or a grid, its path, sorting, finding, and the acts your source has. Private until launch.
+`<vera-file-browser>`: the folders as a tree, the open folder as a list or a grid, its path, sorting, finding, and the acts your source has.
 
 <!-- recipe -->
 ```js

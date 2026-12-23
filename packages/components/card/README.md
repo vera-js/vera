@@ -1,7 +1,7 @@
 # @vera-components/card
 
 `[data-vera-card]`: a surface for one thing on the markup you write: a header, a body, a footer, media to the edges, and a
-link that is the whole card. Private until launch.
+link that is the whole card.
 
 <!-- recipe -->
 ```js

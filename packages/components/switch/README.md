@@ -2,7 +2,7 @@
 
 `<vera-switch>`: a switch, also called a toggle, around your own `<input type="checkbox">`: an on/off setting that
 takes effect at once. The input stays the form participant, so submit, reset, `<fieldset disabled>`, autofill and
-back/forward restore are the platform's, and it works before the script runs. Private until launch. A choice that
+back/forward restore are the platform's, and it works before the script runs. A choice that
 takes effect only when its form is sent, or that can be mixed, is a checkbox: `@vera-components/checkbox`.
 
 <!-- recipe -->

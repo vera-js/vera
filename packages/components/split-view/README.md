@@ -1,6 +1,6 @@
 # @vera-components/split-view
 
-`<vera-split-view>`: your own panes side by side or stacked, with a bar between each two that resizes them. Private until launch.
+`<vera-split-view>`: your own panes side by side or stacked, with a bar between each two that resizes them.
 
 <!-- recipe -->
 ```js

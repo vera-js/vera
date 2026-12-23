@@ -1,7 +1,7 @@
 # @vera-components/progress
 
 `<vera-progress>`: your own `<progress>`, drawn as a bar or a ring. Yours stays the accessible control, so a screen
-reader gets its role, value and busy state from the platform, and it works before the script runs. Private until launch.
+reader gets its role, value and busy state from the platform, and it works before the script runs.
 
 <!-- recipe -->
 ```js

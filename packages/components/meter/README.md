@@ -1,7 +1,6 @@
 # @vera-components/meter
 
-`[data-vera-meter]`: a look on the native `<meter>` you write: a pill track, and a fill in the tone its value earns. Private
-until launch.
+`[data-vera-meter]`: a look on the native `<meter>` you write: a pill track, and a fill in the tone its value earns.
 
 <!-- recipe -->
 ```js

@@ -2,7 +2,7 @@
 
 `<vera-range>`: your own `<input type="range">`, drawn with a fill, ticks and a value text. Yours stays the control and
 the form field, so keys, touch, submit, reset and what a screen reader adjusts are the platform's, and it works before
-the script runs. One thumb; two are not built yet. Private until launch.
+the script runs. One thumb; two are not built yet.
 
 <!-- recipe -->
 ```js

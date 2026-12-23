@@ -1,7 +1,7 @@
 # @vera-components/error-summary
 
 GOV.UK's error summary over your own form: when a submit is refused, your container lists a link to each invalid field with its
-message, and takes focus. Private until launch.
+message, and takes focus.
 
 <!-- recipe -->
 ```js

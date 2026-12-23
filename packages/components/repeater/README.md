@@ -1,6 +1,6 @@
 # @vera-components/repeater
 
-`<vera-repeater>`: rows of a form that the user adds, copies, removes and reorders. The rows, the buttons and the words are yours. Private until launch.
+`<vera-repeater>`: rows of a form that the user adds, copies, removes and reorders. The rows, the buttons and the words are yours.
 
 <!-- recipe -->
 ```js

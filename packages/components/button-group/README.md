@@ -1,6 +1,6 @@
 # @vera-components/button-group
 
-`[data-vera-button-group]`: buttons that belong together, attached, on the `role="group"` you write. Private until launch.
+`[data-vera-button-group]`: buttons that belong together, attached, on the `role="group"` you write.
 
 <!-- recipe -->
 ```js

@@ -1,7 +1,7 @@
 # @vera-components/format-number
 
 `<vera-format-number>`: your own `<data value>`, written as a number, a currency, a unit or a percentage in the page's
-language. Private until launch.
+language.
 
 <!-- recipe -->
 ```js

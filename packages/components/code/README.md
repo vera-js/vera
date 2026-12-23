@@ -1,7 +1,7 @@
 # @vera-components/code
 
 `[data-vera-code]`: code in the markup you write: inline `code` and `samp` as a quiet tint, `pre` blocks that scroll, in one
-monospace stack. Private until launch.
+monospace stack.
 
 <!-- recipe -->
 ```js

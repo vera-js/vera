@@ -1,7 +1,7 @@
 # @vera-components/skeleton
 
 `[data-vera-skeleton]`: a placeholder the shape of what is loading, on the markup you write: a block, a line of text or a
-circle, pulsing only where motion is allowed. Private until launch.
+circle, pulsing only where motion is allowed.
 
 <!-- recipe -->
 ```js

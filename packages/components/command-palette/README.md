@@ -1,6 +1,6 @@
 # @vera-components/command-palette
 
-`<vera-command-palette>`: finding and running a command over your own links and buttons, in your own `<dialog>`. Private until launch.
+`<vera-command-palette>`: finding and running a command over your own links and buttons, in your own `<dialog>`.
 
 <!-- recipe -->
 ```js

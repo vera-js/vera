@@ -1,6 +1,6 @@
 # @vera-components/dialog
 
-`<vera-dialog>`: a modal dialog over your own `<dialog>`. Private until launch.
+`<vera-dialog>`: a modal dialog over your own `<dialog>`.
 
 **Write a `<dialog>`.** Its direct child `<dialog>` is the dialog: your heading, content, form and buttons, left where
 you wrote them in light DOM. The platform does the modal work: the top layer, everything outside made inert, Escape,

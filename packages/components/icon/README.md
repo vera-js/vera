@@ -1,6 +1,6 @@
 # @vera-components/icon
 
-`<vera-icon>`: an icon that is decorative unless you name it. Private until launch.
+`<vera-icon>`: an icon that is decorative unless you name it.
 
 <!-- recipe -->
 ```js

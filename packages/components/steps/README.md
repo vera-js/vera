@@ -1,6 +1,6 @@
 # @vera-components/steps
 
-A look for your own ordered list: where someone is in a sequence. Private until launch.
+A look for your own ordered list: where someone is in a sequence.
 
 <!-- recipe -->
 ```js

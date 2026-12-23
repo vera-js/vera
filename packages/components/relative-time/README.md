@@ -1,7 +1,7 @@
 # @vera-components/relative-time
 
 `<vera-relative-time>`: your own `<time>`, kept as "3 hours ago" or "in 3 hours" in the page's language, and as the date
-once that says more. Private until launch.
+once that says more.
 
 <!-- recipe -->
 ```js

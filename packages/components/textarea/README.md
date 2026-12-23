@@ -1,6 +1,6 @@
 # @vera-components/textarea
 
-`[data-vera-textarea]`: a look for the `<textarea>` you write, with no element of its own. Private until launch.
+`[data-vera-textarea]`: a look for the `<textarea>` you write, with no element of its own.
 
 ```html
 <label for="notes">Notes</label>

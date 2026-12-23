@@ -1,7 +1,6 @@
 # @vera-components/table
 
-A look for your own `<table>`, sorting by a press on a header's button, and row selection by your own checkboxes. Private until
-launch.
+A look for your own `<table>`, sorting by a press on a header's button, and row selection by your own checkboxes.
 
 <!-- recipe -->
 ```js

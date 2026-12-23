@@ -1,6 +1,6 @@
 # @vera-components/kanban
 
-`<vera-kanban>`: columns of cards, put in order and moved from one column to another by their user, over your own headings and lists. Private until launch.
+`<vera-kanban>`: columns of cards, put in order and moved from one column to another by their user, over your own headings and lists.
 
 <!-- recipe -->
 ```js

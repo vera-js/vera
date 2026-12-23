@@ -1,6 +1,6 @@
 # @vera-components/chip
 
-A look for your own chip: a label someone can remove, or a filter they can select. Private until launch.
+A look for your own chip: a label someone can remove, or a filter they can select.
 
 <!-- recipe -->
 ```js

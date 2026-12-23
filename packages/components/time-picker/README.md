@@ -1,6 +1,6 @@
 # @vera-components/time-picker
 
-`<vera-time-picker>`: a list of times for your own `<input type="time">`. A button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. Private until launch.
+`<vera-time-picker>`: a list of times for your own `<input type="time">`. A button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.
 
 <!-- recipe -->
 ```js

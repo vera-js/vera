@@ -1,6 +1,6 @@
 # @vera-components/sortable-list
 
-`<vera-sortable-list>`: a list the user puts in order, over your own `<ul>` or `<ol>`, wired in place. Drag by a handle, tap the handle and then the place, or use the keys. Private until launch.
+`<vera-sortable-list>`: a list the user puts in order, over your own `<ul>` or `<ol>`, wired in place. Drag by a handle, tap the handle and then the place, or use the keys.
 
 <!-- recipe -->
 ```js

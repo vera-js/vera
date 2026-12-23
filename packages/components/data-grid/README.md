@@ -1,6 +1,6 @@
 # @vera-components/data-grid
 
-`<vera-data-grid>`: your own `<table>`, its cells gone through by the arrow keys and edited in place. Private until launch.
+`<vera-data-grid>`: your own `<table>`, its cells gone through by the arrow keys and edited in place.
 
 <!-- recipe -->
 ```js

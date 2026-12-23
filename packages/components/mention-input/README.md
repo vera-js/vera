@@ -1,7 +1,7 @@
 # @vera-components/mention-input
 
 `<vera-mention-input>`: names and tags while typing. After `@` your own suggestions open at the caret, and the value stays plain
-text. Private until launch. **Not built or run on any engine yet.**
+text. **Not built or run on any engine yet.**
 
 <!-- recipe -->
 ```js

@@ -1,6 +1,6 @@
 # @vera-components/calendar
 
-`<vera-calendar>`: a month grid for picking a date. The value is an ISO date, never a `Date`, and no time zone moves it. Names, digits, the first day of the week and the weekend come from the page's language. Private until launch.
+`<vera-calendar>`: a month grid for picking a date. The value is an ISO date, never a `Date`, and no time zone moves it. Names, digits, the first day of the week and the weekend come from the page's language.
 
 <!-- recipe -->
 ```js

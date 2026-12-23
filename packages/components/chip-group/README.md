@@ -1,6 +1,6 @@
 # @vera-components/chip-group
 
-`<vera-chip-group>`: your own chips made one tab stop, wired in place. Private until launch.
+`<vera-chip-group>`: your own chips made one tab stop, wired in place.
 
 <!-- recipe -->
 ```js

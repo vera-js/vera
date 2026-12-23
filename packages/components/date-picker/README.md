@@ -1,6 +1,6 @@
 # @vera-components/date-picker
 
-`<vera-date-picker>`: a calendar for your own `<input type="date">`. A button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. Private until launch.
+`<vera-date-picker>`: a calendar for your own `<input type="date">`. A button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.
 
 <!-- recipe -->
 ```js

@@ -1,6 +1,6 @@
 # @vera-components/pagination
 
-A look for your own `<nav>` of page links, and which pages to show. Private until launch.
+A look for your own `<nav>` of page links, and which pages to show.
 
 <!-- recipe -->
 ```js

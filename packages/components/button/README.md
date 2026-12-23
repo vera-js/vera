@@ -3,7 +3,7 @@
 `<vera-button>` styles and enhances your own `<button>` or `<a>`: a look by intent, fill and scale, a pending state
 that keeps focus and refuses a second press and a second submit by every door, and a development check of the
 accessible name. Your control stays where you wrote it, so a submit button is still the form's native submitter
-(implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link. Private until launch.
+(implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link.
 
 <!-- recipe -->
 ```js

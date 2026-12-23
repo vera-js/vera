@@ -1,6 +1,6 @@
 # @vera-components/local-time
 
-`<vera-local-time>`: your own `<time>`, written in the reader's time zone and the page's language. Private until launch.
+`<vera-local-time>`: your own `<time>`, written in the reader's time zone and the page's language.
 
 <!-- recipe -->
 ```js

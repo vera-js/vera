@@ -1,7 +1,6 @@
 # @vera-components/copy-button
 
-`[data-vera-copy-button]`: a button you write that copies text, with no element of its own and nothing per button. Private
-until launch.
+`[data-vera-copy-button]`: a button you write that copies text, with no element of its own and nothing per button.
 
 <!-- recipe -->
 ```js

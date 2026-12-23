@@ -1,7 +1,7 @@
 # @vera-components/image
 
 `[data-vera-image]`: a placeholder behind the `<img>` you write and a fallback over it when it fails, with no element of its
-own and nothing per image. Private until launch.
+own and nothing per image.
 
 <!-- recipe -->
 ```js

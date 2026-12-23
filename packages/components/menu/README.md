@@ -1,6 +1,6 @@
 # @vera-components/menu
 
-`<vera-menu>`: an action menu over your own button and items. Private until launch.
+`<vera-menu>`: an action menu over your own button and items.
 
 **Write a button and a list of buttons.** A direct child `<button slot="trigger">` opens it; a direct child marked
 `slot="menu"` holds the items: `<button>`s, `<a href>`s, `<hr>` separators, and groups (`<div role="group"

@@ -1,7 +1,7 @@
 # @vera-components/separator
 
 `[data-vera-separator]`: a line between things on the markup you write: an `<hr>` across, a rule up a line, or a line with
-words in it. Private until launch.
+words in it.
 
 <!-- recipe -->
 ```js

@@ -1,7 +1,6 @@
 # @vera-components/badge
 
 `[data-vera-badge]`: a small label on the markup you write, in a tone, soft, solid or outline, sized to the text around it.
-Private until launch.
 
 <!-- recipe -->
 ```js

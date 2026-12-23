@@ -1,6 +1,6 @@
 # @vera-components/color-picker
 
-`<vera-color-picker>`: a color, typed or picked. The text field is yours; an area and sliders write one CSS color into it. Private until launch.
+`<vera-color-picker>`: a color, typed or picked. The text field is yours; an area and sliders write one CSS color into it.
 
 <!-- recipe -->
 ```js

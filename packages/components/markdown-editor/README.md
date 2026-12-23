@@ -1,6 +1,6 @@
 # @vera-components/markdown-editor
 
-`<vera-markdown-editor>`: a Markdown editor over the `<textarea>` you write. Private until launch.
+`<vera-markdown-editor>`: a Markdown editor over the `<textarea>` you write.
 
 <!-- recipe -->
 ```js

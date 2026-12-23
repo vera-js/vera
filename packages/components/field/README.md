@@ -1,8 +1,7 @@
 # @vera-components/field
 
 `<vera-field>` wires a form control you write to its label, hint, character count and errors. It renders nothing:
-every part is your own markup, so a server can render the whole field and the script only connects it. Private until
-launch.
+every part is your own markup, so a server can render the whole field and the script only connects it.
 
 <!-- recipe -->
 ```js

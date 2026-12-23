@@ -1,6 +1,6 @@
 # @vera-components/notification-center
 
-`<vera-notification-center>`: the parts of a notification inbox that HTML leaves out, over your own button, popover and list: the unread count in the button, mark as read, one or all, and a word to a screen reader when a notification arrives. Private until launch.
+`<vera-notification-center>`: the parts of a notification inbox that HTML leaves out, over your own button, popover and list: the unread count in the button, mark as read, one or all, and a word to a screen reader when a notification arrives.
 
 <!-- recipe -->
 ```js

@@ -1,6 +1,6 @@
 # @vera-components/file-input
 
-`<vera-file-input>`: your own `<input type="file">`, wired in place as a drop zone, with a list of the chosen files, remove buttons, image previews and checked limits. Private until launch. It uploads nothing.
+`<vera-file-input>`: your own `<input type="file">`, wired in place as a drop zone, with a list of the chosen files, remove buttons, image previews and checked limits. It uploads nothing.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** phones, screen readers, and a file dragged in from the desktop by hand.
 

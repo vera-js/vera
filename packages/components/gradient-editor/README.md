@@ -1,6 +1,6 @@
 # @vera-components/gradient-editor
 
-`<vera-gradient-editor>`: a CSS gradient, typed or edited. The text field is yours; a list of the stops and a bar write into it. Private until launch.
+`<vera-gradient-editor>`: a CSS gradient, typed or edited. The text field is yours; a list of the stops and a bar write into it.
 
 <!-- recipe -->
 ```js

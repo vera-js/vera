@@ -1,6 +1,6 @@
 # @vera-components/radio-group
 
-`<vera-radio-group>`: your own fieldset of radios, wired in place. Arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button, card and rating looks. Private until launch.
+`<vera-radio-group>`: your own fieldset of radios, wired in place. Arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button, card and rating looks.
 
 <!-- recipe -->
 ```js

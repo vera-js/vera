@@ -1,7 +1,7 @@
 # @vera-components/stat
 
 `[data-vera-stat]`: figures on the `<dl>` you write: a muted label over a large value, and a change that says up, down or flat
-by shape as well as color. Private until launch.
+by shape as well as color.
 
 <!-- recipe -->
 ```js

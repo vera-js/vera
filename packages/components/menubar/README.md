@@ -1,6 +1,6 @@
 # @vera-components/menubar
 
-`<vera-menubar>`: a row of menus for an application (File, Edit, View), over the menus you have. Private until launch.
+`<vera-menubar>`: a row of menus for an application (File, Edit, View), over the menus you have.
 
 **Not for a site's navigation.** A menu bar takes the arrow keys and the list of links from screen reader users. For pages, use
 `<nav>` with links, or `@vera-components/nav`. Development warns when a bar holds links only.

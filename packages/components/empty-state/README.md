@@ -1,7 +1,7 @@
 # @vera-components/empty-state
 
 `[data-vera-empty-state]`: what a view says when it has nothing yet, on the markup you write: an icon, your heading, a line of
-text and what to do. Private until launch.
+text and what to do.
 
 <!-- recipe -->
 ```js

@@ -1,6 +1,6 @@
 # @vera-components/tour
 
-`<vera-tour>`: notes about the parts of a page, one after another, each beside what it is about. The steps are your own list. Private until launch.
+`<vera-tour>`: notes about the parts of a page, one after another, each beside what it is about. The steps are your own list.
 
 <!-- recipe -->
 ```js

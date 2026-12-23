@@ -2,7 +2,6 @@
 
 `<vera-kbd>` shows a keyboard shortcut the way the reader's platform spells it: `keys="Mod+Shift+K"` is ⇧⌘K on Apple
 devices and Ctrl+Shift+K elsewhere, as nested `<kbd>` elements, with each symbol's word given to assistive technology.
-Private until launch.
 
 <!-- recipe -->
 ```js

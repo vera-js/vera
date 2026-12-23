@@ -1,6 +1,6 @@
 # @vera-components/signature-pad
 
-`<vera-signature-pad>`: your own field for a typed name, with a pad to draw a signature beside it. Private until launch.
+`<vera-signature-pad>`: your own field for a typed name, with a pad to draw a signature beside it.
 
 **The value is untrusted, like every form value.** It is path data, never markup. Check it on the server before you keep it
 (`/^[MLQAZ\d .-]*$/`), and put it only in a path's `d` attribute.

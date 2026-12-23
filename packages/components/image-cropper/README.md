@@ -1,6 +1,6 @@
 # @vera-components/image-cropper
 
-`<vera-image-cropper>`: a part of a picture, chosen in four number fields or with a frame over it. The picture and the fields are yours. Private until launch.
+`<vera-image-cropper>`: a part of a picture, chosen in four number fields or with a frame over it. The picture and the fields are yours.
 
 <!-- recipe -->
 ```js

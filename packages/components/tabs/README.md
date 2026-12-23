@@ -1,6 +1,6 @@
 # @vera-components/tabs
 
-`<vera-tabs>`: tabs over your own buttons and panels. Private until launch.
+`<vera-tabs>`: tabs over your own buttons and panels.
 
 **Write buttons and sections.** A direct child marked `slot="tabs"` holds the tab `<button>`s; the host's other
 children are the panels. Before the script runs it is buttons and sections (serve the inactive panels with `hidden`).

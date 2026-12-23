@@ -1,6 +1,6 @@
 # @vera-components/combobox
 
-`<vera-combobox>`: a text field with suggestions, over your own `<input list>` and `<datalist>`. What is submitted is the text. Private until launch.
+`<vera-combobox>`: a text field with suggestions, over your own `<input list>` and `<datalist>`. What is submitted is the text.
 
 <!-- recipe -->
 ```js
