@@ -80,6 +80,7 @@ export const ENTRY = {
   'vera-components/markdown-editor/link-card': ['components/markdown-editor', 'vera-markdown-editor-link-card'],
   'vera-components/markdown-editor/outline': ['components/markdown-editor', 'vera-markdown-editor-outline'],
   'vera-components/markdown-editor/paste': ['components/markdown-editor', 'vera-markdown-editor-paste'],
+  'vera-components/markdown-editor/suggest': ['components/markdown-editor', 'vera-markdown-editor-suggest'],
   'vera-components/markdown-editor/suggestions': ['components/markdown-editor', 'vera-markdown-editor-suggestions'],
   'vera-components/rich-text-editor': ['components/rich-text-editor', 'vera-rich-text-editor'],
   'vera-components/rich-text-editor/element': ['components/rich-text-editor', 'vera-rich-text-editor-element'],

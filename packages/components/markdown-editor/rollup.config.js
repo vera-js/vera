@@ -36,4 +36,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-outline`, external, mangle, { input: 'src/outline/outline.ts', alwaysExternal: external }),
   /** `./paste`: a paste with formatting, as Markdown. */
   defaultRollupConfig(`${pkg.filename}-paste`, external, mangle, { input: 'src/paste/paste.ts', alwaysExternal: external }),
+  /** `./suggest`: a menu at the caret, by signs of the page's. */
+  defaultRollupConfig(`${pkg.filename}-suggest`, external, mangle, { input: 'src/suggest/suggest.ts', alwaysExternal: external }),
 ];

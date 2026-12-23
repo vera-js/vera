@@ -50,6 +50,48 @@ editor.plugins = [outline(root.querySelector('nav'))];
 editor.append(...root.childNodes);
 root.append(editor);`,
     },
+    {
+      title: 'A menu at the caret: / for blocks, : for emoji, @ for people',
+      note: 'The ./suggest entry. Type a sign where a word begins. The people come half a second late, as from a server.',
+      markup:
+        '<vera-markdown-editor suggest-label="Results" suggest-count-label="Results: {total}" suggest-more-label="{shown} of {total}" suggest-empty-label="Nobody and nothing" suggest-loading-label="Looking">' +
+        '<textarea aria-label="Text with a menu" rows="8" cols="50">Type / here:\n\n</textarea></vera-markdown-editor>',
+      script: `import { suggest } from '@vera-components/markdown-editor/suggest';
+
+const people = ['Ann Lee', 'Bo Chen', 'Chidi Obi', 'Dana Fox'];
+/** A new one, since plugins are asked as an editor loads, and this one may have. */
+const before = root.querySelector('vera-markdown-editor');
+const editor = before.cloneNode();
+const field = Object.assign(document.createElement('textarea'), { rows: 8, cols: 50, ariaLabel: 'Text with a menu', value: 'Type / here:\\n\\n' });
+editor.append(field);
+editor.plugins = [suggest({
+  triggers: [
+    {
+      open: '/',
+      label: 'Blocks',
+      items: [
+        { label: 'Heading', command: 'heading', value: '2', group: 'Text', icon: 'H', words: ['title'] },
+        { label: 'Quote', command: 'quote', group: 'Text', icon: '”' },
+        { label: 'Bullet list', command: 'bullets', group: 'Lists', icon: '•' },
+        { label: 'Tasks', command: 'tasks', group: 'Lists', icon: '☑', note: 'With a box to tick' },
+        { label: 'Table', command: 'table', value: '3', group: 'More', icon: '▦' },
+        { label: 'Link', insert: '[words](https://)', select: [1, 6], group: 'More', icon: '🔗' },
+      ],
+    },
+    { open: ':', label: 'Emoji', min: 1, items: [['smile', '😄'], ['tada', '🎉'], ['thumbs_up', '👍'], ['heart', '❤️']].map(([label, icon]) => ({ label, icon, insert: icon })) },
+    {
+      open: '@',
+      label: 'People',
+      items: async (query, { signal }) => {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        if (signal.aborted) return [];
+        return people.filter((name) => name.toLowerCase().includes(query.toLowerCase())).map((label) => ({ label, insert: '@' + label + ' ' }));
+      },
+    },
+  ],
+})];
+before.replaceWith(editor);`,
+    },
   ],
   interactive: [
     { part: 'link-card', how: 'In the editor with a link, put the caret in it: the card is under it.' },

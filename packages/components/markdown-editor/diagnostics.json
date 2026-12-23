@@ -22,6 +22,14 @@
       ],
       "message": "has a button with data-format=\"{name}\", which is no command, so it does nothing.",
       "fix": "Write one of the README's, or add the command with a plugin before the element connects."
+    },
+    {
+      "code": "markdown-editor-unknown-item",
+      "params": [
+        "name"
+      ],
+      "message": "has a menu item with the command \"{name}\", which is none, so choosing it only takes the sign and what was typed out.",
+      "fix": "Name one of editor.commands(), or add the command with a plugin."
     }
   ]
 }

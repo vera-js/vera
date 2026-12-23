@@ -1,0 +1,24 @@
+/**
+ * **The menu's rules**, adopted into the editor's own root, keyed on the menu's own mark and at zero specificity, so any rule of the page wins. The list
+ * itself looks as every list of suggestions does (`suggestionLook`).
+ */
+import { FG_MUTED, suggestionLook } from '@verajs/components-utils';
+
+/** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
+export const SHEET = '_$veraMarkdownSuggest$';
+export const MARK = 'data-vera-suggest';
+
+const { kept, look, forced } = suggestionLook(MARK);
+const part = (name: string): string => `:where([${MARK}="${name}"]:not([data-vera-look="none"] *))`;
+
+export const LOOK =
+  kept +
+  /** The box around it lets a press through, and may be higher than the list. */
+  `:where([${MARK}="list"]){min-block-size:0;pointer-events:auto}` +
+  look +
+  `${part('list')}{min-inline-size:12em}` +
+  `${part('group-label')}{padding:6px 8px 2px;color:${FG_MUTED};font-size:.85em}` +
+  `${part('option-icon')}{display:inline-block;min-inline-size:1.5em;margin-inline-end:.25em;text-align:center}` +
+  `@media (forced-colors:active){${forced}}` +
+  /** Last: a display above would win over the engine's own rule for `hidden`. */
+  `:where([${MARK}][hidden]){display:none}`;

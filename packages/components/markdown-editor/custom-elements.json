@@ -28,6 +28,26 @@
             {
               "name": "accepts-files",
               "description": "A file dropped on the textarea fires beforefiles, and never opens in place of the page."
+            },
+            {
+              "name": "suggest-label",
+              "description": "With the ./suggest entry: the name of its menu for a screen reader, where a trigger has no label of its own. Default \"Results\"."
+            },
+            {
+              "name": "suggest-count-label",
+              "description": "Said by that menu when typing rests. Default \"Results: {total}\"; suggest-count-label-one and the rest where a language counts in forms."
+            },
+            {
+              "name": "suggest-more-label",
+              "description": "Shown and said by it where there are more than the hundred it draws. Default \"{shown} of {total}\"."
+            },
+            {
+              "name": "suggest-empty-label",
+              "description": "Shown and said by it when nothing is found. Default \"No results\"."
+            },
+            {
+              "name": "suggest-loading-label",
+              "description": "Shown and said by it while the items are waited for. Default \"Loading\"."
             }
           ],
           "members": [
@@ -114,7 +134,32 @@
               "description": "The box of a task, a checkbox drawn over its [ ] while the caret is not on it."
             }
           ],
-          "cssProperties": [],
+          "cssProperties": [
+            {
+              "name": "--vera-accent"
+            },
+            {
+              "name": "--vera-border"
+            },
+            {
+              "name": "--vera-fg"
+            },
+            {
+              "name": "--vera-fg-muted"
+            },
+            {
+              "name": "--vera-hover"
+            },
+            {
+              "name": "--vera-radius"
+            },
+            {
+              "name": "--vera-shadow"
+            },
+            {
+              "name": "--vera-surface"
+            }
+          ],
           "vera-states": [],
           "vera-custom-states": []
         }

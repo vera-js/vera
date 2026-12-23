@@ -11,4 +11,8 @@ export const PROSE: Record<string, Prose> = {
     `has a button with data-format="${name}", which is no command, so it does nothing.`,
     'Write one of the README\'s, or add the command with a plugin before the element connects.',
   ],
+  'markdown-editor-unknown-item': (name) => [
+    `has a menu item with the command "${name}", which is none, so choosing it only takes the sign and what was typed out.`,
+    'Name one of editor.commands(), or add the command with a plugin.',
+  ],
 };

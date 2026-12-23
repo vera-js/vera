@@ -64,6 +64,8 @@ const current = (host: MarkdownHost): Live | null => {
   live?.adopt();
   return live;
 };
+/** For an entry of this package that finds it on the element and must not import it. */
+export type ControlsKey = typeof CONTROLS;
 const WAKE = '_$veraMarkdownWake$';
 type Controls = Pick<MarkdownMethods, 'format' | 'insert' | 'receive' | 'ready' | 'commands'> & { live: () => Live | null };
 export type MarkdownMethods = {

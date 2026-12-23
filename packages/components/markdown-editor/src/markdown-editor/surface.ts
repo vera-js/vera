@@ -13,6 +13,11 @@ export const markdownEditorSurface = {
     { name: 'symbols', description: 'Shows the Markdown signs, which are out of sight but where the caret is.' },
     { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
     { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },
+    { name: 'suggest-label', description: 'With the ./suggest entry: the name of its menu for a screen reader, where a trigger has no label of its own. Default "Results".' },
+    { name: 'suggest-count-label', description: 'Said by that menu when typing rests. Default "Results: {total}"; suggest-count-label-one and the rest where a language counts in forms.' },
+    { name: 'suggest-more-label', description: 'Shown and said by it where there are more than the hundred it draws. Default "{shown} of {total}".' },
+    { name: 'suggest-empty-label', description: 'Shown and said by it when nothing is found. Default "No results".' },
+    { name: 'suggest-loading-label', description: 'Shown and said by it while the items are waited for. Default "Loading".' },
   ],
   properties: [{ name: 'plugins', type: 'MarkdownPlugin[]', description: 'Objects with commands, keys and paste of your own, read when they are used, and CodeMirror extensions, read once, as the live editor loads.' }, { name: 'selection', type: '{ from: number, to: number } | null', description: 'Read only. What is selected, as places in the textarea\'s value; the same place twice for a cursor. null before the live editor is there.' }],
   events: [
@@ -39,5 +44,5 @@ export const markdownEditorSurface = {
   ],
   states: [],
   customStates: [],
-  tokens: [],
+  tokens: ['--vera-accent', '--vera-border', '--vera-fg', '--vera-fg-muted', '--vera-hover', '--vera-radius', '--vera-shadow', '--vera-surface'],
 } as const satisfies ComponentSurface;

@@ -100,6 +100,35 @@ document.body.innerHTML = `
   then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept; colors, fonts and pictures that come as data are
   not. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of
   several looks touch with no space between, Markdown may have no signs for all of them: some looks are left out then, never a word.
+- **A menu at the caret,** opened by a sign you name (`/` for blocks, `:` for emoji, `@` for people, `[[` for pages), is a plugin in an entry of its own. You give the items; it has the list, the keys,
+  the place and the writing. (`./suggestions`, below, is another thing: changes to the text that somebody suggests.)
+
+  ```js
+  import { suggest } from '@vera-components/markdown-editor/suggest';
+
+  editor.plugins = [suggest({
+    triggers: [
+      { open: '/', label: 'Blocks', items: [{ label: 'Heading', command: 'heading', value: '2', group: 'Text' }, { label: 'Table', command: 'table' }] },
+      { open: '@', label: 'People', items: async (query, { signal }) => (await fetch(`/people?q=${encodeURIComponent(query)}`, { signal })).json() },
+    ],
+  })];
+  ```
+
+  It brings CodeMirror with it, so a page that loads the editor late loads this late too: `extensions: async () => (await import('@vera-components/markdown-editor/suggest')).suggest({ triggers }).extensions()`.
+  - **A trigger** is `open`, the sign, and `items`. A list is searched as one types, by the start of the words of `label` and `words`, and by any part of them where no word starts so. A function is asked at
+    each letter with what was typed, and what it answers, or promises, is shown as it is: a late answer is dropped, and its `signal` is aborted. One that fails finds nothing, and its error goes to the console.
+    `begins` says what the sign must begin: `'word'` (the default), `'line'` or `'anywhere'`. It opens nothing in code, an address, an HTML tag or front matter without `inCode: true`. `spaces: true` lets a name have
+    spaces, `min` is how many letters come first, and `label` names the list for a screen reader.
+  - **An item** writes `insert` (its `label` without one), and `select: [from, to]`, counted in it, is what is selected then; or it runs `command`, one of `editor.commands()`, with `value`. `note` is a second line,
+    `icon` a sign or an emoji, `group` the heading over it (keep a group together), `words` what else finds it. All of it is text: markup in it is shown as it is written. A space or a closing bracket that `insert` ends with
+    and the text has already is not doubled.
+  - **Keys:** the arrows go through the list and around its ends, Enter and Tab choose, Escape closes it, and it stays closed for that sign. Everything else is the text's, and so is every key where nothing is found, and
+    an input method's. Focus stays in the text, at a press too. Only typing opens it: an arrow into an old `@ann` does not.
+  - **A choice** is one undo step and one `input`. Before it `beforesuggest`, bubbling and cancelable, says `{ open, query, item, change }`, and a command fires its `beforeformat` as well.
+  - **The words** are the element's attributes: `suggest-label`, `suggest-count-label`, `suggest-more-label`, `suggest-empty-label`, `suggest-loading-label`. A hundred rows are drawn at most.
+  - **The look** follows the shared tokens (`--vera-surface`, `--vera-fg`, `--vera-fg-muted`, `--vera-border`, `--vera-hover`, `--vera-accent`, `--vera-radius`, `--vera-shadow`), and any rule of yours wins over it:
+    `[data-vera-part="suggest-list"]`, and in it `option`, `option-icon`, `option-value`, `option-label` (the note), `group`, `group-label` and `more` (the line of what is found, or not).
+  - Not tried by hand: a screen reader, an input method, and a phone, where its keyboard may cover the list.
 - **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:
   `editor.plugins = [{ name: 'marks', extensions: async () => (await import('@vera-components/markdown-editor/marks')).marks() }]`. From the same entry:
   - `setMarks(editor, 'comments', [{ id, from, to, kind, note, actions: [{ name, label }] }], { from })` puts a source's marks in place of the ones it gave before, and leaves the

@@ -10,7 +10,7 @@ import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from '../markdown-editor/commands.js';
-import type { MarkdownChange, MarkdownCommand, MarkdownMarks } from '../markdown-editor/commands.js';
+import type { MarkdownChange, MarkdownCommand, MarkdownMarks, MarkdownState } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import type { EmphasisKind } from '../markdown-editor/emphasis.js';
 import { fencesOf } from '../markdown-editor/lines.js';
@@ -25,8 +25,8 @@ export type LiveOptions = Omit<FieldOptions, 'language'> & { symbols: boolean };
 export type Live = FieldEditor & {
   /** The names of the commands there are. */
   readonly names: readonly string[];
-  /** What a command makes of the text, or null: also for a name that is none of ours. */
-  format: (name: string, value?: string) => MarkdownChange | null;
+  /** What a command makes of the text, or of another one, or null: also for a name that is none of ours. */
+  format: (name: string, value?: string, given?: MarkdownState) => MarkdownChange | null;
   /** What the caret's line says of each command. */
   marks: () => MarkdownMarks;
   /** Enter in a list or a quote; null where it is the editor's own. */
@@ -73,18 +73,19 @@ export const createLive = ({ symbols, ...options }: LiveOptions): Live => {
   const { view } = editor;
   /** Kept while the text is the same: the marks are read at each caret move. */
   let known: { text: string; fences: [number, number][] } = { text: '', fences: [] };
-  const emphasis = (kind: EmphasisKind): MarkdownChange | null => {
-    const { text, from, to } = editor.state;
+  const emphasis = (kind: EmphasisKind, given?: MarkdownState): MarkdownChange | null => {
+    const { text, from, to } = given ?? editor.state;
     const tree = syntaxTree(view.state);
-    return emphasized(text, from, to, kind, parse, tree.length < text.length ? undefined : tree);
+    return emphasized(text, from, to, kind, parse, given !== undefined || tree.length < text.length ? undefined : tree);
   };
   /** Not spread: `state` is read anew at each use. */
   return Object.assign(editor, {
     names: NAMES,
-    format: (name: string, value?: string) => {
-      if (isEmphasis(name)) return emphasis(name);
-      if (name === 'move-up' || name === 'move-down') return movedBlock(editor.state, name === 'move-up');
-      return isCommand(name) ? formatted(editor.state, name, value) : null;
+    format: (name: string, value?: string, given?: MarkdownState) => {
+      if (isEmphasis(name)) return emphasis(name, given);
+      const state = given ?? editor.state;
+      if (name === 'move-up' || name === 'move-down') return movedBlock(state, name === 'move-up');
+      return isCommand(name) ? formatted(state, name, value) : null;
     },
     marks: () => {
       const { state } = editor;
