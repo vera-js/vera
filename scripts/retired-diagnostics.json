@@ -1,0 +1,32 @@
+[
+  {
+    "name": "@verajs/shared-utils",
+    "shared": true,
+    "last": "@verajs/ssr@0.3.6",
+    "entries": [
+      {
+        "code": "define-twice",
+        "params": [
+          "tag"
+        ],
+        "message": "<{tag}> is already defined; the platform refuses a second definition of a tag and throws next.",
+        "fix": "Define each tag once, at module level. A live swap of a component while developing needs the development swap module, wired before the first define."
+      }
+    ]
+  },
+  {
+    "name": "@verajs/renderer",
+    "shared": false,
+    "last": "0.3.0",
+    "entries": [
+      {
+        "code": "obsolete-raw-text",
+        "params": [
+          "tag"
+        ],
+        "message": "a binding inside <{tag}> is never rendered — the parser reads its content as text whole, and <{tag}> is obsolete.",
+        "fix": "Use <pre> for preformatted text."
+      }
+    ]
+  }
+]

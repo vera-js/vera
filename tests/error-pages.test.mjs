@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { errorPage, indexPage, pagesOf, readTables, siteOf } from '../scripts/error-pages.mjs';
+import { errorPage, indexPage, markdownOf, pagesOf, readTables, siteOf } from '../scripts/error-pages.mjs';
 import { fsPath } from '../scripts/fs-path.mjs';
 
 const root = fsPath(new URL('../', import.meta.url));
@@ -21,7 +21,10 @@ const site = siteOf(tables);
 
 /** The codes as git and the raw text have them, sharing nothing with the script's own reading. */
 const files = execFileSync('git', ['ls-files', 'packages/**/diagnostics.json'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
-const codes = files.flatMap((file) => [...readFileSync(root + file, 'utf8').matchAll(/^ {6}"code": "([^"]+)",?$/gm)].map(([, code]) => code));
+const current = files.flatMap((file) => [...readFileSync(root + file, 'utf8').matchAll(/^ {6}"code": "([^"]+)",?$/gm)].map(([, code]) => code));
+/** And the codes only older releases print, whose pages must stay (`tests/retired-diagnostics.test.mjs` holds the list). */
+const retired = [...readFileSync(`${root}scripts/retired-diagnostics.json`, 'utf8').matchAll(/^ {8}"code": "([^"]+)",?$/gm)].map(([, code]) => code);
+const codes = [...current, ...retired];
 
 const DECODED = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' };
 const decode = (html) => html.replace(/&(?:lt|gt|quot|#39|amp);/g, (entity) => DECODED[entity]);
@@ -44,7 +47,8 @@ const inScratch = (use) => {
 
 test('every code in every committed diagnostics.json has exactly one page, on disk, and nothing else is written', () => {
   assert.ok(files.length >= 50, `CONTROL: git lists ${files.length} diagnostics.json files`);
-  assert.ok(codes.length >= 400, `CONTROL: ${codes.length} codes were read from them`);
+  assert.ok(current.length >= 400, `CONTROL: ${current.length} codes were read from them`);
+  assert.ok(retired.length >= 2, `CONTROL: ${retired.length} retired codes were read`);
   inScratch((dir) => {
     const { status, stderr } = run('--out', dir);
     assert.equal(status, 0, stderr);
@@ -219,6 +223,49 @@ test('a second run rewrites its own folder and keeps the page of a code since re
     assert.equal(readFileSync(join(out, 'e', 'index.html'), 'utf8'), index, 'its own page is rewritten');
     assert.equal(readFileSync(join(out, 'e', 'retired-code', 'index.html'), 'utf8'), removed, 'released bundles still link to it');
   });
+});
+
+test('a code only older releases print keeps its page, which says so, and is listed apart', () => {
+  const page = (code) => textOf(site.get(`e/${code}/index.html`));
+  assert.ok(page('obsolete-raw-text').includes('\nLast printed by @verajs/renderer 0.3.0; later versions do not print it.\n'));
+  assert.ok(page('define-twice').includes('\nPrinted by older versions of several Vera packages.\n'));
+  const index = textOf(site.get('e/index.html'));
+  const apart = index.slice(index.indexOf('\nNo longer printed\n'));
+  assert.deepEqual(codes.filter((code) => apart.includes(`\n${code}`)), retired, 'its section holds the retired codes and no other');
+});
+
+test('the Markdown pages hold every code, and say what the HTML pages say', () => {
+  const { index, pages } = markdownOf(tables);
+  assert.deepEqual([...pages.keys()].sort(), [...codes].sort(), 'a page per code');
+  assert.deepEqual([...index.matchAll(/^- \[`([^`]+)`\]\(\/e\/([^)]+)\) — /gm)].map(([, name, to]) => (name === to ? to : `${name} → ${to}`)).sort(), [...codes].sort(), 'the index links to each at /e/<code>');
+  /** Letters and digits alone, so neither writer's punctuation counts, and the HTML page's own title and link back are cut. */
+  const words = (text) => text.replace(/[^\p{L}\p{N}]/gu, '');
+  for (const [code, body] of pages) {
+    const html = site.get(`e/${code}/index.html`);
+    assert.equal(words(body.replace(/^`{3,}text$/gm, '')), words(textOf(`<body>${html.slice(html.indexOf('</h1>'), html.indexOf('</main>'))}`)), code);
+  }
+  assert.throws(() => markdownOf([]), /no diagnostic codes were read/, 'empty tables are not an empty site');
+});
+
+/** What each comes out as in Vera CMS was read there: 400 texts of these characters, each page's words as the HTML page has them. */
+test('text in the Markdown pages is escaped, never markup', () => {
+  const said = (message) => /## What it means\n\n([^]*?)\n\n## How it is printed/.exec(markdownOf([table({ params: ['key'], message })]).pages.get('probe-code'))[1];
+  for (const [text, markdown] of [
+    ['<script>alert(1)</script> &lt;', '\\<script\\>alert(1)\\</script\\> \\&lt;'],
+    ['[x](javascript:a) ![i](b)', '\\[x\\](javascript:a) \\!\\[i\\](b)'],
+    ['*em* __s__ ~~g~~ | a \\', '\\*em\\* \\_\\_s\\_\\_ \\~\\~g\\~\\~ \\| a \\\\'],
+    ['# head', '\\# head'],
+    ['- item', '\\- item'],
+    ['1. item', '1\\. item'],
+    ['line\n\n- item', 'line - item'],
+    ['http://a.b www.a.b me@a.b', 'http\\://a.b www\\.a.b me\\@a.b'],
+    ['{key} is `{key}`', '\\{key\\} is `{key}`'],
+    ['`tag`h1`` tags', '`` tag`h1` `` tags'],
+    ['`a``b`', '`ab`'],
+  ])
+    assert.equal(said(text), markdown, text);
+  const printed = markdownOf([table({ message: 'a ```` b' })]).pages.get('probe-code');
+  assert.match(printed, /\n`{5}text\n\[vera\] [^\n]*a `{4} b[^\n]*\n`{5}\n/, 'a printed line cannot close its own block');
 });
 
 test('importing the script runs nothing', () => {

@@ -89,7 +89,7 @@ test('each of their pages heads every wording with when it is said', () => {
   for (const page of pages) {
     const html = errorPage(page);
     const wordings = 1 + page.texts[0].others.length;
-    assert.equal(html.match(/<h2>When [^<{]+<\/h2>\n<h3>What it means<\/h3>/g)?.length, wordings, `${page.code}: a heading in words for each wording`);
+    assert.equal(html.match(/<h2>When (?:[^<{]|<code>[^<{]+<\/code>)+<\/h2>\n<h3>What it means<\/h3>/g)?.length, wordings, `${page.code}: a heading in words for each wording`);
     assert.equal(html.match(/<dl>/g).length, 1, `${page.code}: the printed lines are given once`);
   }
 });

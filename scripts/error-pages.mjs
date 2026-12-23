@@ -5,12 +5,14 @@
  *
  *   node scripts/error-pages.mjs --out <dir>
  *
+ * A site with a look of its own takes the same pages as Markdown, from `markdownOf`.
+ *
  * It writes `<dir>/e/<code>/index.html` per code and `<dir>/e/index.html`, an index by package. `<dir>` is the site's
  * root: the links are root-absolute (`/e/`), so they hold whether a host serves a page at `/e/<code>` or `/e/<code>/`
  * (a relative link would differ between the two), and a local look needs a static server rather than a `file:` URL.
  *
- * **It never deletes.** A released bundle links to its codes for good, so the page of a code since removed from the
- * tables stays where an earlier run left it. It writes only into a new or empty folder, or one holding nothing but its
+ * **A released code keeps its page.** A released bundle links to its codes for good, so a code since removed from the
+ * tables is read from `scripts/retired-diagnostics.json`, and the page an earlier run left is never deleted. It writes only into a new or empty folder, or one holding nothing but its
  * own pages.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -19,6 +21,7 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { DOCS, diagnostic, misuse } from '../packages/shared-utils/src/diagnostic.ts';
 import { comparable, fsPath, posix } from './fs-path.mjs';
 import { packageFiles, ROOT } from './packages.mjs';
+import { RETIRED } from './retired-diagnostics.mjs';
 
 /** The address the bundles print, and its path: `/e/`, the pages' folder. */
 const url = new URL(DOCS);
@@ -32,26 +35,29 @@ const HEAD = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\
  * One package's published diagnostics.
  *
  * @typedef {import('./diagnostic-entries.mjs').Entry} Entry
- * @typedef {{ name: string, shared?: boolean, entries: Entry[] }} Table `shared`: codes several packages print
+ * @typedef {{ name: string, shared?: boolean, last?: string, entries: Entry[] }} Table `shared`: codes several packages
+ *   print. `last`: the table is of codes no longer printed, last in this release
  * @typedef {Entry & { packages: Table[] }} Text One wording of a code, and the packages that print it
  * @typedef {{ code: string, texts: Text[] }} Page
  */
 
 /**
- * Every committed table. shared-utils is private and inlined, so its name means nothing to a reader: its codes are the
+ * Every committed table, then the codes no longer printed. shared-utils is private and inlined, so its name means nothing to a reader: its codes are the
  * ones more than one package prints.
  *
  * @returns {Table[]}
  */
-export const readTables = (root = ROOT) =>
-  packageFiles('diagnostics.json', root).map((file) => {
+export const readTables = (root = ROOT) => [
+  ...packageFiles('diagnostics.json', root).map((file) => {
     const dir = dirname(file);
     return {
       name: JSON.parse(readFileSync(`${root}${dir}/package.json`, 'utf8')).name,
       shared: dir === 'packages/shared-utils',
       entries: JSON.parse(readFileSync(root + file, 'utf8')).entries,
     };
-  });
+  }),
+  ...JSON.parse(readFileSync(root + RETIRED, 'utf8')),
+];
 
 /**
  * One page per code, sorted; packages that word a code alike share a text. A code becomes a folder name here, so one
@@ -74,15 +80,23 @@ export const pagesOf = (tables) => {
   return [...pages.values()].sort((a, b) => (a.code < b.code ? -1 : 1));
 };
 
-const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => ENTITIES[c]);
+/**
+ * A page's words before they are written as HTML or Markdown, so the two say the same.
+ *
+ * @typedef {string | { code: Inline[] } | { placeholder: string } | { to: string, inside: Inline[] }} Inline
+ *   `to`: a link to that code's page, or to the index when empty
+ * @typedef {{ heading: Inline[], level: number } | { say: Inline[] } | { lines: { when: string, line: Inline[] }[] }
+ *   | { list: { code: string, message: Inline[] }[] } | { section: Block[] }} Block
+ */
 
-/** Escaped text with each placeholder marked. Only a parameter's name is one: `{ mode: 'open' }` is the author's code. */
+const code = (...parts) => ({ code: parts });
+
+/** The text with each placeholder marked. Only a parameter's name is one: `{ mode: 'open' }` is the author's code. */
 const withPlaceholders = (text, params) =>
   text
     .split(/(\{[^{}]+\})/)
-    .map((part) => (part.startsWith('{') && params.includes(part.slice(1, -1)) ? `<var>${escapeHtml(part)}</var>` : escapeHtml(part)))
-    .join('');
+    .filter(Boolean)
+    .map((part) => (part.startsWith('{') && params.includes(part.slice(1, -1)) ? { placeholder: part } : part));
 
 /**
  * A backticked part: `code`, or a tagged template holding its own pair (`` `tag`h1`` ``). A span neither starts nor ends
@@ -90,10 +104,89 @@ const withPlaceholders = (text, params) =>
  */
 const CODE_SPAN = /`(\w+`[^`\s]*`|(?! )[^`]+(?<! ))`/;
 const sentence = (text, params) =>
-  text
-    .split(CODE_SPAN)
-    .map((part, i) => (i % 2 ? `<code>${withPlaceholders(part, params)}</code>` : withPlaceholders(part, params)))
+  text.split(CODE_SPAN).flatMap((part, i) => (i % 2 ? code(...withPlaceholders(part, params)) : withPlaceholders(part, params)));
+
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => ENTITIES[c]);
+
+/** @type {(parts: Inline[]) => string} */
+const inlineHtml = (parts) =>
+  parts
+    .map((part) => {
+      if (typeof part === 'string') return escapeHtml(part);
+      if (part.code) return `<code>${inlineHtml(part.code)}</code>`;
+      if (part.placeholder) return `<var>${escapeHtml(part.placeholder)}</var>`;
+      return `<a href="${BASE}${part.to && `${part.to}/`}">${inlineHtml(part.inside)}</a>`;
+    })
     .join('');
+
+/** @type {(blocks: Block[]) => string} */
+const htmlOf = (blocks) =>
+  blocks
+    .map((block) => {
+      if (block.heading) return `<h${block.level}>${inlineHtml(block.heading)}</h${block.level}>`;
+      if (block.say) return `<p>${inlineHtml(block.say)}</p>`;
+      if (block.lines) return `<dl>\n${block.lines.map(({ when, line }) => `<dt>${when}</dt>\n<dd><pre>${inlineHtml(line)}</pre></dd>`).join('\n')}\n</dl>`;
+      if (block.list) return `<ul>\n${block.list.map((row) => `<li>${inlineHtml([linkTo(row.code)])}<br>${inlineHtml(row.message)}</li>`).join('\n')}\n</ul>`;
+      return `<section>\n${htmlOf(block.section)}\n</section>`;
+    })
+    .join('\n');
+const linkTo = (to) => ({ to, inside: [code(to)] });
+
+const plainOf = (parts) => parts.map((part) => (typeof part === 'string' ? part : (part.placeholder ?? plainOf(part.code ?? part.inside)))).join('');
+/** One more backtick than the longest run inside, so nothing in the text closes it. */
+const fenceFor = (text, least) => '`'.repeat(Math.max(least, ...(text.match(/`+/g) ?? []).map((run) => run.length + 1)));
+
+/**
+ * Text as Markdown that reads as that text: what could open markup is escaped, and so are what starts a list or a
+ * heading's underline at the head of a line and the parts an address is linked by. A line break is a space, as it is in
+ * the HTML.
+ */
+const escapeMarkdown = (text) =>
+  text
+    .replace(/\s+/g, ' ')
+    .replace(/[\\`*_[\]<>#{}|~&!]/g, '\\$&')
+    .replace(/:(?=\/\/)|(?<=\bwww)\.|@/gi, '\\$&')
+    .replace(/^(\s*)([-+=])/, '$1\\$2')
+    .replace(/^(\s*\d+)([.)])/, '$1\\$2');
+
+/** Code beside code is one span: two would meet at their backticks and read as neither. */
+const joined = (parts) =>
+  parts.reduce((all, part) => {
+    const before = all.at(-1);
+    return part.code && before?.code ? [...all.slice(0, -1), code(...before.code, ...part.code)] : [...all, part];
+  }, []);
+
+/** @type {(parts: Inline[]) => string} */
+const inlineMarkdown = (parts) =>
+  joined(parts)
+    .map((part) => {
+      if (part.to !== undefined) return `[${inlineMarkdown(part.inside)}](${BASE}${part.to})`;
+      if (!part.code) return escapeMarkdown(part.placeholder ?? part);
+      const text = plainOf(part.code);
+      const fence = fenceFor(text, 1);
+      const gap = /^`|`$/.test(text) ? ' ' : '';
+      return fence + gap + text + gap + fence;
+    })
+    .join('');
+
+/** @type {(blocks: Block[]) => string} */
+const markdownFrom = (blocks) =>
+  blocks
+    .map((block) => {
+      if (block.heading) return `${'#'.repeat(block.level)} ${inlineMarkdown(block.heading)}`;
+      if (block.say) return inlineMarkdown(block.say);
+      if (block.list) return block.list.map((row) => `- ${inlineMarkdown([linkTo(row.code), ' — ', ...row.message])}`).join('\n');
+      if (block.section) return markdownFrom(block.section);
+      return block.lines
+        .map(({ when, line }) => {
+          const text = plainOf(line);
+          const fence = fenceFor(text, 3);
+          return `${when}:\n\n${fence}text\n${text}\n${fence}`;
+        })
+        .join('\n\n');
+    })
+    .join('\n\n');
 
 /** What a formatter writes in development. It reads the bundler's `__DEV__` constant, which source run by Node lacks. */
 const inDevelopment = (write) => {
@@ -172,8 +265,8 @@ ${script && `<script>${script}</script>\n`}</body>
 </html>
 `;
 
-const nameOf = ({ name, shared }) => (shared ? 'several Vera packages' : `<code>${escapeHtml(name)}</code>`);
-const listOf = (packages) => new Intl.ListFormat('en').format(packages.map(nameOf));
+const nameOf = ({ name, shared }) => (shared ? 'several Vera packages' : code(name));
+const listOf = (packages) => new Intl.ListFormat('en').formatToParts(packages.map((_, i) => `${i}`)).map(({ type, value }) => (type === 'element' ? nameOf(packages[value]) : value));
 
 /**
  * When each wording of a code is said, for a reader: the parameters it turns on are the table's own names
@@ -198,22 +291,41 @@ const whenOf = (code, without) => {
   return when;
 };
 
-const wordingSections = ({ message, fix }, params, level) =>
-  [
-    `<h${level}>What it means</h${level}>\n<p>${sentence(message, params)}</p>`,
-    ...(fix ? [`<h${level}>How to fix it</h${level}>\n<p>${sentence(fix, params)}</p>`] : []),
-  ].join('\n');
+const wordingBlocks = ({ message, fix }, params, level) => [
+  { heading: ['What it means'], level },
+  { say: sentence(message, params) },
+  ...(fix ? [{ heading: ['How to fix it'], level }, { say: sentence(fix, params) }] : []),
+];
 
-const textSections = (text, level) => {
-  const { code, params, others } = text;
-  const lines = linesOf(text).map(([when, line]) => `<dt>${when}</dt>\n<dd><pre>${withPlaceholders(line, [...params, ...LINE_PARAMS])}</pre></dd>`);
+const textBlocks = (text, level) => {
+  const { code: of, params, others } = text;
+  const lines = linesOf(text).map(([when, line]) => ({ when, line: withPlaceholders(line, [...params, ...LINE_PARAMS]) }));
   return [
     ...(others.length
-      ? [{ without: [], ...text }, ...others].map((wording) => `<h${level}>${whenOf(code, wording.without)}</h${level}>\n${wordingSections(wording, params, level + 1)}`)
-      : [wordingSections(text, params, level)]),
-    `<h${level}>How it is printed</h${level}>\n${others.length ? '<p>With the first wording above:</p>\n' : ''}<dl>\n${lines.join('\n')}\n</dl>${lines[0].startsWith('<dt>Production') ? '\n<p>Some production lines carry the code alone, without the link.</p>' : ''}`,
-  ].join('\n');
+      ? [{ without: [], ...text }, ...others].flatMap((wording) => [{ heading: sentence(whenOf(of, wording.without), []), level }, ...wordingBlocks(wording, params, level + 1)])
+      : wordingBlocks(text, params, level)),
+    { heading: ['How it is printed'], level },
+    ...(others.length ? [{ say: ['With the first wording above:'] }] : []),
+    { lines },
+    ...(lines[0].when.startsWith('Production') ? [{ say: ['Some production lines carry the code alone, without the link.'] }] : []),
+  ];
 };
+
+/** Who prints it, or the last version that did: a shared code was in several packages, each at its own version. */
+const printedBy = (packages) => {
+  const { last, shared } = packages[0];
+  if (!last) return { say: ['Printed by ', ...listOf(packages), '.'] };
+  return { say: shared ? ['Printed by older versions of ', nameOf(packages[0]), '.'] : ['Last printed by ', nameOf(packages[0]), ` ${last}; later versions do not print it.`] };
+};
+
+/** @type {(page: Page) => Block[]} */
+const pageBlocks = ({ texts }) => [
+  printedBy(texts.flatMap(({ packages }) => packages)),
+  ...(texts.length === 1
+    ? textBlocks(texts[0], 2)
+    : texts.map((text) => ({ section: [{ heading: ['In ', ...listOf(text.packages)], level: 2 }, ...textBlocks(text, 3)] }))),
+  { say: ['A name in ', { placeholder: '{braces}' }, ' stands for a value filled in when the line is printed.'] },
+];
 
 /**
  * One code's page.
@@ -221,22 +333,15 @@ const textSections = (text, level) => {
  * @param {Page} page
  * @returns {string}
  */
-export const errorPage = ({ code, texts }) => {
-  const sections =
-    texts.length === 1
-      ? textSections(texts[0], 2)
-      : texts.map((text) => `<section>\n<h2>In ${listOf(text.packages)}</h2>\n${textSections(text, 3)}\n</section>`).join('\n');
-  return documentOf(
-    `${code} — Vera diagnostics`,
-    `<nav><a href="${BASE}">All diagnostic codes</a></nav>
+export const errorPage = (page) =>
+  documentOf(
+    `${page.code} — Vera diagnostics`,
+    `<nav>${inlineHtml([{ to: '', inside: ['All diagnostic codes'] }])}</nav>
 <main>
-<h1><code>${code}</code></h1>
-<p>Printed by ${listOf(texts.flatMap(({ packages }) => packages))}.</p>
-${sections}
-<p>A name in <var>{braces}</var> stands for a value filled in when the line is printed.</p>
+<h1><code>${page.code}</code></h1>
+${htmlOf(pageBlocks(page))}
 </main>`,
   );
-};
 
 /**
  * The index's filter: a row stays while its package, code and message hold every word typed. The field is hidden until
@@ -268,6 +373,30 @@ document.querySelector('#search').hidden = false;
 apply();
 `;
 
+/** The index's words: how a line starts, then every code under each package that prints it, the retired ones last. */
+const indexBlocks = (tables) => {
+  const rowsOf = (entries) => entries.map(({ code: of, params, message }) => ({ code: of, message: sentence(message, params) }));
+  const retired = tables.filter(({ last }) => last).flatMap(({ entries }) => entries);
+  const groups = [
+    ...tables
+      .filter(({ entries, last }) => entries.length && !last)
+      .map((table) => ({ heading: [table.shared ? 'Shared by several packages' : nameOf(table)], entries: table.entries })),
+    ...(retired.length ? [{ heading: ['No longer printed'], entries: retired }] : []),
+  ];
+  return {
+    opening: [
+      {
+        say: [
+          'Every line Vera prints to the console starts ',
+          code('[vera]'),
+          `; an error it throws starts with the function's name, or the place in the file. Almost all of them carry a code. There are ${pagesOf(tables).length} codes, by package.`,
+        ],
+      },
+    ],
+    groups: groups.map(({ heading, entries }) => ({ section: [{ heading, level: 2 }, { list: rowsOf(entries) }] })),
+  };
+};
+
 /**
  * The index: every code under each package that prints it.
  *
@@ -275,27 +404,41 @@ apply();
  * @returns {string}
  */
 export const indexPage = (tables) => {
-  const total = pagesOf(tables).length;
-  const groups = tables
-    .filter(({ entries }) => entries.length)
-    .map((table) => {
-      const rows = table.entries.map(({ code, params, message }) => `<li><a href="${BASE}${code}/"><code>${code}</code></a><br>${sentence(message, params)}</li>`);
-      return `<section>\n<h2>${table.shared ? 'Shared by several packages' : nameOf(table)}</h2>\n<ul>\n${rows.join('\n')}\n</ul>\n</section>`;
-    });
+  const { opening, groups } = indexBlocks(tables);
   return documentOf(
     'Vera diagnostic codes',
     `<main>
 <h1>Vera diagnostic codes</h1>
-<p>Every line Vera prints to the console starts <code>[vera]</code>; an error it throws starts with the function's name, or the place in the file. Almost all of them carry a code. There are ${total} codes, by package.</p>
+${htmlOf(opening)}
 <div id="search" role="search" hidden>
 <label for="filter">Filter by package, code or words</label>
 <input id="filter" type="search" autocomplete="off" spellcheck="false">
 <p id="shown" role="status"></p>
 </div>
-${groups.join('\n')}
+${htmlOf(groups)}
 </main>`,
     FILTER,
   );
+};
+
+/** `tables`, refused when no code was read: an empty site would take every page down. */
+const somePages = (tables) => {
+  const pages = pagesOf(tables);
+  if (pages.length === 0) throw new Error('no diagnostic codes were read, so there is nothing to write');
+  return pages;
+};
+
+/**
+ * The same pages as Markdown, for a site that brings its own look: each body starts below the page's title, which is
+ * the code itself.
+ *
+ * @param {Table[]} tables
+ * @returns {{ index: string, pages: Map<string, string> }} `pages`: code → body
+ */
+export const markdownOf = (tables) => {
+  const pages = somePages(tables);
+  const { opening, groups } = indexBlocks(tables);
+  return { index: `${markdownFrom([...opening, ...groups])}\n`, pages: new Map(pages.map((page) => [page.code, `${markdownFrom(pageBlocks(page))}\n`])) };
 };
 
 /**
@@ -305,8 +448,7 @@ ${groups.join('\n')}
  * @returns {Map<string, string>}
  */
 export const siteOf = (tables) => {
-  const pages = pagesOf(tables);
-  if (pages.length === 0) throw new Error('no diagnostic codes were read, so there is nothing to write');
+  const pages = somePages(tables);
   return new Map([[`${FOLDER}/index.html`, indexPage(tables)], ...pages.map((page) => [`${FOLDER}/${page.code}/index.html`, errorPage(page)])]);
 };
 
