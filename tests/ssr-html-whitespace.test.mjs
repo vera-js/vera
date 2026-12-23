@@ -227,3 +227,16 @@ test('any run of whitespace before the = of an attribute serves what one space s
     for (const run of RUNS) assert.equal(page(run).replace(run, ' '), expected, JSON.stringify(list(run)));
   }
 });
+
+/**
+ * An `=` with no name before it is the first character of a name, whatever stands before the space: the tag's name, a value, or
+ * a hole. So a value written after it is in a name, and refused; read as an attribute's value it would be served.
+ */
+test('an = after a value, a tag name or a hole and its spaces still starts a name', () => {
+  for (const space of [' ', '  ', '\n    ']) {
+    for (const before of ['', ' a="1"', " a='1'", ' a=1']) assert.equal(serve([`<p${before}${space}="`, '">t</p>'], 'V'), 'refused', JSON.stringify(before + space));
+    assert.equal(serve([`<p a${space}="`, '">t</p>'], 'V').replace(space, ' '), '<p a="V">t</p>', 'CONTROL: after a name it opens the value');
+    for (const after of ['="w"', `${space}="w"`]) assert.equal(serve([`<p title${space}`, `${after}>t</p>`], 'V'), 'refused', `a hole inside the run: ${JSON.stringify(space + after)}`);
+  }
+  assert.equal(serve(['<p a="1" ="2" class="', '">t</p>'], 'V'), '<p a="1" ="2" class="V">t</p>', 'and what follows such a name is read as it stands');
+});
