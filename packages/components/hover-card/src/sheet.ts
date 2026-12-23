@@ -15,7 +15,7 @@ const LOOKED = `:where(${CARD}:not([data-vera-look="none"],[data-vera-look="none
 
 /** `inset: auto` because the UA centers a popover with `inset: 0; margin: auto`. */
 export const LOOK =
-  `${CARD}[popover]{inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}` +
+  `:where(${CARD}[popover]){inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}` +
   `:where(${CARD}){position-area:block-end}` +
   ['block-start', 'inline-start', 'inline-end'].map((side) => `:where(${CARD}[data-placement="${side}"]){position-area:${side}}`).join('') +
   /** It runs the other way than the page. */

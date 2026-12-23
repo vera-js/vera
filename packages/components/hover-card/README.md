@@ -23,7 +23,7 @@ which is the time to cross to the card. One is open at a time. It stays open whi
 selection is in it, or a list, popover or modal opened from it is open.
 
 **Keyboard.** A link focused by the keyboard opens its card after the same wait. Escape closes it, returning focus to the link
-if it was in the card. It closes when focus leaves both.
+if it was in the card. It closes when focus leaves both. Where only the pointer opened it, over the page itself, the Escape goes on to your page as well.
 
 **Placement.** Below the link, centered (in a part that runs the other way than the page it starts where the link starts: Firefox misplaces a centered one there); `data-placement` on the card is `block-start`, `inline-start` or `inline-end`. It flips when there
 is no room.

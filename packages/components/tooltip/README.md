@@ -20,7 +20,8 @@
 - **Hover** opens after 500 ms (`data-delay` on the tooltip is its own wait, in milliseconds; a press on the trigger
   cancels it and closes an open one), and at once within 300 ms of another closing. It stays open while the pointer is on the
   bubble. **Keyboard focus** opens it at once. One is open at a time.
-- **Escape** closes the tooltip and nothing around it. The next Escape is the dialog's.
+- **Escape** closes the tooltip and nothing around it: in a dialog or a popover the next Escape is theirs. Where only the pointer opened it, over the page itself, the key goes on to your page
+  as well: the mouse may just rest there.
 - **Touch** opens nothing: the name or description is in the accessibility tree already.
 - **Text only.** For anything to click, use a button that opens a popover.
 - **Placement:** above, centered, flipping when there is no room. Where the tooltip runs the other way than the page (a right-to-left part

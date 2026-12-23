@@ -49,6 +49,13 @@ export type HoverLayer = {
 
 type Holder = Record<string, unknown>;
 
+/** Whether `node` stands in something that the engine closes on Escape: an open dialog or popover, around its shadow roots too. */
+const inClosable = (node: Element): boolean => {
+  for (let at: Node | null = node; at !== null; at = at.parentNode ?? (at as Partial<ShadowRoot>).host ?? null)
+    if (at.nodeType === 1 && (at as Element).matches('dialog[open],:popover-open')) return true;
+  return false;
+};
+
 /** Returns `listen(root)`, which listens in a document or a shadow root, once. */
 export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => void) => {
   /** True while Escape hands focus back to the trigger, whose `focusin` runs inside `focus()` and must not open it again. */
@@ -156,11 +163,15 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
         break;
       }
       default:
-        /** `preventDefault` keeps a modal dialog around the trigger open: its close is this key's default action. */
+        /**
+         * Escape closes it, always. The key is taken where it was pressed for the layer (the focus is in it, or opened it), and where it would close
+         * what the trigger stands in too: a dialog's close is this key's default action. A layer that only the pointer opened over the page leaves it
+         * to the page: the mouse may just rest there.
+         */
         if ((event as KeyboardEvent).key === 'Escape' && !composing(event as KeyboardEvent) && state.tip !== undefined) {
-          event.preventDefault();
-          const { tip, trigger } = state;
+          const { tip, trigger, over } = state;
           const inside = tip.matches(':focus-within');
+          if (inside || trigger !== over || (trigger !== undefined && inClosable(trigger))) event.preventDefault();
           close(state);
           if (inside) {
             returning = true;

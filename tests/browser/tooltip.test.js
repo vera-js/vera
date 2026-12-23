@@ -239,6 +239,65 @@ describe('tooltip: keyboard', () => {
     expect($('tb').hasAttribute('aria-hidden'), 'the name is readable again').to.equal(false);
   });
 
+  it('Escape goes on to the page where only the pointer opened it, once; from focus, in a popover, and in a dialog around a shadow root it is taken', async () => {
+    const TIP = '<button id="a" aria-describedby="ta">Save</button><span id="ta" data-vera-tooltip popover="manual">Saves</span>';
+    const heard = [];
+    const hear = (event) => event.key === 'Escape' && heard.push(event.defaultPrevented);
+    window.addEventListener('keydown', hear);
+    try {
+      const press = async (tip, what) => {
+        await shown(tip);
+        heard.length = 0;
+        await sendKeys({ press: 'Escape' });
+        expect(isOpen(tip), `${what}: closed`).to.equal(false);
+        return heard;
+      };
+      let $ = place(TIP);
+      await move($('a'));
+      expect(await press($('ta'), 'over the page')).to.deep.equal([false]);
+
+      /** The pointer is on neither. */
+      await sendMouse({ type: 'move', position: [0, 0] });
+      $ = place(`<input id="first">${TIP}`);
+      $('first').focus();
+      await sendKeys({ press: 'Tab' });
+      $('a').focus();
+      expect(await press($('ta'), 'from focus')).to.deep.equal([true]);
+
+      $ = place(`<div id="p" popover>${TIP}</div>`);
+      $('p').showPopover();
+      await move($('a'));
+      expect(await press($('ta'), 'in a popover')).to.deep.equal([true]);
+      expect(isOpen($('p')), 'the popover stays').to.equal(true);
+      $('p').hidePopover();
+
+      $ = place('<dialog id="d"><div id="host"></div></dialog>');
+      const root = $('host').attachShadow({ mode: 'open' });
+      root.innerHTML = TIP;
+      adopt(root);
+      $('d').showModal();
+      await move(root.getElementById('a'));
+      expect(await press(root.getElementById('ta'), 'in a shadow root in a dialog')).to.deep.equal([true]);
+      expect($('d').open, 'the dialog stays').to.equal(true);
+      $('d').close();
+    } finally {
+      window.removeEventListener('keydown', hear);
+    }
+  });
+
+  it("a class of the page's sets the distance (CONTROL: 4 px with none)", async () => {
+    const page = document.head.appendChild(document.createElement('style'));
+    page.textContent = '.far { margin: 12px }';
+    try {
+      const $ = place(TWO);
+      expect(getComputedStyle($('ta')).marginTop, 'CONTROL').to.equal('4px');
+      $('ta').className = 'far';
+      expect(getComputedStyle($('ta')).marginTop).to.equal('12px');
+    } finally {
+      page.remove();
+    }
+  });
+
   it('Escape closes only the tooltip inside a modal dialog, and the next one closes the dialog', async () => {
     const $ = place(`<dialog id="d"><button id="a" aria-describedby="ta">Save</button><span id="ta" data-vera-tooltip popover="manual">Saves</span></dialog>`);
     $('d').showModal();

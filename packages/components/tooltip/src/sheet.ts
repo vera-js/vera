@@ -18,7 +18,7 @@ const LOOKED = ':where([data-vera-tooltip]:not([data-vera-look="none"],[data-ver
 const place = (side: string, area: string): string => `:where([data-vera-tooltip][data-placement="${side}"]){position-area:${area}}`;
 
 export const LOOK =
-  '[data-vera-tooltip][popover]{inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}' +
+  ':where([data-vera-tooltip][popover]){inset:auto;margin:4px;position-try-fallbacks:flip-block,flip-inline}' +
   ':where([data-vera-tooltip]){position-area:block-start}' +
   ['block-end', 'inline-start', 'inline-end'].map((side) => place(side, side)).join('') +
   /** It runs the other way than the page. */
