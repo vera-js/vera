@@ -98,7 +98,7 @@ import { playback } from '@verajs/motion/playback';
 wireDirectives([motionHost, intersection, keyframes]);
 
 document.body.insertAdjacentHTML('beforeend', `
-  <i id="spinner" data-vd-motion="{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { rotate: '0, 360' } }"></i>
+  <div id="spinner" style="width: 2rem; height: 2rem; border: 2px dashed" data-vd-motion="{ play: 1, ease: 'linear', loop: 'infinite', keyframes: { rotate: '0, 360' } }"></div>
   <button type="button" aria-pressed="false">Pause animation</button>`);
 
 const spinner = document.querySelector('#spinner');
