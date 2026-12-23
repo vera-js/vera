@@ -34,11 +34,12 @@ go. A tab without `value` is keyed by its position.
 selects), fires `beforetabchange`, cancelable, then `tabchange`, both bubbling, with
 `detail: { value, previous, reason }`. They are not `change`, which a form control inside a panel already fires through
 the host. Writing `value` (the attribute or the property) selects that tab and fires nothing. If the selected tab is
-disabled later, the next enabled tab takes over and `tabchange` says `reason: 'disabled'`. A natively `disabled` tab
+disabled or taken out later, the first enabled tab takes over and `tabchange` says `reason: 'disabled'`. A natively `disabled` tab
 is skipped by the arrows; an `aria-disabled="true"` tab stays reachable and cannot be chosen.
 
 **Added later.** The list, its tabs and the panels may come after the element, and the page may put another list in the
-first one's place: the selected `value` stays selected where the new list has it.
+first one's place: the selected `value` stays selected where the new list has it, and
+is otherwise a tab taken out.
 
 **Find in page.** Inactive panels are `hidden="until-found"` where the engine has it, so the browser's find reaches
 their text, reveals the panel, and the element selects its tab (`reason: 'find'`, not cancelable: the browser has

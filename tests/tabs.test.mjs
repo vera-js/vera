@@ -312,9 +312,20 @@ test('a list that comes after the host is served, with the value waiting for it,
   assert.deepEqual([log, shown(el)], [[], ['Pb']], 'a press in the old list chooses nothing');
   tabsOf(el)[0].click();
   assert.deepEqual([log.map(([type, value]) => `${type} ${value}`), shown(el)], [['beforetabchange a', 'tabchange a'], ['Pa']], 'one in the new list does');
-  next.remove();
+  /** A list without the selected tab says what one tab taken out says. */
+  log.length = 0;
+  const last = old.cloneNode(false);
+  last.innerHTML = '<button type="button" value="b">B3</button><button type="button" value="c">C3</button>';
+  next.replaceWith(last);
   await settle();
-  assert.deepEqual(shown(el), ['Pa'], 'with the list gone the panels stay as they are');
+  assert.deepEqual([log, shown(el)], [[['tabchange', 'b', 'a', 'disabled']], ['Pb']]);
+  log.length = 0;
+  last.children[0].remove();
+  await settle();
+  assert.deepEqual([log, shown(el)], [[['tabchange', 'c', 'b', 'disabled']], ['Pc']], 'CONTROL: one tab taken out');
+  last.remove();
+  await settle();
+  assert.deepEqual(shown(el), ['Pc'], 'with the list gone the panels stay as they are');
   holder.remove();
   await settle();
   assert.deepEqual(said.splice(0), []);
