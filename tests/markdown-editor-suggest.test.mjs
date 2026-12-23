@@ -148,6 +148,15 @@ test('only typing opens it: not a press into a sign, a paste, an undo or a scrip
   assert.deepEqual(rowsIn(one), ['Heading 1', 'Heading 2'], 'CONTROL: typing in it does');
   one.view.dispatch({ selection: { anchor: 0 } });
   assert.equal(listOf(one), null, 'the caret went away');
+  /** From an open sign, and from one that was closed, into another. */
+  for (const closed of [false, true]) {
+    const two = await open('/he and ');
+    type(two, '/h');
+    if (closed) press(two, 'Escape');
+    assert.equal(listOf(two) === null, closed, 'CONTROL');
+    two.view.dispatch({ selection: { anchor: 3 } });
+    assert.equal(listOf(two), null);
+  }
 });
 
 test('what a text finds: by the start of words first, in the page\'s own order, accents and case aside', () => {
