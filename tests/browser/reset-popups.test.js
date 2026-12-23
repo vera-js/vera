@@ -25,6 +25,21 @@ const LOOK = [
   ...['background-color', 'color', 'border-top-left-radius', 'max-width', 'max-height', 'list-style-type', 'font-size', 'font-weight'],
 ];
 
+/**
+ * What each part's properties are now. Outside the loop over the popups and handed all it reads: made in the loop, two runs of about thirty in WebKit found the
+ * date picker's popover read as a dialog, and more parts after a reset than before it. Why is not known.
+ */
+const read = (win, parts, bare, box) =>
+  parts.map((el, i) =>
+    (bare ? (i === 0 ? PLACE : []) : LOOK).map((name) => {
+      /** Only an item has a marker: a list's own value is seen through its rows. */
+      if (name === 'list-style-type' && el.localName !== 'li') return '';
+      if (!box || i > 0 || !name.startsWith('margin-')) return win.getComputedStyle(el).getPropertyValue(name);
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return /top|bottom/.test(name) ? lies(top, bottom, win.innerHeight) : lies(left, right, win.document.documentElement.clientWidth);
+    }),
+  );
+
 let frame;
 afterEach(() => frame?.remove());
 
@@ -44,7 +59,8 @@ it('every dialog and popover of the components page, open, is as it was before a
   await until(() => doc.querySelector('vera-date-picker [popover]') !== null, 'the date picker made its popover', 5000);
 
   const still = doc.head.appendChild(doc.createElement('style'));
-  still.textContent = '*,::before,::after,::backdrop{transition:none!important;animation:none!important}';
+  /** And no smooth scroll, so that the scroll to the top below is there at once. */
+  still.textContent = '*,::before,::after,::backdrop{transition:none!important;animation:none!important;scroll-behavior:auto!important}';
   /** A reset restyles all there is: with every plate left in, this row took a minute in WebKit, and the keys of the files beside it came late. */
   for (const plate of doc.querySelectorAll('section.plate')) if (plate.querySelector('dialog, [popover]') === null) plate.remove();
   const plain = doc.body.appendChild(doc.createElement('dialog'));
@@ -75,21 +91,16 @@ it('every dialog and popover of the components page, open, is as it was before a
     /** The popup, and what the component drew or marked in it. A list with no row in it is the page's own still: a component marks one by its rows. */
     const parts = [popup, ...[...popup.querySelectorAll('[data-vera-part],[role]')].filter((el) => !AUTHORS.includes(el.getAttribute('data-vera-part')) && !(/^[uo]l$/.test(el.localName) && el.children.length === 0))];
     const box = popup.localName === 'dialog';
-    const read = () =>
-      parts.map((el, i) =>
-        (bare ? (i === 0 ? PLACE : []) : LOOK).map((name) => {
-          /** Only an item has a marker: a list's own value is seen through its rows. */
-          if (name === 'list-style-type' && el.localName !== 'li') return '';
-          if (!box || i > 0 || !name.startsWith('margin-')) return win.getComputedStyle(el).getPropertyValue(name);
-          const { left, right, top, bottom } = el.getBoundingClientRect();
-          return /top|bottom/.test(name) ? lies(top, bottom, win.innerHeight) : lies(left, right, doc.documentElement.clientWidth);
-        }),
-      );
-    const before = read();
+    /**
+     * At the top of the page: a reset makes it shorter, and where it was scrolled near its end WebKit moves the scroll back but reads a fixed box where it was
+     * until the next frame, as many pixels off.
+     */
+    win.scrollTo(0, 0);
+    const before = read(win, parts, bare, box);
     for (const [where, css] of Object.entries(RESETS)) {
       const reset = doc.head.insertBefore(doc.createElement('style'), doc.head.firstChild);
       reset.textContent = css;
-      const now = read();
+      const now = read(win, parts, bare, box);
       reset.remove();
       const names = bare ? PLACE : LOOK;
       now.forEach((values, i) =>
