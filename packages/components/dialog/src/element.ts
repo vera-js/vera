@@ -98,14 +98,14 @@ const dialogOf = (host: Element): HTMLDialogElement | null => host.querySelector
 export const setup = (host: DialogHost) => {
   host.setAttribute('data-vera-dialog', '');
   const dialog = dialogOf(host);
-  if (dialog === null) wait(host);
+  if (dialog === null) /*@__NOINLINE__*/ wait(host);
   else serve(host, dialog, effect);
 };
 
 /** With no dialog yet: its own function, so an element that has one makes no closure for this. */
 const wait = (host: DialogHost): void => {
   effect(() => sheets(host), { timing: 'layout' });
-  latePart(
+  /*@__NOINLINE__*/ latePart(
     effect,
     host,
     () => dialogOf(host),

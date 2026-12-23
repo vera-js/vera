@@ -99,13 +99,13 @@ export const setup = (host: TreeHost) => {
   effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
 
   const tree = listOf(host);
-  if (tree === null) wait(host);
+  if (tree === null) /*@__NOINLINE__*/ wait(host);
   else serve(host, tree, effect);
 };
 
 /** With no list yet: its own function, so a tree that has one makes no closure for this. */
 const wait = (host: TreeHost): void =>
-  latePart(
+  /*@__NOINLINE__*/ latePart(
     effect,
     host,
     () => listOf(host),
