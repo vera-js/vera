@@ -328,6 +328,9 @@ neither may carry anything from a request unsanitized. Everything else is checke
   `?bool`, `.prop` or `!live` value with statics or several holes is one string, joined as the client joins
   it — statics decoded, a nullish hole as empty text: `?hidden="x${false}"` is the truthy `"xfalse"`, and
   `.value="${first} ${last}"` serves the whole name as the control's value.
+- **A property is served on form controls, and `open` on `<details>` and `<dialog>`.** Any other property binding on a
+  plain element is the client's to write: for `hidden`, `disabled`, `inert` and the like, write `?hidden=${…}`, which is
+  served.
 - **A bound `javascript:` URL is never served.** A template value bound where a browser navigates
   (`href`, `src`, `action`, `formaction`, `xlink:href`, `data`, and an SVG animation's `to`, `from`,
   `by` and `values`, item by item) is dropped when it parses as a `javascript:` URL — judged on the attribute's whole value, statics and character references

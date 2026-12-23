@@ -52,7 +52,15 @@ const isFormProperty = (owner: string, name: string): boolean =>
   FORM_ELEMENTS.has(owner) && (FORM_ATTRIBUTES.includes(name) || (owner === 'select' && name === 'selectedIndex'));
 
 /**
- * `checked` and `selected` are **boolean** properties; `value` is a string one.
+ * **`open` on a `<details>` or a `<dialog>`: the one reflected boolean served from a property binding**, as `?open` is.
+ * Adoption writes every other one, so the client puts it right; `open` it only records, since a person may have opened or
+ * closed the panel before the script arrived, and a binding dropped here left the panel as the statics had it for good.
+ * The name is compared first: most keys are not it.
+ */
+const isOpenState = (owner: string, name: string): boolean => name === 'open' && (owner === 'details' || owner === 'dialog');
+
+/**
+ * `checked`, `selected` and `open` are **boolean** properties; `value` is a string one.
  *
  * The element coerces on assignment, so `.checked=${0}` leaves a browser with `checked === false`
  * while `.value=${0}` leaves it with `"0"`. All three were treated as string-ish here — present
@@ -60,7 +68,7 @@ const isFormProperty = (owner: string, name: string): boolean =>
  * a **ticked** checkbox against a browser's unticked one, and hydration then had to throw the
  * server's markup away to correct it.
  */
-const BOOLEAN_FORM_PROPERTIES = new Set(['checked', 'selected']);
+const BOOLEAN_PROPERTIES = new Set(['checked', 'selected', 'open']);
 
 /**
  * …and the elements where that is true.
@@ -848,7 +856,7 @@ const compile = (strings: unknown, depth: number): Plan | null => {
       const sigilName = tagState.attrRaw.slice(1);
       if (inert) {
         kinds.push(DROPPED);
-      } else if (kind === '?') {
+      } else if (kind === '?' || ((kind === '.' || kind === '!') && isOpenState(owner, sigilName))) {
         kinds.push(BOOLEAN);
         if (owner === 'font' && tagState.foreign !== 0) fontInForeign(strings, asciiLower(sigilName));
       } else if ((kind === '.' || kind === '!') && sigilName && owner.includes('-')) {
@@ -1572,7 +1580,7 @@ export const serializeTemplate = (template: SsrTemplate, depth = 0): string => {
           break;
         }
         if (strip[i]) out = removeAttribute(out, names[i], tagStart);
-        if (BOOLEAN_FORM_PROPERTIES.has(names[i])) {
+        if (BOOLEAN_PROPERTIES.has(names[i])) {
           if (value) out += ` ${names[i]}=""`;
         } else if (value !== null || owners[i] === 'option') {
           /**
@@ -2179,7 +2187,7 @@ const foldSpread = (
       continue;
     }
     const serializes =
-      kind === 'a' || kind === 'b' || (kind === 'p' && isFormElement && isFormProperty(owner, name));
+      kind === 'a' || kind === 'b' || (kind === 'p' && (isFormElement ? isFormProperty(owner, name) : isOpenState(owner, name)));
     if (!serializes) continue;
 
     /**
@@ -2222,13 +2230,13 @@ const foldSpread = (
      * Same coercions as a written binding, kind by kind — which is the contract, and which this had
      * only approximately.
      *
-     * A **boolean** is truthiness, and so are `checked` and `selected`. A plain **attribute** takes
+     * A **boolean** is truthiness, and so are `checked`, `selected` and `open`. A plain **attribute** takes
      * anything that is not nullish, `false` included: `String(false)` is `"false"`, which is what
      * `setAttribute` writes and what the written form already emitted. Treating `false` as removal
      * for every kind meant `${spread({ title: false })}` dropped the attribute while
      * `title=${false}` kept it — the same value, two answers, from the two spellings of one binding.
      */
-    if (kind === 'b' || (kind === 'p' && BOOLEAN_FORM_PROPERTIES.has(name))) {
+    if (kind === 'b' || (kind === 'p' && BOOLEAN_PROPERTIES.has(name))) {
       if (value) added += ` ${name}=""`;
     } else if (kind === 'p') {
       /**

@@ -877,8 +877,9 @@ Keys are strings carrying sigils, so TypeScript cannot check them against the el
 for names not known until runtime.
 
 SSR serializes a spread: attributes, truthy booleans and — on form controls — the form properties
-(`value`, `checked`, `selected`; a `<select>`'s `value`/`selectedIndex` as `<option selected>`) reach markup;
-events are client state. A property on a rendered
+(`value`, `checked`, `selected`; a `<select>`'s `value`/`selectedIndex` as `<option selected>`), and `open` on
+`<details>` and `<dialog>`, reach markup, as the written bindings do; any other property is the client's to write (for
+`hidden` or `disabled` write `?hidden`), and events are client state. A property on a rendered
 COMPONENT tag is DELIVERED to that child's server render instead (written `.prop` and
 `props()`/spread alike): the child SSRs from the same data its client render gets, the markup never
 carries the property, and an unregistered dashed tag passes through for the client to handle.
