@@ -201,7 +201,7 @@ so goes in one commit; both node suites, a byte comparison of its `dist` with th
   Only that first version: every later one goes through a changeset, like every other package.
 - **`shared-types`, `shared-utils`, `components-utils` and `field-editor` are `private: true`** and inlined into the builds that
   use them. They must never be published.
-- **Before the first publish of a component** (not built yet): a check that compares each published component's
+- **Before the first patch of a component** (not built yet): a check that compares each published component's
   `.min.js` with the one on npm, and is red where they differ and no changeset names the component. A change to an
   inlined helper reaches every component that uses it, and nothing else says so.
 
