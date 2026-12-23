@@ -99,6 +99,9 @@ const PACKAGES = {
   '@verajs/motion/starter-lite': 'motion/starter-lite',
   '@verajs/motion/springs': 'motion/springs',
   '@verajs/motion/stagger': 'motion/stagger',
+  '@verajs/motion/keyframes': 'motion/keyframes',
+  '@verajs/motion/playback': 'motion/playback',
+  '@verajs/motion/tween': 'motion/tween',
 };
 
 /**
