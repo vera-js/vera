@@ -249,6 +249,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
      * (the press began outside it), so it opens in a task after the release: measured on all three engines.
      */
     let held = false;
+    /** A `contextmenu` came during the press: the menu opens at its end. */
+    let waits = false;
     /**
      * A press on the target came before this `contextmenu`: then one with `button` -1 is a touch held, placed at the finger.
      * A long press on a touch screen comes as -1, being no mouse button: in Android's WebView (Chromium 158, by hand on an
@@ -284,6 +286,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       held = false;
       doc.removeEventListener('pointerup', onRelease, true);
       doc.removeEventListener('pointercancel', onRelease, true);
+      if (waits) later = win.setTimeout(show, 0);
+      waits = false;
     };
     /** Placed at the pointer, or for a key at the focused element's block end, and focused by how it opened. */
     const place = (keyed: Element | null, x: number, y: number) => {
@@ -318,11 +322,6 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
         show();
       }, 0);
     };
-    const onHeldEnd = () => {
-      doc.removeEventListener('pointerup', onHeldEnd, true);
-      doc.removeEventListener('pointercancel', onHeldEnd, true);
-      later = win.setTimeout(show, 0);
-    };
     const onContext = (event: MouseEvent) => {
       heard = true;
       /** Read and cleared first, so a contextmenu that is not ours (a text field's, one the page took) leaves no mark either. */
@@ -331,9 +330,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       if (event.defaultPrevented || writes(event)) return;
       event.preventDefault();
       place(event.button === -1 && !touched ? (event.target as Element) : null, event.clientX, event.clientY);
-      if (!held) return show();
-      doc.addEventListener('pointerup', onHeldEnd, true);
-      doc.addEventListener('pointercancel', onHeldEnd, true);
+      if (held) waits = true;
+      else show();
     };
 
     const onBeforeToggle = (event: Event) => {
@@ -479,9 +477,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       host._$menuClose$ = undefined;
       unhover?.();
       hear(false);
+      waits = false;
       onRelease();
-      doc.removeEventListener('pointerup', onHeldEnd, true);
-      doc.removeEventListener('pointercancel', onHeldEnd, true);
       win.clearTimeout(later);
       standIn.release();
       roving.release();
