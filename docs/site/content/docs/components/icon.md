@@ -8,7 +8,7 @@ package: icon
 ---
 ## Write it
 
-Put your own `<svg>` inside `<vera-icon>`, and give it a size.
+Put your own `<svg>` inside `<vera-icon>`, and give the `<svg>` a size.
 
 ```html
 <vera-icon>
@@ -18,7 +18,7 @@ Put your own `<svg>` inside `<vera-icon>`, and give it a size.
 
 - Your `<svg>` stays as you wrote it, and shows before any script runs.
 - `1em` makes it as large as the text around it. `currentColor` gives it the color of the text.
-- `<vera-icon>` sets no size of its own.
+- An `<svg>` of yours keeps the size you gave it.
 
 ## Name it when it stands alone
 
@@ -44,10 +44,10 @@ A sprite is one SVG file that holds many icons. `src` is its address and the ico
 <vera-icon src="/icons.svg#check"></vera-icon>
 ```
 
-If the sprite is already in the page, `src="#check"` is enough. Give these icons a size in your CSS:
+If the sprite is already in the page, `src="#check"` is enough. These icons are as large as the text around them. To change that, size them in your CSS:
 
 ```css
-vera-icon [data-vera-part="svg"] { width: 1em; height: 1em; }
+vera-icon svg { width: 2rem; height: 2rem; }
 ```
 
 ## Know what would surprise you

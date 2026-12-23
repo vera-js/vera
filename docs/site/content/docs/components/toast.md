@@ -50,7 +50,7 @@ toast('Saving…', { until: save(), done: 'Saved', failed: (error) => `Not saved
 
 ## Change how long it stays
 
-A plain message stays for at least 5 seconds, and longer when it has more text. Time stops while someone points at it. Set `duration` in milliseconds on one toast, or on `<vera-toast>` for all plain ones. `duration="none"` keeps them.
+A plain message stays for at least 5 seconds, and longer when it has more text. Time stops while someone points at it. Set `duration` in milliseconds on one toast, or on `<vera-toast>` for all plain ones. `duration="none"` keeps them. A toast that your server wrote takes its own time from `data-duration`.
 
 Three show at once, and the rest wait. `max` changes that. If people must not miss something, put it on the page as well.
 
@@ -69,3 +69,7 @@ Your server can write a message inside the element. It shows when the page loads
 ## Show one over a dialog
 
 Put another `<vera-toast>` inside the `<dialog>`. `toast()` uses it while that dialog is open. Without it, people can read the message but can't press it.
+
+## Know what your own scripts find
+
+While it shows a message, the region is an open popover. A script that looks for an open menu with `:popover-open` finds it too. Write `:popover-open:not([data-vera-toast])` instead.

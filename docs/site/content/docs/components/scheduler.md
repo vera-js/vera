@@ -47,6 +47,17 @@ scheduler.addEventListener('schedulermove', ({ detail: { items, to } }) => {
 
 Dragging is hard on a phone, so add a date field and a button that calls `scheduler.moveTo([item], { day: field.value })`.
 
+## Take events from a list outside
+
+Let people drag something onto the calendar, such as a draft with no date yet. The scheduler needs `movable`, and the thing they drag needs `draggable="true"`. Here `draft` is that element, and `plan` is your own function.
+
+```js
+draft.addEventListener('dragstart', (event) => scheduler.takeDrag(event, { id: 7 }));
+scheduler.addEventListener('schedulerdrop', ({ detail: { data, to } }) => plan(data.id, to.day, to.time));
+```
+
+`data` is what you gave to `takeDrag`. As with a move, your code adds the event.
+
 ## Load other days
 
 `schedulerrange` comes when someone goes to other days. `detail.from` and `detail.to` are the first and last day on show.

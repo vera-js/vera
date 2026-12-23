@@ -36,6 +36,8 @@ To know what was chosen, listen for `change` and read the select's `value`. If p
 </vera-select>
 ```
 
+To offer "None", write an option with `value=""`. People can choose it, and so can your code with `select.value = ''`. If it is the first option, `required` asks for another one. `select.value = null` always leaves nothing chosen.
+
 ## Group options and add icons
 
 An `<option>` holds only text. Use `<vera-option>` for a row with an icon or a description.

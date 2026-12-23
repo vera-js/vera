@@ -18,7 +18,7 @@ Write the tooltip as a `<span>` with an `id`, and point the button at it with `a
 - There is nothing else to connect. Buttons you add later work too.
 - `popover="manual"` hides the tooltip until it is needed, even before the script runs.
 - Tab opens it at once. A pointer opens it after half a second.
-- Escape closes it, and leaves a dialog around it open.
+- Escape closes it, and leaves a dialog around it open. If only the mouse opened it and there is no dialog or popover around it, your page gets the key too.
 
 ## Name an icon button
 
