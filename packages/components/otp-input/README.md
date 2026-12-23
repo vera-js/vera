@@ -46,10 +46,26 @@ has reached your form, once per completion, and not when you cancel `otpcomplete
 submit button `disabled` or `aria-disabled="true"` (as a pending `<vera-button>` is). Mark it busy in your `submit` handler, or Enter sends it again. The
 first submit button is the submitter, so its `name` and `value` are sent as with Enter. It is off by default: a page that moves on by itself can surprise its reader.
 
+**Hiding the code.** `masked` shows a dot for each character. A `<button type="button" data-vera-part="reveal" hidden>Show code</button>` of yours inside the
+element shows the code and hides it again; its state is `aria-pressed`, so its words stay the same. Label the input with `<label for>` then: a `<label>` around both would
+take the button's words into the input's name.
+
+```html
+<label for="code">Code</label>
+<vera-otp-input masked>
+  <input id="code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
+  <button type="button" data-vera-part="reveal" hidden>Show code</button>
+</vera-otp-input>
+```
+
+It is drawn so by CSS (`-webkit-text-security`, in Chromium, WebKit and Firefox from 114), and the input stays a text field: as `type="password"` a password manager may offer to save
+the code. So it guards against a look over the shoulder and no more: a screen reader can read the code out, it can be copied, and before the script runs
+it shows. Most one-time codes need no hiding, and a code that is seen is easier to check.
+
 **Look.** The boxes are the input's own background, sized from its text, so the digits sit in them at any text size. The box with the caret is lit while the
 input has focus, the last one when the code is full. Room is left at the end for a password manager's badge. A code reads left to right on a
 right-to-left page too. Shared tokens only, zero specificity, and `data-vera-look="none"` drops it all. A page rule that sets the input's padding, font or
 letter-spacing moves the digits off their boxes: leave those out, or drop the look. Letters need a monospace font. A browser may paint an
 autofilled input with its own background, over the boxes: a frame around the code is drawn then.
 
-**Not in this version:** wider gaps between groups, hiding the code, and reading it from a message by script (WebOTP).
+**Not in this version:** wider gaps between groups, and reading it from a message by script (WebOTP).

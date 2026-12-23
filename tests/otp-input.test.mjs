@@ -456,6 +456,42 @@ test('development says what is missing; production says nothing', async () => {
   said.length = 0;
 });
 
+const REVEAL = '<button data-vera-part="reveal" hidden>Show</button>';
+test('masked: the button shows the code and hides it, submits nothing, and the input is never touched; without masked it is left as it was written (CONTROL)', async () => {
+  const { form, el, input } = await mount();
+  el.insertAdjacentHTML('beforeend', REVEAL);
+  const button = el.querySelector('button');
+  const written = button.outerHTML;
+  const before = input.outerHTML;
+  await settle();
+  assert.equal(button.outerHTML, written, 'CONTROL');
+  el.setAttribute('masked', '');
+  await settle();
+  const state = () => [button.hidden, button.getAttribute('aria-pressed'), el.hasAttribute('data-vera-otp-shown')];
+  assert.deepEqual(state(), [false, 'false', false]);
+  button.click();
+  assert.deepEqual(state(), [false, 'true', true]);
+  button.click();
+  assert.deepEqual(state(), [false, 'false', false]);
+  assert.equal(form.submits, 0, 'a button with no type');
+  button.addEventListener('click', (event) => event.preventDefault(), { capture: true, once: true });
+  button.click();
+  assert.deepEqual(state(), [false, 'false', false], 'canceled by the page');
+  button.click();
+  assert.equal(input.outerHTML, before);
+  button.remove();
+  await settle();
+  assert.deepEqual([button.outerHTML, el.hasAttribute('data-vera-otp-shown')], [written, false], 'taken away, the code is hidden again');
+  el.append(button);
+  await settle();
+  button.click();
+  assert.equal(state()[1], 'true', 'CONTROL: served again');
+  el.remove();
+  await settle();
+  assert.deepEqual([button.outerHTML, el.hasAttribute('data-vera-otp-shown')], [written, false], 'gone with the element');
+  form.remove();
+});
+
 test('gone with the element: the listeners, the marks, the style and a submit on its way (CONTROL: they were there)', async () => {
   const { form, el, input } = await mount('autosubmit');
   const log = codes(el);

@@ -283,3 +283,45 @@ it('in a shadow root the lit box follows the caret (CONTROL: the document names 
   await sendKeys({ press: 'ArrowLeft' });
   await until(() => lit(el) === 2, `${ON}: the arrow`, 2000);
 });
+
+const security = (node, pseudo) => getComputedStyle(node, pseudo).getPropertyValue('-webkit-text-security');
+
+it('masked: every character is a dot until the button shows it, look or no look, and the field is still a text field (CONTROL: unmasked, none is)', async () => {
+  const { el, input } = await mount();
+  expect(security(input), `${ON}: CONTROL`).to.equal('none');
+  el.setAttribute('masked', '');
+  el.insertAdjacentHTML('beforeend', '<button type="button" data-vera-part="reveal" hidden>Show</button>');
+  const button = el.querySelector('button');
+  await until(() => button.getAttribute('aria-pressed') === 'false', `${ON}: the button served`, 2000);
+  expect([security(input), security(input, '::placeholder')], ON).to.deep.equal(['disc', 'none']);
+  el.setAttribute('data-vera-look', 'none');
+  expect(security(input), `${ON}: no look`).to.equal('disc');
+  el.removeAttribute('data-vera-look');
+  const log = codes(el);
+  input.focus();
+  await sendKeys({ type: '12345' });
+  expect(paste(input, '1-2'), `${ON}: a paste is cleaned as before`).to.equal(true);
+  expect([input.type, input.inputMode, input.autocomplete, input.value, log], ON).to.deep.equal(['text', 'numeric', 'one-time-code', '123451', ['123451']]);
+  button.focus();
+  await sendKeys({ press: 'Space' });
+  await until(() => security(input) === 'none', `${ON}: shown`, 2000);
+  expect([button.getAttribute('aria-pressed'), document.activeElement === button], ON).to.deep.equal(['true', true]);
+  button.click();
+  expect(security(input), `${ON}: hidden again`).to.equal('disc');
+});
+
+it("a dot is as wide as a digit, so it stands in its box, and a full masked code scrolls nothing", async () => {
+  const { input } = await mount('masked');
+  input.focus();
+  await sendKeys({ type: '123456' });
+  const style = getComputedStyle(input);
+  const width = (masked) => {
+    const span = put('span', '0000000000');
+    for (const name of ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric', 'letterSpacing']) span.style[name] = style[name];
+    span.style.setProperty('-webkit-text-security', masked);
+    expect(security(span), `${ON}: CONTROL`).to.equal(masked);
+    return span.getBoundingClientRect().width / 10;
+  };
+  expect(width('disc'), ON).to.be.closeTo(width('none'), 0.25);
+  expect([input.scrollLeft, input.scrollWidth - input.clientWidth], ON).to.deep.equal([0, 0]);
+});

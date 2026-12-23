@@ -8,11 +8,11 @@
  * or a drop is cleaned, through the browser's own editing.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName, ownNodes } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, type Borrowed, labelName, ownNodes } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clean } from './otp-input/clean.js';
-import { LENGTH, LIT, LOOK, SHEET } from './otp-input/sheet.js';
+import { LENGTH, LIT, LOOK, SHEET, SHOWN } from './otp-input/sheet.js';
 import type { OtpCompleteDetail } from './types.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
@@ -180,6 +180,28 @@ const serve = (host: HTMLElement): (() => void) => {
     light();
   };
 
+  /** The author's button that shows a masked code: looked for only under `masked`. The hiding itself is the sheet's. */
+  let reveal: HTMLButtonElement | null = null;
+  let marks: Borrowed | null = null;
+  const onReveal = (event: Event) => {
+    if (event.defaultPrevented) return;
+    /** A button with no `type` would submit. */
+    event.preventDefault();
+    marks?.write(reveal!, 'aria-pressed', String(host.toggleAttribute(SHOWN)));
+  };
+  const serveReveal = (found: HTMLButtonElement | null) => {
+    if (found === reveal) return;
+    reveal?.removeEventListener('click', onReveal);
+    marks?.giveBack();
+    reveal = found;
+    /** With nothing to hide it again, the code is hidden. */
+    if (found === null) return host.removeAttribute(SHOWN);
+    marks ??= /*@__NOINLINE__*/ borrow();
+    marks.write(found, 'hidden', null);
+    marks.write(found, 'aria-pressed', String(host.hasAttribute(SHOWN)));
+    found.addEventListener('click', onReveal);
+  };
+
   /** The input there is now: it can come after the host, and a framework can swap it. */
   const track = () => {
     const found = ownNodes<HTMLInputElement>(host, 'input').find((node) => TYPED.test(node.type)) ?? null;
@@ -192,6 +214,7 @@ const serve = (host: HTMLElement): (() => void) => {
     const boxed = entry !== null && entry.maxLength > 0;
     entry?.toggleAttribute(MARK, boxed);
     place(LENGTH, boxed ? String(entry!.maxLength) : '');
+    serveReveal(host.hasAttribute('masked') ? (ownNodes<HTMLButtonElement>(host, 'button[data-vera-part="reveal"]')[0] ?? null) : null);
     /** Focus already inside, with no focusin to come: an autofocused input, or one a framework appends while focused. A repeat add is nothing. */
     if (focused()) doc.addEventListener('selectionchange', light);
     light();
@@ -203,7 +226,7 @@ const serve = (host: HTMLElement): (() => void) => {
     if (records.every(({ target, attributeName }) => target === host && attributeName === 'style') && host.getAttribute('style') === ourStyle) return;
     track();
   });
-  observer.observe(host, { childList: true, subtree: true, attributeFilter: ['maxlength', 'style', 'type'] });
+  observer.observe(host, { childList: true, subtree: true, attributeFilter: ['masked', 'maxlength', 'style', 'type'] });
   let timer = 0;
   /** Development: a task later, so a framework that appends the input after the host, and a field's label, have run. */
   if (__DEV__) timer = win.setTimeout(() => warn(host, entry), 0);
@@ -231,6 +254,7 @@ const serve = (host: HTMLElement): (() => void) => {
     doc.removeEventListener('selectionchange', light);
     root.removeEventListener('reset', onReset);
     entry?.removeAttribute(MARK);
+    serveReveal(null);
     host.removeAttribute(`${MARK}-host`);
     place(LENGTH, '');
     place(LIT, '');

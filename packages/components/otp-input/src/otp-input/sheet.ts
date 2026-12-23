@@ -15,6 +15,8 @@
  *   which in a 320px window is 23.6px from 10.24px text up, and 2.5em less 2px below that (23px at 10px).
  * - The spacing is at least 24px, so a box is at least 24px wide at any text size.
  * - **The lit box is the focus mark**, 2px on its four sides. The outline goes only while a box is lit.
+ * - **A masked code is masked by `-webkit-text-security`**, look or no look. The input stays a text field: a password manager
+ *   may offer to save or fill a `type="password"`. Chromium, Firefox (from 114) and WebKit have the property, and it changes only what is drawn.
  * - **Forced colors** drop a gradient, so there the input opts out and every color is a system color. An
  *   invalid one has a thicker line, since no system color says it.
  */
@@ -26,6 +28,8 @@ export const SHEET = '_$veraOtpInputLook$';
 /** Written on the host by the element, read here through inheritance: how many boxes, and which one is lit. */
 export const LENGTH = '--_vera-otp-length';
 export const LIT = '--_vera-otp-lit';
+/** On the host while the user has a masked code shown. */
+export const SHOWN = 'data-vera-otp-shown';
 
 const LOOKED = ':not([data-vera-look="none"],[data-vera-look="none"] *)';
 const input = (more = ''): string => `:where(input[data-vera-otp-input]${LOOKED}${more})`;
@@ -64,5 +68,8 @@ export const LOOK =
   `${input(':autofill')}{box-shadow:0 0 0 1px ${BORDER_CONTROL}}` +
   `@media (forced-colors:active){${input()}{forced-color-adjust:none;--_vera-otp-line:CanvasText;--_vera-otp-fill:Canvas;--_vera-otp-ring:Highlight;color:CanvasText}` +
   `${input()}::placeholder{color:GrayText}${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-edge:2px}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}` +
+  `:where([data-vera-otp-input-host][masked]:not([${SHOWN}])) :where(input){-webkit-text-security:disc}` +
+  /** The placeholder is no code. */
+  ':where([data-vera-otp-input-host][masked]) :where(input)::placeholder{-webkit-text-security:none}' +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   ':where([data-vera-otp-input-host][hidden]:not([hidden="until-found"])){display:none}';

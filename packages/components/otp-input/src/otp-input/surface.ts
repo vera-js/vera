@@ -11,6 +11,7 @@ export const otpInputSurface = {
     'One native input of yours for a one-time code, wired in place: a box is drawn behind each character, the active one is lit, a pasted code is cleaned before maxlength cuts it, and an event says when the code is complete.',
   attributes: [
     { name: 'autosubmit', description: 'Present: a completed code submits the form as requestSubmit() does, once per completion, unless otpcomplete was canceled or the form is busy.' },
+    { name: 'masked', description: 'Shows a dot for each character, against somebody looking over a shoulder. It is still a text field: a screen reader can read the code out, and it can be copied.' },
     { name: 'data-vera-look', description: '"none" on the host or the input: no look at all, and the behavior stays.' },
   ],
   properties: [],
@@ -23,7 +24,7 @@ export const otpInputSurface = {
   ],
   methods: [],
   slots: [],
-  parts: [],
+  parts: [{ name: 'reveal', description: 'Yours, inside a masked element: the button that shows the code and hides it again. Write it hidden; the element shows it. Optional.' }],
   states: [],
   customStates: [],
   tokens: ['--vera-border-control', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-surface'],

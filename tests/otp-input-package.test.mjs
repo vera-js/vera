@@ -54,8 +54,14 @@ if (SCENARIO === 'ssr') {
     flush();
     await Promise.resolve();
     out.served = element.querySelectorAll('input[data-vera-otp-input]').length;
-    out.parts = document.querySelectorAll('[data-vera-part]').length;
     out.children = element.childNodes.length;
+    /** The one part is the author's button, in a masked element. */
+    const masked = document.body.appendChild(document.createElement(TAG));
+    masked.setAttribute('masked', '');
+    masked.innerHTML = AUTHORED + '<button type="button" data-vera-part="reveal" hidden>Show</button>';
+    flush();
+    await Promise.resolve();
+    out.parts = document.querySelectorAll('[data-vera-part]:not([hidden])').length;
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));

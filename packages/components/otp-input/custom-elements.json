@@ -18,6 +18,10 @@
               "description": "Present: a completed code submits the form as requestSubmit() does, once per completion, unless otpcomplete was canceled or the form is busy."
             },
             {
+              "name": "masked",
+              "description": "Shows a dot for each character, against somebody looking over a shoulder. It is still a text field: a screen reader can read the code out, and it can be copied."
+            },
+            {
               "name": "data-vera-look",
               "description": "\"none\" on the host or the input: no look at all, and the behavior stays."
             }
@@ -33,7 +37,12 @@
             }
           ],
           "slots": [],
-          "cssParts": [],
+          "cssParts": [
+            {
+              "name": "reveal",
+              "description": "Yours, inside a masked element: the button that shows the code and hides it again. Write it hidden; the element shows it. Optional."
+            }
+          ],
           "cssProperties": [
             {
               "name": "--vera-border-control"
