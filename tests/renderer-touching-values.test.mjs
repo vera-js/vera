@@ -1,6 +1,7 @@
 /**
  * **Two values in a tag with nothing between them** (`<p ${a}${b}>`): the second has no place of its own in the parsed
- * tag, so a client render drops it. Development says so, once per template; both builds render the first alone.
+ * tag, so a client render drops it. Development says so, once per template; both builds render the first alone. A server
+ * writes both (`tests/ssr-spread-written-after.test.mjs`), and the message says that too.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +30,7 @@ test('touching values: the first is kept, and development names the tag, once', 
     const got = drawn(view);
     assert.equal(got.names, names);
     assert.equal(got.said.length, isProduction ? 0 : 1, got.said.join('\n'));
-    if (!isProduction) assert.match(got.said[0], /^\[vera\][\s\S]*<p>[\s\S]*nothing between them/);
+    if (!isProduction) assert.match(got.said[0], /^\[vera\][\s\S]*<p>[\s\S]*nothing between them[\s\S]*the browser ignores the second[\s\S]*A server does write/);
   }
 });
 

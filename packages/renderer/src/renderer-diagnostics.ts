@@ -40,7 +40,7 @@ export const PROSE: Record<string, Prose> = {
     'Give the script a JSON type (`type="application/json"` or `application/ld+json`) for state or JSON-LD, or pass the value another way.',
   ],
   'touching-values': () => [
-    'two values stand in this tag with nothing between them (`${a}${b}`), so the second is ignored: a spread or ref there never reaches the element.',
+    'two values stand in this tag with nothing between them (`${a}${b}`), so the browser ignores the second: a spread or ref there never reaches the element. A server does write such a spread, so a served page and a client render differ.',
     'Put a space between them: `${a} ${b}`.',
   ],
   'inert-binding': (position) => [

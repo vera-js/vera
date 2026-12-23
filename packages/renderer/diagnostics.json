@@ -123,7 +123,7 @@
     {
       "code": "touching-values",
       "params": [],
-      "message": "two values stand in this tag with nothing between them (`${a}${b}`), so the second is ignored: a spread or ref there never reaches the element.",
+      "message": "two values stand in this tag with nothing between them (`${a}${b}`), so the browser ignores the second: a spread or ref there never reaches the element. A server does write such a spread, so a served page and a client render differ.",
       "fix": "Put a space between them: `${a} ${b}`."
     },
     {
