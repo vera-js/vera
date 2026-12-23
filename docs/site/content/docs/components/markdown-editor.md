@@ -34,13 +34,24 @@ Put a `<textarea>` inside `<vera-markdown-editor>`, with buttons for the command
 
 A button's `value` is the heading's level, how many columns a table has, or a link's address. Level 0 makes a heading plain text again. With `aria-pressed`, a button shows whether its format is on.
 
-## Keep the Markdown signs in sight
+## Show or hide the Markdown signs
 
 The signs, such as `**`, show only where the cursor is. `symbols` shows them all the time.
 
 ```html
 <vera-markdown-editor symbols load="eager">…</vera-markdown-editor>
 ```
+
+`symbols="never"` hides them at the cursor too, for people who don't know Markdown. The text is still Markdown.
+
+```html
+<vera-markdown-editor symbols="never" load="eager">…</vera-markdown-editor>
+```
+
+- Backspace takes out the letter you see. The signs go with the last letter inside them.
+- Text typed right after a bold word is bold too. After a space it is plain.
+- A link's address is hidden, so add the link card, which shows and changes it.
+- Some signs still show: those of lists, quotes and code blocks, and a table while the cursor is in it.
 
 ## Know the keys
 

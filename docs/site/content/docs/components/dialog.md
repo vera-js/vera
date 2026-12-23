@@ -81,6 +81,17 @@ A form that is sent closes the dialog without `cancel`, so listen for `submit` a
 
 Add `dismiss="outside"`. Dragging out of a text field doesn't count as a press outside.
 
+## Keep it open until a step is done
+
+`dismiss="none"` is for a dialog that people must answer, such as a first step. Escape and a press outside don't close it.
+
+```html
+<vera-dialog dismiss="none">…</vera-dialog>
+```
+
+- Give it a button that ends it, such as one in `<form method="dialog">`. Your own code can close it too.
+- It is read each time the dialog opens. Take it off once people may leave.
+
 ## Make it a drawer
 
 `placement` puts it at an edge of the window: `end`, `start`, `top` or `bottom`. On a small screen, `placement-narrow` takes over.
