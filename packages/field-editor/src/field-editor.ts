@@ -5,7 +5,7 @@
  * **The textarea stays the form's.** It is laid out but unseen, not moved or replaced, and its value is written before the page hears of any change, so a
  * submit, a reset, `required` and the page's own listeners are as they were.
  */
-import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands';
+import { defaultKeymap, history, historyField, historyKeymap, isolateHistory } from '@codemirror/commands';
 import { Annotation, ChangeSet, Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
@@ -49,6 +49,14 @@ export type FieldEditor = {
   release: () => void;
 };
 
+/**
+ * On a textarea whose editor was released: what undo knows, for the next one over the same text. An element that moves to another window, or is taken
+ * out and put back, is wired anew. Not over an empty text: a page that clears one textarea for its next entry would have the last one's words brought back.
+ * So a text its writer emptied is not brought back after a move.
+ */
+const KEPT = Symbol();
+type Kept = { text: string; undone: unknown; selection: EditorSelection };
+
 /** A change that came from the textarea: it is there already. */
 const fromField = Annotation.define<boolean>();
 
@@ -83,7 +91,10 @@ const look = EditorView.theme({
 });
 
 export const createFieldEditor = (options: FieldOptions): FieldEditor => {
-  const { field, label, code = false } = options;
+  const { label, code = false } = options;
+  const field: HTMLTextAreaElement & { [KEPT]?: Kept } = options.field;
+  const kept = field[KEPT]?.text === field.value ? field[KEPT] : undefined;
+  field[KEPT] = undefined;
   const rights = new Compartment();
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
   let written = field.value;
@@ -183,7 +194,7 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
     root: field.getRootNode() as Document | ShadowRoot,
     state: EditorState.create({
       doc: field.value,
-      selection: EditorSelection.single(field.selectionStart, field.selectionEnd),
+      selection: kept?.selection ?? EditorSelection.single(field.selectionStart, field.selectionEnd),
       extensions: [
         EditorView.domEventHandlers({
           keydown: (event) => options.onKeyDown(event),
@@ -195,6 +206,7 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
           },
         }),
         history(),
+        kept === undefined ? [] : historyField.init(() => kept.undone),
         /** Tab is not in it: it leaves the text. */
         keymap.of([...historyKeymap, ...defaultKeymap]),
         options.language,
@@ -257,6 +269,8 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
     release() {
       const { main } = view.state.selection;
       const { from, to } = pending === null ? main : main.map(pending);
+      /** Else its steps are of another text. */
+      if (pending === null && written !== '' && field.value === written) field[KEPT] = { text: written, undone: view.state.field(historyField), selection: view.state.selection };
       pending = null;
       view.destroy();
       field.setSelectionRange(from, to);

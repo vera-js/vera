@@ -44,7 +44,7 @@ document.body.innerHTML = `
   this way.
 - **The textarea is written before the page hears of a change**, block by block, so read it, and listen to its `input` and `change`, as before.
   An empty document is an empty value. A value your script writes on it is taken in when the editor is focused, a command runs or the form is
-  submitted.
+  submitted. Undo goes on where the element moves to another window, or is taken out and put back, with the same text and the same plugins.
 - **Commands,** by a button's `data-format` anywhere in the element, with markdown-editor's names: `bold`, `italic`, `strike`, `code`, `link`
   (`value` is the address; with none the whole link at the caret goes, a bold word inside it too), `link-edit` (the whole link at the caret
   chosen, for the page's own address field to change; a new address keeps the link's `rel` and new tab), `link-rel` (`value` is one of `nofollow`,

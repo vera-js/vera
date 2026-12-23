@@ -65,6 +65,32 @@ const leave = async () => {
 };
 
 for (const kind of Object.keys(LIVES)) {
+  test(`${kind}: undo goes on in the next editor over the same textarea, as after a move to another window (CONTROL: not over another text)`, () => {
+    const { field } = open(kind, 'one');
+    const again = () => {
+      live.release();
+      const no = () => false;
+      live = LIVES[kind]({ field, label: 'Text', symbols: false, shown: { numbers: false, folding: false, wrap: false }, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {} });
+      field.after(live.view.dom);
+    };
+    type(3, ' two');
+    again();
+    assert.deepEqual([doc(), live.state.from], ['one two', 7]);
+    undo(live.view);
+    assert.deepEqual([doc(), field.value], ['one', 'one']);
+    again();
+    redo(live.view);
+    assert.deepEqual([doc(), field.value], ['one two', 'one two'], 'and redo');
+    live.release();
+    field.value = 'another';
+    again();
+    assert.deepEqual([undo(live.view), doc()], [false, 'another'], 'CONTROL');
+    type(7, '!');
+    live.set('');
+    again();
+    assert.deepEqual([undo(live.view), doc()], [false, ''], 'cleared for the next entry, the last one stays gone');
+  });
+
   test(`${kind}: what the page wrote and the letter typed after it are both kept, told once as input (CONTROL: a letter alone)`, async () => {
     const { field, told } = open(kind, 'hello');
     type(5, '!');

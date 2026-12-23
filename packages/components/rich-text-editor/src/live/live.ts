@@ -11,7 +11,7 @@ import { EditorView } from 'prosemirror-view';
 import { tellField, writeField } from '@verajs/components-utils';
 import type { LiveField } from '@verajs/components-utils';
 import type { RichTextPlugin } from '../element.js';
-import { BASE_KEYS, FEATURES } from './features.js';
+import { BASE_KEYS, FEATURES, undoing } from './features.js';
 import { inserter } from './inserter.js';
 import { recentOf } from './recent.js';
 import { blockMarks, redraw } from './marks.js';
@@ -73,16 +73,30 @@ export type Live = LiveField & {
   float: (toolbar: HTMLElement | null) => void;
 };
 
+/**
+ * On a textarea whose editor was released: its state, for the next one over the same text with the same plugins, so undo goes on. An element that moves
+ * to another window, or is taken out and put back, is wired anew. Not over an empty text: a page that clears one textarea for its next entry would have the last one's words
+ * brought back. So a text its writer emptied is not brought back after a move.
+ */
+const KEPT = Symbol();
+type Kept = { text: string; state: EditorState; plugins: readonly RichTextPlugin[]; made: ReturnType<typeof schemaOf> };
+
 /** A transaction that came from the textarea, which is not written back to it. */
 const FROM_FIELD = 'vera-from-field';
 
-export const createLive = ({ field, host, label, plugins: given, lossy, prompt, before, onMove, lend, upload = () => null, remember = () => null }: LiveOptions): Live => {
+export const createLive = ({ field: textarea, host, label, plugins: given, lossy, prompt, before, onMove, lend, upload = () => null, remember = () => null }: LiveOptions): Live => {
+  const field: HTMLTextAreaElement & { [KEPT]?: Kept } = textarea;
   const doc = field.ownerDocument;
   const plugins = [...FEATURES, ...given];
-  const { schema, check, harmless } = schemaOf(plugins);
+  const last = field[KEPT];
+  field[KEPT] = undefined;
+  const kept = last !== undefined && last.text === field.value && last.plugins.length === plugins.length && last.plugins.every((plugin, index) => plugin === plugins[index]) ? last : undefined;
+  /** What undo holds is of its own schema's kinds. */
+  const made = kept?.made ?? schemaOf(plugins);
+  const { schema, check, harmless } = made;
   const value = valueOf(schema, check, harmless, lossy, doc);
   /** Thrown here, before anything is drawn, where it would lose part of the text: the textarea stays. */
-  const first = value.read(field.value);
+  const first = kept?.state.doc ?? value.read(field.value);
   /** What was last written to the textarea, as it reads back: a value that is not this is the page's. */
   let written = field.value;
   /** The text when focus last came or went: `change` is told where it differs. */
@@ -144,27 +158,25 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
   const dom = doc.createElement('div');
   dom.style.whiteSpace = 'pre-wrap';
   dom.style.overflowWrap = 'break-word';
+  const working: Plugin[] = [
+    /** First: while the list is open, its keys are its own. */
+    inserter(
+      plugins.flatMap((plugin) => (plugin.insert ?? []).map((item) => ({ ...item, group: item.group ?? plugin.name }))),
+      run,
+      /*@__NOINLINE__*/ recentOf(doc.defaultView, remember)
+    ),
+    ...keys,
+    keymap(BASE_KEYS),
+    ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),
+    blockMarks({ placeholder: () => field.placeholder, prompt }),
+    tools({ host, run }),
+    /*@__NOINLINE__*/ linking({ host, run, lend }),
+    /*@__NOINLINE__*/ keyTable(plugins),
+    /*@__NOINLINE__*/ uploading({ upload, run }),
+  ];
   const view: EditorView = new EditorView({ mount: dom }, {
-    state: EditorState.create({
-      doc: first,
-      schema,
-      plugins: [
-        /** First: while the list is open, its keys are its own. */
-        inserter(
-          plugins.flatMap((plugin) => (plugin.insert ?? []).map((item) => ({ ...item, group: item.group ?? plugin.name }))),
-          run,
-          /*@__NOINLINE__*/ recentOf(doc.defaultView, remember)
-        ),
-        ...keys,
-        keymap(BASE_KEYS),
-        ...plugins.flatMap((plugin) => plugin.proseMirror ?? []),
-        blockMarks({ placeholder: () => field.placeholder, prompt }),
-        tools({ host, run }),
-        /*@__NOINLINE__*/ linking({ host, run, lend }),
-        /*@__NOINLINE__*/ keyTable(plugins),
-        /*@__NOINLINE__*/ uploading({ upload, run }),
-      ],
-    }),
+    /** Undo's plugin is one for all editors, so its state goes on; every other one starts anew. */
+    state: kept?.state.reconfigure({ plugins: working }) ?? EditorState.create({ doc: first, schema, plugins: working }),
     attributes: attributesOf,
     editable: () => !isOff(),
     /** The paste is read in a document that loads and runs nothing, with only what is allowed. */
@@ -218,6 +230,8 @@ export const createLive = ({ field, host, label, plugins: given, lossy, prompt, 
     },
     release: () => {
       floats.release();
+      /** Undo's plugin alone: the others hold this window. */
+      if (written !== '' && field.value === written) field[KEPT] = { text: written, state: view.state.reconfigure({ plugins: undoing.proseMirror }), plugins, made };
       view.destroy();
     },
     format: (name, value) => {

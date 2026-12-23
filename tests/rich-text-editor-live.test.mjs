@@ -622,3 +622,35 @@ test('a note with two paragraphs keeps the other when one is dragged out', async
   assert.equal(field.value, '<p>b</p>\n<p>a</p>\n<aside data-note=""><p>c</p></aside>');
   live.release();
 });
+
+test('undo goes on in the next editor over the same textarea, as after a move to another window (CONTROL: not over another text, nor with other plugins)', () => {
+  const field = fieldOf('<p>a b</p>');
+  const bold = () => {
+    const live = make(field);
+    selectText(live, 'b');
+    assert.equal(live.format('bold'), true, 'CONTROL: bold');
+    live.release();
+  };
+  bold();
+  assert.equal(field.value, '<p>a <strong>b</strong></p>');
+  let live = make(field);
+  assert.equal(viewOf(live).state.selection.empty, false, 'the selection too');
+  assert.deepEqual([live.format('undo'), field.value], [true, '<p>a b</p>']);
+  live.release();
+  live = make(field);
+  assert.deepEqual([live.format('redo'), field.value], [true, '<p>a <strong>b</strong></p>']);
+  live.release();
+  field.value = '<p>c</p>';
+  live = make(field);
+  assert.deepEqual([live.format('undo'), field.value], [false, '<p>c</p>'], 'CONTROL: another text');
+  live.release();
+  field.value = '<p>a b</p>';
+  bold();
+  live = make(field, { plugins: [{ name: 'one-more' }] });
+  assert.deepEqual([live.format('undo'), field.value], [false, '<p>a <strong>b</strong></p>'], 'CONTROL: other plugins');
+  live.set('');
+  live.release();
+  live = make(field, { plugins: [{ name: 'one-more' }] });
+  assert.deepEqual([live.format('undo'), field.value], [false, ''], 'cleared for the next entry, the last one stays gone');
+  live.release();
+});

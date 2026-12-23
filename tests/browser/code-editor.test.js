@@ -3,6 +3,7 @@
  * textarea whose form and limits are still its own. The live module alone is `tests/code-editor-live.test.mjs`'s.
  */
 import { expect } from '@esm-bundle/chai';
+import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/code-editor/dist/development/vera-code-editor.js';
@@ -204,4 +205,30 @@ it('odd files are left as the textarea holds them, opened, after a letter, and a
     read++;
   }
   expect(read, `${ON}: CONTROL`).to.equal(39);
+});
+
+/** A same-origin frame's document is another window's, as a pop-out's is. */
+const elsewhere = async (host) => {
+  const frame = box.appendChild(document.createElement('iframe'));
+  frame.contentDocument.body.append(host);
+  expect(host.ownerDocument === frame.contentDocument, 'CONTROL: it moved').to.equal(true);
+};
+
+it('moved to another window, undo goes on there', async () => {
+  const { host, field, view } = await place('one');
+  view.focus();
+  view.dispatch({ selection: { anchor: 3 } });
+  await sendKeys({ type: ' two' });
+  expect(field.value, `${ON}: CONTROL`).to.equal('one two');
+  await elsewhere(host);
+  let there;
+  await until(() => {
+    /** False until the element serves its textarea there. */
+    void host.ready();
+    there = EditorView.findFromDOM(host.querySelector('[data-vera-part="editor"]'));
+    return there !== null && there !== view;
+  }, 'the editor there', 5000);
+  expect(there.state.doc.toString(), ON).to.equal('one two');
+  undo(there);
+  expect(field.value, ON).to.equal('one');
 });

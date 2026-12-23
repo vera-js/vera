@@ -964,3 +964,22 @@ describe('rich-text-editor wiring after the first paint', () => {
     expect([host.hasAttribute('data-vera-state'), host.hasAttribute('data-vera-rich-text-editor')], `${ON}: nothing of ours on a host that left`).to.deep.equal([false, false]);
   });
 });
+
+/** A same-origin frame's document is another window's, as a pop-out's is. */
+const elsewhere = async (host) => {
+  const frame = box.appendChild(document.createElement('iframe'));
+  frame.contentDocument.body.append(host);
+  expect(host.ownerDocument === frame.contentDocument, 'CONTROL: it moved').to.equal(true);
+};
+
+it('moved to another window, undo goes on there', async () => {
+  const { host, field } = place('<p>one</p>');
+  await settled(host);
+  const before = editorOf(host);
+  selectText(host, 'one');
+  expect(host.format('bold'), `${ON}: CONTROL`).to.equal(true);
+  expect(field.value, `${ON}: CONTROL`).to.equal('<p><strong>one</strong></p>');
+  await elsewhere(host);
+  await until(() => host.getAttribute('data-vera-state') === 'live' && editorOf(host) !== null && editorOf(host) !== before, 'the editor there', 5000);
+  expect([host.format('undo'), field.value], ON).to.deep.equal([true, '<p>one</p>']);
+});
