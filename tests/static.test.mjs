@@ -202,6 +202,32 @@ test('static, control: a name starting with `=` and NO value in it renders (only
   assert.equal(error, undefined, 'not refused');
   assert.equal(reparsed(element).querySelector('p')?.title, 'zq');
 });
+/**
+ * **A name the template's own markup writes with U+0001 or U+0002 is refused** (`static-hole`), with or without a value in
+ * that tag: those two open and close a value's span in this tier's markup (`render.ts` `encode`), so a name holding one
+ * reads as a value where none was written. Core and lite bind such names on all three engines; this tier refusing them is
+ * over-refusal, which it allows (every value written must land, and none can be told from these). **U+0003 is not
+ * refused**: it only ever sits inside a span (the nullish mark), never delimits one, so a name holding it is plain text
+ * and renders as written. The strings carry the characters themselves: an escape in a tagged literal reaches `raw` as text.
+ */
+const written = (parts) => Object.assign([...parts], { raw: [...parts] });
+test('static: a name the template writes with U+0001 or U+0002 is refused, coded, with a value in the tag or not', () => {
+  for (const c of ['\u0001', '\u0002'])
+    for (const parts of [[`<p a${c}b="s" title=`, '>y</p>'], [`<p a${c}b="s">`, '</p>']]) {
+      const { error } = renderStatic((h) => h(written(parts), 'zq'));
+      assert.ok(error !== undefined, `refused: U+000${c.charCodeAt(0)} in ${JSON.stringify(parts)}`);
+      assert.match(String(error.message), /(?:\(|\/e\/)static-hole\)?$/, `coded, not ${error.name}: ${error.message}`);
+    }
+});
+test('static, control: a name with U+0003 renders as written, and so does the same tag with a plain name', () => {
+  for (const name of ['a\u0003b', 'ab']) {
+    const { element, error } = renderStatic((h) => h(written([`<p ${name}="s" title=`, '>y</p>']), 'zq'));
+    assert.equal(error, undefined, `not refused: ${JSON.stringify(name)}`);
+    const p = reparsed(element).querySelector('p');
+    assert.equal(p?.getAttribute(name), 's', `the written name stays: ${JSON.stringify(name)}`);
+    assert.equal(p?.title, 'zq', 'the value lands');
+  }
+});
 test("CONTROL: jsdom refuses an attribute name every engine takes (remove the placement fuzz's name allowance when it does not) — the rotated-seed case (626093257 #242) among them", () => {
   const found = ['<a data-x = class = "=', '/>c', " title=' x <!-->"];
   for (const [draw, name] of [[(h) => h(Object.assign([...found], { raw: found }), 'zq', 'zq'), '"'], [(h) => h`<p a"b=${'zq'}>y</p>`, 'a"b'], [(h) => h`<p 1a=${'zq'}>y</p>`, '1a']]) {
