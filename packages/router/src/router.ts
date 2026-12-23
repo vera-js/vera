@@ -69,9 +69,8 @@ export const initRouter = (
      * component shipped an empty outlet: the render finished while this navigation was still
      * resolving. `@verajs/ssr`'s asynchronous render awaits what a frame callback returns, so
      * handing it back is what puts the first view in the first response.
-     *
-     * The frame is one of the routers' own window: the one that opened it may be hidden, and a hidden window has no frames.
      */
+    /** Of the routers' own window: the one that opened it may be hidden, and a hidden window has no frames. */
     (pageWindow() === window ? globalThis : pageWindow()).requestAnimationFrame(() => {
       /** Connected by now, where it may not have been at the call above. */
       enterWindow();
