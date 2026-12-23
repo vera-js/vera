@@ -170,6 +170,10 @@ one (the write resets every option, so skipping it is what keeps a table with a 
 `<select multiple>`, `value` and `selectedIndex` each control ONE selection and a selection the user adds is kept;
 bind `?selected=${…}` on each `<option>` to control every one. Development says so.
 
+A spread waits for the options too, whole. So on a `<select>`, and only there, a render in the browser lets a spread's keys win over the
+bindings after it in the same tag (`<select ${spread({ id: 'a' })} id=${'b'}>` has the id `a`), where the server gives the later one. Put
+the spread last in the tag, or the key in its bag, and both agree.
+
 It is deliberately narrow, and it is a **property** binding only:
 
 - **Not for text inputs.** Bind those with `.value` and let a person's typing stand. `!value` exists
