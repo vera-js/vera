@@ -71,6 +71,9 @@
       "@vera-components/*/typing": [
         "./packages/components/*/src/typing/typing.ts"
       ],
+      "@vera-components/*/search": [
+        "./packages/components/*/src/search/search.ts"
+      ],
       "@vera-components/*/stepper": [
         "./packages/components/*/src/stepper.ts"
       ],
@@ -157,6 +160,9 @@
       ],
       "@verajs/field-editor": [
         "./packages/field-editor/src/index.ts"
+      ],
+      "@verajs/field-editor/search": [
+        "./packages/field-editor/src/search.ts"
       ]
     }
   },

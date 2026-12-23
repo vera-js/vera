@@ -33,9 +33,14 @@ document.body.innerHTML = `
   `live` entry in the page's import map.
 - **The language is a plugin,** so a page pays for the one it names, and it loads with the editor. Set it before that:
   `editor.plugins = [{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }]`. Any CodeMirror extension goes the
-  same way (search, completion, your own highlighter, which replaces ours). One that must come before ours says so by CodeMirror's `Prec`. One whose
+  same way (completion, your own highlighter, which replaces ours). One that must come before ours says so by CodeMirror's `Prec`. One whose
   `extensions` fail leaves the textarea, as a failed load does: an editor is never there by half. To change them later (a language picked on
   the page), `editor.setPlugins(list)`: the open editor takes the new ones, and where they fail those before stay (`code-editor-no-plugin`).
+- **Find and replace** is a plugin too, in an entry of its own: install `@codemirror/search`, then
+  `editor.plugins = [{ name: 'search', extensions: async () => (await import('@vera-components/code-editor/search')).search() }]`. Ctrl or Cmd with F
+  opens its panel, F3 goes to the next match, Escape closes it. The browser's own find sees only the lines on screen. For a button of your own
+  (a phone has no Ctrl), `openSearch(editor)` from the same entry. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
+  the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
 - **Tab leaves the editor.** With `tab-indents` Tab and Shift+Tab indent, and Escape lets the next Tab leave: say so beside the editor, and name
   that text in the textarea's `aria-describedby`.
 - **Line numbers** are on; `no-line-numbers` leaves them out. `folding` folds parts of the code, `wrap` breaks long lines. Each can change while it is open.

@@ -11,6 +11,7 @@ const external = [
   '@codemirror/commands',
   '@codemirror/language',
   '@codemirror/lint',
+  '@codemirror/search',
   '@codemirror/state',
   '@codemirror/view',
   '@lezer/highlight',
@@ -23,4 +24,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
   /** `./live`: CodeMirror over the textarea, loaded by the element when it is near. */
   defaultRollupConfig(`${pkg.filename}-live`, external, mangle, { input: 'src/live/live.ts', alwaysExternal: external }),
+  /** `./search`: find and replace, for a page's plugin. */
+  defaultRollupConfig(`${pkg.filename}-search`, external, mangle, { input: 'src/search/search.ts', alwaysExternal: external }),
 ];

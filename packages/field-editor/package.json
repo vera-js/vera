@@ -18,6 +18,11 @@
       "types": "./dist/development/vera-field-editor.d.ts",
       "development": "./dist/development/vera-field-editor.js",
       "default": "./dist/vera-field-editor.min.js"
+    },
+    "./search": {
+      "types": "./dist/development/vera-field-editor-search.d.ts",
+      "development": "./dist/development/vera-field-editor-search.js",
+      "default": "./dist/vera-field-editor-search.min.js"
     }
   },
   "files": [
@@ -104,7 +109,13 @@
   "private": true,
   "peerDependencies": {
     "@codemirror/commands": "^6.11.2",
+    "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/search": {
+      "optional": true
+    }
   }
 }

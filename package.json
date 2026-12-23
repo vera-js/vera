@@ -191,6 +191,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.1",
+    "@codemirror/search": "^6.7.3",
     "@eslint/js": "^9.39.5",
     "@esm-bundle/chai": "^4.3.4-fix.0",
     "@happy-dom/global-registrator": "^21.0.4",

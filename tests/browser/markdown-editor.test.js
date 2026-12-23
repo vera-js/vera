@@ -23,11 +23,12 @@ const press = (node) => {
 let box;
 let submits;
 /** The editor in a form, with `text` in the textarea. */
-const place = async (text = '', attributes = '', more = '') => {
+const place = async (text = '', attributes = '', more = '', before = () => {}) => {
   box.innerHTML = `<form><vera-markdown-editor ${attributes}>${BUTTONS}<textarea aria-label="Text" rows="6" cols="40" ${more}></textarea></vera-markdown-editor><button type="button" id="after">After</button></form>`;
   const host = box.querySelector('vera-markdown-editor');
   const field = host.querySelector('textarea');
   field.value = text;
+  before(host);
   expect(await ready(host), `${ON}: the live editor is there`).to.equal(true);
   return { host, field, view: viewOf(host), bold: host.querySelector('[data-format="bold"]'), heading: host.querySelector('[data-format="heading"]') };
 };
@@ -507,4 +508,27 @@ it('moved to another window, undo goes on there', async () => {
   expect(there.state.doc.toString(), ON).to.equal('one two');
   undo(there);
   expect(field.value, ON).to.equal('one');
+});
+
+it('find: Ctrl or Cmd with F opens the panel, typing there is told to nobody, Enter goes to a match, and Escape gives the focus back', async () => {
+  const { search } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-search.js');
+  const { host, field, view } = await place('one two one', '', '', (each) => {
+    each.plugins = [{ name: 'search', extensions: () => search() }];
+  });
+  const heard = [];
+  for (const type of ['input', 'change']) field.form.addEventListener(type, () => heard.push(type));
+  view.focus();
+  view.dispatch({ selection: { anchor: 4 } });
+  await sendKeys({ press: `${MOD}+f` });
+  const input = host.querySelector('.cm-search [name="search"]');
+  expect(document.activeElement === input, `${ON}: the focus is in the panel`).to.equal(true);
+  await sendKeys({ type: 'one' });
+  await sendKeys({ press: 'Enter' });
+  expect([view.state.selection.main.from, view.state.selection.main.to], ON).to.deep.equal([8, 11]);
+  const found = getComputedStyle(host.querySelector('.cm-searchMatch-selected'));
+  expect([found.outlineStyle, found.outlineWidth], `${ON}: our look, over CodeMirror's`).to.deep.equal(['solid', '2px']);
+  await sendKeys({ press: 'Escape' });
+  expect([host.querySelector('.cm-search'), view.hasFocus, heard], ON).to.deep.equal([null, true, []]);
+  await sendKeys({ type: '1' });
+  expect([field.value, heard], `${ON}: CONTROL`).to.deep.equal(['one two 1', ['input']]);
 });

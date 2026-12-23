@@ -34,6 +34,11 @@
       "types": "./dist/development/vera-code-editor-live.d.ts",
       "development": "./dist/development/vera-code-editor-live.js",
       "default": "./dist/vera-code-editor-live.min.js"
+    },
+    "./search": {
+      "types": "./dist/development/vera-code-editor-search.d.ts",
+      "development": "./dist/development/vera-code-editor-search.js",
+      "default": "./dist/vera-code-editor-search.min.js"
     }
   },
   "sideEffects": [
@@ -44,10 +49,16 @@
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
     "@verajs/core": "^0.5.3"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/search": {
+      "optional": true
+    }
   },
   "files": [
     "dist",

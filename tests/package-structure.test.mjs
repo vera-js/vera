@@ -130,11 +130,11 @@ const rangeProblem = (kind, name, range) =>
 /**
  * What a module re-exports from another package, given its code. Types are API too: `export type { X } from` and
  * `export type * from` are re-exports (the type-only form went unseen until select's exemption, which expects this rule
- * to fire, said it did not; 2026-11-21).
+ * to fire, said it did not; 2026-11-21). `@verajs/field-editor` is private and inlined into the two editors, so what they export of it is their own.
  */
 const reexports = (body) => {
   const found = [];
-  if (/export\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"]@(?:verajs|vera-components)\//.test(body)) found.push('re-exports another package (R5)');
+  if (/export\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"]@(?:verajs\/(?!field-editor[/'"])|vera-components\/)/.test(body)) found.push('re-exports another package (R5)');
   /** The two-step form: a binding imported from another package, then exported (a `type` modifier changes nothing). */
   const bare = (binding) => binding.trim().replace(/^type\s+/, '');
   const foreign = new Set();
