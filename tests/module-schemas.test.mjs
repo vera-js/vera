@@ -248,6 +248,20 @@ const DEFAULTS = {
     assert.equal(body.firstChild.style.color, 'red', 'CONTROL: the directive ran');
     return body.firstChild.style.getPropertyValue('--x') !== '';
   },
+  'remote.allowAutoSend': async (options) => {
+    const asked = [];
+    globalThis.fetch = async (url, init) => {
+      asked.push(init.method);
+      return Object.defineProperty(new Response('{}', { headers: { 'content-type': 'application/json' } }), 'url', { value: String(url) });
+    };
+    const { interactions, remote, wireAll } = await freshDirectives();
+    await said(async () => {
+      await wireAll([interactions, remote(options)], `<div data-vd-state="{ a: 1 }"><i data-vd-fetch="{ url: '/a', on: 'load' }"></i><b data-vd-fetch="{ url: '/a', on: 'load', method: 'POST' }"></b></div>`);
+      await turns();
+    });
+    assert.ok(asked.includes('GET'), 'CONTROL: what reads is asked for');
+    return asked.includes('POST');
+  },
   'remote.redirects': async (options) => {
     const asked = [];
     /** With the address it answers from, which the pack judges and a Response made by hand leaves empty. */

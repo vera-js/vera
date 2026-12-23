@@ -130,6 +130,14 @@ export const PROSE: Record<string, Prose> = {
   'every-bad-interval': (key: string) => [`"${key}" is not a positive whole number of milliseconds.`],
   'every-entry-not-object': (ms: string) => [`the value for ${ms} must be a braced assignments object.`],
   'every-not-object': () => [`data-vd-every takes { interval: { assignments } }.`],
+  'fetch-auto-send': (trigger: string, method: string) => [
+    `on: '${trigger}' with ${method} would send with nobody acting, and such a fetch may only read (GET or HEAD).`,
+    'Trigger it by a click or a submit, or allow it in the wiring: remote({ allowAutoSend: (url) => … }).',
+  ],
+  'fetch-auto-send-threw': (message: string) => [
+    `the allowAutoSend rule given to remote() threw, so nothing is sent: ${message}`,
+    'Answer true to allow the request and anything else to refuse it.',
+  ],
   'fetch-bad-cache': (given: string) => [`cache: ${given} is not a positive number of seconds.`],
   'fetch-bad-debounce': (given: string) => [`debounce: ${given} is not a positive number of milliseconds.`],
   'fetch-failed': (url: string, status: string) => [`${url} answered ${status}.`],

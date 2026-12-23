@@ -1566,7 +1566,10 @@ refused, JSON only if its origin is allowed), and a stream's messages are judged
 `fetch-redirect-refused`, so the page's header values never reach the redirect's target; `remote({ redirects: true })`
 follows them again, still judged by where they answered. A test that mocks `fetch` with `new Response(html)` gives no
 `url` or `basic` type: give the mock both, or serve the file. A later
-request aborts an earlier one. `place: 'append' | 'prepend'` accumulates into the target instead
+request aborts an earlier one. **A fetch with nobody acting may only read**: on a trigger other than `click`, `dblclick`,
+`submit`, `change`, `input`, `keydown`, `keyup`, `pointerdown` or `pointerup` (so `load`, `vera:in-view`, an event of your
+own), anything but GET or HEAD is refused, `fetch-auto-send`, unless `remote({ allowAutoSend: (url, method, element) => … })`
+says `true`, or is `true`. `place: 'append' | 'prepend'` accumulates into the target instead
 of replacing it (existing DOM is parsed around, never rewritten — state and handlers survive);
 omit it for replace. `animate: true` morphs the swap old-to-new through
 `startViewTransition` (the flip door `list` uses — same guards: `on: 'load'` never animates, no

@@ -33,7 +33,7 @@
  * the first, so a fast-typing search box cannot have an early response land after a late one and
  * write stale state — the bug every hand-rolled version of this has.
  */
-import { hasWarned, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
+import { hasWarned, thrownMessage, warnOnce, warnUnknownOptions } from '@verajs/shared-utils';
 import { dual } from './dual.js';
 import { REMOTE } from './options.js';
 import { PROSE } from './remote-diagnostics.js';
@@ -77,6 +77,12 @@ export type RemoteOptions = {
    * origin.
    */
   readonly socketMarkup?: boolean;
+  /**
+   * Let a `data-vd-fetch` that runs with nobody acting send, and not only read: every one, or each a rule says `true` to.
+   * Without it, a trigger that is not a person's act (`PERSON`) may be a GET or a HEAD alone (`fetch-auto-send`). Only
+   * `true` allows: a rule that answers a promise, or throws, does not.
+   */
+  readonly allowAutoSend?: boolean | ((url: URL, method: string, element: Element) => boolean);
 };
 
 /** Page-level policy, set by the factory before any element activates. */
@@ -88,6 +94,13 @@ let headers: Record<string, string> = {};
  * (Brian's ruling, 2026-12-12).
  */
 let socketMarkup = false;
+let allowAutoSend: RemoteOptions['allowAutoSend'];
+/**
+ * The triggers that are a person's act. A list of what is, so an event a browser adds later is not. No hover: content that
+ * moves under a resting pointer gets those events with nobody moving. The event itself is not asked (`isTrusted`): a page's
+ * own `el.click()` goes on working, and an `animationstart` is trusted too.
+ */
+const PERSON = /^(?:(?:dbl)?click|submit|change|input|(?:key|pointer)(?:down|up))$/;
 /**
  * **How a request treats a redirect, decided once per page** (`remote(options)`, not per request): `'manual'` when the
  * page sends headers of its OWN and has not opted in with `redirects: true`, else `'follow'`. The pack's own
@@ -192,6 +205,26 @@ const fetchDirective: Directive = {
         const method = typeof read('method') === 'string'
           ? (read('method') as string).toUpperCase()
           : read('body') !== undefined ? 'POST' : 'GET';
+        /**
+         * **What runs by itself may only read**, asked here, once, where the trigger is known: a debounced request has lost its
+         * event, and a trigger or a method built from state runs this again when it changes. **`method` and `body` are the only
+         * two options that make a fetch write**, a promise: a new option that could change the method or carry a body is held to
+         * this rule too (tests/directives-fetch-auto-send lists every option).
+         */
+        if (method !== 'GET' && method !== 'HEAD' && !PERSON.test(trigger)) {
+          let allowed: unknown = allowAutoSend;
+          try {
+            if (typeof allowAutoSend === 'function') allowed = allowAutoSend(new URL(target.href), method, element);
+          } catch (error) {
+            /** Its own code: the console says each code once, so under the other one a fault in the rule could go unsaid. */
+            context.reject('fetch-auto-send-threw', [__DEV__ ? thrownMessage(error) : '']);
+            return;
+          }
+          if (allowed !== true) {
+            context.reject('fetch-auto-send', [trigger, method]);
+            return;
+          }
+        }
 
         /**
          * `cache: 60` — seconds a GET's response stays reusable, keyed by the resolved URL and
@@ -774,8 +807,8 @@ const streamDirective: Directive = {
 
 /**
  * `wireDirectives([remote])` uses same-origin defaults; `wireDirectives([remote({ allowedOrigins, headers, redirects,
- * socketMarkup })])` configures. The dual dispatches on the engine's sigiled seams mark, implemented locally so this
- * pack imports nothing from the engine.
+ * socketMarkup, allowAutoSend })])` configures. The dual dispatches on the engine's sigiled seams mark, implemented
+ * locally so this pack imports nothing from the engine.
  */
 const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
   if (__DEV__) warnUnknownOptions('directives', 'remote()', options, REMOTE);
@@ -792,6 +825,7 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
   for (const [name, value] of Object.entries(options?.headers ?? {})) headers[name.toLowerCase()] = value;
   redirectMode = options?.redirects !== true && Object.keys(headers).length ? 'manual' : 'follow';
   socketMarkup = options?.socketMarkup === true;
+  allowAutoSend = options?.allowAutoSend;
   seams.directive(fetchDirective);
   seams.directive(streamDirective);
 };

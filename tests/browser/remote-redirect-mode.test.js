@@ -75,7 +75,7 @@ it('with headers and redirects: true, a redirect on this origin is served, and o
 
 it('CONTROL: with no headers, a POST answered by a redirect on this origin is followed and served', async function () {
   this.timeout(15000);
-  await withPage({}, async (mount, d) => {
+  await withPage({ allowAutoSend: true }, async (mount, d) => {
     const host = await mount(`<p id="box" data-vd-fetch="{ url: '${hop('/wtr-open/a')}', method: 'POST', body: { a: 1 }, on: 'load', into: 'self' }"></p>`);
     const box = host.querySelector('#box');
     await until(() => box.querySelector('#foreign') || d.rejections(box).length > 0, `${ON}: swapped, or refused`, 4000);

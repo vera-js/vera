@@ -20,6 +20,7 @@ export const REMOTE = {
   call: 'remote',
   argument: 0,
   keys: {
+    allowAutoSend: { kind: ['boolean', 'function'], default: false, description: 'Let a fetch that runs with nobody acting send, not only read: all, or those a rule allows.' },
     allowedOrigins: { kind: ['array'], description: "Origins besides the page's own that may be asked for data." },
     headers: { kind: ['object'], description: 'Sent with every request.' },
     redirects: { kind: ['boolean'], default: false, description: 'Follow a redirect even when headers is set.' },

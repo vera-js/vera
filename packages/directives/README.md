@@ -203,7 +203,11 @@ designed page.
   served file. Every request carries `x-vera-fetch: 1`, which neither the entry nor `remote({ headers })` can
   change, so a server may rely on it to tell a directive's request from the app's own. That is
   `data-vd-fetch` alone: an event stream (`data-vd-stream`) is a GET that can carry no header, the pack's or yours, so a GET on
-  your server must change nothing. `debounce: 250` holds the request until the trigger has been quiet
+  your server must change nothing. **A fetch that runs with nobody acting may only read**: GET or HEAD. A person's acts are `click`,
+  `dblclick`, `submit`, `change`, `input`, `keydown`, `keyup`, `pointerdown` and `pointerup`; on any other trigger
+  (`load`, `vera:in-view`, an event of your own) a `body` or another `method` is refused (`fetch-auto-send`) unless the
+  wiring allows it, for every address or by a rule: `remote({ allowAutoSend: (url) => url.pathname === '/seen' })`. A second
+  click sends a second time: it stops the first request here, which the server may already have. `debounce: 250` holds the request until the trigger has been quiet
   that long — filter-as-you-type stops costing one request per keystroke while the local state
   write stays instant. `place: 'append'` or `'prepend'` accumulates instead of replacing —
   existing content is parsed around, never rewritten, so its state and handlers survive; infinite

@@ -27,6 +27,15 @@
       "argument": 0,
       "keys": [
         {
+          "name": "allowAutoSend",
+          "kind": [
+            "boolean",
+            "function"
+          ],
+          "default": false,
+          "description": "Let a fetch that runs with nobody acting send, not only read: all, or those a rule allows."
+        },
+        {
           "name": "allowedOrigins",
           "kind": [
             "array"

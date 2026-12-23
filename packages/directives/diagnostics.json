@@ -164,6 +164,23 @@
       "fix": "Check the attribute value against the syntax for this directive."
     },
     {
+      "code": "fetch-auto-send",
+      "params": [
+        "trigger",
+        "method"
+      ],
+      "message": "on: '{trigger}' with {method} would send with nobody acting, and such a fetch may only read (GET or HEAD).",
+      "fix": "Trigger it by a click or a submit, or allow it in the wiring: remote({ allowAutoSend: (url) => … })."
+    },
+    {
+      "code": "fetch-auto-send-threw",
+      "params": [
+        "message"
+      ],
+      "message": "the allowAutoSend rule given to remote() threw, so nothing is sent: {message}",
+      "fix": "Answer true to allow the request and anything else to refuse it."
+    },
+    {
       "code": "fetch-bad-cache",
       "params": [
         "given"
