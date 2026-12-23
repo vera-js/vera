@@ -31,9 +31,9 @@ const declared = (text) => {
   return { global: names(/interface GlobalEventHandlersEventMap \{([^}]*)\}/g), own: names(/'~events'\?: \{((?:[^{}]|\{[^{}]*\})*)\}/g) };
 };
 
-/** The names a source sends, where the name is written at the send: a `CustomEvent`, or a local `fire(…)` that makes one. */
+/** The names a source sends, where the name is written at the send: a `CustomEvent`, or a local `fire(…)` or `send(…)` that makes one. */
 const sent = (text, file) =>
-  [...withoutComments(text, file).matchAll(/(?:\bCustomEvent\)?(?:<\w+>)?|\bfire)\((?:table, )?'([a-z]+)'/g)].map(([, name]) => name);
+  [...withoutComments(text, file).matchAll(/(?:\bCustomEvent\)?(?:<\w+>)?|\b(?:fire|send))\((?:table, )?'([a-z]+)'/g)].map(([, name]) => name);
 
 /** Every name more than one package claims, as `name: owner, owner`. */
 const clashes = (all) => {
@@ -97,5 +97,5 @@ test('every typed name is sent: a declaration left behind by a removed event is 
 });
 
 /** Exact, so an event added, removed or missed by the scan is seen: names in the global map, and names sent. */
-const GLOBAL = 75;
-const SENT = 82;
+const GLOBAL = 76;
+const SENT = 83;
