@@ -83,6 +83,21 @@ export type RemoteOptions = {
    * `true` allows: a rule that answers a promise, or throws, does not.
    */
   readonly allowAutoSend?: boolean | ((url: URL, method: string, element: Element) => boolean);
+  /** `poll` from `@verajs/directives/poll`: a GET with `every` then asks again on its rhythm. */
+  readonly poll?: Poll;
+};
+
+/**
+ * What `poll` gives a fetch: one of these per element, kept across re-applies, so a rhythm outlives the state change that
+ * paused it.
+ */
+export type Poll = () => {
+  /** This apply's configuration, and its request: `call` starts one and answers false while one is under way. Nothing given: no timer and no listener is left. */
+  use(given?: { element: Element; context: Ctx; read: (key: string) => unknown; method: string; href: string; call: () => boolean }): void;
+  /** An answer's body, before it is applied; true when it is a tick's own and says nothing new, so it is not applied. */
+  answer(body: string): boolean;
+  /** The request is over, answered or not. */
+  end(): void;
 };
 
 /** Page-level policy, set by the factory before any element activates. */
@@ -101,6 +116,8 @@ let allowAutoSend: RemoteOptions['allowAutoSend'];
  * own `el.click()` goes on working, and an `animationstart` is trusted too.
  */
 const PERSON = /^(?:(?:dbl)?click|submit|change|input|(?:key|pointer)(?:down|up))$/;
+/** What polls, when the page handed it over (`remote({ poll })`). */
+let poll: Poll | undefined;
 /**
  * **How a request treats a redirect, decided once per page** (`remote(options)`, not per request): `'manual'` when the
  * page sends headers of its OWN and has not opted in with `redirects: true`, else `'follow'`. The pack's own
@@ -165,6 +182,7 @@ const fetchDirective: Directive = {
     example: "data-vd-fetch=\"{ url: '/cart/add', on: 'click', body: { id: 7 } }\"",
   },
   setup() {
+    const polling = poll?.();
     return {
       /**
        * The configuration arrives as the directive's VALUE, so an edit re-runs this — which is
@@ -253,7 +271,7 @@ const fetchDirective: Directive = {
             if (cacheFor && method === 'GET') {
               const held = responseCache.get(target.href);
               if (held && Date.now() - held.at < cacheFor) {
-                applyResponse(held.type, held.body, held.sameOrigin);
+                if (!polling?.answer(held.body)) applyResponse(held.type, held.body, held.sameOrigin);
                 if (status) context.set(status, 'idle');
                 return;
               }
@@ -301,7 +319,7 @@ const fetchDirective: Directive = {
             const type = response.headers.get('content-type') ?? '';
             const body = await response.text();
             if (cacheFor && method === 'GET') responseCache.set(target.href, { at: Date.now(), type, body, sameOrigin: own });
-            applyResponse(type, body, own);
+            if (!polling?.answer(body)) applyResponse(type, body, own);
             if (status) context.set(status, 'idle');
           } catch (error) {
             /** An abort is this pack's own doing — the successor request owns the outcome. */
@@ -310,6 +328,8 @@ const fetchDirective: Directive = {
             context.reject('fetch-threw', [String((error as Error)?.message ?? error)]);
           } finally {
             if (inflight === controller) inflight = null;
+            /** An aborted one is no answer: its successor's is, or the element's next apply. */
+            if (!controller.signal.aborted) polling?.end();
           }
         };
 
@@ -447,13 +467,16 @@ const fetchDirective: Directive = {
           held = setTimeout(() => { held = null; void run(); }, debounce);
         };
 
+        polling?.use({ element, context, read, method, href: target.href, call: () => !inflight && (void run(), true) });
+
         /** `on: 'load'` means AT ACTIVATION — the same word, and the same meaning, `on-load` has. */
         if (trigger === 'load') {
           void run();
-          return;
+          return polling && (() => polling.use());
         }
         element.addEventListener(trigger, fire);
         return () => {
+          polling?.use();
           if (held) clearTimeout(held);
           inflight?.abort();
           element.removeEventListener(trigger, fire);
@@ -826,6 +849,7 @@ const connect = (options?: RemoteOptions): EngineConnector => (seams) => {
   redirectMode = options?.redirects !== true && Object.keys(headers).length ? 'manual' : 'follow';
   socketMarkup = options?.socketMarkup === true;
   allowAutoSend = options?.allowAutoSend;
+  poll = options?.poll;
   seams.directive(fetchDirective);
   seams.directive(streamDirective);
 };
