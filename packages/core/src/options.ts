@@ -3,7 +3,7 @@
  * `scripts/sync-schemas.mjs` publishes the tables as this package's `schema.json`. Every export is a table.
  */
 import type { OptionTable } from '@verajs/shared-types';
-import type { DefineOptions, InitOptions, Methods } from './types.js';
+import type { DeepOption, DefineOptions, EffectOptions, InitOptions, Methods } from './types.js';
 
 /** What `init` and `define` both take. */
 const FOREIGN_NODES = { kind: ['string'], values: ['drop', 'preserve'], description: "What a new template does with nodes it did not render. Left out, the app's renderer() setting, else 'drop'." } as const;
@@ -39,3 +39,21 @@ export const DEFINE = {
     shadow: SHADOW,
   },
 } as const satisfies OptionTable<Omit<DefineOptions, keyof VeraInitOptions> & { props?: object; attributes?: readonly string[]; methods?: Methods }>;
+
+export const EFFECT = {
+  call: 'effect',
+  argument: 1,
+  keys: {
+    timing: { kind: ['string'], values: ['layout', 'sync'], description: "'layout' runs it before the effects, 'sync' at once on every write. Left out, it runs after the render." },
+    priority: { kind: ['number'], description: 'Its order within a flush, lower first; the render is 50.' },
+    owner: { kind: ['object'], description: 'What it belongs to, when that is not the component being set up.' },
+  },
+} as const satisfies OptionTable<EffectOptions>;
+
+export const SIGNAL = {
+  call: 'signal',
+  argument: 1,
+  keys: {
+    deep: { kind: ['boolean'], default: false, description: 'Notify for a change inside the value too.' },
+  },
+} as const satisfies OptionTable<DeepOption>;

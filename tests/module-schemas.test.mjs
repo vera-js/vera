@@ -113,9 +113,11 @@ const motionHosts = {
 /** Core and the renderer in the page there is now; `component` puts one on it whose `init` takes these options. */
 const freshCore = async () => {
   const copy = `?copy=${copies++}`;
-  const { define, init, wire } = await load('core', copy);
+  const { define, effect, init, signal, wire } = await load('core', copy);
   wire([(await load('renderer', copy)).renderer]);
   return {
+    effect,
+    signal,
     /** The class `define` returned, and an element of it on the page where its tag is registered. */
     defined: (options, setup = () => () => 'a') => {
       const tag = `x-schema-${copies++}`;
@@ -169,7 +171,7 @@ const callers = async () => {
   const { sequence } = await load('motion/sequence');
   const { tween } = await load('motion/tween');
   const { renderHostMotion, renderMotion } = await load('motion/ssr');
-  const { component, defined } = await freshCore();
+  const { component, defined, effect, signal } = await freshCore();
   return {
     renderer,
     slots,
@@ -182,6 +184,8 @@ const callers = async () => {
     renderMotion: (options) => renderMotion(window.document, options),
     renderHostMotion: (options) => renderHostMotion(window.document, options),
     init: (options) => component(options),
+    effect: (options) => effect(() => {}, options),
+    signal: (options) => signal(0, options),
     /** Registered whatever the case says: its options are read when an element of it connects. */
     define: (options) => defined({ ...options, register: true }),
     initRouter: (options) => { methods = initRouter(element, options); },
@@ -200,7 +204,7 @@ const connect = (pack) => pack({ seam: () => ({ push: (connector) => connector({
 /** A value of each kind, and of the one option that takes a function only its own module makes. */
 const { allowRefresh } = await load('directives/allow-refresh');
 const gate = allowRefresh(true);
-const VALUE = { element: () => window.document.querySelector('main'), string: () => 'a', boolean: () => false, number: () => 1, function: () => () => {}, array: () => [], object: () => ({}), allowRefresh: () => gate, shadow: () => 'open', foreignNodes: () => 'drop', observeSlots: () => 'lazy', signal: () => new AbortController().signal, /** No time: there are no animations to ask here. */ duration: () => 0 };
+const VALUE = { element: () => window.document.querySelector('main'), string: () => 'a', boolean: () => false, number: () => 1, function: () => () => {}, array: () => [], object: () => ({}), allowRefresh: () => gate, shadow: () => 'open', foreignNodes: () => 'drop', observeSlots: () => 'lazy', timing: () => 'layout', signal: () => new AbortController().signal, /** No time: there are no animations to ask here. */ duration: () => 0 };
 
 test('each listed key is taken in silence, and a made-up one is named with exactly the list', { skip: isProduction }, async () => {
   const run = await callers();
@@ -224,9 +228,9 @@ test('what is not an object has no options to name: a string is not read letter 
   const run = await callers();
   /** Motion's calls take no null: each reads its options at once. */
   const noNull = ['kinetics', 'motion', 'motionHost', 'motionLite', 'renderHostMotion', 'renderMotion', 'sequence'];
-  const optional = ['autoloader', 'directiveLoader', 'interactions', 'remote', 'renderer', 'router', 'sensors', 'slots', ...noNull];
-  /** Not the calls that must be given an object: `initRouter` throws without a view, a route is one, and `tween` needs its `onUpdate`. */
-  assert.deepEqual([...optional, 'addRoutes', 'initRouter', 'tween'].sort(), Object.keys(run).sort());
+  const optional = ['autoloader', 'directiveLoader', 'effect', 'interactions', 'remote', 'renderer', 'router', 'sensors', 'signal', 'slots', ...noNull];
+  /** Not the calls that must be given an object: `initRouter` throws without a view, a route is one, `tween` needs its `onUpdate`, and core's `define` and `init` a tag and a host. */
+  assert.deepEqual([...optional, 'addRoutes', 'define', 'init', 'initRouter', 'tween'].sort(), Object.keys(run).sort());
   for (const call of optional) {
     const named = async (options) => (await said(() => run[call](options))).filter((line) => line.includes('(unknown-option)')).length;
     for (const given of ['deep', 5, undefined, ...(noNull.includes(call) ? [] : [null])]) assert.equal(await named(given), 0, `${call}(${JSON.stringify(given)})`);
@@ -279,6 +283,10 @@ const DEFAULTS = {
     window.document.body.innerHTML = `<i data-vd-motion="{ keyframes: { opacity: '0% 0, 100% 1' }, scroll: '100%, 0%' }"></i>`;
     assert.equal(renderMotion(window.document, { diagnostics: false, ...options }).rendered, 1, 'CONTROL: it was served');
     return window.document.querySelector('i > style') !== null;
+  },
+  'signal.deep': async (options) => {
+    const held = { n: 1 };
+    return (await freshCore()).signal(held, options).value === held;
   },
   'define.formAssociated': async (options) => (openPage(), (await freshCore()).defined(options).made.formAssociated === true),
   'define.ownsChildren': async (options) => (openPage(), (await freshCore()).defined(options).made.ownsChildren === true),

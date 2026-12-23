@@ -1,5 +1,7 @@
 import { EFFECT_PRIORITY, LAYOUT_PRIORITY, MODE_QUEUED, MODE_SYNC, finite, noOwner, notFunction, register } from '../modules/createHook.js';
 import { currentInstance } from '../store/store.js';
+import { warnUnknownOptions } from '@verajs/shared-utils';
+import { EFFECT } from '../options.js';
 import type { ComponentElement, Effect, EffectOptions, HookCallback } from '../types.js';
 
 /**
@@ -28,6 +30,7 @@ import type { ComponentElement, Effect, EffectOptions, HookCallback } from '../t
  *   every store, and nothing (a write, a resume, a re-home) runs it again. Nothing is allocated for the handle.
  */
 export const effect = (fn: HookCallback, options?: EffectOptions): Effect | undefined => {
+  if (__DEV__) warnUnknownOptions('core', 'effect()', options, EFFECT);
   const timing = options?.timing;
   const priority = options?.priority ?? (timing === 'layout' ? LAYOUT_PRIORITY : EFFECT_PRIORITY);
   const owner = (options?.owner as ComponentElement | undefined) ?? currentInstance.element;

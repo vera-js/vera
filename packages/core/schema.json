@@ -93,6 +93,37 @@
       ]
     },
     {
+      "call": "effect",
+      "argument": 1,
+      "keys": [
+        {
+          "name": "timing",
+          "kind": [
+            "string"
+          ],
+          "values": [
+            "layout",
+            "sync"
+          ],
+          "description": "'layout' runs it before the effects, 'sync' at once on every write. Left out, it runs after the render."
+        },
+        {
+          "name": "priority",
+          "kind": [
+            "number"
+          ],
+          "description": "Its order within a flush, lower first; the render is 50."
+        },
+        {
+          "name": "owner",
+          "kind": [
+            "object"
+          ],
+          "description": "What it belongs to, when that is not the component being set up."
+        }
+      ]
+    },
+    {
       "call": "init",
       "argument": 0,
       "keys": [
@@ -135,6 +166,20 @@
             "closed"
           ],
           "description": "The component's root: a mode, a ShadowRootInit, or false for light DOM. Left out, the app's renderer() setting, else light DOM."
+        }
+      ]
+    },
+    {
+      "call": "signal",
+      "argument": 1,
+      "keys": [
+        {
+          "name": "deep",
+          "kind": [
+            "boolean"
+          ],
+          "default": false,
+          "description": "Notify for a change inside the value too."
         }
       ]
     }

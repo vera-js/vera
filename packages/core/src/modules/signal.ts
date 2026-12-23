@@ -1,5 +1,6 @@
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnUnknownOptions } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
+import { SIGNAL as OPTIONS } from '../options.js';
 import { createProxy } from '../services/createProxy.js';
 import { same, track, trigger } from '../services/track.js';
 import type { DeepOption, Signal } from '../types.js';
@@ -73,6 +74,7 @@ type SignalFactory = {
  */
 export const signal: SignalFactory = <T,>(initialValue?: T, options?: DeepOption) => {
   if (__DEV__) checkDeep(options);
+  if (__DEV__) warnUnknownOptions('core', 'signal()', options, OPTIONS);
   if (options?.deep === true) return createProxy({ value: initialValue }) as Signal<T>;
   const box = Object.create(SIGNAL) as Held;
   box[HELD] = initialValue;
