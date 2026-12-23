@@ -33,6 +33,7 @@ console.warn = (...args) => said.push(printed(args).join(' '));
 console.error = (...args) => said.push(printed(args).join(' '));
 
 const { wireDirectives, interactions, expressions, remote, settled, rejections, stateOf } = await load('directives');
+const { poll } = await load('directives/poll');
 wireDirectives([expressions, interactions, remote]);
 const allow = (allowAutoSend) => wireDirectives([remote(allowAutoSend === undefined ? {} : { allowAutoSend })]);
 
@@ -168,17 +169,20 @@ test('development names the trigger, the method and the two ways out', { skip: i
 });
 
 const source = readFileSync(new URL('../packages/directives/src/remote.ts', import.meta.url), 'utf8');
+/** The polling module reads options of the same entry, so it is read with it. */
+const pollSource = withoutComments(readFileSync(new URL('../packages/directives/src/poll.ts', import.meta.url), 'utf8'));
 /** What each option of an entry can do to the request. A key the source reads that is not here is red until it is sorted. */
-const KEYS = { url: 'reads', on: 'reads', into: 'reads', place: 'reads', status: 'reads', debounce: 'reads', animate: 'reads', cache: 'reads', method: 'writes', body: 'writes' };
+const KEYS = { url: 'reads', on: 'reads', into: 'reads', place: 'reads', status: 'reads', debounce: 'reads', animate: 'reads', cache: 'reads', every: 'reads', idle: 'reads', when: 'reads', method: 'writes', body: 'writes' };
 const keysOf = (text) => new Set([...text.matchAll(/\bread\('(\w+)'\)|\bcfg\[?'(\w+)'\]|\bcfg\.(\w+)/g)].map((m) => m[1] ?? m[2] ?? m[3]));
 
 test('method and body are the only two options that make a fetch write', async () => {
   const fetchPart = source.slice(source.indexOf('const fetchDirective'), source.indexOf('const streamDirective'));
   assert.ok(fetchPart.length > 5000, 'the fetch directive was found');
-  assert.deepEqual([...keysOf(fetchPart)].sort(), Object.keys(KEYS).sort());
+  assert.deepEqual([...keysOf(pollSource)].sort(), ['every', 'idle', 'when'], 'the polling module was read');
+  assert.deepEqual([...new Set([...keysOf(fetchPart), ...keysOf(pollSource)])].sort(), Object.keys(KEYS).sort());
   assert.ok(keysOf(`${fetchPart} read('verb')`).has('verb'), 'a new key is seen');
-  allow();
-  const values = { url: `'/a'`, on: `'load'`, into: `'self'`, place: `'append'`, status: `'phase'`, debounce: '1', animate: 'true', cache: '1' };
+  wireDirectives([remote({ poll })]);
+  const values = { url: `'/a'`, on: `'load'`, into: `'self'`, place: `'append'`, status: `'phase'`, debounce: '1', animate: 'true', cache: '1', every: `'60s'`, idle: `'15m'`, when: 'true' };
   const reads = Object.keys(KEYS).filter((key) => KEYS[key] === 'reads');
   assert.deepEqual(Object.keys(values).sort(), reads.slice().sort());
   const got = await run(`{ ${reads.map((key) => `${key}: ${values[key]}`).join(', ')} }`, () => {}, { state: `{ phase: '' }`, wait: 30 });
