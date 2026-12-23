@@ -29,6 +29,7 @@ const neighbors = ({ previous, next }) =>
     ? `<nav class="neighbors" aria-label="Previous and next">${previous ? `<p>Previous<br>${linkTo(previous)}</p>` : '<p></p>'}${next ? `<p class="next">Next<br>${linkTo(next)}</p>` : ''}</nav>`
     : '';
 
+const SIGNS = { amp: '&', gt: '>', lt: '<', quot: '"' };
 /**
  * An id on each heading, by GitHub's rule, and the list of them: what Vera CMS does itself after 0.2.1 (`headingIds`).
  *
@@ -39,7 +40,7 @@ const withIds = (body) => {
   const headings = [];
   const seen = new Map();
   const marked = body.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_, depth, inner) => {
-    const text = inner.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const text = inner.replace(/<[^>]+>/g, '').replace(/&(?:#(\d+)|(\w+));/g, (whole, code, name) => (code ? String.fromCodePoint(Number(code)) : (SIGNS[name] ?? whole)));
     const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-') || 'section';
     const times = seen.get(base) ?? 0;
     seen.set(base, times + 1);
