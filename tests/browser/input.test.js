@@ -274,6 +274,76 @@ describe('vera-input', () => {
   });
 });
 
+describe('vera-input: value', () => {
+  /** By properties, before it is in the page: what a JSX prop does. */
+  const made = async (given, inside = '') => {
+    const wrap = await mount('<form><label>q </label></form>');
+    const host = Object.assign(document.createElement('vera-input'), { innerHTML: inside }, given);
+    wrap.querySelector('label').append(host);
+    flush();
+    await Promise.resolve();
+    flush();
+    return { wrap, host, form: wrap.querySelector('form'), input: host.querySelector('input') };
+  };
+  const sent = (form) => [...new FormData(form)];
+
+  it('typed text is the value, the form sends it under the name, and a reset gives the default back', async () => {
+    const { wrap, host, form, input } = await made({ type: 'email', name: 'e', value: 'a' });
+    expect([input.type, host.value, sent(form)], ON).to.deep.equal(['email', 'a', [['e', 'a']]]);
+    input.focus();
+    await sendKeys({ press: 'ControlOrMeta+a' });
+    await sendKeys({ type: 'x@y.z' });
+    expect([host.value, sent(form)], ON).to.deep.equal(['x@y.z', [['e', 'x@y.z']]]);
+    form.reset();
+    expect([host.value, sent(form)], ON).to.deep.equal(['a', [['e', 'a']]]);
+    wrap.remove();
+  });
+
+  it('a value attribute that changes moves the text until the user types, then only the default', async () => {
+    const wrap = await mount('<form><label>q <vera-input name="e" value="a"></vera-input></label></form>');
+    const host = wrap.querySelector('vera-input');
+    host.setAttribute('value', 'b');
+    await until(() => host.value === 'b', () => `the default to follow; it is ${host.value}`, 2000);
+    host.querySelector('input').focus();
+    await sendKeys({ press: 'ControlOrMeta+a' });
+    await sendKeys({ type: 'typed' });
+    host.setAttribute('value', 'c');
+    await until(() => host.querySelector('input').defaultValue === 'c', 'the default to change', 2000);
+    expect(host.value, ON).to.equal('typed');
+    wrap.querySelector('form').reset();
+    expect(host.value, ON).to.equal('c');
+    wrap.remove();
+  });
+
+  it("the clear button follows a text written through the element, a date's too, with no event", async () => {
+    for (const [given, inside, text] of [[{}, '', 'x'], [{}, '<input>', 'x'], [{ type: 'date' }, '', '2026-12-02'], [{}, '<input type="date">', '2026-12-02']]) {
+      const { wrap, host, input } = await made({ clearable: '', ...given }, inside);
+      const named = `${ON}: ${input.type}, ${inside === '' ? 'ours' : "the page's"}`;
+      const shown = () => getComputedStyle(host.querySelector('[data-vera-part="clear"]')).display !== 'none';
+      const seen = [];
+      for (const name of ['input', 'change']) input.addEventListener(name, () => seen.push(name));
+      expect(shown(), `CONTROL: empty, ${named}`).to.equal(false);
+      host.value = text;
+      expect([input.value, shown()], named).to.deep.equal([text, true]);
+      host.value = '';
+      expect([input.value, shown(), seen], named).to.deep.equal(['', false, []]);
+      wrap.remove();
+    }
+  });
+
+  it("a placeholder that comes and goes on the host leaves an empty input's clear button hidden", async () => {
+    const { wrap, host, input } = await made({ clearable: '', placeholder: 'Find' });
+    const shown = () => getComputedStyle(host.querySelector('[data-vera-part="clear"]')).display !== 'none';
+    expect([input.placeholder, shown()], `CONTROL: ${ON}`).to.deep.equal(['Find', false]);
+    for (const [placeholder, is] of [[null, ' '], ['Again', 'Again'], [null, ' ']]) {
+      host.placeholder = placeholder;
+      flush();
+      expect([input.placeholder, shown()], `${ON}: ${placeholder}`).to.deep.equal([is, false]);
+    }
+    wrap.remove();
+  });
+});
+
 const axeReady = new Promise((resolve, reject) => {
   const script = document.createElement('script');
   script.src = '/node_modules/axe-core/axe.min.js';

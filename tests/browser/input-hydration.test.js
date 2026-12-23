@@ -73,3 +73,24 @@ it("a page that clears the host while it is out gets the default input beside it
   expect([span.parentNode === host, [...host.querySelectorAll('input')].map((each) => each.name)], ON).to.deep.equal([true, ['price']]);
   holder.remove();
 });
+
+it("a server's input the host says nothing of (its page gives properties) keeps its attributes and what was typed, beside the author's nodes too", async () => {
+  for (const nodes of ['', '<span>$</span>']) {
+    const holder = document.createElement('div');
+    holder.innerHTML = `<vera-input>${nodes}<input data-vera-part="input" name="e" type="email" value="a"></vera-input>`;
+    const host = holder.firstElementChild;
+    const served = host.querySelector('input');
+    served.value = 'typed';
+    document.body.append(holder);
+    await settle();
+    const read = () => [host.querySelectorAll('input').length, host.querySelector('input') === served, served.name, served.type, served.defaultValue, host.value];
+    expect(read(), `${ON}: ${nodes}`).to.deep.equal([1, true, 'e', 'email', 'a', 'typed']);
+    Object.assign(host, { name: 'e', type: 'email', value: 'a' });
+    await settle();
+    expect(read(), `${ON}: given again, ${nodes}`).to.deep.equal([1, true, 'e', 'email', 'a', 'typed']);
+    Object.assign(host, { name: 'f', type: 'tel', value: 'b' });
+    await settle();
+    expect(read(), `${ON}: another, ${nodes}`).to.deep.equal([1, true, 'f', 'tel', 'a', 'b']);
+    holder.remove();
+  }
+});

@@ -1,11 +1,11 @@
 /**
- * **<vera-input>'s pure decisions, read from source: when clear shows, when Escape clears, what a default input copies
- * from the host, and which development warnings fire.** No DOM: each row hands values in and reads the answer.
+ * **<vera-input>'s pure decisions, read from source: when clear shows, when Escape clears, which of the host's
+ * attributes the rendered input follows, and which development warnings fire.** No DOM: each row hands values in and reads the answer.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { clearShown, escapeClears, COPIED, copiedFrom, warnings } = await import(
+const { clearShown, escapeClears, FOLLOWED, warnings } = await import(
   '../packages/components/input/src/input/decide.ts'
 );
 
@@ -29,17 +29,8 @@ test('Escape clears only a search input that clear would show on', () => {
   assert.equal(escapeClears('search', at({ expanded: 'true' })), false, 'an open list keeps Escape for closing');
 });
 
-test('a default input copies only the listed host attributes, in a fixed order, values as written', () => {
-  assert.deepEqual([...COPIED], ['name', 'type', 'value', 'placeholder', 'autocomplete']);
-  const host = { autocomplete: 'email', name: 'q', onclick: 'x()', style: 'color:red', value: '"><img src=x onerror=1>' };
-  const read = (name) => (Object.hasOwn(host, name) ? host[name] : null);
-  assert.deepEqual(copiedFrom(read), [
-    ['name', 'q'],
-    ['value', '"><img src=x onerror=1>'],
-    ['autocomplete', 'email'],
-  ]);
-  assert.deepEqual(copiedFrom(() => null), [], 'a bare host copies nothing');
-  assert.deepEqual(copiedFrom((name) => (name === 'value' ? '' : null)), [['value', '']], 'an empty value is present');
+test('the rendered input follows four host attributes, in a fixed order; value is not one (its property is the text)', () => {
+  assert.deepEqual([...FOLLOWED], ['name', 'type', 'placeholder', 'autocomplete']);
 });
 
 test('each development warning fires for its cause, and none on a well-made input', () => {

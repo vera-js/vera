@@ -17,6 +17,7 @@ if (SCENARIO === 'ssr') {
   const { html } = await renderToString(distUrl('vera-components/input'), {
     tag: TAG,
     attributes: process.env.VERA_INPUT_SSR_ATTRIBUTES ? JSON.parse(process.env.VERA_INPUT_SSR_ATTRIBUTES) : {},
+    props: process.env.VERA_INPUT_SSR_PROPS ? JSON.parse(process.env.VERA_INPUT_SSR_PROPS) : {},
   });
   process.stdout.write(JSON.stringify({ html }));
 } else if (SCENARIO) {
@@ -60,6 +61,11 @@ if (SCENARIO === 'ssr') {
       if (changes) batches++;
       else anchorsOnly++;
     }).observe(element, { subtree: true, childList: true, characterData: true });
+    /** Every write to what the server gave the input, the same text written again included. */
+    out.writes = [];
+    if (served !== null)
+      new MutationObserver((records) => out.writes.push(...records.map((record) => record.attributeName))).observe(served, { attributeFilter: ['name', 'type', 'value', 'placeholder', 'autocomplete'] });
+    if (process.env.VERA_INPUT_TYPED) served.value = process.env.VERA_INPUT_TYPED;
     await load('vera-components/input');
     flush();
     await Promise.resolve();
@@ -71,6 +77,15 @@ if (SCENARIO === 'ssr') {
     out.attributes = Object.fromEntries([...input.attributes].map((a) => [a.name, a.value]));
     out.batches = batches;
     out.anchorsOnly = anchorsOnly;
+    /** What the page's own hydration does after the element's: each property its server drew is given again. */
+    const given = JSON.parse(process.env.VERA_INPUT_GIVEN ?? '{}');
+    Object.assign(element, given);
+    flush();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    out.text = element.value;
+    out.default = input.getAttribute('value');
+    if ('value' in given) element.value = given.value;
+    out.again = element.value;
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/input');
     const element = document.createElement(TAG);
@@ -171,13 +186,30 @@ if (SCENARIO === 'ssr') {
     const attributes = { name: 'q', type: 'search', placeholder: 'Find', value: 'vera', autocomplete: 'off' };
     const { html } = run('ssr', { VERA_INPUT_SSR_ATTRIBUTES: JSON.stringify(attributes) });
     assert.ok(html.includes('data-vera-part="input"') && html.includes('placeholder="Find"'), html);
-    const { served, same, inputs, attributes: kept, batches, said } = run('hydrate', { VERA_INPUT_SERVER_HTML: html });
+    const { served, same, inputs, attributes: kept, batches, writes, said } = run('hydrate', { VERA_INPUT_SERVER_HTML: html });
     assert.equal(served, true, 'CONTROL: the server rendered the default input');
     assert.equal(same, true, 'the served input is kept, not replaced');
     assert.equal(inputs, 1, 'never a second input');
     for (const [name, value] of Object.entries(attributes)) assert.equal(kept[name], value, name);
     assert.equal(batches, 0, 'no visible change at hydration');
+    assert.deepEqual(writes, [], 'and nothing written on the input');
     assert.deepEqual(said, [], 'no hydration mismatch, no warning');
+  });
+
+  test("given as properties, as JSX gives them: the server's input has them, and taking it over writes none and keeps what was typed", () => {
+    const props = { name: 'e', type: 'email', value: 'a' };
+    const { html } = run('ssr', { VERA_INPUT_SSR_PROPS: JSON.stringify(props) });
+    const [host, input] = [/<vera-input[^>]*>/.exec(html)[0], /<input[^>]*>/.exec(html)[0]];
+    assert.ok(['name="e"', 'type="email"', 'value="a"'].every((written) => input.includes(written)), html);
+    assert.doesNotMatch(host, / (?:name|type|value)=/, 'CONTROL: the host carries none of them');
+    for (const typed of ['', 'typed']) {
+      const out = run('hydrate', { VERA_INPUT_SERVER_HTML: html, VERA_INPUT_GIVEN: JSON.stringify(props), VERA_INPUT_TYPED: typed });
+      assert.deepEqual([out.served, out.same, out.inputs, out.batches], [true, true, 1, 0], html);
+      assert.deepEqual(out.writes, [], 'nothing is written on it');
+      assert.deepEqual([out.text, out.default], [typed === '' ? 'a' : 'typed', 'a']);
+      assert.equal(out.again, 'a', 'a write after that is a write');
+      assert.deepEqual(out.said, []);
+    }
   });
 
   test('a server imports "." through @verajs/ssr and renders the element', () => {

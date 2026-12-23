@@ -1,6 +1,6 @@
 /**
- * **<vera-input> as a page meets it, in jsdom**: the user's input kept where it is, a default input from the host's
- * attributes read once, clear's visibility and its value write, Escape on a search input, a composite's open list
+ * **<vera-input> as a page meets it, in jsdom**: the user's input kept where it is, a default input that follows the
+ * host's name, type, placeholder and autocomplete, `value` as on a plain input, clear's visibility and its value write, Escape on a search input, a composite's open list
  * keeping both, loading's aria-busy and mark, and development's warnings. jsdom refuses `execCommand('delete')`, so
  * clear runs its setter fallback here; the undo history is the browser suite's. Runs against both builds.
  */
@@ -14,8 +14,9 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   globalThis[key] = dom.window[key];
 const said = [];
 console.warn = (...args) => said.push(String(args[0]));
-const { flush, wire } = await load('core');
-wire([(await load('renderer')).renderer]);
+const { flush, html, wire } = await load('core');
+const { renderer, renderInto } = await load('renderer');
+wire([renderer]);
 await load('vera-components/input');
 
 const settle = async () => {
@@ -48,7 +49,7 @@ test("the user's own input is kept where it is, with their prefix and suffix, an
   assert.deepEqual(codes(), [], 'a labeled input with no options says nothing');
 });
 
-test('with no input inside, a default one is made from the listed host attributes, and a later host change is not mirrored', async () => {
+test('with no input inside, a default one is made from the listed host attributes, and follows a later change', async () => {
   const element = await mount('<label>Email <vera-input name="email" type="email" value="a@b.c" placeholder="you@" autocomplete="email" onclick="x()" style="color:red"></vera-input></label>');
   const input = part(element, 'input');
   assert.ok(input !== null && input.localName === 'input');
@@ -59,8 +60,9 @@ test('with no input inside, a default one is made from the listed host attribute
   element.setAttribute('placeholder', 'changed');
   await settle();
   await task();
-  assert.equal(input.getAttribute('placeholder'), 'you@', 'the input keeps what it was made with');
-  assert.deepEqual(codes(), isProduction ? [] : ['input-host-changed'], 'development says the host change went nowhere');
+  assert.equal(input.getAttribute('placeholder'), 'changed');
+  assert.ok(part(element, 'input') === input, 'the same input');
+  assert.deepEqual(codes(), [], 'nothing to say');
 });
 
 test('a hostile host value is an attribute value, never markup', async () => {
@@ -475,4 +477,233 @@ test('caps-lock-hint: while the hint shows, the Caps Lock key going down is not 
   assert.equal(hint.hidden, false, 'shown: the keydown is not read');
   key('keyup', 'CapsLock', false);
   assert.equal(hint.hidden, true, 'the keyup is');
+});
+
+const NAMES = ['name', 'type', 'placeholder', 'autocomplete'];
+const read = (input) => NAMES.map((name) => input.getAttribute(name));
+const entries = () => [...new dom.window.FormData(document.querySelector('form'))];
+/** An element given `given` as properties before it is in the page, as a JSX prop is. */
+const made = async (given, inside = '') => {
+  said.length = 0;
+  document.body.innerHTML = '<form><label>q </label></form>';
+  const element = document.createElement('vera-input');
+  element.innerHTML = inside;
+  Object.assign(element, given);
+  document.querySelector('label').append(element);
+  await settle();
+  return element;
+};
+
+test('name, type, placeholder and autocomplete: the property and the attribute make the same input, which follows both', async () => {
+  const given = { name: 'e', type: 'email', placeholder: 'you@', autocomplete: 'email' };
+  const byAttribute = part(await mount('<label>q <vera-input name="e" type="email" placeholder="you@" autocomplete="email"></vera-input></label>'), 'input');
+  assert.deepEqual(read(byAttribute), ['e', 'email', 'you@', 'email'], 'CONTROL');
+  const element = await made(given);
+  const input = part(element, 'input');
+  assert.deepEqual(read(input), read(byAttribute));
+  const next = { name: 'f', type: 'tel', placeholder: 'call', autocomplete: 'tel' };
+  Object.assign(element, next);
+  await settle();
+  assert.deepEqual(read(input), ['f', 'tel', 'call', 'tel'], 'by property');
+  for (const name of NAMES) element.setAttribute(name, given[name]);
+  await settle();
+  assert.deepEqual(read(input), ['e', 'email', 'you@', 'email'], 'by attribute');
+  for (const name of NAMES) element.removeAttribute(name);
+  await settle();
+  assert.deepEqual(read(input), [null, null, null, null], 'taken off');
+  assert.ok(part(element, 'input') === input, 'one input throughout');
+});
+
+test("an input the page wrote is written with none of them, nor with the host's value attribute (CONTROL: ours is)", async () => {
+  const host = 'name="h" type="email" placeholder="host" autocomplete="email" value="host"';
+  const ours = part(await mount(`<label>q <vera-input ${host}></vera-input></label>`), 'input');
+  assert.deepEqual([...read(ours), ours.value], ['h', 'email', 'host', 'email', 'host'], 'CONTROL');
+  const element = await mount(`<label>q <vera-input ${host}><input name="mine" value="mine"></vera-input></label>`);
+  const input = element.querySelector('input');
+  const mine = ['mine', null, null, null];
+  assert.deepEqual([...read(input), input.value], [...mine, 'mine']);
+  Object.assign(element, { name: 'x', type: 'tel', placeholder: 'x', autocomplete: 'tel' });
+  element.setAttribute('value', 'x');
+  await settle();
+  assert.deepEqual([...read(input), input.value, input.getAttribute('value')], [...mine, 'mine', 'mine'], 'nor when they change');
+});
+
+test('the form sends the typed value under the name, and the default where nothing was typed', async () => {
+  const element = await made({ name: 'e', type: 'email' });
+  assert.deepEqual(entries(), [['e', '']], 'CONTROL: empty');
+  type(part(element, 'input'), 'a@b.c');
+  assert.deepEqual(entries(), [['e', 'a@b.c']]);
+  await made({ name: 'e', value: 'given' });
+  assert.deepEqual(entries(), [['e', 'given']]);
+  await mount('<form><label>q <vera-input name="e" value="given"></vera-input></label></form>');
+  assert.deepEqual(entries(), [['e', 'given']]);
+});
+
+test("el.value is the input's current text, read and written, for the rendered input and for the page's, with no event", async () => {
+  for (const inside of ['', '<input name="mine">']) {
+    const element = await made({}, inside);
+    const input = element.querySelector('input');
+    const seen = [];
+    for (const name of ['input', 'change']) input.addEventListener(name, () => seen.push(name));
+    assert.equal(element.value, '', inside);
+    type(input, 'typed');
+    assert.equal(element.value, 'typed', inside);
+    assert.deepEqual(seen, ['input'], 'CONTROL: typing is heard');
+    element.value = 'written';
+    assert.deepEqual([input.value, element.value, seen], ['written', 'written', ['input']], inside);
+    element.value = null;
+    assert.equal(input.value, '', inside);
+  }
+});
+
+test('a value given before the first draw is the default: in the attribute, and what a reset returns to (CONTROL: a later one is not)', async () => {
+  const element = await made({ name: 'e', value: 'a' });
+  const input = part(element, 'input');
+  assert.deepEqual([input.getAttribute('value'), element.value, element.getAttribute('value')], ['a', 'a', null]);
+  type(input, 'typed');
+  document.querySelector('form').reset();
+  assert.equal(element.value, 'a');
+  element.value = 'later';
+  assert.equal(input.getAttribute('value'), 'a', 'CONTROL');
+  document.querySelector('form').reset();
+  assert.equal(element.value, 'a');
+});
+
+test('the value attribute is the default: a change moves the text until the user has typed, and is what a reset returns to', async () => {
+  const element = await mount('<form><label>q <vera-input name="e" value="a" clearable></vera-input></label></form>');
+  const input = part(element, 'input');
+  const clear = part(element, 'clear');
+  assert.deepEqual([element.value, clear.hidden], ['a', false], 'CONTROL');
+  element.setAttribute('value', 'b');
+  await settle();
+  assert.equal(element.value, 'b');
+  element.removeAttribute('value');
+  await settle();
+  assert.deepEqual([element.value, clear.hidden], ['', true], 'and the clear button goes with it');
+  type(input, 'typed');
+  element.setAttribute('value', 'c');
+  await settle();
+  assert.equal(element.value, 'typed');
+  document.querySelector('form').reset();
+  assert.equal(element.value, 'c');
+});
+
+test('a renderer that draws the same value again leaves what was typed; one that draws another, and a script, write it', async () => {
+  document.body.innerHTML = '<form></form>';
+  const draw = (value) => renderInto(html`<vera-input .name=${'e'} .value=${value}></vera-input>`, document.querySelector('form'));
+  draw('a');
+  await settle();
+  const element = document.querySelector('vera-input');
+  const input = part(element, 'input');
+  assert.equal(input.getAttribute('value'), 'a', 'CONTROL: drawn');
+  type(input, 'typed');
+  draw('a');
+  await settle();
+  assert.equal(input.value, 'typed', 'the same value drawn');
+  draw('b');
+  await settle();
+  assert.equal(input.value, 'b', 'another drawn');
+  type(input, 'typed');
+  element.value = 'b';
+  assert.equal(input.value, 'b', 'the same value written by a script');
+});
+
+test('JSX: <vera-input type="email" name="e" value="a" /> is an email input the form sends, and resets to "a"', async () => {
+  const { transformJsx } = await load('jsx');
+  const compiled = transformJsx('const view = () => <vera-input type="email" name="e" value="a" />;', 'input.jsx', { inject: false });
+  assert.ok([' .type=', ' .name=', ' .value='].every((binding) => compiled.includes(binding)), `CONTROL: JSX writes properties: ${compiled}`);
+  const view = new Function('html', `${compiled}\nreturn view;`)(html);
+  document.body.innerHTML = '<form></form>';
+  renderInto(view(), document.querySelector('form'));
+  await settle();
+  const element = document.querySelector('vera-input');
+  const input = part(element, 'input');
+  assert.deepEqual([element.getAttribute('type'), element.getAttribute('name')], [null, null], 'CONTROL: no attribute on the host');
+  assert.equal(input.type, 'email');
+  assert.deepEqual(entries(), [['e', 'a']]);
+  type(input, 'x@y.z');
+  assert.deepEqual(entries(), [['e', 'x@y.z']]);
+  document.querySelector('form').reset();
+  assert.deepEqual(entries(), [['e', 'a']]);
+});
+
+test('a value set before the tag is defined is taken once, by the rendered input and by the one inside', async () => {
+  const { defineAs } = await load('vera-components/input/element');
+  document.body.innerHTML = '<form><late-input id="a"></late-input><late-input id="b"><input name="mine" value="was"></late-input></form>';
+  const [a, b] = document.querySelectorAll('late-input');
+  Object.assign(a, { name: 'e', value: 'early' });
+  b.value = 'early';
+  assert.equal(Object.hasOwn(a, 'value'), true, 'CONTROL: a property of its own');
+  const Class = defineAs('late-input');
+  await settle();
+  assert.ok(a instanceof Class);
+  assert.deepEqual([Object.hasOwn(a, 'value'), Object.hasOwn(b, 'value')], [false, false], 'handed over');
+  assert.deepEqual(entries(), [['e', 'early'], ['mine', 'early']]);
+  assert.equal(part(a, 'input').getAttribute('value'), 'early', "the rendered input's default");
+  assert.equal(b.querySelector('input').getAttribute('value'), 'was', "the page's default is its own");
+  type(part(a, 'input'), 'typed');
+  assert.equal(a.value, 'typed');
+  document.querySelector('form').reset();
+  assert.deepEqual([a.value, b.value], ['early', 'was'], 'nothing is kept beside the input');
+});
+
+test("the page's input taken out: the value is '', and one written then goes to the next input, once", async () => {
+  const element = await mount('<label>q <vera-input><input value="mine"></vera-input></label>');
+  const input = element.querySelector('input');
+  assert.equal(element.value, 'mine', 'CONTROL');
+  input.remove();
+  assert.equal(element.value, '');
+  await settle();
+  assert.equal(element.value, '');
+  element.value = 'waits';
+  assert.deepEqual([element.value, input.value], ['waits', 'mine']);
+  const next = document.createElement('input');
+  element.append(next);
+  await settle();
+  assert.equal(next.value, 'waits');
+  type(next, 'typed');
+  assert.equal(element.value, 'typed', 'dropped once given');
+});
+
+test("the clear button follows a text written through the element, with no input event (CONTROL: the input's own setter leaves it, where no sheet is)", async () => {
+  for (const inside of ['', '<input>']) {
+    const element = await mount(`<label>q <vera-input clearable>${inside}</vera-input></label>`);
+    const input = element.querySelector('input');
+    const clear = part(element, 'clear');
+    assert.equal(clear.hidden, true, 'CONTROL: empty');
+    input.value = 'x';
+    assert.equal(clear.hidden, true, 'CONTROL');
+    input.value = '';
+    element.value = 'x';
+    assert.equal(clear.hidden, false, inside);
+    element.value = '';
+    assert.equal(clear.hidden, true, inside);
+  }
+});
+
+test("type=\"file\": the browser's own answers, the throw for a text included", async () => {
+  for (const [given, inside] of [[{ type: 'file', name: 'f' }, ''], [{}, '<input type="file">']]) {
+    const element = await made(given, inside);
+    assert.equal(element.querySelector('input').type, 'file', 'CONTROL');
+    assert.throws(() => (element.value = 'x'), { name: 'InvalidStateError' });
+    assert.equal(element.value, '', 'and nothing waits');
+    element.value = '';
+    assert.equal(element.value, '');
+  }
+});
+
+test("reveal goes and comes with the host's type, and leaves the input at that type, shown or not", async () => {
+  for (const shown of [false, true]) {
+    const element = await mount('<label>p <vera-input reveal type="password" value="s"></vera-input></label>');
+    const input = part(element, 'input');
+    assert.ok(part(element, 'reveal') !== null, 'CONTROL');
+    if (shown) part(element, 'reveal').click();
+    assert.equal(input.type, shown ? 'text' : 'password', 'CONTROL');
+    element.type = 'text';
+    await settle();
+    assert.deepEqual([input.type, part(element, 'reveal')], ['text', null], `shown: ${shown}`);
+    element.type = 'password';
+    await settle();
+    assert.deepEqual([input.type, part(element, 'reveal') !== null], ['password', true], `shown: ${shown}`);
+  }
 });

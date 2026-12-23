@@ -54,13 +54,13 @@ const PINS = {
   'packages/components/select/dist/vera-select-elements.min.js': 5,
   'packages/components/spinner/dist/vera-spinner-element.min.js': 0,
   /** The tenth is borrow(), called once, where an input with a clear button is wired: once per such input, never per key (by reading the bundle). */
-  'packages/components/input/dist/vera-input-element.min.js': 8,
+  'packages/components/input/dist/vera-input-element.min.js': 7, // 8 → 7 (2026-12-23): the default input's attribute copy, with one caller, is gone; what serves `value` stays calls
   /** New (2026-12-03): one-caller helpers of a press, a key or a focus on the bar; none runs in a move but the write itself. Not raced yet. */
   'packages/components/resizer/dist/vera-resizer.min.js': 7,
   /** New (2026-12-03): one-caller helpers of a connect, a change of the panes or a gesture's end. Not raced yet. */
   'packages/components/split-view/dist/vera-split-view-element.min.js': 14,
   'packages/components/split-view/dist/vera-split-view.min.js': 14,
-  'packages/components/input/dist/vera-input.min.js': 8,
+  'packages/components/input/dist/vera-input.min.js': 7, // 8 → 7 (2026-12-23): the same
   /** 3 (2026-11-25, new): the stepper's parts and its adoptOwnSheet, one caller each, run once per number input served (never per frame), and the box selector its sheet builds once, at load. */
   'packages/components/input/dist/vera-input-stepper.min.js': 3,
   'packages/components/spinner/dist/vera-spinner.min.js': 0,
