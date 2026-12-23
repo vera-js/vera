@@ -84,6 +84,28 @@ The `remote` pack adds `data-vd-fetch`. It takes an object: `url`, `on` for the 
 
 HTML is taken only from your own site, and it can do what your page can do. Send only markup you would write yourself.
 
+A fetch that starts by itself, when the page loads or the element comes into view, may only read. To let one address send, allow it where you wire the pack: `remote({ allowAutoSend: (url) => url.pathname === '/seen' })`.
+
+## Ask again every so often
+
+Give `remote` the `poll` module, then write `every` in the fetch.
+
+```js
+import { wireDirectives, expressions, interactions, remote } from '@verajs/directives';
+import { poll } from '@verajs/directives/poll';
+
+wireDirectives([expressions, interactions, remote({ poll })]);
+```
+
+```html
+<button data-vd-fetch="{ url: '/thread/7', every: '30s 2m 5m', into: '#thread' }">Check now</button>
+<ul id="thread">…</ul>
+```
+
+It asks after 30 seconds, then 2 minutes, then every 5. A new answer starts again from 30 seconds. The same answer leaves the page alone.
+
+It stops while the page is hidden, and after 15 minutes without input.
+
 ## Call your own function
 
 Register it by name, then call it from a handler.
