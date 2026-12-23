@@ -60,7 +60,7 @@ const place = (body: HTMLTableSectionElement, entries: readonly Entry[]): void =
   const active = root.activeElement as HTMLElement | null;
   const held = active !== null && body.contains(active);
   let last = body.rows.length - 1;
-  while (last >= 0 && body.rows[last]!.getAttribute('data-vera-part') === EMPTY) last--;
+  while (last >= 0 && body.rows[last].getAttribute('data-vera-part') === EMPTY) last--;
   const end = body.rows[last] ?? null;
   let before: Node | null = end?.nextSibling ?? null;
   let next: Element | null = end?.nextElementSibling ?? null;
