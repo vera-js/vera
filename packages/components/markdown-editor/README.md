@@ -174,14 +174,15 @@ document.body.innerHTML = `
 
     | Language | Quotes, and in a quote |
     | --- | --- |
-    | English, Dutch, Portuguese and any other | “ ” ‘ ’ |
-    | German, Czech, Slovak, Slovenian, Icelandic | „ “ ‚ ‘ |
+    | English, Spanish, Dutch, Portuguese and any other | “ ” ‘ ’ |
+    | German, Czech, Slovak, Slovenian, Croatian, Bulgarian, Estonian, Lithuanian, Icelandic | „ “ ‚ ‘ |
     | Swiss German, French and Italian, Liechtenstein, Romansh, Persian | « » ‹ › |
     | French, with a narrow no-break space inside | « » “ ” |
-    | Spanish, Catalan, Italian, European Portuguese, Greek, Arabic | « » “ ” |
+    | Catalan, Italian, European Portuguese, Greek, Arabic | « » “ ” |
     | Norwegian | « » ‘ ’ |
     | Swedish, Finnish, Danish | ” ” ’ ’ |
     | Polish, Romanian | „ ” « » |
+    | Serbian | „ ” ’ ’ |
     | Hungarian | „ ” » « |
     | Russian, Ukrainian, Belarusian | « » „ “ |
     | Hebrew, Yiddish | as typed |

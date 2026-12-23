@@ -25,15 +25,19 @@ export type Sign = { at: number; typed: string; insert: string };
 
 /** U+202F, a narrow space no line breaks at. */
 const THIN = '\u202F';
-/** By language, or language and region, which wins. One that is not here has the English ones. */
+/**
+ * By language, or language and region, which wins. One that is not here has the English ones. Held against the Unicode locale data (CLDR), and as print has it where
+ * that differs: Swiss, Danish and Arabic, and the inner French ones.
+ */
 const QUOTES: readonly (readonly [languages: string, quotes: TypographyQuotes | false])[] = [
-  ['de cs sk sl is', ['„', '“', '‚', '‘']],
+  ['de cs sk sl is bg et hr lt', ['„', '“', '‚', '‘']],
   ['de-CH de-LI fr-CH it-CH rm fa', ['«', '»', '‹', '›']],
   ['fr', [`«${THIN}`, `${THIN}»`, '“', '”']],
-  ['es ca it pt-PT el ar', ['«', '»', '“', '”']],
+  ['ca it pt-PT el ar', ['«', '»', '“', '”']],
   ['no nb nn', ['«', '»', '‘', '’']],
   ['sv fi da', ['”', '”', '’', '’']],
   ['pl ro', ['„', '”', '«', '»']],
+  ['sr', ['„', '”', '’', '’']],
   ['hu', ['„', '”', '»', '«']],
   ['ru uk be', ['«', '»', '„', '“']],
   /** In Hebrew the two signs are also letters' marks, as in צה"ל; Chinese and Japanese have brackets of their own on their keyboards. */
