@@ -200,3 +200,31 @@ test('every whitespace-like character at every place the server reads markup ser
   assert.equal(total, 2272, 'CONTROL: 8 characters × 71 places × 4 values');
   assert.equal(served, 1832, 'CONTROL: the templates served (the rest are refused, as they may be) — exactly as many as when written (2026-11-22)');
 });
+
+/**
+ * HTML passes any run of whitespace between an attribute's name and its `=`. The server's tag scan passed one character of
+ * it and read `="` as a new name after a second, so a bound value was lost and markup inside a quoted value was read as
+ * tags. Every run must serve what one space serves, once the run itself is taken out of the page.
+ */
+test('any run of whitespace before the = of an attribute serves what one space serves', () => {
+  const RUNS = ['  ', '\n    ', '\r\n', '\t\t', ' \t\f\r\n '];
+  const script = '<script>go()</script>';
+  const rows = [
+    [(run) => ['<p title' + run + '="', '">t</p>'], ['V'], '<p title="V">t</p>'],
+    [(run) => ['<p title' + run + '=', '>t</p>'], ['V'], '<p title="V">t</p>'],
+    [(run) => ['<p title' + run + "= '", "'>t</p>"], ['V'], '<p title="V">t</p>'],
+    [(run) => ['<p title' + run + '="a > b ', '">t</p>'], ['V'], '<p title="a > b V">t</p>'],
+    [(run) => ['<p title' + run + '="', '" class' + run + '="', '">t</p>'], ['V', 'W'], '<p title="V" class="W">t</p>'],
+    [(run) => ['<p hidden' + run + 'class="', '">t</p>'], ['V'], '<p hidden class="V">t</p>'],
+    [(run) => ['<a href' + run + '="', '">t</a>'], ['javascript:go()'], '<a>t</a>'],
+    [(run) => ['<script type' + run + '="application/json">', '</script>'], ['{"a":1}'], '<script type ="application/json">{"a":1}</script>'],
+    [() => ['<div .innerHTML=', '></div>'], (run) => ['<p a' + run + '="><!--">' + script], '<div><p a ="><!--"><script type="text/x-vera-inert">go()</script></div>'],
+    [() => ['<div .innerHTML=', '></div>'], (run) => ['<p a' + run + '=">">' + script], '<div><p a =">"><script type="text/x-vera-inert">go()</script></div>'],
+    [() => ['<div .innerHTML=', '></div>'], (run) => ['<p a' + run + '="<script>">x</p>'], '<div><p a ="<script>">x</p></div>'],
+  ];
+  for (const [list, values, expected] of rows) {
+    const page = (run) => serve(list(run), ...(typeof values === 'function' ? values(run) : values));
+    assert.equal(page(' '), expected, 'CONTROL: one space');
+    for (const run of RUNS) assert.equal(page(run).replace(run, ' '), expected, JSON.stringify(list(run)));
+  }
+});

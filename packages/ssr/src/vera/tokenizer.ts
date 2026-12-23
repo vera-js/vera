@@ -819,6 +819,11 @@ export const scanTag = (text: string, state: ScanState, edits?: number[], tags?:
         emit = true;
       } else {
         phase = character === '/' ? SELF_CLOSING : AFTER_ATTRIBUTE_NAME;
+        /**
+         * Any run of whitespace may stand before the `=` (`<p title  ="…">`). The whole run is passed here, where a name ends in
+         * a space, and not asked in the state above, which every space between two attributes goes through.
+         */
+        if (phase === AFTER_ATTRIBUTE_NAME) while (i + 1 < length && isSpace(text[i + 1])) i++;
         continue;
       }
     } else {
