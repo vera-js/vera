@@ -10,11 +10,16 @@
  * ## What it accepts
  *
  * Type, universal, class, id, every attribute operator with the `i`/`s` flag, `:not()` over one
- * compound, and all four combinators — descendant, `>`, `+`, `~`.
+ * compound, and all four combinators — descendant, `>`, `+`, `~`. Names are read as CSS writes them: an escape
+ * (`.md\:flex`) or a letter outside ASCII is part of one, and a digit does not start one.
  *
  * ## What it refuses, and why that is two different reasons
  *
- * Most refusals need something a server does not have: user state (`:hover`, `:focus`, `:checked`),
+ * What every engine refuses is refused here with the engines' error: `.1a`, `[data-k=1]` (written `[data-k="1"]`), a
+ * quoted value with a line break in it, a type that is not first. `tests/fixtures/selector-grammar.mjs` is the table, and
+ * the engines are asked it too.
+ *
+ * Most other refusals need something a server does not have: user state (`:hover`, `:focus`, `:checked`),
  * layout (`:visible`), or a document (`:root`, `:target`).
  *
  * **But not all of them, and the difference used to be papered over.** `:first-child`,
@@ -48,6 +53,10 @@ type Test = (element: ElementShim, scope: ContainerShim) => boolean;
 /** A parsed compound selector: its tests, and how much of the source it consumed. */
 type Compound = { tests: Test[]; consumed: number };
 
+/** A parsed complex selector or list of them, and how much of the source it consumed. */
+type Complex = { steps: Step[]; consumed: number };
+type List = { list: Step[][]; consumed: number };
+
 /** One step of a complex selector: its compound's tests, and the combinator before it (`null` on the first). */
 type Step = { tests: Test[]; combinator: string | null };
 
@@ -63,11 +72,25 @@ const CASELESS_VALUES = new Set(['accept', 'accept-charset', 'align', 'alink', '
   'readonly', 'rel', 'rev', 'rules', 'scope', 'scrolling', 'selected', 'shape', 'target', 'text', 'type', 'valign',
   'valuetype', 'vlink']);
 /**
+ * **A CSS identifier**, which a type, a class, an id, an attribute's name and a bare value each are: it starts with a letter,
+ * `_`, a character outside ASCII or an escape, after one `-` or none, or with `--`; digits only after that. `.1a`,
+ * `[data-k=1]` and a lone `-` are none, and every engine refuses them.
+ *
+ * **An escape's digits are taken in one way only**: six, or fewer where no digit follows. A digit is also a letter of a name,
+ * so any other reading would leave each escape several ways to end.
+ */
+const ESCAPED = String.raw`\\(?:(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{1,5}(?![0-9a-fA-F]))(?:\r\n|[ \t\n\r\f])?|[^\n\r\f0-9a-fA-F])`;
+const IDENT = String.raw`(?:--|-?(?:[a-zA-Z_]|[^\0-\x7f]|${ESCAPED}))(?:[\w-]|[^\0-\x7f]|${ESCAPED})*`;
+/** White space as CSS has it: JavaScript's `\s` also takes a vertical tab, which is none, and U+00A0, which is part of a name. */
+const SPACE = String.raw`[ \t\n\r\f]`;
+const SPACES = /^[ \t\n\r\f]*/;
+/**
  * `[name op "value" i]` — every attribute operator the platform defines. A value may hold CSS escapes (`\"`, `\\`,
  * `\31 `), in quotes or bare: a quoted value used to end at its first quote, escaped or not, so `[x="a\"b"]` fell
- * through to the bare form and matched a value WITH its quotes, a wrong answer; a bare value holds no quote at all.
+ * through to the bare form and matched a value WITH its quotes, a wrong answer. A quoted value ends on its line, unless
+ * the break is escaped; a bare one is an identifier.
  */
-const ATTRIBUTE = /^\[\s*([^\s\]~^$*|="']+)\s*(?:([~^$*|]?=)\s*(?:"((?:[^"\\]|\\[\s\S])*)"|'((?:[^'\\]|\\[\s\S])*)'|((?:[^\s\]"'\\]|\\[\s\S])*))\s*)?(?:([iIsS])\s*)?\]/;
+const ATTRIBUTE = new RegExp(String.raw`^\[${SPACE}*(${IDENT})${SPACE}*(?:([~^$*|]?=)${SPACE}*(?:"((?:[^"\\\n\r\f]|\\[\s\S])*)"|'((?:[^'\\\n\r\f]|\\[\s\S])*)'|(${IDENT}))${SPACE}*(?:([iIsS])${SPACE}*)?)?\]`);
 /** A CSS escape: hex (one optional whitespace after it), a line continuation (inside a string, it is nothing), or one character as itself. */
 const ESCAPE = /\\(?:([0-9a-fA-F]{1,6})(?:\r\n|[ \t\n\r\f])?|(\r\n|[\n\r\f])|([\s\S]))/g;
 const decodeEscape = (_: string, hex: string | undefined, newline: string | undefined, character: string | undefined): string => {
@@ -77,18 +100,18 @@ const decodeEscape = (_: string, hex: string | undefined, newline: string | unde
   return point === 0 || (point >= 0xd800 && point <= 0xdfff) || point > 0x10ffff ? '\ufffd' : String.fromCodePoint(point);
 };
 const unescaped = (value: string): string => (value.includes('\\') ? value.replace(ESCAPE, decodeEscape) : value);
-const NAME = /^[*]|^[a-zA-Z][\w-]*/;
-const CLASS = /^\.([\w-]+)/;
-const ID = /^#([\w-]+)/;
-const NOT = /^:not\(/i;
+const NAME = new RegExp(String.raw`^(?:\*|${IDENT})`);
+const CLASS = new RegExp(String.raw`^\.(${IDENT})`);
+const ID = new RegExp(String.raw`^#(${IDENT})`);
+/** A pseudo-class's name and, for one that takes an argument, its `(`. */
+const PSEUDO = new RegExp(String.raw`^:(${IDENT})(\(?)`);
 
+/** Why one that is no mistake is refused. */
+const UNANSWERED = 'a pseudo-class needs user state, layout or a document, and a server has none';
 const refuse: (selector: string, why: string) => never = (selector, why) => {
   /** A `SyntaxError` DOMException, the error every engine raises for a selector it cannot read (2026-11-23). */
   throw own(new DOMException(ssrMisuse('ssr-selector-unsupported', PROSE['ssr-selector-unsupported']!(quoted(selector), why)), 'SyntaxError'));
 };
-
-/** `:disabled` or `:enabled`, ASCII case-insensitive, not the start of a longer name. */
-const DISABLED_ENABLED = /^:(disabled|enabled)(?![\w-])/iu;
 
 /** The elements whose own `disabled` attribute, or a disabled `fieldset` around them, disables them. */
 const FIELDSET_DISABLED = new Set(['button', 'input', 'select', 'textarea', 'fieldset']);
@@ -180,22 +203,17 @@ const parseCompound = (source: string, selector: string): Compound => {
    */
   let match: RegExpExecArray | { readonly 0: string; readonly index?: undefined } | null;
   for (;;) {
-    if (rest === '' || /^[\s,>+~)]/.test(rest)) break;
-    if ((match = NAME.exec(rest))) {
-      const name = match[0].toLowerCase();
-      if (name !== '*') tests.push((element) => element.localName === name);
+    if (rest === '' || /^[ \t\n\r\f,>+~)]/.test(rest)) break;
+    /** A type comes first or not at all: `[x]b` is no selector. */
+    if (consumed === 0 && (match = NAME.exec(rest))) {
+      const name = asciiLower(unescaped(match[0]));
+      if (match[0] !== '*') tests.push((element) => element.localName === name);
     } else if ((match = CLASS.exec(rest))) {
-      const wanted = match[1];
-      tests.push((element) => (element.getAttribute('class') ?? '').split(/\s+/u).includes(wanted));
+      const wanted = unescaped(match[1]!);
+      tests.push((element) => (element.getAttribute('class') ?? '').split(/[ \t\n\r\f]+/).includes(wanted));
     } else if ((match = ID.exec(rest))) {
-      const wanted = match[1];
+      const wanted = unescaped(match[1]!);
       tests.push((element) => element.getAttribute('id') === wanted);
-    } else if ((match = NOT.exec(rest))) {
-      const inner = parseCompound(rest.slice(match[0].length), selector);
-      const after = rest.slice(match[0].length + inner.consumed);
-      if (!after.startsWith(')')) refuse(selector, ':not() takes a single compound selector here');
-      tests.push((element, scope) => !inner.tests.every((test) => test(element, scope)));
-      match = { 0: rest.slice(0, match[0].length + inner.consumed + 1) };
     } else if ((match = ATTRIBUTE.exec(rest))) {
       const [, written, operator, quoted, single, bare, flag] = match;
       const name = unescaped(written!);
@@ -215,7 +233,7 @@ const parseCompound = (source: string, selector: string): Compound => {
           case '=':
             return actual === target;
           case '~=':
-            return target !== '' && actual.split(/\s+/u).includes(target);
+            return target !== '' && actual.split(/[ \t\n\r\f]+/).includes(target);
           case '|=':
             return actual === target || actual.startsWith(`${target}-`);
           case '^=':
@@ -228,53 +246,66 @@ const parseCompound = (source: string, selector: string): Compound => {
             return false;
         }
       });
-    } else if (/^:scope\b/iu.test(rest)) {
-      /**
-       * **`:scope` is the element the query started from**, which is knowable here — unlike the
-       * pseudo-classes below it, which need user state, layout or a document. It is what makes
-       * `element.querySelector(':scope > b')` mean "a direct child", the usual reason to reach for
-       * a pseudo-class in a server render at all.
-       */
-      tests.push((element, scope) => element === scope);
-      match = { 0: rest.slice(0, ':scope'.length) };
-    } else if ((match = DISABLED_ENABLED.exec(rest))) {
-      /** Structure and attributes, which a server has: a render that queries a form's disabled controls answers. */
-      tests.push(match[1]!.toLowerCase() === 'disabled' ? isDisabled : isEnabled);
-    } else if (rest.startsWith(':')) {
-      refuse(selector, 'a pseudo-class needs user state, layout or a document, and a server has none');
+    } else if ((match = PSEUDO.exec(rest))) {
+      const name = asciiLower(unescaped(match[1]!));
+      if (match[2] !== '') {
+        if (name !== 'not') refuse(selector, UNANSWERED);
+        const { list, consumed: inside } = parseList(rest.slice(match[0].length), selector, true);
+        if (list.length !== 1 || list[0]!.length !== 1) refuse(selector, ':not() takes a single compound selector here');
+        const inner = list[0]![0]!.tests;
+        tests.push((element, scope) => !inner.every((test) => test(element, scope)));
+        match = { 0: rest.slice(0, match[0].length + inside + 1) };
+      } else if (name === 'scope') {
+        /**
+         * **`:scope` is the element the query started from**, which is knowable here — unlike the
+         * other pseudo-classes, which need user state, layout or a document. It is what makes
+         * `element.querySelector(':scope > b')` mean "a direct child", the usual reason to reach for
+         * a pseudo-class in a server render at all.
+         */
+        tests.push((element, scope) => element === scope);
+      } else if (name === 'disabled' || name === 'enabled') {
+        /** Structure and attributes, which a server has: a render that queries a form's disabled controls answers. */
+        tests.push(name === 'disabled' ? isDisabled : isEnabled);
+      } else refuse(selector, UNANSWERED);
     } else {
       refuse(selector, 'it is not a selector this parser understands');
     }
     rest = rest.slice(match[0].length);
     consumed += match[0].length;
   }
-  if (tests.length === 0 && consumed === 0) refuse(selector, 'it is empty');
+  if (consumed === 0) refuse(selector, 'it is empty, or a part of it is');
   return { tests, consumed };
 };
 
-/** A full complex selector — compounds joined by combinators — parsed right to left for matching. */
-const parseComplex = (selector: string): Step[] => {
+/** One complex selector — compounds joined by combinators — up to a `,`, a `)` or the end; matched right to left. */
+const parseComplex = (source: string, selector: string): Complex => {
   const steps: Step[] = [];
-  let rest = selector.trim();
   let combinator: string | null = null;
+  let at = SPACES.exec(source)![0].length;
   for (;;) {
-    rest = rest.replace(/^\s+/u, '');
-    if (rest === '') break;
-    const compound = parseCompound(rest, selector);
+    const compound = parseCompound(source.slice(at), selector);
     steps.push({ tests: compound.tests, combinator });
-    rest = rest.slice(compound.consumed).replace(/^\s*/u, '');
-    if (rest === '') break;
-    const symbol = /^[>+~]/.exec(rest);
-    if (symbol) {
-      combinator = symbol[0];
-      rest = rest.slice(1);
-    } else {
-      combinator = ' ';
-    }
-    if (rest.replace(/^\s+/u, '') === '') refuse(selector, 'it ends with a combinator');
+    at += compound.consumed;
+    const gap = SPACES.exec(source.slice(at))![0].length;
+    const next = source[at + gap];
+    if (next === undefined || next === ',' || next === ')') return { steps, consumed: at + gap };
+    combinator = next === '>' || next === '+' || next === '~' ? next : ' ';
+    at += gap;
+    if (combinator !== ' ') at += 1 + SPACES.exec(source.slice(at + 1))![0].length;
   }
-  if (steps.length === 0) refuse(selector, 'it is empty');
-  return steps;
+};
+
+/** A list, up to the end, or up to the `)` that closes it. A comma inside quotes or brackets belongs to what holds it. */
+const parseList = (source: string, selector: string, nested: boolean): List => {
+  const list: Step[][] = [];
+  for (let at = 0; ; at++) {
+    const { steps, consumed } = parseComplex(source.slice(at), selector);
+    list.push(steps);
+    at += consumed;
+    if (source[at] === ',') continue;
+    if ((source[at] === ')') !== nested) refuse(selector, nested ? 'a bracket in it is not closed' : 'it closes a bracket it does not open');
+    return { list, consumed: at };
+  }
 };
 
 const cache = new Map<string, Step[][]>();
@@ -282,10 +313,7 @@ const compile = (selector: string): Step[][] => {
   if (typeof selector !== 'string') selector = `${selector}`;
   let compiled = cache.get(selector);
   if (compiled) return compiled;
-  compiled = selector.split(',').map((one) => {
-    if (one.trim() === '') refuse(selector, 'it has an empty item in its list');
-    return parseComplex(one);
-  });
+  compiled = parseList(selector, selector, false).list;
   cache.set(selector, compiled);
   return compiled;
 };

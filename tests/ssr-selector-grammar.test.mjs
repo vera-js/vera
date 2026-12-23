@@ -21,6 +21,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { ENGINES_ALONE, REFUSED, TAKEN, takes } from './fixtures/selector-grammar.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>');
 const realDocument = dom.window.document;
@@ -105,6 +106,40 @@ test('the answerable refusals really are answerable, so the boundary is this mat
     [':has(> em)'],
     'the list of "refused but answerable" selectors no longer matches what a real DOM can answer'
   );
+});
+
+/**
+ * **What is a selector is what the engines say it is**: `tests/browser/selector-grammar.test.js` asks them the same rows.
+ * The server took `.1a` and `[x=1]`, which every engine refuses, and refused `[x="a,b"]` and `.a\\:b`, which none does.
+ */
+test('the server takes and refuses what the engines do, but for what it cannot answer', () => {
+  const differ = [];
+  for (const [rows, expected] of [[TAKEN, true], [REFUSED, false], [ENGINES_ALONE, false]])
+    for (const selector of rows) {
+      const got = takes(shimDocument, selector, true);
+      if (got !== expected) differ.push(`${JSON.stringify(selector)}: ${got}, table ${expected}`);
+    }
+  assert.deepEqual(differ, []);
+});
+
+test('a name with an escape or a letter outside ASCII finds its element, and a comma in quotes is part of the value', () => {
+  const root = shimDocument.createElement('div');
+  root.innerHTML = '<p id="one" class="md:flex 1a"></p><p id="two" class="\u00e9t\u00e9" title="a,b"></p><p id="3"></p>';
+  const ids = (selector) => [...root.querySelectorAll(selector)].map((node) => node.id).join();
+  for (const [selector, expected] of [['.md\\:flex', 'one'], ['.\\31 a', 'one'], ['.\u00e9t\u00e9', 'two'], ['[title="a,b"]', 'two'], ['[title="a,b"], .md\\:flex', 'one,two'], ['#\\33', '3'], [':not([title="a,b"])', 'one,3']])
+    assert.equal(ids(selector), expected, selector);
+});
+
+/** Texts of thousands of escapes, none of them a selector: read to the end once each, in the time their length asks for. */
+test('a long text of escapes is refused in no time', () => {
+  const escapes = '\\aaaaaa'.repeat(2000);
+  const spaced = '\\a '.repeat(4000);
+  const began = performance.now();
+  for (const text of [`[x=${escapes}!`, `[${escapes}!`, `[x=${spaced}!`, `.${escapes}!`, `.${'\\aaaaaa.'.repeat(2000)}!`, `:not(${escapes}!`, `:not(.${escapes}`, `:${escapes}(!`, `[x="${escapes}`])
+    assert.equal(takes(shimDocument, text), false, `${text.slice(0, 12)}… of ${text.length}`);
+  const took = performance.now() - began;
+  assert.ok(took < 2000, `${took.toFixed()} ms`);
+  assert.equal(takes(shimDocument, `[x=${escapes}]`), true, 'CONTROL: closed, it is a selector');
 });
 
 /**

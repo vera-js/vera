@@ -474,7 +474,8 @@ dependency involved.
   text, comments, fragments and shadow roots. An element's name depends on its tag and is not yet
   answered (`[object Node]` here, `[object HTMLDivElement]` in a browser).
 - **A selector this DOM cannot answer honestly throws** a `SyntaxError` `DOMException`, as a
-  browser does for one it cannot read, rather than answering `null`. It matches type,
+  browser does for one it cannot read, rather than answering `null`. What a browser refuses is refused
+  here too, so `[data-k=1]` is written `[data-k="1"]`. It matches type,
   class, id, every attribute operator, `:disabled`, `:enabled`, `:not()` and all four combinators — descendant, `>`,
   `+` and `~`. `:disabled` is HTML's "actually disabled": a form control's own `disabled`, or a `fieldset[disabled]`
   around it outside that fieldset's first `legend`; an `option` under a disabled `optgroup`; an upgraded
