@@ -77,6 +77,7 @@ describe("anchor, size: 'match', while it stands open", () => {
     expect(await ever(() => off(c.box().height, c.goal().height), WATCH_MS), `${ON}: later, ${c.box().height}`).to.equal(false);
   });
 
+  /** Holds a behavior and shows no fault: it was green before the rows above were. */
   it('a popover that enters by a scale ends as wide as its target, and stays so', async () => {
     for (const from of [0.5, 0.96]) {
       const c = open({ target: [507.3, 30], content: [120.6, 40.6], own: 'margin: 0; padding: 0; border: 0', shown: entering(from) });
