@@ -48,23 +48,27 @@ const importAll = (specifiers, first) =>
       { cwd: fileURLToPath(new URL('..', import.meta.url)), maxBuffer: 1 << 24 },
       (error, stdout, stderr) => (error ? fail(new Error(stderr || error.message)) : answer(JSON.parse(stdout))));
   });
-/** A module that reads the page as it loads, which no component may do. */
-const PLANTED = 'data:text/javascript,document.body';
+/**
+ * A module that reads the page as it loads, which no component may do. It reads through `document.body`: beside @verajs/ssr a
+ * document has no body, so the read alone answers undefined and throws nothing.
+ */
+const PLANTED = 'data:text/javascript,document.body.children';
 const failing = (answers) => Object.entries(answers).filter(([, error]) => error !== null).map(([specifier, error]) => `${specifier}: ${error}`);
 
 test('every module entry can be imported on a server, beside @verajs/ssr', async () => {
   const answers = await importAll([...modules, PLANTED], '@verajs/ssr');
-  assert.notEqual(answers[PLANTED], null, 'CONTROL: a module that reads document.body as it loads is told');
+  assert.notEqual(answers[PLANTED], null, 'CONTROL: a module that reads the page as it loads is told');
   delete answers[PLANTED];
   assert.equal(Object.keys(answers).length, modules.length);
   assert.deepEqual(failing(answers), []);
 });
 
-test('without it, an entry imports or says HTMLElement is missing, and nothing else', async () => {
+/** An entry that registers its element asks `customElements` first, and one that only defines a class needs `HTMLElement`. */
+test('without it, an entry imports or says HTMLElement or customElements is missing, and nothing else', async () => {
   const answers = await importAll([...modules, PLANTED]);
   assert.match(answers[PLANTED], /document is not defined/, 'CONTROL');
   delete answers[PLANTED];
-  assert.deepEqual(failing(answers).filter((line) => !line.endsWith(': HTMLElement is not defined')), []);
+  assert.deepEqual(failing(answers).filter((line) => !/: (HTMLElement|customElements) is not defined$/.test(line)), []);
   assert.ok(failing(answers).length >= 40, `CONTROL: ${failing(answers).length} define a class as they load`);
 });
 
