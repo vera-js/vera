@@ -772,3 +772,19 @@ test('development says what is wrong with the markup, once each; a good one says
   await settle();
   assert.ok(warned.some((line) => line.includes('scheduler-no-list')));
 });
+
+test('a press WebKit says as a pointermove, after a drag, makes the event draggable too; a plain move does not, and a tap leaves nothing', async () => {
+  await mount(DAYS);
+  const marked = () => host.querySelectorAll('[draggable]').length;
+  const fire = (type, button = 0) => link('a').dispatchEvent(new win.MouseEvent(type, { bubbles: true, cancelable: true, button }));
+  fire('pointermove', -1);
+  assert.equal(marked(), 0);
+  fire('pointermove');
+  assert.equal(marked(), 1);
+  fire('pointermove', -1);
+  assert.equal(marked(), 1, 'the moves after it leave it so');
+  fire('pointerup');
+  assert.equal(marked(), 0);
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) fire(type);
+  assert.equal(marked(), 0, "a finger's tap, in its order");
+});

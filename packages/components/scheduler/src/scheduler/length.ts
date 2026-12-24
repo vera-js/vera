@@ -158,6 +158,11 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
     if (held !== null) event.preventDefault();
   };
   list.addEventListener('dragstart', onDrag, true);
+  /** The press WebKit says as a `pointermove`, after a drag, is none to `dragOn`: on an edge it does nothing, and does not move the event. */
+  const onLate = (event: PointerEvent): void => {
+    if (event.button === 0 && host.hasAttribute('resizable') && gripped(event) !== null) event.preventDefault();
+  };
+  list.addEventListener('pointermove', onLate);
 
   return {
     key: (event, item) => {
@@ -182,6 +187,7 @@ export const serveLength = ({ host, list, eventAt, dayOf, served, itemOf, draw, 
       drop();
       stop();
       list.removeEventListener('dragstart', onDrag, true);
+      list.removeEventListener('pointermove', onLate);
     },
   };
 };

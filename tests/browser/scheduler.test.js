@@ -79,7 +79,7 @@ describe('vera-scheduler', () => {
     expect(heard.length, ON).to.equal(1);
   });
 
-  it('an event that is no link is dragged twice in a row (WebKit says no pointerdown for the press after a drag)', async () => {
+  it('an event that is no link is dragged twice in a row (WebKit says the press after a drag as a pointermove)', async () => {
     await mount(day('2026-12-03', '<li><b id="plain">Plain</b></li>') + day('2026-12-08', event('c')));
     for (const [count, to] of [[1, '2026-12-16'], [2, '2026-12-17']]) {
       await drag(host.querySelector('#plain'), item(to));
@@ -88,6 +88,28 @@ describe('vera-scheduler', () => {
     }
     expect(heard, ON).to.deep.equal([['schedulermove', '2026-12-16', 'pointer'], ['schedulermove', '2026-12-17', 'pointer']]);
     expect(host.querySelectorAll('[draggable]').length, ON).to.equal(0);
+  });
+
+  it('right after a drag, a pull at an end edge does not move the event (CONTROL: a pull at its middle does)', async () => {
+    await mount(day('2026-12-03', '<li><b id="plain">Plain</b></li>'), 'movable resizable');
+    const plain = host.querySelector('#plain');
+    const again = async () => {
+      heard.length = 0;
+      await drag(plain, item('2026-12-16'));
+      await sendMouse({ type: 'up' });
+      await until(() => heard.length === 1, `${ON}: CONTROL, a drag before it, ${JSON.stringify(heard)}`, 2000);
+    };
+    await again();
+    const { right, top, height } = plain.closest('li').getBoundingClientRect();
+    await drag({ getBoundingClientRect: () => ({ left: right - 3, top, width: 0, height }) }, item('2026-12-17'));
+    expect(host.querySelectorAll('[draggable]').length, ON).to.equal(0);
+    await sendMouse({ type: 'up' });
+    await frame();
+    expect(heard, `${ON}: it is not moved`).to.deep.equal([['schedulermove', '2026-12-16', 'pointer']]);
+    await again();
+    await drag(plain, item('2026-12-17'));
+    await sendMouse({ type: 'up' });
+    await until(() => heard.length === 2, `${ON}: CONTROL, by its middle`, 2000);
   });
 
   it('a drag from outside is taken with takeDrag (CONTROL: without it nothing is marked)', async () => {

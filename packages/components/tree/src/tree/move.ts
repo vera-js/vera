@@ -258,7 +258,9 @@ export const serveMove = (wired: Wired): (() => void) => {
   };
 
   /** Only the pressed item, so a tree pays no write per item. An author's own `draggable` is theirs. */
-  const onPress = (event: Event): void => {
+  const onPress = (event: PointerEvent): void => {
+    /** A move that is no press. */
+    if (event.button < 0) return;
     unpress();
     const item = itemOf(event.target);
     const label = item && labelOf(item);
@@ -442,8 +444,8 @@ export const serveMove = (wired: Wired): (() => void) => {
   const heard = [
     ['keydown', onKey],
     ['pointerdown', onPress],
-    /** WebKit says no `pointerdown` for the first press after a drag, so every second one would not begin. */
-    ['mousedown', onPress],
+    /** The first press after a drag is a `pointermove` in WebKit, which was not told that the drag's button is up. */
+    ['pointermove', onPress],
     ['pointerup', unpress],
     ['dragstart', onStart],
     ['dragover', onOver],

@@ -85,7 +85,9 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
   };
 
   /** Only the pressed event, so a calendar pays no write for each. An author's own `draggable` is theirs. */
-  const onPress = (event: MouseEvent): void => {
+  const onPress = (event: PointerEvent): void => {
+    /** A move that is no press. */
+    if (event.button < 0) return;
     unpress();
     /** The press was for its end edge. */
     if (event.defaultPrevented) return;
@@ -165,8 +167,8 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
 
   const heard = [
     ['pointerdown', onPress],
-    /** WebKit says no `pointerdown` for the first press after a drag, so every second one would not begin. */
-    ['mousedown', onPress],
+    /** The first press after a drag is a `pointermove` in WebKit, which was not told that the drag's button is up. */
+    ['pointermove', onPress],
     ['pointerup', unpress],
     ['dragstart', onStart],
     ['dragover', onOver],

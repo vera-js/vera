@@ -62,7 +62,7 @@ it('a drag moves an item into the branch under it, from text and from a link, an
   expect(heard, ON).to.deep.equal(['readme pointer', 'site pointer']);
 });
 
-it('a second drag begins as the first did, and a press after a drag leaves nothing behind (WebKit says no pointerdown for the press after a drag)', async () => {
+it('a second drag begins as the first did, and a press after a drag leaves nothing behind (WebKit says the press after a drag as a pointermove)', async () => {
   await mount();
   holder.querySelector('#site').outerHTML = '<li id="notes"><span>notes.txt</span></li>';
   await until(() => holder.querySelector('#notes').getAttribute('role') === 'treeitem', `${ON}: CONTROL, the new item is served`, 2000);

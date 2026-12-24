@@ -170,6 +170,21 @@ test('a drag: only the pressed item is draggable, the branch is marked, a drop m
   assert.equal(fire('lib', 'dragover'), false, 'and the drag is over');
 });
 
+test('a press WebKit says as a pointermove, after a drag, makes the item draggable too; a plain move does not, and a tap leaves nothing', async () => {
+  await mount();
+  const marked = () => [...doc.querySelectorAll('[draggable]')].map(({ id }) => id);
+  fire('readme', 'pointermove', { button: -1 });
+  assert.deepEqual(marked(), []);
+  fire('readme', 'pointermove', { button: 0 });
+  assert.deepEqual(marked(), ['readme']);
+  fire('readme', 'pointermove', { button: -1 });
+  assert.deepEqual(marked(), ['readme'], 'the moves after it leave it so');
+  fire('readme', 'pointerup', { button: 0 });
+  assert.deepEqual(marked(), []);
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) fire('readme', type, { button: 0 });
+  assert.deepEqual(marked(), [], "a finger's tap, in its order");
+});
+
 test('a drag that stays on a closed branch opens it, and closes it again where nothing was put in', async () => {
   await mount();
   const open = () => byId('lib').getAttribute('aria-expanded');
