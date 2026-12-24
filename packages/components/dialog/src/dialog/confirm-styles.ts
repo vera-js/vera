@@ -18,5 +18,5 @@ export const CONFIRM_LOOK =
   `${within('button')}{margin:0;margin-inline-start:8px;padding:.5em 1em;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit;cursor:pointer}` +
   `${within('[data-vera-part="confirm"]')}{border-color:transparent;background:${ACCENT};color:${ACCENT_FG}}` +
   `${within('[data-vera-part="confirm"]', '="danger"')}{background:${DANGER};color:${BG}}` +
-  `${within('[aria-disabled="true"]')}{opacity:.55;cursor:not-allowed}` +
+  `${within('[aria-disabled="true"]')}{opacity:.55}` +
   `${within('button:focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}`;

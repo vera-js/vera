@@ -139,6 +139,25 @@ it('with a wait the focus is on cancel, and a click and an Enter held on confirm
   await gone();
 });
 
+it('a Space that goes down on confirm in the wait and up after it answers nothing (CONTROL: pressed anew, it is true)', async () => {
+  ask({ wait: 1500 });
+  part('confirm').focus();
+  let released = 0;
+  const count = (event) => event.key === ' ' && released++;
+  window.addEventListener('keyup', count);
+  await sendKeys({ down: 'Space' });
+  expect(part('confirm').getAttribute('aria-disabled'), `${ON}: CONTROL, still waiting`).to.equal('true');
+  await until(() => !part('confirm').hasAttribute('aria-disabled'), `${ON}: the wait to be over`, 20000);
+  await sendKeys({ up: 'Space' });
+  await until(() => released === 1, `${ON}: the key to be let go`, 2000);
+  window.removeEventListener('keyup', count);
+  expect([answers[0], hosts().length, hosts()[0]?.firstElementChild.open], ON).to.deep.equal([undefined, 1, true]);
+  await sendKeys({ press: 'Space' });
+  await answered();
+  expect(answers[0], `${ON}: CONTROL`).to.equal(true);
+  await gone();
+});
+
 it('a signal closes it, and an opening the page cancels is false', async () => {
   const off = new AbortController();
   ask({ signal: off.signal });
