@@ -94,7 +94,7 @@ for (const file of globSync('content/docs/components/*.md', { cwd: here })) {
   if (!states[0]?.markup) throw new Error(`${file}: ${name} has no demo.ts, and the page no html example to show`);
   const element = declarations.find(({ customElement }) => customElement);
   const surface = join(at, 'src', folder, 'surface.ts');
-  const names = element ?? (existsSync(surface) ? namesOf(Object.values(await import(surface))[0]) : undefined);
+  const names = element ?? (existsSync(surface) ? namesOf(Object.values(await import(pathToFileURL(surface).href))[0]) : undefined);
   known.set(folder, { name, states, element, names, wired, map, hasCore: Object.hasOwn(map, '@verajs/core') });
 }
 /** The components the pages themselves are made of. */

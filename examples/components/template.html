@@ -15,6 +15,7 @@
 :root {
   color-scheme: light dark;
   --vera-accent: oklch(0.56 0.22 280);
+  --vera-accent-fg: #fff;
   --vera-radius: 8px;
   --vera-bg: light-dark(#ffffff, #0c0c10);
   --vera-surface: light-dark(#ffffff, #15151b);
@@ -133,7 +134,7 @@ h2 { margin: 0; font-size: 30px; letter-spacing: -.025em; font-weight: 680 }
 .preview :where(textarea):not(:where(vera-input *, [data-vera-textarea])) { padding: 10px 12px; min-height: 84px }
 .preview :where(input, textarea, select):not(:where(vera-input *, vera-select *, vera-menu *, [part])):focus-visible { outline: 2px solid var(--vera-focus); outline-offset: 2px }
 .preview :where(button:not([slot], [data-vera-part], [part], [role], [data-vera-button])):not(:where(vera-menu [slot=menu] *, vera-select *, vera-input *, [data-vera-avatar-group] *, [data-vera-chip] *, [data-vera-color-swatch], [data-vera-pagination] *, [data-vera-steps] *, [data-vera-table] *)) { font: inherit; font-size: 14px; font-weight: 550; min-height: 38px; padding: 0 16px; border-radius: var(--vera-radius); border: 1px solid var(--line); background: var(--vera-surface); color: var(--ink); cursor: pointer; box-shadow: var(--vera-shadow) }
-.preview :where(button[slot="trigger"]) { font: inherit; font-size: 14px; font-weight: 550; min-height: 38px; padding: 0 16px; border-radius: var(--vera-radius); border: 0; background: var(--vera-accent); color: #fff; cursor: pointer }
+.preview :where(button[slot="trigger"]) { font: inherit; font-size: 14px; font-weight: 550; min-height: 38px; padding: 0 16px; border-radius: var(--vera-radius); border: 0; background: var(--vera-accent); color: var(--vera-accent-fg); cursor: pointer }
 .preview :where(label) { font-weight: 550; font-size: 14px }
 .preview :where(vera-field) { display: grid; gap: 6px; width: min(100%, 320px) }
 .preview :where(vera-field small) { font-size: 13px; color: var(--mute) }
@@ -154,12 +155,12 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
       <button type="button" data-scheme="system" aria-pressed="true">Auto</button><button type="button" data-scheme="light" aria-pressed="false">Light</button><button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
     </div>
     <div class="swatches" role="group" aria-label="Accent color" data-accents>
-      <button type="button" style="--c:oklch(0.56 0.22 280)" data-accent="oklch(0.56 0.22 280)" aria-label="Violet" aria-pressed="true"></button>
-      <button type="button" style="--c:oklch(0.58 0.19 250)" data-accent="oklch(0.58 0.19 250)" aria-label="Blue" aria-pressed="false"></button>
-      <button type="button" style="--c:oklch(0.62 0.16 160)" data-accent="oklch(0.62 0.16 160)" aria-label="Emerald" aria-pressed="false"></button>
-      <button type="button" style="--c:oklch(0.62 0.21 15)" data-accent="oklch(0.62 0.21 15)" aria-label="Rose" aria-pressed="false"></button>
-      <button type="button" style="--c:oklch(0.72 0.16 65)" data-accent="oklch(0.72 0.16 65)" aria-label="Amber" aria-pressed="false"></button>
-      <button type="button" style="--c:oklch(0.35 0.01 280)" data-accent="oklch(0.35 0.01 280)" aria-label="Graphite" aria-pressed="false"></button>
+      <button type="button" style="--c:oklch(0.56 0.22 280)" data-accent="oklch(0.56 0.22 280)" data-accent-fg="#fff" aria-label="Violet" aria-pressed="true"></button>
+      <button type="button" style="--c:oklch(0.58 0.19 250)" data-accent="oklch(0.58 0.19 250)" data-accent-fg="#0c0c10" aria-label="Blue" aria-pressed="false"></button>
+      <button type="button" style="--c:oklch(0.62 0.16 160)" data-accent="oklch(0.62 0.16 160)" data-accent-fg="#0c0c10" aria-label="Emerald" aria-pressed="false"></button>
+      <button type="button" style="--c:oklch(0.62 0.21 15)" data-accent="oklch(0.62 0.21 15)" data-accent-fg="#0c0c10" aria-label="Rose" aria-pressed="false"></button>
+      <button type="button" style="--c:oklch(0.72 0.16 65)" data-accent="oklch(0.72 0.16 65)" data-accent-fg="#0c0c10" aria-label="Amber" aria-pressed="false"></button>
+      <button type="button" style="--c:oklch(0.35 0.01 280)" data-accent="oklch(0.35 0.01 280)" data-accent-fg="#fff" aria-label="Graphite" aria-pressed="false"></button>
     </div>
     <label class="radius">Radius <input type="range" min="0" max="20" value="8" data-radius></label>
   </div>
@@ -217,7 +218,7 @@ const root = document.documentElement;
 const frames = () => [...document.querySelectorAll('iframe.frame')];
 const apply = (target) => {
   const style = target.documentElement.style;
-  style.setProperty('--vera-accent', root.style.getPropertyValue('--vera-accent') || getComputedStyle(root).getPropertyValue('--vera-accent'));
+  for (const token of ['--vera-accent', '--vera-accent-fg']) style.setProperty(token, root.style.getPropertyValue(token) || getComputedStyle(root).getPropertyValue(token));
   style.setProperty('--vera-radius', root.style.getPropertyValue('--vera-radius') || '8px');
   style.colorScheme = root.dataset.scheme === 'light' || root.dataset.scheme === 'dark' ? root.dataset.scheme : 'light dark';
 };
@@ -241,6 +242,8 @@ document.querySelector('[data-accents]').addEventListener('click', (event) => {
   if (!button) return;
   press(event.currentTarget, button);
   root.style.setProperty('--vera-accent', button.dataset.accent);
+  /** What is written on it, white or near black, whichever reads at 4.5:1 or more. */
+  root.style.setProperty('--vera-accent-fg', button.dataset.accentFg);
   applyAll();
 });
 document.querySelector('[data-radius]').addEventListener('input', (event) => {
