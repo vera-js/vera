@@ -44,10 +44,8 @@ before(async function bootTheJsxPage() {
   await settle(frame);
 });
 
-describe('JSX transformed in the browser, with no toolchain', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('JSX transformed in the browser, with no toolchain', function () {
+  this.timeout(30000);
 
   const inside = (selector) => app.shadowRoot.querySelector(selector);
 

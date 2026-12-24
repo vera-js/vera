@@ -47,10 +47,8 @@ before(async function bootOneLiveMode() {
   SUPPRESS = module.SUPPRESS;
 });
 
-describe('the extension points actually run', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('the extension points actually run', function () {
+  this.timeout(30000);
 
   it("a 'store' insert wrapping core's get sees property reads", () => {
     expect(observed.reads, 'nothing reached the wrapped get').to.be.greaterThan(0);

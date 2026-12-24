@@ -52,10 +52,8 @@ before(async function bootTheBuildlessPage() {
 
 const inside = (selector) => app.shadowRoot.querySelector(selector);
 
-describe('the minified bundles, with no build step', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('the minified bundles, with no build step', function () {
+  this.timeout(30000);
 
   it('renders, with every binding kind the import map resolved', () => {
     expect(inside('#n').textContent).to.equal('0');

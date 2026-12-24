@@ -46,10 +46,8 @@ before(async function bootOneLiveMode() {
   await settle(frame);
 });
 
-describe('the autoloader', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('the autoloader', function () {
+  this.timeout(30000);
 
   it('reports a failed load as a DOM event, so an app can render around it', async () => {
     const { autoloader } = await view.eval(
@@ -102,10 +100,8 @@ describe('the autoloader', () => {
   });
 });
 
-describe('the router beyond navigation', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('the router beyond navigation', function () {
+  this.timeout(30000);
 
   const outlet = () => shell.shadowRoot.querySelector('[view="main"]');
 
@@ -167,10 +163,8 @@ describe('the router beyond navigation', () => {
   });
 });
 
-describe('the router as an event system', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('the router as an event system', function () {
+  this.timeout(30000);
 
   const outlet = () => shell.shadowRoot.querySelector('[view="main"]');
 
@@ -227,10 +221,8 @@ describe('the router as an event system', () => {
   });
 });
 
-describe('the render scheduler is swappable', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('the render scheduler is swappable', function () {
+  this.timeout(30000);
 
   it('microtask scheduling lands before the next frame', async () => {
     const effects = shell.shadowRoot.querySelector('sink-effects');

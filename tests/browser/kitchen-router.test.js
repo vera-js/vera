@@ -69,10 +69,8 @@ before(async function loadBothLiveModes() {
   }
 });
 
-describe('routing behaves identically in both live modes', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('routing behaves identically in both live modes', function () {
+  this.timeout(30000);
 
   it('renders the root route into the outlet the server left empty', async () => {
     expect(canonical(outlet('hydrate')).trim(), 'the server should not have filled the outlet').to.equal('');
