@@ -26,8 +26,11 @@ const DOMS = {
   },
 };
 
-/** What is served of elements with these values, in order, by each entry over each DOM: one answer, or the row fails here. */
-const served = (values, { wire = [], options = {} } = {}) => {
+/**
+ * What is served of elements with these values, in order, by each entry over each DOM: one answer, or the row fails here. `distinct` takes a
+ * problem's repeats out first: a gate the document's own parser refuses is named for each element, and one the sheet refuses once a page.
+ */
+const served = (values, { wire = [], options = {}, distinct = false } = {}) => {
   const answers = [];
   for (const entry in ENTRIES)
     for (const dom in DOMS) {
@@ -41,9 +44,10 @@ const served = (values, { wire = [], options = {} } = {}) => {
       globalThis.document = global;
       try {
         const { rendered, skipped, problems } = ENTRIES[entry](page, { wire: [motionHost({ play: 0.6, allowUrls: false, ...options }), intersection, ...wire] });
+        const told = distinct ? [...new Map(problems.map((problem) => [JSON.stringify(problem), problem])).values()] : problems;
         const sheet = [...page.querySelectorAll('style')].map((style) => style.textContent).join('\n');
         const marks = elements.map((element) => element.getAttribute('data-vm-motion'));
-        answers.push([`${entry} over ${dom}`, { rendered, skipped, problems, sheet, marks }]);
+        answers.push([`${entry} over ${dom}`, { rendered, skipped, problems: told, sheet, marks }]);
       } finally {
         globalThis.document = serverDocument;
       }
@@ -91,10 +95,10 @@ for (const [name, value, texts] of LEFT)
     for (const at of [0, 1, 2]) {
       const values = [value, value];
       values.splice(at, 0, ORDINARY);
-      const { rendered, skipped, sheet, marks, problems } = served(values);
+      const { rendered, skipped, sheet, marks, problems } = served(values, { distinct: true });
       assert.deepEqual([rendered, skipped, sheet], [1, 2, alone.sheet], `the ordinary one at ${at}`);
       assert.deepEqual(marks, values.map((each) => (each === ORDINARY ? alone.marks[0] : null)));
-      assert.deepEqual(problems, only.problems, 'named once, not once an element');
+      assert.deepEqual(problems, only.problems, 'the same ones, and no other');
     }
   });
 
@@ -111,7 +115,6 @@ test('what stands as one declaration is written byte for byte', () => {
     ['width', 'calc(100% - (2 * var(--gap, 1rem)))'],
     ['color', 'color-mix(in oklab, red 20%, #00f8)'],
     ['content', '"} /* "'],
-    ['font-family', '"Caf\u00e9 \\26  B"'],
     ['--card-tone', 'red'],
     ['background-image', 'linear-gradient(90deg, #000 0%, transparent)'],
   ];
@@ -120,6 +123,14 @@ test('what stands as one declaration is written byte for byte', () => {
     onlyDeclares(sheet, property, value);
     assert.deepEqual(problems, [], value);
   }
+  /** An escape could spell an address, so it is served only where the page allows those. */
+  const [property, escaped] = ['font-family', '"Caf\u00e9 \\26  B"'];
+  const asked = `{ keyframes: { '${property}': '${escaped}, inherit' } }`;
+  const allowed = served(asked, { options: { allowUrls: true } });
+  onlyDeclares(allowed.sheet, property, escaped);
+  assert.deepEqual(allowed.problems, []);
+  const refused = served(asked);
+  assert.deepEqual([refused.rendered, refused.sheet, refused.problems], [0, '', isProduction ? [] : [{ code: 'motion-url-refused', args: [property] }]]);
   for (const address of ['url("a b.png")', 'url(https://example.com/a.png?x=1&y=2#z)', 'url( ../a.png )']) {
     const { sheet, problems } = served(`{ keyframes: { 'background-image': '${address}, none' } }`, { options: { allowUrls: true } });
     onlyDeclares(sheet, 'background-image', address);

@@ -405,8 +405,17 @@ test('the server takes the same `play` as the client: a number from 0 to 3600, a
   }
 });
 
-test('a value with < in it cannot end the style element', async () => {
+test('a value with < outside a string is left to the client: nothing of it is in the page', async () => {
   const { doc, report } = await server(`<div id="a" data-vd-motion="{ keyframes: { '--x': '0% a, 100% </style><b id=out>x</b>' }, play: 0.4 }"></div>`);
+  assert.deepEqual([report.rendered, report.skipped, doc.getElementById('a').hasAttribute('data-vm-motion')], [0, 1, false]);
+  assert.deepEqual(report.problems.map(({ code }) => code), isProduction ? [] : ['motion-invalid-css']);
+  assert.equal([...doc.querySelectorAll('style')].some((style) => style.textContent.includes('id=out')), false);
+  const page = new JSDOM(doc.documentElement.outerHTML);
+  assert.equal(page.window.document.getElementById('out'), null, 'no element out of it');
+});
+
+test('a string with < in it cannot end the style element', async () => {
+  const { doc, report } = await server(`<div id="a" data-vd-motion="{ keyframes: { '--x': '0% a, 100% &quot;</style><b id=out>x</b>&quot;' }, play: 0.4 }"></div>`);
   assert.equal(report.rendered, 1, `CONTROL: the value was served, so the sheet holds it (${JSON.stringify(report.problems)})`);
   assert.match(doc.querySelector('style[data-vm-sheet]').textContent, /\\3c \/style/, 'the < is written as its CSS escape');
   const page = new JSDOM(doc.documentElement.outerHTML);
