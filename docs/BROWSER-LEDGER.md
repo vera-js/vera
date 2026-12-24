@@ -33,6 +33,13 @@ from another machine, or after that is undone, has a variable changed.
   rule was keyed by engine and version (read from the user agent by `tests/browser/engine.js`). Consequence: none for
   code: `@vera-hooks/labeled` still compares each `label[for]` with the id, for an older Firefox and the server DOM.
   (macOS 27.2.1 on Apple silicon, headless, 2026-11-21.)
+- **A press on a `<label>`'s words clicks a form-associated custom element and focuses nothing.** All three engines dispatch a trusted `click` on the
+  host (`composedPath()[0]` is it) and never call its `focus()`, where a native `<select>` takes the focus; a disabled one hears no click. A script's
+  `element.click()` focuses neither kind, and a script's `label.click()` focuses the native one and gives ours an untrusted click, the same as its own.
+  **Firefox clicks the host once more after a press inside it where the label is around it** (a trusted click, after the one on its trigger or its row;
+  not with a `<button>` as the trigger), and Chromium and WebKit do not. Consequence: `<vera-select>`, `<vera-calendar>` and the tree's form entry focus on a
+  trusted click on the host itself, and only while the focus is not in them, or Firefox took it out of an open select's search line. Pinned by
+  `tests/browser/label-press.test.js`. (Playwright Chromium, Firefox and WebKit, headless, Windows 11, 2026-12-24.)
 - **The HTML parser foster-parents `<slot>` and custom elements out of table markup.** All engines. A `<slot>` or a
   `<my-row>` written inside `<table><tbody>` is moved out of the table when a template is parsed, so the slot and
   everything distributed into it land outside the table. Consequence: documented as a light-DOM slots limitation that

@@ -164,6 +164,10 @@ select.options = fontOptions(select.options);
 - **Kinds** (serif, sans-serif, monospace, by hand) are groups: write them as `<optgroup label="Serif">`; `fontOptions` keeps each option's group.
 - **Not here:** weights and styles (other controls of yours), trying a font out as the arrows move, the fonts of the computer. The browser rows run on Playwright's Chromium, Firefox and WebKit, on Windows.
 
+## A label
+
+`<label for>` its id, or a `<label>` around it. A press on the label's words focuses the trigger and does not open the list, as with a native select.
+
 ## A hint and an error
 
 `aria-describedby` and `aria-invalid` on the element are said by its trigger, where the focus is. The hint's text is read as it

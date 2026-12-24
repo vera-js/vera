@@ -103,6 +103,7 @@ the items whose values were chosen when the tree became a field (the markup's `a
 `<fieldset disabled>` a field (a tree with `name` or `required`) is `aria-disabled` and its selection stays as it is,
 while it can still be moved through and opened; a tree that is not a field selects there as it always has. Under this
 entry every tree inside a `<form>` is listed in `form.elements`, as every form-associated element is, `name` or not.
+A press on the words of its `<label>` goes to the item that Tab goes to.
 **Import the form entry before any other tree import**: the tag is defined once per page, so a plain entry imported first
 keeps every tree plain (development says `tree-form-too-late`), and one imported after the form entry stands down to it
 without a warning. The form reads the tree through its own events and the items' `aria-selected`: a press is in the form within its own

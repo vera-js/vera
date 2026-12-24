@@ -335,6 +335,11 @@ export const setup = (host: CalendarHost) => {
     if (from.value !== null) over.value = parseDay(cellOf(event)?.getAttribute('data-date'));
   };
   const onClick = (event: MouseEvent): void => {
+    /** A press on the words of a `<label>`, or beside the days: to the day Tab goes to, unless the focus is in here. A script's click moves none, as in a native field. */
+    if (event.composedPath()[0] === host) {
+      if (event.isTrusted && !host.matches(':focus-within')) host.querySelector<HTMLElement>('td[tabindex="0"]')?.focus();
+      return;
+    }
     const cell = cellOf(event);
     if (cell !== null) {
       const day = parseDay(cell.getAttribute('data-date'));

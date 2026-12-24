@@ -98,14 +98,20 @@ const serveField = (host: Kept, tree: HTMLElement, begin: Begin): void => {
       if (locked) event.preventDefault();
     };
     const write = () => fromHost(field);
+    /** A press on the words of a `<label>`, or beside the items: to the item Tab goes to, unless the focus is in here. A script's click moves none, as in a native field. */
+    const press = (event: Event) => {
+      if (event.isTrusted && event.composedPath()[0] === host && !host.matches(':focus-within')) tree.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
+    };
     const observer = new win.MutationObserver(write);
     host.addEventListener('beforetreeselect', hold);
     host.addEventListener('treeselect', write);
+    host.addEventListener('click', press);
     observer.observe(tree, { childList: true, subtree: true, attributeFilter: ['aria-selected', 'aria-checked', 'data-value'] });
     return () => {
       observer.disconnect();
       host.removeEventListener('beforetreeselect', hold);
       host.removeEventListener('treeselect', write);
+      host.removeEventListener('click', press);
     };
   });
 };

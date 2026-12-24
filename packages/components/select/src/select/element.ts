@@ -493,6 +493,15 @@ const givesBack = (host: HTMLElement): boolean => {
   }
 };
 
+/**
+ * A press on the words of a `<label>`: the engine clicks the host and, unlike a native select's, focuses nothing. A script's click focuses a native one
+ * neither. With the focus in the select already it stays there: where the label is around the select, Firefox clicks the host after every press in it.
+ */
+const onLabelPress = (event: Event): void => {
+  const host = event.currentTarget as HTMLElement;
+  if (event.isTrusted && event.composedPath()[0] === host && !host.matches(':focus-within')) host.focus();
+};
+
 /** `filter`: the search line's text, after its debounce. */
 export type SelectFilterDetail = { query: string };
 
@@ -793,8 +802,8 @@ export class VeraSelect extends HTMLElement {
 
   /**
    * Focus delegates to the effective trigger — slotted if supplied, ours otherwise — in both DOM
-   * modes. Native controls focus their UI; without this, element.focus() (including the UA's own
-   * call when an associated <label> is clicked) was a no-op on an unfocusable host (measured).
+   * modes. Native controls focus their UI; without this, element.focus() was a no-op on an
+   * unfocusable host. No engine calls it for a press on a <label>: `onLabelPress` does.
    */
   override focus(options?: FocusOptions) {
     const root = (this as { _$r$?: ShadowRoot })._$r$ ?? this.shadowRoot ?? this;
@@ -992,6 +1001,7 @@ export class VeraSelect extends HTMLElement {
         },
       }));
       if (created) {
+        this.addEventListener('click', onLabelPress);
         select.setOptions(entry.pending.options);
         entry.pending.options = [];
         /**
