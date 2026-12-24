@@ -169,7 +169,7 @@ type Internal = {
   /** `''` was asked for and no option has that value: nothing is chosen until one that has it comes. */
   blank: boolean;
   /** With `sizing="options"`: the longest labels of the options they were read from, kept until those are others (see `longest`). */
-  sized?: { of: SelectOption[]; labels: string[] };
+  sized?: { of: SelectOption[]; labels: string };
 };
 
 /**
@@ -281,20 +281,19 @@ const internal = (element: VeraSelect): Internal => {
  * The three labels with the most letters: `sizing="options"` makes the trigger as wide as the widest of them. Three, since the one with the most
  * letters need not be the widest; all of them would be laid out for each select.
  */
-const longest = (entry: Internal, options: SelectOption[]): string[] => {
+const longest = (entry: Internal, options: SelectOption[]): string => {
   if (entry.sized?.of !== options)
     entry.sized = {
       of: options,
       labels: options
-        .map(({ label }) => label)
+        /** The page's own objects: one with no label is drawn with none, and a number as its digits. */
+        .map(({ label }) => `${label ?? ''}`)
         .sort((a, b) => b.length - a.length)
-        .slice(0, 3),
+        .slice(0, 3)
+        .join('\n'),
     };
   return entry.sized!.labels;
 };
-/** Room for what a pill has beside its label: its padding, a gap and its button. Spaces an em wide, as the text that is measured is text. */
-const PILL_ROOM = '\u2003\u2003\u2003';
-
 const isBlank = ({ value }: SelectOption): boolean => value === '';
 
 /**
@@ -1285,11 +1284,15 @@ export class VeraSelect extends HTMLElement {
          * last pill does.
          */
         const label = labelOf(this);
+        const sized = attrs()['sizing'] === 'options' && attrs()['multi'] == null;
+        const clears = state.value.length > 0 && !isDisabled();
+        /** A sized select keeps its place while there is nothing to clear, or the first choice would widen it. */
         const clearControl =
-          attrs()['clearable'] != null && state.value.length > 0 && !isDisabled()
+          attrs()['clearable'] != null && (clears || sized)
             ? html`<button
               part="clear"
               type="button"
+              style=${clears ? null : 'visibility: hidden'}
               aria-label=${(words(this, 'clear-message', label === null ? 'Clear selection' : 'Clear {label}', { label: label ?? '' }))}
               @click=${(event: Event) => {
                 event.stopPropagation();
@@ -1329,11 +1332,6 @@ export class VeraSelect extends HTMLElement {
         const span = win ? win.view(rows, active, state.open, root) : null;
         const loadingMessage = attrs()['loading-message'] ?? 'Loading…';
         const placeholder = attrs()['placeholder'] ?? 'Select…';
-        /** What the trigger is as wide as, a line each. What is chosen is among them: it may be no option of the list, or wider than one with more letters. */
-        const sized =
-          attrs()['sizing'] === 'options'
-            ? [...longest(entry, state.options).map((label) => (attrs()['multi'] != null ? label + PILL_ROOM : label)), attrs()['multi'] != null ? '' : labels, placeholder].join('\n')
-            : null;
         const status = !state.open
           ? ''
           : loading
@@ -1348,8 +1346,6 @@ export class VeraSelect extends HTMLElement {
             role="combobox"
             aria-haspopup="listbox"
             aria-controls=${`${entry.uid}-listbox`}
-            data-longest=${sized}
-            ?data-clearable=${attrs()['clearable'] != null}
             tabindex=${isDisabled() ? '-1' : '0'}
             aria-label=${labelOf(this)}
             aria-required=${attrs()['required'] != null ? 'true' : null}
@@ -1360,7 +1356,7 @@ export class VeraSelect extends HTMLElement {
             @keydown=${onTriggerKeydown}
           >
             <slot name="value" @slotchange=${refresh}
-              ><span part="value" data-placeholder=${placeholder}>${valueContent}</span></slot
+              ><span part="value" data-placeholder=${placeholder} data-longest=${sized ? `${longest(entry, state.options)}\n${placeholder}` : null}>${valueContent}</span></slot
             >
             ${clearControl}
           </div>

@@ -130,8 +130,8 @@ test('multi: the pills are keyed by value: with the middle one gone the last kee
   }
 });
 
-test('sizing="options": the trigger carries its longest labels, what is chosen and the placeholder, and follows the options (CONTROL: without it, nothing)', async () => {
-  const lines = (element) => part(element, 'trigger').getAttribute('data-longest')?.split('\n');
+test('sizing="options": the value carries its longest labels and the placeholder, and follows the options (CONTROL: without it, nothing)', async () => {
+  const lines = (element) => part(element, 'value').getAttribute('data-longest')?.split('\n');
   const of = (...labels) => labels.map((label) => ({ label, value: label }));
   for (const light of [false, true]) {
     const element = await mount((el) => el.toggleAttribute('light', light));
@@ -139,15 +139,26 @@ test('sizing="options": the trigger carries its longest labels, what is chosen a
     element.sizing = 'options';
     await frame();
     assert.equal(element.getAttribute('sizing'), 'options');
-    assert.deepEqual(lines(element), ['Alpha', 'Gamma', 'Beta', '', 'Select…']);
+    assert.deepEqual(lines(element), ['Alpha', 'Gamma', 'Beta', 'Select…']);
     element.options = of('a', 'four', 'sixsix', 'to', 'eighteen', 'three');
-    element.value = 'to';
     element.placeholder = 'Pick';
     await frame();
-    assert.deepEqual(lines(element), ['eighteen', 'sixsix', 'three', 'to', 'Pick']);
+    assert.deepEqual(lines(element), ['eighteen', 'sixsix', 'three', 'Pick']);
     element.multi = true;
     await frame();
-    assert.deepEqual(lines(element), ['eighteen\u2003\u2003\u2003', 'sixsix\u2003\u2003\u2003', 'three\u2003\u2003\u2003', '', 'Pick']);
+    assert.equal(lines(element), undefined, 'multi');
+    element.multi = false;
+    /** A page's own objects: with no label, and with a number for one. */
+    element.options = [{ value: 'x' }, { value: 'y', label: 12 }, { value: 'z', label: 'zed' }];
+    await frame();
+    assert.deepEqual(lines(element), ['zed', '12', '', 'Pick']);
+    element.clearable = true;
+    await frame();
+    assert.equal(part(element, 'clear').style.visibility, 'hidden', 'its place is kept');
+    element.value = 'z';
+    await frame();
+    assert.equal(part(element, 'clear').style.visibility, '', 'CONTROL: something to clear');
+    element.clearable = false;
     element.options = [];
     await frame();
     assert.deepEqual(lines(element), ['', 'Pick']);

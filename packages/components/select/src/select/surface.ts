@@ -19,7 +19,7 @@ export const selectSurface = {
     {
       name: 'sizing',
       description:
-        '"options": as wide as its longest choice, by the number of letters (or its placeholder), in place of the width of its place. New options change it; a max-inline-size of yours holds. Without it, or at any other value: as wide as its place.',
+        '"options": as wide as its longest choice, by the number of letters (or its placeholder), in place of the width of its place. New options change it; a max-inline-size of yours holds. Without it, at any other value, or with multi: as wide as its place.',
     },
     { name: 'light', description: 'Render into the light DOM instead of a shadow root. Read at connect.' },
     { name: 'name', description: 'The form field name — submitted via ElementInternals where supported.' },

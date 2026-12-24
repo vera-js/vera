@@ -128,10 +128,9 @@ import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SH
  *
  * ABOVE THE TRIGGER the list slides in from below, toward the trigger, as it does from above when below it.
  *
- * AS WIDE AS ITS LONGEST CHOICE (sizing="options"): the longest labels and the placeholder are drawn in the trigger's ::before,
- * a line each, unseen and with no height, in the grid cell the value is in, so the cell is as wide as the widest of them. The
- * value asks for no width of its own (0, and at least all of the cell), so pills wrap in it. The clear button's place is kept while
- * there is none, or the first choice would widen the trigger.
+ * AS WIDE AS ITS LONGEST CHOICE (sizing="options"): the longest labels and the placeholder are drawn under the value, a line each,
+ * unseen and with no height, in the one column of its grid, so it is as wide as the widest of them and still shrinks where the page
+ * leaves less room. Not with multi, whose value is a row of pills.
  *
  * FORCED COLORS: backgrounds go, and the active row is nothing else.
  */
@@ -163,28 +162,9 @@ export const SELECT_STYLES = /* css */ `
     text-align: start;
     cursor: pointer;
   }
-  :host([sizing='options']),
-  :where(:scope[sizing='options']) {
+  :host([sizing='options']:not([multi])),
+  :where(:scope[sizing='options']:not([multi])) {
     inline-size: fit-content;
-  }
-  :where([data-longest]) {
-    display: grid;
-  }
-  :where([data-longest][data-clearable]) {
-    grid-template-columns: auto 24px;
-  }
-  :where([data-longest])::before {
-    content: attr(data-longest);
-    grid-area: 1 / 1;
-    block-size: 0;
-    overflow: hidden;
-    visibility: hidden;
-    white-space: pre;
-  }
-  :where([data-longest] [part='value']) {
-    grid-area: 1 / 1;
-    inline-size: 0;
-    min-inline-size: 100%;
   }
   :where([part='trigger'][aria-disabled='true']) {
     opacity: 0.55;
@@ -219,6 +199,17 @@ export const SELECT_STYLES = /* css */ `
     align-items: center;
     gap: 4px;
     min-block-size: 1lh;
+  }
+  :where([data-longest]) {
+    display: inline-grid;
+    gap: 0;
+  }
+  :where([data-longest])::after {
+    content: attr(data-longest);
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
   }
   :where([part='pill']) {
     display: inline-flex;

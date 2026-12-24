@@ -1,6 +1,6 @@
 /**
  * **`<vera-select sizing="options">` in the three engines**: as wide as its longest choice whatever is chosen, in a shadow root and in the page, with a clear
- * button and with pills, with new options, and never past the page's `max-inline-size`.
+ * button, with new options, and never past the page's `max-inline-size`.
  */
 import { expect } from '@esm-bundle/chai';
 import { wire } from '@verajs/core';
@@ -69,24 +69,18 @@ for (const light of ['', 'light'])
 it('a clear button that comes with a choice does not widen it', async () => {
   const select = await make('sizing="options" clearable');
   const width = widthOf(select);
+  expect(getComputedStyle(part(select, 'clear')).visibility, `${ON}: CONTROL, nothing to clear`).to.equal('hidden');
   await choose(select, LONG);
-  await until(() => part(select, 'clear') !== null, `${ON}: the clear button`, 4000);
+  await until(() => getComputedStyle(part(select, 'clear')).visibility === 'visible', `${ON}: the clear button`, 4000);
   expect(widthOf(select), ON).to.equal(width);
   const clear = part(select, 'clear').getBoundingClientRect();
   const value = part(select, 'value').getBoundingClientRect();
   expect(clear.left >= value.right - 0.5 && clear.right <= part(select, 'trigger').getBoundingClientRect().right, `${ON}: beside the value`).to.equal(true);
 });
 
-it('with multi the pills wrap inside it, and the longest one fits a line', async () => {
+it('with multi it is as wide as its place', async () => {
   const select = await make('sizing="options" multi');
-  const width = widthOf(select);
-  await choose(select, [LONG]);
-  const one = part(select, 'pill').getBoundingClientRect();
-  const box = part(select, 'value').getBoundingClientRect();
-  expect([widthOf(select) === width, one.right <= box.right + 0.5, one.height < 40], `${ON}: ${one.right} ${box.right} ${one.height}`).to.deep.equal([true, true, true]);
-  await choose(select, OPTIONS.map(({ value }) => value));
-  expect(widthOf(select), ON).to.equal(width);
-  expect(part(select, 'value').getBoundingClientRect().height, `${ON}: more than one line`).to.be.greaterThan(one.height * 2);
+  expect(widthOf(select), ON).to.equal(700);
 });
 
 it('the placeholder counts', async () => {
