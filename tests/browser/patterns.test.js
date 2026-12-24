@@ -5,7 +5,8 @@
  * words, what axe finds in light and in dark, and which of a page's own rules win over it.
  */
 import { expect } from '@esm-bundle/chai';
-import { ON } from './engine.js';
+import { emulateMedia } from '@web/test-runner-commands';
+import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
 const versions = await (await fetch('/pattern-versions')).json();
@@ -103,6 +104,25 @@ for (const id of versions)
       for (const node of doc.querySelectorAll('main :is(button, a, h2, h3, h4, label, summary)')) if (node.children.length === 0) node.textContent = 'Kostenvoranschlagserstellungsgebühr';
       expect(outside(), `${ON}: long words`).to.deep.equal([]);
       expect(doc.documentElement.scrollWidth, `${ON}: long words`).to.be.at.most(320);
+    });
+
+    it('tells the chosen one apart in forced colors', async function () {
+      /** Playwright's WebKit has no forced colors to turn on. */
+      if (ENGINE === 'webkit') return this.skip();
+      const { doc, win } = await open(id);
+      const chosen = [...doc.querySelectorAll('main :is([aria-selected="true"], [aria-current]:not([aria-current="false"]), [aria-pressed="true"], [aria-checked="true"])')].filter(shown);
+      const seen = (node) => ['backgroundColor', 'color', 'borderTopColor', 'borderTopWidth', 'outlineStyle', 'fontWeight', 'textDecorationLine'].map((name) => win.getComputedStyle(node)[name]).join();
+      await emulateMedia({ forcedColors: 'active' });
+      try {
+        expect(win.matchMedia('(forced-colors: active)').matches, `${ON}: CONTROL`).to.equal(true);
+        for (const node of chosen) {
+          const other = [...node.parentElement.children].find((each) => each !== node && each.localName === node.localName);
+          if (other !== undefined) expect(seen(node), `${ON}: <${node.localName}> ${node.textContent.trim()}`).not.to.equal(seen(other));
+        }
+      } finally {
+        await emulateMedia({ forcedColors: 'none' });
+      }
+      return undefined;
     });
 
     it("loses to a page's own rule in no layer, and to a utility once the order is stated", async () => {

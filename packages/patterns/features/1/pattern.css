@@ -55,6 +55,17 @@
     outline-offset: 2px;
   }
 
+  /* Forced colors (a high contrast theme) drop the fill, which is all that tells the chosen tab */
+  @media (forced-colors: active) {
+    .vp-features [slot="tabs"] button[aria-selected="true"] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      outline-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
   /* A panel: text beside a picture, one over the other where there is no room.
      Keep :not([hidden]), or every panel shows at once. */
   .vp-features section[data-value]:not([hidden]) {
