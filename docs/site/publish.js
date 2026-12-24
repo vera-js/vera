@@ -10,14 +10,14 @@ import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { folderConnector } from 'veracms/connect/node';
 import { publish } from 'veracms/publish';
 import { readBody } from '@veracms/core';
 import { serializeHtml } from '@veracms/html';
 import { modulesOf } from '../../examples/components/page.mjs';
 import { componentsFor, homePage } from './pages.js';
-import { byWord, searchWords } from '../../scripts/sync-search-words.mjs';
+import { APART, byWord, searchWords } from '../../scripts/sync-search-words.mjs';
 import { placesOf } from './places.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -80,7 +80,7 @@ for (const file of globSync('content/docs/components/*.md', { cwd: here })) {
   const demo = join(at, 'src', folder, 'demo.ts');
   /** With no demo of its own, a package is shown by the first example its page gives. */
   const example = /^```html\n([\s\S]*?)^```$/m.exec(words)?.[1];
-  const states = existsSync(demo) ? Object.values(await import(demo))[0].states : [{ title: name, markup: example }];
+  const states = existsSync(demo) ? Object.values(await import(pathToFileURL(demo).href))[0].states : [{ title: name, markup: example }];
   if (!states[0]?.markup) throw new Error(`${file}: ${name} has no demo.ts, and the page no html example to show`);
   known.set(folder, { name, states, element: declarations.find(({ customElement }) => customElement), wired, map, hasCore: Object.hasOwn(map, '@verajs/core') });
 }
@@ -111,7 +111,7 @@ Object.assign(built, {
 /** Named for what it is imported as, since two packages may each have an `index.js`. */
 const file = (specifier) => `${specifier.replace('@', '').replaceAll('/', '-')}.js`;
 const imports = Object.fromEntries(Object.keys(built).map((name) => [name, `/vera/${file(name)}`]));
-const templates = componentsFor({ place: (address) => places.get(address), demos, component, usedIn, words: byWord(searchWords()) });
+const templates = componentsFor({ place: (address) => places.get(address), demos, component, usedIn, words: { words: byWord(searchWords()), apart: APART } });
 const head = `<meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/assets/docs.css"><script type="importmap">${JSON.stringify({ imports })}</script><script type="module" src="/assets/page.js"></script>`;
 const answer = await publish(folderConnector(library), {
   role: 'owner',

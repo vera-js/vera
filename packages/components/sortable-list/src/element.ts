@@ -12,7 +12,7 @@ import { announce } from '@verajs/hooks/announce';
 import { sortable } from '@verajs/hooks/sortable';
 import type { SortableChange } from '@verajs/hooks/sortable';
 import { PROSE } from './diagnostics.js';
-import { IMPORTANT, LOOK, SHEET } from './sortable-list/sheet.js';
+import { IMPORTANT, RULES, SHEET } from './sortable-list/sheet.js';
 import { WORDS } from './sortable-list/words.js';
 import type { SortableChangeDetail } from './types.js';
 
@@ -44,7 +44,7 @@ const warn = (host: Element): void => {
 export const setup = (host: HTMLElement) => {
   host.setAttribute('data-vera-sortable-list', '');
   if (isServer()) return;
-  effect(() => adoptOwnSheet(host, SHEET, LOOK, IMPORTANT), { timing: 'layout' });
+  effect(() => adoptOwnSheet(host, SHEET, RULES, IMPORTANT), { timing: 'layout' });
 
   effect(() => {
     const doc = host.ownerDocument;

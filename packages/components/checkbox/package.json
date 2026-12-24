@@ -43,12 +43,26 @@
       "types": "./dist/development/vera-checkbox-look.d.ts",
       "development": "./dist/development/vera-checkbox-look.js",
       "default": "./dist/vera-checkbox-look.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-checkbox-structure.d.ts",
+      "development": "./dist/development/vera-checkbox-structure.js",
+      "default": "./dist/vera-checkbox-structure.min.js"
+    },
+    "./checkbox.css": "./dist/vera-checkbox.css"
   },
   "sideEffects": [
     "./dist/development/vera-checkbox.js",
-    "./dist/vera-checkbox.min.js"
+    "./dist/vera-checkbox.min.js",
+    "./dist/development/vera-checkbox-structure.js",
+    "./dist/vera-checkbox-structure.min.js",
+    "./dist/vera-checkbox.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -66,7 +80,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -129,6 +144,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/checkbox",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

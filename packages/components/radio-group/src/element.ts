@@ -13,7 +13,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, labelName, nextId } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './radio-group/sheet.js';
+import { RULES, SHEET } from './radio-group/sheet.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-radio-group', ownsChildren: true } as const;
@@ -185,7 +185,7 @@ export const setup = (host: HTMLElement) => {
 
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       const doc = host.ownerDocument;
       const win = doc.defaultView as Window & typeof globalThis;
       wire();

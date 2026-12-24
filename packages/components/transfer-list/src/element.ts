@@ -12,7 +12,7 @@ import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, fold, labelName, languageOf, matching, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './transfer-list/sheet.js';
+import { RULES, SHEET } from './transfer-list/sheet.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-transfer-list', ownsChildren: true } as const;
@@ -469,7 +469,7 @@ export const setup = (host: HTMLElement) => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
       host.setAttribute('data-vera-transfer-list', '');
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       /** The list of entries may come after the host, or be another node later. */
       let list: HTMLElement | null = null;
       let release: (() => void) | undefined;

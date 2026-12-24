@@ -5,6 +5,7 @@
  * holds back.
  */
 import { FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraTransferList$';
 
@@ -12,7 +13,7 @@ const HOST = '[data-vera-transfer-list]:not([data-vera-look="none"])';
 const on = (selector: string): string => `:where(${HOST}${selector})`;
 const REMOVE = ' [data-vera-part="chosen"] button[data-vera-part="remove"]';
 
-export const LOOK =
+export const RULES =
   `${on('')}{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:12px;align-items:start;color:${FG}}` +
   `${on(REMOVE)}{display:inline-grid;place-items:center;box-sizing:border-box;min-inline-size:max(24px,1.75em);min-block-size:max(24px,1.75em);margin-inline-start:4px;padding:0;border:0;border-radius:${RADIUS};background:none;color:${FG_MUTED};font:inherit;vertical-align:middle;cursor:pointer;touch-action:manipulation}` +
   `${on(`${REMOVE}:hover`)}{background:${HOVER};color:${FG}}` +
@@ -22,6 +23,5 @@ export const LOOK =
   /** The box alone: in a `<vera-listbox>` it is hidden, and the option has that element's own look for it. */
   `${on(' li input[type="checkbox" i][aria-disabled="true"]')}{opacity:.5;cursor:not-allowed}` +
   `@media (forced-colors:active){${on(`${REMOVE}:disabled`)}{opacity:1;color:GrayText}}` +
-  /* From here on, what holds with the look off too. */
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  `:where([data-vera-transfer-list],[data-vera-transfer-list]${REMOVE}):where([hidden]:not([hidden="until-found"])){display:none}`;
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;

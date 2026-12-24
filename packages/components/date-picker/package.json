@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-date-picker-element.d.ts",
       "development": "./dist/development/vera-date-picker-element.js",
       "default": "./dist/vera-date-picker-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-date-picker-structure.d.ts",
+      "development": "./dist/development/vera-date-picker-structure.js",
+      "default": "./dist/vera-date-picker-structure.min.js"
+    },
+    "./date-picker.css": "./dist/vera-date-picker.css"
   },
   "sideEffects": [
     "./dist/development/vera-date-picker.js",
-    "./dist/vera-date-picker.min.js"
+    "./dist/vera-date-picker.min.js",
+    "./dist/development/vera-date-picker-structure.js",
+    "./dist/vera-date-picker-structure.min.js",
+    "./dist/vera-date-picker.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
     "@vera-components/calendar": "^0.2.0"
@@ -62,7 +76,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -128,6 +143,18 @@
       ],
       "dependencies": [
         "../calendar:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/date-picker",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

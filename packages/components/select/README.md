@@ -20,7 +20,8 @@ When any text is allowed and the options only help to write it, use `<vera-combo
 Buildless-first: options can be authored in plain HTML — `<option>`, `<optgroup>`, and
 `<vera-option>` for rows with markup (icons, rich descriptions), since `<option>`'s parser drops
 element children on engines without the customizable-select relaxation. `selected` seeds the
-value and the form-reset default. HTML seeds, the `.options` property wins.
+value and the form-reset default. HTML seeds, the `.options` property wins. Where no option is `selected`, a form's reset goes
+back to the value the select was first drawn with: `value="a"` in HTML or JSX, or `select.value = 'a'` before you append it. A value written later is not a default.
 
 An option may have an empty value, as "None" often does, and `select.value = ''` chooses it. Where no option has it, `''` chooses
 nothing until one that has it comes; `null` always chooses nothing. As in a native select, `required` asks for another where the

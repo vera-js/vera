@@ -99,9 +99,9 @@ const cards = (pages) =>
 
 const COMPONENTS = '/docs/components';
 /** Other people's words for a component, A to Z: whoever wants a segmented control does not know that it is a radio group. */
-const byName = (words) =>
+const byName = ({ words, apart }) =>
   `<h2 id="by-another-name">By another name</h2><dl class="words">${words
-    .map(({ word, names }) => `<div><dt>${escaped(word)}</dt><dd>${names.map((name) => `<a href="${COMPONENTS}/${escaped(name)}">${escaped(name)}</a>`).join(', ')}</dd></div>`)
+    .map(({ word, names }) => `<div><dt>${escaped(word)}</dt><dd>${names.map((name) => `<a href="${COMPONENTS}/${escaped(name)}">${escaped(name)}</a>${apart[word] ? ` ${escaped(apart[word][name])}` : ''}`).join(apart[word] ? '<br>' : ', ')}</dd></div>`)
     .join('')}</dl>`;
 
 /** An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. */
@@ -159,7 +159,7 @@ const demoOf = (demos, name) => {
 /**
  * The templates, given what only the repository knows.
  *
- * @param {{ place: (address: string) => any, demos: Record<string, string>, component: (name: string) => any, usedIn: (markup: string) => string[], words: { word: string, names: string[] }[] }} known
+ * @param {{ place: (address: string) => any, demos: Record<string, string>, component: (name: string) => any, usedIn: (markup: string) => string[], words: { words: { word: string, names: string[] }[], apart: Record<string, Record<string, string>> } }} known
  */
 export const componentsFor = ({ place, demos, component, usedIn, words: others }) => {
 const shell = shellWith(usedIn);

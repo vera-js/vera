@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-notification-center-element.d.ts",
       "development": "./dist/development/vera-notification-center-element.js",
       "default": "./dist/vera-notification-center-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-notification-center-structure.d.ts",
+      "development": "./dist/development/vera-notification-center-structure.js",
+      "default": "./dist/vera-notification-center-structure.min.js"
+    },
+    "./notification-center.css": "./dist/vera-notification-center.css"
   },
   "sideEffects": [
     "./dist/development/vera-notification-center.js",
-    "./dist/vera-notification-center.min.js"
+    "./dist/vera-notification-center.min.js",
+    "./dist/development/vera-notification-center-structure.js",
+    "./dist/vera-notification-center-structure.min.js",
+    "./dist/vera-notification-center.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -64,7 +78,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -130,6 +145,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/notification-center",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

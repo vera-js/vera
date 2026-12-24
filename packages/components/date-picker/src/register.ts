@@ -5,7 +5,7 @@
  */
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
-import '@vera-components/calendar';
+import './calendar.js';
 import { options, setup } from './element.js';
 
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);

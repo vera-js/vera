@@ -39,12 +39,26 @@
       "types": "./dist/development/vera-field-element.d.ts",
       "development": "./dist/development/vera-field-element.js",
       "default": "./dist/vera-field-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-field-structure.d.ts",
+      "development": "./dist/development/vera-field-structure.js",
+      "default": "./dist/vera-field-structure.min.js"
+    },
+    "./field.css": "./dist/vera-field.css"
   },
   "sideEffects": [
     "./dist/development/vera-field.js",
-    "./dist/vera-field.min.js"
+    "./dist/vera-field.min.js",
+    "./dist/development/vera-field-structure.js",
+    "./dist/vera-field-structure.min.js",
+    "./dist/vera-field.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -65,7 +79,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -128,6 +143,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/field",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

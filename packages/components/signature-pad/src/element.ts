@@ -11,7 +11,7 @@ import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, reflectName, serveFound } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './signature-pad/sheet.js';
+import { RULES, SHEET } from './signature-pad/sheet.js';
 import { HEIGHT, outline, strokesIn, WIDTH } from './signature-pad/stroke.js';
 import type { Point } from './signature-pad/stroke.js';
 
@@ -286,7 +286,7 @@ export const setup = (element: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       host.setAttribute(MARK, '');
       const release = serveFound(
         host,

@@ -6,6 +6,7 @@
  * stand aside move in 160ms, and at once for a reader who asks for less motion. An `<ol>` keeps its numbers.
  */
 import { BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraSortableList$';
 
@@ -16,7 +17,7 @@ const ITEM = '>:is(ul,ol)>li';
 const HANDLE = ' button[data-vera-part="handle"]';
 const STEPS = ' button:is([data-vera-part="earlier"],[data-vera-part="later"])';
 
-export const LOOK =
+export const RULES =
   `${on('')}{display:block;color:${FG}}` +
   `${on('>:is(ul,ol)')}{margin:0;padding:0}` +
   `${on('>ul')}{list-style:none}` +
@@ -38,16 +39,7 @@ export const LOOK =
   `${on(`${ITEM}[data-vera-lifted]`)}{outline-color:Highlight}` +
   `${on(`${HANDLE}:focus-visible,${HOST}${STEPS}:focus-visible`)}{outline-color:CanvasText}` +
   `${on(`${HANDLE}:disabled,${HOST}${STEPS}:disabled`)}{opacity:1;color:GrayText}}` +
-  /* From here on, what holds with the look off too. */
-  `:where(${ROOT}${HANDLE}){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}` +
-  `:where(${ROOT}[data-vera-sorting]){-webkit-user-select:none;user-select:none}` +
-  `:where(${ROOT} [data-vera-lifted]){position:relative;z-index:1}` +
-  /** A scroller that follows the held item, or one standing aside, as its anchor scrolls on without end. */
-  `:where(${ROOT}[data-vera-sorting],${ROOT}[data-vera-sorting] *){overflow-anchor:none}` +
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  `:where(${ROOT},${ROOT}${HANDLE},${ROOT}${STEPS}):where([hidden]:not([hidden="until-found"])){display:none}`;
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;
 
-/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
-export const IMPORTANT =
-  /** `!important`: a page's `button{touch-action:manipulation}` is common, and with it a touch drag scrolls the page instead. */
-  `:where(${ROOT}${HANDLE}){touch-action:none!important}`;
+export { IMPORTANT } from './sheet.structure.js';

@@ -40,12 +40,26 @@
       "types": "./dist/development/vera-radio-group-element.d.ts",
       "development": "./dist/development/vera-radio-group-element.js",
       "default": "./dist/vera-radio-group-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-radio-group-structure.d.ts",
+      "development": "./dist/development/vera-radio-group-structure.js",
+      "default": "./dist/vera-radio-group-structure.min.js"
+    },
+    "./radio-group.css": "./dist/vera-radio-group.css"
   },
   "sideEffects": [
     "./dist/development/vera-radio-group.js",
-    "./dist/vera-radio-group.min.js"
+    "./dist/vera-radio-group.min.js",
+    "./dist/development/vera-radio-group-structure.js",
+    "./dist/vera-radio-group-structure.min.js",
+    "./dist/vera-radio-group.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -63,7 +77,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -126,6 +141,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/radio-group",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

@@ -99,6 +99,8 @@ const serve = (host: LightboxHost): (() => void) => {
 
   /** The picture shown, how far it is zoomed, and where it was moved. */
   let index = 0;
+  /** Where a key or a button is taking the list, so a second press goes on from there; -1 at rest and once a hand takes over. */
+  let goal = -1;
   let scale = 1;
   let x = 0;
   let y = 0;
@@ -254,6 +256,7 @@ const serve = (host: LightboxHost): (() => void) => {
   const over = (): void => {
     win.clearTimeout(still);
     swiping = false;
+    goal = -1;
     if (viewer === null || !viewer.open) return;
     /** Still, with fingers down (a pinch begun mid-swipe): the list locks under them now, and their lift finishes the landing. */
     if (pointers.size > 0) return hold();
@@ -279,11 +282,15 @@ const serve = (host: LightboxHost): (() => void) => {
   };
   const go = (to: number): void => {
     const n = clamp(to);
-    if (n === index && !swiping) return;
+    if (goal < 0 ? n === index && !swiping : n === goal) return;
+    goal = n;
     const reduce = win.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
     reset();
     scrollTo(n, reduce ? 'instant' : 'smooth');
   };
+
+  /** From the picture a press is taking it to, else the one in frame of a hand's own swipe, else the one shown. */
+  const step = (by: 1 | -1): void => go((goal >= 0 ? goal : swiping ? near() : index) + by);
 
   /** The middle of the fingers from the middle of the shown picture's own slide, which moves with the list mid-swipe. */
   const handOf = (all: Point[]): Point & { far: number } => {
@@ -296,7 +303,9 @@ const serve = (host: LightboxHost): (() => void) => {
   };
   const onDown = (event: PointerEvent): void => {
     if (event.button !== 0 || (event.target as Element).closest('button,a') !== null) return;
+    /** A finger stops the slide under it; a mouse's press does not. */
     if (event.pointerType === 'mouse') list!.setPointerCapture(event.pointerId);
+    else goal = -1;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     tap = pointers.size === 1 ? { at: event.timeStamp, x: event.clientX, y: event.clientY } : null;
     /** A second finger mid-swipe takes the picture coming into frame; at rest, the nearest. */
@@ -335,6 +344,7 @@ const serve = (host: LightboxHost): (() => void) => {
   };
   /** Ctrl with the wheel, and a trackpad's pinch, which engines send as one: zoom about the pointer. */
   const onWheel = (event: WheelEvent): void => {
+    if (!event.ctrlKey) goal = -1;
     if (!event.ctrlKey || list === null) return;
     event.preventDefault();
     const box = slides[index]!.getBoundingClientRect();
@@ -351,8 +361,8 @@ const serve = (host: LightboxHost): (() => void) => {
       y += event.key === 'ArrowUp' ? PAN_PX : event.key === 'ArrowDown' ? -PAN_PX : 0;
       bound();
       place(true);
-    } else if (event.key === back) go(index - 1);
-    else if (event.key === ahead) go(index + 1);
+    } else if (event.key === back) step(-1);
+    else if (event.key === ahead) step(1);
     else if (event.key === 'Home') go(0);
     else if (event.key === 'End') go(links.length - 1);
     else if (event.key === '+' || event.key === '=') zoomTo(scale * 1.5);
@@ -361,8 +371,8 @@ const serve = (host: LightboxHost): (() => void) => {
     event.preventDefault();
   };
   const onZoom = (): void => zoomTo(isZoomed() ? 1 : Math.min(most(), STEP));
-  const onPrevious = (): void => go(index - 1);
-  const onNext = (): void => go(index + 1);
+  const onPrevious = (): void => step(-1);
+  const onNext = (): void => step(1);
   const onClose = (): void => {
     viewer?.close();
   };
@@ -382,7 +392,7 @@ const serve = (host: LightboxHost): (() => void) => {
   /** The engine turned or resized the screen: the list stays on its picture. */
   const onResize = (): void => {
     if (viewer?.open !== true) return;
-    scrollTo(index, 'instant');
+    scrollTo(goal < 0 ? index : goal, 'instant');
     bound();
     place(false);
   };
@@ -484,7 +494,7 @@ const serve = (host: LightboxHost): (() => void) => {
     reset();
     index = clamp(Math.trunc(to) || 0);
     said = index;
-    counted = -1;
+    counted = goal = -1;
     swiping = false;
     if (!viewer!.open) viewer!.showModal();
     scrollTo(index, 'instant');

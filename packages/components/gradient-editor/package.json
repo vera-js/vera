@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-gradient-editor-element.d.ts",
       "development": "./dist/development/vera-gradient-editor-element.js",
       "default": "./dist/vera-gradient-editor-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-gradient-editor-structure.d.ts",
+      "development": "./dist/development/vera-gradient-editor-structure.js",
+      "default": "./dist/vera-gradient-editor-structure.min.js"
+    },
+    "./gradient-editor.css": "./dist/vera-gradient-editor.css"
   },
   "sideEffects": [
     "./dist/development/vera-gradient-editor.js",
-    "./dist/vera-gradient-editor.min.js"
+    "./dist/vera-gradient-editor.min.js",
+    "./dist/development/vera-gradient-editor-structure.js",
+    "./dist/vera-gradient-editor-structure.min.js",
+    "./dist/vera-gradient-editor.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -61,7 +75,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -124,6 +139,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/gradient-editor",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-time-picker-element.d.ts",
       "development": "./dist/development/vera-time-picker-element.js",
       "default": "./dist/vera-time-picker-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-time-picker-structure.d.ts",
+      "development": "./dist/development/vera-time-picker-structure.js",
+      "default": "./dist/vera-time-picker-structure.min.js"
+    },
+    "./time-picker.css": "./dist/vera-time-picker.css"
   },
   "sideEffects": [
     "./dist/development/vera-time-picker.js",
-    "./dist/vera-time-picker.min.js"
+    "./dist/vera-time-picker.min.js",
+    "./dist/development/vera-time-picker-structure.js",
+    "./dist/vera-time-picker-structure.min.js",
+    "./dist/vera-time-picker.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -64,7 +78,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -130,6 +145,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/time-picker",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

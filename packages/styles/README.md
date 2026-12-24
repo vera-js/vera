@@ -18,6 +18,26 @@ Once, at your app entry, alongside the renderer. From then on every component's 
 class's `static styles`. Forget the wiring and a component with `static styles` renders unstyled —
 development says so, once.
 
+## Your own look on our components
+
+Keep the import that has the look, and put your CSS in a layer named after `vera`. Your rules then win, whatever their specificity, and what you do not write stays ours: the sizes, the focus ring, what a disabled or refused control shows.
+
+```css
+@layer vera, app;
+@layer app {
+  .toolbar button { border-color: transparent; background: none; }
+}
+```
+
+- **`border-color: transparent`, not `border: 0`**: under forced colors the browser draws a border in its own color and leaves a background out, so the edge comes back there.
+- **Write a border's color where you write its width.** A color of ours stays under your `border-width: 0`, and shows once a later class gives a width with no color: `border: 1px solid` and a color, not `border-width: 1px`.
+- **24 × 24 CSS px at least** for what is pressed, or room around it (WCAG 2.5.8). Our looks keep to it, so write no smaller size over them.
+- **No `outline: none`**, unless your rule draws another ring on `:focus-visible`.
+- **Your own hover and chosen colors go in `@media (forced-colors: none)`**: there a background of yours takes the place of our `Highlight`, and our text on it stays `HighlightText`, which may not be seen on yours.
+- With a `./structure` entry, which has no look, all of these are yours to write.
+
+This is for the document. In a shadow root our CSS is in no layer: see [Cascade layers](#cascade-layers--your-css-beats-the-defaults).
+
 ## Writing styles
 
 ```js

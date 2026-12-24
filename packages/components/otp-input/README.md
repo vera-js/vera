@@ -65,4 +65,6 @@ right-to-left page too. In a document a rule of yours in no layer wins, a `:wher
 letter-spacing moves the digits off their boxes: leave those out, or drop the look. Letters need a monospace font. A browser may paint an
 autofilled input with its own background, over the boxes: a frame around the code is drawn then.
 
+**With no look of ours.** `import '@vera-components/otp-input/structure'` in place of `@vera-components/otp-input` registers the same element with the cleaning of what is typed and pasted, `otpcomplete` and the dots of a masked code, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/otp-input/otp-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the whole field: it is one text input and shows as the browser's own until you style it. For boxes, `--_vera-otp-length` and `--_vera-otp-lit` are the look's own and may change: draw them on the input with the length you know. Keep `direction: ltr`, since a code reads left to right on every page, and a mark for `[aria-invalid="true"]`.
+
 **Not in this version:** wider gaps between groups, and reading it from a message by script (WebOTP).

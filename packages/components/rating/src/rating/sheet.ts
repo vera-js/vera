@@ -10,6 +10,7 @@
  * - The stars come first whatever the markup's order, and are as tall as the text, so `font-size` is their size.
  */
 import { ACCENT, FG_MUTED, STAR, SURFACE } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraRating$';
 
@@ -21,7 +22,7 @@ const FILL = 'var(--_vera-rating-fill)';
 const cut = (stop: string, rest: string): string =>
   `linear-gradient(to var(--_vera-rating-to,right),var(--_vera-rating-on) ${stop},${rest} 0)`;
 
-export const LOOK =
+export const RULES =
   `${HOST}{display:inline-flex;align-items:center;gap:.4em}` +
   `${STARS}{order:-1;flex:none;display:inline-flex;--_vera-rating-on:${ACCENT};--_vera-rating-edge:${FG_MUTED};--_vera-rating-off:${SURFACE}}` +
   `${HOST} :where([data-vera-rating-stars]:dir(rtl)){--_vera-rating-to:left}` +
@@ -31,6 +32,5 @@ export const LOOK =
   `${ONE}::after{scale:.7;background:${cut(`calc((${FILL} - 15%)/.7)`, 'var(--_vera-rating-off)')}}` +
   /** The stars are backgrounds, which forced colors replace: system colors by name. */
   `@media (forced-colors:active){${STARS}{forced-color-adjust:none;--_vera-rating-on:Highlight;--_vera-rating-edge:CanvasText;--_vera-rating-off:Canvas}}` +
-  /* From here on, what holds with the look off too. */
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-rating][hidden]:not([hidden="until-found"])){display:none}';
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;

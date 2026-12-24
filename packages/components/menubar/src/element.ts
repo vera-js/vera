@@ -13,7 +13,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './menubar/sheet.js';
+import { RULES, SHEET } from './menubar/sheet.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-menubar', ownsChildren: true } as const;
@@ -48,7 +48,7 @@ export const setup = (host: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       host.setAttribute(MARK, '');
       /** What has a role of ours, and which. */
       const roled = new Map<Element, string>();

@@ -66,6 +66,10 @@ is not guessed. Pressing the shortcut does nothing unless your page binds it.
 not fit, its height clamped to the viewport and scrolling. Where an engine lacks anchor positioning the menu shows where
 the platform puts a popover. `data-vera-look="none"` on the host drops the look and keeps the placement.
 
+**Colors of your own on an item.** Put your own hover and chosen colors in `@media (forced-colors: none)`: in a high contrast theme a background of yours takes the place of ours, and our text on it stays in the system's color for text on a highlight, which may not be seen there.
+
+**With no look of ours.** `import '@vera-components/menu/structure'` in place of `@vera-components/menu` registers the same element with the keys, the roles, the submenus and the placement, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/menu/menu.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Three things are then yours to show, since nothing else does: a checked item is `[aria-checked="true"]`, an item that opens a submenu is `[data-vera-menu] > [slot="trigger"]`, and one that is not to be used is `:is(:disabled, [aria-disabled="true"])`. The items are your own buttons and links, side by side until your CSS puts each on its own line. Give the menu a `display` of your own with `:popover-open` only, or it shows while it is closed. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a size to press: with a reset and no padding of yours a button is as small as its text, and WCAG asks for 24 × 24 CSS px, or room around it. An edge under forced colors, which draw a border and not a background: `border: 1px solid transparent` is enough.
+
 **Context menu.** `opener="context"` opens the menu from the `contextmenu` of the direct child marked `slot="target"`
 (required: the menu never takes the native menu of an element it was not given), at the pointer, with the menu focused.
 A `contextmenu` that comes while a press is still down (a right press on some systems, Ctrl with a press on macOS, a held
