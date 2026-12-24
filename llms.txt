@@ -113,9 +113,12 @@ import './components/app.js';        // WRONG — hoisted, runs before wire()
 ```
 
 ```js
-wire([renderer]);
-await import('./components/app.js'); // correct — dynamic import is not hoisted
+import './wire.js';                  // correct — a file of its own that holds wire([renderer]), imported first
+import './components/app.js';        // static imports are evaluated in the order written, and a bundler keeps them in one file
 ```
+
+`await import('./components/app.js')` after `wire` is correct too, but each such import becomes a file of its own, fetched after the first: keep it for
+what a page may never need. An app whose `package.json` says `"sideEffects": false` must list `wire.js` and every file that defines a component, or a bundler may drop them.
 
 ---
 
