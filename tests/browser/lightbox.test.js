@@ -5,10 +5,10 @@
  * are read by hand on a phone (no engine here gives two real fingers).
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys } from '@web/test-runner-commands';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/lightbox/dist/development/vera-lightbox.js';
 import { ON } from './engine.js';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 /** A picture as SVG text: no file to fetch, and a size of its own. */
 const svg = (n) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><text y="250">${n}</text></svg>`)}`;
@@ -142,6 +142,49 @@ describe('vera-lightbox', () => {
     expect(part('count').textContent, `${ON}: CONTROL, short of halfway`).to.equal('1 of 3');
     list.scrollLeft = list.clientWidth * 0.6;
     await until(() => part('count').textContent === '2 of 3', 'the count to turn at halfway', 2000);
+  });
+
+  /**
+   * A picture is dragged by the engine itself unless something stops it, and WebKit ends such a drag with neither
+   * `pointerup` nor `pointercancel`: the pointer would stay down for the viewer, and the picture follow a mouse with no button held.
+   */
+  it('the mouse pulls a zoomed picture up to its release and no further, and one pulled before the zoom is let go too', async () => {
+    await place();
+    await open();
+    const picture = () => slides()[0].querySelector('img');
+    await until(() => picture().naturalWidth > 0, 'the picture', 4000);
+    const where = () => new DOMMatrixReadOnly(getComputedStyle(picture()).transform).e;
+    const zoomIn = async () => {
+      await sendKeys({ press: '+' });
+      await until(() => part('zoom').getAttribute('aria-pressed') === 'true', 'the zoom', 2000);
+      await frames(2);
+    };
+    const [x, y] = [Math.round(innerWidth / 2), Math.round(innerHeight / 2)];
+    const pull = async (by) => {
+      await sendMouse({ type: 'move', position: [x, y] });
+      await sendMouse({ type: 'down' });
+      for (const part of [0.2, 0.5, 1]) {
+        await sendMouse({ type: 'move', position: [x + Math.round(by * part), y] });
+        await frames();
+      }
+      await sendMouse({ type: 'up' });
+      await frames(2);
+    };
+    const wander = async () => {
+      for (const to of [x - 30, x + 20]) {
+        await sendMouse({ type: 'move', position: [to, y] });
+        await frames();
+      }
+    };
+    await pull(24);
+    await zoomIn();
+    const was = where();
+    await wander();
+    expect(where(), `${ON}: pulled before the zoom, no button held`).to.equal(was);
+    await pull(24);
+    expect(Math.round(where() - was), `${ON}: pulled`).to.equal(24);
+    await wander();
+    expect(Math.round(where() - was), `${ON}: after the release, no button held`).to.equal(24);
   });
 
   it('the arrow keys move between pictures, + and - zoom, and the change is told once it settles', async () => {

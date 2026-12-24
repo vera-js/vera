@@ -2284,7 +2284,9 @@ from another machine, or after that is undone, has a variable changed.
   Safari 27.2 on macOS, by hand, 2026-12-24: the same, two drags of two, with `mousedown`, `pointerup`, `mouseup` and `click` as in any press; an iPhone or iPad is not measured. `draggable` written
   at that move is early enough for the press to drag. Consequence: `<vera-tree>` and `<vera-scheduler>`, which make only the pressed item draggable, take a `pointermove` with a button as a
   press; with `pointerdown` alone every second drag did not begin. `dragOn`, the signature pad, `lightDismiss` and `sortable` take a `pointermove` with `button: 0` and `buttons: 1` as one, and
-  `data-vd-swipe` drops its press at a `dragstart` nobody canceled (`tests/browser/press-after-drag.test.js`).
+  `data-vd-swipe` drops its press at a `dragstart` nobody canceled (`tests/browser/press-after-drag.test.js`). Left on purpose, since one press does nothing and no work is lost: a
+  number input's plus and minus, the press on a dialog's backdrop where the engine has no `closedby`, a row pressed in `<vera-combobox>`'s or `<vera-mention-input>`'s list, the rich text
+  editor's block handle and its list view's, and a table's or a resizer's handle when that press is the first ever on it (its `dragOn` is made at a `pointerdown`).
 - **Two close watchers made with no user gesture between them share one Escape.** A `CloseWatcher` made by a script, then a popover shown by a script: one
   Escape closes both. With a key pressed between the two, the first Escape closes the popover alone and the next one the watcher (Chromium 159, Firefox 159,
   WebKit 27, Playwright, Windows, 2026-12-24). Consequence: a test that opens one inside the other presses a key first, as a user's own press does in use
