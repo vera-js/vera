@@ -409,12 +409,17 @@ const labelOf = (element: VeraSelect): string | null => {
 };
 
 /**
- * What describes the host, for the trigger: the ELEMENTS, since an id in the page names nothing inside the shadow root. A
- * reference, so a text that changes is read as it is. `null` while the host has none; an engine without element
- * references gives `undefined`, and nothing is described there.
+ * The trigger's stamps, with what the host says about itself: that it is invalid, and what describes it. The ELEMENTS,
+ * since an id in the page names nothing inside the shadow root; a reference, so a text that changes is read as it is (an
+ * engine without element references gives `undefined`, and nothing is described there). In the bag only while the host has
+ * them: a binding of their own wrote both on every select there is, most with neither.
  */
-const describedBy = (element: VeraSelect): readonly Element[] | null =>
-  internal(element).host.attrs['aria-describedby'] == null ? null : element.ariaDescribedByElements;
+const said = (element: VeraSelect, stamps: Record<string, unknown>): Record<string, unknown> => {
+  const { attrs } = internal(element).host;
+  if (attrs['aria-invalid'] != null) stamps['aria-invalid'] = attrs['aria-invalid'];
+  if (attrs['aria-describedby'] != null) stamps['.ariaDescribedByElements'] = element.ariaDescribedByElements;
+  return stamps;
+};
 
 /**
  * **A bubble's icon — the option's own, or a copy of it when it is a DOM node.** A template or a
@@ -1273,11 +1278,9 @@ export class VeraSelect extends HTMLElement {
             tabindex=${isDisabled() ? '-1' : '0'}
             aria-label=${labelOf(this)}
             aria-required=${attrs()['required'] != null ? 'true' : null}
-            aria-invalid=${attrs()['aria-invalid'] ?? null}
-            .ariaDescribedByElements=${describedBy(this)}
             aria-activedescendant=${state.open ? activeId : null}
             style=${ANCHOR_TIER ? `anchor-name: --_vera-anchor-${entry.uid}` : null}
-            ${spread(trigger.triggerStamps())}
+            ${spread(said(this, trigger.triggerStamps()))}
             @click=${trigger.onTriggerClick}
             @keydown=${onTriggerKeydown}
           >
