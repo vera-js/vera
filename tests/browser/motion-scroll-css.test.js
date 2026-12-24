@@ -250,7 +250,11 @@ const scrollBoth = async (frames, y, i) => {
 };
 
 it('the parity differential: on every corpus value, at five shares of its range, the lean driver paints what the full one does', async function () {
-  this.timeout(30000);
+  /**
+   * It counts frames, some 33 at each of its 45 places: 25 s at 60 a second and 50 s at 30, where WebKit has run a whole file
+   * (2026-12-24). Under the runner's own 120 s for a file, so a row that hangs is named here.
+   */
+  this.timeout(90000);
   if (!NATIVE) return;
   const full = await page('full');
   const lean = await page('lean');
