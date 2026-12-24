@@ -8,11 +8,11 @@ import type { Prose } from '@verajs/shared-utils';
 export const PROSE: Record<string, Prose> = {
   'command-palette-missing': (what) => [
     `has ${what}, so it finds and runs nothing.`,
-    'Write a <dialog> inside it (or put it in one), and in it a text input and a list of links and buttons: <vera-command-palette><dialog aria-label="Commands"><input type="search"><ul><li><a href="/settings">Settings</a></li></ul></dialog></vera-command-palette>. A list with a role other than listbox is left alone.',
+    'Write a <dialog> inside it (or put it in one, or in an element with popover), and in it a text input and a list of links and buttons: <vera-command-palette><dialog aria-label="Commands"><input type="search"><ul><li><a href="/settings">Settings</a></li></ul></dialog></vera-command-palette>. A list with a role other than listbox is left alone.',
   ],
   'command-palette-no-name': (what) => [
     `has ${what} with no name.`,
-    "Give the dialog an aria-label, the input a placeholder, a <label> or an aria-label, and each list inside a row an element before it with the group's name, or an aria-label.",
+    "Give the dialog an aria-label (a popover a role too, as role=\"dialog\"), the input a placeholder, a <label> or an aria-label, and each list inside a row an element before it with the group's name, or an aria-label.",
   ],
   'command-palette-shortcut': (written) => [
     `cannot hear the shortcut ${written}.`,

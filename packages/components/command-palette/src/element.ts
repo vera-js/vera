@@ -2,15 +2,15 @@
  * **<vera-command-palette>: its options and its setup.** Never calls `define`: `register.ts` does, so importing the `./element`
  * entry registers nothing.
  *
- * The author's own links and buttons in a list, a text field that finds them, and a modal `<dialog>` around both: the
- * element's child, or the one it is in. Focus, the backdrop and giving focus back are the platform's. Focus stays in the
+ * The author's own links and buttons in a list, a text field that finds them, and what opens around both: a modal `<dialog>`,
+ * the element's child or the one it is in, or a `popover` it is in. Focus, the backdrop and giving focus back are the platform's. Focus stays in the
  * input and `aria-activedescendant` points at the active command, which is the first match at once. A command runs by a click
  * on the author's own node. Nothing is read or written before the first opening; from then on what is written stays until
  * the element goes.
  */
 import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet, borrow, borrowStyle, fold, labelName, languageOf, matching, nextId, ownLabel, platformOf, type Shortcut, words } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, borrowStyle, fold, isPopoverOpen, labelName, languageOf, matching, nextId, ownLabel, platformOf, type Shortcut, words } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf, ranked } from './command-palette/commands.js';
@@ -28,7 +28,7 @@ export const options = {
   tag: 'vera-command-palette',
   ownsChildren: true,
   methods: {
-    /** Opens the dialog as a modal, with no text. */
+    /** Opens the dialog as a modal, or the popover, with no text. */
     show(this: PaletteHost) {
       this._$paletteShow$?.();
     },
@@ -48,6 +48,8 @@ const SAY_MS = 1000;
 /** What the element says, by attribute; `count-label-one`, `-few` and the rest where a language counts in forms. */
 const WORDS = { 'count-label': 'Results: {total}', 'empty-label': 'No results', 'loading-label': 'Loading' } as const;
 
+const TOGGLES = ['beforetoggle', 'toggle'];
+
 const roleOf = (node: Element): string => node.getAttribute('role') ?? '';
 const isNested = (node: Element): boolean => node.localName === 'ul' || node.localName === 'ol';
 /** What stands just before a list in its row: the group's name. */
@@ -56,14 +58,29 @@ const headingOf = (group: Element): Element | null => {
   return before === null || group.parentElement?.localName !== 'li' || isNested(before) ? null : before;
 };
 
-type Parts = { dialog: HTMLDialogElement | null; input: HTMLInputElement | null; list: HTMLElement | null; empty: Element | null };
+/** What opens around the text field and the list: a dialog, or a popover. */
+type Box = HTMLElement;
+const isDialog = (box: Element): box is HTMLDialogElement => box.localName === 'dialog';
+const isOpen = (box: Box): boolean => (isDialog(box) && box.open) || isPopoverOpen(box);
+/** Nothing where it is closed. */
+const shut = (box: Box | null): void => (box !== null && isPopoverOpen(box) ? box.hidePopover() : (box as HTMLDialogElement | null)?.close?.());
+/** The nearest around it, of either kind. */
+const around = (host: Element): Box | null => host.closest<Box>('dialog, [popover]');
+
+type Parts = { box: Box | null; input: HTMLInputElement | null; list: HTMLElement | null; empty: Element | null };
 const partsOf = (host: HTMLElement): Parts => ({
-  dialog: ([...host.children].find(({ localName }) => localName === 'dialog') as HTMLDialogElement | undefined) ?? host.closest('dialog'),
+  box: ([...host.children].find(isDialog) as Box | undefined) ?? around(host),
   input: [...host.querySelectorAll('input')].find(({ type }) => type === 'search' || type === 'text') ?? null,
   /** The outermost, and one the author gave another role is the author's. */
   list: [...host.querySelectorAll<HTMLElement>('ul, ol')].find((node) => /^(?:listbox)?$/.test(roleOf(node)) && !host.contains(node.parentElement?.closest('ul, ol') ?? null)) ?? null,
   empty: host.querySelector('[data-vera-part="empty"]'),
 });
+
+/** The first button in its tree that opens the popover, by either way the platform has. */
+const openerOf = (box: Box): HTMLElement | null => {
+  const id = CSS.escape(box.id);
+  return (box.getRootNode() as Document | ShadowRoot).querySelector(`[popovertarget="${id}"]:not([popovertargetaction="hide"]),[commandfor="${id}"]:is([command="toggle-popover"],[command="show-popover"])`);
+};
 
 /** A link that a new page can be opened for: never a script, and no download. `protocol` and `href` are as the engine resolved them. */
 const opensApart = (node: HTMLElement): node is HTMLAnchorElement => {
@@ -95,7 +112,7 @@ const serve = (host: PaletteHost) => {
   let recent: string[] = [];
   let active: Command | null = null;
   let language: string | undefined;
-  /** The dialog is open, and what follows from that is done. */
+  /** The box is open, and what follows from that is done. */
   let shown = false;
   /** The user moved to the active command, so it stays while it is found. */
   let moved = false;
@@ -159,9 +176,9 @@ const serve = (host: PaletteHost) => {
         looks.delete(node);
       }
     commands = [];
-    const { dialog, input, list, empty } = parts;
+    const { box, input, list, empty } = parts;
     /** One around the element has its own look. */
-    if (dialog !== null && dialog.parentElement === host) lent.write(dialog, MARK, 'dialog');
+    if (box !== null && box.parentElement === host) lent.write(box, MARK, 'dialog');
     if (empty !== null) lent.write(empty, MARK, 'empty');
     if (input !== null && list !== null) {
       language = languageOf(input);
@@ -170,7 +187,7 @@ const serve = (host: PaletteHost) => {
       give(list, 'role', 'listbox');
       /** A list that scrolls is a tab stop of its own in some engines. */
       lent.write(list, 'tabindex', '-1');
-      const name = labelName(input) || dialog?.getAttribute('aria-label') || input.placeholder;
+      const name = labelName(input) || box?.getAttribute('aria-label') || input.placeholder;
       if (name && !list.hasAttribute('aria-labelledby')) give(list, 'aria-label', name);
       lent.write(input, MARK, 'input');
       give(input, 'role', 'combobox');
@@ -317,15 +334,15 @@ const serve = (host: PaletteHost) => {
     watch.takeRecords();
   };
 
-  /** Everything that follows from the markup and from whether the dialog is open. */
+  /** Everything that follows from the markup and from whether the box is open. */
   const refresh = (): void => {
     parts = partsOf(host);
     const written = host.getAttribute('shortcut');
     shortcut = written === null ? null : parseShortcut(written, apple);
     if (shortcut === null) doc.removeEventListener('keydown', onShortcut);
     else doc.addEventListener('keydown', onShortcut);
-    const { dialog, input, list } = parts;
-    if (dialog === null || !dialog.open) {
+    const { box, input, list } = parts;
+    if (box === null || !isOpen(box)) {
       shown = false;
       waiting = null;
       win.clearTimeout(saying);
@@ -363,18 +380,33 @@ const serve = (host: PaletteHost) => {
   const watch = new win.MutationObserver(refresh);
 
   const show = (): void => {
-    const { dialog } = partsOf(host);
-    if (dialog === null || dialog.open || !dialog.isConnected) return;
+    const { box } = partsOf(host);
+    if (box === null || isOpen(box) || !box.isConnected) return;
     /** Closed and opened again in one task: the observer would see no change. */
     shown = false;
-    dialog.showModal();
+    if (isDialog(box)) box.showModal();
+    else {
+      /** By a click on the button that opens it, where there is one: a popover is placed at the button that opened it. */
+      openerOf(box)?.click();
+      if (!isOpen(box)) box.showPopover();
+    }
     refresh();
   };
   /** The user's own close: `cancel` comes first, and the page may refuse it. */
-  const ask = (dialog: HTMLDialogElement): void => {
-    if (typeof dialog.requestClose === 'function') dialog.requestClose();
-    else if (dialog.dispatchEvent(new win.Event('cancel', { cancelable: true }))) dialog.close();
+  const ask = (box: Box): void => {
+    if (isPopoverOpen(box)) shut(box);
+    else if (typeof (box as HTMLDialogElement).requestClose === 'function') (box as HTMLDialogElement).requestClose();
+    else if (box.dispatchEvent(new win.Event('cancel', { cancelable: true }))) shut(box);
     refresh();
+  };
+  /**
+   * A popover's state is no attribute, so its events tell. `toggle` may come after it is painted: `beforetoggle` asks for the frame
+   * that paints it. Closed and opened again in one task, `toggle` says nothing of it, and `beforetoggle` does.
+   */
+  const onToggle = (event: Event): void => {
+    if (event.type === 'toggle') return refresh();
+    if ((event as ToggleEvent).newState === 'closed') shown = false;
+    win.requestAnimationFrame(refresh);
   };
 
   /**
@@ -407,7 +439,7 @@ const serve = (host: PaletteHost) => {
     if (!host.dispatchEvent(new win.CustomEvent('beforecommand', { detail, bubbles: true, cancelable: true }))) return false;
     remember(value);
     if (!item.hasAttribute('data-stay')) {
-      parts.dialog?.close();
+      shut(parts.box);
       refresh();
     }
     return true;
@@ -435,16 +467,16 @@ const serve = (host: PaletteHost) => {
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (shown) catchUp();
-    const { input, dialog } = parts;
+    const { input, box } = parts;
     /** 229: Safari's key that ends a composition says nothing else of it. */
-    if (!shown || dialog === null || input === null || event.composedPath()[0] !== input || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (!shown || box === null || input === null || event.composedPath()[0] !== input || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     const { key } = event;
     const apart = event.ctrlKey || event.metaKey;
     if (!event.repeat) waiting = null;
     if (key === 'Escape') {
-      /** A search field with a text may keep Escape for itself, by engine: here it is always the dialog's. */
+      /** A search field with a text may keep Escape for itself, by engine: here it always closes. */
       event.preventDefault();
-      ask(dialog);
+      ask(box);
     } else if ((key === 'ArrowDown' || key === 'ArrowUp') && !apart && !event.altKey && !event.shiftKey) {
       event.preventDefault();
       const reach = reachable();
@@ -494,13 +526,13 @@ const serve = (host: PaletteHost) => {
   };
   const onShortcut = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || shortcut === null || !shortcut(event)) return;
-    const { dialog } = parts;
+    const { box } = parts;
     /** The path too: a modal in a shadow root is found by no query of the document, and holds the focus. */
     const others = [...doc.querySelectorAll('dialog[open]'), ...(event.composedPath() as Element[])];
-    if (dialog === null || others.some((node) => node !== dialog && node.localName === 'dialog' && node.matches(':modal'))) return;
+    if (box === null || others.some((node) => node !== box && isDialog(node) && node.matches(':modal') && (isDialog(box) || !node.contains(box)))) return;
     event.preventDefault();
     if (event.repeat) return;
-    if (dialog.open) ask(dialog);
+    if (isOpen(box)) ask(box);
     else show();
   };
 
@@ -515,14 +547,18 @@ const serve = (host: PaletteHost) => {
     attributes: true,
     attributeFilter: ['open', 'shortcut', 'filter', 'hidden', 'href', 'value', 'disabled', 'aria-busy', 'data-keywords'],
   });
-  const around = host.closest('dialog');
-  if (around !== null) watch.observe(around, { attributes: true, attributeFilter: ['open'] });
+  const outer = around(host);
+  if (outer !== null) {
+    watch.observe(outer, { attributes: true, attributeFilter: ['open'] });
+    if (!isDialog(outer)) for (const type of TOGGLES) outer.addEventListener(type, onToggle);
+  }
   host._$paletteShow$ = show;
   refresh();
 
   return () => {
     host._$paletteShow$ = undefined;
     watch.disconnect();
+    for (const type of TOGGLES) outer?.removeEventListener(type, onToggle);
     win.clearTimeout(saying);
     doc.removeEventListener('keydown', onShortcut);
     host.removeEventListener('keydown', onKeyDown);
@@ -530,7 +566,7 @@ const serve = (host: PaletteHost) => {
     host.removeEventListener('click', onClick, true);
     host.removeEventListener('mousedown', onMouseDown);
     /** Taken out while open it would come back open and not modal. */
-    if (parts.dialog !== null && parts.dialog.parentElement === host && parts.dialog.open) parts.dialog.close();
+    if (parts.box?.parentElement === host) shut(parts.box);
     for (const look of looks.values()) look.giveBack();
     looks.clear();
     lent.giveBack(() => true);
@@ -540,15 +576,17 @@ const serve = (host: PaletteHost) => {
 /** Development: what the markup lacks. Each code is named literally at its call. */
 const warn = (host: HTMLElement): void => {
   const subject = `<${host.localName}>`;
-  const { dialog, input, list } = partsOf(host);
-  const missing = dialog === null ? 'no <dialog>' : input === null ? 'no text input' : list === null ? 'no list' : '';
-  if (dialog === null || input === null || list === null)
+  const { box, input, list } = partsOf(host);
+  const missing = box === null ? 'no <dialog> or popover' : input === null ? 'no text input' : list === null ? 'no list' : '';
+  if (box === null || input === null || list === null)
     return console.warn(diagnostic('command-palette', subject, 'command-palette-missing', __DEV__ && PROSE['command-palette-missing'](missing)));
   /** The name a reader would say: an aria-labelledby naming no element, or an empty aria-label, is none. */
   const named = (node: Element): boolean => ownLabel(node) !== '';
-  const nameless = !named(dialog)
-    ? 'a dialog'
-    : labelName(input) === '' && input.placeholder === ''
+  const nameless = !named(box)
+    ? isDialog(box) ? 'a dialog' : 'a popover'
+    : !isDialog(box) && box.localName === 'div' && roleOf(box) === ''
+      ? 'a popover with no role, and so'
+      : labelName(input) === '' && input.placeholder === ''
       ? 'a text input'
       : [...list.querySelectorAll('ul, ol')].some((node) => /^(?:group)?$/.test(roleOf(node)) && !named(node) && headingOf(node) === null)
         ? 'a group'

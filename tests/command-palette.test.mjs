@@ -24,9 +24,10 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
 console.warn = console.error = (...args) => said.push(String(args[0]));
 
 const modal = new Set();
+const popped = new Set();
 const { matches } = win.Element.prototype;
 win.Element.prototype.matches = function (selector) {
-  return selector === ':modal' ? modal.has(this) : matches.call(this, selector);
+  return selector === ':modal' ? modal.has(this) : selector === ':popover-open' ? popped.has(this) : matches.call(this, selector);
 };
 win.Element.prototype.scrollIntoView = function () {};
 win.HTMLDialogElement.prototype.showModal = function () {
@@ -40,6 +41,36 @@ win.HTMLDialogElement.prototype.close = function () {
   modal.delete(this);
   this._back?.focus();
 };
+/** jsdom has no popovers: open or closed by its own events, `beforetoggle` at once and one `toggle` a task later, and focus goes back. */
+const toggle = (node, newState) => {
+  const before = Object.assign(new win.Event('beforetoggle', { cancelable: newState === 'open' }), { newState });
+  if (!node.dispatchEvent(before)) return;
+  if (newState === 'open') {
+    node._back = document.activeElement;
+    popped.add(node);
+  } else {
+    popped.delete(node);
+    node._back?.focus();
+  }
+  win.clearTimeout(node._told);
+  node._told = win.setTimeout(() => node.dispatchEvent(Object.assign(new win.Event('toggle'), { newState })), 0);
+};
+win.HTMLElement.prototype.showPopover = function () {
+  if (popped.has(this)) throw new Error('already open');
+  toggle(this, 'open');
+};
+win.HTMLElement.prototype.hidePopover = function () {
+  if (popped.has(this)) toggle(this, 'closed');
+};
+/** And its buttons, as the platform reads them. */
+win.document.addEventListener('click', (event) => {
+  const button = event.target.closest?.('[popovertarget], [commandfor]');
+  const node = button && document.getElementById(button.getAttribute('commandfor') ?? button.getAttribute('popovertarget'));
+  if (!node?.hasAttribute('popover')) return;
+  const asked = button.getAttribute('command')?.replace('-popover', '') ?? button.getAttribute('popovertargetaction') ?? 'toggle';
+  if (popped.has(node) ? asked !== 'show' : asked !== 'hide') toggle(node, popped.has(node) ? 'closed' : 'open');
+});
+globalThis.CSS = { escape: (text) => text.replace(/[^\w-]/g, '\\$&') };
 const opened = [];
 win.open = (...args) => {
   opened.push(args);
@@ -73,6 +104,7 @@ const fresh = async (markup) => {
   document.body.innerHTML = '';
   await settle();
   modal.clear();
+  popped.clear();
   opened.length = said.length = 0;
   document.body.innerHTML = markup;
   await settle();
@@ -678,6 +710,174 @@ test('in a dialog that is the page\'s: it is served when that opens, a command c
   assert.equal(outer.open, true);
 });
 
+/** A palette in a popover, its button before it. */
+const POPOVER = (items = ITEMS, host = '', kind = 'auto', id = 'menu') =>
+  `<button type="button" id="outside">Elsewhere</button><button type="button" id="opener" popovertarget="${id}">Insert</button><div id="${id}" popover="${kind}" role="dialog" aria-label="Insert"><vera-command-palette${host}><input type="search" placeholder="Find"><ul>${items}</ul></vera-command-palette><button type="button" id="done" popovertarget="${id}" popovertargetaction="hide">Done</button></div>`;
+const popover = () => $('[popover]');
+
+test('in a popover: its button, a script, show() and the shortcut open it alike, with the last text gone and focus in the input', async () => {
+  const WAYS = {
+    button: () => $('#opener').click(),
+    script: () => popover().showPopover(),
+    show: (host) => host.show(),
+    shortcut: () => press('k', MOD, document.body),
+  };
+  for (const [way, open] of Object.entries(WAYS)) {
+    const host = await fresh(POPOVER(ITEMS, ' shortcut="mod+k"'));
+    assert.equal($('ul').hasAttribute('role'), false, `${way}: CONTROL, nothing is written before`);
+    input().value = 'zzz';
+    let told = 0;
+    input().addEventListener('input', () => told++);
+    $('#outside').focus();
+    open(host);
+    await settle();
+    await wait(20);
+    assert.deepEqual([popped.has(popover()), input().value, told, document.activeElement === input(), active(), $('ul').getAttribute('aria-label')], [true, '', 1, true, 'Reset', 'Insert'], way);
+    assert.equal(popover().hasAttribute('data-vera-command-palette'), false, `${way}: no look of ours on it`);
+    host.show();
+    await settle();
+    assert.deepEqual([popped.has(popover()), told], [true, 1], `${way}: show() does nothing while it is open`);
+    popover().hidePopover();
+    await settle();
+    assert.equal(document.activeElement.id, 'outside', `${way}: focus goes back`);
+  }
+});
+
+test('show() and the shortcut press the button that opens the popover, once, and never one that hides it; with no button it opens all the same', async () => {
+  const presses = [];
+  const heard = (event) => presses.push(event.target.id);
+  document.addEventListener('click', heard);
+  for (const [markup, expected] of [
+    [POPOVER(), ['opener']],
+    [POPOVER(ITEMS, '', 'auto', ':r1:'), ['opener']],
+    [POPOVER().replace('popovertarget="menu">Insert', 'commandfor="menu" command="toggle-popover">Insert'), ['opener']],
+    [POPOVER().replace('popovertarget="menu">Insert', 'commandfor="menu" command="hide-popover">Insert'), []],
+    [POPOVER().replace(' popovertarget="menu">Insert', ' disabled popovertarget="menu">Insert'), []],
+    [POPOVER().replace(' popovertarget="menu">Insert', '>Insert'), []],
+    [POPOVER().replace(' id="menu"', ''), []],
+  ]) {
+    const host = await fresh(markup);
+    presses.length = 0;
+    host.show();
+    assert.deepEqual([presses, popped.has(popover())], [expected, true], markup);
+  }
+  document.removeEventListener('click', heard);
+});
+
+test('in a popover, Enter and a press: beforecommand, then it closes, then the click; canceled or with data-stay it stays open', async () => {
+  for (const kind of ['auto', 'manual'])
+    for (const how of ['Enter', 'press']) {
+      const host = await fresh(POPOVER('<li><button type="button" id="go">Go</button></li>', '', kind));
+      const steps = [];
+      host.addEventListener('beforecommand', () => steps.push(`asked ${popped.has(popover())}`));
+      $('#go').addEventListener('click', () => steps.push(`clicked ${popped.has(popover())}`));
+      $('#opener').focus();
+      host.show();
+      await settle();
+      await (how === 'Enter' ? press('Enter') : click($('#go')));
+      assert.deepEqual([steps, document.activeElement.id], [['asked true', 'clicked false'], 'opener'], `${kind}, ${how}`);
+      steps.length = 0;
+      await press('Enter');
+      assert.deepEqual(steps, [], 'closed, no key is ours');
+    }
+  let host = await fresh(POPOVER('<li><button type="button" id="go" data-stay>Go</button></li>'));
+  host.show();
+  await settle();
+  await press('Enter');
+  assert.equal(popped.has(popover()), true, 'data-stay');
+  host = await fresh(POPOVER());
+  host.addEventListener('beforecommand', (event) => event.preventDefault());
+  host.show();
+  await settle();
+  await press('Enter');
+  assert.equal(popped.has(popover()), true, 'canceled');
+});
+
+test('in a popover, Escape closes it with a text typed too, a manual one as well; the shortcut closes it', async () => {
+  for (const kind of ['auto', 'manual']) {
+    const host = await fresh(POPOVER(ITEMS, ' shortcut="mod+k"', kind));
+    host.show();
+    await settle();
+    await type('set');
+    assert.deepEqual([(await press('Escape')).defaultPrevented, popped.has(popover())], [true, false], kind);
+    host.show();
+    await settle();
+    await press('k', MOD);
+    assert.equal(popped.has(popover()), false, `${kind}: the shortcut`);
+  }
+});
+
+test('a popover closed and opened again in one task starts afresh, and one closed by the page is closed for us', async () => {
+  const host = await fresh(POPOVER());
+  host.show();
+  await settle();
+  await type('set');
+  assert.equal(active(), 'Settings', 'CONTROL');
+  popover().hidePopover();
+  popover().showPopover();
+  await settle();
+  await wait(20);
+  assert.deepEqual([input().value, active()], ['', 'Reset']);
+  let asked = 0;
+  host.addEventListener('beforecommand', () => asked++);
+  popover().hidePopover();
+  $('vera-command-palette button').click();
+  await settle();
+  assert.equal(asked, 0, "a click of the page's on a closed one is the page's own");
+});
+
+test('an opening the page refuses is none', async () => {
+  const host = await fresh(POPOVER());
+  popover().addEventListener('beforetoggle', (event) => event.preventDefault());
+  $('#opener').click();
+  await settle();
+  await wait(20);
+  assert.deepEqual([popped.has(popover()), $('ul').hasAttribute('role')], [false, false]);
+  assert.ok(host.isConnected);
+});
+
+test('the nearest serves: a popover in a dialog, and a dialog in a popover; the shortcut opens the popover in an open modal, and no other', async () => {
+  const PLAIN = '<vera-command-palette shortcut="mod+k"><input aria-label="Find"><ul><li><button type="button">Go</button></li></ul></vera-command-palette>';
+  await fresh(`<dialog aria-label="Outer"><div popover role="dialog" aria-label="Inner">${PLAIN}</div></dialog>`);
+  $('dialog').showModal();
+  await settle();
+  assert.equal($('ul').hasAttribute('role'), false, 'the dialog around the popover is not what it serves');
+  await press('k', MOD, document.body);
+  assert.deepEqual([popped.has(popover()), $('ul').getAttribute('role')], [true, 'listbox']);
+  await press('Enter');
+  assert.deepEqual([popped.has(popover()), $('dialog').open], [false, true]);
+
+  await fresh(`<div popover><dialog aria-label="Inner">${PLAIN}</dialog></div>`);
+  popover().showPopover();
+  await settle();
+  assert.equal($('ul').hasAttribute('role'), false, 'nor the popover around the dialog');
+  $('dialog').showModal();
+  await settle();
+  await press('Enter');
+  assert.deepEqual([popped.has(popover()), $('dialog').open], [true, false]);
+
+  await fresh(`<div popover role="dialog" aria-label="Inner">${PLAIN}</div><dialog id="other"></dialog>`);
+  $('#other').showModal();
+  assert.deepEqual([(await press('k', MOD, document.body)).defaultPrevented, popped.has(popover())], [false, false], 'under a modal it is not in');
+  $('#other').close();
+  await press('k', MOD, document.body);
+  assert.equal(popped.has(popover()), true, 'CONTROL');
+});
+
+test('an element taken out of an open popover leaves it open, and hears it no more', async () => {
+  const host = await fresh(POPOVER());
+  host.show();
+  await settle();
+  host.remove();
+  await settle();
+  assert.deepEqual([popped.has(popover()), host.querySelector('ul').hasAttribute('role')], [true, false]);
+  popover().hidePopover();
+  popover().showPopover();
+  await settle();
+  await wait(20);
+  assert.equal(host.querySelector('ul').hasAttribute('role'), false);
+});
+
 test('a dialog that comes later, and an input that is swapped, are served', async () => {
   const host = await fresh('<vera-command-palette></vera-command-palette>');
   said.length = 0;
@@ -720,6 +920,10 @@ test('development says what the markup lacks, and production nothing', async () 
     [PALETTE(' shortcut="k"'), ['command-palette-shortcut']],
     [`<div lang="fr">${PALETTE()}</div>`, ['command-palette-english-words']],
     [PALETTE(' shortcut="mod+k"'), []],
+    [POPOVER(), []],
+    [POPOVER().replace(' aria-label="Insert"', ''), ['command-palette-no-name']],
+    [POPOVER().replace(' role="dialog"', ''), ['command-palette-no-name']],
+    [POPOVER().replace('<div', '<nav').replace(' role="dialog"', ''), []],
   ];
   for (const [markup, expected] of CASES) {
     await fresh(markup);
