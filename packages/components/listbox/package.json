@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-listbox-structure.js",
       "default": "./dist/vera-listbox-structure.min.js"
     },
-    "./listbox.css": "./dist/vera-listbox.css"
+    "./listbox.css": "./dist/vera-listbox.css",
+    "./plain": {
+      "types": "./dist/development/vera-listbox-plain.d.ts",
+      "development": "./dist/development/vera-listbox-plain.js",
+      "default": "./dist/vera-listbox-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-listbox.js",
     "./dist/vera-listbox.min.js",
     "./dist/development/vera-listbox-structure.js",
     "./dist/vera-listbox-structure.min.js",
-    "./dist/vera-listbox.css"
+    "./dist/vera-listbox.css",
+    "./dist/development/vera-listbox-plain.js",
+    "./dist/vera-listbox-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {
