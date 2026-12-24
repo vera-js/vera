@@ -42,9 +42,9 @@ const weightOf = (selector) => {
   return out.trim();
 };
 
-test('its four rules are in the layer inside vera, and none is !important', () => {
+test('its five rules are in the layer inside vera, and none is !important', () => {
   assert.match(css.trim(), /^@layer vera \{\s*@layer base \{[\s\S]*\}\s*\}$/);
-  assert.equal(heads.length, 4);
+  assert.equal(heads.length, 5);
   assert.ok(!css.includes('!important'));
 });
 

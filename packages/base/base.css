@@ -3,8 +3,11 @@
   @layer base {
     :where([data-vera-part], [data-vera-button], [data-vera-input], [data-vera-combobox], [data-vera-date-picker], [data-vera-tabs] [role='tab'], [data-vera-menu] [role^='menuitem'], [data-vera-menu] > [slot='trigger'], [data-vera-dialog] > [slot='trigger']):where(button, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'])),
     :where([data-vera-listbox] [role='option']) {
-      min-inline-size: 24px;
       min-block-size: 24px;
+    }
+    /* Only where there is no text: any least width lets a flex row squeeze a button under its words */
+    :where([data-vera-part]):where(button:empty) {
+      min-inline-size: 24px;
     }
     /* A cell of a table takes no least size: its size is one */
     :where(td[data-vera-part='day']) {

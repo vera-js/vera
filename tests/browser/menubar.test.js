@@ -10,6 +10,7 @@ import { renderer } from '@verajs/renderer';
 import '@vera-components/menu';
 import '../../packages/components/menubar/dist/development/vera-menubar.js';
 import { ON } from './engine.js';
+import { squeezed } from './squeezed.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -261,4 +262,14 @@ it('development warns of a bar that holds links only, and not of one with a butt
   } finally {
     console.warn = warn;
   }
+});
+
+it('in a bar kept on one line each item is as wide as its words (CONTROL: with a least width of 24 px the row squeezes them)', async () => {
+  await place('style="flex-wrap:nowrap;inline-size:60px"');
+  const items = ['File', 'Edit', 'View', 'Help'].map($);
+  expect(new Set(items.map((item) => item.getBoundingClientRect().top)).size, `${ON}: CONTROL, one line`).to.equal(1);
+  expect(items.map(squeezed), ON).to.deep.equal([false, false, false, false]);
+  for (const item of items) expect(item.getBoundingClientRect().width, `${ON}: ${item.id}`).to.be.at.least(24);
+  for (const item of items) item.style.minInlineSize = '24px';
+  expect(items.some(squeezed), `${ON}: CONTROL`).to.equal(true);
 });

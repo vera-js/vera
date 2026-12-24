@@ -3,7 +3,8 @@
 One small CSS file for Vera's components **with no look of ours** (their `./structure` entries, or `data-vera-look="none"`). It gives back
 the three things a look of your own forgets first, and nothing else:
 
-- **A size to press:** 24 × 24 CSS px at least (WCAG 2.5.8) for their buttons, fields, tabs, menu items, list options and calendar days.
+- **A size to press** (WCAG 2.5.8): 24 CSS px high at least for their buttons, fields, tabs, menu items and list options, and 24 × 24 for
+  calendar days. A button with nothing in it, as a handle of a list, is 24 wide too. One with words is as wide as they are: see below.
 - **A focus ring** on `:focus-visible`, in your `--vera-focus` color, or `--vera-accent`.
 - **An edge in forced colors**, where a background is not drawn. In any other mode it adds no border.
 
@@ -25,11 +26,15 @@ again. Put a reset in a layer named before `vera`: `@layer reset, vera;`.
 **What it leaves alone:** the page's own buttons, also inside a `<vera-dialog>`; checkboxes and radio buttons, which keep the browser's size; and the size of
 a link in a line of text, on which a least size does nothing. A button in a line of text can grow to 24 px and move its line.
 
+**A narrow button is yours to widen.** Where a reset takes a button's padding away, one with a single letter or sign in it is narrower than 24 px:
+give it padding. This file sets no least width there, and neither should you on a button with words: any `min-width` takes away what keeps a
+flex item as wide as its content, and in a tight row the words then run into the next button.
+
 **For every control on the page, and not Vera's alone**, write the three rules yourself in place of this file:
 
 ```css
 @layer app {
-  :where(button, select, input:not([type='checkbox'], [type='radio'], [type='range'])) { min-inline-size: 24px; min-block-size: 24px }
+  :where(button, select, input:not([type='checkbox'], [type='radio'], [type='range'])) { min-block-size: 24px }
   :where(:focus-visible) { outline: 2px solid var(--vera-focus, Highlight); outline-offset: 2px }
   @media (forced-colors: active) { :where(button, select, input) { border: 1px solid ButtonText } }
 }

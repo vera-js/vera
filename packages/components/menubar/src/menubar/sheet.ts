@@ -17,8 +17,9 @@ const item = (more = ''): string => `:where(${HOST}>[role="menuitem"]${more},${H
 const OPEN = `:where(${HOST}>*>[slot="trigger"]:has(~[slot="menu"]:popover-open))`;
 
 export const RULES =
+  /** No least width on an item, which its padding makes wide enough: any length there lets a bar that a page keeps on one line cut into the words. */
   `:where(${HOST}){display:flex;flex-wrap:wrap;gap:2px;color:${FG}}` +
-  `${item()}{box-sizing:border-box;min-inline-size:24px;min-block-size:24px;margin:0;padding:4px 10px;border:0;border-radius:${RADIUS};background:none;color:inherit;font:inherit;text-decoration:none;cursor:default}` +
+  `${item()}{box-sizing:border-box;min-block-size:24px;margin:0;padding:4px 10px;border:0;border-radius:${RADIUS};background:none;color:inherit;font:inherit;text-decoration:none;cursor:default}` +
   `${item(':hover')},${OPEN}{background:${HOVER}}` +
   `${item(':is(:disabled,[aria-disabled="true"])')}{opacity:.5;background:none}` +
   `${item(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
