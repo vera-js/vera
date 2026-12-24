@@ -232,6 +232,9 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   (a menu restored open does not animate open), and a change after load waits for the element to be seen once; from
   then on it plays where it is, and scrolling past it never replays it. With no script, a gate shows its played state
   whenever it matches.
+  Inside something that goes from `display: none` to shown as the gate opens (a tab's panel), it plays the first time
+  only, and after that is there in its played state at once. To play it each time, hide the panel with `visibility: hidden`
+  instead, or leave `when` out: a plain play starts again each time its panel is shown.
 - **Hover, press and focus are `when` states too**: `when: '.card:hover *'`, `':active'`, `':focus-visible'` run in CSS
   alone, forward on entering the state and back from wherever the element is on leaving it. On a
   screen where nothing hovers, `:hover` reads as never true, so a tap never leaves an element stuck, and a gate's other
