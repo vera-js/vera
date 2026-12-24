@@ -14,14 +14,14 @@ export const SHEET = '_$veraMenuStructure$';
 
 export const MENU = ':where([data-vera-part="menu"][data-vera-menu])';
 /** The element writes `data-placement` on a submenu it finds with none; one of the author's own places it too. */
-const SUB = `${MENU}:where([data-placement="inline-end"])`;
+export const SUB = `${MENU}:where([data-placement="inline-end"])`;
 
 export const RULES =
   '@supports (position-anchor:--a){' +
   `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);` +
   'position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;' +
   'max-block-size:calc(100dvh - 16px);overflow-y:auto}' +
-  /** A submenu: beside its item, its first item level with it (our padding and edge above that), else on the other side, else under it. */
-  `${SUB}{margin:-5px 2px;position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
+  /** A submenu: beside its item, its top level with it, else on the other side, else under it. The look says what its own padding and edge add above the first item. */
+  `${SUB}{margin:var(--_vera-menu-edge,0) 2px;position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
   /** It runs the other way than the page. */
   `${crossedRules(MENU, 'block-end')}}`;

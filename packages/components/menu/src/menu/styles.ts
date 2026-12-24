@@ -9,7 +9,7 @@
  * fill fading in over 120ms under the same media query. Forced colors: the focused item is `Highlight`.
  */
 import { BORDER, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
-import { MENU, RULES as WORKS } from './styles.structure.js';
+import { MENU, RULES as WORKS, SUB } from './styles.structure.js';
 
 export const SHEET = '_$veraMenu$';
 
@@ -23,6 +23,8 @@ export const RULES =
   `${look(MENU)}{min-inline-size:10rem;padding:4px;border:1px solid ${BORDER};border-radius:${RADIUS};` +
   `background:${SURFACE};color:${FG};box-shadow:${SHADOW};font:inherit}` +
   `${look(MENU)}:focus{outline:none}` +
+  /** The padding and the edge above: a submenu's first item is level with the item it opens from. */
+  `${look(SUB)}{--_vera-menu-edge:-5px}` +
   `${look(ITEM)}{display:flex;align-items:center;gap:8px;inline-size:100%;box-sizing:border-box;padding:6px 8px;border:0;` +
   `border-radius:calc(${RADIUS} - 4px);background:none;color:inherit;font:inherit;text-align:start;text-decoration:none;cursor:default}` +
   `${look(`${ITEM}:focus`)}{outline:none;background:${HOVER}}` +

@@ -287,6 +287,7 @@ it('with no look a menu is under its trigger, a submenu beside its item, and an 
   inner.click();
   await until(() => opened(box) === 'File>Share', `${ON}: the submenu`, 2000);
   expect(Math.abs(sub.getBoundingClientRect().left - inner.getBoundingClientRect().right - 2), `${ON}: beside its item`).to.be.below(1);
+  expect(Math.abs(sub.getBoundingClientRect().top - inner.getBoundingClientRect().top), `${ON}: its top level with it`).to.be.below(1);
   return undefined;
 });
 
