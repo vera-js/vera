@@ -5,9 +5,10 @@
  * server pass reads it.
  *
  * **When in doubt, covered.** The reading is of tags, not of a tree: a region ends at the end tag that matches the
- * element that opened it, and only while every tag inside it nests as written. After one that does not (an end tag
- * for something else than the innermost open element, which a browser may ignore or may honor), everything to the end
- * of the markup is covered. Such a component is served without its directives' first state, and nothing more.
+ * element that opened it, and only while every tag inside it nests as written. After an end tag for something else
+ * than the innermost open element, which a browser may ignore or may honor, everything to the end of the markup is
+ * covered; so it is after a `</form>` that may have left an element open (`REOPENED`), and after a form in a form. Such a
+ * component is served without its directives' first state, and nothing more.
  */
 import { ATTRIBUTE_SOURCE } from './parse.js';
 import { VOID_ELEMENTS, asciiLower } from './escaping.js';
@@ -31,6 +32,14 @@ const CLOSES = new Set([
   'menu', 'nav', 'ol', 'p', 'pre', 'search', 'section', 'summary', 'td', 'th', 'ul',
 ]);
 
+/**
+ * **The elements a browser opens again** when something else ended them first (HTML's formatting elements): in
+ * `<p><b><form>` the form ends the `<p>` and the `<b>` with it, and the form's first text stands in a new `<b>`. Every end
+ * tag but one ends those with its element. `</form>` ends the form alone, so what follows goes on inside that `<b>`,
+ * inside the form.
+ */
+const REOPENED = new Set(['a', 'b', 'big', 'code', 'em', 'font', 'i', 'nobr', 's', 'small', 'strike', 'strong', 'tt', 'u']);
+
 /** Whether a start tag, as written from its `<` to its `>`, carries the marker: as an attribute's name, never in a value. */
 export const marks = (tag: string): boolean => {
   if (!NAMED.test(tag)) return false;
@@ -45,26 +54,44 @@ export const coveredIn = (markup: string): ReadonlySet<number> | null => {
   const covered = new Set<number>();
   const tags: ScannedTag[] = [];
   scanTag(markup, freshScan(0), undefined, tags, true);
-  /** The elements open in the region being read, its own first; empty outside one. */
   const open: string[] = [];
+  /**
+   * Where the marked ones stand in `open`, the last the innermost: empty outside a region. Each ends at its own end tag
+   * alone: one an outer end tag would end by the way may still be open in a browser, which ignores that tag where a
+   * start tag (`<button>` in a `<button>`) already ended the outer element.
+   */
+  const regions: number[] = [];
   let unsure = false;
+  /** Whether an end tag before the region matched nothing, so an element to open again may be left from there. */
+  let untidy = false;
   for (const { at, end, name, closing, live } of tags) {
     /** `<template>` content is inert and holds no tag here, and its end tag is not reported, so neither is followed. */
     if (name === 'template') continue;
     if (closing) {
-      if (unsure || open.length === 0) continue;
-      while (open.length > 1 && CLOSES.has(name) && open[open.length - 1] !== name && IMPLIED.has(open[open.length - 1]!)) open.pop();
-      if (open[open.length - 1] === name) open.pop();
-      else unsure = true;
+      if (unsure) continue;
+      while (open.length > (regions.at(-1) ?? -1) + 1 && CLOSES.has(name) && open[open.length - 1] !== name && IMPLIED.has(open[open.length - 1]!)) open.pop();
+      if (open.length > 0 && open[open.length - 1] === name) {
+        open.pop();
+        /** A form inside the region counts as well: it may carry the marker itself. */
+        if (name === 'form' && regions.length > 0) unsure = untidy || open.some((outer) => REOPENED.has(outer));
+        if (open.length === regions.at(-1)) regions.pop();
+      } else if (regions.length > 0) unsure = true;
+      else {
+        untidy = true;
+        open.length = 0;
+      }
       continue;
     }
     const tag = markup.slice(at, end);
     const marked = marks(tag);
-    if (marked || unsure || open.length > 0) covered.add(at);
+    if (marked || unsure || regions.length > 0) covered.add(at);
+    /** A form in a form: a browser ignores its start tag, and its end tag may use up the outer form's, which then never closes. */
+    if (name === 'form' && regions.length > 0 && open.includes(name)) unsure = true;
     if (unsure || (live && VOID_ELEMENTS.has(name))) continue;
-    if (marked) open.push(name);
     /** `/>` closes an element only in SVG and MathML, their roots included. */
-    else if (open.length > 0 && !(tag.endsWith('/>') && (!live || name === 'svg' || name === 'math'))) open.push(name);
+    if (!marked && tag.endsWith('/>') && (!live || name === 'svg' || name === 'math')) continue;
+    if (marked) regions.push(open.length);
+    open.push(name);
   }
   return covered;
 };

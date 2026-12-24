@@ -14,6 +14,8 @@ import { extendSeeds } from './fuzz-seeds.mjs';
 
 const { coveredIn } = await import('../packages/ssr/dist/vera/cover.js');
 
+/** One parser for every page: a window each filled the heap with thousands of them, and a run with rotated seeds never ended. */
+const parser = new (new JSDOM().window.DOMParser)();
 const SEEDS = extendSeeds([11, 29, 47, 83, 131, 197, 263, 331]);
 const PAGES = 400;
 /** What may stand inside what, for the tidy kind: only pairs every parser keeps as written. */
@@ -71,8 +73,10 @@ const page = (next, rough) => {
   return { markup: out, at };
 };
 
-/** [kind, the largest share of the components a parser leaves free that may be covered all the same] */
-for (const [kind, ceiling] of [['tidy', 0.05], ['rough', 0.8]]) {
+/** [kind, the largest share of the components a parser leaves free that may be covered all the same]: a fifth over what the
+ *  standing seeds read (3.6% and 29.3%, 2026-12-24). Rough markup is covered so often because nearly every page of it breaks
+ *  its nesting inside a region, and from there the reading covers all that follows. */
+for (const [kind, ceiling] of [['tidy', 0.043], ['rough', 0.352]]) {
   test(`${kind} markup: every component a parser puts under the marker is covered`, () => {
     let under = 0;
     let free = 0;
@@ -82,7 +86,7 @@ for (const [kind, ceiling] of [['tidy', 0.05], ['rough', 0.8]]) {
       for (let k = 0; k < PAGES; k++) {
         const { markup, at } = page(next, kind === 'rough');
         const covered = coveredIn(markup);
-        const { document } = new JSDOM(`<!doctype html><body>${markup}`).window;
+        const document = parser.parseFromString(`<!doctype html><body>${markup}`, 'text/html');
         for (const element of document.querySelectorAll('x-c')) {
           const mine = covered !== null && covered.has(at[Number(element.id.slice(1))]);
           if (element.closest('[data-vd-untrusted]')) {
