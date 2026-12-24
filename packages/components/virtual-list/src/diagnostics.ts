@@ -6,6 +6,10 @@ import type { Prose } from '@verajs/shared-utils';
  * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
+  'virtual-list-tag-goes': () => [
+    'does nothing that marks on your own element do not, and goes away in the next minor version.',
+    `Import '@vera-components/virtual-list/plain', link virtual-list.css, and write <div data-vera-virtual-list data-vera-count="10000"> with data-vera-estimate, data-vera-overscan, data-vera-orientation and data-vera-columns for the attributes without data-vera-. scrollToIndex, splice and rangeOf are functions of that import.`,
+  ],
   'virtual-list-no-list': () => ['has no <ul> or <ol> as a direct child, so there is nowhere for the rows.', 'Put your own empty list directly inside it.'],
   'virtual-list-no-rows': () => [
     'asked for rows, and no <li data-index> is in its list.',

@@ -1,24 +1,41 @@
 # @vera-components/virtual-list
 
-`<vera-virtual-list>`: a list of thousands of rows that has only those near what is seen in the page. Your page renders them, with
-whatever it renders with, and the element says which. Tested in Chromium, Firefox and WebKit. **Not tested:** touch scrolling and
+A list of thousands of rows that has only those near what is seen in the page, by a mark on your own scroller. Your page renders them, with
+whatever it renders with, and is told which. The tag, `<vera-virtual-list>`, does the same. **It goes away in the next minor version**, and in development it prints the markup to write in its place. Tested in Chromium, Firefox and WebKit. **Not tested:** touch scrolling and
 screen readers.
 
 <!-- recipe -->
 ```js
-import '@vera-components/virtual-list';
+import '@vera-components/virtual-list/plain';
 
 document.body.innerHTML = `
-  <vera-virtual-list count="10000" estimate="32" aria-label="Files" style="block-size: 20rem">
+  <div data-vera-virtual-list data-vera-count="10000" data-vera-estimate="32" aria-label="Files" style="block-size: 20rem">
     <ul></ul>
-  </vera-virtual-list>`;
-const files = document.querySelector('vera-virtual-list');
+  </div>`;
+const files = document.querySelector('[data-vera-virtual-list]');
 files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
   const indexes = Array.from({ length: end - start }, (_, i) => start + i);
   if (keep >= 0) indexes[keep < start ? 'unshift' : 'push'](keep);
   files.firstElementChild.innerHTML = indexes.map((i) => `<li data-index="${i}">File ${i + 1}</li>`).join('');
 });
 ```
+
+## On your own scroller
+
+The rules it works by are a file: `<link rel="stylesheet" href="/node_modules/@vera-components/virtual-list/dist/vera-virtual-list.css" />`, or import
+`@vera-components/virtual-list/virtual-list.css` with a bundler. **Link it:** there is no list without them. The import adds the rest, with no core, a frame after the element is added.
+
+| `<vera-virtual-list>` | On your own element |
+| --- | --- |
+| the tag | `data-vera-virtual-list` |
+| `count`, `estimate`, `overscan`, `orientation`, `columns` | `data-vera-count`, `data-vera-estimate`, `data-vera-overscan`, `data-vera-orientation`, `data-vera-columns`. Each is followed as you change it |
+| `list.scrollToIndex(index, { block })` | `scrollToIndex(list, index, { block })`, from the same import |
+| `list.splice(at, removed, added)` | `splice(list, at, removed, added)` |
+| `list.range` | `rangeOf(list)` |
+| `virtualrange`, on the element | the same |
+| works in any shadow root | link `virtual-list.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **Do you need it?** A few hundred plain rows are fine without. `content-visibility: auto` on the rows of a list of a few thousand costs you
 nothing but a rule, and leaves searching the page, printing and selecting as they are. This is for lists beyond that.
@@ -78,3 +95,20 @@ and a number of columns that follows the width, are not here yet.
 
 The arithmetic is `@verajs/hooks/virtual-range`, for a table or a tree of your own. There is no look: the rows are yours.
 `./element` has `defineAs(tag)` and registers nothing at import.
+
+## The tag, `<vera-virtual-list>`, until the next minor version
+
+```js
+import '@vera-components/virtual-list';
+
+document.body.innerHTML = `
+  <vera-virtual-list count="10000" estimate="32" aria-label="Files" style="block-size: 20rem">
+    <ul></ul>
+  </vera-virtual-list>`;
+const files = document.querySelector('vera-virtual-list');
+files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
+  const indexes = Array.from({ length: end - start }, (_, i) => start + i);
+  if (keep >= 0) indexes[keep < start ? 'unshift' : 'push'](keep);
+  files.firstElementChild.innerHTML = indexes.map((i) => `<li data-index="${i}">File ${i + 1}</li>`).join('');
+});
+```
