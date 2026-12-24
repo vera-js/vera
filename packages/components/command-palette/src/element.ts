@@ -387,7 +387,8 @@ const serve = (host: PaletteHost) => {
     else {
       /** By a click on the button that opens it, where there is one: a popover is placed at the button that opened it. */
       openerOf(box)?.click();
-      if (!isOpen(box)) box.showPopover();
+      /** None in an engine with no popovers, where it is simply on the page. */
+      if (!isOpen(box)) (box as Partial<Box>).showPopover?.();
     }
     refresh();
   };

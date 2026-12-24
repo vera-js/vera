@@ -8,9 +8,9 @@ import type { ComponentSurface } from '@verajs/shared-types';
 export const commandPaletteSurface = {
   tag: 'vera-command-palette',
   description:
-    'Finding and running a command over your own links and buttons, in your own <dialog>: a text field finds them, the arrows and Enter run them by a click of their own, and a shortcut opens it.',
+    'Finding and running a command over your own links and buttons, in your own <dialog> or popover: a text field finds them, the arrows and Enter run them by a click of their own, and a shortcut opens it.',
   attributes: [
-    { name: 'shortcut', description: 'The keys that open the dialog, and close it again: "mod+k". mod is Command on Apple systems and Control elsewhere. It needs mod, ctrl, meta or alt. Absent: none.' },
+    { name: 'shortcut', description: 'The keys that open the dialog or the popover, and close it again: "mod+k". mod is Command on Apple systems and Control elsewhere. It needs mod, ctrl, meta or alt. Absent: none.' },
     {
       name: 'filter',
       description:
@@ -28,10 +28,10 @@ export const commandPaletteSurface = {
     {
       name: 'beforecommand',
       detail: '{ value: string, item: HTMLElement }',
-      description: 'Before a command runs, bubbling and cancelable. item is your own link or button, and value its value attribute, else its name. Canceled, nothing runs and the dialog stays open.',
+      description: 'Before a command runs, bubbling and cancelable. item is your own link or button, and value its value attribute, else its name. Canceled, nothing runs and it stays open.',
     },
   ],
-  methods: [{ name: 'show', description: 'Opens the dialog as a modal, with no text. Nothing where it is open.' }],
+  methods: [{ name: 'show', description: 'Opens the dialog as a modal, or the popover, with no text. Nothing where it is open.' }],
   slots: [],
   parts: [
     { name: 'list', description: 'Your first <ul> or <ol>, role="listbox".' },

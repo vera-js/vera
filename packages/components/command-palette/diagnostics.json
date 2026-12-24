@@ -16,7 +16,7 @@
         "what"
       ],
       "message": "has {what}, so it finds and runs nothing.",
-      "fix": "Write a <dialog> inside it (or put it in one), and in it a text input and a list of links and buttons: <vera-command-palette><dialog aria-label=\"Commands\"><input type=\"search\"><ul><li><a href=\"/settings\">Settings</a></li></ul></dialog></vera-command-palette>. A list with a role other than listbox is left alone."
+      "fix": "Write a <dialog> inside it (or put it in one, or in an element with popover), and in it a text input and a list of links and buttons: <vera-command-palette><dialog aria-label=\"Commands\"><input type=\"search\"><ul><li><a href=\"/settings\">Settings</a></li></ul></dialog></vera-command-palette>. A list with a role other than listbox is left alone."
     },
     {
       "code": "command-palette-no-name",
@@ -24,7 +24,7 @@
         "what"
       ],
       "message": "has {what} with no name.",
-      "fix": "Give the dialog an aria-label, the input a placeholder, a <label> or an aria-label, and each list inside a row an element before it with the group's name, or an aria-label."
+      "fix": "Give the dialog an aria-label (a popover a role too, as role=\"dialog\"), the input a placeholder, a <label> or an aria-label, and each list inside a row an element before it with the group's name, or an aria-label."
     },
     {
       "code": "command-palette-shortcut",

@@ -1,6 +1,6 @@
 # @vera-components/command-palette
 
-`<vera-command-palette>`: finding and running a command over your own links and buttons, in your own `<dialog>`.
+`<vera-command-palette>`: finding and running a command over your own links and buttons, in your own `<dialog>` or popover.
 
 <!-- recipe -->
 ```js
@@ -31,6 +31,31 @@ anything `hidden`, holds no commands.
 of yours in one task are not seen as an opening; `show()` is). The backdrop,
 the rest of the page being inert, and giving focus back are the platform's. For a press outside that closes it, write
 `closedby="any"` where the engine has it.
+
+**In a popover**, as a menu at a button: put the element in it. It serves the nearest `<dialog>` or `[popover]` around it.
+
+```html
+<button type="button" popovertarget="insert">Insert</button>
+<div id="insert" popover data-vera-popover role="dialog" aria-label="Insert" style="inline-size: 20rem">
+  <vera-command-palette>
+    <input type="search" placeholder="Find a block">
+    <ul>
+      <li><button type="button" value="image">Image</button></li>
+      <li><button type="button" value="table">Table</button></li>
+    </ul>
+  </vera-command-palette>
+</div>
+```
+
+All below holds there too: read "the dialog" as the popover. What differs:
+
+- **Its place and look** are `@vera-components/popover`'s, by `data-vera-popover`, or your own. Give it a width, or it changes with what is found.
+- **It opens** by its button, by `showPopover()`, by `show()` or by the `shortcut`. The last two click the first button in its tree that opens it
+  (`popovertarget`, or `commandfor`), since a popover is placed at the button that opened it; with no such button, or a disabled one, it opens without.
+- **Closing** is what `popover` says: a press outside closes an `auto` one, not a `manual` one. Escape in the text field closes both, and there is no
+  `cancel` to refuse it by. The page behind is not inert.
+- **Give it a `role` and a name**, as above. Development says so where a `<div>` has none.
+- **The shortcut** opens it in an open modal dialog that it is in, and under no other.
 
 **With no script**, the button in the recipe opens the dialog where the engine has `command` and `commandfor`, and what is in it is a
 plain list. Elsewhere use a link to a page that lists the commands.

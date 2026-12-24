@@ -11,6 +11,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/command-palette';
 import '@vera-components/dialog';
+import '@vera-components/popover';
 import { ENGINE, ON } from './engine.js';
 import { frames, until } from './until.js';
 
@@ -36,6 +37,12 @@ afterEach(async () => {
   window.scrollTo(0, 0);
   await emulateMedia({ forcedColors: 'none' });
 });
+
+/** Those that a palette can break: the test page around it is no page. */
+const AXE_RULES = ['aria-allowed-attr', 'aria-dialog-name', 'aria-input-field-name', 'aria-required-attr', 'aria-required-children', 'aria-required-parent', 'aria-valid-attr-value', 'duplicate-id-aria', 'label', 'list', 'listitem', 'nested-interactive'];
+/** A palette in a popover at its button, with a field after both. */
+const POPOVER = (host = '', kind = 'auto', items = ITEMS) =>
+  `<button type="button" class="at" popovertarget="vcp-pop" style="margin-inline-start:120px">Insert</button><div id="vcp-pop" popover="${kind}" data-vera-popover role="dialog" aria-label="Insert" style="inline-size:18rem"><vera-command-palette${host}><input type="search" placeholder="Find"><ul>${items}</ul></vera-command-palette></div><input class="after" aria-label="After" style="position:fixed;inset-block-end:0;inset-inline-end:0">`;
 
 /** The modifier `mod` is, as the element tells it. */
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control';
@@ -285,6 +292,97 @@ describe('vera-command-palette', () => {
     expect(location.hash, ON).to.equal('#vcp-reset');
   });
 
+  it('in a popover: its button opens it with focus in the field in the frame it is painted in, and a command closes it before its click', async () => {
+    const c = await mount(POPOVER());
+    const popup = c.$('#vcp-pop');
+    const open = () => popup.matches(':popover-open');
+    await press(c.$('.at'));
+    await until(() => open() && c.has(c.input), `${ON}: open and served`, 2000);
+    await sendKeys({ type: 'set' });
+    expect([c.shown(), c.active()?.textContent], ON).to.deep.equal([['Reset', 'Settings'], 'Settings']);
+    await sendKeys({ press: 'Enter' });
+    await until(() => location.hash === '#vcp-settings', `${ON}: the link was followed`, 2000);
+    expect([open(), c.has(c.$('.at'))], `${ON}: closed, and focus is on its button`).to.deep.equal([false, true]);
+    popup.showPopover();
+    await frames(1);
+    expect([c.has(c.input), c.input.value, c.shown().length], `${ON}: a script, one frame later`).to.deep.equal([true, '', 3]);
+    popup.hidePopover();
+    popup.showPopover();
+    await frames(1);
+    expect(c.has(c.input), `${ON}: closed and opened in one task`).to.equal(true);
+  });
+
+  it('in a popover: show() and the shortcut place it at its button, as a press does', async () => {
+    const c = await mount(POPOVER(' shortcut="alt+j"'));
+    const popup = c.$('#vcp-pop');
+    const place = () => [popup.getBoundingClientRect().left, popup.getBoundingClientRect().top].map(Math.round);
+    const close = async () => {
+      popup.hidePopover();
+      await frames(2);
+    };
+    await press(c.$('.at'));
+    await frames(2);
+    const pressed = place();
+    await close();
+    c.host.show();
+    await frames(2);
+    expect([place(), c.has(c.input)], `${ON}: show()`).to.deep.equal([pressed, true]);
+    await close();
+    await sendKeys({ press: 'Alt+j' });
+    await until(() => popup.matches(':popover-open'), `${ON}: the shortcut`, 2000);
+    await frames(2);
+    expect([place(), c.has(c.input)], `${ON}: the shortcut`).to.deep.equal([pressed, true]);
+    await close();
+    await sendKeys({ press: 'Alt+j' });
+    await until(() => popup.matches(':popover-open'), `${ON}: again`, 2000);
+    await sendKeys({ press: 'Alt+j' });
+    await until(() => !popup.matches(':popover-open'), `${ON}: and it closes it`, 2000);
+  });
+
+  it('in a popover: Escape closes it with a text typed, one that is manual too, and focus goes back; a press outside closes the auto one alone', async () => {
+    for (const kind of ['auto', 'manual']) {
+      const c = await mount(POPOVER('', kind));
+      const popup = c.$('#vcp-pop');
+      const open = () => popup.matches(':popover-open');
+      c.$('.at').focus();
+      c.host.show();
+      await sendKeys({ type: 'set' });
+      expect([open(), c.input.value], `${ON}, ${kind}: CONTROL`).to.deep.equal([true, 'set']);
+      await sendKeys({ press: 'Escape' });
+      await until(() => !open(), `${ON}, ${kind}: closed by one Escape`, 2000);
+      expect(c.has(c.$('.at')), `${ON}, ${kind}: focus is back`).to.equal(true);
+      c.host.show();
+      await frames(2);
+      await press(c.$('.after'));
+      await frames(2);
+      expect([open(), c.has(c.$('.after'))], `${ON}, ${kind}: a press outside`).to.deep.equal([kind === 'manual', true]);
+      made.pop().remove();
+    }
+  });
+
+  it('in a popover in a modal dialog: the shortcut opens it, Escape closes it alone, and the next closes the dialog', async () => {
+    const c = await mount(`<dialog class="around" aria-label="Around">${POPOVER(' shortcut="alt+j"')}</dialog>`);
+    const popup = c.$('#vcp-pop');
+    c.$('.around').showModal();
+    await frames(1);
+    await sendKeys({ press: 'Alt+j' });
+    await until(() => popup.matches(':popover-open') && c.has(c.input), `${ON}: open`, 2000);
+    await sendKeys({ press: 'Escape' });
+    await until(() => !popup.matches(':popover-open'), `${ON}: closed`, 2000);
+    await frames(2);
+    expect(c.$('.around').open, `${ON}: the dialog stays`).to.equal(true);
+    await sendKeys({ press: 'Escape' });
+    await until(() => !c.$('.around').open, `${ON}: CONTROL, its own Escape`, 2000);
+  });
+
+  it('axe: an open popover has no violation', async () => {
+    const c = await mount(POPOVER());
+    c.host.show();
+    await frames(2);
+    const { violations } = await window.axe.run(c.$('#vcp-pop'), { runOnly: { type: 'rule', values: AXE_RULES } });
+    expect(violations.map(({ id }) => id), ON).to.deep.equal([]);
+  });
+
   it('the look: the active command is told, hidden hides, and data-vera-look="none" drops it and keeps the list scrolling', async () => {
     const c = await mount(PALETTE());
     c.host.show();
@@ -328,7 +426,7 @@ describe('vera-command-palette', () => {
       const { violations } = await window.axe.run(c.holder, {
         runOnly: {
           type: 'rule',
-          values: ['aria-allowed-attr', 'aria-dialog-name', 'aria-input-field-name', 'aria-required-attr', 'aria-required-children', 'aria-required-parent', 'aria-valid-attr-value', 'duplicate-id-aria', 'label', 'list', 'listitem', 'nested-interactive'],
+          values: AXE_RULES,
         },
       });
       return violations.map(({ id }) => id);

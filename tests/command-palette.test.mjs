@@ -753,6 +753,7 @@ test('show() and the shortcut press the button that opens the popover, once, and
   for (const [markup, expected] of [
     [POPOVER(), ['opener']],
     [POPOVER(ITEMS, '', 'auto', ':r1:'), ['opener']],
+    [POPOVER(ITEMS, '', 'auto', 'a&quot;b'), ['opener']],
     [POPOVER().replace('popovertarget="menu">Insert', 'commandfor="menu" command="toggle-popover">Insert'), ['opener']],
     [POPOVER().replace('popovertarget="menu">Insert', 'commandfor="menu" command="hide-popover">Insert'), []],
     [POPOVER().replace(' popovertarget="menu">Insert', ' disabled popovertarget="menu">Insert'), []],
@@ -870,18 +871,43 @@ test('the nearest serves: a popover in a dialog, and a dialog in a popover; the 
   assert.equal(popped.has(popover()), true, 'CONTROL');
 });
 
+test('an engine with no popovers: show() and the shortcut do nothing, and throw nothing', async () => {
+  const { showPopover } = win.HTMLElement.prototype;
+  delete win.HTMLElement.prototype.showPopover;
+  try {
+    const host = await fresh(POPOVER(ITEMS, ' shortcut="mod+k"').replace(' popovertarget="menu">Insert', '>Insert'));
+    said.length = 0;
+    host.show();
+    await press('k', MOD, document.body);
+    assert.deepEqual([said, popped.size], [[], 0]);
+  } finally {
+    win.HTMLElement.prototype.showPopover = showPopover;
+  }
+});
+
 test('an element taken out of an open popover leaves it open, and hears it no more', async () => {
-  const host = await fresh(POPOVER());
+  const host = await fresh(POPOVER(ITEMS, ' shortcut="mod+k"'));
   host.show();
   await settle();
   host.remove();
   await settle();
   assert.deepEqual([popped.has(popover()), host.querySelector('ul').hasAttribute('role')], [true, false]);
+  /** Heard again, it would listen on the document for good, and be kept by it. */
+  let listens = 0;
+  const { addEventListener } = document;
+  document.addEventListener = function (...args) {
+    listens++;
+    return addEventListener.apply(this, args);
+  };
   popover().hidePopover();
   popover().showPopover();
   await settle();
   await frames();
   assert.equal(host.querySelector('ul').hasAttribute('role'), false);
+  assert.equal(listens, 0);
+  document.addEventListener('vera-control', () => {});
+  assert.equal(listens, 1, 'CONTROL');
+  delete document.addEventListener;
 });
 
 test('an element taken out with its popover in the task that opened it hears no shortcut afterwards', async () => {

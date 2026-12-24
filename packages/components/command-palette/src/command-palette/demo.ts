@@ -36,6 +36,13 @@ export const commandPaletteDemo = {
       title: 'Loading, filtered by the page',
       markup: palette('demo-palette-loading', ' filter="none" loading-label="Loading commands" count-label="Commands: {total}" empty-label="No commands"', '<ul aria-busy="true"><li><a href="#recent">Recent</a></li></ul>'),
     },
+    {
+      title: 'In a popover',
+      note: 'A menu at a button. Escape, or a press outside, closes it.',
+      markup:
+        '<button type="button" popovertarget="demo-palette-popover">Insert</button><div id="demo-palette-popover" popover data-vera-popover role="dialog" aria-label="Insert" style="inline-size:20rem">' +
+        `<vera-command-palette><input type="search" placeholder="Find a command">${LIST}</vera-command-palette></div>`,
+    },
     { title: 'Right to left', markup: `<div dir="rtl">${palette('demo-palette-rtl', '', LIST)}</div>` },
     { title: 'Unstyled', markup: palette('demo-palette-plain', ' data-vera-look="none"', LIST) },
   ],
