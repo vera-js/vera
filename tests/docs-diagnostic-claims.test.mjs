@@ -235,6 +235,7 @@ const CLAIMS = new Map([
   ['packages/inserts/README.md#a56509b716', 'not a promise: a return-value protocol, not a message'], // An insert that wants to change what core does — rather than merely watch — says so through
   ['packages/inserts/README.md#e2d3f2559a', 'not a promise: what an insert may do, not a message'], // `'init'` is where per-element setup hooks in, so one throwing module keeps the rest from i
   ['packages/jsx/README.md#a886d0d774', 'jsx-uncontrolled'], // | `onWarning` | the plugin: Vite's own `warn` | `(message) => …`, … as `file:line:col — message (code)`.
+  ['packages/components/command-palette/README.md#68c11eda14', 'command-palette-no-name'], // Development says so where a `<div>` has none: a popover that is a <div> with no role has no name — tests/command-palette.test.mjs
   ['packages/jsx/README.md#5a8aa12e19', 'jsx-helper-missing'], // If the renderer's helper files are missing from beside it, the error names the file, where
   ['packages/jsx/README.md#5f9c8908e7', 'jsx-circular-import'], // **One thing it cannot do is a circular import** — it is reported, naming the loop; the Vit
   ['packages/jsx/README.md#039bf7676f', 'jsx-uncontrolled'], // | `value` / `checked` | `!value=` / `!checked=` | controlled, as React's are: compared wit
