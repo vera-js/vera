@@ -54,7 +54,7 @@ import '../../packages/components/dialog/dist/development/vera-dialog-structure.
 import '../../packages/components/combobox/dist/development/vera-combobox-structure.js';
 import '../../packages/components/carousel/dist/development/vera-carousel-structure.js';
 import '../../packages/components/lightbox/dist/development/vera-lightbox-structure.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { apart, clear, compareDemos, demosOf, frame, made, placer, read, told } from './structure-rows.js';
 import { ever, until } from './until.js';
 
@@ -173,7 +173,8 @@ it('a menu and a bar of menus: the same keys open, go in, come out and choose al
     await sendKeys({ press: 'Space' });
     await until(() => heard.length === 1, `${ON}: chosen`, 3000);
     out.push(told(menu));
-    await press(menu, 'Escape', '', 'File');
+    /** Chromium gives no focus back from a popover closed by Escape in a shadow root, a plain one too: the day it does, or the menu does, this is red. */
+    await press(menu, 'Escape', '', ENGINE.name === 'Chromium' ? '' : 'File');
     const bar = await place(BAR, { whole });
     bar.addEventListener('menuaction', ({ detail }) => heard.push(`${detail.value} ${detail.checked} ${detail.reason}`));
     bar.querySelector('[slot="trigger"]').focus();
@@ -201,7 +202,8 @@ it('with no look a menu is under its trigger, a submenu beside its item, and an 
   await until(() => opened(box) === 'File', `${ON}: open`, 2000);
   const [from, at] = [trigger.getBoundingClientRect(), menu.getBoundingClientRect()];
   expect([at.top - from.bottom, at.left - from.left], `${ON}: 4 px under it, at its start`).to.deep.equal([4, 0]);
-  expect(getComputedStyle(menu).paddingTop, `${ON}: CONTROL, not our look`).not.to.equal('4px');
+  /** Not by its padding: a popover's own from the engine is 4 px too. */
+  expect(getComputedStyle(menu).borderTopLeftRadius, `${ON}: CONTROL, not our look`).to.equal('0px');
   expect(box.querySelector('[hidden]').getBoundingClientRect().width, `${ON}: hidden`).to.equal(0);
   inner.click();
   await until(() => opened(box) === 'File>Share', `${ON}: the submenu`, 2000);
@@ -297,7 +299,7 @@ it('a listbox, a calendar, a date picker and a toast: the same presses and keys 
   };
   const [whole, structure] = [await run(true), await run(false)];
   expect(structure, ON).to.deep.equal(whole);
-  expect(structure[1].filter((each) => each.startsWith('change')), `${ON}: CONTROL, what was chosen`).to.deep.equal(['change Ben', 'change 2026-12-17', 'change 2026-12-17']);
+  expect(structure[1].filter((each) => each.startsWith('change')), `${ON}: CONTROL, what was chosen; the picker's own calendar tells it first, and it goes no further than the picker`).to.deep.equal(['change Ben', 'change 2026-12-17', 'change 2026-12-17', 'change 2026-12-17']);
 });
 
 it('with no look a calendar opens under its input, a toast stands in its corner, a note is under its day, and a row keeps its control hidden', async () => {

@@ -2308,6 +2308,10 @@ from another machine, or after that is undone, has a variable changed.
   Escape closes both. With a key pressed between the two, the first Escape closes the popover alone and the next one the watcher (Chromium 159, Firefox 159,
   WebKit 27, Playwright, Windows, 2026-12-24). Consequence: a test that opens one inside the other presses a key first, as a user's own press does in use
   (`tests/browser/light-dismiss-escape.test.js`).
+- **In a shadow root Chromium gives no focus back from a popover that Escape closes.** A `<button popovertarget>` and a `<div popover>` with two buttons, no script: opened by Enter, Tab
+  into it, Escape. In a document the focus is on the button again in all three engines; in a shadow root it is there in Firefox 159 and WebKit 27, and nowhere in Chromium 159, whose
+  root's `activeElement` is `null` (Playwright, headless, Windows 11, 2026-12-24). `<vera-menu>` in a shadow root does the same there. Consequence, for now: a row
+  that holds it (`tests/browser/component-structure.test.js`); a component whose popover leans on the platform for this gives the focus back itself, still to be done.
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

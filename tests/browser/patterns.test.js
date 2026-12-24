@@ -253,9 +253,10 @@ if (versions.includes('header-menu/1'))
       return { menu, all, groups: [...all.querySelectorAll('li > button')], lists: [...all.querySelectorAll('li > [popover]')], links: [...all.querySelectorAll('a')] };
     };
     const isOpen = (list) => list.matches(':popover-open');
-    /** A press where no control is, in the page's own coordinates. */
+    /** A press where no control is, in the page's own coordinates. The frame is taller than the runner's window, and a press below that reaches nothing. */
     const pressAt = async (x, y) => {
       const { left, top } = frame.getBoundingClientRect();
+      expect(top + y < innerHeight && left + x < innerWidth, `${ON}: CONTROL, the press is in the window`).to.equal(true);
       await sendMouse({ type: 'click', position: [Math.round(left + x), Math.round(top + y)] });
     };
 
@@ -276,7 +277,7 @@ if (versions.includes('header-menu/1'))
       expect(doc.activeElement === groups[1], `${ON}: the focus`).to.equal(true);
       groups[0].click();
       expect(isOpen(lists[0]), `${ON}: CONTROL, open again`).to.equal(true);
-      await pressAt(500, 600);
+      await pressAt(500, 450);
       await until(() => !lists.some(isOpen), `${ON}: a press outside`, 2000);
       groups[0].click();
       lists[0].querySelector('a').click();
@@ -309,7 +310,8 @@ if (versions.includes('header-menu/1'))
       doc.querySelector('nav > a').focus();
       await sendKeys({ press: 'Escape' });
       await until(() => !isOpen(all), `${ON}: Escape`, 2000);
-      expect([shown(all), all.getBoundingClientRect().top < 72], `${ON}: back in the header`).to.deep.equal([true, true]);
+      const [list, header] = [all, doc.querySelector('header')].map((node) => node.getBoundingClientRect());
+      expect([shown(all), list.top >= header.top && list.bottom <= header.bottom], `${ON}: back in the header, ${JSON.stringify([list, header])}`).to.deep.equal([true, true]);
     });
 
     for (const width of [320, 1000])
