@@ -58,8 +58,13 @@ const NAME = /^(?:--|-?[a-z_\x80-\uffff])[\w\x80-\uffff-]*$/i;
 const PLAIN_URL = /url\([ \t]*[\w./:?&=%#~+@,-]+[ \t]*\)/gi;
 
 /**
- * This sheet's questions, each distinct text asked once: a motion's values stand in several of its rules, and an ease in
- * every motion of a page.
+ * A value of plain characters, in brackets one deep at the most (`translateY(40px)`), which `contained` always takes: most of
+ * a page's values, and one test where the walk makes one for each token. Not after `url`: an address is asked whole.
+ */
+const PLAIN = /^(?:[\w.%# ,+-]|(?<![uU][rR][lL])\([\w.%# ,+-]*\))*$/;
+
+/**
+ * This sheet's questions.
  *
  * **Nothing here reaches the page being served**: every rule holds these questions, and what they reach outlives V8's young
  * collections with them. Two things did, each enough alone: a callback of the pass's that reported a refusal (what is refused is
@@ -68,17 +73,12 @@ const PLAIN_URL = /url\([ \t]*[\w./:?&=%#~+@,-]+[ \t]*\)/gi;
  * alone (Node 24.24, the production file, 2026-12-24).
  */
 const asking = (): Asks => {
-  const answers = new Map<string, boolean>();
   const said = new Set<string>();
   const told: Refused[] = [];
   let since: (readonly [rules: TextRule[], rule: TextRule])[] = [];
   let refused = false;
   return {
-    stays(text) {
-      let answer = answers.get(text);
-      if (answer === undefined) answers.set(text, (answer = contained(text.includes('(') ? text.replace(PLAIN_URL, 'u()') : text)));
-      return answer;
-    },
+    stays: (text) => PLAIN.test(text) || contained(text.includes('(') ? text.replace(PLAIN_URL, 'u()') : text),
     refuse(code, args) {
       refused = true;
       if (!__DEV__) return;

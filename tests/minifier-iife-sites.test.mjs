@@ -447,7 +447,7 @@ test("the server sheet's questions stand in no function that makes the page's st
     const questions = [];
     const makers = [];
     const walk = (node) => {
-      if (ts.isMethodDeclaration(node) && node.name.getText() === 'stays') questions.push(node);
+      if ((ts.isMethodDeclaration(node) || ts.isPropertyAssignment(node)) && node.name.getText() === 'stays') questions.push(node);
       if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'createElement') makers.push(node);
       ts.forEachChild(node, walk);
     };

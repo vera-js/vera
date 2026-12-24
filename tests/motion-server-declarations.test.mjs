@@ -7,9 +7,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import ts from 'typescript';
 import { parsePage } from '@verajs/ssr';
 import { isProduction, load } from './dist.mjs';
+import { extendSeeds } from './fuzz-seeds.mjs';
 
 const { motionHost } = await load('motion/host');
 const { intersection } = await load('motion/intersection');
@@ -169,5 +172,44 @@ test('a gate with a string a line break ends is refused, and nothing of it is wr
     const { rendered, skipped, sheet, problems } = served(`{ ${FADE}, when: '.a${state}[b="x\n} .page { color: red } .q[c=""]' }`);
     assert.deepEqual([rendered, skipped, sheet], [0, 1, '']);
     assert.deepEqual(problems.map(({ code }) => code), isProduction ? [] : ['motion-setting-selector']);
+  }
+});
+
+/**
+ * **The short test of a plain value takes nothing the whole check refuses.** `PLAIN` answers for most values before `contained` is
+ * asked, so one it took wrongly would be written with nothing else looking. Both are read from the source: neither is exported.
+ */
+test('a value the short test takes is one the whole check takes, on made-up texts (CONTROL: three wider tests are caught)', () => {
+  const read = (file) => readFileSync(new URL(`../packages/motion/src/${file}`, import.meta.url), 'utf8');
+  const schema = read('schema.ts');
+  const from = schema.indexOf('const TOKEN =');
+  const check = schema.slice(from, schema.indexOf('\n};\n', schema.indexOf('export const contained =')) + 4).replace('export const', 'const');
+  const contained = new Function(`${ts.transpile(check)}; return contained;`)();
+  const literal = (name) => new Function(`return ${new RegExp(`^const ${name} = (/.*/[a-z]*);$`, 'm').exec(read('host/text-sheet.ts'))[1]};`)();
+  const [plain, address] = [literal('PLAIN'), literal('PLAIN_URL')];
+  const whole = (text) => contained(text.replace(address, 'u()'));
+  const wider = { 'no word on url': /^(?:[\w.%# ,+-]|\([\w.%# ,+-]*\))*$/, 'a brace': /^[\w.%# ,+{}-]*$/, 'a backslash': /^[\w.%# ,+\\-]*$/ };
+  const PARTS = ['url', 'URL(', 'uRl', 'u', 'rl', '(', ')', '(', ')', 'red', '1px', ' ', ',', '%', '#fff', '-', '+', '.', 'a_b', '\\', '"', "'", '/', '/*', '*/', ':', ';', '{', '}', '!', '<', '[', ']', '\n', '\u00e9', '\0', 'calc', 'var(--a)', '0.5'];
+  for (const seed of extendSeeds([7, 1912])) {
+    let state = seed;
+    const random = (below) => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * below | 0;
+    };
+    let taken = 0;
+    const caught = Object.fromEntries(Object.keys(wider).map((name) => [name, 0]));
+    for (let i = 0; i < 100000; i++) {
+      const text = Array.from({ length: 1 + random(7) }, () => PARTS[random(PARTS.length)]).join('');
+      const stays = whole(text);
+      if (plain.test(text)) {
+        taken++;
+        assert.equal(stays, true, `seed ${seed}: ${JSON.stringify(text)}`);
+      }
+      for (const name in wider) if (!stays && wider[name].test(text)) caught[name]++;
+    }
+    assert.ok(taken > 5000, `CONTROL: seed ${seed} made ${taken} plain texts`);
+    for (const name in caught) assert.ok(caught[name] > 0, `CONTROL: seed ${seed}, ${name}: ${caught[name]} caught`);
   }
 });
