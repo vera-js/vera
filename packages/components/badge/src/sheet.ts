@@ -28,7 +28,8 @@ const tone = (name: string, color: string): string => `${at(`[data-vera-badge="$
 export const LOOK =
   `${at(SHOWN)}{--_vera-badge-tone:${FG_MUTED};display:inline-flex;align-items:center;gap:.25em;box-sizing:border-box;min-block-size:1.667em;` +
   'padding:0 .5em;border:1px solid transparent;border-radius:999px;font-size:.75em;font-weight:500;line-height:1.334;' +
-  `font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle;color:${TONE};background:color-mix(in srgb,${TONE} 12%,transparent)}` +
+  `font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle;color:${TONE};background:color-mix(in srgb,${TONE} 7%,transparent)}` +
+  /** The words of a soft one stand on that tint: at 12% accent and success were under 4.5 to 1 on white. */
   tone('accent', ACCENT) +
   tone('success', SUCCESS) +
   tone('warning', WARNING) +
