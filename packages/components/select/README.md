@@ -203,7 +203,8 @@ the inputs of a form finds it too.
 
 ## The focus after a choice
 
-It goes back to the trigger, from the list, from nowhere, or from where it stood as the list opened. A `change` listener of yours that moves it, to the next field for one, keeps it there.
+It goes back to the trigger from the list, from nowhere, and from a box around the select, where Safari leaves it for a button pressed. A `change` listener of yours that moves it, to the next field for one, keeps it there,
+and so does a field that had it all along, as where a script or a shortcut opened the list. To send it to a box around the select on purpose, wait a microtask (`queueMicrotask`) in the listener.
 With `multi` the list stays open and the focus with it.
 
 ## The select's surface

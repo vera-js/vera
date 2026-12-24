@@ -137,8 +137,6 @@ type Internal = {
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
-  /** Where the focus stood as the list last opened. Weak: a page may take that node away while the list is closed. */
-  from?: WeakRef<Element> | undefined;
   /** Opened, and the frame that focuses the search has not come. */
   awaiting: boolean;
   /**
@@ -478,16 +476,19 @@ const sameShown = (a: Shown[], b: Shown[] | undefined): boolean =>
 
 /** `create`: the label typed, and the option that joins the list unless the event is canceled. */
 export type SelectCreateDetail = { label: string; option: SelectOption };
-/** Where the focus is, asked of the select's own root first: from outside, a shadow root's focus is its host. */
-const focusFrom = (host: HTMLElement): Element | null => (host.getRootNode() as Document | ShadowRoot).activeElement ?? host.ownerDocument.activeElement;
 /**
- * Whether a close gives the focus back to the trigger: from in the select, from nowhere, and from where it stood as the list opened (`from`). WebKit on
- * macOS gives a pressed `<button>` no focus, so with one as the trigger it is on the box around it. A listener of `change` or `toggle` that has
- * put it elsewhere, on the field that comes next, keeps it there.
+ * Whether a close gives the focus back to the trigger: from in the select, from nowhere (the body), and from a box around it, where WebKit on macOS puts it
+ * for a press on a `<button>` of the page's. Anywhere else it stays: the user was there all along, or a listener of `change` or `toggle` has gone there.
+ * A shadow root with the focus nowhere in it asks the same of its host, in the tree around that.
  */
-const givesBack = (host: HTMLElement, from: Element | undefined): boolean => {
-  const at = focusFrom(host);
-  return at === null || at === host.ownerDocument.body || at === from || host.contains(at);
+const givesBack = (host: HTMLElement): boolean => {
+  for (let node: Element = host; ; ) {
+    const root = node.getRootNode() as Document | ShadowRoot;
+    const at = root.activeElement;
+    if (at !== null) return at.contains(node) || (node === host && host.contains(at));
+    if (!('host' in root)) return true;
+    node = root.host;
+  }
 };
 
 /** `filter`: the search line's text, after its debounce. */
@@ -883,15 +884,11 @@ export class VeraSelect extends HTMLElement {
         /** Synchronous, at every write that changes what a trigger shows: a slotted trigger is current in the same task. */
         changed: () => entry.trigger?.sync(),
         focusTrigger: () => {
-          if (/*@__NOINLINE__*/ givesBack(this, entry.from?.deref())) entry.trigger?.focus();
+          if (/*@__NOINLINE__*/ givesBack(this)) entry.trigger?.focus();
         },
         canToggle: (next) =>
           this.dispatchEvent(toggleEvent('beforetoggle', next === 'open' ? 'closed' : 'open', next, true)),
         onToggle: (next) => {
-          if (next === 'open') {
-            const at = focusFrom(this);
-            entry.from = at === null ? undefined : new WeakRef(at);
-          }
           syncStates(this);
           /**
            * The anchor tier promotes the menu to the top layer. Open: show, then the transition

@@ -86,7 +86,7 @@ for (const by of ['press', 'Enter'])
       await sendMouse({ type: 'click', position: middle(button) });
       await until(() => part('menu').getAttribute('data-state') === 'open', `${ON}: open`, 2000);
       await frames(3);
-      /** Where WebKit on macOS leaves the focus of a pressed button: elsewhere the button has it, so it is put there before the opening, by a script. */
+      /** Where WebKit on macOS leaves the focus of a pressed button. Another engine gives it to the button, so a script puts it there and opens. */
       if (onBox) {
         element.close();
         await frames(3);
@@ -111,4 +111,41 @@ for (const by of ['press', 'Enter'])
     element.addEventListener('change', () => title.focus(), { once: true });
     await choose(0, true);
     expect(document.activeElement, `${ON}: the listener's`).to.equal(title);
+  });
+
+for (const mode of ['', 'light'])
+  it(`${mode || 'shadow'}: a field that has the focus while a script opens the list keeps it, after a choice, after Escape, and where a change listener focuses it again (CONTROL: with the focus nowhere it goes to the trigger)`, async () => {
+    const { element, title, part, rows, focused } = await mount(mode);
+    const open = async (from) => {
+      if (from === null) document.activeElement?.blur();
+      else from.focus();
+      element.open();
+      await until(() => part('menu').getAttribute('data-state') === 'open', `${ON}: open`, 2000);
+      await frames(3);
+    };
+    /** By script: a real press on a row would take the focus into the list first. */
+    const choose = async (index) => {
+      rows()[index].click();
+      await until(() => element.value === ['a', 'b'][index], `${ON}: chosen`, 2000);
+      await frames(3);
+    };
+    await open(null);
+    await choose(0);
+    expect(focused(), `${ON}: CONTROL`).to.equal(part('trigger'));
+    await open(title);
+    await choose(1);
+    expect(document.activeElement, `${ON}: a choice`).to.equal(title);
+    await open(title);
+    await sendKeys({ press: 'Escape' });
+    await until(() => part('menu').getAttribute('data-state') === 'closed', `${ON}: closed`, 2000);
+    await frames(3);
+    expect(document.activeElement, `${ON}: Escape`).to.equal(title);
+    let heard = 0;
+    element.addEventListener('change', () => {
+      heard++;
+      title.focus();
+    });
+    await open(title);
+    await choose(0);
+    expect([heard, document.activeElement], `${ON}: a listener that focuses it`).to.deep.equal([1, title]);
   });
