@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { packageFiles } from '../scripts/packages.mjs';
 import { packageDirs } from '../scripts/packages.mjs';
+import { npmCommand } from '../scripts/npm.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -273,4 +274,21 @@ test('neither llms.txt nor README.md claims a package is on npm when it is not',
         `a rename or a removal leaves the tag behind, so the claim is stale and \`npm i\` gives a 404`
     );
   }
+});
+
+/**
+ * npm adds a package's README and LICENSE by itself and never its CHANGELOG, so whoever updates finds what changed only
+ * where `files` names it. The list read here is npm's own. A package has no CHANGELOG until its first versioned release,
+ * so for one without the file the manifest's line is what is held.
+ */
+test('every published package carries its CHANGELOG, by the list npm packs', () => {
+  const [file, argv] = npmCommand('npm', ['pack', '--dry-run', '--json', '--ignore-scripts', '--workspaces']);
+  const printed = JSON.parse(execFileSync(file, argv, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }));
+  const packed = new Map(Object.values(printed).map((each) => [each.name, each.files.map((one) => one.path)]));
+  const unnamed = published.filter(({ json }) => !json.files?.includes('CHANGELOG.md')).map(({ json }) => json.name);
+  assert.deepEqual(unnamed, [], '`files` does not name CHANGELOG.md');
+  const written = published.filter(({ file: manifest }) => existsSync(join(root, manifest, '../CHANGELOG.md')));
+  assert.ok(written.length >= 90, `only ${written.length} packages with a CHANGELOG found: the scan is broken`);
+  const left = written.filter(({ json }) => !packed.get(json.name)?.includes('CHANGELOG.md')).map(({ json }) => json.name);
+  assert.deepEqual(left, [], 'npm would publish these without their CHANGELOG');
 });

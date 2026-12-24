@@ -23,7 +23,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "base.json"
+    "base.json",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "verajs",

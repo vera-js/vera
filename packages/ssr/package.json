@@ -31,7 +31,8 @@
   },
   "files": [
     "dist",
-    "!dist/vera/types.js"
+    "!dist/vera/types.js",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "ssr",

@@ -108,7 +108,7 @@ export const scaffold = (kind, name, versions, description) => {
     exports,
     sideEffects: shelved ? [exports['.'].development, exports['.'].default, ...(attribute ? [sheetFile] : [])] : false,
     ...(component ? { peerDependencies: peers } : {}),
-    files: ['dist', component ? 'custom-elements.json' : 'components.json'],
+    files: ['dist', component ? 'custom-elements.json' : 'components.json', 'CHANGELOG.md'],
     ...(component ? { customElements: 'custom-elements.json' } : {}),
     ...(attribute ? { vera: { kind: 'attribute', surface: 'components.json' } } : {}),
     scripts: { build: 'wireit' },

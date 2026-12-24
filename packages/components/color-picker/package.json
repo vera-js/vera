@@ -52,7 +52,8 @@
   },
   "files": [
     "dist",
-    "custom-elements.json"
+    "custom-elements.json",
+    "CHANGELOG.md"
   ],
   "customElements": "custom-elements.json",
   "scripts": {

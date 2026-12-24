@@ -22,7 +22,8 @@
     ".": "./index.js"
   },
   "files": [
-    "index.js"
+    "index.js",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "verajs",

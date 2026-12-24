@@ -37,7 +37,8 @@
   },
   "files": [
     "dist",
-    "components.json"
+    "components.json",
+    "CHANGELOG.md"
   ],
   "vera": {
     "kind": "attribute",
