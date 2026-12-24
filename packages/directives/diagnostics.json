@@ -99,6 +99,42 @@
       "fix": "Write data-vd-doc-class=\"{ dark: theme == 'dark' }\"."
     },
     {
+      "code": "each-bad-value",
+      "params": [
+        "name"
+      ],
+      "message": "data-vd-each names a list and, after \"as\", its item; data-vd-each-key starts with that item.",
+      "fix": "Write data-vd-each=\"todos as {name}\" data-vd-each-key=\"{name}.id\"."
+    },
+    {
+      "code": "each-key",
+      "params": [
+        "key"
+      ],
+      "message": "the key \"{key}\" is missing, no text or number, or an item before this one has it: its row is taken by its place.",
+      "fix": "Give every item a key of its own, such as an id."
+    },
+    {
+      "code": "each-not-list",
+      "params": [
+        "source"
+      ],
+      "message": "\"{source}\" is not a list, so nothing is drawn.",
+      "fix": "Write a list to it: [] for no rows, null while there is none yet."
+    },
+    {
+      "code": "each-pattern",
+      "params": [],
+      "message": "data-vd-each goes on a <template> that holds exactly one element.",
+      "fix": "Write <template data-vd-each=\"todos as todo\"><li>…</li></template>; put several elements in one."
+    },
+    {
+      "code": "each-with-list",
+      "params": [],
+      "message": "data-vd-list is on the parent of this data-vd-each, and both would order the same elements.",
+      "fix": "Use one of them: sort or filter the list itself, or let data-vd-list work on elements that are written out."
+    },
+    {
       "code": "elect-no-id",
       "params": [],
       "message": "this section has no id, so the election has nothing to name.",
@@ -422,8 +458,8 @@
       "params": [
         "key"
       ],
-      "message": "\"{key}\" is a path, and a path can be read but not written.",
-      "fix": "Write the whole object under its own key, or use a flat key."
+      "message": "\"{key}\" can't be written: something on the way to it is missing, or is no plain object or list.",
+      "fix": "Declare every object on the path in `data-vd-state`, such as `{ cart: { total: 0 } }` for `cart.total`."
     },
     {
       "code": "list-bad-selector",
@@ -650,6 +686,14 @@
       ],
       "message": "state was still changing after {limit} server passes, so the markup may not be final.",
       "fix": "A directive is writing a different value every run — compare before writing."
+    },
+    {
+      "code": "state-key-given",
+      "params": [
+        "key"
+      ],
+      "message": "\"{key}\" is what data-vd-each gives this row, so data-vd-state on it can't declare it too.",
+      "fix": "Give the key another name."
     },
     {
       "code": "state-not-object",

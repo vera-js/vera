@@ -93,7 +93,9 @@ const CLAIMS = new Map([
   ['packages/core/README.md#4074c25222', 'define-shadows'], // methods: a platform name replaces it — development says that too
   ['packages/lite/README.md#c765eb013f', 'tier-needs-core'],
   ['packages/static/README.md#0e6fd7794e', 'script-url'], // the item-by-item URL bullet's "Development says so in core's words (`script-url`)" — tests/tier-parity-fixes.test.mjs; the removal itself: tests/static.test.mjs' item-by-item URL row
-  ['packages/directives/README.md#326a999849', 'fetch-poll-unwired'], // Without the module `every` does nothing, and development says so — tests/directives-poll.test.mjs
+  ['packages/directives/README.md#36eac113b5', 'fetch-poll-unwired'], // Without the module `every` does nothing, and development says so — tests/directives-poll.test.mjs
+  ['packages/directives/README.md#e8adb01ff1', 'each-key'], // A key that is missing or comes twice is said, and the row still drawn — tests/directives-each.test.mjs
+  ['packages/directives/README.md#9ef44238b4', 'not a promise: where a name may be read, no diagnostic'],
   ['llms.txt#326a999849', 'fetch-poll-unwired'], // the same, in the AI-facing spec
   ['packages/directives/README.md#001555e7fe', 'remote-swapped-refresh'], // swapped markup's meta refresh navigates; "development warns once per element" — tests/directives-remote.test.mjs
   ['packages/renderer/README.md#f6390335c5', 'script-property'], // a <script> takes no property binding, "development names it" — tests/script-property-binding.test.mjs
