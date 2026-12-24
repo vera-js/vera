@@ -73,7 +73,7 @@ describe('vera-calendar', () => {
     const before = boxes();
     expect(drawn('2026-12-03'), `${ON}: CONTROL`).to.equal('none');
     host.note = (date) => ({ '2026-12-03': { text: '••', label: '2 posts' }, '2026-12-04': { label: 'Payday' } })[date] ?? null;
-    await until(() => cell('2026-12-03').hasAttribute('data-note'), 'the note is written');
+    await until(() => cell('2026-12-03').hasAttribute('data-note'), `${ON}: the note is written`, 2000);
     expect(boxes(), ON).to.deep.equal(before);
     expect(drawn('2026-12-03'), ON).to.match(/••|attr\(data-note\)/);
     expect(drawn('2026-12-04'), `${ON}: no text, a dot`).to.equal('"•"');
