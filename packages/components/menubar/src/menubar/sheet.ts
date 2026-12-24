@@ -12,9 +12,9 @@ import { RULES as WORKS } from './sheet.structure.js';
 export const SHEET = '_$veraMenubarLook$';
 
 const HOST = '[data-vera-menubar]:not([data-vera-look="none"])';
-/** The bar's own items: a child, or a menu's trigger one level down. */
-const item = (more = ''): string => `:where(${HOST}>[role="menuitem"]${more},${HOST}>*>[slot="trigger"]${more})`;
-const OPEN = `:where(${HOST}>*>[slot="trigger"]:has(~[slot="menu"]:popover-open))`;
+/** The bar's own items: a child, before its role too, or a menu's trigger one level down. */
+const item = (more = ''): string => `:where(${HOST}>:is(button,a[href],[role="menuitem"])${more},${HOST}>*>[slot="trigger"]${more})`;
+const OPEN = `:where(${HOST}>*>[slot="trigger"]:has(~[slot="menu"]:popover-open),${HOST}>[popovertarget]:has(+[data-vera-menu]:popover-open))`;
 
 export const RULES =
   /** No least width on an item, which its padding makes wide enough: any length there lets a bar that a page keeps on one line cut into the words. */
