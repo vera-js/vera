@@ -46,6 +46,20 @@ test('stars a server sent are kept (CONTROL: others are written over)', () => {
   assert.deepEqual(ratings.map((rating) => [fills(rating), rating.children.length]), [[[10], 1], [[10], 1]]);
 });
 
+test('with its mark or its value taken off the stars go, and marked again they are back', async () => {
+  const rating = page('<span data-vera-rating data-vera-value="2">2 out of 5</span>').querySelector('span');
+  for (const name of ['data-vera-rating', 'data-vera-value']) {
+    const was = rating.getAttribute(name);
+    rating.removeAttribute(name);
+    await task();
+    assert.equal(rating.innerHTML, '2 out of 5', name);
+    rating.setAttribute(name, was);
+    await task();
+    assert.equal(fills(rating).length, 5, name);
+  }
+  codes();
+});
+
 test('development names what it lacks, once; production says nothing', async () => {
   page('<span data-vera-rating data-vera-value="1"></span><span data-vera-rating data-vera-value="many">many</span><span data-vera-rating>4</span><span aria-hidden="true"><b data-vera-rating data-vera-value="1"></b></span><span data-vera-rating data-vera-value="0">0 out of 5</span>');
   await task();

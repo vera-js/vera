@@ -40,8 +40,8 @@ const open = (dialog: Plain): void => {
 const settle = (dialog: Plain): void => {
   if (!dialog.isConnected) return unlock(dialog.ownerDocument);
   if (!dialog.open) {
-    /** Hidden, it would be a modal nobody sees, over a page that is locked: it opens as `hidden` goes, which starts its animation. */
-    if (dialog.matches(WANTED) && !dialog.hidden) open(dialog);
+    /** With it or something around it hidden it would be a modal nobody sees, over a page that is locked: it opens as it is shown, which starts its animation. */
+    if (dialog.matches(WANTED) && dialog.checkVisibility()) open(dialog);
   } else if (dialog[OPENED]?.modal && !dialog.matches(':modal')) {
     const wanted = dialog.getAttribute(NAME);
     showAgain(dialog);

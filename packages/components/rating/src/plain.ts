@@ -12,6 +12,8 @@ const VALUE = 'data-vera-value';
 const MAX = 'data-vera-max';
 const STARS = 'data-vera-rating-stars';
 
+const starsOf = (rating: Element): Element | null => rating.querySelector(`:scope > [${STARS}]`);
+
 const write = (rating: HTMLElement): void => {
   const doc = rating.ownerDocument;
   const next = doc.createElement('span');
@@ -19,12 +21,12 @@ const write = (rating: HTMLElement): void => {
   next.setAttribute(STARS, '');
   next.setAttribute('aria-hidden', 'true');
   for (const fill of tenths(rating.getAttribute(VALUE), rating.getAttribute(MAX))) next.appendChild(doc.createElement('i')).setAttribute('data-fill', String(fill));
-  const now = rating.querySelector(`:scope > [${STARS}]`);
+  const now = starsOf(rating);
   if (now === null) rating.append(next);
   else if (!now.isEqualNode(next)) now.replaceWith(next);
 };
 
-const TEXT: PlainText<HTMLElement> = { key: '_$veraRatingPlain$', heard: 'vera-rating-heard', selector: `[${MARK}][${VALUE}]`, tag: 'vera-rating', names: [VALUE, MAX], write };
+const TEXT: PlainText<HTMLElement> = { key: '_$veraRatingPlain$', heard: 'vera-rating-heard', selector: `[${MARK}][${VALUE}]`, tag: 'vera-rating', names: [MARK, VALUE, MAX], write, gone: (rating) => starsOf(rating)?.remove() };
 
 /** Serves `root` (a document or a shadow root), once. `rating.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {

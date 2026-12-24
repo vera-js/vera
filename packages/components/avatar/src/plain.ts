@@ -25,8 +25,6 @@ const person = (doc: Document): Element => {
 };
 
 const draw = (avatar: Element, shown: Fallback): void => {
-  /** With its mark taken off it is the page's own again. */
-  if (!avatar.matches(PLAIN)) return;
   const now = avatar.querySelector(':scope > [data-vera-avatar-fallback]');
   if (shown === null) {
     now?.remove();
@@ -47,10 +45,21 @@ const draw = (avatar: Element, shown: Fallback): void => {
   else if (!now.isEqualNode(next)) now.replaceWith(next);
 };
 
-const serve = (avatar: Element & { [KEY]?: true }): void => {
+const serve = (avatar: Element & { [KEY]?: true | undefined }): void => {
   if (avatar[KEY] || avatar.closest('vera-avatar') !== null) return;
   avatar[KEY] = true;
-  following(avatar, 'data-vera-fallback-delay', (shown) => draw(avatar, shown), [NAME]);
+  const release = following(
+    avatar,
+    'data-vera-fallback-delay',
+    (shown) => {
+      if (avatar.matches(PLAIN)) return draw(avatar, shown);
+      /** Its mark was taken off: it is the page's own again, with nothing of ours in it. Marked again, it is heard again. */
+      release?.();
+      avatar[KEY] = undefined;
+      return draw(avatar, null);
+    },
+    [NAME, 'data-vera-avatar'],
+  );
 };
 
 const onStart = (event: Event): void => {

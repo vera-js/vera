@@ -16,6 +16,8 @@ export type PlainText<T extends HTMLElement> = {
   tag: string;
   names: readonly string[];
   write: (element: T) => void;
+  /** Takes out what `write` put beside the page's own, once the mark is off. */
+  gone?: (element: T) => void;
 };
 
 /**
@@ -46,7 +48,7 @@ export const adoptRules = (root: Document | ShadowRoot, rules: string): void => 
 };
 
 /** Serves `root` (a document or a shadow root), once: true the first time. */
-export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { key, heard, selector, tag, names, write }: PlainText<T>): boolean => {
+export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { key, heard, selector, tag, names, write, gone }: PlainText<T>): boolean => {
   const serve = (element: T): void => {
     const held = element as unknown as Record<string, (() => void) | undefined>;
     if (held[key] === undefined) {
@@ -54,6 +56,7 @@ export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { 
       const observer = new MutationObserver(() => held[key]!());
       held[key] = () => {
         if (element.matches(selector)) write(element);
+        else gone?.(element);
         observer.takeRecords();
       };
       observer.observe(element, { childList: true, characterData: true, subtree: true, attributeFilter: ['lang', ...names] });

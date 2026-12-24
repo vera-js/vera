@@ -52,16 +52,18 @@ test('a picture has its state as its mark; one that fails has its alt\'s initial
   codes();
 });
 
-test('with its mark taken off it is left as it stands (CONTROL: marked again, it follows)', async () => {
-  const avatar = page('<span data-vera-avatar data-vera-name="Grace Hopper"></span>').querySelector('span');
+test('with its mark taken off nothing of ours is left in it, and it is followed no more (CONTROL: before, both were there)', async () => {
+  const avatar = page('<span data-vera-avatar><img src="/a.jpg" alt="Ada Lovelace"></span>').querySelector('span');
+  const img = avatar.querySelector('img');
+  fire(img, 'error');
+  await task();
+  assert.deepEqual([img.getAttribute('data-vera-avatar'), avatar.children.length], ['failed', 2], 'CONTROL');
   avatar.removeAttribute('data-vera-avatar');
-  avatar.setAttribute('data-vera-name', 'Alan Turing');
   await task();
-  assert.equal(told(avatar)[0], 'GH');
-  avatar.setAttribute('data-vera-avatar', '');
-  avatar.setAttribute('data-vera-name', 'Ada Lovelace');
+  assert.equal(avatar.innerHTML, '<img src="/a.jpg" alt="Ada Lovelace">');
+  fire(img, 'error');
   await task();
-  assert.equal(told(avatar)[0], 'AL');
+  assert.equal(avatar.children.length, 1);
 });
 
 test('development names what it lacks, once, and a mark on the picture; production says nothing', async () => {
