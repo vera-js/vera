@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { blocksOf, split } from './css-rules.mjs';
+import { withoutCssComments } from './source-comments.mjs';
 import { posix } from '../scripts/fs-path.mjs';
 import { packageDirs, ROOT } from '../scripts/packages.mjs';
 
@@ -46,7 +47,6 @@ export const published = () => {
  */
 export const OWED = {};
 
-const comments = /\/\*[\s\S]*?\*\//g;
 const squeezed = (text) => text.replace(/(?<![\d.])0\./g, '.').replace(/\s+/g, '');
 /** The text of each `name(…)` in `text`, brackets balanced. */
 const calls = (text, name) => {
@@ -118,7 +118,7 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
   for (const attribute of inMarkup) if (attribute.startsWith('data-') && !attribute.startsWith('data-vd-') && !isPublished(attribute) && !isOwed(attribute)) fault(`${attribute} is in none of its components' published data`);
 
   /** The CSS. */
-  const sheet = css.replace(comments, '');
+  const sheet = withoutCssComments(css);
   if (/@import\b|@charset\b|@namespace\b/.test(sheet)) fault('an @import, @charset or @namespace');
   if (/!\s*important/.test(sheet)) fault('an !important');
   for (const path of calls(sheet, 'url')) own(path.slice(4, -1).trim().replace(/^(['"])(.*)\1$/, '$2'), 'url()');

@@ -16,13 +16,14 @@ import { globSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packageDirs } from '../scripts/packages.mjs';
+import { withoutComments } from './source-comments.mjs';
 
 const ROOT = fileURLToPath(new URL('../packages/', import.meta.url));
 /** Which wireit step writes which bundles, by the step's `output` glob. */
 const MODES = { development: { dir: 'dist/development', map: /\.js\.map$/, output: /^dist\/development\/\*\.js$/ }, production: { dir: 'dist', map: /\.min\.js\.map$/, output: /^dist\/\*\.min\.js$/ } };
 
 /** Whether a package's own source, its comments left out, says `__VERSION__`. */
-const bakes = (dir) => globSync('src/**/*.ts', { cwd: join(ROOT, dir) }).some((file) => /\b__VERSION__\b/.test(readFileSync(join(ROOT, dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')));
+const bakes = (dir) => globSync('src/**/*.ts', { cwd: join(ROOT, dir) }).some((file) => /\b__VERSION__\b/.test(withoutComments(readFileSync(join(ROOT, dir, file), 'utf8'), file)));
 
 const rows = [];
 for (const dir of packageDirs().map((path) => path.slice('packages/'.length))) {

@@ -58,8 +58,9 @@ test('the built files: no look in the structure, and the file is the sheet', { s
   for (const { dir, works } of pairs) {
     const { exports } = manifestOf(dir);
     const [full, structure] = ['.', './structure'].map((entry) => readFileSync(`${ROOT}${dir}/${exports[entry].default}`, 'utf8'));
-    assert.ok(full.includes(GUARD), `CONTROL: ${dir} has its look`);
-    assert.ok(!structure.includes(GUARD), `${dir}: the look is in ./structure`);
+    /** In a selector: button and switch carry the attribute itself from the host to the control, with no look too. */
+    assert.ok(full.includes(`[${GUARD}`), `CONTROL: ${dir} has its look`);
+    assert.ok(!structure.includes(`[${GUARD}`), `${dir}: the look is in ./structure`);
     assert.ok(structure.includes(works.SHEET), `${dir}: its own sheet`);
     assert.equal(readFileSync(`${ROOT}${dir}/${exports[`./${dir.split('/').at(-1)}.css`]}`, 'utf8'), `${await sheetOf(dir)}\n`);
   }

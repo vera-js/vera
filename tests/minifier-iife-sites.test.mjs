@@ -241,6 +241,15 @@ const PINS = {
   'packages/field-editor/dist/vera-field-editor.min.js': 4, // 2 → 4 (2026-12-23): receive()'s steps, once per text from outside; private, inlined into the two editors and never shipped
   'packages/components/alert/dist/vera-alert-element.min.js': 6, // 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
   'packages/components/alert/dist/vera-alert.min.js': 6,
+  /** New (2026-12-24): the ./structure of eight, each its whole element with the look's sheet left out, so its sites are that one's, read there. */
+  'packages/components/button/dist/vera-button-structure.min.js': 4,
+  'packages/components/carousel/dist/vera-carousel-structure.min.js': 8,
+  'packages/components/combobox/dist/vera-combobox-structure.min.js': 10, // the whole combobox has one more
+  'packages/components/dialog/dist/vera-dialog-structure.min.js': 4,
+  'packages/components/input/dist/vera-input-structure.min.js': 12,
+  'packages/components/lightbox/dist/vera-lightbox-structure.min.js': 8,
+  'packages/components/switch/dist/vera-switch-structure.min.js': 6, // the whole switch has one more: the selector builder of its look
+  'packages/components/tabs/dist/vera-tabs-structure.min.js': 1,
   'packages/components/button/dist/vera-button-element.min.js': 4,
   'packages/components/button/dist/vera-button.min.js': 4,
   'packages/components/textarea/dist/vera-textarea.min.js': 0,
