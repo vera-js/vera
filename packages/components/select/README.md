@@ -177,7 +177,7 @@ select.options = fontOptions(select.options);
   with the same handlers and ARIA as the built-in one. Slotted content lives in your light DOM —
   your stylesheet and your Tailwind utilities style it normally, with no scanner configuration,
   because the classes are in your source.
-- **State is styleable**: open/closed and the active row are `data-state`/`data-active`
+- **State is styleable** with `light` (`::part()` takes no attribute after it): open/closed and the active row are `data-state`/`data-active`
   attributes, for `data-[state=open]:` -style variants.
 
 ## The select's surface
