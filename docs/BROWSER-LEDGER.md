@@ -2283,6 +2283,10 @@ from another machine, or after that is undone, has a variable changed.
   says as a move. Chromium 159 and Firefox 159 end the drag with a `pointercancel` and send `pointerdown` (headless, Windows 11, 2026-12-24; Safari itself not measured). `draggable` written
   at that move is early enough for the press to drag. Consequence: `<vera-tree>` and `<vera-scheduler>`, which make only the pressed item draggable, take a `pointermove` with a button as a
   press; with `pointerdown` alone every second drag did not begin.
+- **Two close watchers made with no user gesture between them share one Escape.** A `CloseWatcher` made by a script, then a popover shown by a script: one
+  Escape closes both. With a key pressed between the two, the first Escape closes the popover alone and the next one the watcher (Chromium 159, Firefox 159,
+  WebKit 27, Playwright, Windows, 2026-12-24). Consequence: a test that opens one inside the other presses a key first, as a user's own press does in use
+  (`tests/browser/light-dismiss-escape.test.js`).
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):
