@@ -13,7 +13,7 @@
  */
 import { effect, flush, isServer } from '@verajs/core';
 import type { Borrowed, StandIn } from '@verajs/components-utils';
-import { adoptOwnSheet, borrow, createStandIn, CROSSED, dayOf, isoOf, labelName, markCrossed, nextId, parseDay } from '@verajs/components-utils';
+import { adoptOwnSheet, borrow, createStandIn, dayOf, isoOf, labelName, markPlaced, nextId, parseDay, unmarkPlaced } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './date-picker/sheet.js';
@@ -127,7 +127,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     return standIn;
   };
 
-  undo.push(() => popup.removeAttribute(CROSSED));
+  undo.push(() => unmarkPlaced(popup));
 
   /** A disabled button of the author's stays disabled. */
   const locked = trigger.disabled;
@@ -258,7 +258,7 @@ const serve = (host: HTMLElement, inputs: readonly HTMLInputElement[]): { refres
     clearer();
     presets();
     shown = true;
-    markCrossed(popup);
+    markPlaced(popup);
   };
   const onToggle = (event: Event) => {
     if ((event as ToggleEvent).newState !== 'open') {

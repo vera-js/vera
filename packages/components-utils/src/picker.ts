@@ -11,7 +11,7 @@
  * nothing has shown yet that it can move here.
  */
 import { labelName } from './control-name.js';
-import { CROSSED, markCrossed } from './mark-crossed.js';
+import { markPlaced, unmarkPlaced } from './placed-popup.js';
 import { createStandIn, isPopoverOpen } from './stand-in.js';
 import { nextId } from './next-id.js';
 
@@ -153,7 +153,7 @@ export const createPicker = (options: PickerOptions): Picker => {
   use(anchor);
   undo.push(() => popup.style.removeProperty(`--_vera-${name}-anchor`));
   const standIn = createStandIn({ popup, trigger: input, parent: host, name: anchor, use, part: 'point' });
-  undo.push(() => popup.removeAttribute(CROSSED));
+  undo.push(() => unmarkPlaced(popup));
 
   const shown = (): boolean => isPopoverOpen(popup);
   const off = (): boolean => input.matches(':disabled') || input.readOnly;
@@ -218,7 +218,7 @@ export const createPicker = (options: PickerOptions): Picker => {
       return;
     }
     rename();
-    markCrossed(popup);
+    markPlaced(popup);
   };
 
   /** Heard before anything in the page, which may stop them. */

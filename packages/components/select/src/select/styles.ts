@@ -115,7 +115,8 @@ import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SH
  * at the open. No position-try fallback: flip-block opened the list ABOVE a trigger with room below on any scrolled
  * page in Chromium 159 and WebKit (Playwright, 2026-11-25), and an engine keeps a fallback it chose while it still
  * fits. The list's cap is the room on its side (under position-area, 100% is that region), so a long list scrolls
- * within the viewport instead of leaving it.
+ * within the viewport instead of leaving it. Its place and its width by the trigger are asked for only while it is open: one closed popover
+ * with either makes a computed style read after a restyling lay the page out (Chromium 159, 2026-12-24: 20 layouts in 20 reads, against 0 or 1).
  *
  * THE ANCHORED MENU'S WIDTH is at least the trigger's, wider when an option needs it, like a native select's list (a
  * list only as wide as a short trigger wrapped every description), and never past the viewport.
@@ -292,15 +293,17 @@ export const SELECT_STYLES = /* css */ `
       inset: auto;
       padding: 0;
       box-sizing: border-box;
-      position-area: block-end span-inline-end;
       margin-block: 4px;
       max-block-size: min(360px, 70vh, calc(100% - 8px));
-      min-inline-size: anchor-size(width);
       inline-size: max-content;
       max-inline-size: min(28rem, calc(100vw - 16px));
       margin-inline: 0;
     }
-    :where([part='menu'][popover][data-side='top']) {
+    :where([part='menu'][popover]:popover-open) {
+      position-area: block-end span-inline-end;
+      min-inline-size: anchor-size(width);
+    }
+    :where([part='menu'][popover][data-side='top']:popover-open) {
       position-area: block-start span-inline-end;
     }
     :where([part='menu'][popover]:not(:popover-open)) {
