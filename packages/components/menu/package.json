@@ -48,14 +48,21 @@
       "development": "./dist/development/vera-menu-structure.js",
       "default": "./dist/vera-menu-structure.min.js"
     },
-    "./menu.css": "./dist/vera-menu.css"
+    "./menu.css": "./dist/vera-menu.css",
+    "./plain": {
+      "types": "./dist/development/vera-menu-plain.d.ts",
+      "development": "./dist/development/vera-menu-plain.js",
+      "default": "./dist/vera-menu-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-menu.js",
     "./dist/vera-menu.min.js",
     "./dist/development/vera-menu-structure.js",
     "./dist/vera-menu-structure.min.js",
-    "./dist/vera-menu.css"
+    "./dist/vera-menu.css",
+    "./dist/development/vera-menu-plain.js",
+    "./dist/vera-menu-plain.min.js"
   ],
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
@@ -63,6 +70,9 @@
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {

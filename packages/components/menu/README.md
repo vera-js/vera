@@ -1,6 +1,73 @@
 # @vera-components/menu
 
-`<vera-menu>`: an action menu over your own button and items.
+An action menu over your own button and items, by a mark on your own popover: the arrows, typing, checkbox and radio items, submenus and context menus. The tag, `<vera-menu>`, does the
+same around them. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+
+<!-- recipe -->
+```js
+import '@vera-components/menu/plain';
+
+document.body.innerHTML = `
+  <button type="button" popovertarget="actions" aria-haspopup="menu">Actions</button>
+  <div id="actions" popover data-vera-menu>
+    <button type="button" value="rename">Rename <kbd>F2</kbd></button>
+    <a href="/export">Export…</a>
+    <hr>
+    <button type="button" role="menuitemcheckbox" aria-checked="true" value="wrap">Word wrap</button>
+    <button type="button" value="delete" aria-disabled="true">Delete</button>
+  </div>`;
+
+document.addEventListener('menuaction', (event) => console.log(event.detail.value));
+```
+
+## On your own elements
+
+The look and the place are a file: `<link rel="stylesheet" href="/node_modules/@vera-components/menu/dist/vera-menu.css" />`, or import `@vera-components/menu/menu.css` with a bundler. The
+platform opens and closes the menu, with no script too: what `aria-haspopup="menu"` promises is then a list of buttons that Tab goes through. The import does the rest, with no core. Nothing
+is written on a menu, and nothing listens to it, until it first opens.
+
+| `<vera-menu>` | On your own elements |
+| --- | --- |
+| `slot="trigger"` | `<button type="button" popovertarget="its-id" aria-haspopup="menu">`, anywhere in the same root. More than one may open it |
+| `slot="menu"` | `<div id="its-id" popover data-vera-menu>` around the items |
+| `opener="context"` with `slot="target"` | `data-vera-context-menu="its-id"` on each element that has it, any number of them. Give the menu an `aria-label` |
+| a `<vera-menu>` among the items | a button and a `<div popover data-vera-menu>` right after it, among the items |
+| `menuaction` and `beforemenuopen` at the element | at the menu |
+| `menu.show(focus)` | `show(menu, focus, at)` from the same import. `at`, which may be left out, is the button or the target to open it for |
+| `data-vera-look="none"` | the same, on the menu |
+| what is missing named in development | the same, and a button with no `aria-haspopup`, a menu with no `popover`, and an id that nothing has |
+| works in any shadow root | link `menu.css` in it, and call `adopt(root)` from the same import, once for each root. A button or a target finds its menu in its own root |
+
+**One context menu for many.** `beforemenuopen` comes before the menu shows, and `event.detail.target` is the element that was pressed: set the items for it there, or cancel it to show
+none. `menuaction` has it too. Pressed on another target while it is open, the menu closes, asks again and opens there.
+
+<!-- recipe -->
+```js
+import '@vera-components/menu/plain';
+
+document.body.innerHTML = `
+  <ul>
+    <li tabindex="0" data-vera-context-menu="file-menu">notes.txt</li>
+    <li tabindex="0" data-vera-context-menu="file-menu">photo.jpg</li>
+  </ul>
+  <div id="file-menu" popover data-vera-menu aria-label="File">
+    <button type="button" value="open">Open</button>
+    <button type="button" value="edit">Edit the text</button>
+  </div>`;
+
+const menu = document.getElementById('file-menu');
+menu.addEventListener('beforemenuopen', (event) => {
+  menu.querySelector('[value="edit"]').hidden = !event.detail.target.textContent.endsWith('.txt');
+});
+menu.addEventListener('menuaction', (event) => console.log(event.detail.value, event.detail.target.textContent));
+```
+
+Of a target inside a target, the nearest one's menu opens. `data-vera-context-menu=""` or `="false"` on the inner one leaves the browser's own menu there, as a text field inside a target
+always has it. Selected text in a target gets your menu, not the browser's. **iOS sends no `contextmenu`**, so there a held finger opens nothing: have a button that opens the same menu.
+
+What follows is written with the tag, and holds for both: the keys, choosing, shortcuts, placement and submenus.
+
+## The tag, `<vera-menu>`, until the next minor version
 
 **Write a button and a list of buttons.** A direct child `<button slot="trigger">` opens it; a direct child marked
 `slot="menu"` holds the items: `<button>`s, `<a href>`s, `<hr>` separators, and groups (`<div role="group"
@@ -9,7 +76,6 @@ dismiss, Escape) with `role="menu"`, the trigger its opener (`popovertarget`, `a
 each item a `menuitem` unless you wrote `menuitemcheckbox` or `menuitemradio`. It renders nothing of its own and never
 moves your nodes.
 
-<!-- recipe -->
 ```js
 import '@vera-components/menu';
 

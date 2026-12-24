@@ -15,9 +15,14 @@ export const menuSurface = {
   properties: [{ name: 'opener', type: 'string | null', description: 'The opener attribute.' }],
   events: [
     {
+      name: 'beforemenuopen',
+      detail: '{ target: Element | null }',
+      description: 'Bubbling and cancelable, before the menu shows: set its items here. target is the element whose context menu it is, null for a button\'s. Canceling keeps it closed.',
+    },
+    {
       name: 'menuaction',
-      detail: "{ item: Element, value: string, checked: boolean | null, reason: 'pointer' | 'keyboard' }",
-      description: "Bubbling and cancelable, fired after the item's own click. value is the item's value attribute, else its text; checked is a checkbox or radio item's state after the choice. Canceling keeps the menu open; it cannot undo the click.",
+      detail: "{ item: Element, value: string, checked: boolean | null, reason: 'pointer' | 'keyboard', target: Element | null }",
+      description: "Bubbling and cancelable, fired after the item's own click. value is the item's value attribute, else its text; checked is a checkbox or radio item's state after the choice. target is as in beforemenuopen. Canceling keeps the menu open; it cannot undo the click.",
     },
   ],
   methods: [

@@ -12,8 +12,9 @@ import { crossedRules, PLACING } from '@verajs/components-utils';
 
 export const SHEET = '_$veraMenuStructure$';
 
-export const MENU = ':where([data-vera-part="menu"][data-vera-menu])';
-/** The element writes `data-placement` on a submenu it finds with none; one of the author's own places it too. */
+/** The page's own menu, and the tag's list, which its host marks. */
+export const MENU = ':where([data-vera-menu][popover])';
+/** The script writes `data-placement` on a submenu it finds with none; one of the author's own places it too. */
 export const SUB = `${MENU}:where([data-placement="inline-end"])`;
 
 export const RULES =
