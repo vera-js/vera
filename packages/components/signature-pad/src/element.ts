@@ -200,7 +200,11 @@ const serve = (host: SignatureHost, { field, undo, redo, clear }: Parts): (() =>
     if (pointer !== null) event.preventDefault();
   };
   const onMove = (event: PointerEvent): void => {
-    if (event.pointerId !== pointer) return;
+    if (event.pointerId !== pointer) {
+      /** The first press after a native drag is a `pointermove` in WebKit and in Safari: button 0, and no other held (the browser ledger). */
+      if (event.button === 0 && event.buttons === 1) onDown(event);
+      return;
+    }
     add(event);
     if (frame === 0) frame = win.requestAnimationFrame(show);
   };

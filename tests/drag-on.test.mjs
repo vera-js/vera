@@ -55,6 +55,20 @@ test('released inside start, as by a page that takes the element out at an input
   assert.deepEqual([escape(), heard, captured(), seen], [true, ['Escape'], null, []]);
 });
 
+test('a move with button 0 and no other button held is a press, as WebKit says the first one after a native drag; no other move is', () => {
+  const { seen, send, captured } = place(() => true);
+  for (const more of [{ button: -1, buttons: 0 }, { button: -1, buttons: 1 }, { button: 0, buttons: 3 }, { button: 2, buttons: 1 }, { button: 2, buttons: 2 }]) {
+    send('pointermove', more);
+    assert.deepEqual([captured(), seen], [null, []], JSON.stringify(more));
+  }
+  assert.equal(send('pointermove', { button: 0, buttons: 1 }), false, 'taken, as a `pointerdown` is');
+  assert.equal(captured(), 1);
+  assert.equal(send('mousedown'), false, 'and the focus stays');
+  send('pointermove', { button: -1, buttons: 1, clientX: 5 });
+  send('pointerup');
+  assert.deepEqual(seen, ['move 5', 'end']);
+});
+
 test('the press keeps the focus where it is only where a drag began', () => {
   let yes = false;
   const { send } = place(() => yes);

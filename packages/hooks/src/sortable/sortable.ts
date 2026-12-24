@@ -475,6 +475,11 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     doc.addEventListener('contextmenu', onMenu, true);
   };
 
+  /** The first press after a native drag is a `pointermove` in WebKit and in Safari: button 0, and no other held (the browser ledger). */
+  const onLatePress = (event: PointerEvent): void => {
+    if (event.button === 0 && event.buttons === 1) onPointerDown(event);
+  };
+
   /** The click a drag's release makes. One with `detail` 0 had no pointer, so it is the keyboard's and is kept. */
   const onClickFirst = (event: MouseEvent): void => {
     if (!dragged || event.detail === 0) return;
@@ -582,6 +587,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
 
   host.setAttribute(MARK, '');
   host.addEventListener('pointerdown', onPointerDown);
+  host.addEventListener('pointermove', onLatePress);
   host.addEventListener('click', onClickFirst, true);
   host.addEventListener('click', onClick);
   host.addEventListener('keydown', onKeyDown);
@@ -595,6 +601,7 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     end();
     host.removeAttribute(MARK);
     host.removeEventListener('pointerdown', onPointerDown);
+    host.removeEventListener('pointermove', onLatePress);
     host.removeEventListener('click', onClickFirst, true);
     host.removeEventListener('click', onClick);
     host.removeEventListener('keydown', onKeyDown);

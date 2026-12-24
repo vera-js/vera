@@ -46,8 +46,11 @@ export const dragOn = (node: HTMLElement, { start, move, end }: DragCalls): (() 
     }
     doc.addEventListener('keydown', onKey, true);
   };
+  /** The first press after a native drag is a `pointermove` in WebKit and in Safari: button 0, and no other held (the browser ledger). */
   const onMove = (event: PointerEvent): void => {
-    if (event.pointerId === pointer && !move(event)) done(false);
+    if (event.pointerId === pointer) {
+      if (!move(event)) done(false);
+    } else if (event.button === 0 && event.buttons === 1) onDown(event);
   };
   const onUp = (event: PointerEvent): void => {
     if (event.pointerId === pointer) done(event.type === 'pointercancel');

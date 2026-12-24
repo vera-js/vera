@@ -170,6 +170,39 @@ test('swipe runs the program for the DOMINANT axis, and ignores a tap', async ()
   await settled();
 });
 
+test('a drag of something inside is no swipe, unless the page canceled it', async () => {
+  const host = await mount(`
+    <div data-vd-state="{ page: 1 }">
+      <div id="deck" data-vd-swipe="{ left: { page: page + 1 } }"><a id="link" href="#x">A link</a></div>
+    </div>`);
+  const deck = host.querySelector('#deck');
+  const page = () => stateOf(host.querySelector('[data-vd-state]')).page;
+  const send = (type, clientX) => host.querySelector('#link').dispatchEvent(Object.assign(new dom.window.Event(type, { bubbles: true, cancelable: true }), { clientX, clientY: 200 }));
+  /** WebKit: no `pointerup` and no `pointercancel` after the drag, and no `pointerdown` for the press after it. */
+  send('pointerdown', 200);
+  send('dragstart', 200);
+  send('pointerup', 80);
+  await settled();
+  assert.equal(page(), 1, 'the release of the press after the drag');
+  send('pointerup', 80);
+  await settled();
+  assert.equal(page(), 1, 'nor any after it');
+  /** Canceled further out, after the directive heard it. */
+  host.addEventListener('dragstart', (event) => event.preventDefault());
+  send('pointerdown', 200);
+  send('dragstart', 200);
+  send('pointerup', 80);
+  await settled();
+  assert.equal(page(), 2, 'a canceled drag leaves the swipe');
+  send('pointerdown', 200);
+  send('pointerup', 80);
+  await settled();
+  assert.equal(page(), 3, 'CONTROL: a swipe with no drag');
+  deck.remove();
+  host.remove();
+  await settled();
+});
+
 test('refusals: a sensor with no key, a swipe direction that does not exist', async () => {
   const host = await mount(`
     <div data-vd-state="{ n: 0 }">

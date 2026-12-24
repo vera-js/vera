@@ -69,7 +69,7 @@ const key = (node, name, more = {}) => {
   return event;
 };
 const pointer = (node, type, clientY, more = {}) => {
-  const event = new win.MouseEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: 10, clientY, button: 0, buttons: type === 'pointerup' ? 0 : 1, ...more });
+  const event = new win.MouseEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: 10, clientY, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, ...more });
   Object.defineProperties(event, { pointerId: { value: more.id ?? 1 }, isPrimary: { value: more.primary ?? true } });
   node.dispatchEvent(event);
   return event;
@@ -251,6 +251,21 @@ test('canceled, the item stays; a framework that moves it keeps the focus, and i
   assert.equal(order(), 'Bread Milk Eggs Salt', 'CONTROL: the page moved it');
   assert.equal(document.activeElement, handle('Milk'));
   assert.match((await spoken()).at(-1), /^Milk dropped, 2 of 4/);
+});
+
+test('a press said as a move, as WebKit says the first one after a native drag, lifts a row too; no other move does', async () => {
+  await mount();
+  pointer(handle('Milk'), 'pointermove', 20);
+  pointer(handle('Milk'), 'pointermove', 20, { button: 0, buttons: 3 });
+  pointer(document, 'pointermove', 85);
+  await frame();
+  assert.deepEqual(held(), [null, null]);
+  pointer(handle('Milk'), 'pointermove', 20, { button: 0, buttons: 1 });
+  pointer(document, 'pointermove', 90);
+  await frame();
+  assert.deepEqual(held(), ['pointer', 'Milk']);
+  pointer(document, 'pointerup', 90);
+  assert.equal(order(), 'Bread Eggs Milk Salt');
 });
 
 test('a drag: nothing under five pixels, then the row follows and the others stand aside, and a release moves it once', async () => {

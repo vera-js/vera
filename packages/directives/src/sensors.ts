@@ -652,6 +652,8 @@ const swipe: Directive = {
     let startX = 0;
     let startY = 0;
     let tracking = false;
+    /** The `dragstart` heard since the press. */
+    let drag: Event | null = null;
     /**
      * The per-direction programs, held in the CLOSURE rather than stashed back onto the element:
      * `apply` already receives them parsed, and re-serializing an object just so a handler could
@@ -666,13 +668,24 @@ const swipe: Directive = {
       startX = e.clientX;
       startY = e.clientY;
       tracking = true;
+      drag = null;
     };
     const onCancel = () => {
       tracking = false;
     };
+    /**
+     * **A picture or a link dragged from here is no swipe**, and WebKit ends its drag with neither `pointerup` nor
+     * `pointercancel` (`docs/BROWSER-LEDGER.md`), so the next release here, of another press, was taken for its end. Read
+     * at the release and not now: a page that cancels the drag, so that a picture can be swiped, may do so after this.
+     */
+    const onDrag = (event: Event) => {
+      drag = event;
+    };
     const onUp = (event: Event) => {
-      if (!tracking) return;
+      const swiped = tracking && (drag === null || drag.defaultPrevented);
       tracking = false;
+      drag = null;
+      if (!swiped) return;
       const e = event as unknown as { clientX: number; clientY: number };
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
@@ -688,12 +701,14 @@ const swipe: Directive = {
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onCancel);
+    el.addEventListener('dragstart', onDrag);
 
     return {
       teardown: () => {
         el.removeEventListener('pointerdown', onDown);
         el.removeEventListener('pointerup', onUp);
         el.removeEventListener('pointercancel', onCancel);
+        el.removeEventListener('dragstart', onDrag);
       },
       /**
        * Read here rather than in the handler so an edited attribute re-runs — and a direction the

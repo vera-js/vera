@@ -44,6 +44,13 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
   const onPointerDown = (event: Event) => {
     if (!event.composedPath().includes(element)) onDismiss();
   };
+  /**
+   * **The first press after a native drag is a `pointermove` in WebKit and in Safari**, with button 0 and no other held, and
+   * no `pointerdown` comes (`docs/BROWSER-LEDGER.md`). Heard only while active, as the rest is.
+   */
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.button === 0 && event.buttons === 1) onPointerDown(event);
+  };
   /** Not the input method's, while text is being composed; 229 is what Safari gives the key that ends it. */
   const isEscape = (event: KeyboardEvent): boolean => event.key === 'Escape' && !event.isComposing && event.keyCode !== 229;
   const onKeyDown = (event: KeyboardEvent) => {
@@ -86,6 +93,7 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
     if (!active) return;
     active = false;
     doc?.removeEventListener('pointerdown', onPointerDown, true);
+    doc?.removeEventListener('pointermove', onPointerMove, true);
     doc?.removeEventListener('keydown', onKeyDown, true);
     element.removeEventListener('keydown', onOwnKeyDown);
     doc = null;
@@ -100,6 +108,7 @@ export const lightDismiss = (element: LifecycleElement, onDismiss: (event?: Keyb
     const view = doc.defaultView as RealmWindow | null;
     /** Capture phase, so a stopPropagation() inside unrelated UI cannot hold the region open. */
     doc.addEventListener('pointerdown', onPointerDown, true);
+    doc.addEventListener('pointermove', onPointerMove, true);
     if (view?.CloseWatcher) {
       watcher = new view.CloseWatcher();
       element.addEventListener('keydown', onOwnKeyDown);

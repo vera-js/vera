@@ -2280,9 +2280,11 @@ from another machine, or after that is undone, has a variable changed.
 - **In WebKit the first press after a native drag is a `pointermove` with `button: 0`, and no `pointerdown`.** Two plain nodes, the first dragged by a driven mouse and let go, then a press on the
   second: Playwright's WebKit 27 sends `pointermove` (button 0, buttons 1), `mousedown`, and at the release `pointerup`; the press after that is a `pointerdown` again. So whether the dragged
   node stayed, was moved or was taken out. Its drag ended with no `pointerup` and no `pointercancel`, so the next press reads as one more button of a press still held, which Pointer Events
-  says as a move. Chromium 159 and Firefox 159 end the drag with a `pointercancel` and send `pointerdown` (headless, Windows 11, 2026-12-24; Safari itself not measured). `draggable` written
+  says as a move. Chromium 159 and Firefox 159 end the drag with a `pointercancel` and send `pointerdown` (headless, Windows 11, 2026-12-24).
+  Safari 27.2 on macOS, by hand, 2026-12-24: the same, two drags of two, with `mousedown`, `pointerup`, `mouseup` and `click` as in any press; an iPhone or iPad is not measured. `draggable` written
   at that move is early enough for the press to drag. Consequence: `<vera-tree>` and `<vera-scheduler>`, which make only the pressed item draggable, take a `pointermove` with a button as a
-  press; with `pointerdown` alone every second drag did not begin.
+  press; with `pointerdown` alone every second drag did not begin. `dragOn`, the signature pad, `lightDismiss` and `sortable` take a `pointermove` with `button: 0` and `buttons: 1` as one, and
+  `data-vd-swipe` drops its press at a `dragstart` nobody canceled (`tests/browser/press-after-drag.test.js`).
 - **Two close watchers made with no user gesture between them share one Escape.** A `CloseWatcher` made by a script, then a popover shown by a script: one
   Escape closes both. With a key pressed between the two, the first Escape closes the popover alone and the next one the watcher (Chromium 159, Firefox 159,
   WebKit 27, Playwright, Windows, 2026-12-24). Consequence: a test that opens one inside the other presses a key first, as a user's own press does in use
