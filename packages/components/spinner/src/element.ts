@@ -15,8 +15,9 @@
 import { effect, html, isServer } from '@verajs/core';
 import { underBusy, want } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { buttonSays, plainMarkup, SILENT_MS } from './spinner/checks.js';
 import { ARC, SHEET } from './spinner/sheet.js';
 
 /**
@@ -40,15 +41,6 @@ interface SpinnerHost extends HTMLElement {
   showLabel: string | null;
 }
 
-/** How long development waits before calling a spinner silent: the hook's own settle window, so a late owner counts. */
-const SILENT_MS = 150;
-
-/** Development: in a pending `<vera-button>`, which says "Loading" with no `pending-label`, and nothing with an empty one. */
-const buttonSays = (host: Element): boolean => {
-  const button = host.closest('[data-vera-pending]')?.closest('[data-vera-button-host]');
-  return button != null && button.getAttribute('pending-label') !== '';
-};
-
 /** An attribute's text, trimmed; empty when absent. */
 const text = (value: string | null): string => (value ?? '').trim();
 
@@ -64,6 +56,8 @@ export const setup = (host: SpinnerHost) => {
   effect(() => adoptOwnSheet(host, SHEET, ARC), { timing: 'layout' });
   effect(() => {
     if (isServer()) return;
+    /** Once for a page. */
+    if (__DEV__) warnOnce('spinner', '<vera-spinner>', 'spinner-tag-goes', __DEV__ && PROSE['spinner-tag-goes'](plainMarkup(host)));
     const label = text(host.label);
     if (label === '') {
       if (!__DEV__) return;

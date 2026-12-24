@@ -1,3 +1,5 @@
+import { waitsOf } from '@verajs/components-utils';
+
 /** **The turning mark over a waiting button's label**, written once for the element, which draws it in a span of its own, and for the plain form, in the button's `::after`. */
 
 /**
@@ -14,5 +16,5 @@ export const FRAMES = '@keyframes vera-button-turn{to{transform:rotate(1turn)}}@
 export const PULSES = '{animation:vera-button-pulse 2s ease-in-out infinite}';
 export const FORCED = '{forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}';
 
-/** A waiting button of the plain form (`./plain`). "false" is not waiting: a framework writes that word for `{saving && 'Saving'}`. */
-export const WAITS = '[data-vera-button][data-vera-wait]:not([data-vera-wait="false"])';
+/** A waiting button of the plain form (`./plain`). */
+export const WAITS = waitsOf('[data-vera-button]');

@@ -259,8 +259,8 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
     say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute || linked ? "each installing entry's two builds and the sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
   if (linked && (manifest.exports[`./${name}.css`] !== sheetFile || typeof files['src/css.ts'] !== 'string'))
     say('element-css', `exports['./${name}.css'] is ${JSON.stringify(manifest.exports[`./${name}.css`])}, not ${JSON.stringify(sheetFile)} written from a src/css.ts`);
-  /** With no look a page has to be able to get ours, so the two come together. */
-  if (element && registers.includes('./structure') !== linked) say('structure-css', `./structure and ./${name}.css come together: one is there without the other`);
+  /** With no look a page has to be able to get ours. A plain form may have a sheet, and one that draws nothing has none. */
+  if (element && (linked ? !registers.includes('./structure') && !installs.includes('./plain') : registers.includes('./structure'))) say('structure-css', `./structure and ./${name}.css come together: one is there without the other`);
   if (!(manifest.files ?? []).includes('dist')) say('files', "files does not ship dist");
   if (element && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
   if (attribute) {

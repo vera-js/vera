@@ -185,6 +185,8 @@ export const ENTRY = {
   'vera-components/button/plain': ['components/button', 'vera-button-plain'],
   'vera-components/dialog/plain': ['components/dialog', 'vera-dialog-plain'],
   'vera-components/dialog/plain-ask': ['components/dialog', 'vera-dialog-plain-ask'],
+  'vera-components/spinner/plain': ['components/spinner', 'vera-spinner-plain'],
+  'vera-components/switch/plain': ['components/switch', 'vera-switch-plain'],
   'vera-components/checkbox/plain': ['components/checkbox', 'vera-checkbox-plain'],
   'vera-components/input/structure': ['components/input', 'vera-input-structure'],
   'vera-components/switch/structure': ['components/switch', 'vera-switch-structure'],

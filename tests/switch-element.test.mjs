@@ -25,12 +25,14 @@ if (SCENARIO) {
       },
     });
   const said = [];
-  console.warn = (...args) => said.push(String(args[0]));
+  /** The line that the tag goes away, once for a page, has a row of its own. */
+  const goes = [];
+  console.warn = (...args) => (String(args[0]).trim().endsWith('(switch-tag-goes)') ? goes : said).push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
   await load('vera-components/switch');
-  const out = { said };
+  const out = { said, goes };
   const settle = async () => {
     flush();
     await Promise.resolve();
@@ -120,6 +122,12 @@ if (SCENARIO) {
     assert.deepEqual(swapped.old, { type: 'checkbox' }, 'the input swapped out is as the author wrote it');
     assert.deepEqual(swapped.fresh, { type: 'checkbox', 'aria-label': 'Fresh', 'data-vera-switch': '', 'data-vera-look': 'none', role: 'switch' }, 'the new input is served');
     assert.deepEqual(said, []);
+  });
+
+  test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+    const { goes } = run('switch');
+    assert.equal(goes.length, isProduction ? 0 : 1);
+    if (!isProduction) assert.match(goes[0], /<input type="checkbox" data-vera-switch role="switch">/);
   });
 
   test('development warns for a host with no input and for an input with no name, and names every labeled one', () => {

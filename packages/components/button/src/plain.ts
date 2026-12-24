@@ -10,30 +10,22 @@
  * One observer over the document would have cost every `setAttribute` of the page a fifth more in Chromium.
  */
 import { want } from '@verajs/hooks/announce';
-import type { Wanted } from '@verajs/hooks/announce';
-import { listenIn } from '@verajs/components-utils';
+import { listenIn, tellWait, wordsOf } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { watchMarks } from './button/checks.js';
 import { PROSE } from './diagnostics.js';
 import { WAITS } from './button/mark.js';
 import { ANIMATION } from './button/sheet.plain.js';
 
-/** On a root: it is listened to, whichever copy of this file did it. On a button: its wait, which any copy may end; null once it has waited and does not now. */
+/** On a root: it is listened to, whichever copy of this file did it. On a button: its wait, and whose its `aria-disabled` is. */
 const LISTENING = '_$veraButtonPlain$';
 const WAITING = '_$veraButtonWait$';
-
-type Waiting = { label: string; wait: Wanted; ours: boolean };
-type Marked = { [LISTENING]?: true; [WAITING]?: Waiting | null };
-
-const NAME = 'data-vera-wait';
-/** What is said of it: its own words, or "Loading" for an empty one, and for "true", which a framework writes for a bare `true`. */
-const labelOf = (button: Element): string => {
-  const words = button.getAttribute(NAME);
-  return !words || words === 'true' ? 'Loading' : words;
-};
+const OURS = '_$veraButtonDisabled$';
+type Marked = Element & { [WAITING]?: unknown; [OURS]?: boolean };
+type Listened = Node & { [LISTENING]?: true };
 
 /**
- * **Tells `button` how it stands**: whether it waits now, and in which words, asked anew at each sign, so no order of them matters.
+ * Tells `button` how it stands.
  *
  * **An `aria-disabled` that stands there at its first wait came with the wait, and goes with it**: a server wrote it, or a clone or an `innerHTML` copy of a waiting
  * button carried ours. Ours is off after each wait, so one that stands there at a later wait is the page's, and stays. Taken for the page's the first time, it
@@ -41,43 +33,23 @@ const labelOf = (button: Element): string => {
  */
 const tell = (button: Element): void => {
   const marked = button as Marked;
-  const waits = button.isConnected && button.matches(WAITS);
-  const label = labelOf(button);
-  const done = { done: button.getAttribute('data-vera-done') || undefined };
-  let waiting = marked[WAITING];
-  if (waits) {
-    /** Its own words say more than a labeled spinner in it would, and the default says less: announce lets the button speak for what is inside. */
-    button.toggleAttribute('data-vera-speaks', label === button.getAttribute(NAME));
-    if (!waiting) {
-      const ours = waiting === undefined || !button.hasAttribute('aria-disabled');
-      if (ours) button.setAttribute('aria-disabled', 'true');
-      /**
-       * Of this button alone, from its first wait on: it hears an end out of the page, and a wait taken off and put on again before the next frame, for which
-       * no animation starts anew. Taken out of the page, the document is not told by `animationcancel`, and the button is.
-       */
-      if (waiting === undefined) {
-        const retell = (): void => tell(button);
-        new MutationObserver(retell).observe(button, { attributeFilter: [NAME] });
-        button.addEventListener('animationcancel', retell);
-      }
-      waiting = marked[WAITING] = { label, wait: want(button, label, done), ours };
-    }
-    waiting.label = label;
+  const first = marked[WAITING] === undefined;
+  const changed = tellWait(button, WAITING, WAITS, want, tell);
+  if (changed) {
+    marked[OURS] = first || !button.hasAttribute('aria-disabled');
+    if (marked[OURS]) button.setAttribute('aria-disabled', 'true');
+  } else if (changed === false) {
+    button.removeAttribute('data-vera-speaks');
+    if (marked[OURS] && button.getAttribute('aria-disabled') === 'true') button.removeAttribute('aria-disabled');
   }
-  if (!waiting) return;
-  /** What is said at the end may be written with it. */
-  waiting.wait.change(waiting.label, done);
-  if (waits) return;
-  marked[WAITING] = null;
-  waiting.wait.release();
-  button.removeAttribute('data-vera-speaks');
-  if (waiting.ours && button.getAttribute('aria-disabled') === 'true') button.removeAttribute('aria-disabled');
+  /** Its own words say more than a labeled spinner in it would, and the default says less: announce lets the button speak for what is inside. */
+  if (marked[WAITING]) button.toggleAttribute('data-vera-speaks', wordsOf(button).own);
 };
 
 const refuse = (event: Event, button: Element): void => {
   event.preventDefault();
   event.stopImmediatePropagation();
-  const root = button.getRootNode() as Marked & Node;
+  const root = button.getRootNode() as Listened;
   if (root[LISTENING]) tell(button);
   else if (__DEV__) warnOnce('button', '[data-vera-button]', 'button-root-not-adopted', __DEV__ && PROSE['button-root-not-adopted'](), root);
 };
