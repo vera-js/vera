@@ -95,6 +95,22 @@ for (const [name, markup] of Object.entries(KINDS))
       expect(focused()?.id, ON).to.equal('field');
     });
 
+it('a closed popover holds nothing: neither closed with the focus inside, nor after a press elsewhere (CONTROL: an open one holds the button)', async () => {
+  const box = await mount(KINDS['a popover'], true);
+  const holds = () => Object.getOwnPropertyNames(box.querySelector('#pop')).filter((name) => box.querySelector('#pop')[name] === box.querySelector('#opener'));
+  for (const by of ['Escape', 'a press']) {
+    await open(box);
+    expect(holds(), `${ON}: CONTROL`).to.have.length(1);
+    if (by === 'Escape') await sendKeys({ press: 'Escape' });
+    else {
+      const { left, top } = box.querySelector('#field').getBoundingClientRect();
+      await sendMouse({ type: 'click', position: [Math.round(left + 5), Math.round(top + 5)] });
+    }
+    await closed(box);
+    expect(holds(), `${ON}: ${by}`).to.deep.equal([]);
+  }
+});
+
 it('what the page slots into a popover of a shadow root is inside it too', async () => {
   holder = document.body.appendChild(document.createElement('div'));
   holder.innerHTML = '<button id="slotted">Done</button>';

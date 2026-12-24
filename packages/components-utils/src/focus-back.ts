@@ -14,6 +14,10 @@ export const focusBack = (popup: HTMLElement, event: Event): void => {
   if (root.host === undefined) return;
   const held = popup as unknown as Record<string, HTMLElement | null | undefined>;
   if ((event as ToggleEvent).newState === 'open') held[BEFORE] = root.activeElement as HTMLElement | null;
-  /** By the tree that is drawn: what is slotted into the popover is inside too. */
-  else if (popup.matches(':focus-within')) held[BEFORE]?.focus({ preventScroll: true });
+  else {
+    /** By the tree that is drawn: what is slotted into the popover is inside too. */
+    if (popup.matches(':focus-within')) held[BEFORE]?.focus({ preventScroll: true });
+    /** Or a button taken out of the page lived as long as its popover. */
+    held[BEFORE] = undefined;
+  }
 };
