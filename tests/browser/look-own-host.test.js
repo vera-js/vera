@@ -4,6 +4,8 @@
  * none (badge, card, …) promise the opposite, and two of them are the last row.
  */
 import { expect } from '@esm-bundle/chai';
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
 import '../../packages/components/card/dist/development/vera-card.js';
 import '../../packages/components/command-palette/dist/development/vera-command-palette.js';
 import '../../packages/components/date-picker/dist/development/vera-date-picker.js';
@@ -17,6 +19,9 @@ import '../../packages/components/tag-input/dist/development/vera-tag-input.js';
 import '../../packages/components/time-picker/dist/development/vera-time-picker.js';
 import { ON } from './engine.js';
 import { until } from './until.js';
+
+/** kbd draws its keys: without a renderer there is nothing to read. */
+wire([renderer]);
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
