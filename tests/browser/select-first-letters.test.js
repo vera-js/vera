@@ -206,6 +206,28 @@ it('the arrows, Home and End, Enter, Escape and Tab before the frame do what the
   }
 });
 
+it('Tab before the frame goes to the next control after the select, and Shift+Tab to the one before it, each in one press', async () => {
+  await mount('searchable');
+  const [before, after] = ['before', 'after'].map((where) => {
+    const button = document.createElement('button');
+    button.textContent = where;
+    element[where](button);
+    return button;
+  });
+  try {
+    for (const [key, to] of [['Tab', after], ['Shift+Tab', before]]) {
+      await openHeld();
+      await sendKeys({ press: key });
+      await until(() => !isOpen(), `${ON}: ${key} to close it`, 2000);
+      await release();
+      expect(document.activeElement === element ? `the select's ${element.shadowRoot.activeElement?.getAttribute('part')}` : document.activeElement.textContent, `${ON}: ${key}`).to.equal(to.textContent);
+    }
+  } finally {
+    before.remove();
+    after.remove();
+  }
+});
+
 it('CONTROL: with no search a word moves the highlight, before the frame and after it', async () => {
   await mount();
   await openHeld();
