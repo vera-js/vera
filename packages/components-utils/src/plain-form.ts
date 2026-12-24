@@ -1,3 +1,5 @@
+import { quoted } from '@verajs/shared-utils';
+
 /**
  * **What the plain form of a component is made of**: its behavior on an element the author writes, found by a mark, with no tag of ours (`./plain`).
  *
@@ -31,6 +33,19 @@ export const watchMarked = (root: Document | ShadowRoot, subject: string, names:
   };
   new win.MutationObserver(later).observe(root, { childList: true, characterData: true, subtree: true, attributeFilter: [...names] });
   later();
+};
+
+/**
+ * Development: the start tag to write in place of a tag of ours, `host` around `control`: the author's element with `mark`, and each attribute of `names` the host
+ * has, under its name on the element. Their words are the page's own, so they are quoted.
+ */
+export const plainStart = (host: Element, control: Element, mark: string, names: readonly (readonly [string, string])[]): string => {
+  const type = control.localName === 'input' ? [`type=${quoted(control.getAttribute('type') ?? 'text')}`] : [];
+  const words = names.flatMap(([from, to]) => {
+    const value = host.getAttribute(from);
+    return value === null ? [] : [value === '' ? to : `${to}=${quoted(value)}`];
+  });
+  return `<${[control.localName, ...type, mark, ...words].join(' ')}>`;
 };
 
 /** Development: true when `text` is not what was last kept on `element` under `key`, so a second look says only what is new. */

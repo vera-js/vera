@@ -367,6 +367,7 @@ const CLAIMS = new Map([
   ['packages/components/input/README.md#dbceab3fc5', 'pinned by tests/browser/input.test.js: the glyph is shown, hides with the part, and another component of the same part name gets none'], // glyphs as generated content with empty alt text; named by the label
   ['packages/components/input/README.md#e45ec267c2', 'input-inner-border'], // Development warns when a rule of the page draws a border on the input inside the box.
   ['packages/components/button/README.md#9fc16c6466', 'button-no-control'], // development warns when there is no control inside
+  ['packages/components/checkbox/README.md#f131d840fc', 'checkbox-wrong-element'], // the name checked in development | the same, and a mark on something that is no checkbox is named
   ['packages/components/button/README.md#2debc73c63', 'button-unknown-word'], // the name checked in development | the same, and a mistyped word is named
   ['packages/components/button/README.md#e4fcc98a6f', 'button-href-on-host'], // an href on <vera-button> does nothing, and development says so
   ['packages/components/button/README.md#8d06cec0ca', 'pinned by tests/button-element.test.mjs: the accessible-name corpus says exactly its codes, and production says nothing'], // computes the accessible name and warns, once per cause

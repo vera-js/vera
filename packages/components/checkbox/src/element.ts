@@ -10,8 +10,8 @@
  * `<vera-switch>` (`checkable-input.ts` in components-utils); mixed is the checkbox's own.
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName, markCheckable, trackCheckable, type CheckableServed } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, labelName, markCheckable, plainStart, trackCheckable, type CheckableServed } from '@verajs/components-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './checkbox/sheet.js';
 
@@ -64,11 +64,16 @@ const serve = (input: HTMLInputElement, look: string | null, mixed: boolean): ((
   };
 };
 
+/** What the host's attributes are on the input itself. */
+const MARKS = [['indeterminate', 'data-vera-indeterminate'], ['shape', 'shape'], ['data-vera-look', 'data-vera-look']] as const;
+
 /** Development: the warnings this host and its input call for. Each code is named literally at its call. */
 const warn = (host: Element, input: HTMLInputElement | null): void => {
   const subject = `<${host.localName}>`;
   if (input === null) console.warn(diagnostic('checkbox', subject, 'checkbox-no-control', __DEV__ && PROSE['checkbox-no-control']()));
   else if (labelName(input) === '') console.warn(diagnostic('checkbox', subject, 'checkbox-no-name', __DEV__ && PROSE['checkbox-no-name']()));
+  /** Once for a page. */
+  if (input !== null) warnOnce('checkbox', subject, 'checkbox-tag-goes', __DEV__ && PROSE['checkbox-tag-goes'](plainStart(host, input, 'data-vera-checkbox', MARKS)));
 };
 
 /**

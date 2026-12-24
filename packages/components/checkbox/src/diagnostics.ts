@@ -11,8 +11,16 @@ export const PROSE: Record<string, Prose> = {
     'holds no <input type="checkbox">, so it has nothing to serve: there is no default render, because a control the script made would be no control before the script runs.',
     'Write the input inside it: <vera-checkbox><label><input type="checkbox" name="…"> Label</label></vera-checkbox>.',
   ],
+  'checkbox-tag-goes': (markup) => [
+    'does nothing that your own input cannot do with a mark on it, and goes away in the next minor version.',
+    `Link '@vera-components/checkbox/checkbox.css', import '@vera-components/checkbox/plain' for a mixed box, and write ${markup}.`,
+  ],
   'checkbox-no-name': () => [
-    'holds an input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only "checkbox".',
+    'has no accessible name on its input (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only "checkbox".',
     'Put text in its <label>, give it a <label for>, or wrap it in <vera-field> with a <label>.',
+  ],
+  'checkbox-wrong-element': (tag) => [
+    `is on a <${tag}> that is no checkbox, so it can be neither checked nor sent with a form.`,
+    'Write the mark on an <input type="checkbox">.',
   ],
 };
