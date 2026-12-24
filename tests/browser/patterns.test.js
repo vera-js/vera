@@ -146,3 +146,38 @@ for (const id of versions)
       expect(await color(utility), `${ON}: CONTROL, no order stated and ours comes last`).not.to.equal('rgb(1, 2, 3)');
     });
   });
+
+/** Its links are written once, after the `<details>` that folds them, so no engine's own hiding of a closed one is in the way. */
+if (versions.includes('header/1'))
+  describe('header/1, folded and not', () => {
+    const read = (doc) => ({ menu: shown(doc.querySelector('summary')), links: [...doc.querySelectorAll('li a')].filter(shown).length });
+    const all = 5;
+
+    it('where it is narrow the links are folded, and a press on the word shows them and hides them again', async () => {
+      const { doc } = await open('header/1', { width: 400 });
+      expect(read(doc), `${ON}: as it comes`).to.deep.equal({ menu: true, links: 0 });
+      doc.querySelector('summary').click();
+      await until(() => read(doc).links > 0, `${ON}: the links to show`, 2000);
+      expect(read(doc), `${ON}: open`).to.deep.equal({ menu: true, links: all });
+      const [word, first] = [doc.querySelector('summary'), doc.querySelector('li a')].map((node) => node.getBoundingClientRect());
+      expect(first.top, `${ON}: under the word`).to.be.at.least(word.bottom);
+      doc.querySelector('summary').click();
+      await until(() => read(doc).links === 0, `${ON}: the links to fold`, 2000);
+    });
+
+    it('where there is room every link shows, closed or open, and nothing is there to press', async () => {
+      const { doc } = await open('header/1', { width: 1000 });
+      expect(read(doc), `${ON}: closed`).to.deep.equal({ menu: false, links: all });
+      doc.querySelector('details').open = true;
+      expect(read(doc), `${ON}: left open, then given room`).to.deep.equal({ menu: false, links: all });
+    });
+
+    it('a browser that knows no @container folds nothing and hides no link, in 320 px too', async () => {
+      const css = await (await fetch(`${HOME}header/1/pattern.css`)).text();
+      expect(css.split('@container (').length, `${ON}: CONTROL`).to.equal(2);
+      const html = await (await fetch(`${HOME}header/1/pattern.html`)).text();
+      const { doc } = await framed((one) => (one.srcdoc = `<!doctype html><html lang="en"><style>body{margin:0}${css.replace('@container (', '@unknown (')}</style><body>${html}`), 320);
+      expect(read(doc), ON).to.deep.equal({ menu: false, links: all });
+      expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
+    });
+  });

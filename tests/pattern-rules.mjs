@@ -143,7 +143,9 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
     for (const selector of split(head, (c) => c === ',')) {
       if (!new RegExp(`^\\.${root}(?![\\w-])`).test(selector)) fault(`${selector} does not begin with .${root}`);
       for (const [, attribute, , value] of selector.matchAll(/\[([\w-]+)(?:[~|^$*]?=(["']?)([^"'\]]*)\2)?\]/g)) {
-        if (attribute !== 'hidden' && !inMarkup.has(attribute) && !isPublished(attribute) && !isOwed(attribute)) fault(`${selector} reads ${attribute}, which neither the markup nor its components' published data has`);
+        /** The browser's own states, which it writes itself. */
+        if (attribute === 'hidden' || (attribute === 'open' && document.querySelector('details') !== null)) continue;
+        if (!inMarkup.has(attribute) && !isPublished(attribute) && !isOwed(attribute)) fault(`${selector} reads ${attribute}, which neither the markup nor its components' published data has`);
         if (attribute === 'data-vera-part' && value && !isNamed(value)) fault(`${selector} reads a part that is in none of its components' published data`);
       }
       /** A `display` on what can be hidden has to say so: the engine's own rule for `hidden` loses to any of ours. */

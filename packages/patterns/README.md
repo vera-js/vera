@@ -8,6 +8,7 @@ This folder is not a package. Nothing in it is published to npm.
 
 | Pattern | Versions | Components |
 | --- | --- | --- |
+| Header: your name and your links, which fold where it is narrow; Escape and a press outside do not close them | [`header/1`](header/1) | none |
 | Hero: a headline, two links and a picture | [`hero/1`](hero/1) | none |
 | Features in tabs, a picture in each | [`features/1`](features/1) | tabs, motion |
 | Pricing: three plans, one that stands out | [`pricing/1`](pricing/1) | none |

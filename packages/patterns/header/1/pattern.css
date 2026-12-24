@@ -1,0 +1,164 @@
+/* Vera pattern: header, version 1
+   Yours to change. Plain CSS, no component and no script. Where the header is narrow its links fold behind a word to press,
+   which is the browser's own <details>: Escape and a press outside do not close it.
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
+   All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
+   @layer theme, base, vera, components, utilities; */
+@layer vera {
+  /* It is the header's own width that folds the links, not the window's */
+  .vp-header {
+    container-type: inline-size;
+    border-block-end: 1px solid var(--vera-border, light-dark(#e4e4ea, #2e2e37));
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+  }
+
+  .vp-header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 32px;
+    align-items: center;
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding-block: 12px;
+  }
+
+  /* As it is with room, and in a browser that knows no @container: every link shows, in as many lines as it takes */
+  .vp-header details {
+    display: none;
+  }
+
+  .vp-header ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    min-inline-size: 0;
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vp-header li {
+    max-inline-size: 100%;
+  }
+
+  .vp-header a {
+    display: block;
+    box-sizing: border-box;
+    min-block-size: 44px;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--vera-radius, 8px);
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .vp-header a:hover {
+    background: var(--vera-hover, light-dark(#f2f2f6, #202028));
+  }
+
+  .vp-header nav > a {
+    min-inline-size: 0;
+    padding-inline: 0;
+    background: none;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .vp-header a[aria-current="page"] {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    text-decoration-thickness: 2px;
+    text-underline-offset: 8px;
+  }
+
+  /* The last is the one to press */
+  .vp-header li:last-child a {
+    border-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    background: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    color: var(--vera-accent-fg, light-dark(#fff, #0c0c10));
+    font-weight: 600;
+  }
+
+  .vp-header li:last-child a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .vp-header :is(a, summary):focus-visible {
+    outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280))));
+    outline-offset: 2px;
+  }
+
+  @container (max-width: 44rem) {
+    .vp-header nav > a {
+      flex: 1 1 0;
+    }
+
+    .vp-header details {
+      display: block;
+      max-inline-size: 50%;
+    }
+
+    .vp-header summary {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      box-sizing: border-box;
+      min-block-size: 44px;
+      padding: 9px 14px;
+      border: 1px solid var(--vera-border-control, light-dark(#8a8a96, #686874));
+      border-radius: var(--vera-radius, 8px);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+
+    /* Safari draws a triangle of its own, and ours is the one below */
+    .vp-header summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .vp-header summary:hover {
+      background: var(--vera-hover, light-dark(#f2f2f6, #202028));
+    }
+
+    /* An arrow that points down, and up once it is open. It is drawn, so nothing is read out for it */
+    .vp-header summary::after {
+      content: "";
+      box-sizing: border-box;
+      flex: none;
+      inline-size: 9px;
+      block-size: 9px;
+      border: solid var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+      border-width: 0 2px 2px 0;
+      translate: 0 -2px;
+      rotate: 45deg;
+    }
+
+    .vp-header details[open] summary::after {
+      translate: 0 2px;
+      rotate: 225deg;
+    }
+
+    .vp-header ul {
+      flex: 1 0 100%;
+      flex-direction: column;
+      align-items: stretch;
+      margin-inline-start: 0;
+      padding-block-start: 8px;
+    }
+
+    .vp-header details:not([open]) + ul {
+      display: none;
+    }
+
+    .vp-header li:last-child a {
+      margin-block-start: 8px;
+      text-align: center;
+    }
+  }
+}

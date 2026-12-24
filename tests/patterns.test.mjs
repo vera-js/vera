@@ -92,6 +92,7 @@ test('PLANTS: each rule catches its fault, by its own words', () => {
     [inside('.vp-features h2 { container: side / inline-size; }'), /container: side/],
     [inside('.vp-features h2 { background: url(https://example.com/x.png); }'), /url\(\) names an address of its own/],
     [inside('.vp-features h2[data-open] { margin: 0; }'), /reads data-open/],
+    [inside('.vp-features h2[open] { margin: 0; }'), /reads open/],
     [inside('.vp-features [data-vera-part="lid"] { margin: 0; }'), /reads a part/],
     [css('section[data-value]:not([hidden])', 'section[data-value]'), /say :not\(\[hidden\]\)/],
     [inside('.vp-features h2 { gap: var(--vera-space); }'), /--vera-space is not one of the shared properties/],
