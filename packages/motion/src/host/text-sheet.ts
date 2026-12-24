@@ -8,10 +8,17 @@
  * It parses only the rule shapes the writers insert, always with an EMPTY body: `selector{}`, `@media …{}`,
  * `@supports …{}` and `@keyframes name{from{}to{}}`; every declaration then arrives through `setProperty`, never as
  * text. A rule inserted with a body is kept verbatim. Values are stored as written (a server does not normalize), so
- * `getPropertyValue` answers the authored text, and the authored-value checks are the ones that hold on the server.
+ * `getPropertyValue` answers the authored text.
+ *
+ * **It takes what an engine's `setProperty` and `insertRule` would**: a declaration whose name is a property's and whose
+ * value stays inside it (`contained`, the check kinetics' own server pass makes), under a selector that closes what it opens.
+ * Any other isn't written, and `refused` hears of it. A value is kept or left out whole, never changed.
  *
  * Plain objects and closures (CODE-PRINCIPLES §1): it emulates the platform's interface shape, not its classes.
  */
+import { contained } from '../schema.js';
+
+declare const __DEV__: boolean;
 
 /** A rule as the writers read it back: its text, and a style block or child rules where it has them. */
 export type TextRule = {
@@ -28,11 +35,50 @@ type TextStyle = {
   readonly cssText: string;
 };
 
+/** What one sheet asks of a text before it is written, and what it says of one it leaves out. */
+type Asks = {
+  readonly stays: (text: string) => boolean;
+  readonly refused: (code: string, args: readonly string[]) => void;
+};
+
+/** A CSS property's name, a custom one included. No escape: `setProperty` reads none in a name. */
+const NAME = /^(?:--|-?[a-z_\x80-\uffff])[\w\x80-\uffff-]*$/i;
+
+/**
+ * An unquoted address of plain characters, which reads the same as a `url(…)` or as any function's argument: a page that
+ * allows URLs may write one, and `contained` refuses every unquoted `url(`.
+ */
+const PLAIN_URL = /url\([ \t]*[\w./:?&=%#~+@,-]+[ \t]*\)/gi;
+
+/**
+ * This sheet's questions, each distinct text asked once: a motion's values stand in several of its rules, and an ease in
+ * every motion of a page.
+ */
+const asking = (refused: Asks['refused']): Asks => {
+  const answers = new Map<string, boolean>();
+  const said = new Set<string>();
+  return {
+    stays(text) {
+      let answer = answers.get(text);
+      if (answer === undefined) answers.set(text, (answer = contained(text.includes('(') ? text.replace(PLAIN_URL, 'u()') : text)));
+      return answer;
+    },
+    refused(code, args) {
+      if (!__DEV__) return;
+      const line = JSON.stringify([code, args]);
+      if (said.has(line)) return;
+      said.add(line);
+      refused(code, args);
+    },
+  };
+};
+
 /** One declaration block, insertion-ordered as a browser serializes it. */
-const textStyle = (): TextStyle => {
+const textStyle = (asks: Asks): TextStyle => {
   const map = new Map<string, string>();
   return {
     setProperty(property, value) {
+      if (!NAME.test(property) || !asks.stays(value)) return asks.refused('motion-invalid-css', [property, value]);
       map.delete(property);
       map.set(property, value);
     },
@@ -49,24 +95,27 @@ const textStyle = (): TextStyle => {
 };
 
 /** A block of declarations under a prelude: a style rule (`selector`) or one keyframe (`from`, `to`, `40%`). */
-const declarations = (prelude: string): TextRule => {
-  const style = textStyle();
+const declarations = (prelude: string, asks: Asks): TextRule => {
+  const style = textStyle(asks);
+  /** Of a selector, only a gate's `:where(…)` holds authored text. */
+  const written = !prelude.includes(':where(') || asks.stays(prelude);
+  if (!written) asks.refused('motion-setting-selector', ['when']);
   return {
     style,
     get cssText() {
-      return `${prelude} { ${style.cssText} }`;
+      return written ? `${prelude} { ${style.cssText} }` : '';
     },
   };
 };
 
 /** Rules that take `insertRule`: the sheet itself, and a grouping rule (`@media`, `@supports`). */
-const group = (prelude: string | null): TextRule & { readonly cssRules: TextRule[]; readonly insertRule: (text: string, index?: number) => number } => {
+const group = (prelude: string | null, asks: Asks): TextRule & { readonly cssRules: TextRule[]; readonly insertRule: (text: string, index?: number) => number } => {
   const cssRules: TextRule[] = [];
-  const body = () => cssRules.map((rule) => rule.cssText).join('\n');
+  const body = () => cssRules.map((rule) => rule.cssText).filter(Boolean).join('\n');
   return {
     cssRules,
     insertRule(text, index = cssRules.length) {
-      cssRules.splice(index, 0, parse(text.trim()));
+      cssRules.splice(index, 0, parse(text.trim(), asks));
       return index;
     },
     get cssText() {
@@ -79,15 +128,16 @@ const group = (prelude: string | null): TextRule & { readonly cssRules: TextRule
 const GROUP = /^(@(?:media|supports)\s[^{]*?)\s*\{\s*\}$/;
 const KEYFRAMES = /^@keyframes\s+([^\s{]+)\s*\{((?:\s*[^{}]+\{\s*\})*)\s*\}$/;
 const STOP = /([^{}]+)\{\s*\}/g;
-const STYLE = /^([^{}@][^{}]*?)\s*\{\s*\}$/;
+/** A brace may stand in the selector's own strings (`[data-x="{"]`). */
+const STYLE = /^([^@][^]*?)\s*\{\s*\}$/;
 
-const parse = (text: string): TextRule => {
+const parse = (text: string, asks: Asks): TextRule => {
   let match = GROUP.exec(text);
-  if (match) return group(match[1]!);
+  if (match) return group(match[1]!, asks);
   match = KEYFRAMES.exec(text);
   if (match) {
     const name = match[1]!;
-    const cssRules = [...match[2]!.matchAll(STOP)].map((stop) => declarations(stop[1]!.trim()));
+    const cssRules = [...match[2]!.matchAll(STOP)].map((stop) => declarations(stop[1]!.trim(), asks));
     return {
       cssRules,
       get cssText() {
@@ -96,9 +146,9 @@ const parse = (text: string): TextRule => {
     };
   }
   match = STYLE.exec(text);
-  if (match) return declarations(match[1]!);
+  if (match) return declarations(match[1]!, asks);
   return { cssText: text };
 };
 
-/** A new, empty text sheet; its `cssText` is the whole sheet's text. */
-export const textSheet = () => group(null);
+/** A new, empty text sheet; its `cssText` is the whole sheet's text. `refused` hears, in development and once a sheet, of each text left out. */
+export const textSheet = (refused: Asks['refused']) => group(null, asking(refused));

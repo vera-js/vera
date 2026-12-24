@@ -134,7 +134,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
       }
       /** On one kept from an earlier run too: a nonce is one response's. */
       if (options.nonce !== undefined) element.setAttribute('nonce', options.nonce);
-      const sheet = textSheet();
+      const sheet = textSheet((code, args) => problems.push({ code, args }));
       const delivery = { element, sheet, written: new Set<string>(), reduced: null, noJs: null } as unknown as MotionDelivery;
       sheets.set(root, (held = { delivery, sheet }));
     }
