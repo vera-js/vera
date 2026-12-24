@@ -162,8 +162,10 @@ type Internal = {
   frame: number;
   /** Over the trigger while open, where a transform makes the engine place the list without it; made at the first open. */
   standIn: StandIn | undefined;
-  /** What `selected` attributes declared — form reset restores THIS, not emptiness. */
-  defaults: (string | import('@verajs/hooks/selectable').SelectOption)[];
+  /** What `selected` attributes declare now — form reset restores THIS, not emptiness. */
+  defaults: SelectOption[];
+  /** What the property, or else the `value` attribute, asked for before the first drawing: a reset's where no `selected` says one. The option itself where there is one, so its label outlives the list; else as given, and looked up at the reset. */
+  given: (string | SelectOption)[];
   /** `''` was asked for and no option has that value: nothing is chosen until one that has it comes. */
   blank: boolean;
 };
@@ -265,6 +267,7 @@ const internal = (element: VeraSelect): Internal => {
       standIn: undefined,
       frame: 0,
       defaults: [],
+      given: [],
       blank: false,
     };
     INTERNAL.set(element, entry);
@@ -633,8 +636,9 @@ export class VeraSelect extends HTMLElement {
   }
 
   formResetCallback() {
-    /** Reset means DEFAULTS — what `selected` attributes declared — not emptiness (native parity). */
-    this.value = [...internal(this).defaults] as SelectOption[];
+    /** Reset means DEFAULTS — what `selected` attributes declared, or the first value given — not emptiness. */
+    const { defaults, given } = internal(this);
+    this.value = (defaults.length ? defaults : given) as SelectOption[];
   }
 
   /** Fieldset-inherited and form-level disabling arrives here, not as an attribute. */
@@ -973,15 +977,12 @@ export class VeraSelect extends HTMLElement {
         entry.pending.options = [];
         /**
          * The value attribute is single-mode initial value, native-input style: it applies only
-         * when nothing else (property, selected markup) claimed the selection, and it doubles as
-         * the reset default when the markup declared none.
+         * when nothing else (property, selected markup) claimed the selection. What is chosen now, by
+         * either, is the reset default where the markup declared none; a later write is not, as in a native select.
          */
         const valueAttribute = this.getAttribute('value');
-        if (valueAttribute !== null && !entry.pending.value.length && !entry.defaults.length) {
-          entry.pending.value = [valueAttribute];
-          /** `''` itself: its option may come later, and a reset after that chooses it. */
-          entry.defaults = valueAttribute === '' ? [''] : resolveSelection([valueAttribute], select.state.options, []);
-        }
+        if (valueAttribute !== null && !entry.pending.value.length && !entry.defaults.length) entry.pending.value = [valueAttribute];
+        if (!entry.defaults.length) entry.given = entry.pending.value.map((asked) => select.state.options.find((option) => option.value === asked) ?? asked);
         select.state.value = resolveSelection(entry.pending.value, select.state.options, select.state.value);
         entry.blank = entry.pending.value[0] === '' && select.state.value.length === 0;
         entry.pending.value = [];
