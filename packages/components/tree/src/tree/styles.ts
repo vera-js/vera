@@ -47,7 +47,7 @@ export const LOOK =
   `${look(`${LABEL}::before`)}{content:"";flex:none;inline-size:1em;text-align:center}` +
   `${look(`${ITEM}[aria-expanded] > [data-vera-part="label"]::before`)}{block-size:1em;background:currentColor;clip-path:polygon(30% 22%,78% 50%,30% 78%);transition:rotate 120ms ease}` +
   `${look(`${ITEM}[aria-expanded="true"] > [data-vera-part="label"]::before`)}{rotate:90deg}` +
-  `${look(`:dir(rtl) ${ITEM}[aria-expanded="false"] > [data-vera-part="label"]::before`)}{rotate:180deg}` +
+  `:where([data-vera-tree]:not([data-vera-look="none"]):dir(rtl)) ${ITEM}[aria-expanded="false"] > [data-vera-part="label"]::before{rotate:180deg}` +
   `${look(`${ITEM}:focus-visible > [data-vera-part="label"]`)}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)},${look(`${ITEM}[aria-current="page"] > [data-vera-part="label"]`)}{background:${HOVER};font-weight:600}` +
   `${look(`${ITEM}[aria-busy="true"] > [data-vera-part="label"]`)},${look(`${ITEM} > :where([data-vera-cut] > [data-vera-part="label"])`)}{opacity:.6}` +

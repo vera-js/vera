@@ -45,6 +45,15 @@ for (const dir of ['ltr', 'rtl'])
     await until(() => state('leaf')[1] === 'true', `${ON}: the leaf`, 2000);
   });
 
+it('a closed branch\'s chevron points along the line: turned over right to left, and not left to right (CONTROL)', async () => {
+  const turn = () => getComputedStyle(item('b').firstElementChild, '::before').rotate;
+  await mount('', 'rtl');
+  expect(turn(), ON).to.equal('180deg');
+  holder.remove();
+  await mount();
+  expect(turn(), `${ON}: CONTROL`).to.equal('none');
+});
+
 it('a branch with nothing in it draws no chevron, and a press in its place chooses; with an item in it both are there (CONTROL)', async () => {
   await mount('selection="multiple"');
   const group = document.createElement('ul');
