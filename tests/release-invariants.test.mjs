@@ -280,8 +280,10 @@ test('neither llms.txt nor README.md claims a package is on npm when it is not',
  * npm adds a package's README and LICENSE by itself and never its CHANGELOG, so whoever updates finds what changed only
  * where `files` names it. The list read here is npm's own. A package has no CHANGELOG until its first versioned release,
  * so for one without the file the manifest's line is what is held.
+ *
+ * In the development suite only: the list is the same in both, and npm takes about 7 s to make it.
  */
-test('every published package carries its CHANGELOG, by the list npm packs', () => {
+test('every published package carries its CHANGELOG, by the list npm packs', { skip: process.env.VERA_DIST === 'production' && 'run once, in the development suite' }, () => {
   const [file, argv] = npmCommand('npm', ['pack', '--dry-run', '--json', '--ignore-scripts', '--workspaces']);
   const printed = JSON.parse(execFileSync(file, argv, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }));
   const packed = new Map(Object.values(printed).map((each) => [each.name, each.files.map((one) => one.path)]));
