@@ -34,6 +34,21 @@ document.body.innerHTML = `
 `hidden="until-found"` where the engine has it, so find-in-page reaches its items and opens the branch; elsewhere it is
 `hidden`. Safari's support is partial (it opens the branch but may not scroll to the match).
 
+**Your say in how one starts:** `tree.isOpen = (item) => boolean`, such as from what was open the last time. It is asked once for each folder that has something to open and no `aria-expanded`, before it is first drawn, and never
+again for one it was asked about: what a person opens or closes stays. An `aria-expanded` you wrote wins, a server render's too. `undefined` leaves the folder as it would be, and so does a function that throws, whose first error the page hears. A lazy one that starts open
+fires `treeload` as one opened by hand does; no `treetoggle` is fired. Set it before the items are there, on the element you are about to put in the page or before you fill its list: a folder that is drawn already is not asked about.
+
+```js
+/** Your items carry ids of their own. */
+const wasOpen = new Set(JSON.parse(localStorage.getItem('open') ?? '[]'));
+const tree = document.createElement('vera-tree');
+tree.isOpen = (item) => wasOpen.has(item.id);
+tree.addEventListener('treetoggle', ({ detail: { item, expanded } }) => {
+  wasOpen[expanded ? 'add' : 'delete'](item.id);
+  localStorage.setItem('open', JSON.stringify([...wasOpen]));
+});
+```
+
 **A branch with nothing in it** (`<ul></ul>`) looks and acts as an item that is no branch: no arrow, no `aria-expanded`, nothing to open. It is still a place to put items in. With its first item it
 is an open branch, also where it was closed when its last one left, and with its last one gone it is a leaf again. An `aria-expanded` of yours on an empty one is taken off, at the start and at each change of
 the items; written together with its first items, it counts. A lazy branch that has yet to load has its arrow.

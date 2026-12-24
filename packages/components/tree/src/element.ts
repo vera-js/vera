@@ -16,7 +16,7 @@
  */
 import { effect } from '@verajs/core';
 import { adoptOwnSheet, type Begin, createRanging, latePart, nextId, words } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, reportUncaught } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { announce } from '@verajs/hooks/announce';
@@ -28,7 +28,7 @@ import { expanded, focusNear, groupOf, hasItem, isHidden, labelOf, nameOf, onBut
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
-import type { TreeLoadDetail, TreeMayMove, TreeReason, TreeSelectDetail, TreeSelectKind, Wired } from './types.js';
+import type { TreeIsOpen, TreeLoadDetail, TreeMayMove, TreeReason, TreeSelectDetail, TreeSelectKind, Wired } from './types.js';
 
 export interface TreeHost extends HTMLElement {
   selection: string | null;
@@ -41,6 +41,8 @@ export interface TreeHost extends HTMLElement {
   movable: string | null;
   /** Yours: whether a person may move `items` there, by a drag or by the keys. Absent: wherever they can go. `moveInto` does not ask it. */
   mayMove?: TreeMayMove | null;
+  /** Yours: whether a folder with no `aria-expanded` starts open. Asked once for each, before it is drawn; `undefined`, or no function: as it would be. */
+  isOpen?: TreeIsOpen | null;
   acceptsFiles: string | null;
   /**
    * Moves items into a branch, or to the top level for null: in front of `before`, an item directly there, or to the end for null; answers whether they
@@ -145,6 +147,27 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
   const said = new Set<string>();
   const first = (code: string): boolean => !said.has(code) && !!said.add(code);
 
+  /** The items `isOpen` was asked about, made for the first. */
+  let asked: WeakSet<Element> | undefined;
+  /** Those it opened, to be loaded once the element listens. */
+  const opened: Element[] = [];
+  /** Whether an item with no `aria-expanded` starts open: the page's answer the first time, else `otherwise`. */
+  const opensAs = (item: Element, otherwise: boolean): string => {
+    let open: boolean | null | undefined;
+    if (host.isOpen != null && !(asked ??= new WeakSet()).has(item)) {
+      asked.add(item);
+      try {
+        open = host.isOpen(item);
+      } catch (error) {
+        /** The page's fault, no function among them, and heard as one: once, not for every folder. The tree is wired all the same. */
+        if (first('tree-is-open'))
+          reportUncaught(error, __DEV__ ? diagnostic('tree', '<vera-tree>', 'tree-is-open', __DEV__ && PROSE['tree-is-open']()) : '[vera] tree-is-open');
+      }
+      if (open) opened.push(item);
+    }
+    return String(!!(open ?? otherwise));
+  };
+
   /**
    * The roles, the position attributes and the collapsed groups, over the whole tree: run at setup and after every
    * change to it. One pass per level, siblings counted once.
@@ -192,7 +215,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         group.removeAttribute('hidden');
         continue;
       }
-      if (!item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded', 'true');
+      if (!item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded', opensAs(item, true));
       if (expanded(item)) group.removeAttribute('hidden');
       else if (!group.hasAttribute('hidden')) group.setAttribute('hidden', UNTIL_FOUND ? 'until-found' : '');
       wire(group, level + 1);
@@ -270,6 +293,12 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     if (host.selection === 'multiple' || checks !== null) tree.setAttribute('aria-multiselectable', 'true');
     else tree.removeAttribute('aria-multiselectable');
 
+    /** An open lazy branch: its empty group asks the author for its items, and the item is busy until they arrive. */
+    const load = (item: Element) => {
+      const group = groupOf(item);
+      if (group === null || !expanded(item) || !group.hasAttribute('data-vera-lazy') || group.querySelector('li') !== null) return;
+      if (host.dispatchEvent(new win.CustomEvent('treeload', { detail: { item } satisfies TreeLoadDetail, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
+    };
     const toggle = (item: Element, open: boolean, reason: TreeReason) => {
       const group = openable(item);
       /** By the text: an item the page has just put in has none yet, and is not closed by that. */
@@ -285,10 +314,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       }
       roving.refresh();
       host.dispatchEvent(new win.CustomEvent('treetoggle', { detail: { item, expanded: open, reason } satisfies TreeToggleDetail, bubbles: true }));
-      /** A lazy branch: its empty group asks the author for its items, and the item is busy until they arrive. */
-      if (open && group.hasAttribute('data-vera-lazy') && group.querySelector('li') === null) {
-        if (host.dispatchEvent(new win.CustomEvent('treeload', { detail: { item } satisfies TreeLoadDetail, bubbles: true, cancelable: true }))) item.setAttribute('aria-busy', 'true');
-      }
+      load(item);
     };
 
     wired.toggle = toggle;
@@ -498,7 +524,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         if (hasItem(group)) continue;
         /** With nothing in it the mark is what makes it one to open: off, it is a leaf, and put on one it is a closed branch that asks when it is opened. */
         lists = true;
-        if (lazy && !branch.hasAttribute('aria-expanded')) branch.setAttribute('aria-expanded', 'false');
+        if (lazy && !branch.hasAttribute('aria-expanded')) branch.setAttribute('aria-expanded', opensAs(branch, false));
       }
       if (!lists && handoff === null) return;
       /** Where focus goes: the neighbor, else the parent (kept apart, since a later record in the batch can remove the neighbor too). */
@@ -542,6 +568,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       const next = !dropped ? handoff : lost?.isConnected ? lost : parent?.isConnected && tree.contains(parent) ? parent : (visible()[0] ?? null);
       if (next) focusNear(wired, next);
       else if (wired.text !== '') settleFocus(wired);
+      for (const item of opened.splice(0)) load(item);
     });
 
     const onFocusIn = (event: FocusEvent) => {
@@ -564,6 +591,8 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
     };
     hear(true);
     observer.observe(tree, { childList: true, subtree: true, attributeFilter: ['data-vera-lazy'] });
+    /** Heard from here on, so items the page puts in while it is asked end the wait. */
+    for (const item of opened.splice(0)) load(item);
     return () => {
       observer.disconnect();
       checks?.release();

@@ -40,6 +40,10 @@ export const PROSE: Record<string, Prose> = {
     'has a mayMove that is no function, so it refuses nothing and every place can be moved to.',
     'Set a function that answers whether the items may go there: tree.mayMove = (to, before, items) => to !== archive.',
   ],
+  'tree-is-open': () => [
+    'has an isOpen that threw for a folder, or is no function: a folder it has no answer for starts as it would without it. The error is beside this line, the first one only.',
+    'Set a function that answers whether the folder starts open, and undefined for one it knows nothing of: tree.isOpen = (item) => wasOpen.has(item.id).',
+  ],
   'tree-rename-label': () => [
     'was asked to rename an item whose label has no text, or text in more than one place, so there is no one text a new name could be put in.',
     'Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden="true".',

@@ -14,6 +14,12 @@
       "fix": "Import @vera-components/tree/form before the plain entry, or instead of it."
     },
     {
+      "code": "tree-is-open",
+      "params": [],
+      "message": "has an isOpen that threw for a folder, or is no function: a folder it has no answer for starts as it would without it. The error is beside this line, the first one only.",
+      "fix": "Set a function that answers whether the folder starts open, and undefined for one it knows nothing of: tree.isOpen = (item) => wasOpen.has(item.id)."
+    },
+    {
       "code": "tree-item-no-label",
       "params": [],
       "message": "has an item with no label element, so the item has no name of its own and typing cannot reach it.",

@@ -95,5 +95,8 @@ export type Wired = {
   pressed: string;
 };
 
+/** The page's `isOpen`: whether `item`, a folder with no `aria-expanded` of its own, starts open; `undefined` leaves it as it would be. */
+export type TreeIsOpen = (item: Element) => boolean | null | undefined;
+
 /** `treeload`: the empty lazy branch the user opened, to put its items in. */
 export type TreeLoadDetail = { item: Element };

@@ -117,6 +117,14 @@
             },
             {
               "kind": "field",
+              "name": "isOpen",
+              "type": {
+                "text": "((item: Element) => boolean | null | undefined) | null | undefined"
+              },
+              "description": "Yours: whether a folder with no aria-expanded starts open. Asked once for each, before it is first drawn; undefined, or no function: as it would be. A lazy one that starts open fires treeload. No treetoggle is fired for it."
+            },
+            {
+              "kind": "field",
               "name": "name",
               "type": {
                 "text": "string | null"
