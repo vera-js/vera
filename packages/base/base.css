@@ -63,7 +63,7 @@
         outline: 2px solid Highlight;
         outline-offset: -1px;
       }
-      :where([data-vera-part], [data-vera-button], [data-vera-input], [data-vera-combobox], [data-vera-date-picker], [data-vera-tabs] [role='tab'], [data-vera-menu] [role^='menuitem'], [data-vera-menu] > [slot='trigger'], [data-vera-dialog] > [slot='trigger']):where(button, a, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'])) {
+      :where([data-vera-part], [data-vera-button], [data-vera-input], [data-vera-combobox], [data-vera-date-picker], [data-vera-tabs] [role='tab'], [data-vera-menu] [role^='menuitem'], [data-vera-menu] > [slot='trigger'], [data-vera-dialog] > [slot='trigger']):where(button, a:not([data-vera-tree] a), select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'])) {
         border: 1px solid ButtonText;
       }
     }
