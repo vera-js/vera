@@ -28,30 +28,6 @@ import type { ElementMotion, Generated, ParsedElement, RawKeyframe, RuntimeEleme
 import { thrownMessage } from '@verajs/shared-utils';
 import { SEEK_REST, REST_PROPERTY, centeredRest } from './rest.js';
 
-
-
-/**
- * The public face of an animated element — the shape `instance.elements`
- * promises, and **all** it promises.
- *
- * Two fields, deliberately. The runtime's own element record
- * (`RuntimeElement`) carries a dozen more, and the suite reads them freely —
- * against `src`, where every name survives. The production build mangles
- * those internal names (`INTERNAL_PROPS` in rollup.config.js), which is only
- * sound because this type is the entire published contract: a field promoted
- * into it must come off that list in the same edit, and
- * `test/dist-surface.test.js` runs the built artifact so forgetting is loud.
- *
- * `timelinePosition` is public because the README teaches it: the same number
- * `onProgress` reports, readable without a callback from your own loop.
- */
-export type MotionElement = {
-  readonly node: HTMLElement;
-  /** Timeline progress — `0` entering the scroll window, `1` fully left, unclamped. */
-  readonly timelinePosition: number;
-};
-
-
 /**
  * The keyframes that apply at this viewport width: the base, with every band
  * whose range contains the width merged over it in declaration order.

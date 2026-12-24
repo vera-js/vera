@@ -102,13 +102,6 @@ export const elementProblem = (element: Element, code: string, args: readonly st
 export const MIN_PERCENT = 0;
 export const MAX_PERCENT = 100;
 
-export const CATEGORIES = [
-  'transform',
-  'filter',
-  'border',
-] as const;
-
-
 /**
  * Unit allowlist. A fixed list is a security boundary, not a convenience:
  * unit strings are never passed through from an authored value.
@@ -171,8 +164,6 @@ export const PROPERTIES = [
  * nothing is a worse failure than a clear rejection.
  */
 
-type PropertyName = (typeof PROPERTIES)[number]['key'];
-
 const BY_KEY = new Map<string, PropertyDef>(
   PROPERTIES.map((p) => [p.key, p as PropertyDef])
 );
@@ -206,10 +197,6 @@ export const propertyOrder = (property: PropertyDef): number =>
  * the bug this exists to avoid.
  */
 export const properties = (): readonly PropertyDef[] => [...BY_KEY.values()];
-
-/** Whether a name is an animatable property. A type guard for GUI narrowing. */
-export const isProperty = (name: string): name is PropertyName => BY_KEY.has(name);
-
 
 /**
  * Every numeric setting carries bounds, for the same reason every property
@@ -419,8 +406,6 @@ export const settings = (): readonly SettingDef[] => [...BY_SETTING.values()];
 
 /** The definition for a setting name, or undefined. Includes anything wired. */
 export const getSetting = (name: string): SettingDef | undefined => BY_SETTING.get(name);
-/** Whether a name is an element-level setting rather than an animatable property. */
-export const isSetting = (name: string): boolean => BY_SETTING.has(name);
 
 /**
  * The property a RETIRED `property-breakpoint` key named — detection only, so the refusal can say
@@ -566,10 +551,6 @@ const INSERTS = new Map<keyof InsertMap, InsertMap[keyof InsertMap][]>();
  */
 export const insert = <K extends keyof InsertMap>(name: K): InsertMap[K][] =>
   (INSERTS.get(name) ?? []) as InsertMap[K][];
-
-/** Units a keyframe POSITION may use. All standard CSS — nothing to learn. */
-export const POSITION_UNITS = ['%', 'vh', 'vw', 'px', 'rem'] as const;
-
 
 /** Absolute positions are capped so a typo cannot ask for a kilometre of scroll. */
 const MAX_ABSOLUTE_POSITION = 100000;

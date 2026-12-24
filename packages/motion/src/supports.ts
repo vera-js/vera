@@ -21,10 +21,6 @@ export const supports = (): boolean =>
   'requestAnimationFrame' in window &&
   'closest' in window.Element.prototype;
 
-/** Whether live DOM watching is available; without it, `collect()` is the manual catch-up. */
-export const supportsMutationObserver = (): boolean =>
-  typeof window !== 'undefined' && 'MutationObserver' in window;
-
 /**
  * A coarse primary pointer — a finger, not a mouse.
  *
