@@ -12,7 +12,7 @@ import { adoptOwnSheet, borrow, type Borrowed, labelName, ownNodes } from '@vera
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clean } from './otp-input/clean.js';
-import { LENGTH, LIT, LOOK, SHEET, SHOWN } from './otp-input/sheet.js';
+import { LENGTH, LIT, RULES, SHEET, SHOWN } from './otp-input/sheet.js';
 import type { OtpCompleteDetail } from './types.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
@@ -267,7 +267,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       return serve(host);
     },
     { timing: 'layout' },

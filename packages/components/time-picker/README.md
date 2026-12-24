@@ -81,6 +81,8 @@ keeps it, beside ours. A tap on the input is left to the engine, and our button 
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops it, and keeps the placement.
 
+**With no look of ours.** `import '@vera-components/time-picker/structure'` in place of `@vera-components/time-picker` registers the same element with the list of times, the keys and the words, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/time-picker/time-picker.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** `[data-vera-part="option"][aria-selected="true"]` for the chosen time and `[aria-disabled="true"]` for one that cannot be chosen, since nothing else shows either, and the row with the focus, which the engine need not mark after a press. The button's size and edge, unless it is a button of yours. A background and an edge for the list. Rows at least 24 CSS px high. Under forced colors a background is not drawn, so show the chosen time by weight, a mark or an edge too.
+
 **`./element`** registers nothing: `defineAs('my-time-picker')` registers it under your tag.
 
 **Not in this version:** seconds, columns, a clock face, durations, a range, time zones. **Not tested:** any screen reader,

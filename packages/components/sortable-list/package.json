@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-sortable-list-element.d.ts",
       "development": "./dist/development/vera-sortable-list-element.js",
       "default": "./dist/vera-sortable-list-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-sortable-list-structure.d.ts",
+      "development": "./dist/development/vera-sortable-list-structure.js",
+      "default": "./dist/vera-sortable-list-structure.min.js"
+    },
+    "./sortable-list.css": "./dist/vera-sortable-list.css"
   },
   "sideEffects": [
     "./dist/development/vera-sortable-list.js",
-    "./dist/vera-sortable-list.min.js"
+    "./dist/vera-sortable-list.min.js",
+    "./dist/development/vera-sortable-list-structure.js",
+    "./dist/vera-sortable-list-structure.min.js",
+    "./dist/vera-sortable-list.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -64,7 +78,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -130,6 +145,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/sortable-list",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

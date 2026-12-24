@@ -76,6 +76,8 @@ else its handle's name.
 with reduced motion they move at once. One rule is `!important`: `touch-action: none` on a handle, since a page's own
 `button { touch-action: manipulation }` would make a finger scroll instead.
 
+**With no look of ours.** `import '@vera-components/sortable-list/structure'` in place of `@vera-components/sortable-list` registers the same element with the moves by hand and by keys, the words and the events, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/sortable-list/sortable-list.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the handle's sign, where yours is empty, and its size, at least 24 × 24 CSS px. The held item: `[data-vera-lifted]`, under forced colors by an outline and not by a shadow. The items beside it step aside at once: `[data-vera-sorting] li:not([data-vera-lifted]) { transition: translate 160ms }` moves them, under `prefers-reduced-motion: no-preference`.
+
 **Not yet:** a row of items or a grid (one column only), moves between two lists, several items at once, a scaled or rotated list.
 No screen reader and no real finger has been tried.
 

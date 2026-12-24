@@ -5,7 +5,7 @@
  * is keyed on marks that both write, and a document that has it dresses both.
  *
  * - Every state of the demos, closed and open: with no sheet it computes what the whole one does under `data-vera-look="none"`, and with
- *   `<name>.css` linked what the whole one does with its look.
+ *   `<name>.css` linked what the whole one does with its look (`structure-rows.js`; more components are in `component-structure-controls.test.js`).
  * - A press, the keys and Escape give the same events, attributes and focus.
  * - A directive on what a component declares follows it both ways, and what a component writes itself stays the component's.
  * - Motion on what opens plays at each opening, never at rest; none of it starts by scrolling into view.
@@ -55,6 +55,7 @@ import '../../packages/components/combobox/dist/development/vera-combobox-struct
 import '../../packages/components/carousel/dist/development/vera-carousel-structure.js';
 import '../../packages/components/lightbox/dist/development/vera-lightbox-structure.js';
 import { ON } from './engine.js';
+import { apart, clear, compareDemos, demosOf, frame, made, placer, read, told } from './structure-rows.js';
 import { ever, until } from './until.js';
 
 wire([renderer]);
@@ -80,109 +81,12 @@ listboxAs('whole-listbox');
 toastAs('whole-toast');
 calendarAs('whole-calendar');
 datePickerAs('whole-date-picker');
-const demos = (await (await fetch('/demo-markups')).json()).filter(({ name }) => NAMES.includes(name));
-
-const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-const made = [];
-afterEach(() => {
-  for (const node of made.splice(0)) node.remove();
-});
-/** The markup in a shadow root, as the structure or as the whole one, with `css` linked in the root first. */
-const place = async (markup, { whole = false, off = false, css = null } = {}) => {
-  const holder = document.body.appendChild(document.createElement('div'));
-  made.push(holder);
-  const root = holder.attachShadow({ mode: 'open' });
-  for (const name of css === null ? [] : (LINKS[css] ?? [css])) {
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `/packages/components/${name}/dist/vera-${name}.css` });
-    const loaded = new Promise((resolve, reject) => Object.assign(link, { onload: resolve, onerror: () => reject(new Error(`no ${name}.css`)) }));
-    root.append(link);
-    await loaded;
-  }
-  const box = root.appendChild(document.createElement('div'));
-  /** A date picker makes its calendar by the registered tag, whichever kind it is itself: one that is written in it stays that one too. */
-  const own = NAMES.filter((name) => name !== 'calendar' || !markup.includes('<vera-date-picker')).join('|');
-  box.innerHTML = markup.replaceAll(new RegExp(`<(/?)vera-(${own})(?=[\\s>])`, 'g'), (_, end, name) => `<${end}${whole ? 'whole' : 'vera'}-${name}${off && !end ? ' data-vera-look="none"' : ''}`);
-  await frame();
-  await frame();
-  /** One dot for each screen of slides comes with the first layout. */
-  for (const pages of box.querySelectorAll('[data-vera-part="pages"]')) await until(() => pages.childElementCount > 0, `${ON}: the page dots`, 2000);
-  return box;
-};
-const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover], [data-vera-part="menu"][popover], [data-vera-date-picker="popup"]');
-/** Every computed value of every element and of what it draws, moves left out: they are read in their own rows. */
-const read = (box) =>
-  [...box.querySelectorAll('*')].map((node) => [null, '::before', '::after'].map((pseudo) => {
-    const style = getComputedStyle(node, pseudo);
-    if (pseudo !== null && (style.content === 'none' || style.content === 'normal')) return '';
-    return [...style].filter((property) => !/^(?:-webkit-)?(?:transition|animation)|anchor|^overlay$/.test(property)).map((property) => `${property}: ${style.getPropertyValue(property)}`);
-  }));
-/** The first five values in which two boxes differ, by element. */
-const apart = (one, other, box) => {
-  const nodes = [...box.querySelectorAll('*')];
-  const out = [];
-  one.forEach((pseudos, i) => pseudos.forEach((values, k) => {
-    const against = other[i]?.[k] ?? [];
-    if (values.length !== against.length) out.push(`<${nodes[i].localName}> ${k}: drawn in one alone`);
-    else for (let j = 0; j < values.length; j++) if (values[j] !== against[j]) out.push(`<${nodes[i].localName} ${nodes[i].getAttribute('data-vera-part') ?? ''}> ${values[j]} / ${against[j]}`);
-  }));
-  return out.slice(0, 5);
-};
-
-/** The platform's own switch, which the whole one takes where its look is off: the structure takes the role, so that a page may draw the input. */
-const OWN_SWITCH = 'switch' in document.createElement('input');
-/** A mark that turns is read at its first frame, and what a transition moves at its end. */
-const still = (box) => {
-  for (const each of box.getAnimations({ subtree: true }))
-    if (each instanceof CSSAnimation) {
-      each.pause();
-      each.currentTime = 0;
-    } else each.finish();
-};
-
-for (const { name, states } of demos)
-  for (const [what, options, ours] of [
-    [`${name}: with no sheet it computes what the whole one does with its look off`, { whole: true, off: true }, {}],
-    [`${name}: with ${name}.css linked it computes what the whole one does`, { whole: true }, { css: name }],
-  ])
-    (name === 'switch' && options.off && OWN_SWITCH ? it.skip : it)(what, async function () {
-      this.timeout(60000);
-      let values = 0;
-      for (const [at, state] of states.entries()) {
-        /** One at a time and in one place: an open dialog is centered in the window, and a list stands under its input. */
-        const readings = [];
-        let last;
-        for (const each of [options, ours]) {
-          const box = await place(state, each);
-          still(box);
-          const closed = read(box);
-          const words = told(box);
-          for (const node of shown(box)) {
-            if (node.localName === 'dialog') node.show();
-            else if (node.isConnected) node.showPopover();
-          }
-          /** A viewer is made at the first opening. */
-          const link = box.querySelector('[data-vera-lightbox] a');
-          if (link !== null) {
-            link.click();
-            await until(() => box.querySelector('dialog')?.open && [...box.querySelectorAll('dialog img[src]')].every((image) => image.complete && image.naturalWidth > 0), `${ON}: the viewer and its pictures`, 4000);
-            await frame();
-          }
-          await frame();
-          still(box);
-          readings.push([closed, read(box), words]);
-          last = box;
-          made.pop().remove();
-        }
-        for (const k of [0, 1]) expect(apart(readings[1][k], readings[0][k], last), `${ON}: state ${at}, ${k === 0 ? 'closed' : 'open'}`).to.deep.equal([]);
-        /** The platform's switch says its own role. */
-        if (!options.off) expect(readings[1][2], `${ON}: state ${at}, what it says`).to.deep.equal(readings[0][2]);
-        values += readings[0].slice(0, 2).flat(3).length;
-      }
-      expect(values, `${ON}: CONTROL, ${values} values read`).to.be.above(5000);
-    });
+const place = placer(NAMES, LINKS);
+afterEach(clear);
+compareDemos(NAMES, place);
 
 it('CONTROL: the comparison sees the look: tabs with it and without it are apart', async () => {
-  const [{ states }] = demos.filter(({ name }) => name === 'tabs');
+  const [{ states }] = demosOf(['tabs']);
   const [one, other] = [await place(states[0], { whole: true }), await place(states[0])];
   expect(apart(read(one), read(other), one), ON).to.not.deep.equal([]);
 });
@@ -194,14 +98,6 @@ const DIALOG = (host = '', own = '') => `<vera-dialog ${host}><button slot="trig
 const COMBOBOX = (own = '') => `<vera-combobox><label>City <input name="city" list="c" ${own}></label><datalist id="c"><option>Oslo</option><option>Paris</option><option>Porto</option></datalist></vera-combobox>`;
 const CAROUSEL =
   '<vera-carousel aria-label="C"><ul><li>One</li><li>Two</li><li>Three</li></ul><button type="button" data-vera-part="previous" hidden>P</button><button type="button" data-vera-part="next" hidden>N</button><div data-vera-part="pages"></div></vera-carousel>';
-const REFERS = ['aria-activedescendant', 'aria-controls', 'aria-labelledby', 'aria-describedby', 'commandfor'];
-/** What a reference points at, by its place in the box, since ids are made: `-1` for one that points at nothing there. */
-const pointed = (box, node, name) => `${name}=>${node.getAttribute(name).split(' ').map((id) => [...box.querySelectorAll('*')].findIndex((each) => each.id === id && id !== ''))}`;
-/** What a box is, as the reader of the page gets it: roles, states, what points at what, and which one has the focus. */
-const told = (box) =>
-  [...box.querySelectorAll('*')].map((node) =>
-    [node.localName.replace(/^(?:vera|whole)-/, ''), ...['role', 'aria-selected', 'aria-expanded', 'aria-modal', 'aria-label', 'hidden', 'open', 'tabindex'].filter((each) => node.hasAttribute(each)).map((each) => `${each}=${node.getAttribute(each)}`), ...REFERS.filter((each) => node.hasAttribute(each)).map((each) => pointed(box, node, each)), ...(box.getRootNode().activeElement === node ? ['FOCUS'] : [])].join(' '));
-
 it('the same presses and keys give the same events, states and focus', async () => {
   const run = async (whole) => {
     const out = [];
@@ -461,7 +357,7 @@ it('a carousel and a lightbox: the same presses and keys give the same events an
       await until(() => at() === to && heard.length === places.length, () => `${ON}: ${part} to ${to}, at ${at()}, heard ${heard}`, 4000);
       places.push(at());
     }
-    const lightbox = await place(demos.find(({ name }) => name === 'lightbox').states[0], { whole });
+    const lightbox = await place(demosOf(['lightbox'])[0].states[0], { whole });
     hear(lightbox, 'lightboxchange');
     const count = () => lightbox.querySelector('[data-vera-part="count"]')?.textContent;
     lightbox.querySelector('a').focus();
@@ -488,7 +384,7 @@ it('with no look a pending mark is over its button, and the bar of a lightbox is
   expect(mark.width, `${ON}: CONTROL, a mark is drawn`).to.be.above(0);
   expect(Math.abs(mark.top + mark.bottom - button.top - button.bottom) / 2, `${ON}: from middle to middle, down`).to.be.below(2);
   expect(Math.abs(mark.left + mark.right - button.left - button.right) / 2, `${ON}: and across`).to.be.below(2);
-  const lightbox = await place(demos.find(({ name }) => name === 'lightbox').states[0]);
+  const lightbox = await place(demosOf(['lightbox'])[0].states[0]);
   lightbox.querySelector('a').click();
   await until(() => lightbox.querySelector('dialog')?.open, `${ON}: open`, 4000);
   const next = lightbox.querySelector('[data-vera-part="next"]');
