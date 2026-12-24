@@ -209,6 +209,9 @@ export const leadingNewline = (text: string, at: number): number => {
   return LEADING_NEWLINE.exec(text)?.[0].length ?? 0;
 };
 
+/** The directives' marker, never namespaced (`@verajs/directives`, which this package does not import): see `cover.ts`. */
+export const UNTRUSTED = 'data-vd-untrusted';
+
 /**
  * Elements that have no end tag. Writing one is not merely redundant — a parser reads `</br>` as
  * *another* `<br>`, so `appendChild(createElement('br'))` served `<br></br>` and rendered two line

@@ -9,6 +9,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 
 const { coveredIn } = await import('../packages/ssr/dist/vera/cover.js');
+const { freshScan, scanTag } = await import('../packages/ssr/dist/vera/tokenizer.js');
 /** The component the markup belongs to, when nothing covers it. */
 const HOST = { _attributes: new Map() };
 const parser = new (new JSDOM().window.DOMParser)();
@@ -17,6 +18,28 @@ test('a host that is covered covers every component in it, whatever its markup s
   assert.equal(coveredIn('<x-c></x-c>', HOST), null, 'CONTROL: a free host, and markup without the marker');
   assert.equal(coveredIn('<x-c></x-c>', { _$covered$: true, _attributes: new Map() }), true, 'by where its tag stands');
   assert.equal(coveredIn('<x-c></x-c>', { _attributes: new Map([['data-vd-untrusted', '']]) }), true, 'by its own attribute');
+});
+
+/** [the markup, whether the component scan is to see a marked tag in it]; one on an end tag counts, since it only asks for the whole reading */
+const SEEN = [
+  ['<p data-vd-untrusted>', true],
+  ['<P DATA-VD-Untrusted="">', true],
+  ['<p title="a"data-vd-untrusted/>', true],
+  ['<svg><g data-vd-untrusted></g></svg>', true],
+  ['<p title="data-vd-untrusted">data-vd-untrusted</p><!-- <p data-vd-untrusted> -->', false],
+  ['<p a<b data-vd-untrusted>', true],
+  ['<p data-vd-untrusted data-vd-untrusted>', true],
+  ['</p data-vd-untrusted>', true],
+  ['<p <data-vd-untrusted>', false],
+  ['<p data-vd-untruster>', false],
+];
+
+test('the component scan says whether a tag is marked, whatever the tag is', () => {
+  for (const [markup, marked] of SEEN) {
+    const tags = [];
+    scanTag(markup, freshScan(0), undefined, tags);
+    assert.equal(tags.marked === true, marked, markup);
+  }
 });
 
 /** [what, the markup before the component, whether a parser puts the component on or under the marker, the reading's answer] */

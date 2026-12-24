@@ -49,7 +49,7 @@ const readsOf = (source) => source.replace(/\/\*[^]*?\*\/|\/\/.*/g, '').match(/\
 test('renderComponentTags hands its host on and reads nothing of it', async () => {
   const { renderComponentTags } = await import(new URL('packages/ssr/dist/vera/scan.js', root));
   const source = String(renderComponentTags);
-  assert.match(source, /coveredIn\(markup, host\)/, 'CONTROL: the scan as built, and the host handed on');
+  assert.match(source, /coveredIn\(markup, host, tags\.marked === true\)/, 'CONTROL: the scan as built, and the host handed on');
   assert.deepEqual(readsOf(source), [], 'a field of `host` read here drops the scan\'s optimized code at every major collection');
   assert.equal(readsOf('covered = host._$covered$ || host._attributes.has(UNTRUSTED) || coveredIn(markup);').length, 2, 'PLANT: the reads that cost it');
 });

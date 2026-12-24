@@ -1855,9 +1855,10 @@ from another machine, or after that is undone, has a variable changed.
   collection cleared it and dropped the code ("embedded weak objects cleared"). The server's component scan read two
   fields of the instance and never reached TurboFan; without the reads it gets there once and stays. Instructions a
   render, with a collection forced every 400 pages, over the release before the reads: a page of 25 components +4.4%;
-  with the same two reads moved into a function too big to inline, +0.7 to +0.8%. A process that collects less often pays
-  less. Consequence: a hot function of the server render does not read a field of a component made for one render; a
-  function over the inlining limit does, called once (`coveredIn`), and `tests/ssr-inlining-budget.test.mjs` holds both.
+  with the same two reads moved into a function too big to inline, and the marker they go with noticed by the scan as it
+  reads the names instead of searched for in the markup, +0.3 to +0.4%. A process that collects less often pays less.
+  Consequence: a hot function of the server render does not read a field of a component made for one render; a function
+  over the inlining limit does, called once (`coveredIn`), and `tests/ssr-inlining-budget.test.mjs` holds both.
 
 ## Test environments
 

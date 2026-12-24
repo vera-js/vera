@@ -16,7 +16,7 @@ import { own, ssrMisuse } from './report.js';
 import { ATTRIBUTE_SOURCE } from './parse.js';
 import { coveredIn } from './cover.js';
 import { freshScan, scanTag } from './tokenizer.js';
-import type { ScannedTag } from './types.js';
+import type { ScannedTags } from './types.js';
 import type { ElementShim, ShadowRootShim } from './nodes.js';
 
 
@@ -129,7 +129,7 @@ export const renderComponentTags = (
    * Comments, raw text, `<template>` content, quoted values, foreign content and its integration points
    * (`<svg><foreignObject><x-kid>` IS live) are now the scanner's answers, the same ones every template gets.
    */
-  const tags: ScannedTag[] = [];
+  const tags: ScannedTags = [];
   scanTag(markup, freshScan(0), undefined, tags);
   let out = '';
   let at = 0;
@@ -138,7 +138,7 @@ export const renderComponentTags = (
   for (let k = 0; k < tags.length; k++) {
     const tag = tags[k];
     if (!tag.live || !registry.has(tag.name)) continue;
-    if (covered === undefined) covered = coveredIn(markup, host);
+    if (covered === undefined) covered = coveredIn(markup, host, tags.marked === true);
     const { name } = tag;
     const tagText = markup.slice(tag.at, tag.end);
     /** Rewritten, not kept — the component may have changed its own attributes. */
