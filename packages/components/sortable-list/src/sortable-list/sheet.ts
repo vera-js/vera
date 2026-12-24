@@ -13,16 +13,26 @@ export const SHEET = '_$veraSortableList$';
 const ROOT = '[data-vera-sortable-list]';
 const HOST = `${ROOT}:not([data-vera-look="none"])`;
 const on = (selector: string): string => `:where(${HOST}${selector})`;
-const ITEM = '>:is(ul,ol)>li';
 const HANDLE = ' button[data-vera-part="handle"]';
 const STEPS = ' button:is([data-vera-part="earlier"],[data-vera-part="later"])';
 
+/** The rules of the list and its rows: `list` is a list's selector for its name, or for either, and `item` a row's, for a state of the host. */
+export const listRules = (list: (name: string) => string, item: (state?: string, more?: string) => string): string =>
+  `${list(':is(ul,ol)')}{margin:0;padding:0}` +
+  `${list('ul')}{list-style:none}` +
+  `${list('ol')}{list-style-position:inside}` +
+  `${item()}{margin-block-end:4px;padding:6px 8px;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE}}` +
+  `${item('[data-vera-sorting="keyboard"]')}{cursor:pointer}` +
+  `${item('', '[data-vera-lifted]')}{outline:2px solid ${FOCUS};outline-offset:-1px;box-shadow:${SHADOW}}` +
+  `@media (prefers-reduced-motion:no-preference){${item('[data-vera-sorting]', ':not([data-vera-lifted])')}{transition:translate 160ms ease}}` +
+  `@media (forced-colors:active){${item('', '[data-vera-lifted]')}{outline-color:Highlight}}`;
+
 export const RULES =
   `${on('')}{display:block;color:${FG}}` +
-  `${on('>:is(ul,ol)')}{margin:0;padding:0}` +
-  `${on('>ul')}{list-style:none}` +
-  `${on('>ol')}{list-style-position:inside}` +
-  `${on(ITEM)}{margin-block-end:4px;padding:6px 8px;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE}}` +
+  listRules(
+    (name) => on(`>${name}`),
+    (state = '', more = '') => on(`${state}>:is(ul,ol)>li${more}`),
+  ) +
   `${on(`${HANDLE},${HOST}${STEPS}`)}{display:inline-grid;place-items:center;box-sizing:border-box;min-inline-size:max(24px,1.75em);min-block-size:max(24px,1.75em);margin-inline-end:4px;padding:0;border:0;border-radius:${RADIUS};background:none;color:${FG_MUTED};font:inherit;vertical-align:middle}` +
   `${on(HANDLE)}{cursor:grab}` +
   `${on(STEPS)}{cursor:pointer;touch-action:manipulation}` +
@@ -32,11 +42,7 @@ export const RULES =
   `${on(`${HANDLE}:empty`)}::before{content:"";inline-size:1em;block-size:.375em;border-block:2px solid currentColor}` +
   `${on(`${HANDLE}:focus-visible,${HOST}${STEPS}:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${on('[data-vera-sorting="pointer"]')},${on(`[data-vera-sorting="pointer"]${HANDLE}`)}{cursor:grabbing}` +
-  `${on(`[data-vera-sorting="keyboard"]${ITEM}`)}{cursor:pointer}` +
-  `${on(`${ITEM}[data-vera-lifted]`)}{outline:2px solid ${FOCUS};outline-offset:-1px;box-shadow:${SHADOW}}` +
-  `@media (prefers-reduced-motion:no-preference){${on(`[data-vera-sorting]${ITEM}:not([data-vera-lifted])`)}{transition:translate 160ms ease}}` +
   '@media (forced-colors:active){' +
-  `${on(`${ITEM}[data-vera-lifted]`)}{outline-color:Highlight}` +
   `${on(`${HANDLE}:focus-visible,${HOST}${STEPS}:focus-visible`)}{outline-color:CanvasText}` +
   `${on(`${HANDLE}:disabled,${HOST}${STEPS}:disabled`)}{opacity:1;color:GrayText}}` +
   /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */

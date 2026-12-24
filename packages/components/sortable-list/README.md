@@ -1,22 +1,37 @@
 # @vera-components/sortable-list
 
-`<vera-sortable-list>`: a list the user puts in order, over your own `<ul>` or `<ol>`, wired in place. Drag by a handle, tap the handle and then the place, or use the keys.
+A list the user puts in order, by a mark on your own `<ul>` or `<ol>`. Drag by a handle, tap the handle and then the place, or use the keys. The tag, `<vera-sortable-list>`, does the same around the
+list. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/sortable-list';
+import '@vera-components/sortable-list/plain';
 
 document.body.innerHTML = `
   <form>
-    <vera-sortable-list>
-      <ul>
-        <li><button type="button" data-vera-part="handle" aria-label="Move Milk"></button> Milk <input type="hidden" name="order" value="milk"></li>
-        <li><button type="button" data-vera-part="handle" aria-label="Move Bread"></button> Bread <input type="hidden" name="order" value="bread"></li>
-      </ul>
-    </vera-sortable-list>
+    <ul data-vera-sortable-list>
+      <li><button type="button" data-vera-part="handle" aria-label="Move Milk"></button> Milk <input type="hidden" name="order" value="milk"></li>
+      <li><button type="button" data-vera-part="handle" aria-label="Move Bread"></button> Bread <input type="hidden" name="order" value="bread"></li>
+    </ul>
   </form>`;
-document.querySelector('vera-sortable-list').addEventListener('sortablechange', (event) => console.log(event.detail.from, event.detail.to));
+document.querySelector('ul').addEventListener('sortablechange', (event) => console.log(event.detail.from, event.detail.to));
 ```
+
+## On your own list
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/sortable-list/dist/vera-sortable-list.css" />`, or import `@vera-components/sortable-list/sortable-list.css` with a
+bundler. The import adds the rest, with no core, a frame after the list is added.
+
+| `<vera-sortable-list>` | On your own `<ul>` or `<ol>` |
+| --- | --- |
+| around it | `data-vera-sortable-list` on it |
+| `lifted-message`, `moved-message`, `dropped-message`, `canceled-message` | the same words with `data-vera-` before them: `data-vera-lifted-message` |
+| the events, on the element | the same, on the list |
+| `data-vera-look="none"`, `data-vera-sorting` on the element | the same, on the list |
+| the handles while there is no script | hidden by `sortable-list.css` where the browser has scripts off |
+| works in any shadow root | link `sortable-list.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows holds for both, and names the tag's attributes.
 
 The list is yours and stays yours: nothing is added to it. The order of the items in the DOM is the only state, so the
 fields inside them submit in that order, and there is no value to keep in step. A form reset does not restore the order.
@@ -39,7 +54,7 @@ While an item is held, a press on a row is its place, not its link's. Focus leav
 **Add the step buttons where you can.** They need no explaining, and a screen reader that keeps the arrow keys for reading (NVDA and
 JAWS, in browse mode) presses them as any button.
 
-**With no script** a handle does nothing. Hide it until the element is there:
+**With no script** a handle does nothing, and `sortable-list.css` hides it where scripts are off. Around the list by the tag, hide it until the element is there too:
 `vera-sortable-list:not(:defined) [data-vera-part="handle"] { visibility: hidden }`. Step buttons can work: make them
 submit buttons, `<button name="earlier" value="milk" data-vera-part="earlier">`, and let the server move the item. With the script the
 same press moves it here and submits nothing. A number field for each item's place is the other plain way.
@@ -83,3 +98,20 @@ No screen reader and no real finger has been tried.
 
 `@vera-components/sortable-list/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side
 effect at import.
+
+## The tag, `<vera-sortable-list>`, until the next minor version
+
+```js
+import '@vera-components/sortable-list';
+
+document.body.innerHTML = `
+  <form>
+    <vera-sortable-list>
+      <ul>
+        <li><button type="button" data-vera-part="handle" aria-label="Move Milk"></button> Milk <input type="hidden" name="order" value="milk"></li>
+        <li><button type="button" data-vera-part="handle" aria-label="Move Bread"></button> Bread <input type="hidden" name="order" value="bread"></li>
+      </ul>
+    </vera-sortable-list>
+  </form>`;
+document.querySelector('vera-sortable-list').addEventListener('sortablechange', (event) => console.log(event.detail.from, event.detail.to));
+```
