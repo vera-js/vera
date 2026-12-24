@@ -94,6 +94,27 @@ export const CONTAINERS = [
     },
   },
   {
+    entry: 'mention-input/plain',
+    markup: '<div data-vera-mention-input><label>M <textarea></textarea></label><datalist><option value="ann">Ann</option></datalist></div>',
+    list: '[data-vera-mention-input]',
+    use: async (box) => {
+      const field = box.querySelector('textarea');
+      const { InputEvent } = box.ownerDocument.defaultView;
+      const typed = (text) => {
+        field.value = text;
+        field.setSelectionRange(text.length, text.length);
+        field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      };
+      field.focus();
+      typed('@a');
+      const works = field.hasAttribute('aria-activedescendant');
+      typed('');
+      field.blur();
+      await task();
+      return works;
+    },
+  },
+  {
     entry: 'data-grid/plain-filter',
     markup: '<label>Find <input data-vera-part="search"></label><table data-vera-data-grid aria-label="G"><thead><tr><th>N</th><th>T</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr><tr><td>b</td><td>2</td></tr></tbody></table>',
     list: 'table',
@@ -165,6 +186,8 @@ const patch = (window) => {
     setTimeout(() => send(this, 'toggle', 'closed'), 0);
   };
   window.HTMLElement.prototype.scrollIntoView = () => {};
+  /** Nor is anything laid out: a caret is nowhere. */
+  window.Range.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
 };
 
 /** The entries of `of`, and an empty page they listen in. `serve()` serves what was put in since, as the focus coming to it does: jsdom starts no animation. */

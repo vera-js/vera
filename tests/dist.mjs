@@ -203,6 +203,7 @@ export const ENTRY = {
   'vera-components/toc/plain': ['components/toc', 'vera-toc-plain'],
   'vera-components/sortable-list/plain': ['components/sortable-list', 'vera-sortable-list-plain'],
   'vera-components/tag-input/plain': ['components/tag-input', 'vera-tag-input-plain'],
+  'vera-components/mention-input/plain': ['components/mention-input', 'vera-mention-input-plain'],
   'vera-components/file-input/plain': ['components/file-input', 'vera-file-input-plain'],
   'vera-components/data-grid/plain': ['components/data-grid', 'vera-data-grid-plain'],
   'vera-components/virtual-list/plain': ['components/virtual-list', 'vera-virtual-list-plain'],
