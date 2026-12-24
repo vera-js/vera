@@ -158,7 +158,7 @@ for (const id of versions)
         expect(outside(), ON).to.deep.equal([]);
         expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
         /** Each text of its own, so a label's too, beside the field it holds. */
-        const texts = [...doc.querySelectorAll('main :is(button, a, h1, h2, h3, h4, em, label, small, summary)')].flatMap((node) => [...node.childNodes].filter((one) => one.nodeType === 3 && one.data.trim() !== ''));
+        const texts = [...doc.querySelectorAll('main :is(button, a, figcaption, h1, h2, h3, h4, em, label, small, summary)')].flatMap((node) => [...node.childNodes].filter((one) => one.nodeType === 3 && one.data.trim() !== ''));
         expect(texts.length, `${ON}: CONTROL, it has words`).to.be.above(0);
         for (const text of texts) text.data = WORD;
         await arrived(page);
@@ -233,5 +233,50 @@ if (versions.includes('header/1'))
       const { doc } = await framed((one) => (one.srcdoc = `<!doctype html><html lang="en"><style>body{margin:0}${css.replace('@container (', '@unknown (')}</style><body>${html}`), 320);
       expect(read(doc), ON).to.deep.equal({ menu: false, links: all });
       expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
+    });
+  });
+
+/** The rows above read it closed: the viewer is made at the first press, and its look is the pattern's own. */
+if (versions.includes('gallery/1'))
+  describe('gallery/1, open', () => {
+    const opened = async (width) => {
+      const page = await open('gallery/1', { width });
+      page.doc.querySelector('figure a').click();
+      await until(() => page.doc.querySelector('dialog')?.open && page.doc.querySelector('[data-vera-part="slides"] img')?.complete, `${ON}: the viewer and its first picture`, 5000);
+      return page;
+    };
+    const part = (doc, name) => doc.querySelector(`[data-vera-part="${name}"]`);
+
+    it('axe finds nothing in it, on a light page and on a dark one, and it is dark on both', async () => {
+      const page = await opened(1000);
+      for (const scheme of ['light', 'dark']) {
+        page.doc.documentElement.style.colorScheme = scheme;
+        expect(page.win.getComputedStyle(part(page.doc, 'viewer')).colorScheme, `${ON}, ${scheme}`).to.equal('dark');
+        expect(await axeIn(page), `${ON}, ${scheme}`).to.deep.equal([]);
+      }
+      expect(page.win.said, ON).to.deep.equal([]);
+    });
+
+    for (const width of [320, 1000])
+      it(`at ${width} px its buttons are inside the window and the words stand above them`, async () => {
+        const { doc } = await opened(width);
+        const buttons = [...part(doc, 'bar').children].filter(shown);
+        expect(buttons.length, `${ON}: CONTROL, four buttons and the count`).to.equal(5);
+        for (const node of buttons) {
+          const box = node.getBoundingClientRect();
+          expect(box.left >= 0 && box.right <= width && box.bottom <= 800, `${ON}: ${node.textContent}`).to.equal(true);
+        }
+        const caption = part(doc, 'caption');
+        const words = doc.createRange();
+        words.selectNodeContents(caption);
+        expect(caption.textContent, `${ON}: CONTROL`).to.equal(doc.querySelector('figcaption').textContent);
+        expect(words.getBoundingClientRect().bottom, ON).to.be.at.most(Math.min(...buttons.map((node) => node.getBoundingClientRect().top)));
+      });
+
+    it('fills the window with its picture, and closing gives the focus back to the link', async () => {
+      const { doc } = await opened(1000);
+      expect(part(doc, 'slides').querySelector('img').getBoundingClientRect().width, `${ON}: not the small one`).to.be.above(900);
+      part(doc, 'close').click();
+      await until(() => !doc.querySelector('dialog').open && doc.activeElement === doc.querySelector('figure a'), `${ON}: closed, the focus back`, 3000);
     });
   });

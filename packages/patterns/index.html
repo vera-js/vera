@@ -21,9 +21,11 @@
 <script type="importmap">
 { "imports": {
   "@verajs/core": "/packages/core/dist/vera.min.js",
+  "@verajs/hooks/announce": "/packages/hooks/dist/vera-hooks-announce.min.js",
   "@verajs/hooks/roving-focus": "/packages/hooks/dist/vera-hooks-roving-focus.min.js",
   "@verajs/directives/core": "/packages/directives/dist/vera-directives-core.min.js",
   "@verajs/motion": "/packages/motion/dist/vera-motion.min.js",
+  "@vera-components/lightbox/structure": "/packages/components/lightbox/dist/vera-lightbox-structure.min.js",
   "@vera-components/tabs/structure": "/packages/components/tabs/dist/vera-tabs-structure.min.js"
 } }
 </script>
@@ -33,6 +35,7 @@
 <script type="module">
   import { wireDirectives } from '@verajs/directives/core';
   import { motion } from '@verajs/motion';
+  import '@vera-components/lightbox/structure';
   import '@vera-components/tabs/structure';
 
   /** First: core warns in development where a component meets directives that nobody has wired. */

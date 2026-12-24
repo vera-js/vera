@@ -92,6 +92,8 @@ test('PLANTS: each rule catches its fault, by its own words', () => {
     [html('images/plan.svg', 'https://example.com/plan.svg'), /names an address of its own/],
     [html('images/plan.svg', 'images/gone.svg'), /which is not in the version's folder/],
     [html('<h2>', '<h2><a href="/prices">Prices</a> '), /a pattern's links are "#"/],
+    [html('<h2>', '<h2><a href="images/gone.svg">Plan</a> '), /or a picture in its folder/],
+    [html('<h2>', '<h2><a href="pattern.css">Plan</a> '), /or a picture in its folder/],
     [{ ...good, css: `${good.css}.vp-features { margin: 0; }\n` }, /is not in @layer vera/],
     [inside('h2 { margin: 0; }'), /h2 does not begin with \.vp-features/],
     [inside('.vp-features-more { margin: 0; }'), /does not begin with \.vp-features/],
@@ -114,6 +116,7 @@ test('PLANTS: each rule catches its fault, by its own words', () => {
     const found = faults(plant, known);
     assert.ok(found.some((one) => words.test(one)), `${words} is not among:\n${found.join('\n')}`);
   }
+  assert.deepEqual(faults(html('<h2>', '<h2><a href="images/plan.svg">Plan</a> '), known), [], 'CONTROL: a link to a picture of its own is let through');
   assert.deepEqual(faults(inside('@keyframes vp-features-fade { to { opacity: 0; } }'), known), [], 'CONTROL: a name of its own is let through');
   const owing = { ...OWED, tabs: [...(OWED.tabs ?? []), 'data-open'] };
   assert.deepEqual(faults(inside('.vp-features h2[data-open] { margin: 0; }'), { ...known, owed: owing }), [], 'what is owed is let through by the list alone: the plant above is the same without it');
