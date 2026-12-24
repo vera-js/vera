@@ -55,14 +55,13 @@
     overflow-wrap: anywhere;
   }
 
-  .vp-header a:hover {
+  .vp-header li a:hover {
     background: var(--vera-hover, light-dark(#f2f2f6, #202028));
   }
 
   .vp-header nav > a {
     min-inline-size: 0;
     padding-inline: 0;
-    background: none;
     font-size: 1.125rem;
     font-weight: 700;
   }

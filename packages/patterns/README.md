@@ -29,6 +29,8 @@ To see one, build, run `node examples/components/serve.js`, and open `/packages/
 - **All of its CSS is in `@layer vera`**, so a rule of yours in no layer wins. A Tailwind 4 class wins once your CSS says, before the framework's
   import, `@layer theme, base, vera, components, utilities;`.
 - **It stands before the script runs**: the CSS is keyed on what the markup says, and only a state the component writes (`aria-selected`) on what it writes.
+- **The space at its sides is the page's**: a pattern has a width it does not go past and none of its own around it, so on a narrow screen it goes to the
+  edge of what you put it in. Give that some padding.
 - **Its colors are the page's** `--vera-*` properties, each with Vera's own default after it, light and dark.
 - **What tells one of several apart is seen in forced colors too** (a high contrast theme drops fills and shadows): the chosen tab, the row in use.
 - **Its pictures stand for yours**: small drawings in Vera's own accent, the same in light and in dark. Put in your own, for a dark page too.
