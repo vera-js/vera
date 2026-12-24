@@ -87,6 +87,11 @@ const settle = async () => {
   }
   flush();
 };
+/** The frame a popover is painted in, and the one after. */
+const frames = async () => {
+  for (let i = 0; i < 2; i++) await new Promise((resolve) => win.requestAnimationFrame(resolve));
+  await settle();
+};
 const $ = (selector) => document.querySelector(selector);
 const input = () => $('vera-command-palette input');
 const dialog = () => $('vera-command-palette > dialog');
@@ -729,7 +734,7 @@ test('in a popover: its button, a script, show() and the shortcut open it alike,
     $('#outside').focus();
     open(host);
     await settle();
-    await wait(20);
+    await frames();
     assert.deepEqual([popped.has(popover()), input().value, told, document.activeElement === input(), active(), $('ul').getAttribute('aria-label')], [true, '', 1, true, 'Reset', 'Insert'], way);
     assert.equal(popover().hasAttribute('data-vera-command-palette'), false, `${way}: no look of ours on it`);
     host.show();
@@ -794,10 +799,13 @@ test('in a popover, Enter and a press: beforecommand, then it closes, then the c
 test('in a popover, Escape closes it with a text typed too, a manual one as well; the shortcut closes it', async () => {
   for (const kind of ['auto', 'manual']) {
     const host = await fresh(POPOVER(ITEMS, ' shortcut="mod+k"', kind));
+    let canceled = 0;
+    popover().addEventListener('cancel', () => canceled++);
     host.show();
     await settle();
     await type('set');
     assert.deepEqual([(await press('Escape')).defaultPrevented, popped.has(popover())], [true, false], kind);
+    assert.equal(canceled, 0, 'a popover has no cancel');
     host.show();
     await settle();
     await press('k', MOD);
@@ -814,7 +822,7 @@ test('a popover closed and opened again in one task starts afresh, and one close
   popover().hidePopover();
   popover().showPopover();
   await settle();
-  await wait(20);
+  await frames();
   assert.deepEqual([input().value, active()], ['', 'Reset']);
   let asked = 0;
   host.addEventListener('beforecommand', () => asked++);
@@ -829,7 +837,7 @@ test('an opening the page refuses is none', async () => {
   popover().addEventListener('beforetoggle', (event) => event.preventDefault());
   $('#opener').click();
   await settle();
-  await wait(20);
+  await frames();
   assert.deepEqual([popped.has(popover()), $('ul').hasAttribute('role')], [false, false]);
   assert.ok(host.isConnected);
 });
@@ -872,8 +880,20 @@ test('an element taken out of an open popover leaves it open, and hears it no mo
   popover().hidePopover();
   popover().showPopover();
   await settle();
-  await wait(20);
+  await frames();
   assert.equal(host.querySelector('ul').hasAttribute('role'), false);
+});
+
+test('an element taken out with its popover in the task that opened it hears no shortcut afterwards', async () => {
+  const host = await fresh(POPOVER(ITEMS, ' shortcut="mod+k"'));
+  assert.equal((await press('k', MOD, document.body)).defaultPrevented, true, 'CONTROL');
+  popover().hidePopover();
+  await frames();
+  popover().showPopover();
+  popover().remove();
+  await frames();
+  assert.equal(host.isConnected, false);
+  assert.equal((await press('k', MOD, document.body)).defaultPrevented, false);
 });
 
 test('a dialog that comes later, and an input that is swapped, are served', async () => {

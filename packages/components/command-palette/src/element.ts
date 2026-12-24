@@ -120,6 +120,7 @@ const serve = (host: PaletteHost) => {
   let clicking = false;
   let said = '';
   let saying = 0;
+  let frame = 0;
   let shortcut: Shortcut | null = null;
 
   const isBusy = (): boolean => parts.list?.getAttribute('aria-busy') === 'true';
@@ -403,7 +404,8 @@ const serve = (host: PaletteHost) => {
    */
   const onToggle = (event: Event): void => {
     if ((event as ToggleEvent).newState === 'closed') shown = false;
-    win.requestAnimationFrame(refresh);
+    win.cancelAnimationFrame(frame);
+    frame = win.requestAnimationFrame(refresh);
   };
 
   /**
@@ -556,6 +558,8 @@ const serve = (host: PaletteHost) => {
     host._$paletteShow$ = undefined;
     watch.disconnect();
     outer?.removeEventListener('beforetoggle', onToggle);
+    /** One still to come would listen for the shortcut again. */
+    win.cancelAnimationFrame(frame);
     win.clearTimeout(saying);
     doc.removeEventListener('keydown', onShortcut);
     host.removeEventListener('keydown', onKeyDown);
