@@ -13,7 +13,7 @@ export const sortableListPlainSurface = {
     { name: 'data-vera-look', on: 'the list', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
   ],
   events: [
     { name: 'beforesortablechange', detail: "{ item: HTMLElement, from: number, to: number, reason: 'pointer' | 'keyboard' }", description: 'Before the item moves in the DOM, bubbling and cancelable. Cancel it to refuse, or to move your own data and let your framework render the list.' },

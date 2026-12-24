@@ -44,7 +44,7 @@ export const splice = (list: HTMLElement, at: number, removed: number, added: nu
 /** The last `virtualrange`'s detail, for a page that comes to the list late. */
 export const rangeOf = (list: HTMLElement): VirtualListRange => servedOf(list)?.range() ?? { ...NONE };
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(root, LIST);
 
 if (typeof document !== 'undefined') adopt(document);

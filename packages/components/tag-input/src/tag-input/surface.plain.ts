@@ -22,7 +22,7 @@ export const tagInputPlainSurface = {
     { name: 'data-vera-look', on: 'the marked element', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
   ],
   events: [
     { name: 'beforetaginputadd', detail: '{ tag: string, reason: string, message: string }', description: 'Before each tag is added, bubbling and cancelable. A listener that cancels may set message.' },

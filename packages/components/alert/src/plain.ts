@@ -56,11 +56,13 @@ const onClick = (event: Event): void => {
   if (box?.[LISTENING]) closeAlert(box);
 };
 
-/** Listens in `root` (a document or a shadow root), once. `alert.css` is yours to link in it. */
+/** Listens in `root` (a document or a shadow root); asked again, what was added since. `alert.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  if (!listenIn(root, LISTENING, ['animationstart'], onStart)) return;
+  const first = listenIn(root, LISTENING, ['animationstart'], onStart);
+  /** One added since is news. */
+  for (const box of root.querySelectorAll<Served>(PLAIN)) serve(box, first);
+  if (!first) return;
   root.addEventListener('click', onClick);
-  for (const box of root.querySelectorAll<Served>(PLAIN)) serve(box, true);
   adoptRules(root, COMES);
   if (__DEV__) watchMarked(root, PLAIN, ['data-vera-alert', 'data-vera-variant', LABEL, WORD, 'lang', 'aria-label'], (box) => {
     if (box.closest('vera-alert') !== null) return;

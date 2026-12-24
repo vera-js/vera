@@ -6,7 +6,7 @@
 import { adoptMarked } from '@verajs/components-utils';
 import { serve } from './radio-group/serve.js';
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(root, { key: '_$veraRadioGroupPlain$', heard: 'vera-radio-group-heard', mark: 'data-vera-radio-group', serve: (host) => serve(host, '[data-vera-radio-group]', (name) => host.matches(`[data-vera-${name}]:not([data-vera-${name}="false"])`)) });
 
 if (typeof document !== 'undefined') adopt(document);

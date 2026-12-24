@@ -16,7 +16,7 @@ document.body.innerHTML = `
 ```
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/toc/dist/vera-toc.css" />`, or import `@vera-components/toc/toc.css` with a bundler. Everything below is the
-same with the tag and with the mark, which is served a frame after it is added. In a shadow root, link the sheet and call `adopt(root)` from the same import, once for each root.
+same with the tag and with the mark, which is served a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds no current link until then: call `adopt(document)`, from the same import, after you add one. In a shadow root, link the sheet and call `adopt(root)` from the same import, once for each root.
 
 - **Exactly one link is current**, with `aria-current="true"`: the last heading that has reached the top of what scrolls, or the
   first link above them all. Where no linked heading is shown, none is.

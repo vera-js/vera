@@ -18,12 +18,12 @@ const onStart = (event: Event): void => {
   if ((event as AnimationEvent).animationName === ANIMATION) tell(event.target as Element);
 };
 
-/** Listens in `root` (a document or a shadow root), once. `spinner.css` is yours to link in it. */
+/** Listens in `root` (a document or a shadow root); asked again, what was added since. `spinner.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  if (!listenIn(root, LISTENING, ['animationstart'], onStart)) return;
+  const first = listenIn(root, LISTENING, ['animationstart'], onStart);
   /** Sent by a server, or added before this file came: they may be turning already. */
   for (const spinner of root.querySelectorAll(WAITS)) tell(spinner);
-  if (__DEV__) watchMarks(root);
+  if (__DEV__ && first) watchMarks(root);
 };
 
 if (typeof document !== 'undefined') adopt(document);

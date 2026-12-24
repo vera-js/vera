@@ -13,7 +13,7 @@ export const virtualListPlainSurface = {
     { name: 'data-index', on: 'each row, an <li>', description: 'Which row of all it is: a number, from 0. Without it, it is not one of them.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
     { name: 'scrollToIndex', entry: './plain', description: 'Brings a row into sight, at the start, the center or the end, or as near as it is.' },
     { name: 'splice', entry: './plain', description: 'Says that rows came or went at a place, so what is seen stays where it is.' },
     { name: 'rangeOf', entry: './plain', description: 'The rows that are in the page and those that are seen.' },

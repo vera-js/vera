@@ -149,13 +149,13 @@ const onPress = (event: Event): void => {
   command(dialog as Plain, button!.getAttribute('command'));
 };
 
-/** Listens in `root` (a document or a shadow root), once. `dialog.css` is yours to link in it, and in the document for the page's lock. */
+/** Listens in `root` (a document or a shadow root); asked again, what was added since. `dialog.css` is yours to link in it, and in the document for the page's lock. */
 export const adopt = (root: Document | ShadowRoot): void => {
   /** jsdom has `<dialog>` and no modal: an app's own tests are left to the attributes. */
-  if (!MODAL || !listenIn(root, ADOPTED, ['beforetoggle', 'toggle', 'close', 'command', 'animationstart'], onEvent)) return;
-  if (!INVOKERS) root.addEventListener('click', onPress);
+  if (!MODAL) return;
+  if (listenIn(root, ADOPTED, ['beforetoggle', 'toggle', 'close', 'command', 'animationstart'], onEvent) && !INVOKERS) root.addEventListener('click', onPress);
   for (const dialog of root.querySelectorAll<Plain>(PLAIN))
-    if (dialog.matches(':modal')) {
+    if (dialog.matches(':modal') && dialog[OPENED] === undefined) {
       /** Opened by its button before this file came. */
       onBefore(dialog, true);
       begin(dialog);

@@ -36,7 +36,7 @@ export const serveMarked = (element: HTMLElement, { key, mark, serve }: Pick<Mar
 
 /**
  * Serves each container with the mark in `root` (a document or a shadow root) while it has it: the ones that are there now, and one that is added a frame after, by the start of an animation
- * of nothing. Where a page's own rule turns animations off, as the focus or a press comes to it.
+ * of nothing. Where a page's own rule turns animations off, as the focus or a press comes to it, or as the page asks again. True the first time.
  */
 export const adoptMarked = (root: Document | ShadowRoot, marked: Marked): boolean => {
   const { key, heard, mark } = marked;
@@ -45,8 +45,17 @@ export const adoptMarked = (root: Document | ShadowRoot, marked: Marked): boolea
     /** From the inside out: one may stand in another. */
     for (let at: Element | null | undefined = (event.target as Element).closest?.(`[${mark}]`); at; at = at.parentElement?.closest(`[${mark}]`)) serveMarked(at as HTMLElement, marked);
   };
-  if (!listenIn(root, key, ['animationstart', 'focusin', 'pointerdown'], onEvent)) return false;
+  /** By whoever came first, so one asked again by another entry of the package is served as the rest are. */
+  const all = `${key}all`;
+  const held = root as unknown as Record<string, () => void>;
+  if (!listenIn(root, key, ['animationstart', 'focusin', 'pointerdown'], onEvent)) {
+    held[all]?.();
+    return false;
+  }
+  held[all] = () => {
+    for (const element of root.querySelectorAll<HTMLElement>(`[${mark}]`)) serveMarked(element, marked);
+  };
   adoptRules(root, `:where([${mark}]){animation:${heard} 1ms}@keyframes ${heard}{}`);
-  for (const element of root.querySelectorAll<HTMLElement>(`[${mark}]`)) serveMarked(element, marked);
+  held[all]();
   return true;
 };

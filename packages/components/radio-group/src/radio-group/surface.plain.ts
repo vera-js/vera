@@ -12,7 +12,7 @@ export const radioGroupPlainSurface = {
     { name: 'data-vera-look', on: 'the <fieldset>', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
   ],
   events: [],
   parts: [

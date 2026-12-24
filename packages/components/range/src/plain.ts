@@ -74,7 +74,7 @@ const reread = (input: EventTarget): void => {
 };
 const rereadAll = (root: Document | ShadowRoot): void => root.querySelectorAll(RANGE).forEach(reread);
 
-/** Serves `root` (a document or a shadow root), once. `range.css` is yours to link in it. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. `range.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
   const win = (root.ownerDocument ?? (root as Document)).defaultView;
   if (win === null) return;
@@ -87,7 +87,7 @@ export const adopt = (root: Document | ShadowRoot): void => {
     } else if (event.type !== 'animationstart') onEvent(event);
     else if ((event as AnimationEvent).animationName === HEARD) find(event.target);
   };
-  if (!listenIn(root, KEY, ['animationstart', 'reset', ...EVENTS], on)) return;
+  if (!listenIn(root, KEY, ['animationstart', 'reset', ...EVENTS], on)) return rereadAll(root);
   adoptRules(root, `:where(${RANGE}){animation:${HEARD} 1ms}@keyframes ${HEARD}{}`);
   rereadAll(root);
   /** Every `pageshow`, not only one from the back/forward cache: a reload puts form values back after this ran. */

@@ -72,13 +72,13 @@ const onEvent = (event: Event): void => {
   if (button !== undefined) refuse(event, button);
 };
 
-/** Listens in `root` (a document or a shadow root), once. `button.css` is yours to link in it. */
+/** Listens in `root` (a document or a shadow root); asked again, what was added since. `button.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
   /** A press is refused before a listener of the page on the button or around it. */
-  if (!listenIn(root, LISTENING, ['click', 'auxclick', 'submit', 'animationstart'], onEvent)) return;
+  const first = listenIn(root, LISTENING, ['click', 'auxclick', 'submit', 'animationstart'], onEvent);
   /** Sent by a server, or added before this file came: their marks may be turning already. */
   for (const button of root.querySelectorAll(WAITS)) tell(button);
-  if (__DEV__) watchMarks(root);
+  if (__DEV__ && first) watchMarks(root);
 };
 
 if (typeof document !== 'undefined') adopt(document);

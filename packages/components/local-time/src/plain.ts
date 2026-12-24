@@ -25,7 +25,7 @@ const textOf = (): PlainText<HTMLTimeElement> => {
   };
 };
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => {
   const text = textOf();
   const first = adoptText(root, text);

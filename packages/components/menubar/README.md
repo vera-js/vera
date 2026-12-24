@@ -30,7 +30,7 @@ after its button, both straight in the bar.
 | `<vera-menubar>` | On your own element |
 | --- | --- |
 | around `<vera-menu>`s | `data-vera-menubar` on an element of yours, around the plain menus of `@vera-components/menu/plain` |
-| its roles, one Tab stop, the keys, a mouse that switches | the same, a frame after the bar is added |
+| its roles, one Tab stop, the keys, a mouse that switches | the same, a frame after the bar is added Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds no roles until then: call `adopt(document)`, from the same import, after you add one. |
 | `data-vera-look="none"` | the same |
 | what is missing named in development | the same |
 | works in any shadow root | link both sheets in it, and call `adopt(root)` from both imports, once for each root |

@@ -27,7 +27,7 @@ export const treePlainSurface = {
     { name: 'data-vera-look', on: 'the list', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
     { name: 'filter', entry: './plain', description: 'Shows the items whose name holds a text, and the branches around them; answers how many.' },
     { name: 'rename', entry: './plain', description: "Opens the field for an item's name; answers whether it did." },
     { name: 'expand', entry: './plain', description: 'Opens or closes a branch; answers whether it is as asked.' },

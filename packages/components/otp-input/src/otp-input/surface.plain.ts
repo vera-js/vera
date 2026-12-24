@@ -10,7 +10,7 @@ export const otpInputPlainSurface = {
     { name: 'data-vera-look', on: 'the field', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
   ],
   events: [
     { name: 'otpcomplete', detail: '{ value: string }', description: 'When an edit first fills the input to its maxlength, and again after it was shorter; bubbling and cancelable. Canceling it stops autosubmit.' },

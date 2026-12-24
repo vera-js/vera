@@ -1,4 +1,7 @@
-/** **A tree given back**, as its mark is taken off: the roles, the positions and our ids go, and every branch shows. What says of an item that it is chosen, or its branch closed, is the page's record and stays. */
+/**
+ * **A tree given back**, as its mark is taken off: the roles, the positions and our ids go, and every branch shows. What says of an item that it is chosen, or its branch closed, is the page's record and stays.
+ * The author's own `role`, `tabindex` and `aria-current="page"` go with ours: which was whose is not kept, for a record an attribute in a tree of thousands.
+ */
 import { groupOf, labelOf } from './items.js';
 
 export const undress = (tree: Element): void => {

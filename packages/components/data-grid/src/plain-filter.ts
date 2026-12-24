@@ -9,7 +9,7 @@ import { PROSE } from './diagnostics.js';
 
 type Root = (Document | ShadowRoot) & { _$veraDataGridFilters$?: boolean };
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => {
   if (adoptGrids(root, filtering)) (root as Root)._$veraDataGridFilters$ = true;
   else if (__DEV__ && !(root as Root)._$veraDataGridFilters$) console.warn(diagnostic('data-grid', '[data-vera-data-grid]', 'data-grid-filter-too-late', __DEV__ && PROSE['data-grid-filter-too-late']()));

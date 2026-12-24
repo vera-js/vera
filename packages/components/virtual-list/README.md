@@ -23,7 +23,7 @@ files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
 ## On your own scroller
 
 The rules it works by are a file: `<link rel="stylesheet" href="/node_modules/@vera-components/virtual-list/dist/vera-virtual-list.css" />`, or import
-`@vera-components/virtual-list/virtual-list.css` with a bundler. **Link it:** there is no list without them. The import adds the rest, with no core, a frame after the element is added.
+`@vera-components/virtual-list/virtual-list.css` with a bundler. **Link it:** there is no list without them. The import adds the rest, with no core, a frame after the element is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds only the rows the page wrote until then: call `adopt(document)`, from the same import, after you add one.
 
 | `<vera-virtual-list>` | On your own element |
 | --- | --- |

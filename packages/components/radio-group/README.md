@@ -18,7 +18,7 @@ document.body.innerHTML = `
 ## On your own fieldset
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/radio-group/dist/vera-radio-group.css" />`, or import `@vera-components/radio-group/radio-group.css` with a
-bundler. It needs no script. The import adds the rest, with no core, a frame after the group is added.
+bundler. It needs no script. The import adds the rest, with no core, a frame after the group is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds a plain group until then: call `adopt(document)`, from the same import, after you add one.
 
 | `<vera-radio-group>` | On your own `<fieldset>` |
 | --- | --- |
@@ -87,7 +87,7 @@ taken back; on a touch screen that is a second tap on the same star. There are n
 
 The looks key on a radio that is a direct child of its `<label>`. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 `data-vera-look="none"` on the element drops them all. The segmented pill is placed by CSS anchor positioning; where the engine
-lacks it the chosen segment fills itself, and Firefox moves the pill without animating it. Segments do not wrap.
+lacks it the chosen segment fills itself, and Firefox moves the pill without animating it. Segments do not wrap. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these radios is chosen or disabled: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md)).
 
 **With no look of ours.** `import '@vera-components/radio-group/structure'` in place of `@vera-components/radio-group` registers the same element with the keys, the roles, the read-only state and the clear, and none of the look: the radios are the engine's own, in your labels, and `appearance` and `orientation` draw nothing until a rule of yours reads them. Give it your own CSS, directives and motion, or link ours: `@vera-components/radio-group/radio-group.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. The chosen one is `label:has(> input:checked)`. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a size to press: WCAG asks for 24 × 24 CSS px, or room around it. The focus ring, if you hide the radio: `label:has(> input:focus-visible)`. An edge under forced colors, which draw a border and not a background: `border: 1px solid transparent` is enough.
 

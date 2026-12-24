@@ -4,7 +4,7 @@
  */
 import { adoptGrids } from './data-grid/mark.js';
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptGrids(root);
 
 if (typeof document !== 'undefined') adopt(document);

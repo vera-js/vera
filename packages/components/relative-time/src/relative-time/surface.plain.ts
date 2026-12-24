@@ -10,7 +10,7 @@ export const relativeTimePlainSurface = {
     { name: 'data-vera-clock', on: 'the <time>', values: ['manual'], description: 'The page keeps the time, by update(). Without it the words follow the clock.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
     { name: 'update', entry: './plain', description: 'Writes the words again, as of the time given or now.' },
   ],
   events: [],

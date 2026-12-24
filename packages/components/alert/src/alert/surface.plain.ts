@@ -12,7 +12,7 @@ export const alertPlainSurface = {
     { name: 'data-vera-look', on: 'the alert', values: ['none'], description: 'Drops the look; the severity is still said. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
   ],
   events: [
     { name: 'beforealertclose', detail: 'null', description: 'Bubbling and cancelable, after a press on the close button and before anything changes. Canceled, the alert stays.' },

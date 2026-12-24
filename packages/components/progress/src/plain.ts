@@ -38,12 +38,12 @@ const onStart = (event: Event): void => {
   if ((event as AnimationEvent).animationName === ANIMATION) serve(event.target as Bar);
 };
 
-/** Listens in `root` (a document or a shadow root), once. `progress.css` is yours to link in it. */
+/** Listens in `root` (a document or a shadow root); asked again, what was added since. `progress.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  if (!listenIn(root, LISTENING, ['animationstart'], onStart)) return;
+  const first = listenIn(root, LISTENING, ['animationstart'], onStart);
   /** Sent by a server, or added before this file came. */
   for (const bar of root.querySelectorAll<Bar>(SERVED)) serve(bar);
-  if (__DEV__) watchMarks(root);
+  if (__DEV__ && first) watchMarks(root);
 };
 
 if (typeof document !== 'undefined') adopt(document);

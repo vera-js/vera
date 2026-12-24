@@ -13,7 +13,7 @@ export const dataGridPlainSurface = {
     { name: 'data-vera-table-scroll', on: 'your element around the table that scrolls', description: 'The mark of @vera-components/table. It only has to be there. Without it, the field stands right after the table.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
     { name: 'adopt', entry: './plain-filter', description: 'The same, with the filter.' },
   ],
   events: [

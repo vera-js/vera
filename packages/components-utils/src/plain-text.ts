@@ -47,7 +47,7 @@ export const adoptRules = (root: Document | ShadowRoot, rules: string): void => 
   if (shadow) (sheet as unknown as Record<string, boolean>)[LIGHT] = (root as unknown as Record<string, boolean>)[LIGHT] = true;
 };
 
-/** Serves `root` (a document or a shadow root), once: true the first time. */
+/** Serves `root` (a document or a shadow root), once; asked again, what was added since. True the first time. */
 export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { key, heard, selector, tag, names, write, gone }: PlainText<T>): boolean => {
   const serve = (element: T): void => {
     const held = element as unknown as Record<string, (() => void) | undefined>;
@@ -66,9 +66,9 @@ export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { 
   const onStart = (event: Event): void => {
     if ((event as AnimationEvent).animationName === heard) serve(event.target as T);
   };
-  if (!listenIn(root, key, ['animationstart'], onStart)) return false;
-  adoptRules(root, `:where(${selector}){animation:${heard} 1ms}@keyframes ${heard}{}`);
+  const first = listenIn(root, key, ['animationstart'], onStart);
+  if (first) adoptRules(root, `:where(${selector}){animation:${heard} 1ms}@keyframes ${heard}{}`);
   /** Sent by a server, or added before this file came. */
   for (const element of root.querySelectorAll<T>(selector)) serve(element);
-  return true;
+  return first;
 };

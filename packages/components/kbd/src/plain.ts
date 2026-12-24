@@ -46,7 +46,7 @@ const write = (combo: HTMLElement): void => {
 
 const TEXT: PlainText<HTMLElement> = { key: '_$veraKbdPlain$', heard: 'vera-kbd-heard', selector: COMBO, tag: 'vera-kbd', names: [KEYS, PLATFORM], write };
 
-/** Serves `root` (a document or a shadow root), once. `kbd.css` is yours to link in it. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. `kbd.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
   if (!adoptText(root, TEXT)) return;
   adoptRules(root, WORDS);

@@ -66,12 +66,12 @@ const onStart = (event: Event): void => {
   if ((event as AnimationEvent).animationName === HEARD) serve(event.target as Element);
 };
 
-/** Serves `root` (a document or a shadow root), once. `avatar.css` is yours to link in it. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. `avatar.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  if (!listenIn(root, KEY, ['animationstart'], onStart)) return;
-  adoptRules(root, `:where(${PLAIN}){animation:${HEARD} 1ms}@keyframes ${HEARD}{}`);
+  const first = listenIn(root, KEY, ['animationstart'], onStart);
+  if (first) adoptRules(root, `:where(${PLAIN}){animation:${HEARD} 1ms}@keyframes ${HEARD}{}`);
   for (const avatar of root.querySelectorAll(PLAIN)) serve(avatar);
-  if (__DEV__) watchAvatars(root);
+  if (__DEV__ && first) watchAvatars(root);
 };
 
 if (typeof document !== 'undefined') adopt(document);

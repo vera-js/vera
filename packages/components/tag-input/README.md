@@ -22,7 +22,7 @@ document.body.innerHTML = `
 ## On your own fieldset
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/tag-input/dist/vera-tag-input.css" />`, or import `@vera-components/tag-input/tag-input.css` with a bundler.
-The import adds the rest, with no core, a frame after the field is added.
+The import adds the rest, with no core, a frame after the field is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds plain checkboxes until then: call `adopt(document)`, from the same import, after you add one.
 
 | `<vera-tag-input>` | On your own `<fieldset>` |
 | --- | --- |

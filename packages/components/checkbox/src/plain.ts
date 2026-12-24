@@ -28,12 +28,12 @@ const onEvent = (event: Event): void => {
   } else if ((event as AnimationEvent).animationName === ANIMATION) tell(input);
 };
 
-/** Listens in `root` (a document or a shadow root), once. `checkbox.css` is yours to link in it. */
+/** Listens in `root` (a document or a shadow root); asked again, what was added since. `checkbox.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  if (!listenIn(root, LISTENING, ['input', 'animationstart'], onEvent)) return;
+  const first = listenIn(root, LISTENING, ['input', 'animationstart'], onEvent);
   /** Sent by a server, or added before this file came. */
   for (const input of root.querySelectorAll<HTMLInputElement>(MIXED)) tell(input);
-  if (__DEV__) watchMarks(root);
+  if (__DEV__ && first) watchMarks(root);
 };
 
 if (typeof document !== 'undefined') adopt(document);

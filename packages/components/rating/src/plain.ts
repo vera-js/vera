@@ -28,7 +28,7 @@ const write = (rating: HTMLElement): void => {
 
 const TEXT: PlainText<HTMLElement> = { key: '_$veraRatingPlain$', heard: 'vera-rating-heard', selector: `[${MARK}][${VALUE}]`, tag: 'vera-rating', names: [MARK, VALUE, MAX], write, gone: (rating) => starsOf(rating)?.remove() };
 
-/** Serves `root` (a document or a shadow root), once. `rating.css` is yours to link in it. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. `rating.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
   if (!adoptText(root, TEXT) || !__DEV__) return;
   const look = (element: Element): void => warn(`[${MARK}]`, element, element.getAttribute(VALUE), VALUE);

@@ -19,7 +19,7 @@ export const localTimePlainSurface = {
     { name: 'data-vera-hour-cycle', on: 'the <time>', values: ['h23', 'h12', 'h11', 'h24'], description: 'How the hours are counted. Without it, as the language has it.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
   ],
   events: [],
   parts: [],

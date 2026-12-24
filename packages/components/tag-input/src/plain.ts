@@ -5,7 +5,7 @@
 import { adoptMarked } from '@verajs/components-utils';
 import { serve } from './tag-input/serve.js';
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void =>
   void adoptMarked(root, { key: '_$veraTagInputPlain$', heard: 'vera-tag-input-heard', mark: 'data-vera-tag-input', serve: (host, gone) => serve(host, '[data-vera-tag-input]', 'data-vera-', gone) });
 

@@ -25,7 +25,7 @@ document.body.innerHTML = `
 ## On your own list
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/listbox/dist/vera-listbox.css" />`, or import `@vera-components/listbox/listbox.css` with a bundler. The import
-adds the rest, with no core, a frame after the list is added.
+adds the rest, with no core, a frame after the list is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds no roles until then: call `adopt(document)`, from the same import, after you add one.
 
 | `<vera-listbox>` | On your own `<ul>` or `<ol>` |
 | --- | --- |
@@ -111,7 +111,7 @@ do not name it. Development says so.
 field's label names the list, its hint and error describe it, and its error replaces the browser's bubble.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, and `data-vera-look="none"` drops it. The list scrolls past 20em; set
-`max-block-size` on your list to change that.
+`max-block-size` on your list to change that. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these options is chosen or disabled: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md)).
 
 **With no look of ours.** `import '@vera-components/listbox/structure'` in place of `@vera-components/listbox` registers the same element with the keys, the roles, the groups and the form value, and none of the look: your list, with your controls hidden in it as before. Give it your own CSS, directives and motion, or link ours: `@vera-components/listbox/listbox.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the chosen row, since nothing else shows it: `[role="option"]:has(:checked)`, or `[role="option"][aria-selected="true"]` for a row with no control. A row that cannot be used: `:has(:disabled)` or `[aria-disabled="true"]`. A height for the list, with `overflow: auto`, if it is to scroll, and the columns of `layout="grid"`: the arrows go by the columns they find. Rows at least 24 CSS px high, or with room between them. Under forced colors a background is not drawn, so show the chosen row by a mark or an edge too.
 

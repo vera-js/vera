@@ -20,10 +20,11 @@ const onState = (event: Event): void => {
   dialog[LISTENING] = dialog.matches(`${ASKS}:modal`) ? hear(dialog) : undefined;
 };
 
-/** Listens in `root` (a document or a shadow root), once. */
+/** Listens in `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => {
   if (typeof HTMLDialogElement === 'undefined') return;
-  if (listenIn(root, LISTENING, ['toggle', 'close'], onState)) adoptPlain(root);
+  listenIn(root, LISTENING, ['toggle', 'close'], onState);
+  adoptPlain(root);
 };
 
 if (typeof document !== 'undefined') adopt(document);

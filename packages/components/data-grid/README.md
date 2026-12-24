@@ -26,7 +26,7 @@ document.querySelector('table').addEventListener('celledit', ({ detail }) => {
 ## On your own table
 
 The look of the open field and of the focus is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/data-grid/dist/vera-data-grid.css" />`, or import
-`@vera-components/data-grid/data-grid.css` with a bundler. **Link it:** without it the field is not laid over its cell. The import adds the rest, with no core, a frame after the table is added.
+`@vera-components/data-grid/data-grid.css` with a bundler. **Link it:** without it the field is not laid over its cell. The import adds the rest, with no core, a frame after the table is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), the table is served only as the focus or a press comes to it, and a screen reader finds a plain table until then: call `adopt(document)`, from the same import, after you add one.
 
 | `<vera-data-grid>` | On your own `<table>` |
 | --- | --- |

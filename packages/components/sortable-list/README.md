@@ -20,7 +20,7 @@ document.querySelector('ul').addEventListener('sortablechange', (event) => conso
 ## On your own list
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/sortable-list/dist/vera-sortable-list.css" />`, or import `@vera-components/sortable-list/sortable-list.css` with a
-bundler. The import adds the rest, with no core, a frame after the list is added.
+bundler. The import adds the rest, with no core, a frame after the list is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds a plain list until then: call `adopt(document)`, from the same import, after you add one.
 
 | `<vera-sortable-list>` | On your own `<ul>` or `<ol>` |
 | --- | --- |

@@ -88,7 +88,7 @@ export const allowMoves = (list: HTMLElement, may: TreeMayMove | null): void => 
   (list as Own)._$veraTreeMayMove$ = may;
 };
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(root, TREE);
 
 if (typeof document !== 'undefined') adopt(document);

@@ -24,7 +24,7 @@ document.querySelector('[data-vera-chip-group]').addEventListener('click', (even
 ## On your own element
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/chip-group/dist/vera-chip-group.css" />`, or import `@vera-components/chip-group/chip-group.css` with a
-bundler. Everything below is the same with the tag and with the mark, which is served a frame after it is added. Write it around a list, not on it: the role would take the list's place. In a
+bundler. Everything below is the same with the tag and with the mark, which is served a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds no roles until then: call `adopt(document)`, from the same import, after you add one. Write it around a list, not on it: the role would take the list's place. In a
 shadow root, link the sheet and call `adopt(root)` from the same import, once for each root.
 
 **Put your chips in it**, at any depth: anything with `data-vera-chip`, with `@vera-components/chip`'s look or your own. Each

@@ -6,7 +6,7 @@
 import { adoptMarked } from '@verajs/components-utils';
 import { serve } from './toc/serve.js';
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(root, { key: '_$veraTocPlain$', heard: 'vera-toc-heard', mark: 'data-vera-toc', serve: (host, gone) => serve(host, '[data-vera-toc]', gone) });
 
 if (typeof document !== 'undefined') adopt(document);

@@ -5,7 +5,7 @@
 import { adoptMarked } from '@verajs/components-utils';
 import { serve } from './chip-group/serve.js';
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(root, { key: '_$veraChipGroupPlain$', heard: 'vera-chip-group-heard', mark: 'data-vera-chip-group', serve: (host) => serve(host, '[data-vera-chip-group]') });
 
 if (typeof document !== 'undefined') adopt(document);

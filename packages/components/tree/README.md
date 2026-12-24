@@ -30,7 +30,7 @@ document.body.innerHTML = `
 ## On your own list
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/tree/dist/vera-tree.css" />`, or import `@vera-components/tree/tree.css` with a bundler. The import adds the
-rest, with no core, a frame after the list is added.
+rest, with no core, a frame after the list is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds no roles until then: call `adopt(document)`, from the same import, after you add one.
 
 | `<vera-tree>` | On your own `<ul>` or `<ol>` |
 | --- | --- |
