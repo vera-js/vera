@@ -32,8 +32,13 @@ export const hearing = (host: HTMLElement, input: HTMLInputElement, written: str
   const onKeydown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || composing(event) || !pressed(event)) return;
     if (!event.repeat) {
-      /** Where it was pressed, also inside a shadow root that is open. A select takes letters too. */
-      held = !(event.composedPath()[0] as Element).closest?.(`${WRITABLE},select`);
+      /**
+       * Where it was pressed, also inside a shadow root that is open, and where the focus is by now, which is where the engine types it:
+       * a closed <vera-select> gives a letter to its search so. A select takes letters too.
+       */
+      let at = doc.activeElement;
+      while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+      held = ![event.composedPath()[0] as Element, at].some((node) => node?.closest?.(`${WRITABLE},select`));
       if (held) {
         input.focus();
         held = (input.getRootNode() as Document | ShadowRoot).activeElement === input;

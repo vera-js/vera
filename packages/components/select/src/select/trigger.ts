@@ -125,7 +125,8 @@ export const createTrigger = (select: SelectController, host: TriggerHost) => {
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && (event.key !== ' ' || select.typingWarm())) {
       /**
        * Closed, and there is a search: the letter opens the list and is the first of the search's text. The list is drawn in a microtask, which
-       * an engine runs before it places the key, so the search has the focus by then and the browser types the letter itself.
+       * an engine runs before it places the key, so the search has the focus by then and the browser types the letter itself. A key made in script is typed nowhere, and its
+       * dispatch is over before the microtask.
        */
       const search = state.open ? null : host.search();
       if (search) {

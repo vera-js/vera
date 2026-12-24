@@ -124,7 +124,8 @@ key; the element shows it:
 
 For `Mod+K` a `<vera-kbd keys="Mod+K" data-vera-part="shortcut" hidden></vera-kbd>` spells the key for the reader's system.
 
-- **It never takes a key from somebody who types**: not in a field, a `<select>` or editable text (this input too), not while
+- **It never takes a key from somebody who types**: not in a field, a `<select>` or editable text (this input too), not a letter that a closed
+  `<vera-select>` with a search line has just given to its search, not while
   an input method composes, and not after a listener of yours called `preventDefault()`. What is typed inside a component with a
   closed shadow root cannot be seen from outside: call `preventDefault()` or stop the event there.
 - **Only where the input can take focus**: disabled, hidden, inert or behind an open modal dialog, it leaves the key alone.

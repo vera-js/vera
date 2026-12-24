@@ -9,6 +9,7 @@ import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/select';
+import '@vera-components/input';
 import { ON } from './engine.js';
 import { trackKeys } from './keys.js';
 import { until } from './until.js';
@@ -89,6 +90,37 @@ for (const [what, attributes, inside] of SEARCHES) {
       expect([part('search').value, element.shadowRoot.querySelectorAll('[part="menu"][data-state="open"]').length], `${ON}: when the frame comes`).to.deep.equal(['lis', 1]);
     });
 }
+
+for (const [what, attributes, inside] of SEARCHES.filter(([name]) => name === 'searchable' || name === "the page's own trigger"))
+  it(`${what}: an input on the page whose shortcut is that letter does not take it, closed or before the frame (CONTROL: from a button it does, and Mod+K does from the select)`, async () => {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = '<button type="button">b</button><vera-input shortcut="s"><input aria-label="Find"></vera-input><vera-input shortcut="Mod+K"><input aria-label="Command"></vera-input>';
+    const [find, command] = box.querySelectorAll('input');
+    try {
+      await until(() => command.hasAttribute('aria-keyshortcuts') && find.hasAttribute('aria-keyshortcuts'), `${ON}: the inputs to be served`, 4000);
+      await mount(attributes, inside);
+      const typed = () => [part('search').value, focused(part('search')), find.value, document.activeElement === find];
+      part('trigger').focus();
+      await sendKeys({ press: 's' });
+      expect(typed(), `${ON}: closed`).to.deep.equal(['s', true, '', false]);
+      await sendKeys({ press: 'Backspace' });
+      await sendKeys({ press: 'Escape' });
+      await until(() => !isOpen() && focused(part('trigger')), `${ON}: closed again`, 2000);
+      await openHeld();
+      await sendKeys({ press: 's' });
+      expect(typed(), `${ON}: before the frame`).to.deep.equal(['s', true, '', false]);
+      await release();
+      await sendKeys({ press: 'Escape' });
+      await until(() => !isOpen() && focused(part('trigger')), `${ON}: closed at the end`, 2000);
+      await sendKeys({ press: command.getAttribute('aria-keyshortcuts').replace('K', 'k') });
+      await until(() => document.activeElement === command, `${ON}: CONTROL, Mod+K from the closed select`, 2000);
+      box.querySelector('button').focus();
+      await sendKeys({ press: 's' });
+      await until(() => document.activeElement === find && find.value === '', `${ON}: CONTROL, from a button`, 2000);
+    } finally {
+      box.remove();
+    }
+  });
 
 it('Backspace and Delete before the frame take no value away (CONTROL: on the closed trigger each does)', async () => {
   await mount('searchable multi clearable');
