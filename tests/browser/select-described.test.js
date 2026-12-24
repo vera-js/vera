@@ -53,6 +53,27 @@ describe('<vera-select>: its description and its error', () => {
       expect([trigger.hasAttribute('aria-describedby'), trigger.hasAttribute('aria-invalid')], ON).to.deep.equal([false, false]);
     });
 
+  it('an error that comes and goes, a new element each time as a form draws it: the trigger has it while it stands', async () => {
+    const { select, trigger } = await mount('');
+    box.querySelector('#error').remove();
+    for (const text of ['Choose a city', 'That city is full', 'Choose another']) {
+      expect(trigger.ariaDescribedByElements ?? [], `${ON}: before "${text}"`).to.deep.equal([]);
+      const error = document.createElement('p');
+      Object.assign(error, { id: 'error', textContent: text });
+      box.append(error);
+      select.setAttribute('aria-describedby', 'error');
+      select.setAttribute('aria-invalid', 'true');
+      await until(() => trigger.getAttribute('aria-invalid') === 'true', `${ON}: "${text}" came`, 2000);
+      const by = trigger.ariaDescribedByElements ?? [];
+      expect([by.length, by[0] === error, said(trigger)], ON).to.deep.equal([1, true, text]);
+      error.remove();
+      select.removeAttribute('aria-describedby');
+      select.removeAttribute('aria-invalid');
+      await until(() => !trigger.hasAttribute('aria-invalid'), `${ON}: "${text}" went`, 2000);
+    }
+    expect(trigger.ariaDescribedByElements ?? [], `${ON}: at the end`).to.deep.equal([]);
+  });
+
   it('elements a script gives the select are the trigger\'s too', async () => {
     const { select, trigger } = await mount('');
     select.ariaDescribedByElements = [box.querySelector('#hint')];
