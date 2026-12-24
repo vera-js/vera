@@ -229,13 +229,16 @@ test('scrolls in one frame place the box once, in the frame (CONTROL: it is plac
 
 test('the count takes the plural form its language asks (CONTROL: the other form)', async () => {
   const spoken = () => document.querySelector('[data-vera-announce]')?.textContent ?? '';
+  /** Said after a pause in the typing, by a timer a busy machine runs late: asked until it is, for 10 s. */
+  const said = async (words) => {
+    for (let n = 0; n < 200 && !words.test(spoken()); n++) await new Promise((resolve) => win.setTimeout(resolve, 50));
+    return words.test(spoken());
+  };
   await fresh(MARKUP(' count-label="{total} found" count-label-one="One found"'));
   await type('@ann');
-  await new Promise((resolve) => win.setTimeout(resolve, 1300));
-  assert.ok(spoken().includes('One found'), spoken());
+  assert.ok(await said(/One found/), spoken());
   await type('@ann @');
-  await new Promise((resolve) => win.setTimeout(resolve, 1300));
-  assert.ok(/\b[23] found/.test(spoken()), `CONTROL: ${spoken()}`);
+  assert.ok(await said(/\b[23] found/), `CONTROL: ${spoken()}`);
 });
 
 test('the events: the query, a choice refused, a value of the page\'s own, and the order', async () => {
