@@ -1,7 +1,8 @@
 /**
  * **A swap never writes into a `<style>` or a `<script>`** (`swap-refused-target`), by `data-vd-fetch` or by
  * `data-vd-stream`, in any namespace and however it is placed. Where `into` names one, nothing is asked for; and the target
- * is asked again at every write, since the page may have changed. The server is real; the event source is a stand-in.
+ * is asked again at every write, since the page may have changed. A poll has no row: its tick goes through the same `run`.
+ * The server is real; the event source is a stand-in.
  */
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
