@@ -115,12 +115,12 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 19352,
-      "gzip": 7463
+      "raw": 20779,
+      "gzip": 7962
     },
     "directives-standalone": {
-      "raw": 36589,
-      "gzip": 13488
+      "raw": 38022,
+      "gzip": 13986
     },
     "directives-core": {
       "raw": 4651,
@@ -135,20 +135,28 @@
       "gzip": 672
     },
     "directives-expressions": {
-      "raw": 5914,
-      "gzip": 2453
+      "raw": 6122,
+      "gzip": 2568
     },
     "directives-interactions": {
-      "raw": 14320,
-      "gzip": 5463
+      "raw": 14428,
+      "gzip": 5486
     },
     "directives-poll": {
       "raw": 1714,
       "gzip": 982
     },
+    "directives-compile": {
+      "raw": 5481,
+      "gzip": 2397
+    },
+    "directives-each": {
+      "raw": 3800,
+      "gzip": 1862
+    },
     "directives-query": {
-      "raw": 7733,
-      "gzip": 3257
+      "raw": 7915,
+      "gzip": 3325
     },
     "directives-sensors": {
       "raw": 8193,
@@ -243,12 +251,12 @@
       "gzip": 909
     },
     "components/select": {
-      "raw": 35794,
-      "gzip": 11292
+      "raw": 35876,
+      "gzip": 11315
     },
     "select-elements": {
-      "raw": 35588,
-      "gzip": 11228
+      "raw": 35670,
+      "gzip": 11251
     },
     "select-fonts": {
       "raw": 2203,
