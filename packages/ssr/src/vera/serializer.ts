@@ -1295,8 +1295,8 @@ const writtenFirst = (parts: string[], elementPositions: readonly boolean[], own
  * searching the tag (`foldSpread`): the search copied the tag for every key, and found `id` in `class="card wide"`.
  * Read off the final statics and the bindings before the spread, once per template. A name too many costs one search; one
  * too few would serve an attribute twice, so `undefined` (always search) wherever the statics cannot say it: a second
- * spread or a ref before this one, a property (its attribute or our own mark is decided at render), a value of several
- * parts, and a static that starts with `=`, which belongs to the name before it.
+ * spread or a ref before this one, and a static that starts with `=`, which belongs to the name before it. What a
+ * property writes is decided at render, so its name counts whatever it writes, and so does `SELECT_MARK`.
  */
 const namesBefore = (
   parts: readonly string[],
@@ -1319,10 +1319,10 @@ const namesBefore = (
   if (opening === -1) return undefined;
   add(parts[first]!.slice(opening));
   for (let k = first; k < at; k++) {
-    const kind = kinds[k];
+    const kind = kinds[k]!;
+    if (kind === TEXT) return undefined;
     if (kind === ATTRIBUTE) found.add(groups[k]!.name.toLowerCase());
-    else if (kind === BOOLEAN) found.add(names[k]!.toLowerCase());
-    else if (kind !== DROPPED) return undefined;
+    else if (kind !== DROPPED) found.add(names[k]!.toLowerCase()).add(SELECT_MARK);
     const part = parts[k + 1]!;
     if (part.trimStart().startsWith('=')) return undefined;
     add('<' + part);

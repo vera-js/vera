@@ -119,6 +119,23 @@ test('served: the attributes a client render has, whatever side of the spread th
   assert.equal(wrong.size, 0, [...wrong].map(([what, rows]) => `${what}: ${rows.length} wrong, the first ${rows[0]}`).join('\n'));
 });
 
+/** The client sets a property and no attribute, so the served tag is read as it is: one attribute of each name, the last writer's. */
+test('served: a spread writes over what a property before it wrote', () => {
+  const one = (markup, bag, x) => ({ args: `spread(${bag}), ${x}`, view: `(s, x) => html\`${markup}\`` });
+  assert.deepEqual(serve([
+    one('<input .value=${x} ${s}>', "{ value: 'z' }", "'w'"),
+    one('<input .value=${x} ${s}>', "{ VALUE: 'z' }", "'w'"),
+    one('<input .value=${x} ${s}>', "{ value: null }", "'w'"),
+    one('<input .value=${x} ${s}>', "{ id: 'z' }", "'w'"),
+    one('<input .checked=${x} ${s}>', "{ '?checked': false }", 'true'),
+    one('<details .open=${x} ${s}></details>', "{ '.open': true }", 'true'),
+    one('<details .open=${x} ${s}></details>', "{ '?open': false }", 'true'),
+    one('<input .value="a ${x}" ${s}>', "{ value: 'z' }", "'w'"),
+  ]).map((markup) => markup.replaceAll(/ +(?=>)/g, '')), [
+    '<input value="z">', '<input VALUE="z">', '<input>', '<input value="w" id="z">', '<input>', '<details open=""></details>', '<details></details>', '<input value="z">',
+  ]);
+});
+
 test('served: a spread is written apart from what stands before it, and never into the tag\'s name', () => {
   /** A client render keeps only the first of two spreads with nothing between them, so these are asked of the server alone. */
   const spreads = ['<p ${s}${t}></p>', '<p ${s}${t} title=u></p>', '<p ${r}${t} title=u></p>'].map((markup) => ({ args: "spread({}), spread({ lang: 'y' }), null, () => {}", view: `(s, t, x, r) => html\`${markup}\`` }));
