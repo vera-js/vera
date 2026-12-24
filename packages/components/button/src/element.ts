@@ -83,10 +83,11 @@ const unmark = (control: Control, name: string, value: string | null, was: strin
 /**
  * **The marks the look keys on, written onto the control and taken off by the release**, so a swapped control carries
  * them and the old one is left as the author wrote it. The mark's value is the scale (`data-vera-button="sm"`), empty
- * without one; variant and appearance are written only for a known word.
+ * where neither the host nor the page gives one; variant and appearance are written only for a known word.
  */
 const marking = (host: ButtonHost, control: Control): (() => void) => {
-  const scale = pick(SCALES, host.scale) ?? '';
+  /** With no scale on the host, a size the page wrote on the control stays; with none there either, the mark is empty. */
+  const scale = pick(SCALES, host.scale) ?? (control.hasAttribute('data-vera-button') ? null : '');
   const variant = pick(VARIANTS, host.variant);
   const appearance = pick(APPEARANCES, host.appearance);
   const shape = pick(SHAPES, host.shape);

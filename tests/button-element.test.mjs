@@ -56,6 +56,22 @@ test("the author's button is kept where it is and marked; the host takes its own
   assert.deepEqual(codes(), []);
 });
 
+test('a size the page wrote on the control stays where the host has none, gives way to one of the host, and is put back', async () => {
+  const element = await mount('<vera-button><button type="button" data-vera-button="sm">Save</button></vera-button>');
+  const control = element.querySelector('button');
+  const size = () => control.getAttribute('data-vera-button');
+  assert.equal(size(), 'sm');
+  element.setAttribute('scale', 'lg');
+  await settle();
+  assert.equal(size(), 'lg', 'the host says one: it is the one');
+  element.removeAttribute('scale');
+  await settle();
+  assert.equal(size(), 'sm');
+  element.remove();
+  await settle();
+  assert.equal(size(), 'sm', 'as the page wrote it');
+});
+
 test('an unknown look word writes no mark; changing an attribute rewrites the marks; no scale is an empty mark', async () => {
   const element = await mount('<vera-button variant="loud" appearance="filled"><button type="button">Go</button></vera-button>');
   const button = element.querySelector('button');
