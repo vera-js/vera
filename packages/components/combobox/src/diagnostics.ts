@@ -6,9 +6,13 @@ import type { Prose } from '@verajs/shared-utils';
  * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
+  'combobox-tag-goes': () => [
+    'does nothing that a mark on your own <div> around the field does not, and goes away in the next minor version.',
+    `Import '@vera-components/combobox/plain', link combobox.css, and write <div data-vera-combobox> in its place. Its options are data-vera-filter, data-vera-strict, data-vera-auto-highlight, data-vera-complete-inline and data-vera-start-at, its words data-vera-count-label and the rest, and the value of a row of your own is its data-vera-value.`,
+  ],
   'combobox-no-input': () => [
     'has no text input inside, so it does nothing.',
-    'Write the input to be served: <vera-combobox><label>City <input name="city" list="cities"></label><datalist id="cities">…</datalist></vera-combobox>. Its type is text, search, url, tel or email.',
+    'Write the input to be served: <div data-vera-combobox><label>City <input name="city" list="cities"></label><datalist id="cities">…</datalist></div>. Its type is text, search, url, tel or email.',
   ],
   'combobox-no-name': () => [
     'serves an input with no accessible name, and its list takes the same name.',

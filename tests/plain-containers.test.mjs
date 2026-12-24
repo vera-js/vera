@@ -20,7 +20,7 @@ test('the list of containers is every component that serves one by its mark', ()
     }
   });
   assert.deepEqual(found.sort(), CONTAINERS.map(({ entry }) => entry.split('/')[0]).sort());
-  assert.equal(found.length, 15);
+  assert.equal(found.length, 16);
 });
 
 for (const container of CONTAINERS)

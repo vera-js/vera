@@ -40,17 +40,17 @@ export const listenFor = <T extends Event>(element: Element, above: EventTarget,
 type Observes = { observe: (node: Element, init?: object) => void; disconnect: () => void };
 
 /** The same of an observer. */
-const observe = <O extends Observes>(Observer: new (on: () => void) => O, held: WeakRef<() => void>): O => {
-  const observer: O = new Observer(() => {
+const observe = <O extends Observes, A extends unknown[]>(Observer: new (on: (...given: A) => void) => O, held: WeakRef<(...given: A) => void>): O => {
+  const observer: O = new Observer((...given) => {
     const on = held.deref();
     if (on === undefined) observer.disconnect();
-    else on();
+    else on(...given);
   });
   return observer;
 };
 
 /** An observer of nodes that outlive `element`, for as long as it lives. `end` takes the place of `disconnect`, after which it is not used again. */
-export const observerFor = <O extends Observes>(element: Element, Observer: new (on: () => void) => O, on: () => void): { observer: O; end: () => void } => {
+export const observerFor = <O extends Observes, A extends unknown[]>(element: Element, Observer: new (on: (...given: A) => void) => O, on: (...given: A) => void): { observer: O; end: () => void } => {
   const drop = keep(element, on);
   const observer = observe(Observer, new WeakRef(on));
   return {

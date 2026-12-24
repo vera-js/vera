@@ -1844,9 +1844,9 @@ window.ready = true;`,
     /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
     empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty data-race-trigger>${COMBOBOX_PARTS}</x-vera-empty>` },
     vera: {
-      'vera combobox': { load: ['combobox'], ran: ['vera-combobox[data-vera-combobox-host]'], markup: `<vera-combobox data-race-trigger>${COMBOBOX_PARTS}</vera-combobox>` },
+      'vera combobox': { load: ['combobox'], ran: ['vera-combobox[data-vera-combobox]'], markup: `<vera-combobox data-race-trigger>${COMBOBOX_PARTS}</vera-combobox>` },
       /** The A/A: the same arm on its own pages. */
-      'vera combobox (A/A)': { load: ['combobox'], ran: ['vera-combobox[data-vera-combobox-host]'], markup: `<vera-combobox data-race-trigger>${COMBOBOX_PARTS}</vera-combobox>` },
+      'vera combobox (A/A)': { load: ['combobox'], ran: ['vera-combobox[data-vera-combobox]'], markup: `<vera-combobox data-race-trigger>${COMBOBOX_PARTS}</vera-combobox>` },
     },
     competitors: {
       'mui Autocomplete': reactEntry(

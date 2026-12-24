@@ -5,7 +5,7 @@
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
-import type { ComboboxSelectDetail } from './element.js';
+import type { ComboboxSelectDetail } from './types.js';
 
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')

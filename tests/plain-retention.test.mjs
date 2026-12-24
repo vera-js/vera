@@ -31,6 +31,17 @@ const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction 
       list: 'form > ul',
       use: (list) => entries.get('listbox/plain').reportValidity(list) === false && list.nextElementSibling.hasAttribute('data-vera-listbox-error'),
     },
+    /** Its suggestions stay in the page, and are watched there. */
+    {
+      entry: 'outlived',
+      markup: '<div data-vera-combobox><label>C <input list="out"></label></div><datalist id="out"><option>Oslo</option></datalist>',
+      list: 'div',
+      use: async (box) => {
+        document.body.append(box.nextElementSibling);
+        const works = await CONTAINERS.find(({ entry }) => entry === 'combobox/plain').use(box);
+        return works;
+      },
+    },
     { entry: 'unmarked', markup: '<b><button>a</button></b>', list: 'b', use: (list) => (list.firstChild.focus(), list.firstChild.click(), true) },
     { entry: 'planted', markup: '<i></i>', list: 'i', use: (list) => (document.addEventListener('formdata', () => list.isConnected), true) },
   ];
@@ -78,8 +89,8 @@ const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction 
 test('every container the page dropped is collected; the ones that stay work on', () => {
   const { cached, used, dropped, kept, again } = child();
   assert.equal(cached, true, "CONTROL: jsdom's selector engine is where the test empties it");
-  assert.deepEqual(used.map(({ length }) => length), [18, 18], `CONTROL: each was served, and used: ${used}`);
-  assert.equal(kept.length, 18, `CONTROL: what is in the page lives: ${kept}`);
+  assert.deepEqual(used.map(({ length }) => length), [20, 20], `CONTROL: each was served, and used: ${used}`);
+  assert.equal(kept.length, 20, `CONTROL: what is in the page lives: ${kept}`);
   assert.deepEqual(dropped, ['planted'], 'alive of the dropped: the planted one alone');
-  assert.equal(again.length, 15, `what stays still works after the collection: ${again}`);
+  assert.equal(again.length, 16, `what stays still works after the collection: ${again}`);
 });

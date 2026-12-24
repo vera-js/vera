@@ -11,6 +11,8 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 
 const said = [];
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
 const virtualConsole = new VirtualConsole();
 /** The net's named limit: jsdom cannot parse some CSS an engine accepts (@starting-style). */
 virtualConsole.on('jsdomError', (error) => {
@@ -22,7 +24,8 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   globalThis[key] = win[key];
 /** jsdom computes no transform, filter or containment, so every ancestor reads as one that clips: the net's limit. */
 console.warn = console.error = (...args) => {
-  if (!String(args[0]).includes('anchor-clipped')) said.push(String(args[0]));
+  if (String(args[0]).trim().endsWith('(combobox-tag-goes)')) goes.push(String(args[0]));
+  else if (!String(args[0]).includes('anchor-clipped')) said.push(String(args[0]));
 };
 
 const open = new Set();
@@ -186,6 +189,18 @@ test('the datalist may come later, be replaced, and change', async () => {
   await settle();
   assert.deepEqual(rows(), ['Quito Lima']);
   assert.ok(host.isConnected);
+});
+
+test('a datalist that is moved is followed where it is now: another one put in its place there is served', async () => {
+  const host = await fresh('<vera-combobox><label>City <input list="c"></label></vera-combobox><p><datalist id="c"><option>Oslo</option></datalist></p><section></section>');
+  await press('ArrowDown');
+  assert.deepEqual(rows(), ['*Oslo'], 'CONTROL');
+  $('section').append($('datalist'));
+  await settle();
+  $('section').innerHTML = '<datalist id="c"><option>Lima</option></datalist>';
+  await settle();
+  assert.deepEqual(rows(), ['Lima']);
+  host.remove();
 });
 
 test('a missing datalist is looked for at each use, and the whole root is observed only while the user waits', async () => {
@@ -1086,4 +1101,9 @@ test('complete-inline may come and go: aria-autocomplete follows, and comes off 
   assert.equal(field.hasAttribute('aria-autocomplete'), false);
   await fresh(COMBOBOX(' complete-inline', CITIES, ' aria-autocomplete="inline"'));
   assert.equal(input().getAttribute('aria-autocomplete'), 'inline');
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<div data-vera-combobox>/);
 });

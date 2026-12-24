@@ -565,7 +565,7 @@ it("a page's own sheet can keep a closing dialog on the screen while it fades, w
 it("a list that opens growing ends at its input's width", async () => {
   const sheet = document.head.appendChild(document.createElement('style'));
   made.push(sheet);
-  sheet.textContent = '@keyframes grows { from { scale: .5 } } [data-vera-combobox="list"]:popover-open { animation: grows 10s } vera-combobox input { inline-size: 300px; box-sizing: border-box }';
+  sheet.textContent = '@keyframes grows { from { scale: .5 } } [data-vera-combobox-part="list"]:popover-open { animation: grows 10s } vera-combobox input { inline-size: 300px; box-sizing: border-box }';
   const box = await page(COMBOBOX());
   const input = box.querySelector('input');
   input.focus();

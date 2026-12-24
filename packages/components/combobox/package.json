@@ -46,18 +46,28 @@
       "development": "./dist/development/vera-combobox-structure.js",
       "default": "./dist/vera-combobox-structure.min.js"
     },
-    "./combobox.css": "./dist/vera-combobox.css"
+    "./combobox.css": "./dist/vera-combobox.css",
+    "./plain": {
+      "types": "./dist/development/vera-combobox-plain.d.ts",
+      "development": "./dist/development/vera-combobox-plain.js",
+      "default": "./dist/vera-combobox-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-combobox.js",
     "./dist/vera-combobox.min.js",
     "./dist/development/vera-combobox-structure.js",
     "./dist/vera-combobox-structure.min.js",
-    "./dist/vera-combobox.css"
+    "./dist/vera-combobox.css",
+    "./dist/development/vera-combobox-plain.js",
+    "./dist/vera-combobox-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {

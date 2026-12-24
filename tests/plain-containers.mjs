@@ -123,6 +123,21 @@ export const CONTAINERS = [
     },
   },
   {
+    entry: 'combobox/plain',
+    markup: '<div data-vera-combobox><label>C <input list="cb"></label><datalist id="cb"><option>Oslo</option></datalist></div>',
+    list: '[data-vera-combobox]',
+    use: async (box) => {
+      const field = box.querySelector('input');
+      field.focus();
+      key(field, 'ArrowDown');
+      const works = field.hasAttribute('aria-activedescendant');
+      key(field, 'Escape');
+      field.blur();
+      await task();
+      return works;
+    },
+  },
+  {
     entry: 'color-picker/plain',
     markup: '<form><div data-vera-color-picker><label>C <input value="#3366ff"></label></div></form>',
     list: '[data-vera-color-picker]',

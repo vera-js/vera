@@ -78,7 +78,7 @@ export const suggestionKept = (mark: string): string =>
  * `@media (forced-colors:active)`. The active row is told by its fill and by an edge at its start, and in forced colors, which drop
  * fills, by the system's own pair.
  */
-export const suggestionLook = (mark: string, host = `[${mark}-host]`): { look: string; fade: string; forced: string } => {
+export const suggestionLook = (mark: string, host: string): { look: string; fade: string; forced: string } => {
   const looked = lookedUnder(host);
   const part = (name: string, more = ''): string => `:where([${mark}="${name}"]${looked}${more})`;
   return {

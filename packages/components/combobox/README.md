@@ -1,18 +1,37 @@
 # @vera-components/combobox
 
-`<vera-combobox>`: a text field with suggestions, over your own `<input list>` and `<datalist>`. What is submitted is the text.
+A text field with suggestions, by a mark on the box around your own `<input list>` and `<datalist>`. What is submitted is the text. The tag,
+`<vera-combobox>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/combobox';
+import '@vera-components/combobox/plain';
 
 document.body.innerHTML = `
-  <vera-combobox>
+  <div data-vera-combobox>
     <label>City <input name="city" list="cities"></label>
     <datalist id="cities"><option>Oslo</option><option value="Paris">France</option></datalist>
-  </vera-combobox>`;
-document.querySelector('vera-combobox').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
+  </div>`;
+document.querySelector('[data-vera-combobox]').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
 ```
+
+## On your own box
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/combobox/dist/vera-combobox.css" />`, or import `@vera-components/combobox/combobox.css` with a
+bundler. The import adds the rest, with no core, a frame after the box is added, or as the focus or a press comes to it. Until then, and with no script, the list is the platform's own.
+
+| `<vera-combobox>` | On your own box |
+| --- | --- |
+| around the input | `data-vera-combobox` on a `<div>`, or any element of yours that is around it. Not on the `<label>`: the list opens inside, and its rows would be in the input's name |
+| `filter`, `start-at` | `data-vera-filter`, `data-vera-start-at` |
+| `strict`, `auto-highlight`, `complete-inline` | `data-vera-strict`, `data-vera-auto-highlight`, `data-vera-complete-inline`. `"false"` is none of them, as a framework writes it |
+| `count-label` and every other word | the same with `data-vera-` before it: `data-vera-count-label` |
+| `data-value` on an `<li>` of your own | `data-vera-value` |
+| the events, from the element | the same, from the box |
+| `data-vera-look="none"`, `data-vera-part` on what is yours | the same |
+| works in any shadow root | link `combobox.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **When to use `<vera-select>` instead:** when the user must choose one of known options, or what is submitted is not what
 is read (a country's code for its name). Here any text is allowed, and the suggestions only help to write it.
@@ -256,3 +275,16 @@ them in `<mark>` as you write each row, on the input's `input` event.
 
 **Not yet:** groups in a list of your own. Several values are a tag input's (`<vera-tag-input>`), which suggests
 nothing yet. No screen reader and no IME has been tried.
+
+## The tag, `<vera-combobox>`, until the next minor version
+
+```js
+import '@vera-components/combobox';
+
+document.body.innerHTML = `
+  <vera-combobox>
+    <label>City <input name="city" list="cities"></label>
+    <datalist id="cities"><option>Oslo</option><option value="Paris">France</option></datalist>
+  </vera-combobox>`;
+document.querySelector('vera-combobox').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
+```

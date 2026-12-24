@@ -24,7 +24,8 @@ if (SCENARIO === 'ssr') {
   const said = [];
   /** jsdom computes no transform, filter or containment, so every ancestor reads as one that clips: the net's limit. */
   console.warn = console.error = (...args) => {
-    if (!String(args[0]).includes('anchor-clipped')) said.push(String(args[0]));
+    /** Nor the line that the tag goes away, which `tests/combobox.test.mjs` holds. */
+    if (!String(args[0]).includes('anchor-clipped') && !String(args[0]).trim().endsWith('(combobox-tag-goes)')) said.push(String(args[0]));
   };
   /** jsdom has no popovers, and without them the element leaves the platform's datalist alone. */
   const openNow = new Set();
