@@ -38,6 +38,10 @@
               "description": "Observed. HH:MM, handed to a view: the last hour it shows. Default 18:00."
             },
             {
+              "name": "month-only",
+              "description": "Observed. The month has its own days alone: the first stands under its weekday, and the places of its neighbors' days are empty."
+            },
+            {
               "name": "movable",
               "description": "Events can be dragged and cut, and takeDrag takes a drag from outside."
             },
@@ -162,6 +166,14 @@
                 "text": "string | null"
               },
               "description": "The selectable attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "monthOnly",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The month-only attribute's value."
             },
             {
               "kind": "field",

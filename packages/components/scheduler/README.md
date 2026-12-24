@@ -47,7 +47,7 @@ A wall time is never converted. An instant (`Z` or an offset) is, into `timeZone
 
 Buttons of yours with `data-vera-part="previous"`, `"next"` and `"today"` step the view, and an empty node with `data-vera-part="heading"` gets what is on show. `schedulerrange` says that the user went to other days, with `from` and `to`: load what is in them, and write it into the list.
 
-`first-day` is `sun` to `sat`; without it the language's own. Words of ours are attributes, `day-label`, `add-label`, `moved-message` and their like, all in `custom-elements.json`. `data-vera-look="none"` takes our look off and leaves the layout.
+`first-day` is `sun` to `sat`; without it the language's own. The month fills its first and last week with its neighbors' days; with `month-only` it has its own alone, and those places are empty. Words of ours are attributes, `day-label`, `add-label`, `moved-message` and their like, all in `custom-elements.json`. `data-vera-look="none"` takes our look off and leaves the layout.
 
 ## Moving
 

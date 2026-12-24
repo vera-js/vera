@@ -5,8 +5,8 @@
 import { dateOf, dayIn, monthOf, monthStart, weekdayOf } from '@verajs/components-utils';
 import type { SchedulerPlace } from '../types.js';
 
-/** The first day of the week, Sunday 0, the language around the element, and the hours shown first, `HH:MM` each: a day has the others too. */
-export type SchedulerRules = { first: number; language: string | undefined; hours: readonly [from: string, to: string] };
+/** The first day of the week, Sunday 0, the language around the element, and the hours shown first, `HH:MM` each: a day has the others too. `monthOnly`: a month has no days of its neighbors. */
+export type SchedulerRules = { first: number; language: string | undefined; hours: readonly [from: string, to: string]; monthOnly?: boolean };
 
 /** One day on show: the page's own `<li data-day>`, or one of ours where the page wrote none, and its list. */
 export type SchedulerDay = { day: string; item: HTMLElement; list: HTMLElement };
@@ -54,21 +54,24 @@ const byMonth = (day: number, by: number): number => dayIn(monthOf(day) + by, da
 
 const monthLabel = (day: number, { language }: SchedulerRules): string => new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(day * 864e5);
 
-/** Whole weeks: four to six of them. */
+/** The days of the month alone. */
+const alone = (day: number): readonly [number, number] => [monthStart(monthOf(day)), monthStart(monthOf(day) + 1) - 1];
+
+/** Whole weeks, four to six of them, or with `monthOnly` the month's own days. */
 export const MONTH: SchedulerSpan = {
   single: true,
   range: (day, rules) => {
-    const month = monthOf(day);
-    return [weekStart(monthStart(month), rules), weekStart(monthStart(month + 1) - 1, rules) + 6];
+    const [first, last] = alone(day);
+    return rules.monthOnly ? [first, last] : [weekStart(first, rules), weekStart(last, rules) + 6];
   },
   step: byMonth,
   label: monthLabel,
 };
 
-/** The days of the month alone: a list has no week to fill. */
+/** A list has no week to fill. */
 export const AGENDA: SchedulerSpan = {
   flat: true,
-  range: (day) => [monthStart(monthOf(day)), monthStart(monthOf(day) + 1) - 1],
+  range: alone,
   step: byMonth,
   label: monthLabel,
 };

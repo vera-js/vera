@@ -16,6 +16,7 @@ export const schedulerDemo = {
     { title: 'Month', markup: `<vera-scheduler date="2026-12-03" today="2026-12-03" movable multiple resizable selectable aria-label="Posts" lang="en">${BAR}${DAYS}</vera-scheduler>` },
     { title: 'Agenda', markup: `<vera-scheduler view="agenda" date="2026-12-03" today="2026-12-03" aria-label="Posts" lang="en">${BAR}${DAYS}</vera-scheduler>` },
     { title: 'A week from Monday', markup: `<vera-scheduler date="2026-12-03" first-day="mon" aria-label="Posts" lang="en">${DAYS}</vera-scheduler>` },
+    { title: 'The month alone, from Monday', markup: `<vera-scheduler month-only date="2026-12-03" first-day="mon" aria-label="Posts" lang="en">${DAYS}</vera-scheduler>` },
     { title: 'No look', markup: `<vera-scheduler data-vera-look="none" date="2026-12-03" aria-label="Posts" lang="en">${DAYS}</vera-scheduler>` },
     {
       title: 'Words of your own',

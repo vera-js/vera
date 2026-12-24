@@ -1,8 +1,9 @@
 /**
  * **The month and the agenda, drawn.** Both are the sheet's work: a view writes next to nothing. Each is written against the type a page's own view is.
  */
+import { borrowStyle } from '@verajs/components-utils';
 import { linesOf, painter, partsOf } from './later.js';
-import { AGENDA, MONTH } from './views.js';
+import { AGENDA, MONTH, weekStart } from './views.js';
 import type { SchedulerFrame, SchedulerServed, SchedulerView } from './views.js';
 
 /** A view whose places are days: the day under a point, and its box. By the boxes, since an event of an earlier day may lie over this one. */
@@ -23,13 +24,19 @@ export const month: SchedulerView = {
   serve: (frame) => {
     const { host, days, range, rules } = frame;
     const weekday = new Intl.DateTimeFormat(rules.language, { weekday: 'short', timeZone: 'UTC' });
+    /** The first day stands under its weekday: where the month begins in the middle of a week, what is before it is empty. */
+    const start = weekStart(range[0], rules);
+    const [begins, ends] = [borrowStyle(days[0].item), borrowStyle(days[days.length - 1].item)];
+    if (start < range[0]) begins.write('grid-column-start', String(range[0] - start + 1));
+    /** And the last day has no neighbor to draw its end. */
+    if ((range[1] - start) % 7 < 6) ends.write('--_vera-scheduler-end', '1px');
     /** Beside the list, since a list holds only its days. Each day's own name says its weekday, so this is not read out. */
     const head = host.ownerDocument.createElement('div');
     head.setAttribute('data-vera-part', 'weekdays');
     head.setAttribute('aria-hidden', 'true');
     for (let at = 0; at < 7; at++) {
       const name = host.ownerDocument.createElement('span');
-      name.textContent = weekday.format((range[0] + at) * 864e5);
+      name.textContent = weekday.format((start + at) * 864e5);
       head.append(name);
     }
     const put = (): void => {
@@ -40,7 +47,7 @@ export const month: SchedulerView = {
     const paint = painter();
     const draw = (before: SchedulerFrame['before']): void => {
       paint.begin();
-      const parts = partsOf([...before, ...days], range, 7, (_, until, day) => until > day);
+      const parts = partsOf([...before, ...days], range, 7, (_, until, day) => until > day, start);
       for (const { event, at, span, line, first, last } of parts)
         paint.write(first ? event : paint.later(event, at, days[at - range[0]].list), { '--_vera-scheduler-span': span, '--_vera-scheduler-line': line }, 'data-vera-bar', last);
       for (const [day, lines] of linesOf(parts)) paint.write(days[day - range[0]].item, { '--_vera-scheduler-bars': lines });
@@ -55,6 +62,8 @@ export const month: SchedulerView = {
       },
       release: () => {
         head.remove();
+        begins.giveBack();
+        ends.giveBack();
         paint.begin();
         paint.end();
       },

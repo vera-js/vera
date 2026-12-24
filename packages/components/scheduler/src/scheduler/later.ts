@@ -12,16 +12,16 @@ import { ownName } from './words-on.js';
 /** A part over `span` days from the day `at`, in a line that no other part of its row has. `first`: the page's own node; `last`: the event ends in it. */
 export type Part = { event: HTMLElement; at: number; span: number; line: number; first: boolean; last: boolean };
 
-/** The parts in a range cut into rows of `every` days, of the events that `takes` answers true for. */
-export const partsOf = (days: readonly SchedulerDay[], [from, to]: readonly [number, number], every: number, takes: (event: HTMLElement, until: number, day: number) => boolean): Part[] => {
+/** The parts in a range cut into rows of `every` days, the first of them from the day `begin`, of the events that `takes` answers true for. */
+export const partsOf = (days: readonly SchedulerDay[], [from, to]: readonly [number, number], every: number, takes: (event: HTMLElement, until: number, day: number) => boolean, begin = from): Part[] => {
   const rows = new Map<number, Part[]>();
   for (const each of days) {
     const day = parseDay(each.day) as number;
     for (const event of eventsOf(each)) {
       const until = Math.max(day, lastDay(event) ?? day);
       if (event.hidden || !takes(event, until, day)) continue;
-      for (let row = from + Math.floor((Math.max(day, from) - from) / every) * every; row <= Math.min(until, to); row += every) {
-        const at = Math.max(day, row);
+      for (let row = begin + Math.floor((Math.max(day, from) - begin) / every) * every; row <= Math.min(until, to); row += every) {
+        const at = Math.max(day, row, from);
         const span = Math.min(until, to, row + every - 1) - at + 1;
         const part = { event, at, span, line: 0, first: at === day, last: at + span - 1 === until };
         rows.set(row, [...(rows.get(row) ?? []), part]);

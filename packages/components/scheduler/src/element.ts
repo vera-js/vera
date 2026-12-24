@@ -35,6 +35,7 @@ export interface SchedulerHost extends HTMLElement {
   date: string | null;
   today: string | null;
   firstDay: string | null;
+  monthOnly: string | null;
   from: string | null;
   to: string | null;
   selectable: string | null;
@@ -56,7 +57,7 @@ type Marked = HTMLElement & { [LIVE]?: Live };
 /** The tag and the element's options, handed to core's `define` by `register.ts`. The days in it are the author's. */
 export const options = {
   tag: 'vera-scheduler',
-  attributes: ['view', 'date', 'today', 'first-day', 'from', 'to', 'selectable', 'multiple'],
+  attributes: ['view', 'date', 'today', 'first-day', 'from', 'to', 'selectable', 'multiple', 'month-only'],
   props: { views: null, unavailable: null },
   ownsChildren: true,
   methods: {
@@ -204,6 +205,7 @@ export const setup = (host: SchedulerHost) => {
           first: given === -1 ? weekIn(language).first : given,
           language,
           hours: [TIME.test(host.from ?? '') ? (host.from as string) : '08:00', minutesOf(host.to ?? '') !== null ? (host.to as string) : '18:00'],
+          monthOnly: host.monthOnly !== null,
         };
       };
       const label = (): string => view.label?.(at, rules) ?? new Intl.DateTimeFormat(rules.language, { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(range[0] * MS, range[1] * MS);
@@ -535,7 +537,7 @@ export const setup = (host: SchedulerHost) => {
         if (told !== null && parseDay(told.day) !== null) go(parseDay(told.day) as number, 'keyboard', true, true);
         else if (key === 'ArrowLeft' || key === 'ArrowRight') go(number + ((key === 'ArrowRight') === rtl ? -1 : 1), 'keyboard', true, true);
         else if (key === 'ArrowUp' || key === 'ArrowDown') go(number + (key === 'ArrowUp' ? -7 : 7), 'keyboard', true, true);
-        else if (key === 'Home' || key === 'End') go(number + (key === 'Home' ? -into : 6 - into), 'keyboard', true, true);
+        else if (key === 'Home' || key === 'End') go(Math.min(Math.max(number + (key === 'Home' ? -into : 6 - into), range[0]), range[1]), 'keyboard', true, true);
         else if (key === 'PageUp' || key === 'PageDown') go(view.step(at, key === 'PageUp' ? -1 : 1, rules), 'keyboard', true);
         else if (key === 'Enter') {
           if (event.repeat) return true;
@@ -688,7 +690,7 @@ export const setup = (host: SchedulerHost) => {
   /** What the page sets, shown at once. The first run is after the one above, which has read them all. */
   let before: unknown[] | undefined;
   effect(() => {
-    const now = [host.date, host.view, host.today, host.firstDay, host.from, host.to, host.selectable, host.multiple, host.views, host.unavailable];
+    const now = [host.date, host.view, host.today, host.firstDay, host.from, host.to, host.selectable, host.multiple, host.monthOnly, host.views, host.unavailable];
     const last = before;
     before = now;
     if (last === undefined) onShow = host.date;

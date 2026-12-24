@@ -458,6 +458,28 @@ test('picked events next to each other say where they stand, a hidden one passed
   assert.equal(host.querySelector('[data-vera-picked]'), null);
 });
 
+test('month-only: the month has its own days, the first under its weekday, and an event of the month before reaches in', async () => {
+  await mount(day('2026-11-30', event('over', 'data-end="2026-12-08"')) + day('2026-12-31', event('last')), 'date="2026-12-03" today="2026-12-03" first-day="mon" month-only');
+  const shown = () => [...list().children].filter((each) => !each.hidden && !each.hasAttribute('data-vera-out')).map((each) => each.dataset.day);
+  const column = () => item(shown()[0]).style.gridColumnStart;
+  assert.deepEqual([shown().length, shown()[0], shown().at(-1), column()], [31, '2026-12-01', '2026-12-31', '2'], 'December 2026 begins on a Tuesday');
+  assert.equal(host.querySelector('[data-vera-part="weekdays"]').firstElementChild.textContent, 'Mon');
+  assert.equal(host.querySelector('[data-vera-beside]'), null);
+  /** From Tuesday to Sunday, and the two days of the next week. */
+  const later = [...host.querySelectorAll('[data-vera-own="later"]')].map((box) => [box.closest('[data-day]').dataset.day, box.style.getPropertyValue('--_vera-scheduler-span')]);
+  assert.deepEqual(later, [['2026-12-01', '6'], ['2026-12-07', '2']]);
+  item('2026-12-02').focus();
+  press('Home');
+  assert.deepEqual([at(), heard.length], ['2026-12-01', 0], 'Home stays in the month');
+  press('ArrowLeft');
+  await settle();
+  assert.deepEqual([at(), shown()[0], shown().at(-1), column()], ['2026-11-30', '2026-11-01', '2026-11-30', '7'], 'past its end is the month before');
+  assert.equal(item('2026-11-01').style.gridColumnStart, '7');
+  host.removeAttribute('month-only');
+  await settle();
+  assert.deepEqual([shown().length, shown()[0], host.querySelectorAll('[style*="grid-column-start"]').length], [42, '2026-10-26', 0], 'CONTROL: whole weeks, and nothing of ours left');
+});
+
 test('picked by the page: pick() tells nobody; one that goes, is hidden or is not on show is let go, and that is told once', async () => {
   await mount(day('2026-12-03', event('long', 'data-end="2026-12-08"') + event('b')) + day('2026-12-08', event('c')) + day('2027-01-20', event('far')), ALL);
   const items = ['long', 'b', 'c', 'far'].map((name) => link(name).parentElement);

@@ -28,7 +28,7 @@ export const LOOK =
   `${on(`${MONTH}>[data-vera-part="weekdays"]`)}{padding:0 1px 4px;font-size:.8em;text-align:center;color:${FG_MUTED}}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]>span`)}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
   /** Hairlines by the cells' own start edges; those on the first column and row lie under the list's. */
-  `${on(`${MONTH}${DAY}${SHOWN}`)}{display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;margin:-1px 0 0 -1px}` +
+  `${on(`${MONTH}${DAY}${SHOWN}`)}{display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;border-inline-end-width:var(--_vera-scheduler-end,0);margin:-1px 0 0 -1px}` +
   `${on(`${MONTH}${DAY}:dir(rtl)`)}{margin:-1px -1px 0 0}` +
   `${on(`${MONTH}${DAY}`)}::before{content:attr(data-vera-date);content:attr(data-vera-date)/"";flex:none;box-sizing:border-box;block-size:calc(var(--_vera-scheduler-date) - 4px);font-size:.85em;line-height:1.6;font-variant-numeric:tabular-nums}` +
   /** WCAG 2.5.8's 24px. Seen where it can be pressed: under a pointer, with the focus in the day, and always where nothing hovers. */
