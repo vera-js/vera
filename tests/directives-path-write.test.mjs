@@ -118,15 +118,22 @@ test('writing the value that is there writes nothing', async () => {
 });
 
 test('a write inside a hook does not subscribe it to what it copies', async () => {
-  const host = await mount(`<div data-vd-state="{ go: 0, runs: { n: 0, other: 1 } }">
-    <u data-vd-watch="{ go: { runs.n: 1 } }"></u></div>`);
+  let applied = 0;
+  wireDirectives([{ name: 'writes', value: 'literal', apply: (el, value, ctx) => {
+    applied++;
+    ctx.get('go');
+    ctx.set('runs.n', 5);
+  } }]);
+  const host = await mount('<div data-vd-state="{ go: 0, runs: { n: 0, other: 1 } }"><u data-vd-writes="x"></u></div>');
   const state = stateOf(host.firstElementChild);
+  assert.deepEqual([applied, state.runs.n], [1, 5]);
+  state['runs.n'] = 0;
+  state['runs.other'] = 2;
+  await settled();
+  assert.deepEqual([applied, state.runs.n], [1, 0], 'nobody asked it to run');
   state.go = 1;
   await settled();
-  const n = state.runs.n;
-  state['runs.n'] = 0;
-  await settled();
-  assert.equal(state.runs.n, 0, `the watch ran again (${n})`);
+  assert.deepEqual([applied, state.runs.n], [2, 5], 'CONTROL: what it reads runs it');
 });
 
 test('an edit field over a path writes it', async () => {

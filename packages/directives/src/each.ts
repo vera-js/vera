@@ -117,9 +117,10 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
         if (at < 0) return true;
         const copy = [...(list as unknown[])];
         copy[at] = value;
-        /** The row's own copy next, so a second write in the same handler starts from this one. */
-        made._item = value;
         ctx.set(source, copy);
+        /** As the list hands it out, so a second write before the list is drawn again finds its place; the row's own copy next. */
+        const now = ctx.get(source);
+        if (Array.isArray(now)) made._item = now[at];
         return false;
       },
     };
@@ -139,51 +140,71 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     return there;
   };
 
+  const draw = (): void => {
+    const list = ctx.get(source);
+    const parent = el.parentNode;
+    if (list === null || list === undefined || parent === null) return;
+    if (!Array.isArray(list)) {
+      ctx.reject('each-not-list', [source]);
+      return;
+    }
+    const old = rows ?? served();
+    const next = new Map<string, Row>();
+    const was: number[] = [];
+    for (let at = 0; at < list.length; at++) {
+      const item: unknown = list[at];
+      const key = keyOf(item, at, next);
+      const values: Record<string, unknown> = { [name]: item };
+      if (index) values[index] = at;
+      let one = old.get(key);
+      let from = one?._at ?? -1;
+      if (one !== undefined) {
+        one._at = at;
+        one._item = item;
+        /** It started before its item was there: a new element takes its place, and the old one goes with the leftovers. */
+        if (!provide(one._el, values, one._write)) one = undefined;
+        else old.delete(key);
+      }
+      if (one === undefined) {
+        from = -1;
+        one = row(el.ownerDocument.importNode(first, true));
+        one._at = at;
+        one._item = item;
+        one._el.setAttribute(ROW, key);
+        provide(one._el, values, one._write);
+      }
+      was.push(from);
+      next.set(key, one);
+    }
+    rows = next;
+    for (const gone of old.values()) gone._el.remove();
+    const stay = settledPlaces(was);
+    let last: Element = el;
+    let at = 0;
+    for (const { _el } of next.values()) {
+      if (!stay.has(at++)) place(parent, _el, last.nextSibling);
+      last = _el;
+    }
+  };
+
+  let drawing = false;
+  let again = false;
   return {
+    /**
+     * One at a time. Giving a row its item runs the row's directives, and one that writes to the list then (a `watch` on its
+     * place) runs this once more inside itself: the drawing under way ends first, and then reads the list again.
+     */
     draw: () => {
-      const list = ctx.get(source);
-      const parent = el.parentNode;
-      if (list === null || list === undefined || parent === null) return;
-      if (!Array.isArray(list)) {
-        ctx.reject('each-not-list', [source]);
-        return;
-      }
-      const old = rows ?? served();
-      const next = new Map<string, Row>();
-      const was: number[] = [];
-      for (let at = 0; at < list.length; at++) {
-        const item: unknown = list[at];
-        const key = keyOf(item, at, next);
-        const values: Record<string, unknown> = { [name]: item };
-        if (index) values[index] = at;
-        let one = old.get(key);
-        let from = one?._at ?? -1;
-        if (one !== undefined) {
-          one._at = at;
-          one._item = item;
-          /** It started before its item was there: a new element takes its place, and the old one goes with the leftovers. */
-          if (!provide(one._el, values, one._write)) one = undefined;
-          else old.delete(key);
-        }
-        if (one === undefined) {
-          from = -1;
-          one = row(el.ownerDocument.importNode(first, true));
-          one._at = at;
-          one._item = item;
-          one._el.setAttribute(ROW, key);
-          provide(one._el, values, one._write);
-        }
-        was.push(from);
-        next.set(key, one);
-      }
-      rows = next;
-      for (const gone of old.values()) gone._el.remove();
-      const stay = settledPlaces(was);
-      let last: Element = el;
-      let at = 0;
-      for (const { _el } of next.values()) {
-        if (!stay.has(at++)) place(parent, _el, last.nextSibling);
-        last = _el;
+      again = drawing;
+      if (drawing) return;
+      drawing = true;
+      try {
+        do {
+          again = false;
+          draw();
+        } while (again);
+      } finally {
+        drawing = false;
       }
     },
     /** The rows stay beside a template that is only leaving with its parent, or starting again: the next start takes them over. */

@@ -164,6 +164,20 @@ test('a row writes its own item, and everything that reads the list sees it', as
   assert.deepEqual(codes(host), []);
 });
 
+test('a row writes its item twice while the list is being drawn', async () => {
+  const host = await mount(LIST(THREE, undefined, '<u data-vd-watch="{ i: { todo.was: i, todo.moved: true } }"></u><b data-vd-text="todo.moved ? todo.title + todo.was : todo.title"></b>'));
+  assert.deepEqual(texts(host), ['a', 'b', 'c']);
+  const state = stateOf(host.firstElementChild);
+  state.todos = [state.todos[2], state.todos[1], state.todos[0]];
+  await settled();
+  assert.deepEqual(texts(host), ['c0', 'b', 'a2']);
+  assert.deepEqual(state.todos.map((one) => [one.was, one.moved]), [[0, true], [undefined, undefined], [2, true]]);
+  state.todos = [item(7)];
+  await settled();
+  assert.deepEqual(texts(host), ['t7'], 'the list is still heard');
+  assert.deepEqual(codes(host), []);
+});
+
 test('a whole item is written into its list, a word too; its place is not', async () => {
   const host = await mount(LIST("{ words: ['x', 'y'] }", 'data-vd-each="words as word" data-vd-each-index="i"',
     '<b data-vd-text="word"></b><button data-vd-on-click="{ word: word + word }"></button><a data-vd-on-click="{ i: 7 }"></a>'));
@@ -275,6 +289,12 @@ test('served: the rows are written, and the page takes them over as they stand',
   assert.deepEqual(rows(parsed), [before[2], before[0], before[3]]);
   assert.deepEqual(texts(parsed), ['c', 'z', 'last']);
   assert.deepEqual(codes(parsed), []);
+});
+
+test('served: a row with state of its own', () => {
+  const parsed = doc.createElement('div');
+  parsed.innerHTML = serve(`<ul data-vd-state="${THREE}"><template data-vd-each="todos as todo"><li data-vd-state="{ loud: todo.title + '!' }"><b data-vd-text="loud"></b></li></template></ul>`);
+  assert.deepEqual(texts(parsed), ['a!', 'b!', 'c!']);
 });
 
 test('served inside a served row', () => {
