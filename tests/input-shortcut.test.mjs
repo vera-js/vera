@@ -34,8 +34,9 @@ const mount = async (written = '/', input = '<input>') => {
   const host = document.querySelector('vera-input');
   return { host, input: host.querySelector('input'), hint: host.querySelector('kbd') };
 };
-/** Presses `key` on `on`; true where the key was taken. */
+/** Presses `key` on `on`, which has the focus first, as the node a real key goes to does; true where the key was taken. */
 const press = (on, key, more = {}) => {
+  on.focus();
   const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true, ...more });
   on.dispatchEvent(event);
   return event.defaultPrevented;
