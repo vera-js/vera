@@ -705,6 +705,14 @@
       "fix": "A directive is writing a different value every run — compare before writing."
     },
     {
+      "code": "state-dotted-key",
+      "params": [
+        "key"
+      ],
+      "message": "data-vd-state declares \"{key}\", and a name with a dot is read as a path, so nothing reads this key.",
+      "fix": "Hold an object at the first name, or write the key without the dot."
+    },
+    {
       "code": "state-key-given",
       "params": [
         "key"

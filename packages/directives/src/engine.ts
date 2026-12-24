@@ -1198,6 +1198,7 @@ const stateDirective: AnyDirective = {
         ctx.reject('state-reserved-key', [key]);
         continue;
       }
+      if (__DEV__ && key.includes('.')) ctx.reject('state-dotted-key', [key]);
       initial[key] = evaluateDeep(el, (parsed as ParsedObject)[key], initial);
     }
     /**

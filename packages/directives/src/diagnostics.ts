@@ -198,6 +198,7 @@ export const PROSE: Record<string, Prose> = {
   'sensor-no-key': (attr: string) => [`${attr} needs the name of a state key to write.`, `Write ${attr}="seen" and read it with data-vd-show="seen".`],
   'server-unsettled': (limit: string) => [`state was still changing after ${limit} server passes, so the markup may not be final.`, 'A directive is writing a different value every run — compare before writing.'],
   'state-not-object': () => [`data-vd-state takes a braced object.`, `Write data-vd-state="{ open: false }".`],
+  'state-dotted-key': (key: string) => [`data-vd-state declares "${key}", and a name with a dot is read as a path, so nothing reads this key.`, 'Hold an object at the first name, or write the key without the dot.'],
   'state-key-given': (key: string) => [`"${key}" is what data-vd-each gives this row, so data-vd-state on it can't declare it too.`, 'Give the key another name.'],
   'state-reseed-ignored': () => [`the state declaration changed after activation; live state kept.`, 'Write to the state with a handler instead of editing the attribute.'],
   'state-reserved-key': (key: string) => [`"${key}" is reserved.`, 'Rename the key: reserved names belong to the engine.'],
