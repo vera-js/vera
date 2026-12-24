@@ -278,7 +278,8 @@ the element leaves, across shadow roots. It carries no grammar, expressions, act
 init(element, value) }`, and `init` may return `{ destroy() }`; a function wired instead is a connector and receives the
 kernel's seams. `observe(root)` watches a further document or shadow root: a shadow root that is already there when its
 host is walked is watched on its own, but one attached to a host already on the page is not, and content created in it
-activates only once `observe(root)` has been called for it. `deactivate(root)` tears one down,
+activates only once `observe(root)` has been called for it. A closed root is found by itself only when a Vera component
+made it: no script can find another's, so the code that made it calls `observe(root)`. `deactivate(root)` tears one down,
 `wireDirectives([strict])` turns on strict mode, and `trust(subtree)` lets a subtree activate under it, called before
 the first wire or after; a node trusted before it is on the page activates when it is inserted. Content inside
 `data-vd-untrusted` never activates, including an element moved into a shadow root under it. A directive moved into
