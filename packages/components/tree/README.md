@@ -204,9 +204,9 @@ themselves or to where they are, and nothing is fired for that. The focus stays 
 Your words: `moved-message` ("{count} moved to {place}"), `placed-message` ("{count} moved to {place}, {position} of {total}", for a place among other items; the position is the first
 moved one's), `cut-message` ("{count} to move") and `unmoved-message` ("Not moved"). The place is the branch's name, or the tree's `aria-label` at the top level, and is left out where that has none.
 
-**Your say in where they may go:** `tree.mayMove = (to, before, items) => boolean`. It is asked about every move a person would make: at each place a drag comes to and again at its drop, at Ctrl+V, and at Alt with an
+**Your say in where they may go:** `tree.mayMove = (to, before, items, reason) => boolean`. It is asked about every move a person would make: at each place a drag comes to and again at its drop, at Ctrl+V, and at Alt with an
 arrow. A refused place takes no mark and no drop; refused by a key, "Not moved" is said, and what Ctrl+X marked stays marked. A closed branch that is refused still opens under a drag that stays on it, for the ones in it. The arguments are
-what `beforetreemove` would tell, and that event comes after it. `moveInto` does not ask: your script knows. Answer at once, not with a promise.
+what `beforetreemove` would tell, and that event comes after it, so a refusal fires none. To tell a person why, do it in your function where `reason` is `'keyboard'`: a key asks once (held down, Alt with an up or down arrow asks again), and a drag, `'pointer'`, at every place it comes to. `moveInto` does not ask: your script knows. Answer at once, not with a promise.
 
 While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`.
 

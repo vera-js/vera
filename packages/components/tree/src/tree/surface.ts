@@ -35,7 +35,7 @@ export const treeSurface = {
     { name: 'selection', type: 'string | null', description: 'The selection attribute.' },
     { name: 'movable', type: 'string | null', description: 'The movable attribute.' },
     { name: 'acceptsFiles', type: 'string | null', description: 'The accepts-files attribute.' },
-    { name: 'mayMove', type: '((to: Element | null, before: Element | null, items: Element[]) => boolean) | null | undefined', description: 'Yours: whether a person may move `items` into the branch `to` (null: the top level), in front of `before` (null: at the end), by a drag, Ctrl+V or Alt with an arrow. Asked before beforetreemove; absent, wherever they can go. moveInto does not ask it.' },
+    { name: 'mayMove', type: '((to: Element | null, before: Element | null, items: Element[], reason: \'pointer\' | \'keyboard\') => boolean) | null | undefined', description: 'Yours: whether a person may move `items` into the branch `to` (null: the top level), in front of `before` (null: at the end), by a drag (`reason` is "pointer"), Ctrl+V or Alt with an arrow ("keyboard"). Asked before beforetreemove; absent, wherever they can go. moveInto does not ask it.' },
     { name: 'name', type: 'string | null', description: "With the ./form entry only. The field's name; null or undefined: it submits nothing." },
     { name: 'required', type: 'string | boolean | null', description: 'With the ./form entry only. The required attribute; false, null or undefined: not required.' },
     { name: 'requiredMessage', type: 'string | null', description: 'With the ./form entry only. The required-message attribute.' },

@@ -386,6 +386,36 @@ test('mayMove: a put down that is refused says so and keeps the marks, and anoth
   assert.deepEqual([shape(), marked()], ['src[index lib[deep] readme] docs[] license', []]);
 });
 
+test('mayMove is told what asks: a drag at a place and at its drop is the pointer, a put down the keyboard, once for one press', async () => {
+  await mount();
+  const asked = [];
+  let answer = false;
+  el.mayMove = (to, before, items, reason) => {
+    asked.push(`${to?.id} ${reason}`);
+    return answer;
+  };
+  fire('readme', 'dragstart');
+  fire('index', 'dragover');
+  assert.deepEqual(asked.splice(0), ['src pointer']);
+  fire('index', 'drop');
+  assert.deepEqual(asked.splice(0), ['src pointer']);
+  cut('readme');
+  put('src');
+  assert.deepEqual([asked.splice(0), marked(), shape(), log], [['src keyboard'], ['readme'], START, []], 'refused, it stays marked');
+  answer = true;
+  put('src');
+  assert.deepEqual([asked, marked(), log.length], [['src keyboard'], [], 2], 'CONTROL: allowed, it moves');
+});
+
+test('takeDrag asks its may with the place alone, at a place and at the drop', async () => {
+  await mount();
+  const asked = [];
+  give(row(), 'x', (...all) => asked.push(all.length) > 0);
+  fire('index', 'dragover');
+  fire('index', 'drop');
+  assert.deepEqual(asked, [2, 2]);
+});
+
 test('mayMove: one that throws throws once a place and refuses it; one that is no function refuses nothing, and development says so once', async () => {
   await mount();
   let calls = 0;

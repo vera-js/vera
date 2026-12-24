@@ -29,9 +29,10 @@ export type TreeDropDetail = { data: unknown; to: Element | null; before: Elemen
 
 /**
  * The page's word on a move a person would make: `items` into the branch `to`, or to the top level for null, in front of `before`, or at the end for null.
- * The first two are those of the `may` that `takeDrag` takes, so one function can be both.
+ * The first two are those of the `may` that `takeDrag` takes, so one function can be both. `reason` is what `beforetreemove` would name: a drag asks at every
+ * place it comes to and a key once, or again while Alt with an up or down arrow is held, so a page that says why it refuses says it at `'keyboard'`.
  */
-export type TreeMayMove = (to: Element | null, before: Element | null, items: Element[]) => boolean;
+export type TreeMayMove = (to: Element | null, before: Element | null, items: Element[], reason: 'pointer' | 'keyboard') => boolean;
 
 /** The detail of `beforetreemove` and `treemove`. `to` is a branch, or null for the top level; `before` is the item directly in it that they go in front of, or null for the end. */
 export type TreeMoveDetail = { items: Element[]; to: Element | null; before: Element | null; reason: 'pointer' | 'keyboard' | 'script' };

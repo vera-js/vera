@@ -146,11 +146,11 @@ export const serveMove = (wired: Wired): (() => void) => {
   const sayNot = (): void => say('unmoved-message', 'Not moved', 0);
 
   /** Whether the page's `mayMove` refuses a move a person makes of `ours`. It is asked only where something would move, with what `beforetreemove` would tell. */
-  const refused = (ours: readonly Element[], place: Place): boolean => {
+  const refused = (ours: readonly Element[], place: Place, reason: 'pointer' | 'keyboard'): boolean => {
     const goal = goalOf(wired, ours, place);
     const { mayMove } = host as HTMLElement & { mayMove?: TreeMayMove | null };
     if (goal === null || mayMove == null) return false;
-    if (typeof mayMove === 'function') return !mayMove.call(host, place.to, goal.before, [...goal.items]);
+    if (typeof mayMove === 'function') return !mayMove.call(host, place.to, goal.before, [...goal.items], reason);
     if (__DEV__ && wired.first('tree-may-move')) console.warn(diagnostic('tree', '<vera-tree>', 'tree-may-move', __DEV__ && PROSE['tree-may-move']()));
     return false;
   };
@@ -188,7 +188,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       to = parentOf(to);
     }
     const place = { to, before, placed: true, opens };
-    if (refused(ours, place)) sayNot();
+    if (refused(ours, place, 'keyboard')) sayNot();
     else moveItems(wired, ours, place, 'keyboard');
   };
 
@@ -213,7 +213,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       const items = outermost(wired, cut);
       const place = { to: branchAt(item), before: null, stays: true };
       /** Refused, they stay marked, and another branch can be tried. Canceled by the page, what is said is the page's. */
-      if (goalOf(wired, items, place) === null || refused(items, place)) sayNot();
+      if (goalOf(wired, items, place) === null || refused(items, place, 'keyboard')) sayNot();
       else {
         unmark();
         moveItems(wired, items, place, 'keyboard');
@@ -345,7 +345,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       /** Refused until it is answered: a `may` of the page's that throws does so once, and not at each `dragover`. */
       const asking: NonNullable<typeof asked> = { to, before, may: false };
       asked = asking;
-      asking.may = files || (taken !== null ? taken.may(to, before) : goalOf(wired, dragged ?? [], drop) !== null && !refused(dragged ?? [], drop));
+      asking.may = files || (taken !== null ? taken.may(to, before) : goalOf(wired, dragged ?? [], drop) !== null && !refused(dragged ?? [], drop, 'pointer'));
     }
     /** `asked` is null where the page's `may` ended this drag, or gave another. */
     if (asked === null) return;
@@ -415,7 +415,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     let moved = false;
     try {
       /** Asked again, as `may` is. */
-      moved = !refused(items, drop) && moveItems(wired, items, drop, 'pointer');
+      moved = !refused(items, drop, 'pointer') && moveItems(wired, items, drop, 'pointer');
     } finally {
       finish(moved ? to : null);
     }

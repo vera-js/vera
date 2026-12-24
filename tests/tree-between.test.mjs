@@ -215,18 +215,18 @@ for (const [dir, into, out] of [['ltr', 'Right', 'Left'], ['rtl', 'Left', 'Right
 test('Alt with an arrow asks mayMove with the place: refused, nothing moves and that is said; at an end nothing is asked or said', async () => {
   await mount();
   const asked = [];
-  el.mayMove = (to, before, items) => {
-    asked.push(`${items.map(({ id }) => id).join('+')} ${idOf(to)} ${idOf(before)}`);
+  el.mayMove = (to, before, items, reason) => {
+    asked.push(`${items.map(({ id }) => id).join('+')} ${idOf(to)} ${idOf(before)} ${reason}`);
     return to !== byId('b');
   };
   assert.equal(alt('d', 'Right'), true);
-  assert.deepEqual([asked.splice(0), shape(), log, await heard(), doc.activeElement.id], [['d b null'], START, [], ['Not moved'], 'd']);
+  assert.deepEqual([asked.splice(0), shape(), log, await heard(), doc.activeElement.id], [['d b null keyboard'], START, [], ['Not moved'], 'd']);
   alt('b1', 'Down');
-  assert.deepEqual([asked.splice(0), shape(), await heard()], [['b1 b b3'], START, ['Not moved']]);
+  assert.deepEqual([asked.splice(0), shape(), await heard()], [['b1 b b3 keyboard'], START, ['Not moved']]);
   alt('a', 'Up');
   assert.deepEqual([asked, await heard()], [[], []]);
   alt('e', 'Up');
-  assert.deepEqual([asked, log[1]], [['e null z'], 'treemove e null z keyboard'], 'CONTROL: allowed, it moves');
+  assert.deepEqual([asked, log[1]], [['e null z keyboard'], 'treemove e null z keyboard'], 'CONTROL: allowed, it moves');
 });
 
 test('a drag between two items asks mayMove with the item it would go in front of', async () => {
