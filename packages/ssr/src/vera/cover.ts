@@ -67,6 +67,14 @@ export const coveredIn = (markup: string): ReadonlySet<number> | null => {
   for (const { at, end, name, closing, live } of tags) {
     /** `<template>` content is inert and holds no tag here, and its end tag is not reported, so neither is followed. */
     if (name === 'template') continue;
+    /**
+     * `<body>` and `<html>` end nothing and are never opened twice: what follows an end tag of theirs goes on where it
+     * was, and a second start tag gives its attributes to the one that stands. A marked one covers everything.
+     */
+    if (name === 'body' || name === 'html') {
+      if (!closing && marks(markup.slice(at, end))) return new Set(tags.map((other) => other.at));
+      continue;
+    }
     if (closing) {
       if (unsure) continue;
       while (open.length > (regions.at(-1) ?? -1) + 1 && CLOSES.has(name) && open[open.length - 1] !== name && IMPLIED.has(open[open.length - 1]!)) open.pop();

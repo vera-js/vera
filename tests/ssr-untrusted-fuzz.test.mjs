@@ -65,7 +65,11 @@ const page = (next, rough) => {
     out += `</${name}>`;
     return '';
   };
+  /** Now and then a `<body>` or `<html>` tag before the second of the three, half of them marked, and its end tag after it. */
+  const shell = next() < 0.04 ? pick(['body', 'html']) : '';
   for (let n = 3; n > 0; n--) {
+    if (shell !== '' && n === 2) out += `<${shell}${next() < 0.5 ? ' data-vd-untrusted' : ''}>`;
+    if (shell !== '' && n === 1) out += `</${shell}>`;
     const left = element(pick(rough ? ANY : FLOW), 0);
     if (left !== '') out += `</${left}>`;
     component();
@@ -74,9 +78,9 @@ const page = (next, rough) => {
 };
 
 /** [kind, the largest share of the components a parser leaves free that may be covered all the same]: a fifth over what the
- *  standing seeds read (3.6% and 29.3%, 2026-12-24). Rough markup is covered so often because nearly every page of it breaks
+ *  standing seeds read (3.5% and 28.0%, 2026-12-24). Rough markup is covered so often because nearly every page of it breaks
  *  its nesting inside a region, and from there the reading covers all that follows. */
-for (const [kind, ceiling] of [['tidy', 0.043], ['rough', 0.352]]) {
+for (const [kind, ceiling] of [['tidy', 0.042], ['rough', 0.336]]) {
   test(`${kind} markup: every component a parser puts under the marker is covered`, () => {
     let under = 0;
     let free = 0;

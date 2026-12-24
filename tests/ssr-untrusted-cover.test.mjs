@@ -20,6 +20,9 @@ const ROWS = [
   ['a </form> with every <b> before it closed', '<p><b>a</b></p><form data-vd-untrusted><b>a</b></form>', false, false],
   ['a form in a form: in a table its end tag uses up the outer one, which never closes', '<form data-vd-untrusted><table><form></form></table></form>', true, true],
   ['a </ul> that a browser ignores, over a marked <li>: the <button> inside ended the <ul> already', '<button><ul data-vd-untrusted><li><button></button></li><li data-vd-untrusted></ul>', true, true],
+  ['a marked <body>: its end tag ends nothing, what follows goes into it', '<body data-vd-untrusted><p>a</p></body>', true, true],
+  ['a marked <html>, the same', '<html data-vd-untrusted><body><p>a</p></body></html>', true, true],
+  ['a </body> inside a region ends nothing there either', '<div data-vd-untrusted></body><p>a</p></div>', false, false],
   ['a marked element that is never closed', '<div data-vd-untrusted><p>a</p>', true, true],
   ['a marked element its parent closes: a parser ends it there, the reading goes on to the end', '<section><div data-vd-untrusted></section>', false, true],
   ['a marked <li> without its end tag', '<ul><li data-vd-untrusted>a</ul>', false, true],
@@ -32,3 +35,10 @@ for (const [what, before, inside, covered] of ROWS)
     assert.equal(body.querySelector('x-c').closest('[data-vd-untrusted]') !== null, inside, 'CONTROL: the parser');
     assert.equal(coveredIn(markup).has(before.length), covered);
   });
+
+test('a marked <body> after a component: a browser puts the marker on the body already open, so the one before it is covered', () => {
+  const markup = '<x-c></x-c><body data-vd-untrusted><p>a</p>';
+  const { body } = parser.parseFromString(`<!doctype html><body>${markup}`, 'text/html');
+  assert.equal(body.querySelector('x-c').closest('[data-vd-untrusted]'), body, 'CONTROL: the parser');
+  assert.equal(coveredIn(markup).has(0), true);
+});
