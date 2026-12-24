@@ -40,7 +40,7 @@ const TABLE = [
   ['kbd', '', '[data-vera-part="key"]', '[data-vera-part="combo"]', undefined, 'keys="Mod+K"'],
   ['notification-center', '<button type="button" data-vera-part="read-all">All</button><ul role="list"><li data-unread>A</li></ul>', '[data-vera-notification-center="row"]', 'ul'],
   ['otp-input', '<input aria-label="C" autocomplete="one-time-code" maxlength="4">', 'input', true],
-  ['tag-input', '<fieldset><legend>T</legend><ul data-vera-part="list"><li><input type="checkbox" name="t" value="a" checked aria-label="a"></li></ul><label>Add <input name="t"></label></fieldset>', '[data-vera-tag-input="tag"]', false],
+  ['tag-input', '<fieldset><legend>T</legend><ul data-vera-part="list"><li><input type="checkbox" name="t" value="a" checked aria-label="a"></li></ul><label>Add <input name="t"></label></fieldset>', '[data-vera-tag-input-part="tag"]', false],
   ['time-picker', '<label>T <input type="time"></label>', '[data-vera-time-picker="trigger"]', false],
 ];
 const READ = ['display', 'paddingInlineStart', 'borderInlineStartWidth', 'borderBlockEndWidth', 'minBlockSize', 'backgroundColor', 'fontFamily'];

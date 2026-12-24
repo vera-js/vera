@@ -1999,9 +1999,9 @@ window.ready = true;`,
     /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
     empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty max="5" data-race-trigger>${TAG_PARTS}</x-vera-empty>` },
     vera: {
-      'vera tag-input': { load: ['tag-input'], ran: ['vera-tag-input[data-vera-tag-input-host]'], markup: `<vera-tag-input max="5" data-race-trigger>${TAG_PARTS}</vera-tag-input>` },
+      'vera tag-input': { load: ['tag-input'], ran: ['vera-tag-input[data-vera-tag-input]'], markup: `<vera-tag-input max="5" data-race-trigger>${TAG_PARTS}</vera-tag-input>` },
       /** The A/A: the same arm on its own pages. */
-      'vera tag-input (A/A)': { load: ['tag-input'], ran: ['vera-tag-input[data-vera-tag-input-host]'], markup: `<vera-tag-input max="5" data-race-trigger>${TAG_PARTS}</vera-tag-input>` },
+      'vera tag-input (A/A)': { load: ['tag-input'], ran: ['vera-tag-input[data-vera-tag-input]'], markup: `<vera-tag-input max="5" data-race-trigger>${TAG_PARTS}</vera-tag-input>` },
     },
     competitors: {
       'mui Autocomplete multiple': reactEntry(
