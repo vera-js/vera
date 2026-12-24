@@ -12,7 +12,7 @@ export const inlineEditPlainSurface = {
     { name: 'data-vera-look', on: 'the field', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
   ],
   events: [
     { name: 'inlineeditsave', detail: '{ value: string; previous: string; waitUntil: (saved: Promise<unknown>) => void }', description: 'Bubbling and cancelable, when a changed and valid value is to be saved. Canceled, the text stays and is not saved. waitUntil counts only during the event.' },

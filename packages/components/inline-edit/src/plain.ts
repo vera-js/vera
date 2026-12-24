@@ -6,7 +6,7 @@
 import { listenIn } from '@verajs/components-utils';
 import { watchFields } from './inline-edit/checks.js';
 import { type Edit, EDITS, editOf, type Field, isField } from './inline-edit/edit.js';
-import { BUTTON, KEY, MARK } from './inline-edit/mark.js';
+import { BUTTON, INSIDE, KEY, MARK } from './inline-edit/mark.js';
 
 type Served = Field & { [KEY]?: Edit };
 
@@ -29,11 +29,12 @@ const serve = (field: Served): Edit => {
   return (field[KEY] = edit);
 };
 
-/** The field that a save or a cancel button is for. */
-const fieldBy = (target: Element): Served | null => {
-  const button = target.closest?.(BUTTON);
-  const field = button ? (button.getRootNode() as Document | ShadowRoot).getElementById(button.getAttribute('aria-controls')!) : null;
-  return field !== null && isServed(field) ? field : null;
+/** The field that `target` is for: in a button that saves it, or in anything of the page's that names it. */
+const fieldBy = (target: Element, by = INSIDE): Served | null => {
+  const inside = target.closest?.(by);
+  if (!inside) return null;
+  const root = inside.getRootNode() as Document | ShadowRoot;
+  return (inside.getAttribute('aria-controls')!.split(/\s+/).map((id) => root.getElementById(id)).find((each) => each !== null && isServed(each)) as Served | undefined) ?? null;
 };
 
 /** Heard in capture, so a field is served before the event is at it. */
@@ -45,6 +46,11 @@ const onEvent = (event: Event): void => {
     target.ownerDocument.defaultView!.setTimeout(() => void (event.defaultPrevented || controls.forEach((control) => isServed(control) && control[KEY]?.settle())), 0);
   } else if (event.type === 'focusin') {
     if (target.matches?.(`[${MARK}]`) && isServed(target)) serve(target);
+  } else if (event.type === 'focusout') {
+    /** From what belongs to a field to what does not. A field hears its own, and one nobody was in has nothing to save. */
+    const field = target.matches?.(`[${MARK}]`) ? null : fieldBy(target);
+    const to = (event as FocusEvent).relatedTarget as Element | null;
+    if (field !== null && to !== field && (to === null || fieldBy(to) !== field)) field[KEY]?.left();
   } else {
     /** Heard as `mousedown` too: after a tap the pointer is up before the mouse events that move focus. */
     const field = fieldBy(target);
@@ -53,13 +59,13 @@ const onEvent = (event: Event): void => {
 };
 /** After the page's own listeners, which may refuse the press. */
 const onClick = (event: Event): void => {
-  const field = event.defaultPrevented ? null : fieldBy(event.target as Element);
+  const field = event.defaultPrevented ? null : fieldBy(event.target as Element, BUTTON);
   if (field !== null) serve(field).part((event.target as Element).closest(BUTTON)!.getAttribute('data-vera-part'));
 };
 
 /** Serves `root` (a document or a shadow root), once. `inline-edit.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  if (!listenIn(root, '_$veraInlineEditPlain$', ['focusin', 'pointerdown', 'mousedown', 'reset'], onEvent)) return;
+  if (!listenIn(root, '_$veraInlineEditPlain$', ['focusin', 'focusout', 'pointerdown', 'mousedown', 'reset'], onEvent)) return;
   root.addEventListener('click', onClick);
   const at = root.activeElement;
   if (at !== null && isServed(at)) serve(at);

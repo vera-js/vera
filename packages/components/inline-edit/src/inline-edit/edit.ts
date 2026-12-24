@@ -36,7 +36,7 @@ const put = (field: Field, value: string): void => {
 export const EDITS = ['focusin', 'input', 'keydown'] as const;
 export type Edit = {
   on: (event: Event) => void;
-  /** A press on the page's save or cancel button for the field is down: focus leaving the field for it is not "leaving". */
+  /** A press on the page's save or cancel button, or on what else belongs to the field, is down: focus leaving the field for it is not "leaving". */
   press: () => void;
   /** Focus left the field, or what is around it. */
   left: () => void;
@@ -141,7 +141,7 @@ export const editOf = (field: Field, host: HTMLElement, subject: string, option:
     }
   };
   /**
-   * The document is heard only from a press on a save or cancel button to that press's end: a table of 500 editable cells would
+   * The document is heard only from a press on what belongs to the field to that press's end: a table of 500 editable cells would
    * otherwise keep 1,500 listeners, and every pointer up on the page would run them all.
    */
   const hear = (on: boolean): void => {

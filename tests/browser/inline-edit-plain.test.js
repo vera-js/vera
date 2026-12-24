@@ -3,7 +3,7 @@
  * does at each event is `tests/inline-edit-plain.test.mjs`'s. Correctness only.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys } from '@web/test-runner-commands';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/inline-edit/dist/development/vera-inline-edit.js';
@@ -54,6 +54,41 @@ describe('the plain inline edit', () => {
     expect(new Set(seen).size, `${ON}: CONTROL`).to.equal(3);
     both[1].removeAttribute('aria-busy');
     expect(both[1].outerHTML, ON).to.equal(written);
+  });
+
+  it('a button that names the field by aria-controls belongs to it: a press there that gives the focus back, and Tab to it, save nothing; leaving it saves (CONTROL: one that names nothing)', async () => {
+    const wrap = await mount('<input id="iep" aria-label="T" value="old" data-vera-inline-edit><button type="button" id="date" aria-controls="iep">Date</button><button type="button" id="none">None</button>');
+    const [field, date, none] = wrap.children;
+    const log = [];
+    wrap.addEventListener('inlineeditsave', (event) => log.push(event.detail.value));
+    let pressed = 0;
+    date.addEventListener('click', () => {
+      pressed++;
+      field.focus();
+    });
+    none.addEventListener('click', () => pressed++);
+    const press = async (button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const before = pressed;
+      await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+      await until(() => pressed > before, () => `${ON}: CONTROL, the press`, 2000);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    };
+    field.focus();
+    field.select();
+    await sendKeys({ type: 'one' });
+    await press(date);
+    expect([log, document.activeElement === field], ON).to.deep.equal([[], true]);
+    date.focus();
+    expect(log, `${ON}: in the button`).to.deep.equal([]);
+    none.focus();
+    expect(log.splice(0), `${ON}: left from the button`).to.deep.equal(['one']);
+    field.focus();
+    field.select();
+    await sendKeys({ type: 'two' });
+    await press(none);
+    await until(() => log.length > 0, () => `${ON}: CONTROL, saved`, 2000);
+    expect(log, ON).to.deep.equal(['two']);
   });
 
   it('typed, Escape puts it back so that the platform can undo that, Enter saves and does not submit, and Tab saves too', async () => {

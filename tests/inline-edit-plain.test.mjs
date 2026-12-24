@@ -132,6 +132,35 @@ test('the page\'s buttons name the field: focus going to one is not leaving, a p
   assert.deepEqual(log, [['t', 'three', 'four']], 'CONTROL');
 });
 
+test('whatever of the page\'s names the field by aria-controls belongs to it: focus or a press there saves nothing, leaving it for the rest of the page does (CONTROL: one that names nothing)', async () => {
+  const document = page(`${FIELD}<button type="button" id="date" aria-controls="other t">Date</button><button type="button" id="none">N</button>`);
+  const field = document.querySelector('input'), date = document.getElementById('date'), none = document.getElementById('none');
+  const { MouseEvent } = document.defaultView;
+  const log = saves(document);
+  type(field, 'one');
+  date.focus();
+  assert.deepEqual(log, [], 'tabbed to');
+  field.focus();
+  assert.deepEqual(log, [], 'and back');
+  date.focus();
+  none.focus();
+  assert.deepEqual(log.splice(0), [['t', 'old', 'one']], 'left from there');
+  /** As Safari: a pressed button takes no focus. One that changes the text gives it back. */
+  type(field, 'two');
+  date.addEventListener('click', () => field.focus());
+  const pressed = async (button) => {
+    button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    field.blur();
+    button.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    button.click();
+    await task();
+  };
+  await pressed(date);
+  assert.deepEqual([log, field.value], [[], 'two']);
+  await pressed(none);
+  assert.deepEqual(log.splice(0), [['t', 'one', 'two']], 'CONTROL');
+});
+
 test('a reset makes its value the saved one, unless the page cancels it; a mark taken off is the end of it', async () => {
   const document = page(`<form>${FIELD}</form>`);
   const form = document.querySelector('form'), field = document.querySelector('input');
