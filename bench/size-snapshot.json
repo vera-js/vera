@@ -167,8 +167,8 @@
       "gzip": 4611
     },
     "motion-ssr": {
-      "raw": 55653,
-      "gzip": 18723
+      "raw": 55732,
+      "gzip": 18783
     },
     "motion": {
       "raw": 19940,
@@ -215,8 +215,8 @@
       "gzip": 4277
     },
     "motion-host-ssr": {
-      "raw": 17147,
-      "gzip": 6380
+      "raw": 17224,
+      "gzip": 6427
     },
     "motion-presets": {
       "raw": 1353,

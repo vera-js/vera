@@ -49,7 +49,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/directives/query` | 7.73 KB | 3.25 KB |
 | `@verajs/directives/sensors` | 8.00 KB | 3.18 KB |
 | `@verajs/directives/remote` | 11.14 KB | 4.50 KB |
-| `@verajs/motion/ssr` | 54.35 KB | 18.28 KB |
+| `@verajs/motion/ssr` | 54.43 KB | 18.34 KB |
 | `@verajs/motion` | 19.47 KB | 7.55 KB |
 | `@verajs/motion/host` | 8.10 KB | 3.70 KB |
 | `@verajs/motion/intersection` | 2.33 KB | 1.15 KB |
@@ -61,7 +61,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/path` | 1.44 KB | 777 B |
 | `@verajs/motion/sequence` | 12.42 KB | 4.57 KB |
 | `@verajs/motion/split` | 11.46 KB | 4.18 KB |
-| `@verajs/motion/host-ssr` | 16.75 KB | 6.23 KB |
+| `@verajs/motion/host-ssr` | 16.82 KB | 6.28 KB |
 | `@verajs/motion/presets` | 1.32 KB | 490 B |
 | `@verajs/motion/springs` | 523 B | 389 B |
 | `@verajs/motion/starter` | 23.97 KB | 9.24 KB |
