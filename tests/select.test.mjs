@@ -290,6 +290,44 @@ test('a light select puts no input in the page\'s form, before searchable comes 
   form.remove();
 });
 
+test('a change listener that takes the select out of the page, alone or with what is around it: chosen, closed, and no error (CONTROL: an error in a listener is heard)', async () => {
+  const doc = dom.window.document;
+  const errors = [];
+  const onError = (event) => {
+    event.preventDefault();
+    errors.push(event.error?.message ?? event.message);
+  };
+  dom.window.addEventListener('error', onError);
+  for (const light of [false, true])
+    for (const gone of ['the select', 'a link around it', "an app's host"]) {
+      const holder = doc.body.appendChild(doc.createElement(gone === 'a link around it' ? 'a' : 'div'));
+      const inside = gone === "an app's host" ? holder.attachShadow({ mode: 'open' }) : holder;
+      const element = doc.createElement('vera-select');
+      if (light) element.setAttribute('light', '');
+      inside.append(element);
+      element.options = OPTIONS;
+      await frame();
+      part(element, 'trigger').focus();
+      part(element, 'trigger').click();
+      await frame();
+      element.addEventListener('change', () => (gone === 'the select' ? element : holder).remove());
+      root(element).querySelectorAll('[part="option"]')[1].click();
+      await frame();
+      assert.deepEqual([element.value, doc.activeElement, errors], ['b', doc.body, []], `${light ? 'light' : 'shadow'}, ${gone}`);
+      holder.remove();
+    }
+  const element = await mount();
+  element.addEventListener('change', () => {
+    throw new Error('heard');
+  });
+  part(element, 'trigger').click();
+  await frame();
+  root(element).querySelectorAll('[part="option"]')[1].click();
+  assert.deepEqual(errors, ['heard'], 'CONTROL');
+  element.remove();
+  dom.window.removeEventListener('error', onError);
+});
+
 for (const light of [false, true])
   for (const by of ['a press', 'Enter'])
     test(`a choice gives the focus back to the trigger, and not where a change listener has moved it: ${light ? 'light' : 'shadow'}, by ${by}, in the page and in an app's shadow root`, async () => {

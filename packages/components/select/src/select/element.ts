@@ -482,6 +482,8 @@ export type SelectCreateDetail = { label: string; option: SelectOption };
  * A shadow root with the focus nowhere in it asks the same of its host, in the tree around that.
  */
 const givesBack = (host: HTMLElement): boolean => {
+  /** Taken out of the page by the listener it has just told: its root is an element then, which has no `activeElement`. */
+  if (!host.isConnected) return false;
   for (let node: Element = host; ; ) {
     const root = node.getRootNode() as Document | ShadowRoot;
     const at = root.activeElement;
