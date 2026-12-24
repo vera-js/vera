@@ -360,6 +360,28 @@ describe('vera-command-palette', () => {
     }
   });
 
+  it('in a popover: a list the page writes while a press outside closes it is no new opening', async () => {
+    const c = await mount(POPOVER());
+    const popup = c.$('#vcp-pop');
+    let closings = 0;
+    /** After the palette's own listener, which was added as the element came in. */
+    popup.addEventListener('beforetoggle', (event) => {
+      if (event.newState !== 'closed') return;
+      closings++;
+      c.$('ul').replaceChildren();
+    });
+    c.host.show();
+    await sendKeys({ type: 'set' });
+    let inputs = 0;
+    c.host.addEventListener('input', () => inputs++);
+    await sendKeys({ type: 't' });
+    expect([inputs, c.input.value], `${ON}: CONTROL`).to.deep.equal([1, 'sett']);
+    await press(c.$('.after'));
+    await until(() => !popup.matches(':popover-open'), `${ON}: closed`, 2000);
+    await frames(2);
+    expect([closings, inputs, c.input.value, c.has(c.$('.after'))], ON).to.deep.equal([1, 1, 'sett', true]);
+  });
+
   it('in a popover in a modal dialog: the shortcut opens it, Escape closes it alone, and the next closes the dialog', async () => {
     const c = await mount(`<dialog class="around" aria-label="Around">${POPOVER(' shortcut="alt+j"')}</dialog>`);
     const popup = c.$('#vcp-pop');

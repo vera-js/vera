@@ -55,7 +55,8 @@ All below holds there too: read "the dialog" as the popover. What differs:
 - **Closing** is what `popover` says: a press outside closes an `auto` one, not a `manual` one. Escape in the text field closes both, and there is no
   `cancel` to refuse it by. The page behind is not inert.
 - **Give it a `role` and a name**, as above. Development says so where a `<div>` has none.
-- **The shortcut** opens it in an open modal dialog that it is in, and under no other.
+- **The shortcut** opens it in an open modal dialog that it is in, and under no other. It looks for that dialog in the popover's own tree: with
+  the popover in a shadow root and the dialog outside it, the shortcut does nothing.
 
 **With no script**, the button in the recipe opens the dialog where the engine has `command` and `commandfor`, and what is in it is a
 plain list. Elsewhere use a link to a page that lists the commands.

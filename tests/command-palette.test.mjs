@@ -833,6 +833,29 @@ test('a popover closed and opened again in one task starts afresh, and one close
   assert.equal(asked, 0, "a click of the page's on a closed one is the page's own");
 });
 
+/** Closed by the engine itself (a press outside), microtasks run after each listener, while it still counts as open. */
+test('a list the page writes while the popover closes is no new opening', async () => {
+  const host = await fresh(POPOVER());
+  popover().addEventListener('beforetoggle', (event) => {
+    if (event.newState === 'closed') $('ul li:last-child').remove();
+  });
+  host.show();
+  await settle();
+  await type('set');
+  let told = 0;
+  host.addEventListener('input', () => told++);
+  popover().dispatchEvent(Object.assign(new win.Event('beforetoggle'), { newState: 'closed' }));
+  $('#outside').focus();
+  await Promise.resolve();
+  assert.deepEqual([popped.has(popover()), told, input().value, document.activeElement.id], [true, 0, 'set', 'outside']);
+  popped.delete(popover());
+  await frames();
+  assert.deepEqual([told, input().value], [0, 'set']);
+  host.show();
+  await settle();
+  assert.deepEqual([told, input().value, document.activeElement === input(), active()], [1, '', true, 'Reset'], 'CONTROL: the next opening is one');
+});
+
 test('an opening the page refuses is none', async () => {
   const host = await fresh(POPOVER());
   popover().addEventListener('beforetoggle', (event) => event.preventDefault());

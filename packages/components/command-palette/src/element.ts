@@ -112,6 +112,8 @@ const serve = (host: PaletteHost) => {
   let language: string | undefined;
   /** The box is open, and what follows from that is done. */
   let shown = false;
+  /** A popover is on its way out: it still counts as open while the page's own `beforetoggle` listeners write the list. */
+  let closing = false;
   /** The user moved to the active command, so it stays while it is found. */
   let moved = false;
   /** An Enter on a busy list: what is there answers the text before. Whether it asked for a page apart; null when there is none. */
@@ -341,7 +343,7 @@ const serve = (host: PaletteHost) => {
     if (shortcut === null) doc.removeEventListener('keydown', onShortcut);
     else doc.addEventListener('keydown', onShortcut);
     const { box, input, list } = parts;
-    if (box === null || !isOpen(box)) {
+    if (box === null || closing || !isOpen(box)) {
       shown = false;
       waiting = null;
       win.clearTimeout(saying);
@@ -404,7 +406,8 @@ const serve = (host: PaletteHost) => {
    * may come after that frame, and says nothing of one closed and opened again in one task.
    */
   const onToggle = (event: Event): void => {
-    if ((event as ToggleEvent).newState === 'closed') shown = false;
+    closing = (event as ToggleEvent).newState === 'closed';
+    if (closing) shown = false;
     win.cancelAnimationFrame(frame);
     frame = win.requestAnimationFrame(refresh);
   };
