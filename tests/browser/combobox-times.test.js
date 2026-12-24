@@ -81,6 +81,11 @@ describe('the combobox README: times, typed or chosen', () => {
     await press(page.text);
     await until(page.isOpen, `${ON}: open again`, 2000);
     expect(page.rows().length, `${ON}: every time again`).to.equal(49);
+    const active = () => document.getElementById(page.text.getAttribute('aria-activedescendant') ?? '')?.textContent.trim();
+    await sendKeys({ press: 'ArrowDown' });
+    expect(active(), `${ON}: Down starts at the field's own time`).to.equal('9:30 AM');
+    await sendKeys({ press: 'ArrowDown' });
+    expect(active(), `${ON}: and goes on from it`).to.equal('9:45 AM');
   });
 
   it('a time typed by hand, with no space and not in the list, is sent, and is written as the page writes it', async () => {

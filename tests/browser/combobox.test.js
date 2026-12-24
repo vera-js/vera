@@ -310,8 +310,16 @@ describe('vera-combobox', () => {
     }
     await press(c.input);
     await until(c.isOpen, `${ON}: open for Down`, 2000);
+    await frame();
+    const opened = c.list().scrollTop;
     await sendKeys({ press: 'ArrowDown' });
-    expect([c.active().textContent.trim(), c.list().scrollTop < 5], `${ON}: the first Down`).to.deep.equal(['Room 0', true]);
+    expect([c.active().textContent.trim(), c.list().scrollTop], `${ON}: the first Down is that row, and nothing scrolls`).to.deep.equal(['Room 30', opened]);
+    await sendKeys({ press: 'ArrowDown' });
+    expect(c.active().textContent.trim(), `${ON}: the next moves on`).to.equal('Room 31');
+    await sendKeys({ press: 'Escape' });
+    await until(() => !c.isOpen(), `${ON}: closed`, 2000);
+    await sendKeys({ press: 'ArrowUp' });
+    expect(c.active().textContent.trim(), `${ON}: Up on the closed list opens it there too`).to.equal('Room 30');
     await sendKeys({ press: 'Escape' });
     c.input.value = 'Room 30 or so';
     await press(c.input);

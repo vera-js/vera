@@ -330,6 +330,56 @@ test('arrows open, move, and wrap through the input; the active row is pointed a
   assert.equal(document.activeElement === input(), true);
 });
 
+test('the first Down or Up goes to the row that is the field\'s own text, once until the list closes; after typing it goes from the start', async () => {
+  const LETTERS = '<option>A</option><option>B</option><option>C</option><option>D</option>';
+  const from = async (value, ...keys) => {
+    for (const key of keys) await press(key);
+    const at = pointed();
+    await press('Escape');
+    assert.equal(input().value, value, 'CONTROL: nothing was taken');
+    return at;
+  };
+  await fresh(COMBOBOX(' filter="none"', LETTERS, ' value="C"'));
+  assert.equal(await from('C', 'ArrowDown'), 'C', 'closed: Down opens it there');
+  assert.equal(await from('C', 'ArrowUp'), 'C');
+  await click(input());
+  assert.deepEqual([isOpen(), pointed()], [true, null], 'open, and nothing active');
+  assert.equal(await from('C', 'ArrowDown', 'ArrowDown'), 'D', 'the next moves on');
+  assert.equal(await from('C', 'ArrowUp', 'ArrowUp'), 'B');
+  assert.equal(await from('C', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown'), 'A', 'past the end it goes through the input to the first, not back to its own');
+  assert.equal(await from('C', 'ArrowDown', 'ArrowLeft', 'ArrowDown'), 'A', 'only the first');
+
+  await type('B');
+  assert.equal(await from('B', 'ArrowDown'), 'A', 'typed with the list open: from the start');
+  assert.equal(await from('B', 'ArrowDown'), 'B', 'closed since, so its own again');
+  await press('ArrowDown');
+  await press('ArrowDown');
+  await press('Enter');
+  assert.equal(input().value, 'C');
+  assert.equal(await from('C', 'ArrowDown'), 'C', 'after a choice, the chosen');
+
+  input().value = 'no row';
+  assert.equal(await from('no row', 'ArrowDown'), 'A', 'CONTROL: a text that is no row');
+  input().value = '';
+  assert.equal(await from('', 'ArrowUp'), 'D', 'CONTROL: an empty field');
+
+  await fresh(COMBOBOX(' filter="none"', LETTERS.replace('<option>B', '<option disabled>B'), ' value="B"'));
+  assert.equal(await from('B', 'ArrowDown'), 'C', 'its own is disabled: on from it');
+  assert.equal(await from('B', 'ArrowUp'), 'A');
+});
+
+test('the first Down goes to the field\'s own row when the rows come or are written again after the list opened', async () => {
+  await fresh(COMBOBOX(' filter="none"', '', ' value="C"'));
+  $('datalist').setAttribute('aria-busy', 'true');
+  await click(input());
+  assert.equal(isOpen(), true, 'CONTROL: open, and loading');
+  $('datalist').innerHTML = '<option>A</option><option>C</option>';
+  $('datalist').removeAttribute('aria-busy');
+  await settle();
+  await press('ArrowDown');
+  assert.equal(pointed(), 'C');
+});
+
 test('Alt+Down opens without moving, Alt+Up closes', async () => {
   await fresh(COMBOBOX());
   await press('ArrowDown', { altKey: true });

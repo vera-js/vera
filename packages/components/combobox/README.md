@@ -53,14 +53,14 @@ With `auto-highlight` too, the row that becomes active is the one the text was c
 
 | Key | Does |
 | --- | --- |
-| Down, Up | opens the list, and moves: from the last row through the input to the first |
+| Down, Up | opens the list, and moves: first to the row that is the field's own text, where there is one, and from the last row through the input to the first |
 | Alt+Down, Alt+Up | opens without moving, closes |
 | Enter | takes the active row; with none active, it is the form's |
 | Escape | closes the list; closed, it is the field's or the dialog's around it |
 | Tab | closes, and leaves the text as it is |
 | Left, Right, Home, End | the caret's; nothing is active any more |
 
-A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: Down still goes to the first. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
+A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: the first Down or Up makes it so, and the next moves on from it. Once something is typed, the arrows start from the input again, until the list closes. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
 left alone during a composition (an IME), and the suggestions follow the text all the same.
 
 **Groups**: an `<optgroup label="Europe">` around options in the datalist is a group with that heading (`role="group"`, named by the label).

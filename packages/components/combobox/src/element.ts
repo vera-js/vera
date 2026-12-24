@@ -147,6 +147,8 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   /** Our own write is under way. */
   let writing = false;
   let beforeInput: Event | null = null;
+  /** The user typed, or moved by an arrow, since the list was last closed: until then an arrow starts at the text's own row. */
+  let begun = false;
   /** Enter chose a row, and may still be held down. */
   let held = false;
   /** The text was last changed by a whole edit (`change`), not a letter ago. */
@@ -390,7 +392,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     list.scrollTop = 0;
     /**
      * The row that is the field's text: one out of view goes to the middle. Once placed, which may make the list shorter.
-     * Scrolled to and no more, so it is not active.
+     * Scrolled to and no more, so it is not active: the first arrow makes it so.
      */
     const own = shown.find(({ value }) => value === input.value)?.node;
     if (own) revealIn(list, own);
@@ -403,7 +405,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     win.clearTimeout(saying);
     win.clearTimeout(highlighting);
     win.clearTimeout(completing);
-    wanted = everything = due = false;
+    wanted = everything = due = begun = false;
     completed = null;
     said = '';
     hide();
@@ -561,7 +563,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
         if (key === 'ArrowUp') stop();
       } else {
         if (!open && !ask(false)) return;
-        setActive(shown[placeAfter(active === null ? -1 : shown.indexOf(active), key === 'ArrowDown' ? 1 : -1, shown.length)] ?? null);
+        const own = begun || active !== null ? undefined : shown.find(({ value }) => value === input.value);
+        const at = own ?? active;
+        begun = true;
+        /** A disabled one is where the move starts, and not where it goes. */
+        setActive(own?.disabled === false ? own : (shown[placeAfter(at === null ? -1 : shown.indexOf(at), key === 'ArrowDown' ? 1 : -1, shown.length)] ?? null));
       }
       event.preventDefault();
     } else if (key === 'Enter' && !event.altKey) {
@@ -616,6 +622,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     const typed = how !== '' && how !== 'insertReplacementText';
     wanted ||= typed;
     if (!wanted) return;
+    begun = true;
     list.scrollTop = 0;
     update();
     /**
