@@ -220,13 +220,16 @@ for (const [name, attributes] of [['in a row', ''], ['right to left', 'dir="rtl"
     const across = attributes.includes('vertical') ? 'top' : 'left';
     expect(Math.abs(middle[across] - first[across]), `${ON}: CONTROL, on its way`).to.be.above(3);
     three.click();
-    await until(() => moving()[0] !== undefined && moving()[0] !== move, `${ON}: another move`, 1000);
-    const [next] = moving();
+    /** The older one runs out under it, a moment before; held here, it is ended by hand. */
+    await until(() => moving().length === 2, `${ON}: another move`, 1000);
+    const next = moving().find((other) => other !== move);
     next.pause();
     next.currentTime = 0;
     near(drawn(el), middle, 'the next begins where it was');
-    expect(moving().length, ON).to.equal(1);
+    move.finish();
+    near(drawn(el), middle, 'the end of the older one shows nowhere');
     next.finish();
+    expect(moving().length, ON).to.equal(0);
     const end = three.getBoundingClientRect();
     if (across === 'left') near(drawn(el), { left: end.left, top: end.bottom - 2, width: end.width, height: 2 }, 'at its end');
     else expect(drawn(el).top, ON).to.be.closeTo(end.top, 0.6);

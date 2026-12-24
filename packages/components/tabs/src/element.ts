@@ -124,26 +124,24 @@ export const setup = (host: TabsHost) => {
   };
 
   /**
-   * **The line under the chosen tab, played from the tab before**: what it is short of its place, and how far it has come. A change in the middle of a move goes on
-   * from where the line is drawn. Its place is the sheet's (an anchored `::after` of the list); a transition of that place does not move in every
-   * engine, a transform does. Only our own line is played: under another look, or none, or without anchors, the name is not on it.
+   * **The line under the chosen tab, played from the tab before.** Its place is the sheet's (an anchored `::after` of the list); a transition of that place does not
+   * move in every engine, a transform does. Read before anything is written. A change in the middle of a move goes on from where the line is drawn: its computed
+   * transform is what the running move has it short of the last tab, and the newer move is the one that shows. Only our own line is played: under another look, or
+   * none, or without anchors, the name is not on it.
    */
-  let line: { by: readonly [x: number, y: number, size: number]; move: Animation } | null = null;
   const slide = (from: Element, to: Element, list: Element): void => {
-    if (typeof list.animate !== 'function' || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if ((win.getComputedStyle(list, '::after') as CSSStyleDeclaration & { positionAnchor?: string }).positionAnchor !== '--_vera-tabs') return;
+    /** First: jsdom has no `animate`, and says "not implemented" to the pseudo-element read below. */
+    if (typeof list.animate !== 'function') return;
+    const drawn = win.getComputedStyle(list, '::after') as CSSStyleDeclaration & { positionAnchor?: string };
+    if (drawn.positionAnchor !== '--_vera-tabs' || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const down = host.orientation === 'vertical';
     /** In the list's own pixels: a box in the window has a transform around the tabs in it. */
     const [a, b] = [from, to] as HTMLElement[];
-    const [was, is] = down ? [a.offsetHeight, b.offsetHeight] : [a.offsetWidth, b.offsetWidth];
-    if (was === 0 || is === 0) return;
-    const left = 1 - (line?.move.effect?.getComputedTiming().progress ?? 1);
-    const [x, y, size] = line === null ? [0, 0, 0] : line.by;
-    const by = [a.offsetLeft - b.offsetLeft + x * left, a.offsetTop - b.offsetTop + (down ? 0 : a.offsetHeight - b.offsetHeight) + y * left, was - is + size * left] as const;
-    const scale = (is + by[2]) / is;
-    line?.move.cancel();
-    const move = list.animate([{ transform: `translate(${by[0]}px,${by[1]}px) scale(${down ? 1 : scale},${down ? scale : 1})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 160, easing: 'ease', pseudoElement: '::after' });
-    line = { by, move };
+    if (a.offsetWidth === 0 || b.offsetWidth === 0) return;
+    const { a: across, d: along, e: x, f: y } = new win.DOMMatrix(drawn.transform);
+    const [wide, high] = down ? [1, (along * a.offsetHeight) / b.offsetHeight] : [(across * a.offsetWidth) / b.offsetWidth, 1];
+    const [left, top] = [a.offsetLeft - b.offsetLeft + x, a.offsetTop - b.offsetTop + (down ? 0 : a.offsetHeight - b.offsetHeight) + y];
+    list.animate({ transform: [`matrix(${wide},0,0,${high},${left},${top})`, 'none'] }, { duration: 160, easing: 'ease', pseudoElement: '::after' });
   };
 
   let current: string | null = null;

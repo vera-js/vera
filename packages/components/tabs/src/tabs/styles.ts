@@ -38,7 +38,7 @@ export const RULES =
   '@supports (anchor-scope:--a) and (top:anchor(bottom)){' +
   `${look(LIST)}{anchor-scope:--_vera-tabs}` +
   `${look(`${TAB}[aria-selected="true"]`)}{anchor-name:--_vera-tabs}` +
-  `${look(`${LIST}::after`)}{content:"";position:absolute;position-anchor:--_vera-tabs;` +
+  `${look(`${LIST}::after`)}{content:"";position:absolute;position-anchor:--_vera-tabs;transform-origin:0 0;` +
   `left:anchor(left);width:anchor-size(width);top:calc(anchor(bottom) - 2px);height:2px;border-radius:2px;background:${ACCENT};pointer-events:none}` +
   `${look(`${LIST}[aria-orientation="vertical"]::after`)}{left:-1px;width:2px;top:anchor(top);height:anchor-size(height)}` +
   `${look(`${LIST}[aria-orientation="vertical"]:dir(rtl)::after`)}{left:auto;right:-1px}}` +
