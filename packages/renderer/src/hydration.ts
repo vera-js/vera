@@ -388,14 +388,8 @@ const primitive = (value: unknown) => value === null || (typeof value !== 'objec
  * **One element binding, adopted** — seeded now (DOM reads only), its commit QUEUED. The seedable kinds are ATTR and BOOLEAN — ONLY those: their server DOM can
  * be compared to the client value without running user code, and seeding anything else (an EVENT's handler, a
  * setter) would skip work the client must do. Seeded with the CLIENT value, and only on exact equality.
- *
- * `spreadAt`: where the queue holds the first spread before it in the tag, or -1. A spread's keys are written when the
- * queue runs, over whatever is served now, so an attribute after it is not seeded but queued, and commits after it as on
- * a client render. That commit takes nothing away for a nullish value, as a clone has nothing to take: a value served
- * and now nullish is named to the spread's entry instead, and goes just before the spread is applied, which may write
- * the name itself. Answers the entry of a spread, -1 for any other binding.
  */
-const commitBinding = (into: Adoption, i: number, kind: number, live: Element, spreadAt: number): number => {
+const commitBinding = (into: Adoption, i: number, kind: number, live: Element) => {
   const { template, bindings, values } = into;
   const slot = i * 2;
   const name = template.$N[i];
@@ -412,18 +406,13 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element, s
    */
   if (kind === SELECT || kind === SELECT_INDEX || ((kind === LIVE || kind === PROPERTY) && /*@__NOINLINE__*/ isPersonState(live, name))) {
     bindings[slot + 1] = raw;
-    return -1;
+    return;
   }
   /** An element-position value applying itself is told it is adopting — a form control the user typed in stands. */
   if ((kind === REF || kind === SELECT_REF) && raw != null && typeof (raw as Applies)._$apply$ === 'function') {
     bindings[slot + 1] = raw;
     later(APPLY, raw, live, bindings[slot]);
-    return queue.length - 6;
-  }
-  if (spreadAt >= 0 && kind <= BOOLEAN) {
-    if (kind === ATTR && raw == null) ((queue[spreadAt + 4] ??= []) as string[]).push(name);
-    later(COMMIT, template, bindings, i, kind, values);
-    return -1;
+    return;
   }
   if (kind === ATTR || kind >= RAW_STYLE) {
     const parts = template.$J[i];
@@ -449,7 +438,7 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element, s
       if (text !== undefined && kind !== RAW_ENCODED && live.textContent === /*@__NOINLINE__*/ closedRawText(text ?? '', kind === RAW_JSON)) {
         /** As the base's commit stores it: a lone value itself, a composed text otherwise. */
         bindings[slot + 1] = parts === null ? raw : text;
-        return -1;
+        return;
       }
     } else if (text !== undefined) {
       const server = live.getAttribute(name);
@@ -461,16 +450,30 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element, s
        */
       if (server === text) {
         bindings[slot + 1] = parts === null ? raw : text;
-        if (template.$L[i] === 0) return -1;
+        if (template.$L[i] === 0) return;
       } else if (text === null) bindings[slot + 1] = server;
       /** ↑ The client writes nothing and the server wrote something: a non-UNSET seed so the base REMOVES it. */
     }
   } else if (kind === BOOLEAN && live.hasAttribute(name) === !!raw) {
     bindings[slot + 1] = raw;
-    if (template.$L[i] === 0) return -1;
+    if (template.$L[i] === 0) return;
   }
   later(COMMIT, template, bindings, i, kind, values);
-  return -1;
+};
+
+/**
+ * **An attribute after a spread in its tag** (`spreadAt`: the spread's entry in the queue). A spread's keys are written
+ * when the queue runs, over whatever is served now, so the attribute is not seeded but queued, and commits after it as on
+ * a client render. That commit takes nothing away for a nullish value, as a clone has nothing to take: a value served
+ * and now nullish is named to the spread's entry instead, and goes just before the spread is applied, which may write
+ * the name itself. Beside `commitBinding`, which every served binding runs: asked in there, it cost a row of three without a spread 185
+ * instructions.
+ */
+const afterSpread = (into: Adoption, i: number, kind: number, live: Element, spreadAt: number): void => {
+  into.bindings[i * 2] = live;
+  into.bindings[i * 2 + 1] = H[HANDOFF_UNSET];
+  if (kind === ATTR && into.values[i] == null) ((queue[spreadAt + 4] ??= []) as string[]).push(into.template.$N[i]);
+  later(COMMIT, into.template, into.bindings, i, kind, into.values);
 };
 
 /**
@@ -482,6 +485,7 @@ const adoptElement = (canonical: Element, live: Element, into: Adoption, owned: 
   let sole = -1;
   /** A content property (`.innerHTML`, `.textContent`…) writes this element's children itself — see below. */
   let content = false;
+  /** Where the queue holds the first spread of the tag, or -1 (`afterSpread`). */
   let spreadAt = -1;
   if (owned !== undefined)
     for (const i of owned) {
@@ -490,8 +494,12 @@ const adoptElement = (canonical: Element, live: Element, into: Adoption, owned: 
       else {
         /** …and a style's or JSON block's text binding writes its element's text: no children to walk. */
         if (((kind === PROPERTY || kind === LIVE) && CONTENT_PROPERTY.test(into.template.$N[i])) || kind >= RAW_STYLE) content = true;
-        const at = commitBinding(into, i, kind, live, spreadAt);
-        if (spreadAt < 0) spreadAt = at;
+        if (spreadAt >= 0 && kind <= BOOLEAN) afterSpread(into, i, kind, live, spreadAt);
+        else {
+          commitBinding(into, i, kind, live);
+          /** A value that applies itself is a spread, or may write as one: its entry is the last in the queue. */
+          if (spreadAt < 0 && (kind === REF || kind === SELECT_REF) && queue[queue.length - 6] === APPLY) spreadAt = queue.length - 6;
+        }
       }
     }
   /**
