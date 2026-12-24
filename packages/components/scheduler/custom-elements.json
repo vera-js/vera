@@ -43,7 +43,7 @@
             },
             {
               "name": "movable",
-              "description": "Events can be dragged and cut, and takeDrag takes a drag from outside."
+              "description": "Events can be dragged and cut, and takeDrag takes a drag from outside. A finger holds an event 400 ms and then moves it; one that moves earlier scrolls."
             },
             {
               "name": "multiple",
@@ -217,7 +217,7 @@
             {
               "kind": "method",
               "name": "takeDrag",
-              "description": "takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the calendar: the drag marks days as its own does, and its drop fires schedulerdrop. may(to) answers whether a place may take it. False without movable."
+              "description": "takeDrag(event, data, may?): boolean. Called in the dragstart of a node outside the calendar, and in its touchstart for a finger that holds it 400 ms: the drag marks days as its own does, and its drop fires schedulerdrop. may(to) answers whether a place may take it. False without movable."
             }
           ],
           "events": [
@@ -398,6 +398,13 @@
               "attribute": "data-vera-cut",
               "values": [
                 "(present after Ctrl+X)"
+              ]
+            },
+            {
+              "on": "event",
+              "attribute": "data-vera-lifted",
+              "values": [
+                "(present while a finger holds it to move it; on what it holds outside too)"
               ]
             },
             {
