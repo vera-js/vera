@@ -45,6 +45,8 @@ export type TriggerHost = {
    * removing the last pill). The host renders its own clear control and calls `clear()`.
    */
   clearable: () => boolean;
+  /** The search line an open list is about to focus, from the open until the frame that does it; else null. */
+  awaited: () => HTMLElement | null;
 };
 
 export const createTrigger = (select: SelectController, host: TriggerHost) => {
@@ -89,6 +91,17 @@ export const createTrigger = (select: SelectController, host: TriggerHost) => {
   const onTriggerKeydown = (event: KeyboardEvent) => {
     // A key of an input method's composition: Safari's last one comes after it, with isComposing false and the code 229.
     if (host.disabled() || event.isComposing || event.keyCode === 229) return;
+    /**
+     * Opened, and the search not focused yet: a letter is for the search, and so is a key that erases, which would take a value away here.
+     * It gets the focus now and the browser gives it the key. A list not drawn yet refuses the focus: then a letter goes on below,
+     * and an erasing key does nothing. A word begun on the closed trigger goes on as it began.
+     */
+    const erases = event.key === 'Backspace' || event.key === 'Delete';
+    if (state.open && (erases || (event.key.length === 1 && !select.typingWarm()))) {
+      const search = host.awaited();
+      search?.focus({ preventScroll: true });
+      if (search && (erases || (search.getRootNode() as Document | ShadowRoot).activeElement === search)) return;
+    }
     /** Clearable: Delete clears everything; Backspace too in single mode (multi keeps its chips gesture, below). */
     if (host.clearable() && state.value.length && (event.key === 'Delete' || (event.key === 'Backspace' && !host.multi()))) {
       event.preventDefault();

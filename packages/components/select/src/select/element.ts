@@ -137,6 +137,8 @@ type Internal = {
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
+  /** Opened, and the frame that focuses the search has not come. */
+  awaiting: boolean;
   /**
    * The long list's window (`./window`): undefined until the options first pass `LONG`, null while it loads, false where
    * it could not load. Decided by the whole count, never the filtered one, so a search that narrows a long list keeps the
@@ -255,6 +257,7 @@ const internal = (element: VeraSelect): Internal => {
       timer: undefined,
       htmlSourced: false,
       slottedTrigger: false,
+      awaiting: false,
       hideTimer: undefined,
       saidDebounce: false,
       view: globalThis as Window & typeof globalThis,
@@ -841,6 +844,10 @@ export class VeraSelect extends HTMLElement {
       const attrs = () => entry.host.attrs;
       /** The search line exists for explicit searchers; `creatable` and `remote` both need it. */
       const searchable = () => attrs()['searchable'] != null || attrs()['creatable'] != null || attrs()['remote'] != null;
+      /** The search line, the page's or ours; null with none. */
+      const searchLine = () =>
+        (slotted(this, 'search').find((node) => node.nodeType === 1) as HTMLElement | undefined) ??
+        (searchable() ? (root.querySelector?.('[part="search"]') as HTMLElement | null) : null);
 
       /** ToggleEvent where the platform has it (the popover/details vocabulary); a shaped CustomEvent elsewhere. */
       const toggleEvent = (type: string, oldState: string, newState: string, cancelable: boolean) =>
@@ -1035,6 +1042,7 @@ export class VeraSelect extends HTMLElement {
           multi,
           disabled,
           clearable: () => this.hasAttribute('clearable'),
+          awaited: () => (entry.awaiting ? searchLine() : null),
         }));
         /**
          * Registered once, before the host's `render()` (hooks registered after it are ignored): the reads inside `sync`
@@ -1088,16 +1096,16 @@ export class VeraSelect extends HTMLElement {
        * still under the closed state's visibility:hidden and a real engine REFUSES the focus.
        * jsdom focuses anything, so only a browser shows it; found by typing into the creatable
        * demo card and watching every keystroke land on the trigger's typeahead instead.
+       * A letter typed before that frame takes the focus there itself (`awaited`).
        */
       effect(() => {
+        entry.awaiting = state.open;
         if (!state.open) return;
         view.requestAnimationFrame(() => {
+          entry.awaiting = false;
           if (!state.open || !this.isConnected) return;
-          const search =
-            (slotted(this, 'search').find((node) => node.nodeType === 1) as HTMLElement | undefined) ??
-            (searchable() ? (root.querySelector?.('[part="search"]') as HTMLInputElement | null) : null);
           /** No scroll: at the open the list may not be placed yet, and focusing into it scrolled the page there. */
-          search?.focus?.({ preventScroll: true });
+          searchLine()?.focus?.({ preventScroll: true });
         });
       }, { owner: this });
 
