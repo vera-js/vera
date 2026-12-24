@@ -198,9 +198,9 @@ carries its own.
 
 ## Its width
 
-It is as wide as its place. `<vera-select sizing="options">` is as wide as its longest choice, as a native `<select>` is, so it stands in a toolbar or a line of text and does not change when another
-is chosen. The three labels with the most letters are measured, and the placeholder; an icon is not counted, so give a select whose options have one a `min-inline-size`. Options that come later change it, and a
-`max-inline-size` of yours holds. A trigger or a value of your own keeps its own width, and a `multi` select is as wide as its place.
+It is as wide as its place. `<vera-select sizing="options">` is as wide as its longest choice, as a native `<select>` is, so it stands in a toolbar or a line of text and keeps its width when another
+is chosen. The three labels with the most letters are measured, and the placeholder: a label with fewer letters that is still drawn wider than those widens it while it is chosen. An icon is not counted, so give a
+select whose options have one a `min-inline-size`. Options that come later change it, and a `max-inline-size` of yours holds. A trigger or a value of your own keeps its own width, and a `multi` select is as wide as its place.
 
 ## Typing on the closed select
 
