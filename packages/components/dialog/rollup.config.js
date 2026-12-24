@@ -13,6 +13,10 @@ export default [
   defaultRollupConfig(`${pkg.filename}-ask`, external, mangle, { input: 'src/register-ask.ts', alwaysExternal: external }),
   /** `./confirm`: a question asked from script; it registers nothing and imports nothing from the element. */
   defaultRollupConfig(`${pkg.filename}-confirm`, external, mangle, { input: 'src/confirm.ts', alwaysExternal: external }),
+  /** `./plain`: a `<dialog>` of the page, with no element and no core. */
+  defaultRollupConfig(`${pkg.filename}-plain`, external, mangle, { input: 'src/plain.ts', alwaysExternal: external }),
+  /** `./plain-ask`: the same, with `data-vera-dismiss="ask"` too. */
+  defaultRollupConfig(`${pkg.filename}-plain-ask`, external, mangle, { input: 'src/plain-ask.ts', alwaysExternal: external }),
   /** `./structure`: `.` with no look (`src/register-structure.ts`). */
   defaultRollupConfig(`${pkg.filename}-structure`, external, mangle, { input: 'src/register-structure.ts', alwaysExternal: external, structure: true }),
 ];

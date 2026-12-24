@@ -76,6 +76,9 @@ const RAW_COLOR =
  */
 const FOLLOWS_TEXT = /^var\(--vera-[a-z-]+,color-mix\(in [a-z]+,currentColor [0-9.]+%,transparent\)\)$/i;
 
+/** No token: a button's own `command`, which the platform wants to start with two dashes. */
+const COMMANDS = ['toggle'];
+
 /** What a component's sources break, as readable lines (empty: it is on the tokens). */
 export const breaches = (component, files, tokens, { data = new Map(), readsOf = [] } = {}) => {
   const out = [];
@@ -83,7 +86,7 @@ export const breaches = (component, files, tokens, { data = new Map(), readsOf =
     /** Each shared default is removed before the raw-color scan, so only colors outside them remain. */
     let rest = raw;
     for (const name of new Set([...raw.matchAll(/--vera-([a-z][a-z0-9-]*)/g)].map((m) => m[1]))) {
-      if (!tokens.has(name) && !name.startsWith(`${component}-`) && !readsOf.includes(name)) out.push(`${file}: --vera-${name} is not a shared token nor ${component}'s own`);
+      if (!tokens.has(name) && !COMMANDS.includes(name) && !name.startsWith(`${component}-`) && !readsOf.includes(name)) out.push(`${file}: --vera-${name} is not a shared token nor ${component}'s own`);
     }
     for (const read of tokenReads(raw)) {
       const shared = tokens.get(read.name);

@@ -1,5 +1,50 @@
 # @vera-components/dialog
 
+Your own `<dialog>`, with what the platform leaves to you: a look, drawers, the page held still behind it, its name, an attribute that opens it. By a mark on it, with no element around it.
+The tag, `<vera-dialog>`, does the same around your `<dialog>`. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+
+<!-- recipe -->
+```js
+import '@vera-components/dialog/plain';
+
+document.body.innerHTML = `
+  <button commandfor="edit" command="show-modal">Edit profile</button>
+  <dialog id="edit" data-vera-dialog>
+    <h2>Edit profile</h2>
+    <form method="dialog">
+      <label>Name <input name="name" autofocus></label>
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="save">Save</button>
+    </form>
+  </dialog>`;
+```
+
+## On your own `<dialog>`: `@vera-components/dialog/plain`
+
+Link `@vera-components/dialog/dialog.css` too: it is the look, the drawers and the lock of the page. The import listens once on the document. It needs no core, and nothing is set up for a dialog
+before it opens.
+
+| `<vera-dialog>` | On your own `<dialog>` |
+| --- | --- |
+| a `slot="trigger"` button | the platform's: `<button commandfor="its-id" command="show-modal">`, anywhere in the same root. Where the browser knows no invokers the import does it |
+| `open` | `data-vera-open`: written, the dialog opens as a modal a frame later; taken off, it closes; a user's close takes it off. `"false"` is not open. Or call `showModal()` |
+| `placement`, `placement-narrow` | `data-vera-placement`, `data-vera-placement-narrow`: the same words |
+| `dismiss="outside"`, `dismiss="none"` | the platform's `closedby="any"`, `closedby="none"`. Where the browser does not know them the import does it |
+| `dismiss="ask"` | `data-vera-dismiss="ask"`, and import `@vera-components/dialog/plain-ask` in place of `plain` |
+| `nonmodal` | `data-vera-nonmodal`, and a button with `command="--vera-toggle"`; write `aria-expanded="false"` on it, and it follows from there |
+| named by its first heading, described by `data-vera-part="description"`; the page locked; focus back; a handle to drag; the development checks | the same, done as it opens |
+| moved while open, it stays a modal; taken out, the page scrolls again | the same |
+| `data-vera-look="none"` | the same, on the `<dialog>` |
+| works in any shadow root | call `adopt(root)`, from the same import, once for each root, and link `dialog.css` in it. The page's lock is a rule of the document: link it there too |
+
+- `open` on the `<dialog>` itself is HTML's non-modal one; leave it alone.
+- A dialog that is closed is drawn unseen for the frame in which `data-vera-open` is heard, by an animation of nothing in `dialog.css`. A page with `animation: none !important` opens it by a button or by `showModal()`.
+- `confirm()`, below, still needs the tag's import.
+
+What this page says further down of closing, of names, of drawers and of dialogs beside the page holds for a marked `<dialog>` too.
+
+## The tag, `<vera-dialog>`, until the next minor version
+
 `<vera-dialog>`: a modal dialog over your own `<dialog>`.
 
 **Write a `<dialog>`.** Its direct child `<dialog>` is the dialog: your heading, content, form and buttons, left where
@@ -8,7 +53,6 @@ the first focus (put `autofocus` where it should land) and focus back to what op
 inside closes it and sets its `returnValue`. The element adds the wiring the platform leaves to you, and renders
 nothing of its own.
 
-<!-- recipe -->
 ```js
 import '@vera-components/dialog';
 

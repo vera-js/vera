@@ -14,10 +14,13 @@
  * have the top layer, but a `<form method="dialog">` does not close one (Chromium, Firefox and WebKit, 2026-12-03).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, type Begin, borrowStyle, composing, dragOn, latePart, nextId } from '@verajs/components-utils';
-import { diagnostic, warnOnce } from '@verajs/shared-utils';
+import { adoptOwnSheet, type Begin, latePart, nextId } from '@verajs/components-utils';
+import { afterMove, diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { GUTTER, LOCK, LOCK_SHEET, NARROW, RULES, SHEET } from './dialog/styles.js';
+import { plainMarkup } from './dialog/checks.js';
+import { dragOut } from './dialog/drag.js';
+import { ask, CLOSEDBY, focusOf, hold, INVOKERS, lock, MODAL, nameIt, onBesideEscape, pressOutside, sayClosed, showAgain, showModal, unlock } from './dialog/open.js';
+import { GUTTER, LOCK, LOCK_SHEET, RULES, SHEET } from './dialog/styles.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-dialog', attributes: ['open'], ownsChildren: true } as const;
@@ -27,49 +30,11 @@ interface DialogHost extends HTMLElement {
   open: string | null;
 }
 
-/** Whether the engine has the platform's invokers, `closedby`, and `requestClose()`. */
-const INVOKERS = typeof HTMLButtonElement !== 'undefined' && 'commandForElement' in HTMLButtonElement.prototype;
-const CLOSEDBY = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
-/**
- * Whether the DOM can show a modal at all: every engine can; jsdom (25) has `<dialog>` with no `showModal` or `close`,
- * and an app's own jsdom tests must still mount the element, so the open state is then left to the attribute alone.
- */
-const MODAL = typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function';
-const REQUEST = typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.requestClose === 'function';
-
-/**
- * A user close: the platform's `requestClose()`, which fires a cancelable `cancel` first. Where it is missing, the same
- * contract by hand: a cancelable `cancel`, then `close()` unless it was canceled.
- */
-export const ask = (dialog: HTMLDialogElement): void => {
-  if (REQUEST) dialog.requestClose();
-  else if (dialog.dispatchEvent(new (dialog.ownerDocument.defaultView as Window & typeof globalThis).Event('cancel', { cancelable: true }))) dialog.close();
-};
-
-/** Let go past this share of its size, or outward faster than this many pixels a millisecond, a dragged drawer asks to close. */
-const FAR = 0.25;
-const FAST = 0.5;
-/** The time a speed is read over, in milliseconds: an event's own step is too short for the engines' coarse clocks. */
-const WINDOW = 40;
-
-/** A point inside the dialog's own box (its border box: the backdrop is outside it, its scrollbar inside). */
-export const inside = (dialog: Element, event: PointerEvent): boolean => {
-  const box = dialog.getBoundingClientRect();
-  return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-};
-
 /** The look into the host's root, and the page's lock rule into the document (a shadow root's sheet cannot reach :root). */
 const sheets = (host: Element): void => {
   adoptOwnSheet(host, SHEET, RULES);
   adoptOwnSheet(host.ownerDocument.documentElement, LOCK_SHEET, GUTTER, LOCK);
 };
-
-/**
- * A document's open modals, on its root element, where a second copy of the package finds them too. A query from the document
- * would not see one in a shadow root.
- */
-const OPEN = '_$veraDialogsOpen$';
-type Locked = HTMLElement & { [OPEN]?: Set<HTMLDialogElement> };
 
 /**
  * On a nonmodal dialog: whether the focus was inside as it began to close; undefined before its first setup. At `close` that cannot be read:
@@ -79,83 +44,11 @@ const INSIDE = '_$veraDialogInside$';
 type Beside = HTMLDialogElement & { [INSIDE]?: boolean };
 /** The host opens it beside the page. An alert dialog asks for an answer, so it is modal all the same. */
 const isBeside = (host: Element, dialog: Element): boolean => host.hasAttribute('nonmodal') && dialog.getAttribute('role') !== 'alertdialog';
-/** The focused element as the dialog's own root knows it; null on the body. */
-const focusOf = (dialog: Element): Element | null => {
-  const { activeElement } = dialog.getRootNode() as Document | ShadowRoot;
-  return activeElement === dialog.ownerDocument.body ? null : activeElement;
-};
-/** A layer whose own Escape this is, wherever it stands in the dialog's root: a menu opened from in here may be elsewhere. One with `popover="manual"` has none. */
-const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open'];
-
-export const hasLayer = (dialog: Element): boolean => LAYERS.some((layer) => CSS.supports(`selector(${layer})`) && (dialog.getRootNode() as Document | ShadowRoot).querySelector(layer) !== null);
-
 /** `dismiss="none"`: only the page closes it, or a button in it. */
 const staysOf = (host: Element): boolean => host.getAttribute('dismiss') === 'none';
-/** On a modal that was opened to stay: the `closedby` it had, null for none. */
-const STAYS = '_$veraDialogStays$';
-type Staying = HTMLDialogElement & { [STAYS]?: string | null };
 /** On the class that the `./ask` entry registered: what development reads of it. */
 export const ASKS = '_$veraDialogAsks$';
 export type Asks = { [ASKS]?: boolean };
-/** At each opening, so a page that has something behind its dialog by then may let it go. */
-const hold = (dialog: Staying): void => {
-  const had = dialog[STAYS];
-  if (staysOf(dialog.parentElement!)) {
-    if (had === undefined) dialog[STAYS] = dialog.getAttribute('closedby');
-    if (CLOSEDBY) dialog.setAttribute('closedby', 'none');
-    else dialog.ownerDocument.defaultView?.addEventListener('keydown', onEscape);
-  } else if (had !== undefined) {
-    if (had === null) dialog.removeAttribute('closedby');
-    else dialog.setAttribute('closedby', had);
-    delete dialog[STAYS];
-  }
-};
-/** The topmost modal of ours, when this Escape is its own: nothing in it wants the key, and no modal that is none of ours is over it. */
-export const escaped = (event: KeyboardEvent): HTMLDialogElement | undefined => {
-  if (event.key !== 'Escape' || composing(event)) return undefined;
-  const top = [...((event.currentTarget as Window).document.documentElement as Locked)[OPEN] ?? []].at(-1);
-  const around = event.composedPath().find((node) => (node as Partial<Element>).matches?.('dialog:modal'));
-  return top !== undefined && (around === undefined || around === top) && !hasLayer(top) ? top : undefined;
-};
-/**
- * Where the engine has no `closedby`: the key's own work is taken from Escape while one that stays is the topmost, after whatever in it wanted the key. A canceled
- * `cancel` would not do: the second Escape in a row asks nobody.
- */
-const onEscape = (event: KeyboardEvent): void => {
-  if ((escaped(event) as Staying | undefined)?.[STAYS] !== undefined) event.preventDefault();
-};
-
-/** The page's lock goes once no modal of ours is open. */
-const unlock = (doc: Document): void => {
-  const root = doc.documentElement as Locked;
-  for (const dialog of root[OPEN] ?? []) if (!dialog.isConnected || dialog.ownerDocument !== doc || !dialog.matches(':modal')) root[OPEN]?.delete(dialog);
-  if (!root[OPEN]?.size) {
-    root.removeAttribute('data-vera-locked');
-    doc.defaultView?.removeEventListener('keydown', onEscape);
-  }
-};
-
-/** On a dialog whose events are said by hand. */
-const SAYS = '_$veraDialogSays$';
-type Said = HTMLDialogElement & { [SAYS]?: boolean };
-const say = (dialog: HTMLDialogElement, type: 'beforetoggle' | 'toggle', newState: 'open' | 'closed'): void => {
-  const { Event } = dialog.ownerDocument.defaultView as Window & typeof globalThis;
-  dialog.dispatchEvent(Object.assign(new Event(type), { oldState: newState === 'open' ? 'closed' : 'open', newState }));
-};
-/**
- * Opens it as a modal. Before Chromium 132, Firefox 133 and Safari 26 a `<dialog>` fired neither `beforetoggle` nor `toggle`, and all that is done at an opening
- * is done by them: where the platform's own has not put it among the open ones, both are said here, and `toggle` at its close too (`onClose`).
- */
-const showModal = (dialog: Said): void => {
-  dialog.showModal();
-  if (!dialog.open || (dialog.ownerDocument.documentElement as Locked)[OPEN]?.has(dialog)) return;
-  dialog[SAYS] = true;
-  say(dialog, 'beforetoggle', 'open');
-  dialog.ownerDocument.defaultView?.setTimeout(() => {
-    if (dialog.open) say(dialog, 'toggle', 'open');
-  }, 0);
-};
-
 const dialogOf = (host: Element): HTMLDialogElement | null => host.querySelector<HTMLDialogElement>(':scope > dialog');
 
 export const setup = (host: DialogHost) => {
@@ -192,23 +85,14 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     (dialog as Beside)[INSIDE] ??= false;
   }
 
-  /** Named by its own label, else by its first heading; described by a part marked `description`. */
-  if (!dialog.hasAttribute('aria-label') && !dialog.hasAttribute('aria-labelledby')) {
-    const title = dialog.querySelector('h1, h2, h3, h4, h5, h6, [data-vera-part="title"]');
-    if (title !== null) {
-      if (!title.id) title.id = `${id}-title`;
-      dialog.setAttribute('aria-labelledby', title.id);
-    } else if (__DEV__) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-no-label', __DEV__ && PROSE['dialog-no-label']()));
-  }
-  const description = dialog.querySelector('[data-vera-part="description"]');
-  if (description !== null && !dialog.hasAttribute('aria-describedby')) {
-    if (!description.id) description.id = `${id}-description`;
-    dialog.setAttribute('aria-describedby', description.id);
-  }
+  const named = nameIt(dialog, id);
+  if (__DEV__ && !named.title) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-no-label', __DEV__ && PROSE['dialog-no-label']()));
+  /** Once for a page, and not of `confirm()`, whose markup is ours. */
+  if (__DEV__ && !host.hasAttribute('data-vera-confirm')) warnOnce('dialog', '<vera-dialog>', 'dialog-tag-goes', __DEV__ && PROSE['dialog-tag-goes'](...plainMarkup(host, dialog)));
   if (__DEV__ && alert) {
     if (dialog.querySelector('[autofocus]') === null)
       console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-alert-no-autofocus', __DEV__ && PROSE['dialog-alert-no-autofocus']()));
-    if (description === null && !dialog.hasAttribute('aria-describedby'))
+    if (!named.description)
       console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-alert-no-description', __DEV__ && PROSE['dialog-alert-no-description']()));
   }
 
@@ -310,13 +194,7 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
         if (dialog.open) ask(dialog);
         else dialog.show();
       };
-      /** Heard here, so only with the focus inside; `closedby` would hear it wherever the focus is. One key closes one layer, the innermost. */
-      const onKey = (event: KeyboardEvent) => {
-        if (staysOf(host) || event.key !== 'Escape' || event.defaultPrevented || composing(event) || !dialog.open || (event.target as Element).closest('dialog') !== dialog) return;
-        if (hasLayer(dialog)) return;
-        event.preventDefault();
-        ask(dialog);
-      };
+      const onKey = (event: KeyboardEvent) => onBesideEscape(event, dialog, staysOf(host));
       trigger?.setAttribute('aria-expanded', String(dialog.open));
       observer.observe(dialog, { attributeFilter: ['open'] });
       trigger?.addEventListener('click', onTrigger);
@@ -328,93 +206,29 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
       };
     });
 
-  /**
-   * Light dismiss where the engine has no `closedby`: the platform's rule, a press AND its release both outside the
-   * dialog's box (a drag out of the dialog does not close it, nor does its own scrollbar). Its own effect, made only there.
-   */
+  /** Light dismiss where the engine has no `closedby`: its own effect, made only there. */
   if (modal && outside && !CLOSEDBY)
-    begin(() => {
-      let pressed = false;
-      const onDown = (event: PointerEvent) => {
-        pressed = dialog.open && !inside(dialog, event);
-      };
-      const onUp = (event: PointerEvent) => {
-        if (pressed && dialog.open && !inside(dialog, event)) ask(dialog);
-        pressed = false;
-      };
-      dialog.addEventListener('pointerdown', onDown);
-      dialog.addEventListener('pointerup', onUp);
-      return () => {
-        dialog.removeEventListener('pointerdown', onDown);
-        dialog.removeEventListener('pointerup', onUp);
-      };
-    });
+    begin(() => pressOutside(dialog));
 
-  /**
-   * **A drawer's handle**, the author's and the dialog's own child: dragged outward it takes the drawer with it. Only the handle drags, so a
-   * scroll or a selection in the content never does. Its own effect, made only where there is one.
-   */
+  /** A drawer's handle: its own effect, made only where there is one. */
   const handle = !alert ? dialog.querySelector<HTMLElement>(':scope > [data-vera-part="handle"]') : null;
   if (__DEV__ && handle !== null && dialog.querySelector('button') === null)
     console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-handle-no-button', __DEV__ && PROSE['dialog-handle-no-button']()));
   if (modal && handle !== null)
-    begin(() => {
-      const styles = borrowStyle(dialog);
-      /** Up and down, the way out (1 toward the right or the bottom), and the dialog's size along it. */
-      let tall = false;
-      let out = 1;
-      let size = 0;
-      let from = 0;
-      let by = 0;
-      let speed = 0;
-      /** Where it was a window ago, and when. */
-      let past = 0;
-      let then = 0;
-      const now = () => (dialog.ownerDocument.defaultView as Window).performance.now();
-      const drop = dragOn(handle, {
-        start: (event) => {
-          const narrow = (dialog.ownerDocument.defaultView as Window).matchMedia(NARROW).matches ? host.getAttribute('placement-narrow') : null;
-          const placement = narrow ?? host.getAttribute('placement') ?? '';
-          if (!dialog.open || staysOf(host) || !['end', 'start', 'top', 'bottom'].includes(placement)) return false;
-          tall = placement === 'top' || placement === 'bottom';
-          out = placement === 'bottom' || (!tall && (placement === 'end') !== dialog.matches(':dir(rtl)')) ? 1 : -1;
-          const box = dialog.getBoundingClientRect();
-          size = tall ? box.height : box.width;
-          from = tall ? event.clientY : event.clientX;
-          by = speed = past = 0;
-          then = now();
-          return true;
-        },
-        move: (event) => {
-          if (event.buttons === 0) return false;
-          by = Math.max(0, ((tall ? event.clientY : event.clientX) - from) * out);
-          const at = now();
-          if (at - then >= WINDOW) {
-            speed = (by - past) / (at - then);
-            past = by;
-            then = at;
-          }
-          styles.write('transition', 'none');
-          styles.write('translate', tall ? `0 ${by * out}px` : `${by * out}px`);
-          return true;
-        },
-        end: (back) => {
-          const since = now() - then;
-          /** Held still before the release, it is slow: the time since the last move counts. */
-          if (since >= WINDOW / 2) speed = (by - past) / since;
-          /**
-           * Given back before the close: closing returns the focus, which computes the style, and with the drag's `transition: none` still on it
-           * Chromium 159 slid nothing. Closed, it slides on from here; refused or short, it slides back.
-           */
-          styles.giveBack();
-          if (!back && dialog.open && by > 0 && (by > size * FAR || speed > FAST)) ask(dialog);
-        },
-      });
-      return () => {
-        drop();
-        styles.giveBack();
-      };
-    });
+    begin(() =>
+      dragOut(
+        dialog,
+        handle,
+        (narrow) => (narrow ? host.getAttribute('placement-narrow') : null) ?? host.getAttribute('placement') ?? '',
+        () => staysOf(host),
+      ),
+    );
+};
+
+const MOVED = '_$veraDialogMoved$';
+const onMove = (host: Node): void => {
+  const dialog = dialogOf(host as Element);
+  if (dialog !== null && !isBeside(host as Element, dialog)) showAgain(dialog);
 };
 
 /** The event's dialog when it is one of ours (the `<dialog>` child of a `<vera-dialog>`), else null. */
@@ -423,11 +237,6 @@ const ours = (event: Event): HTMLDialogElement | null => {
   return target.localName === 'dialog' && target.parentElement?.hasAttribute('data-vera-dialog') ? (target as HTMLDialogElement) : null;
 };
 
-/**
- * Before it opens (`beforetoggle` is synchronous, so the lock and the mark land in the same style): the page keeps its
- * scrollbar's room while locked only when it had one, since a gutter on a page that never scrolled moves its content
- * (7.6 px on Chromium with classic scrollbars, measured), so one read marks the root.
- */
 const onBefore = (event: Event) => {
   const dialog = ours(event);
   if (dialog === null) return;
@@ -437,14 +246,10 @@ const onBefore = (event: Event) => {
     return;
   }
   if ((event as ToggleEvent).newState !== 'open') return;
-  hold(dialog);
-  const root = dialog.ownerDocument.documentElement as Locked;
-  /** The bar itself, not the overflow: a short page may always show one. Not under a lock, which has taken it away. */
-  if (!root.hasAttribute('data-vera-locked')) root.toggleAttribute('data-vera-scrolled', (dialog.ownerDocument.defaultView?.innerWidth ?? 0) > root.clientWidth);
-  root.toggleAttribute('data-vera-locked', true);
-  (root[OPEN] ??= new Set()).add(dialog);
-  /** A later listener may cancel the opening, and the page's own `show()` opens no modal: neither locks the page for longer than this task (a microtask comes before an invoker's `showModal()`). */
-  dialog.ownerDocument.defaultView?.setTimeout(unlock, 0, dialog.ownerDocument);
+  hold(dialog, staysOf(dialog.parentElement!));
+  lock(dialog);
+  /** An append of a host that is in the page runs no setup again, so the move is heard here, once for each class. */
+  afterMove(dialog.parentElement!, MOVED, onMove, undefined);
 };
 
 /** The state, back to the host: an invoker's open sets `open`, any close removes it. */
@@ -472,7 +277,7 @@ const onToggle = (event: Event) => {
 const onClose = (event: Event) => {
   const dialog = ours(event);
   if (dialog === null || dialog.open) return;
-  if ((dialog as Said)[SAYS]) say(dialog, 'toggle', 'closed');
+  sayClosed(dialog);
   const host = dialog.parentElement!;
   const doc = dialog.ownerDocument;
   unlock(doc);

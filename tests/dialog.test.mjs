@@ -18,7 +18,9 @@ virtualConsole.on('warn', (...args) => said.push(String(args[0])));
 virtualConsole.on('jsdomError', (error) => {
   if (!/^Could not parse CSS stylesheet/.test(error.message)) said.push(String(error.stack ?? error));
 });
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (/-tag-goes\)\s*$/.test(String(args[0])) ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });
@@ -53,6 +55,16 @@ const saidOnce = (code) => {
   assert.match(lines[0], code);
   assert.match(lines[0], /^\[vera\] /);
 };
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', async () => {
+  const el = await mount();
+  const { id } = dialogOf(el);
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.ok(goes[0].includes(`<dialog id="${id}" data-vera-dialog`) && goes[0].includes(`commandfor="${id}" command="show-modal"`), goes[0]);
+  drop(el);
+  drop(await mount());
+  assert.equal(goes.length, isProduction ? 0 : 1, 'once');
+});
 
 test('at connect: the dialog is marked and named by its heading, the trigger is its invoker, and nothing is said', async () => {
   const el = await mount();
