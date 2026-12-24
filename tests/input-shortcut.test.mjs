@@ -65,6 +65,16 @@ test('a field in an open shadow root is typed in too (CONTROL: a button there is
   assert.deepEqual([press(root.querySelector('button'), '/'), document.activeElement === input], [true, true], 'CONTROL');
 });
 
+test('a key whose listener moved the focus to a field is left to that field, in an open shadow root too (CONTROL: moved to a button, it is taken)', async () => {
+  const { input } = await mount();
+  const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+  root.innerHTML = '<input>';
+  for (const [to, taken] of [[$('textarea'), false], [root.querySelector('input'), false], [$('#box'), true]]) {
+    $('button').addEventListener('keydown', () => to.focus(), { once: true });
+    assert.deepEqual([press($('button'), '/'), document.activeElement === input], [taken, taken], to.outerHTML);
+  }
+});
+
 test('a composition, a key the page took, and a disabled input leave it alone (CONTROL: enabled again, it is taken)', async () => {
   const { input } = await mount();
   const button = $('button');
