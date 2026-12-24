@@ -52,10 +52,10 @@ its next sibling, else the previous one, else its parent item.
 item whose link is the current page `aria-current="page"`, read when the tree is wired (a page that navigates without
 loading a new document sets or clears `aria-current` itself). `selection="single"` or `"multiple"` makes a press, Enter or
 Space choose the item (Ctrl or Cmd with a press, or Space, adds in multiple), with `aria-selected` on each item. The host
-fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason }` (the selection it would make), then
-`treeselect` after. In multiple, **Shift** with a press, Up, Down, Home, End or Space chooses the range from the item last chosen (with an arrow,
+fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason, kind, from }` (`items` is the selection it would make), then
+`treeselect` after, with the same detail. `kind` says what was asked for: `'one'` in place of what was chosen, `'toggle'` for one item put in or taken out (Ctrl or Cmd with a press, or Space), `'range'` for Shift, `'all'` for Ctrl+A. `from` is the item a range began at, and `null` for the others. In multiple, **Shift** with a press, Up, Down, Home, End or Space chooses the range from the item last chosen (with an arrow,
 Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays. Ctrl+A (Cmd+A) chooses every item that can be seen, and an item chosen out of sight, in a closed branch or filtered away, no longer is.
-The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held.
+The item reached is the last of `items`: with `from`, that is what a page needs to choose a range in its own way. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held.
 An item with `aria-disabled="true"`, or inside a branch with it, is reached by the arrows and cannot be chosen, by itself or in a range.
 One you serve chosen stays chosen in multiple, whatever else is; in single, choosing another item replaces it.
 
@@ -86,7 +86,7 @@ One you serve chosen stays chosen in multiple, whatever else is; in single, choo
   an unchecked item out of sight is mixed. The items of a branch that is only closed are changed with it.
 - **`aria-disabled="true"`** on an item keeps its state, and on a branch that of everything in it. Disabled items count too: a branch with an unchecked one is mixed at most.
 - **The events** are `beforetreeselect`, to cancel, and `treeselect`. `items` is every checked item that has no items in it, in document order, hidden and disabled ones too. A branch is not among them,
-  since its items are; one that is empty or not loaded yet is, when it is checked.
+  since its items are; one that is empty or not loaded yet is, when it is checked. `kind` is `'toggle'`, `'range'` or `'all'`, and `from` the item a range began at.
 - **A lazy branch** can be checked before it is loaded, and the items that come are then checked, but for one that says `aria-checked="false"`. Serve it with `aria-checked="mixed"` where you know that some of its items are.
 - **Items you add** say their own state, or take that of the branch they are put in. An item that moves keeps its state, and the branches it left and came to are counted again. A branch left with no items stays checked if it was.
 - **A script** may write `aria-checked`: on an item, or on a branch for everything in it, hidden and disabled items too. The branches around it follow by the next microtask, and no event is fired, nor for items that come or go.
@@ -208,7 +208,8 @@ moved one's), `cut-message` ("{count} to move") and `unmoved-message` ("Not move
 arrow. A refused place takes no mark and no drop; refused by a key, "Not moved" is said, and what Ctrl+X marked stays marked. A closed branch that is refused still opens under a drag that stays on it, for the ones in it. The arguments are
 what `beforetreemove` would tell, and that event comes after it, so a refusal fires none. To tell a person why, do it in your function where `reason` is `'keyboard'`: a key asks once (held down, Alt with an up or down arrow asks again), and a drag, `'pointer'`, at every place it comes to. `moveInto` does not ask: your script knows. Answer at once, not with a promise.
 
-While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`.
+While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`. Each item being dragged has `data-vera-dragging`, from just after the drag starts, so that
+what you draw by it is not in the picture under the pointer, to its end. An item that is dragged because it is inside another has none of its own. No look of ours uses it, and a drag from elsewhere (below) marks none.
 
 **A drag from elsewhere on the page**, such as a list of a folder's contents beside the tree. In that node's `dragstart` call `tree.takeDrag(event, data, may)`: `data` is anything of yours, and `may(to, before)`, which you can leave out, answers
 whether a branch (or `null`, the top level) may take it, in front of `before` (or at the end for `null`); it is asked at each place entered and again at the drop, and a function that ignores `items` can be `mayMove` too. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to, before }`. The tree

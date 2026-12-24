@@ -4,10 +4,16 @@ import type { RovingFocus } from '@verajs/hooks/roving-focus';
 /** Why the tree changed. */
 export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
 /**
+ * What was asked for: `one` item in place of what was chosen, `toggle` for one put in or taken out (Ctrl or Cmd with a press, Space, a
+ * checkbox), a `range` (Shift), or `all` (Ctrl+A).
+ */
+export type TreeSelectKind = 'one' | 'toggle' | 'range' | 'all';
+/**
  * The detail of `beforetreeselect` and `treeselect`: every item that is chosen, and with `selection="checkbox"` every checked
  * item that has no items in it, in document order. A branch is in it only while it is empty or not loaded: its state is its items'.
+ * `from` is the item a range began at, and null for the other kinds.
  */
-export type TreeSelectDetail = { items: Element[]; reason: TreeReason };
+export type TreeSelectDetail = { items: Element[]; reason: TreeReason; kind: TreeSelectKind; from: Element | null };
 
 /** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
 export type TreeRenameDetail = { item: Element; name: string; previous: string };

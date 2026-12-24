@@ -30,6 +30,8 @@ export type Ranging<T> = {
    * moved from: a range that did not end there begins there. Answers what each item of this range and of the last should be.
    */
   to: (items: readonly T[], item: T, left?: T) => Map<T, boolean>;
+  /** Where the range under way began, or the next one will; null: nowhere. */
+  from: () => T | null;
 };
 
 /**

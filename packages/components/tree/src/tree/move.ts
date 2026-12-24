@@ -14,6 +14,8 @@ import { PROSE } from '../diagnostics.js';
 import type { TreeDropDetail, TreeFilesDetail, TreeMayMove, TreeMoveDetail, Wired } from '../types.js';
 import { expanded, focusNear, groupOf, labelOf, nameOf, onButton, openable } from './items.js';
 
+/** On each item a drag took up, not on what is inside one, until the drag is over. */
+const DRAGGING = 'data-vera-dragging';
 /** How long a drag stays over a closed branch before it opens, in milliseconds. */
 const OPENS = 800;
 
@@ -249,6 +251,7 @@ export const serveMove = (wired: Wired): (() => void) => {
   const finish = (to?: Element | null): void => {
     leave();
     unpress();
+    for (const item of dragged ?? []) item.removeAttribute(DRAGGING);
     dragged = null;
     doc.removeEventListener('pointermove', onStray, true);
     taken?.source.removeEventListener('dragend', onEnd);
@@ -279,7 +282,12 @@ export const serveMove = (wired: Wired): (() => void) => {
     const item = host.hasAttribute('movable') ? itemOf(event.target) : null;
     /** Not a selection of text, whose target is the text, nor a field's. */
     if (item === null || (event.target !== item && !labelOf(item)?.contains(event.target as Node))) return;
-    dragged = outermost(wired, withSelected(item));
+    const items = outermost(wired, withSelected(item));
+    dragged = items;
+    /** In a task of its own: the engine takes its picture of the row after this event, and what a page draws by the mark would be in it. */
+    view.setTimeout(() => {
+      if (dragged === items) for (const each of items) each.setAttribute(DRAGGING, '');
+    });
     watch();
     if (event.dataTransfer === null) return;
     event.dataTransfer.effectAllowed = 'copyMove';

@@ -296,3 +296,18 @@ test('selection taken away takes every aria-checked with it and stops the presse
   await settle();
   assert.deepEqual([state(), el.querySelectorAll('[aria-selected]').length], ['a- a1- a2- a21- a22- b- c-', 0]);
 });
+
+test('the detail says a check was toggled, ranged and from where, or all', async () => {
+  await mount();
+  const asked = [];
+  for (const type of ['beforetreeselect', 'treeselect']) el.addEventListener(type, ({ detail: { kind, from } }) => asked.push(`${kind} ${from?.id ?? from}`));
+  const each = (what) => assert.deepEqual(asked.splice(0), [what, what]);
+  press('a21', SHIFT);
+  each('toggle null');
+  press('b', SHIFT);
+  each('range a21');
+  press('b');
+  each('toggle null');
+  key('c', 'a', { ctrlKey: true });
+  each('all null');
+});
