@@ -13,6 +13,41 @@ document.body.innerHTML =
   '<form><vera-button variant="brand" appearance="filled"><button type="submit">Save</button></vera-button></form>';
 ```
 
+## With no element around it: `@vera-components/button/plain`
+
+The same look and the same wait on your own button or link, by marks you write on it. One import listens once on the document and serves every marked
+button, those added later too. It needs no core, and nothing is put in your button.
+
+```html
+<link rel="stylesheet" href="/node_modules/@vera-components/button/dist/vera-button.css" />
+<script type="module">
+  import '@vera-components/button/plain';
+</script>
+
+<button data-vera-button data-vera-variant="brand" data-vera-appearance="filled">Save</button>
+<!-- while it saves, write one attribute, and take it off again -->
+<button data-vera-button data-vera-wait="Saving" data-vera-done="Saved">Save</button>
+<a data-vera-button href="/next">Next</a>
+```
+
+| `<vera-button>` | On your own button |
+| --- | --- |
+| the look, `variant`, `appearance`, `shape` | `button.css`, with `data-vera-variant`, `data-vera-appearance`, `data-vera-shape`: the same words |
+| `scale="sm"` | `data-vera-button="sm"` |
+| `pending` with `pending-label="Saving"` | `data-vera-wait="Saving"`. Empty or `"true"` says "Loading"; `"false"` is not waiting, as a framework writes it |
+| `done-label` | `data-vera-done` |
+| `pending-mark="none"` | `data-vera-wait-mark="none"` |
+| every press and submit refused while it waits; focus, width, name and `type` kept; `aria-disabled`; the wait said | the same, by the mark. A button that is waiting when it is added is refused from its first press too |
+| the name checked in development | the same, and a mistyped word is named |
+| works in any shadow root | call `adopt(root)`, from the same import, once for each root, and link `button.css` in it |
+| `pending` as a property | write the attribute: `button.toggleAttribute('data-vera-wait', saving)` |
+
+- The turning mark is the button's `::after` while it waits, so an `::after` of your own is not drawn meanwhile.
+- The start of that mark's animation is how the wait is heard. A page that takes every animation off with `animation: none !important` still has its presses
+  refused, but `aria-disabled` comes at the first refused press, and so do the words. For less motion leave that to us: under `prefers-reduced-motion: reduce` the mark pulses.
+- The mark is in `button.css` too, so a button a server sends waiting turns before any script runs. Add `aria-disabled="true"` to it, which goes when the wait ends.
+- For a look of your own, link the file all the same and write `data-vera-look="none"` on the button: the look goes, and the mark of a wait stays.
+
 ## Your control, required
 
 `<vera-button>` renders nothing of its own: write the `<button>` or `<a>` inside it. `<vera-button>Save</vera-button>`

@@ -184,9 +184,10 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   /**
    * **An attribute's other installing entries, declared** (`"installs": ["./resize"]` beside the kind): an opt-in part of it,
    * which a page that does not import it carries nothing of. Built from `src/<name>.ts`, each installs itself in the document at
-   * import and exports its own `adopt`, as `.` does, so its builds are side effects too; an undeclared one is still red.
+   * import and exports its own `adopt`, as `.` does, so its builds are side effects too; an undeclared one is still red. An element
+   * declares its plain form the same way (`"installs": ["./plain"]`): what its tag does, on an element the author writes.
    */
-  const installs = attribute && Array.isArray(manifest.vera.installs) ? manifest.vera.installs : [];
+  const installs = Array.isArray(manifest.vera?.installs) ? manifest.vera.installs : [];
   if (new Set(installs).size !== installs.length) say('installs-entry', `vera.installs names an entry twice: ${JSON.stringify(installs)}`);
   for (const entry of new Set(installs))
     if (!/^\.\/[a-z][a-z-]*$/.test(String(entry)) || !/export\s+const\s+adopt\b/.test(code(String(files[`src/${String(entry).slice(2)}.ts`] ?? ''))))
@@ -197,8 +198,8 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * each must resolve into dist, have that source, and be a side effect; an entry that registers and is not declared is
    * still red (registers-at-import), so a second way to define a tag is always a choice written down.
    */
-  const registers = element && Array.isArray(manifest.vera?.registers) && Object.keys(manifest.vera).length === 1 ? manifest.vera.registers : [];
-  if (manifest.vera !== undefined && !attribute && registers.length === 0)
+  const registers = element && Array.isArray(manifest.vera?.registers) && Object.keys(manifest.vera).every((key) => key === 'registers' || key === 'installs') ? manifest.vera.registers : [];
+  if (manifest.vera !== undefined && !attribute && registers.length + installs.length === 0)
     say('kind', `package.json's vera is ${JSON.stringify(manifest.vera)}: it marks { "kind": "attribute" } on a package under packages/components, or declares an element's other registering entries ({ "registers": ["./form"] })`);
   const fileOf = (entry) => `src/register-${String(entry).replace(/^\.\//, '')}.ts`;
   const registerFiles = new Set(['src/register.ts', ...registers.map(fileOf)]);
@@ -236,7 +237,7 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
   }
 
   /** The entries: three conditions into dist; a component's `.` builds are exactly the side effects. */
-  for (const entry of element ? ['.', './element', ...registers] : ['.', ...new Set(installs)]) {
+  for (const entry of element ? ['.', './element', ...registers, ...new Set(installs)] : ['.', ...new Set(installs)]) {
     const target = manifest.exports?.[entry];
     if (!target || !['types', 'development', 'default'].every((condition) => String(target[condition] ?? '').startsWith('./dist/')))
       say(entry === './element' ? 'no-element-entry' : 'exports', `exports['${entry}'] does not resolve types, development and default into ./dist`);
@@ -580,7 +581,18 @@ test('the rules find each missing thing (planted, on synthetic packages)', () =>
     files: { ...good.files, 'src/register-form.ts': formRegister, ...files },
   });
   assert.deepEqual(problemsOf(withForm(), registered), [], 'CONTROL: a declared second registering entry passes');
+  /** An element's plain form, declared beside its other registering entry. */
+  const plainDev = './dist/development/vera-zz-plant-plain.js';
+  const plainMin = './dist/vera-zz-plant-plain.min.js';
+  const withPlain = (vera, source = 'export const adopt = (root) => listen(root);') => {
+    const { manifest, files } = withForm();
+    const exports = { ...manifest.exports, './plain': { types: './dist/development/vera-zz-plant-plain.d.ts', development: plainDev, default: plainMin } };
+    return { ...good, manifest: { ...manifest, vera, exports, sideEffects: [...manifest.sideEffects, plainDev, plainMin] }, files: { ...files, 'src/plain.ts': source } };
+  };
+  assert.deepEqual(problemsOf(withPlain({ registers: ['./form'], installs: ['./plain'] }), registered), [], 'CONTROL: a declared plain form passes');
   const plants = [
+    ['a plain form, undeclared', withPlain({ registers: ['./form'] }), registered],
+    ['a plain form with no adopt', withPlain({ registers: ['./form'], installs: ['./plain'] }, 'export const other = 1;'), registered],
     ['a second registering entry, undeclared', withForm({ vera: undefined, sideEffects: [dev, min] }), registered],
     ['a declared entry, and a third that registers undeclared', withForm({}, { 'src/register-other.ts': formRegister }), registered],
     ['a declared entry whose builds are not side effects', withForm({ sideEffects: [dev, min] }), registered],

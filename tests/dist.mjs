@@ -182,6 +182,7 @@ export const ENTRY = {
   'vera-components/combobox': ['components/combobox', 'vera-combobox'],
   'vera-components/combobox/element': ['components/combobox', 'vera-combobox-element'],
   'vera-components/button/structure': ['components/button', 'vera-button-structure'],
+  'vera-components/button/plain': ['components/button', 'vera-button-plain'],
   'vera-components/input/structure': ['components/input', 'vera-input-structure'],
   'vera-components/switch/structure': ['components/switch', 'vera-switch-structure'],
   'vera-components/carousel/structure': ['components/carousel', 'vera-carousel-structure'],

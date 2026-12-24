@@ -20,6 +20,7 @@
  */
 
 import { ACCENT, ACCENT_FG, DANGER, FG, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
+import { WAITS } from './mark.js';
 import { RULES as WORKS } from './sheet.structure.js';
 
 /** The root's key for the button's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
@@ -57,8 +58,8 @@ export const RULES =
   `${on(':hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 8%,transparent)}` +
   `${on('[data-vera-appearance="filled"]:hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 94%,transparent)}` +
   `${on(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
-  `${on(':disabled')},${on('[aria-disabled="true"]:not([data-vera-pending])')}{opacity:.55;cursor:not-allowed}` +
-  `${on('[data-vera-pending]')}{cursor:progress}` +
+  `${on(':disabled')},${on(`[aria-disabled="true"]:not([data-vera-pending],${WAITS})`)}{opacity:.55;cursor:not-allowed}` +
+  `${on(`:is([data-vera-pending],${WAITS})`)}{cursor:progress}` +
   `${on('[data-vera-button="sm"]')}{font-size:.875em}` +
   `${on('[data-vera-button="md"]')}{font-size:1em}` +
   `${on('[data-vera-button="lg"]')}{font-size:1.125em}` +

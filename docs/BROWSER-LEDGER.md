@@ -2346,6 +2346,12 @@ from another machine, or after that is undone, has a variable changed.
   into it, Escape. In a document the focus is on the button again in all three engines; in a shadow root it is there in Firefox 159 and WebKit 27, and nowhere in Chromium 159, whose
   root's `activeElement` is `null` (Playwright, headless, Windows 11, 2026-12-24). `<vera-menu>` in a shadow root does the same there. Consequence, for now: a row
   that holds it (`tests/browser/component-structure.test.js`); a component whose popover leans on the platform for this gives the focus back itself, still to be done.
+- **A `::after` with an animation says when an element begins to match a selector.** Its `animationstart` reaches a capturing listener on the document with the element as target, for one that
+  gains the attribute, is added with it, put back, moved, swapped or shown; in a shadow root it reaches the root. Taken out of the page, or no longer drawn, `animationcancel` is heard on the element
+  and not on the document. One added under `display: none` starts when it is shown. An attribute taken off and put on again before the next frame starts nothing anew. One far below, in a
+  `content-visibility: auto` part, starts when it comes near in Chromium and Firefox. The other way, one `MutationObserver` over the document filtered to one attribute, cost every
+  other `setAttribute` below it, of names it does not watch, about 110 ns in Chromium, a fifth of one (12 levels deep); the listener cost nothing that could be read (Chromium 159, Firefox 159, WebKit 27, Playwright, headless, Windows 11,
+  2026-12-24). Consequence: `@vera-components/button/plain` hears its waits by it and watches no page (`tests/browser/button-plain.test.js`).
 - **WebKit draws no focus ring on a date input that is only read.** `<input type="date" readonly>` takes the focus and matches `:focus-visible`, and its computed `outline-style` stays `none`; without
   `readonly` it is `auto` (Playwright, headless, WebKit 27, Windows 11, 2026-12-24). Consequence: `@vera-components/base` gives a date picker's input a ring there, the only one it has; its row
   leaves that input out of "changes nothing" (`tests/browser/base.test.js`).
