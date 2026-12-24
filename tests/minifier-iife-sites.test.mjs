@@ -225,10 +225,10 @@ const PINS = {
   'packages/components/file-browser/dist/vera-file-browser-element.min.js': 16,
   'packages/components/file-browser/dist/vera-file-browser.min.js': 16,
   'packages/components/scheduler/dist/vera-scheduler-days-of.min.js': 1,
-  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 21,
+  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 20, // 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
   'packages/components/scheduler/dist/vera-scheduler-views.min.js': 3,
   'packages/components/scheduler/dist/vera-scheduler-week.min.js': 5,
-  'packages/components/scheduler/dist/vera-scheduler.min.js': 21,
+  'packages/components/scheduler/dist/vera-scheduler.min.js': 20, // 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
   'packages/components/kanban/dist/vera-kanban-element.min.js': 3,
   'packages/components/kanban/dist/vera-kanban.min.js': 3,
   'packages/components/mention-input/dist/vera-mention-input-element.min.js': 18, // 17 → 18 (2026-12-24): the sheet's lookedUnder, once at load
