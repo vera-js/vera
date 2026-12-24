@@ -15,7 +15,7 @@ export const SHEET = '_$veraInlineEditLook$';
 
 const on = (more = ''): string => `:where([data-vera-inline-edit]:not([data-vera-look="none"])${more})`;
 
-export const LOOK =
+export const RULES =
   `${on()}{box-sizing:border-box;min-block-size:24px;min-inline-size:3ch;max-inline-size:100%;margin:0;padding:.125em .375em;border:1px solid transparent;` +
   `border-block-end:1px dotted ${BORDER_CONTROL};border-radius:calc(${RADIUS} * .5);background:transparent;color:inherit;font:inherit;field-sizing:content}` +
   `${on(':hover')}{border:1px solid ${BORDER_CONTROL}}` +

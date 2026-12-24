@@ -43,12 +43,26 @@
       "types": "./dist/development/vera-image-cropper-export.d.ts",
       "development": "./dist/development/vera-image-cropper-export.js",
       "default": "./dist/vera-image-cropper-export.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-image-cropper-structure.d.ts",
+      "development": "./dist/development/vera-image-cropper-structure.js",
+      "default": "./dist/vera-image-cropper-structure.min.js"
+    },
+    "./image-cropper.css": "./dist/vera-image-cropper.css"
   },
   "sideEffects": [
     "./dist/development/vera-image-cropper.js",
-    "./dist/vera-image-cropper.min.js"
+    "./dist/vera-image-cropper.min.js",
+    "./dist/development/vera-image-cropper-structure.js",
+    "./dist/vera-image-cropper-structure.min.js",
+    "./dist/vera-image-cropper.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -66,7 +80,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -129,6 +144,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/image-cropper",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

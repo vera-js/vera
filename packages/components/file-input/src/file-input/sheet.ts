@@ -16,7 +16,7 @@ const host = (more = ''): string => `:where([data-vera-file-input-host]${LOOKED}
 const input = (more = ''): string => `:where(input[data-vera-file-input]${LOOKED}${more})`;
 const part = (name: string, more = ''): string => `:where([data-vera-part="${name}"][data-vera-file-input]${LOOKED}${more})`;
 
-export const LOOK =
+export const RULES =
   `${host(SHOWN)}{display:block;box-sizing:border-box;padding:1em;border:max(.125em,1px) dashed ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
   `${host('[data-dragging]')}{border-style:solid;border-color:${ACCENT};background:${HOVER}}` +
   `${host(':has(input[data-vera-file-input]:disabled)')}{opacity:.5}` +

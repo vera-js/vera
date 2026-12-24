@@ -14,7 +14,7 @@ import { diagnostic, quoted } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { accepts } from './file-input/accepts.js';
-import { LOOK, SHEET } from './file-input/sheet.js';
+import { RULES, SHEET } from './file-input/sheet.js';
 import { formatSize, parseSize } from './file-input/size.js';
 import type { FileInputChangeDetail, FileInputDropDetail, FileInputFile, FileInputReason } from './types.js';
 
@@ -427,7 +427,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       return serve(host);
     },
     { timing: 'layout' },

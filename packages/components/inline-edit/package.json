@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-inline-edit-element.d.ts",
       "development": "./dist/development/vera-inline-edit-element.js",
       "default": "./dist/vera-inline-edit-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-inline-edit-structure.d.ts",
+      "development": "./dist/development/vera-inline-edit-structure.js",
+      "default": "./dist/vera-inline-edit-structure.min.js"
+    },
+    "./inline-edit.css": "./dist/vera-inline-edit.css"
   },
   "sideEffects": [
     "./dist/development/vera-inline-edit.js",
-    "./dist/vera-inline-edit.min.js"
+    "./dist/vera-inline-edit.min.js",
+    "./dist/development/vera-inline-edit-structure.js",
+    "./dist/vera-inline-edit-structure.min.js",
+    "./dist/vera-inline-edit.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -64,7 +78,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -127,6 +142,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/inline-edit",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

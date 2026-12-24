@@ -13,7 +13,7 @@ import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, holdsMarkup, labelName, languageOf, ownNodes, writeText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './progress/sheet.js';
+import { RULES, SHEET } from './progress/sheet.js';
 
 /**
  * The tag, handed to core's `define` by `register.ts`. No declared attribute: each would be a reactive prop every
@@ -211,7 +211,7 @@ export const setup = (host: HTMLElement) => {
   };
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       return tracking(host, served);
     },
     { timing: 'layout' },

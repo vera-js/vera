@@ -77,6 +77,8 @@ ring's turn and the pulse move a transform and an opacity. Forced colors keep bo
 `data-vera-look="none"` on the element or the bar leaves the engine's own bar. Before the script runs, and in server
 markup, the bar is the engine's own too, so its width changes when the element is defined unless you set one.
 
+**With no look of ours.** `import '@vera-components/progress/structure'` in place of `@vera-components/progress` registers the same element with the value text, the announcement when it is done, and a ring's angle as `--_vera-progress-at`, which is the look's own and may change, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/progress/progress.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** nothing at first: it is the browser's own bar. `shape="circle"` is a bar too then. To draw your own, `appearance: none` on the `<progress>`, and its value by `::-webkit-progress-value` and `::-moz-progress-bar`, each in a rule of its own. Tell `:indeterminate` from a value by shape or motion, keep an edge along the whole length, and use system colors under forced colors, since a background is not drawn.
+
 ## Your own tag
 
 `@vera-components/progress/element` registers nothing at import: `defineAs(tag)` registers the element under a tag of
