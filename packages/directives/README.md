@@ -146,8 +146,9 @@ It plays both ways, and turns round from where it is when `show` changes halfway
   argument of the language's own functions that is `null` or `undefined`: `name` is the operator or the function, `at` its place in the source. What it
   answers stands in for that value, and it may throw. Without it `'Dear ' + name` is "Dear null" where there is no name. Comparisons, `!`, `&&`, `||`, `??`
   and the ternary never ask, nor do the arguments `call` is given. **`compileExpression` has no limit on length:** the 4,096 characters are an attribute's.
-  A very long chain can run out of stack as it is evaluated (`1+1+…` with 20,000 terms did in Node, with 10,000 it did not), so a tool that takes the text
-  from somebody else sets a limit of its own, 4,096 as the attribute has, say. No page needs this entry: an attribute has no such call.
+  A very long chain can run out of stack as it is evaluated: in Node `1+1+…` gave its answer with 10,000 terms and not with 20,000, and with `missing` it
+  runs out sooner: 5,000 answered and 10,000 did not. So a tool that takes the text from somebody else sets a limit of its own: 4,096 characters, as the
+  attribute has, are 2,048 such terms, which answer either way. No page needs this entry: an attribute has no such call.
 - **`interactions`** — `state`, the `on-*` event family, `show`, `class`, `style`, `bind-*`, `sync`,
   `text`, `every`, `watch`, `focus-*`, `scroll-*`, `persist`, `copy`, `doc-class`, `init`.
   A `bind-*` to a navigation, script or fetch sink (`href`, `xlink:href`, `src`, `srcdoc`, `on*` and the rest), to `to`, `from`, `by` or `values`
