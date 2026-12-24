@@ -40,12 +40,26 @@
       "types": "./dist/development/vera-command-palette-element.d.ts",
       "development": "./dist/development/vera-command-palette-element.js",
       "default": "./dist/vera-command-palette-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-command-palette-structure.d.ts",
+      "development": "./dist/development/vera-command-palette-structure.js",
+      "default": "./dist/vera-command-palette-structure.min.js"
+    },
+    "./command-palette.css": "./dist/vera-command-palette.css"
   },
   "sideEffects": [
     "./dist/development/vera-command-palette.js",
-    "./dist/vera-command-palette.min.js"
+    "./dist/vera-command-palette.min.js",
+    "./dist/development/vera-command-palette-structure.js",
+    "./dist/vera-command-palette-structure.min.js",
+    "./dist/vera-command-palette.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -66,7 +80,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -129,6 +144,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/command-palette",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

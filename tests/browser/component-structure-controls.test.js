@@ -1,6 +1,7 @@
 /**
  * **More components with no look (`./structure`), against the whole ones**, as `component-structure.test.js` reads the others: a time picker, a
- * code input, a tag input, a rating, a list to sort, a notification center, a signature, a board, a color, a gradient, two lists and rows to repeat.
+ * code input, a tag input, a rating, a list to sort, a notification center, a signature, a board, a color, a gradient, two lists, rows to repeat, panes and a palette
+ * of commands.
  *
  * - Every state of the demos, closed and open (`structure-rows.js`): with no sheet, and with `<name>.css` linked.
  * - The same presses and keys give the same events, values, states and focus.
@@ -22,6 +23,8 @@ import { defineAs as colorPickerAs } from '../../packages/components/color-picke
 import { defineAs as gradientEditorAs } from '../../packages/components/gradient-editor/dist/development/vera-gradient-editor-element.js';
 import { defineAs as transferListAs } from '../../packages/components/transfer-list/dist/development/vera-transfer-list-element.js';
 import { defineAs as repeaterAs } from '../../packages/components/repeater/dist/development/vera-repeater-element.js';
+import { defineAs as splitViewAs } from '../../packages/components/split-view/dist/development/vera-split-view-element.js';
+import { defineAs as commandPaletteAs } from '../../packages/components/command-palette/dist/development/vera-command-palette-element.js';
 import '../../packages/components/time-picker/dist/development/vera-time-picker-structure.js';
 import '../../packages/components/otp-input/dist/development/vera-otp-input-structure.js';
 import '../../packages/components/tag-input/dist/development/vera-tag-input-structure.js';
@@ -34,12 +37,14 @@ import '../../packages/components/color-picker/dist/development/vera-color-picke
 import '../../packages/components/gradient-editor/dist/development/vera-gradient-editor-structure.js';
 import '../../packages/components/transfer-list/dist/development/vera-transfer-list-structure.js';
 import '../../packages/components/repeater/dist/development/vera-repeater-structure.js';
+import '../../packages/components/split-view/dist/development/vera-split-view-structure.js';
+import '../../packages/components/command-palette/dist/development/vera-command-palette-structure.js';
 import { ON } from './engine.js';
 import { clear, compareDemos, frame, placer, told } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
-const NAMES = ['time-picker', 'otp-input', 'tag-input', 'rating', 'sortable-list', 'notification-center', 'signature-pad', 'kanban', 'color-picker', 'gradient-editor', 'transfer-list', 'repeater'];
+const NAMES = ['time-picker', 'otp-input', 'tag-input', 'rating', 'sortable-list', 'notification-center', 'signature-pad', 'kanban', 'color-picker', 'gradient-editor', 'transfer-list', 'repeater', 'split-view', 'command-palette'];
 timePickerAs('whole-time-picker');
 otpInputAs('whole-otp-input');
 tagInputAs('whole-tag-input');
@@ -52,6 +57,8 @@ colorPickerAs('whole-color-picker');
 gradientEditorAs('whole-gradient-editor');
 transferListAs('whole-transfer-list');
 repeaterAs('whole-repeater');
+splitViewAs('whole-split-view');
+commandPaletteAs('whole-command-palette');
 const place = placer(NAMES);
 afterEach(clear);
 compareDemos(NAMES, place);
@@ -220,4 +227,57 @@ it('with no look a thumb stands at its color, the handles take a finger, a pad h
   await until(() => pad.querySelector('svg') !== null, `${ON}: the pad`, 3000);
   const { width, height } = pad.querySelector('svg').getBoundingClientRect();
   near(width / height, 2.5, 'five by two');
+});
+
+const PANES = '<vera-split-view sizes="100px 1fr" style="inline-size:400px;block-size:100px"><section aria-label="One">One</section><section aria-label="Two">Two</section></vera-split-view>';
+const PALETTE = '<vera-command-palette><dialog aria-label="Commands"><input type="search" aria-label="Find"><ul><li><button type="button" value="new">New file</button></li><li><button type="button" value="open">Open file</button></li></ul></dialog></vera-command-palette>';
+
+it('panes and a palette: the same keys give the same events, sizes, states and focus', async () => {
+  const run = async (whole) => {
+    const heard = [];
+    const out = [];
+    const panes = await place(PANES, { whole });
+    panes.addEventListener('splitviewresize', ({ detail }) => heard.push(`resize ${detail.reason} ${detail.sizes}`));
+    await until(() => part(panes, 'divider') !== null, `${ON}: the bar`, 3000);
+    part(panes, 'divider').focus();
+    await sendKeys({ press: 'ArrowRight' });
+    await until(() => heard.length === 1, `${ON}: resized`, 3000);
+    out.push([...told(panes), Math.round(panes.querySelector('section').getBoundingClientRect().width)]);
+    const palette = await place(PALETTE, { whole });
+    palette.addEventListener('click', ({ target }) => heard.push(`run ${target.value}`));
+    palette.firstElementChild.show();
+    await until(() => palette.querySelector('dialog').open && palette.querySelector('[role="option"]') !== null, `${ON}: open`, 3000);
+    await sendKeys({ type: 'open' });
+    await until(() => palette.querySelector('[aria-selected="true"]')?.value === 'open', `${ON}: found`, 3000);
+    out.push(told(palette));
+    await sendKeys({ press: 'Enter' });
+    await until(() => heard.length === 2, `${ON}: run`, 3000);
+    return [out, heard];
+  };
+  const [whole, structure] = [await run(true), await run(false)];
+  expect(structure, ON).to.deep.equal(whole);
+  expect([structure[0][0].at(-1), structure[1][1]], `${ON}: CONTROL, 10 px on, and the command found`).to.deep.equal([110, 'run open']);
+});
+
+it('after a reset a palette with no look is in the middle of the window, and ours has its room above; a bar that is off has no pointer of a bar', async () => {
+  const RESET = '<style>@layer reset, vera; @layer reset { * { margin: 0 } }</style>';
+  const margins = async (whole) => {
+    const palette = await place(`${RESET}${PALETTE}`, { whole });
+    const dialog = palette.querySelector('dialog');
+    palette.lastElementChild.show();
+    await until(() => dialog.open, `${ON}: open`, 3000);
+    const { top, bottom, left, right } = dialog.getBoundingClientRect();
+    dialog.close();
+    return { above: top, below: document.documentElement.clientHeight - bottom, before: left, after: document.documentElement.clientWidth - right };
+  };
+  const [bare, ours] = [await margins(false), await margins(true)];
+  expect(Math.abs(bare.above - bare.below), `${ON}: ${bare.above} above, ${bare.below} below`).to.be.below(2);
+  for (const { before, after } of [bare, ours]) expect(Math.abs(before - after), `${ON}: ${before} before, ${after} after`).to.be.below(2);
+  expect(Math.abs(ours.above - Math.min(innerHeight * 0.15, 128)), `${ON}: ours, ${ours.above} above`).to.be.below(2);
+  const cursor = async (more) => {
+    const panes = await place(PANES.replace('<vera-split-view', `<vera-split-view ${more}`));
+    await until(() => part(panes, 'divider') !== null, `${ON}: the bar`, 3000);
+    return getComputedStyle(part(panes, 'divider')).cursor;
+  };
+  expect([await cursor(''), await cursor('disabled')], ON).to.deep.equal(['col-resize', 'auto']);
 });

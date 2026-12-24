@@ -134,6 +134,8 @@ its own dialog is open closes it.
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element or on a part drops it, and the list still scrolls inside
 itself. A dialog around the element keeps its own look. `--vera-command-palette-backdrop` is the backdrop's color.
 
+**With no look of ours.** `import '@vera-components/command-palette/structure'` in place of `@vera-components/command-palette` registers the same element with the filter, the keys, the shortcut, the words and running a command, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/command-palette/command-palette.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the active command: `[role="option"][aria-selected="true"]`, since the focus stays in the input and nothing else shows it. One that cannot be run, `:disabled` or `[aria-disabled="true"]`. The dialog's width, or it changes with what is found, and its `::backdrop`. `list-style: none` on the list and its groups. Rows at least 24 CSS px high. Under forced colors a background is not drawn, so show the active one by an edge or by system colors.
+
 **`./element`** registers nothing: `defineAs('my-palette')` registers it under your tag.
 
 **Not here:** a preview. **Not tested:** any screen reader, an IME, a phone, Safari itself. The rows

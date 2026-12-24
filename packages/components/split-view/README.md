@@ -59,6 +59,8 @@ else "Resize". Write your own `<div data-vera-part="divider">` between two panes
 
 **Before the script** the panes are blocks, one after the other. `data-vera-look="none"` drops the bars' look and keeps the layout.
 
+**With no look of ours.** `import '@vera-components/split-view/structure'` in place of `@vera-components/split-view` registers the same element with the sizes, the bars by hand and by keys, the bounds, collapsing and the events, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/split-view/split-view.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the bars: they have no size and no color, so nobody can see or press one. Give `[data-vera-part="divider"]` a width of 24 CSS px where a finger presses it, by `[aria-orientation="vertical"]`, and a height by `[aria-orientation="horizontal"]`, a line in it, a mark for `:focus-visible`, and under forced colors an edge, since a background is not drawn.
+
 **Not here:** a bar that moves more than the two panes beside it, a grid in two directions.
 
 `@vera-components/split-view/element` exports `defineAs(tag)`, to register the element under a tag of your own, with no side effect at import.

@@ -239,6 +239,8 @@ export const ENTRY = {
   'vera-components/gradient-editor/structure': ['components/gradient-editor', 'vera-gradient-editor-structure'],
   'vera-components/transfer-list/structure': ['components/transfer-list', 'vera-transfer-list-structure'],
   'vera-components/repeater/structure': ['components/repeater', 'vera-repeater-structure'],
+  'vera-components/split-view/structure': ['components/split-view', 'vera-split-view-structure'],
+  'vera-components/command-palette/structure': ['components/command-palette', 'vera-command-palette-structure'],
   'vera-components/tabs/structure': ['components/tabs', 'vera-tabs-structure'],
   'vera-components/button': ['components/button', 'vera-button'],
   'vera-components/button/element': ['components/button', 'vera-button-element'],
