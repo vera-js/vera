@@ -2,4 +2,4 @@
 '@verajs/motion': patch
 ---
 
-`renderHostMotion` writes a declaration only where its name is a CSS property's and its value closes what it opens, as a browser takes one and as `renderMotion` does. Any other is left out of the served sheet, and development names it (`motion-invalid-css`). A `when` whose string holds a brace (`[data-x="{"]`) is served; it threw.
+`renderHostMotion` serves a motion only where each declaration's name is a CSS property's and its value closes what it opens, and its `when` closes what it opens. Any other motion is left to the client whole: it counts as skipped, development names the text (`motion-invalid-css`, `motion-setting-selector`), and the element shows its own CSS until the script runs. A `when` whose string holds a brace (`[data-x="{"]`) is served; it threw.

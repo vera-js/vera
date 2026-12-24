@@ -12,7 +12,8 @@
  *
  * **It takes what an engine's `setProperty` and `insertRule` would**: a declaration whose name is a property's and whose
  * value stays inside it (`contained`, the check kinetics' own server pass makes), under a selector that closes what it opens.
- * Any other isn't written, and `refused` hears of it. A value is kept or left out whole, never changed.
+ * One that holds any other isn't served (`whole`): the client adopts a served motion by its name and writes nothing of it, so
+ * a motion with a part left out would stay without that part, at rest where nothing moves it.
  *
  * Plain objects and closures (CODE-PRINCIPLES §1): it emulates the platform's interface shape, not its classes.
  */
@@ -35,10 +36,12 @@ type TextStyle = {
   readonly cssText: string;
 };
 
-/** What one sheet asks of a text before it is written, and what it says of one it leaves out. */
+/** What one sheet asks of a text before it is written, what it does of one that can't be, and the rules written since `whole` began. */
 type Asks = {
   readonly stays: (text: string) => boolean;
-  readonly refused: (code: string, args: readonly string[]) => void;
+  readonly refuse: (code: string, args: readonly string[]) => void;
+  readonly whole: (write: () => unknown) => boolean;
+  readonly added: (rules: TextRule[], rule: TextRule) => void;
 };
 
 /** A CSS property's name, a custom one included. No escape: `setProperty` reads none in a name. */
@@ -54,21 +57,34 @@ const PLAIN_URL = /url\([ \t]*[\w./:?&=%#~+@,-]+[ \t]*\)/gi;
  * This sheet's questions, each distinct text asked once: a motion's values stand in several of its rules, and an ease in
  * every motion of a page.
  */
-const asking = (refused: Asks['refused']): Asks => {
+const asking = (report: Asks['refuse']): Asks => {
   const answers = new Map<string, boolean>();
   const said = new Set<string>();
+  let since: (readonly [rules: TextRule[], rule: TextRule])[] = [];
+  let refused = false;
   return {
     stays(text) {
       let answer = answers.get(text);
       if (answer === undefined) answers.set(text, (answer = contained(text.includes('(') ? text.replace(PLAIN_URL, 'u()') : text)));
       return answer;
     },
-    refused(code, args) {
+    refuse(code, args) {
+      refused = true;
       if (!__DEV__) return;
       const line = JSON.stringify([code, args]);
       if (said.has(line)) return;
       said.add(line);
-      refused(code, args);
+      report(code, args);
+    },
+    added(rules, rule) {
+      since.push([rules, rule]);
+    },
+    whole(write) {
+      since = [];
+      refused = false;
+      write();
+      if (refused) for (const [rules, rule] of since) rules.splice(rules.indexOf(rule), 1);
+      return !refused;
     },
   };
 };
@@ -78,7 +94,7 @@ const textStyle = (asks: Asks): TextStyle => {
   const map = new Map<string, string>();
   return {
     setProperty(property, value) {
-      if (!NAME.test(property) || !asks.stays(value)) return asks.refused('motion-invalid-css', [property, value]);
+      if (!NAME.test(property) || !asks.stays(value)) return asks.refuse('motion-invalid-css', [property, value]);
       map.delete(property);
       map.set(property, value);
     },
@@ -98,12 +114,11 @@ const textStyle = (asks: Asks): TextStyle => {
 const declarations = (prelude: string, asks: Asks): TextRule => {
   const style = textStyle(asks);
   /** Of a selector, only a gate's `:where(…)` holds authored text. */
-  const written = !prelude.includes(':where(') || asks.stays(prelude);
-  if (!written) asks.refused('motion-setting-selector', ['when']);
+  if (prelude.includes(':where(') && !asks.stays(prelude)) asks.refuse('motion-setting-selector', ['when']);
   return {
     style,
     get cssText() {
-      return written ? `${prelude} { ${style.cssText} }` : '';
+      return `${prelude} { ${style.cssText} }`;
     },
   };
 };
@@ -111,11 +126,13 @@ const declarations = (prelude: string, asks: Asks): TextRule => {
 /** Rules that take `insertRule`: the sheet itself, and a grouping rule (`@media`, `@supports`). */
 const group = (prelude: string | null, asks: Asks): TextRule & { readonly cssRules: TextRule[]; readonly insertRule: (text: string, index?: number) => number } => {
   const cssRules: TextRule[] = [];
-  const body = () => cssRules.map((rule) => rule.cssText).filter(Boolean).join('\n');
+  const body = () => cssRules.map((rule) => rule.cssText).join('\n');
   return {
     cssRules,
     insertRule(text, index = cssRules.length) {
-      cssRules.splice(index, 0, parse(text.trim(), asks));
+      const rule = parse(text.trim(), asks);
+      cssRules.splice(index, 0, rule);
+      asks.added(cssRules, rule);
       return index;
     },
     get cssText() {
@@ -150,5 +167,11 @@ const parse = (text: string, asks: Asks): TextRule => {
   return { cssText: text };
 };
 
-/** A new, empty text sheet; its `cssText` is the whole sheet's text. `refused` hears, in development and once a sheet, of each text left out. */
-export const textSheet = (refused: Asks['refused']) => group(null, asking(refused));
+/**
+ * A new, empty text sheet; its `cssText` is the whole sheet's text. `whole(write)` keeps every rule `write` inserts, or, where
+ * one of their texts can't be written, none, and answers which. `report` hears, in development and once a sheet, of each such text.
+ */
+export const textSheet = (report: Asks['refuse']) => {
+  const asks = asking(report);
+  return Object.assign(group(null, asks), { whole: asks.whole });
+};

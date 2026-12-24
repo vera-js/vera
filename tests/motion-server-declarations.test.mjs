@@ -1,7 +1,9 @@
 /**
- * **What the lean host's server pass writes into its sheet is one declaration at a time, as in the page.** A browser takes a value
- * through `setProperty`, which drops one that is no value; the server writes text, so its sheet (`host/text-sheet.ts`) asks each name and
- * value itself. Both server entries, each over `parsePage`'s document and over jsdom's, with that document's own `document` global.
+ * **The lean host's server pass writes a motion whole, or leaves it to the client whole.** A browser takes a value through
+ * `setProperty`, which drops one that is no value; the server writes text, so its sheet (`host/text-sheet.ts`) asks each name, value and
+ * gate itself. The client adopts what is served by name and writes nothing of it, so a motion with one part missing would rest where
+ * nothing moves it: such a motion has no rule and no mark. Both server entries, each over `parsePage`'s document and over jsdom's,
+ * with that document's own `document` global.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +16,7 @@ const { intersection } = await load('motion/intersection');
 const { springs } = await load('motion/springs');
 const { keyframes } = await load('motion/keyframes');
 const ENTRIES = { 'host-ssr': (await load('motion/host-ssr')).renderHostMotion, ssr: (await load('motion/ssr')).renderHostMotion };
-const PAGE = '<!doctype html><html><head><title>t</title></head><body><p></p></body></html>';
+const PAGE = '<!doctype html><html><head><title>t</title></head><body></body></html>';
 const serverDocument = globalThis.document;
 const DOMS = {
   parsePage: () => ({ page: parsePage(PAGE), global: serverDocument }),
@@ -24,19 +26,24 @@ const DOMS = {
   },
 };
 
-/** The sheet of one element with `value`, as each entry writes it over each DOM: one answer, or the row fails here. */
-const served = (value, { wire = [], options = {} } = {}) => {
+/** What is served of elements with these values, in order, by each entry over each DOM: one answer, or the row fails here. */
+const served = (values, { wire = [], options = {} } = {}) => {
   const answers = [];
   for (const entry in ENTRIES)
     for (const dom in DOMS) {
       const { page, global } = DOMS[dom]();
-      const element = page.querySelector('p');
-      element.setAttribute('data-vd-motion', value);
+      const elements = [values].flat().map((value) => {
+        const element = page.createElement('p');
+        element.setAttribute('data-vd-motion', value);
+        page.body.appendChild(element);
+        return element;
+      });
       globalThis.document = global;
       try {
-        const { rendered, problems } = ENTRIES[entry](page, { wire: [motionHost({ play: 0.6, allowUrls: false, ...options }), intersection, ...wire] });
+        const { rendered, skipped, problems } = ENTRIES[entry](page, { wire: [motionHost({ play: 0.6, allowUrls: false, ...options }), intersection, ...wire] });
         const sheet = [...page.querySelectorAll('style')].map((style) => style.textContent).join('\n');
-        answers.push([`${entry} over ${dom}`, { rendered, problems, sheet }]);
+        const marks = elements.map((element) => element.getAttribute('data-vm-motion'));
+        answers.push([`${entry} over ${dom}`, { rendered, skipped, problems, sheet, marks }]);
       } finally {
         globalThis.document = serverDocument;
       }
@@ -55,7 +62,9 @@ const onlyItsOwn = (sheet) => {
 };
 
 const FADE = "keyframes: { opacity: '0, 1' }";
-const LEFT_OUT = [
+const ORDINARY = `{ ${FADE}, ease: 'ease-in' }`;
+/** Each with the property development names, or `when` for a gate, once for each text of it that can't be written. */
+const LEFT = [
   ['an ease that closes the rule', `{ ${FADE}, ease: 'linear } .page { color: red' }`, ['transition-timing-function']],
   ['an ease with a second declaration', `{ ${FADE}, ease: 'linear; color: red' }`, ['transition-timing-function']],
   ['a perspective that closes the rule', "{ keyframes: { 'rotate-x': '0, 45' }, perspective: '1px)); } .page { color: red' }", ['transform', 'transform']],
@@ -63,16 +72,30 @@ const LEFT_OUT = [
   ['a value that opens a comment', "{ keyframes: { color: 'blue, red /*' } }", ['color']],
   ['a value with a string a line break ends', "{ keyframes: { 'font-family': 'serif, \"a\n} .page \"' } }", ['font-family']],
   ['a value that says !important', "{ keyframes: { color: 'blue, red !important' } }", ['color']],
+  ['a value a browser takes, its comment left open', "{ keyframes: { width: '0px, 1px /*' } }", ['width']],
+  ['a gate with an escape in a function name', `{ ${FADE}, when: ':n\\6ft(.x)' }`, ['when']],
 ];
-for (const [name, value, left] of LEFT_OUT)
-  test(`${name} is left out, and the rest of the motion is served`, () => {
-    const { rendered, problems, sheet } = served(value);
-    assert.equal(rendered, 1);
-    onlyItsOwn(sheet);
-    assert.ok(!/\.page|color: red|\/\*|important/.test(sheet), sheet);
-    assert.ok(sheet.includes('transition-duration: 0.6s;'), `CONTROL: its other declarations stand: ${sheet}`);
+const named = (problems) => problems.map(({ args }) => args[0]).sort();
+for (const [name, value, texts] of LEFT)
+  test(`${name}: the motion is the client's whole, and the others are served as they would be alone`, () => {
+    const alone = served(ORDINARY);
+    assert.ok(alone.rendered === 1 && alone.sheet.includes('transition-timing-function: ease-in;') && alone.marks[0], 'CONTROL: the ordinary one is served');
+    onlyItsOwn(alone.sheet);
+
+    const only = served(value);
+    assert.deepEqual([only.rendered, only.skipped, only.sheet, only.marks], [0, 1, '', [null]]);
     /** Once for each text, however many rules it would stand in. */
-    assert.deepEqual(problems.map(({ code, args }) => [code, args[0]]).sort(), isProduction ? [] : left.map((property) => ['motion-invalid-css', property]).sort());
+    assert.deepEqual(named(only.problems), isProduction ? [] : [...texts].sort());
+
+    /** On two elements, with the ordinary one after, between and before: the blocks the sheet shares are begun by either. */
+    for (const at of [0, 1, 2]) {
+      const values = [value, value];
+      values.splice(at, 0, ORDINARY);
+      const { rendered, skipped, sheet, marks, problems } = served(values);
+      assert.deepEqual([rendered, skipped, sheet], [1, 2, alone.sheet], `the ordinary one at ${at}`);
+      assert.deepEqual(marks, values.map((each) => (each === ORDINARY ? alone.marks[0] : null)));
+      assert.deepEqual(problems, only.problems, 'named once, not once an element');
+    }
   });
 
 /** The rest rule holds exactly this. */
@@ -110,11 +133,17 @@ test("a spring's curve and its fallback are both written", () => {
   assert.deepEqual(problems, []);
 });
 
-test('a list between its ends is asked too: one stop is left out and the others stand', () => {
-  const { rendered, sheet } = served("{ keyframes: { color: 'blue, red /*, green' } }", { wire: [keyframes] });
-  assert.equal(rendered, 1);
-  onlyItsOwn(sheet);
-  assert.match(sheet, /@keyframes [^\n]*0% \{ color: blue; \}[^\n]*50% \{ {2}\}[^\n]*100% \{ color: green; \}/, sheet);
+test('a stop between two ends is asked too, and its whole list is left', () => {
+  const wire = [keyframes];
+  const list = (middle) => `{ keyframes: { color: 'blue, ${middle}, green' } }`;
+  const control = served(list('red'), { wire });
+  assert.match(control.sheet, /@keyframes [^\n]*0% \{ color: blue; \}[^\n]*50% \{ color: red; \}[^\n]*100% \{ color: green; \}/, 'CONTROL: a list is served');
+  onlyItsOwn(control.sheet);
+  const only = served(list('red /*'), { wire });
+  assert.deepEqual([only.rendered, only.skipped, only.sheet, only.marks], [0, 1, '', [null]]);
+  assert.deepEqual(named(only.problems), isProduction ? [] : ['color']);
+  const both = served([list('red /*'), list('red')], { wire });
+  assert.deepEqual([both.rendered, both.skipped, both.sheet, both.marks], [1, 1, control.sheet, [null, control.marks[0]]]);
 });
 
 test('a gate whose string holds a brace is served under it', () => {
@@ -126,9 +155,8 @@ test('a gate whose string holds a brace is served under it', () => {
 
 test('a gate with a string a line break ends is refused, and nothing of it is written', () => {
   for (const state of ['', ':hover']) {
-    const { rendered, sheet, problems } = served(`{ ${FADE}, when: '.a${state}[b="x\n} .page { color: red } .q[c=""]' }`);
-    assert.equal(rendered, 0);
-    assert.equal(sheet, '');
+    const { rendered, skipped, sheet, problems } = served(`{ ${FADE}, when: '.a${state}[b="x\n} .page { color: red } .q[c=""]' }`);
+    assert.deepEqual([rendered, skipped, sheet], [0, 1, '']);
     assert.deepEqual(problems.map(({ code }) => code), isProduction ? [] : ['motion-setting-selector']);
   }
 });
