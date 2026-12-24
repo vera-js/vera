@@ -8,6 +8,7 @@
  * color alone. The mark is a shape (the text color clipped), as tree's chevron is, since generated text is slow to draw.
  */
 import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SURFACE } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraListboxLook$';
 
@@ -20,7 +21,7 @@ const part = (name: string): string => on(`${LIST} [data-vera-part="${name}"]`);
 const CHOSEN = ':is(:has(:checked),[aria-selected="true"]:not(:has(input)))';
 const OFF = ':is([aria-disabled="true"],:has(:disabled))';
 
-export const LOOK =
+export const RULES =
   `${HOST}{display:block}` +
   `${on(LIST)}{box-sizing:border-box;max-block-size:20em;overflow:auto;margin:0;padding:4px;list-style:none;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
   `:where([data-vera-listbox][layout="grid"]:not([data-vera-look="none"])) :where(${LIST}){display:grid;grid-template-columns:repeat(auto-fill,minmax(8em,1fr));align-content:start;gap:4px}` +
@@ -42,11 +43,7 @@ export const LOOK =
   `${row(OFF)}{opacity:1;color:GrayText}` +
   `${row(`${OFF}${CHOSEN}`)}::before{background:GrayText}` +
   `${row(':focus-visible')}{outline-color:Highlight}}` +
-  /* From here on, what holds with the look off too. */
-  /** A display of the look would win over the engine's own rule for `hidden`. The controls are hidden by it too. */
-  ':where([data-vera-listbox][hidden]:not([hidden="until-found"]),[data-vera-listbox] [hidden]:not([hidden="until-found"])){display:none}';
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;
 
-/** Out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
-export const IMPORTANT =
-  /** The one rule a page cannot win by accident: `input{display:block}` would put a control back inside an option. */
-  ':where([data-vera-listbox] [role="option"]) :where(input[hidden]){display:none!important}';
+export { IMPORTANT } from './sheet.structure.js';

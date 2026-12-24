@@ -260,6 +260,7 @@ export const setup = (host: TabsHost) => {
     selected = null;
     current = key;
     apply();
+    if (selected !== null) reveal(selected);
     host.dispatchEvent(new win.CustomEvent('tabchange', { detail, bubbles: true }));
   };
 

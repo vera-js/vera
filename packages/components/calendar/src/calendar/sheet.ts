@@ -7,6 +7,7 @@
  * so there is nothing for reduced motion to stop.
  */
 import { ACCENT, ACCENT_FG, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraCalendar$';
 
@@ -16,7 +17,7 @@ const buttons = (state = ''): string => `${HOST} :where(:is([data-vera-part="pre
 /** WCAG 2.5.8's 24px at least, and larger with the text. */
 const SIDE = 'inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0';
 
-export const LOOK =
+export const RULES =
   `${HOST}{display:block;inline-size:fit-content;color:${FG}}` +
   `${part('header')}{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-end:4px}` +
   `${part('heading')}{font-weight:600;text-align:center}` +
@@ -61,8 +62,5 @@ export const LOOK =
   `${part('day', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
   `${part('day', '[data-range~="middle"]')}{background:Canvas;color:CanvasText;border-block-color:Highlight}` +
   `${part('day', ':focus-visible')},${buttons(':focus-visible')}{outline-color:CanvasText}}` +
-  /* From here on, what holds with the look off too. */
-  /** A note's text is the page's own word on the day; on a line of its own, or a note of 2 on day 3 would read 32. */
-  ':where([data-vera-calendar] td[data-note]:not([data-note=""]))::after{content:attr(data-note);display:block}' +
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;

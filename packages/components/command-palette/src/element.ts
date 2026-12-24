@@ -15,7 +15,7 @@ import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf, ranked } from './command-palette/commands.js';
 import type { Command } from './command-palette/commands.js';
-import { LOOK, SHEET } from './command-palette/sheet.js';
+import { RULES, SHEET } from './command-palette/sheet.js';
 import { parseShortcut } from './command-palette/shortcut.js';
 
 /** What `define` hands the setup: the element, with the opening its method calls while it is connected. `_$`, so no build mangles it. */
@@ -629,7 +629,7 @@ export const setup = (host: PaletteHost) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       const win = host.ownerDocument.defaultView as Window & typeof globalThis;
       host.setAttribute(`${MARK}-host`, '');
       /** No modal dialogs (jsdom): what the author wrote is left as it is. */

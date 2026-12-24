@@ -22,15 +22,10 @@
  *   invalid one has a thicker line, since no system color says it.
  */
 import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, lookedUnder, MONO, SURFACE } from '@verajs/components-utils';
+import { LENGTH, LIT, RULES as WORKS } from './sheet.structure.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraOtpInputLook$';
-
-/** Written on the host by the element, read here through inheritance: how many boxes, and which one is lit. */
-export const LENGTH = '--_vera-otp-length';
-export const LIT = '--_vera-otp-lit';
-/** On the host while the user has a masked code shown. */
-export const SHOWN = 'data-vera-otp-shown';
 
 const LOOKED = lookedUnder('[data-vera-otp-input-host]');
 const input = (more = ''): string => `:where(input[data-vera-otp-input]${LOOKED}${more})`;
@@ -52,7 +47,7 @@ const boxes = (line: string, edge: string, at: string, width: string): string =>
 
 const BOXES = boxes('line', 'var(--_vera-otp-edge)', '0', ALL);
 
-export const LOOK =
+export const RULES =
   `:where([data-vera-otp-input-host]${LOOKED}){display:inline-block}` +
   `${input()}{--_vera-otp-step:calc(1ch + ${SPACING});--_vera-otp-edge:1px;--_vera-otp-line:${BORDER_CONTROL};--_vera-otp-fill:${SURFACE};--_vera-otp-ring:${FOCUS};` +
   `appearance:none;box-sizing:content-box;inline-size:calc(${ALL} + ${CARET});block-size:max(2.5em,24px);margin:0;border:0;border-radius:0;` +
@@ -69,9 +64,7 @@ export const LOOK =
   `${input(':autofill')}{box-shadow:0 0 0 1px ${BORDER_CONTROL}}` +
   `@media (forced-colors:active){${input()}{forced-color-adjust:none;--_vera-otp-line:CanvasText;--_vera-otp-fill:Canvas;--_vera-otp-ring:Highlight;color:CanvasText}` +
   `${input()}::placeholder{color:GrayText}${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-edge:2px}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}` +
-  /* From here on, what holds with the look off too. */
-  `:where([data-vera-otp-input-host][masked]:not([${SHOWN}])) :where(input){-webkit-text-security:disc}` +
-  /** The placeholder is no code. */
-  ':where([data-vera-otp-input-host][masked]) :where(input)::placeholder{-webkit-text-security:none}' +
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-otp-input-host][hidden]:not([hidden="until-found"])){display:none}';
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;
+
+export { LENGTH, LIT, SHOWN } from './sheet.structure.js';

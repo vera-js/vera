@@ -190,6 +190,11 @@ Nothing failed, on either side: the server and the client agreed, and the DOM si
 source never described. A **hand-written** template has the same hazard and no compiler to fix it,
 so `@verajs/renderer` warns about both in development.
 
+**The names in a spread are not translated.** The compiler sees `{...rest}` and not what is in it, so each key is a binding
+name as in a template, and a plain one is an attribute: `{ hidden: false }` writes `hidden="false"`, which hides. Write
+`{ '?hidden': false }` for a boolean, `class` and not `className`, `for` and not `htmlFor`, and `'!value'` for a field's
+live value. `null` and `undefined` leave the attribute out.
+
 **One precedence difference from React, on purpose.** A spread key overwrites a *static* attribute
 of the same name wherever the spread sits — `<i {...bag} title="x" />` renders the bag's `title`,
 where React's later-wins rule would render `"x"`. Statics are parsed into the template before any

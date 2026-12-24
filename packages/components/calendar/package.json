@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-calendar-element.d.ts",
       "development": "./dist/development/vera-calendar-element.js",
       "default": "./dist/vera-calendar-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-calendar-structure.d.ts",
+      "development": "./dist/development/vera-calendar-structure.js",
+      "default": "./dist/vera-calendar-structure.min.js"
+    },
+    "./calendar.css": "./dist/vera-calendar.css"
   },
   "sideEffects": [
     "./dist/development/vera-calendar.js",
-    "./dist/vera-calendar.min.js"
+    "./dist/vera-calendar.min.js",
+    "./dist/development/vera-calendar-structure.js",
+    "./dist/vera-calendar-structure.min.js",
+    "./dist/vera-calendar.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
     "@verajs/renderer": "^0.3.6"
@@ -62,7 +76,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -125,6 +140,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/calendar",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

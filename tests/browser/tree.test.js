@@ -183,6 +183,9 @@ it('a branch draws its chevron as a shape in the label\'s color, turned while op
       const forced = before('src');
       expect(forced.forcedColorAdjust, `${ON}: the chevron opts out of forcing`).to.equal('none');
       expect(forced.backgroundColor, `${ON}: in forced colors it keeps the label's forced color`).to.equal(color('src'));
+      const chooses = await mount('<ul><li aria-selected="true"><span>one</span></li><li><span>two</span></li></ul>', 'aria-label="Chosen" selection="single"');
+      const label = (selected) => chooses.querySelector(`[role="treeitem"][aria-selected="${selected}"] > [data-vera-part="label"]`);
+      expect([label(true), label(false)].map((node) => getComputedStyle(node).forcedColorAdjust), `${ON}: no plate behind the selected label, and CONTROL`).to.deep.equal(['none', 'auto']);
     } finally {
       await emulateMedia({ forcedColors: 'none' });
     }

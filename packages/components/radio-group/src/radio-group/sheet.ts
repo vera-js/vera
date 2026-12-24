@@ -17,6 +17,7 @@
  * labels touch, so a pointer crossing the row is always on one.
  */
 import { ACCENT, BORDER, BORDER_CONTROL, FG, FG_MUTED, FOCUS, HOVER, RADIUS, STAR, SURFACE } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraRadioGroup$';
 
@@ -41,7 +42,7 @@ const CHOSEN = ':is(:has(> input:checked),:has(~ label > input:checked))';
 const PREVIEW = `${HOST}[appearance="rating"]:not([readonly])) :where(fieldset:has(label:hover > input:enabled):not(:has(:focus-visible))`;
 const glyphOf = (pseudo: string): string => `${look('rating', LABEL)}::${pseudo}`;
 
-export const LOOK =
+export const RULES =
   `${HOST}){display:block}` +
   `${HOST}) ${FIELDSET}{border:0;margin:0;padding:0;min-inline-size:0;display:flex;flex-wrap:wrap;gap:4px 16px}` +
   `${HOST}) :where(legend){padding:0;margin-block-end:6px}` +
@@ -91,6 +92,5 @@ export const LOOK =
   `${glyphOf('before')}{background:CanvasText}${glyphOf('after')}{background:Canvas}` +
   `${HOST}[appearance="rating"]) :where(label${CHOSEN})::before,${HOST}[appearance="rating"]) :where(label${CHOSEN})::after{background:Highlight}` +
   `${look('rating', at(':disabled'))}::before,${HOST}[appearance="rating"]) :where(label${CHOSEN}:has(> input:disabled))::after{background:GrayText}}` +
-  /* From here on, what holds with the look off too. */
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-radio-group][hidden]:not([hidden="until-found"]),[data-vera-radio-group] :is(fieldset,label)[hidden]:not([hidden="until-found"])){display:none}';
+  /** Last, so that a rule that hides wins over a display of the look. */
+  WORKS;

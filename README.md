@@ -133,6 +133,12 @@ adds a byte to your bundle:
 @verajs/tsconfig       TypeScript base config; turns off useDefineForClassFields
 ```
 
+And one is CSS alone, for our components with no look of ours (`./structure`): a size to press, a focus ring and an edge in forced colors.
+
+```
+@vera-components/base  one file, base.css
+```
+
 The modules are **genuinely independent** — the router and autoloader do not require core, and can be
 used on their own or with another framework entirely.
 

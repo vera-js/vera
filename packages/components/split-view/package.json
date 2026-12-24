@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-split-view-element.d.ts",
       "development": "./dist/development/vera-split-view-element.js",
       "default": "./dist/vera-split-view-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-split-view-structure.d.ts",
+      "development": "./dist/development/vera-split-view-structure.js",
+      "default": "./dist/vera-split-view-structure.min.js"
+    },
+    "./split-view.css": "./dist/vera-split-view.css"
   },
   "sideEffects": [
     "./dist/development/vera-split-view.js",
-    "./dist/vera-split-view.min.js"
+    "./dist/vera-split-view.min.js",
+    "./dist/development/vera-split-view-structure.js",
+    "./dist/vera-split-view-structure.min.js",
+    "./dist/vera-split-view.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -61,7 +75,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -124,6 +139,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/split-view",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

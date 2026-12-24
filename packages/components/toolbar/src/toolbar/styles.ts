@@ -30,7 +30,8 @@ export const LOOK =
   `${HOST} :where(:is([role="radiogroup"],[role="group"])${SHOWN}){display:flex;gap:inherit}` +
   `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:${HOVER}}` +
   '@media (forced-colors:active){' +
-  `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){background:Highlight;color:HighlightText}` +
+  /** Out of forcing, or the engine paints a plate of Canvas behind the text, and HighlightText is not for Canvas: black on black in one theme. */
+  `${HOST} :where([aria-pressed="true"],[role="radio"][aria-checked="true"]){forced-color-adjust:none;background:Highlight;color:HighlightText}` +
   `${HOST} :where([role="separator"]){background:CanvasText}}` +
   /* From here on, what holds with the look off too. */
   /** With the look off the element would be inline, which has no width to fit a row in. */

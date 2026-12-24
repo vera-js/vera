@@ -36,9 +36,13 @@ const on = (more = ''): string => `:where(${LOOK_ON}${more})`;
 const corners = ['start-start', 'start-end', 'end-start', 'end-end'].map((at) => `border-${at}-radius:var(--_vera-group-${at},${RADIUS});`).join('');
 
 export const RULES =
-  /** The box: intent and fill resolve to three private properties the appearance rules read. */
+  /**
+   * The box, at least 24px wide by its padding and edge, and by no least width: any length there takes away the `auto` that keeps a flex
+   * item as wide as its words, and in a tight row they ran into the next button. Intent and fill resolve to three private properties
+   * the appearance rules read.
+   */
   `${on(':not([hidden])')}{display:inline-flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;` +
-  'min-inline-size:max(24px,2.25em);min-block-size:max(24px,2.25em);margin:0;margin-block-start:var(--_vera-group-above,0);margin-inline-start:var(--_vera-group-before,0);padding:0 .875em;position:relative;' +
+  'min-block-size:max(24px,2.25em);margin:0;margin-block-start:var(--_vera-group-above,0);margin-inline-start:var(--_vera-group-before,0);padding:0 max(.875em,11px);position:relative;' +
   `border:1px solid transparent;${corners}font:inherit;` +
   'font-weight:500;line-height:1.2;' +
   'text-decoration:none;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;' +
@@ -57,8 +61,8 @@ export const RULES =
   `${on('[data-vera-button="sm"]')}{font-size:.875em}` +
   `${on('[data-vera-button="md"]')}{font-size:1em}` +
   `${on('[data-vera-button="lg"]')}{font-size:1.125em}` +
-  /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would). */
-  `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
+  /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would) and no tight row takes. */
+  `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);min-inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
   `@media (forced-colors:active){${on()}{border-color:ButtonText}}` +
   WORKS;

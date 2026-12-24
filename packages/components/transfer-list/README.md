@@ -63,6 +63,8 @@ says nothing. A note marked `data-vera-part="empty"` is hidden while something i
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. The two lists stand side by side where both have 14em, else one
 above the other. A checkbox outside any `<li>` (a "select all" of yours) is left alone.
 
+**With no look of ours.** `import '@vera-components/transfer-list/structure'` in place of `@vera-components/transfer-list` registers the same element with the two lists kept alike, the words, the search and the value of the form, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/transfer-list/transfer-list.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the two lists side by side. The remove button's size, at least 24 × 24 CSS px, and how it shows while it is `:disabled`. A box that cannot be ticked, `[aria-disabled="true"]`: it is not `disabled`, so the browser shows it as any other.
+
 **Search and all at once.** An `<input type="search" data-vera-part="search">` in the element hides the rows whose name does not hold each word
 typed, in any order ("smith john" finds "John Smith"), case and accents aside in the field's language, and says how many show (`found-message`); the listbox passes hidden rows over, and Enter in it sends nothing. A
 row you hid stays hidden. `<button type="button" data-vera-part="choose-all" hidden>` ticks every row that shows and is not disabled, and

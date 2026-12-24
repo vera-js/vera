@@ -27,7 +27,7 @@ const field = (more = ''): string => `:where([data-vera-field]:not([data-vera-lo
 /** A part of the field: a direct child, or one in a wrapper inside it. */
 const part = (name: string): string => `${field()} :where([data-vera-part="${name}"])`;
 
-export const LOOK =
+export const RULES =
   `${field(':not([hidden])')}{display:flex;flex-direction:column;align-items:flex-start;gap:.375em}` +
   `${field()}>:where(label){font-size:.875em;font-weight:500;color:${FG}}` +
   `${part('hint')},${part('count')}{font-size:.8125em;color:${FG_MUTED}}` +

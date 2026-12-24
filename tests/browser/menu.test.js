@@ -5,14 +5,14 @@
  * engines' rows.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/menu';
 import { until } from './until.js';
 import { readCrossedPlaces } from './crossed-places.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 
 wire([renderer, styles]);
 
@@ -385,4 +385,25 @@ it('in a part that runs the other way than the page: in the window, beside its t
       await until(() => popup.matches(':popover-open'), 'opened', 3000);
     },
   );
+});
+
+/** A plate is painted and not computed, so the row reads what keeps the engine from painting one. */
+(ENGINE.name === 'WebKit' ? it.skip : it)('in forced colors the item with the focus has no plate behind its text, its shortcut in the color of its text (CONTROL: another item is left to the engine)', async () => {
+  const el = await mount('<button slot="trigger">Actions</button><div slot="menu"><button value="a">One <kbd>F2</kbd></button><button value="b">Two <kbd>F3</kbd></button></div>');
+  await emulateMedia({ forcedColors: 'active' });
+  try {
+    expect(matchMedia('(forced-colors: active)').matches, `${ON}: CONTROL, emulated`).to.equal(true);
+    el.querySelector('[slot="trigger"]').click();
+    const [one, two] = el.querySelectorAll('[slot="menu"] > button');
+    await until(() => el.querySelector('[slot="menu"]').matches(':popover-open'), `${ON}: open`, 3000);
+    one.focus();
+    const probe = one.appendChild(Object.assign(document.createElement('i'), { style: 'color:HighlightText;background:Highlight' }));
+    const { color, backgroundColor } = getComputedStyle(probe);
+    const read = (node) => [getComputedStyle(node).forcedColorAdjust, getComputedStyle(node).color, getComputedStyle(node.querySelector('kbd')).color];
+    expect(read(one), ON).to.deep.equal(['none', color, color]);
+    await until(() => getComputedStyle(one).backgroundColor === backgroundColor, () => `${ON}: Highlight, at ${getComputedStyle(one).backgroundColor}`, 2000);
+    expect(read(two)[0], `${ON}: CONTROL`).to.equal('auto');
+  } finally {
+    await emulateMedia({ forcedColors: 'none' });
+  }
 });

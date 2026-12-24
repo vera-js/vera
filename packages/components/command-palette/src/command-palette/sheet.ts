@@ -10,18 +10,16 @@
  * own pair.
  */
 import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, lookedUnder, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraCommandPaletteLook$';
 
 const LOOKED = lookedUnder('[data-vera-command-palette-host]');
 const part = (name: string, more = ''): string => `:where([data-vera-command-palette="${name}"]${LOOKED}${more})`;
-const HIDDEN = '[hidden]:not([hidden="until-found"])';
 
-export const LOOK =
-  /** With the look off too, and before the look, which has its own margin above. The engine's own for a dialog, and what centers it: a page's reset takes that away. */
-  ':where([data-vera-command-palette="dialog"]){margin:auto}' +
-  `${part('dialog')}{box-sizing:border-box;inline-size:min(40rem,calc(100vw - 32px));margin-block-start:min(15vh,8rem);padding:0;border:1px solid ${BORDER};border-radius:calc(${RADIUS} + 4px);background:${SURFACE};color:${FG};box-shadow:${SHADOW}}` +
+export const RULES =
+  `${part('dialog')}{box-sizing:border-box;inline-size:min(40rem,calc(100vw - 32px));--_vera-command-palette-above:min(15vh,8rem);padding:0;border:1px solid ${BORDER};border-radius:calc(${RADIUS} + 4px);background:${SURFACE};color:${FG};box-shadow:${SHADOW}}` +
   `${part('dialog')}::backdrop{background:var(--vera-command-palette-backdrop,rgb(0 0 0/.45))}` +
   `${part('input')}{box-sizing:border-box;inline-size:100%;margin:0;padding:14px 16px;border:0;border-block-end:1px solid ${BORDER};background:transparent;color:inherit;font:inherit;font-size:max(1.1em,16px)}` +
   `${part('input', ':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:-2px}` +
@@ -47,12 +45,5 @@ export const LOOK =
   `${part('option', '[aria-selected="true"]')}{forced-color-adjust:none;background:Highlight;color:HighlightText;border-inline-start-color:Highlight}` +
   /** The row's color, not the muted one: it is drawn on the system's highlight. */
   `${part('option', '[aria-selected="true"]')} :where(kbd){color:HighlightText}}` +
-  /* From here on, what holds with the look off too. */
-  ':where([data-vera-command-palette="list"]){box-sizing:border-box;max-block-size:min(24em,60vh);overflow:auto;overscroll-behavior:contain}' +
-  /**
-   * A column, ordered or not: rows in an order of the element's take it from `order`, which only a flex or grid box reads, and one
-   * layout either way, since margins that collapse in block flow add up in flex. A page's own flex or grid wins and reads it too.
-   */
-  ':where([data-vera-command-palette="list"],[data-vera-command-palette="group"]){display:flex;flex-direction:column}' +
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  `:where([data-vera-command-palette-host]${HIDDEN},[data-vera-command-palette]${HIDDEN}){display:none}`;
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;

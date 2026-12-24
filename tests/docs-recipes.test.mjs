@@ -523,7 +523,8 @@ test('no recipe marker sits outside the files that execute them', () => {
   ];
 
   const orphans = [...new Set(candidates)]
-    .filter((file) => !executed.has(file))
+    /** The documentation site has an install of its own, with other packages' READMEs in it. */
+    .filter((file) => !executed.has(file) && !file.includes('node_modules'))
     .filter((file) => MARKED_BLOCK.test(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')));
 
   assert.ok(candidates.length > 10, `only ${candidates.length} documents were scanned`);

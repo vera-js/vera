@@ -13,7 +13,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { announce, underBusy } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { serveLayer } from './notification-center/layer.js';
-import { LOOK, SHEET } from './notification-center/sheet.js';
+import { RULES, SHEET } from './notification-center/sheet.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-notification-center', ownsChildren: true } as const;
@@ -340,7 +340,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       host.setAttribute(`${MARK}-host`, '');
       const release = serve(host);
       return () => {

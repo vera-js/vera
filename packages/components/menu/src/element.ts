@@ -24,7 +24,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './menu/styles.js';
+import { RULES, SHEET } from './menu/styles.js';
 import { hoverOpens, listOf, outerOf, topOf, type StackHost } from './menu/submenu.js';
 
 /** Where focus goes as the menu opens: an item, the menu itself, or nowhere (it stays where it is). */
@@ -80,7 +80,7 @@ const check = (host: MenuHost, { menu, trigger, target }: Parts): void => {
 
 export const setup = (host: MenuHost) => {
   host.setAttribute('data-vera-menu', '');
-  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+  effect(() => adoptOwnSheet(host, SHEET, RULES), { timing: 'layout' });
   effect(() => {
     if (host.ownerDocument.defaultView === null) return undefined;
     return serveFound(

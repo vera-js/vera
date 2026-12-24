@@ -12,6 +12,7 @@ import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/button/dist/development/vera-button.js';
 import { ENGINE, ON } from './engine.js';
+import { squeezed } from './squeezed.js';
 
 wire([renderer]);
 
@@ -250,6 +251,26 @@ describe('vera-button', () => {
       expect(box.width, `${ON} ${button.getAttribute('data-vera-button')}`).to.be.at.least(24);
       expect(box.height, `${ON} ${button.getAttribute('data-vera-button')}`).to.be.at.least(24);
     }
+  });
+
+  /** By its padding, not by a least width: see the row after this one. */
+  it('a single narrow letter is at least 24 wide in small text too', async () => {
+    const wrap = await mount('<div style="font-size:8px"><vera-button><button type="button">i</button></vera-button></div>');
+    const button = wrap.querySelector('button');
+    expect(parseFloat(getComputedStyle(button).fontSize), `${ON}: CONTROL, small text`).to.equal(8);
+    expect(button.getBoundingClientRect().width, ON).to.be.at.least(24);
+    wrap.remove();
+  });
+
+  it('in a row too narrow for it a button keeps its icon and its words, as one of the page does (CONTROL: with a least width of 24 px it does not)', async () => {
+    const inside = '<svg width="16" height="16" aria-hidden="true"></svg>Download';
+    const wrap = await mount(`<div style="display:flex;inline-size:40px"><vera-button><button type="button">${inside}</button></vera-button><button type="button" id="own">${inside}</button></div>`);
+    const [ours, own] = wrap.querySelectorAll('button');
+    expect(squeezed(own), `${ON}: CONTROL, the page's own`).to.equal(false);
+    expect(squeezed(ours), ON).to.equal(false);
+    ours.style.minInlineSize = '24px';
+    expect(squeezed(ours), `${ON}: CONTROL`).to.equal(true);
+    wrap.remove();
   });
 
   it('shape: equal sides at every scale, in a stretching row, a column and a grid; circle is round; CONTROL: without it the same place stretches', async () => {

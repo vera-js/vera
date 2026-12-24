@@ -254,5 +254,7 @@ the browser, just after hydration. If the server's and the browser's language da
 date, so one can be styled: `[data-date="2026-12-25"]`; weekend days have `data-weekend`, a noted day has `data-note`, and its text is `td[data-note]::after`, drawn with the look off too; and a range's days
 `data-range` (`start`, `middle`, `end`; `preview` beside them until it is made).
 
+**With no look of ours.** `import '@vera-components/calendar/structure'` in place of `@vera-components/calendar` registers the same element with the keys, the names, the ranges and the form value, and none of the look: the engine's own table. Give it your own CSS, directives and motion, or link ours: `@vera-components/calendar/calendar.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the chosen day, since nothing else shows it: `td[aria-selected="true"]`. Today is `td[aria-current="date"]`, a day that cannot be chosen is `td[aria-disabled="true"]`, and the days of a range have `data-range`. A note with no `text` draws nothing until you give `td[data-note=""]::after` a content. With `months` or `month-menus` the title is shown beside the names or the menus. Days and buttons at least 24 × 24 CSS px, or with room around them. Under forced colors a background is not drawn: give the chosen day an edge or an underline too.
+
 **Not yet:** other calendars. No
 screen reader has been tried.

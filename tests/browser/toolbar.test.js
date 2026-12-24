@@ -154,6 +154,8 @@ it('the look: a row with a vertical separator line; a pressed toggle filled; for
       const highlight = getComputedStyle(probe).color;
       probe.remove();
       expect(getComputedStyle(bold).backgroundColor, `${ON}: Highlight`).to.equal(highlight);
+      /** WebKit has the mode and paints no plate: it does not know the property. */
+      if (CSS.supports('forced-color-adjust', 'none')) expect([bold, el.querySelector('#rule')].map((node) => getComputedStyle(node).forcedColorAdjust), `${ON}: no plate behind its text, and CONTROL`).to.deep.equal(['none', 'auto']);
     }
   } finally {
     await emulateMedia({ forcedColors: 'none' });

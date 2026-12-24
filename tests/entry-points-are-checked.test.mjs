@@ -31,6 +31,7 @@ const NOT_A_MODULE_SURFACE = {
   '@verajs/tsconfig/package.json': 'JSON, not a module',
   '@verajs/jsx/standalone': 'a side-effect script for a browser — it exports nothing to document',
   '@verajs/motion/internal': "the seam Vera's own tools and tests read, with no promise of stability",
+  '@vera-components/base/base.css': 'one stylesheet and no module: tests/base-package.test.mjs reads the file, tests/browser/base.test.js what it does',
   ...LOADED_BY_ITS_COMPONENT,
 };
 

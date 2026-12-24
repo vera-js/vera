@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { LONG_WORDS } from './browser/pattern-faults.js';
+import { LONG_WORDS, ONCE } from './browser/pattern-faults.js';
 import { POINTER } from './private-pointers.mjs';
 import { faults, FOLDER, hashOf, patternOf, published, OWED, tokenDefaults, versions } from './pattern-rules.mjs';
 import { packageDirs, ROOT } from '../scripts/packages.mjs';
@@ -64,6 +64,21 @@ test('a fault that is let stand is in a version that has a newer one', () => {
   assert.deepEqual(Object.keys(LONG_WORDS), ['footer/1']);
   assert.deepEqual(unmended(LONG_WORDS, all), [], 'mend it in the next version first');
   assert.deepEqual(unmended({ 'footer/2': '', 'gone/1': '', 'footer/1': '' }, ['footer/1', 'footer/2']), ['footer/2', 'gone/1'], 'CONTROL: the newest, and one that is not there');
+});
+
+test('the versions that may hold ids are these, each id its own, and a button names a popover that is there', () => {
+  assert.deepEqual(Object.keys(ONCE), ['header-menu/1']);
+  const good = patternOf('header-menu/1');
+  assert.deepEqual(faults(good, known), [], 'CONTROL');
+  const said = (from, to, more = {}) => {
+    const html = good.html.replaceAll(from, to);
+    if (from !== '') assert.notEqual(html, good.html, `the plant for ${from} changed nothing`);
+    return faults({ ...good, html }, { ...known, ...more }).join('\n');
+  };
+  assert.match(said('vp-header-menu-about', 'about'), /an id that does not begin with vp-header-menu-: "about"/);
+  assert.match(said('popovertarget="vp-header-menu-about"', 'popovertarget="vp-header-menu-gone"'), /is the id of no popover here/);
+  assert.match(said(/ (?:id|popovertarget)="[^"]*"/g, ''), /listed as once on a page, and holds no id/);
+  assert.match(said('', '', { once: {} }), /put in twice, it is there twice/);
 });
 
 test('what the published data owes is still owed', () => {

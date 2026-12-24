@@ -12,7 +12,7 @@ import type { Week } from '@verajs/components-utils';
 import { adoptOwnSheet, dateOf, dayIn, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, monthOf, monthStart, parseDay, reflectName, weekdayOf, weekIn } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './calendar/sheet.js';
+import { RULES, SHEET } from './calendar/sheet.js';
 
 /** What a page says of one day: a few characters drawn under the number (none: a dot), and the words added to the day's spoken name. */
 export type CalendarNote = { text?: string; label: string };
@@ -406,7 +406,7 @@ export const setup = (host: CalendarHost) => {
     );
     effect(
       () => {
-        adoptOwnSheet(host, SHEET, LOOK);
+        adoptOwnSheet(host, SHEET, RULES);
         host.addEventListener('keydown', onKeyDown);
         host.addEventListener('click', onClick);
         host.addEventListener('pointerover', onPointerOver);

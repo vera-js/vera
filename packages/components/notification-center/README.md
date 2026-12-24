@@ -96,6 +96,8 @@ element (`cloneNode(true)`) brings the hidden words along.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element or on a part drops it, and keeps the placement.
 
+**With no look of ours.** `import '@vera-components/notification-center/structure'` in place of `@vera-components/notification-center` registers the same element with the count, the unread state and its words, marking as read and the announcements, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/notification-center/notification-center.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** an unread row, `[data-vera-notification-center="row"][data-unread]:not([data-unread="false"])`: the words for a screen reader are there, and nothing to see. The popup's width, background and edge. The count's own look. The "Mark all as read" button while it is `[aria-disabled="true"]`. Under forced colors a background is not drawn, so show unread by an edge or weight too.
+
 **`./element`** registers nothing: `defineAs('my-inbox')` registers it under your tag.
 
 **Not here:** snooze and archive (your own buttons in a row), filters (tabs around the lists), settings, fetching, web push, a count in the page's

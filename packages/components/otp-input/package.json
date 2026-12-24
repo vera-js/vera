@@ -39,12 +39,26 @@
       "types": "./dist/development/vera-otp-input-element.d.ts",
       "development": "./dist/development/vera-otp-input-element.js",
       "default": "./dist/vera-otp-input-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-otp-input-structure.d.ts",
+      "development": "./dist/development/vera-otp-input-structure.js",
+      "default": "./dist/vera-otp-input-structure.min.js"
+    },
+    "./otp-input.css": "./dist/vera-otp-input.css"
   },
   "sideEffects": [
     "./dist/development/vera-otp-input.js",
-    "./dist/vera-otp-input.min.js"
+    "./dist/vera-otp-input.min.js",
+    "./dist/development/vera-otp-input-structure.js",
+    "./dist/vera-otp-input-structure.min.js",
+    "./dist/vera-otp-input.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -62,7 +76,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -125,6 +140,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/otp-input",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

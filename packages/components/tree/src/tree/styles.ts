@@ -58,5 +58,6 @@ export const LOOK =
   '@media (prefers-reduced-motion:reduce){' +
   `${look(`${LABEL}::before`)}{transition:none}}` +
   '@media (forced-colors:active){' +
-  `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)}{background:Highlight;color:HighlightText}` +
+  /** Out of forcing, or the engine paints a plate of Canvas behind the text, and HighlightText is not for Canvas: black on black in one theme. */
+  `${look(`${ITEM}[aria-selected="true"] > [data-vera-part="label"]`)}{forced-color-adjust:none;background:Highlight;color:HighlightText}` +
   `${look(`${ITEM}[aria-expanded] > [data-vera-part="label"]::before`)}{forced-color-adjust:none}}`;

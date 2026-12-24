@@ -14,7 +14,7 @@ import { sortable } from '@verajs/hooks/sortable';
 import type { SortableMessage } from '@verajs/hooks/sortable';
 import { PROSE } from './diagnostics.js';
 import { cardsOf, columnName, columnsOf, isOver, limitOf } from './kanban/columns.js';
-import { IMPORTANT, LOOK, SHEET } from './kanban/sheet.js';
+import { IMPORTANT, RULES, SHEET } from './kanban/sheet.js';
 import type { KanbanChangeDetail } from './types.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. The columns in it are the author's. */
@@ -45,7 +45,7 @@ const warn = (host: Element): void => {
 export const setup = (host: HTMLElement) => {
   host.setAttribute('data-vera-kanban', '');
   if (isServer()) return;
-  effect(() => adoptOwnSheet(host, SHEET, LOOK, IMPORTANT), { timing: 'layout' });
+  effect(() => adoptOwnSheet(host, SHEET, RULES, IMPORTANT), { timing: 'layout' });
 
   effect(() => {
     /** The host's own window, so a listener's `instanceof` reads its realm's classes. */
