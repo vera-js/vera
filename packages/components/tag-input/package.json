@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "Your own checkboxes and text input, wired in place as a tag field: Enter, a separator or a paste adds, a button or two presses of Backspace removes, and every tag stays a checkbox of the form.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "tag input",
+    "token field",
+    "chips input",
+    "tags",
+    "multi-value input"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

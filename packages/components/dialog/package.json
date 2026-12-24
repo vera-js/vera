@@ -5,6 +5,19 @@
     "access": "public"
   },
   "description": "A modal dialog over the author's own <dialog>: wired in place, opened by the platform's invokers or a trigger, named by its heading, light-dismissible on request, with a host open attribute that binds both ways and a CSS-only sheet placement; confirm() asks from script, from an entry of its own.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "dialog",
+    "modal",
+    "drawer",
+    "sheet",
+    "bottom sheet",
+    "popup",
+    "confirm",
+    "alert dialog"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "What a view says when it has nothing yet, on the markup you write: an icon, your heading, a line of text and what to do.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "empty state",
+    "blank slate",
+    "no results",
+    "no data"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

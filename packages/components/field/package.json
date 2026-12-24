@@ -4,7 +4,17 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "<vera-field>: a Vera component.",
+  "description": "A form control of your own wired to its label, hint, character count and error messages, all your own markup, by the platform's validity: a server can render the whole field, and the script only connects it.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "field",
+    "form field",
+    "label and hint",
+    "validation message",
+    "character counter"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

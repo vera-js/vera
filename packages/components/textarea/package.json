@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "A look for the textarea you write: input's family of borders, focus and invalid edges, a scale, and auto-grow in CSS (data-vera-autosize), with no element of its own.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "textarea",
+    "multiline input",
+    "autosize textarea",
+    "auto-growing textarea"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

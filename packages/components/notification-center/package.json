@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "The parts of a notification inbox that HTML leaves out, over your own button, popover and list: the unread count in the button, mark as read, one or all, and a word to a screen reader when a notification arrives.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "notification center",
+    "inbox",
+    "notification bell",
+    "unread count"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

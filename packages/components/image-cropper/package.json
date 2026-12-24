@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Choosing a part of a picture: your picture and four number fields, with a frame to drag over them, and a turn by quarters.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "image cropper",
+    "crop",
+    "image crop",
+    "rotate image"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

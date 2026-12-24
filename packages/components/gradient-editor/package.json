@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A CSS gradient, typed or edited: your text field, with a list of its stops and a bar to drag them on.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "gradient editor",
+    "gradient picker",
+    "css gradient",
+    "color stops"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

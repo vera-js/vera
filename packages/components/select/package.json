@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "VeraJS components: styled, accessible, form-associated custom elements over @verajs/hooks/selectable — shadow DOM by default, light by attribute, restylable without a fight.",
+  "description": "A select of its own drawing that submits in a form as the native one does: one value or several, groups, and a search over the options, in shadow or light DOM.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -139,9 +139,13 @@
   "keywords": [
     "verajs",
     "vera",
-    "components",
     "web-components",
-    "select"
+    "select",
+    "dropdown",
+    "multi-select",
+    "multiselect",
+    "searchable select",
+    "picker"
   ],
   "sideEffects": [
     "./src/index.ts",

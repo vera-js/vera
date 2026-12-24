@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "A look on the native meter you write: a pill track, a fill in the tone its value earns (good, fair, poor), the accent for a plain gauge.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "meter",
+    "gauge",
+    "score bar",
+    "level indicator"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "A look for your own ordered list that says where someone is in a sequence: numbered markers, complete, current and error, in a row or a column.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "steps",
+    "stepper",
+    "progress steps",
+    "wizard steps"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

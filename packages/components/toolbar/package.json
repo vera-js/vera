@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A toolbar over your own controls, wired in place: one tab stop moved by the arrows, text fields that keep their caret keys, pressed toggles and radio groups that work on a press, and separators turned across the toolbar.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "toolbar",
+    "button bar",
+    "formatting toolbar",
+    "action bar"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

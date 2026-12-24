@@ -5,6 +5,13 @@
     "access": "public"
   },
   "description": "A button that copies a text or an element's text, says so once, and works where the clipboard is refused",
+  "keywords": [
+    "verajs",
+    "vera",
+    "copy button",
+    "copy to clipboard",
+    "clipboard button"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

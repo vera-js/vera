@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "A look for your own navigation list, its groups native details",
+  "keywords": [
+    "verajs",
+    "vera",
+    "nav",
+    "sidebar",
+    "side navigation",
+    "navigation menu"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

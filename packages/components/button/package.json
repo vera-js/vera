@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Styles and enhances the author's own <button> or <a>: a look by intent, fill and scale, a pending state that keeps focus and width and refuses a second submit by every door, and a development check of the accessible name.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "button",
+    "loading button",
+    "link button",
+    "cta"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

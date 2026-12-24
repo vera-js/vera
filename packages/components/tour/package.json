@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "Step by step notes about the parts of a page: your own list of steps, each shown beside what it is about, with the page still usable.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "tour",
+    "product tour",
+    "onboarding",
+    "walkthrough",
+    "coach marks"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

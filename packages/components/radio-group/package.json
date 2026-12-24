@@ -5,6 +5,17 @@
     "access": "public"
   },
   "description": "Your own fieldset of radios, wired in place: arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button and card looks.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "radio group",
+    "segmented control",
+    "switcher",
+    "option cards",
+    "radio buttons",
+    "toggle"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

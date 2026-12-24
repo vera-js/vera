@@ -97,6 +97,7 @@ export const scaffold = (kind, name, versions, description) => {
     version: '0.1.0',
     private: true,
     description: shelved ? description.trim() : `${name}: a headless Vera hook.`,
+    ...(shelved ? { keywords: ['verajs', 'vera', ...(component ? ['web-components'] : []), name.replaceAll('-', ' ')] } : {}),
     license: 'MIT',
     engines: { node: '>=20' },
     repository: { type: 'git', url: 'git+https://github.com/vera-js/vera.git', directory: dir },

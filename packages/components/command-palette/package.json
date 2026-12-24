@@ -5,6 +5,17 @@
     "access": "public"
   },
   "description": "Finding and running a command over your own links and buttons, in your own <dialog> or popover: a text field finds them, the arrows and Enter run them by a click of their own, and a shortcut opens it.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "command palette",
+    "command menu",
+    "cmdk",
+    "quick open",
+    "command bar",
+    "spotlight"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "A long list that renders only the rows near what is seen: your page renders them, the element says which.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "virtual list",
+    "virtual scroll",
+    "windowing",
+    "long list",
+    "virtualized list"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

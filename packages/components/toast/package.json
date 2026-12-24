@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "The region for a page's short messages: each child is a toast, from the server, a framework or toast(), shown in the top layer, said once, timed only while it can be read, and kept until answered when it asks something.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "toast",
+    "snackbar",
+    "flash message",
+    "notification"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "The author's own <time>, kept as \"3 hours ago\" in the page's language by one timer for the page; past a threshold, the date.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "relative time",
+    "time ago",
+    "timeago"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

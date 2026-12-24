@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A code editor over your own textarea: line numbers, colors, indenting and problems marked in the text, with undo kept and the textarea still the form's.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "code editor",
+    "codemirror",
+    "source editor",
+    "line numbers"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

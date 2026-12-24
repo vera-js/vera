@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A switch, also called a toggle, around the author's own <input type=\"checkbox\">: the input stays the form participant and works before the script runs, and vera-switch uses the native switch where the engine has it, role=switch where it does not.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "switch",
+    "toggle switch",
+    "toggle",
+    "on-off switch"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

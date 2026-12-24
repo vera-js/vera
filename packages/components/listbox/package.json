@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A listbox over your own list of checkboxes or radios, wired in place: the controls stay the form's value, and the list becomes one Tab stop with arrows, typeahead and ranges. Rows with no control choose through events.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "listbox",
+    "option list",
+    "checkbox list",
+    "multi-select list"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

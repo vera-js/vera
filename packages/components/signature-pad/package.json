@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Your own field for a typed name, with a pad to draw a signature beside it: strokes kept as paths, so a resize, a zoom and a print keep them, with undo and clear.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "signature pad",
+    "e-signature",
+    "draw signature",
+    "sign here"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

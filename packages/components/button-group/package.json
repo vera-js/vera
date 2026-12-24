@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "Buttons that belong together: one edge around them, and toggles where you ask",
+  "keywords": [
+    "verajs",
+    "vera",
+    "button group",
+    "toggle buttons",
+    "joined buttons",
+    "toggle"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

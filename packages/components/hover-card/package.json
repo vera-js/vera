@@ -5,6 +5,13 @@
     "access": "public"
   },
   "description": "A preview of where a link goes, shown on hover and keyboard focus",
+  "keywords": [
+    "verajs",
+    "vera",
+    "hover card",
+    "link preview",
+    "preview card"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,19 @@
     "access": "public"
   },
   "description": "An action menu over the author's own markup: a trigger button and a slot=\"menu\" container of buttons, links, separators and groups, wired in place as a menu button and a popover menu placed by CSS anchor positioning. It opens from the keyboard or the pointer with focus by modality, moves by the arrows and typeahead, handles checkbox and radio items, fires a cancelable menuaction, and in context mode opens at the pointer over its target.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "menu",
+    "dropdown menu",
+    "dropdown",
+    "context menu",
+    "right-click menu",
+    "submenu",
+    "kebab menu",
+    "overflow menu"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

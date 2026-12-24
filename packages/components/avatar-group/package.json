@@ -5,6 +5,13 @@
     "access": "public"
   },
   "description": "People's faces, overlapped, on the list you write",
+  "keywords": [
+    "verajs",
+    "vera",
+    "avatar group",
+    "avatar stack",
+    "facepile"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

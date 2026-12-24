@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Your own links to pictures, opened in a full-screen modal dialog: the browser's own swipe between them, pinch, double tap and keys to zoom.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "lightbox",
+    "image viewer",
+    "photo gallery",
+    "image zoom"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

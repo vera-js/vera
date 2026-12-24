@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "The author's own <time>, written as a date and time in the reader's zone and the page's language.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "local time",
+    "date format",
+    "time zone",
+    "localized date"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

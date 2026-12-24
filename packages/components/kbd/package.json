@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Shows a keyboard shortcut in the reader's platform's spelling: keys=\"Mod+Shift+K\" renders as ⇧⌘K on Apple devices and Ctrl+Shift+K elsewhere, as nested <kbd> elements, with each symbol's word given to assistive technology.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "kbd",
+    "keyboard shortcut",
+    "hotkey label",
+    "shortcut keys"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

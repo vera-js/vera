@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A look for your own chip: a label with a button that removes it, or a checkbox or radio in a label as a filter chip.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "chip",
+    "filter chip",
+    "removable tag",
+    "pill",
+    "tag"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -4,7 +4,15 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "<vera-icon>: a Vera component.",
+  "description": "An icon from your own <svg> or a sprite reference: decorative unless you name it, with nothing fetched or parsed.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "icon",
+    "svg icon",
+    "icon sprite"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "Figures on the dl you write: a muted label over a large value, and a change that says up, down or flat by shape as well as color.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "stat",
+    "kpi",
+    "metric",
+    "key figure"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,13 @@
     "access": "public"
   },
   "description": "A look for your own <nav> of links that says where a page is in the site: separators that are drawn and never read, and the current page.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "breadcrumb",
+    "breadcrumbs",
+    "page trail"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

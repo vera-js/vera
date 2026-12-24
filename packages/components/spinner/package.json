@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Shows that something is busy: an animated arc, decorative to assistive technology, whose label is announced once through the document's one polite live region when the wait lasts past a short settle window, so a fast load says nothing.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "spinner",
+    "loader",
+    "loading indicator",
+    "busy indicator"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

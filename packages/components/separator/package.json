@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "A line between things on the markup you write: an hr across, a vertical rule, or a line with words in it.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "separator",
+    "divider",
+    "horizontal rule",
+    "or divider"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Your own chips made one tab stop: the arrows move between them, also across the lines of a wrapping row, Delete and Backspace remove one by its own button, and focus stays in the row when the chip that had it goes.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "chip group",
+    "chip list",
+    "tag list",
+    "filter chips"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

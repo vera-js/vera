@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "Your own list of slides on native scroll snap, with your previous and next buttons: pages worked out from where it can stop, the change said once it has settled, and nothing cloned or moved.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "carousel",
+    "slider",
+    "slideshow",
+    "image carousel",
+    "scroll snap"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

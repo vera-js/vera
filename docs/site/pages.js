@@ -97,6 +97,13 @@ const cards = (pages) =>
         .map((page) => `<li data-vera-card><h2 data-vera-part="title"><a data-vera-part="link" href="${escaped(encodeURI(page.address))}">${escaped(page.title)}</a></h2>${page.summary ? `<p data-vera-part="description">${escaped(page.summary)}</p>` : ''}</li>`)
         .join('')}</ul>`;
 
+const COMPONENTS = '/docs/components';
+/** Other people's words for a component, A to Z: whoever wants a segmented control does not know that it is a radio group. */
+const byName = (words) =>
+  `<h2 id="by-another-name">By another name</h2><dl class="words">${words
+    .map(({ word, names }) => `<div><dt>${escaped(word)}</dt><dd>${names.map((name) => `<a href="${COMPONENTS}/${escaped(name)}">${escaped(name)}</a>`).join(', ')}</dd></div>`)
+    .join('')}</dl>`;
+
 /** An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. */
 const live = ({ markup, title, wires = [] }) =>
   `<div class="demo" role="group" aria-label="${escaped(title)}"${wires.length ? ` data-wires="${escaped(wires.map(({ from, name }) => `${from}#${name}`).join(' '))}"` : ''}>${markup}</div>`;
@@ -152,16 +159,16 @@ const demoOf = (demos, name) => {
 /**
  * The templates, given what only the repository knows.
  *
- * @param {{ place: (address: string) => any, demos: Record<string, string>, component: (name: string) => any, usedIn: (markup: string) => string[] }} known
+ * @param {{ place: (address: string) => any, demos: Record<string, string>, component: (name: string) => any, usedIn: (markup: string) => string[], words: { word: string, names: string[] }[] }} known
  */
-export const componentsFor = ({ place, demos, component, usedIn }) => {
+export const componentsFor = ({ place, demos, component, usedIn, words: others }) => {
 const shell = shellWith(usedIn);
 return {
   docs: ({ entry, body: words }) => {
     const { body, headings } = withIds(words);
     const demo = entry.data.demo ? live({ markup: demoOf(demos, entry.data.demo), title: `${entry.title}, running` }) : '';
     const site = place(entry.address);
-    return shell({ entry, site, headings, main: `${demo}${body}${cards(site.children)}` });
+    return shell({ entry, site, headings, main: `${demo}${body}${cards(site.children)}${entry.address === COMPONENTS ? byName(others) : ''}` });
   },
 
   component: ({ entry, body: words }) => {

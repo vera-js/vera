@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "A look for your own <table> (zebra, density, borders, sticky header and first column, a scrolling wrapper, rows that stack where it is narrow), with sorting by a press on a header's button, row selection by your own checkboxes, rows that open to show their details, and, by entries of their own, columns resized by a handle and columns moved. No element.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "table",
+    "data table",
+    "sortable table",
+    "sticky header",
+    "row selection",
+    "expandable rows"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

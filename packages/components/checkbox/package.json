@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A checkbox around the author's own <input type=\"checkbox\">: the input stays the form participant and works before the script runs, and vera-checkbox adds a mixed state kept in step with the input's indeterminate property.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "checkbox",
+    "tri-state checkbox",
+    "indeterminate",
+    "tick box"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

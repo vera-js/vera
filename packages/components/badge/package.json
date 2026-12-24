@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A small label on the markup you write: a tone, soft, solid or outline, sized to the text around it.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "badge",
+    "tag",
+    "pill",
+    "status label",
+    "count"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

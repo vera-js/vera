@@ -71,6 +71,7 @@ const steps = [
    * surface suite (tests/select-surface.test.mjs).
    */
   ['component manifests', 'node', ['scripts/generate-cem.mjs', '--check']],
+  ['search words', 'node', ['scripts/sync-search-words.mjs', '--check']],
   ['node (development)', 'npm', ['test']],
   ['node (production)', 'npm', ['run', 'test:prod']],
   /** The NODE builds — what Node and Vite load through a `node` export condition (minified, __DEV__ true): jsx's

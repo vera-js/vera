@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "Rows of a form that the user adds, removes, undoes and reorders: your own rows and buttons, real nodes moved, names counted from their order.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "repeater",
+    "field array",
+    "repeatable fields",
+    "dynamic form rows",
+    "add another"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

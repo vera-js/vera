@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Links to the headings of a page, yours, with the one being read marked as current: after a jump, at the last short sections and under a fixed header too.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "toc",
+    "table of contents",
+    "scrollspy",
+    "on this page"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

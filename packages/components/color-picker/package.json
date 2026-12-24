@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "A color, typed or picked: your text field, an area, a hue and an alpha slider that write one CSS color into it, and your own swatches.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "color picker",
+    "color input",
+    "hsl picker",
+    "color palette"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

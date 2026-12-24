@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "A look for your own ordered list of events: markers, a line, states by sign, in one column or on alternating sides where there is room.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "timeline",
+    "activity feed",
+    "event history",
+    "activity log"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Panes of the author's own side by side or stacked, with a bar between each two (the APG window splitter) that resizes them by a drag or by keys, within each pane's own CSS bounds; a pane may collapse.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "split view",
+    "split pane",
+    "splitter",
+    "resizable panels"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

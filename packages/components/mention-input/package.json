@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "Names and tags while typing: after @ your own suggestions open at the caret, and the value stays plain text.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "mention input",
+    "mentions",
+    "at-mention",
+    "hashtag",
+    "tagging people"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

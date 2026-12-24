@@ -5,6 +5,17 @@
     "access": "public"
   },
   "description": "Your own table, its cells gone through by the arrow keys with one tab stop, edited in a field laid over the cell, and, by an entry of its own, its rows filtered by a search field of yours.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "data grid",
+    "editable table",
+    "spreadsheet",
+    "grid navigation",
+    "cell editing",
+    "data table"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

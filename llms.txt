@@ -1439,6 +1439,111 @@ NOT work without `wire(collections)`):
 
 ---
 
+## Components, by the words people use for them
+
+Each is `@vera-components/<name>`. Find the word here, then read that package's README (generated from the packages' `keywords`: do not hand-edit):
+
+<!--search-words-->
+- `alert`: callout, notice, banner, inline message
+- `avatar`: profile picture, user image, initials
+- `avatar-group`: avatar stack, facepile
+- `badge`: tag, pill, status label, count
+- `breadcrumb`: breadcrumbs, page trail
+- `button`: loading button, link button, cta
+- `button-group`: toggle buttons, joined buttons, toggle
+- `calendar`: month grid, inline date picker, date grid
+- `card`: tile, content box, link card
+- `carousel`: slider, slideshow, image carousel, scroll snap
+- `checkbox`: tri-state checkbox, indeterminate, tick box
+- `chip`: filter chip, removable tag, pill, tag
+- `chip-group`: chip list, tag list, filter chips
+- `code`: code block, inline code, monospace
+- `code-editor`: codemirror, source editor, line numbers
+- `color-picker`: color input, hsl picker, color palette
+- `color-swatch`: color chip, color option
+- `combobox`: autocomplete, autosuggest, typeahead, datalist, search suggestions
+- `command-palette`: command menu, cmdk, quick open, command bar, spotlight
+- `copy-button`: copy to clipboard, clipboard button
+- `data-grid`: editable table, spreadsheet, grid navigation, cell editing, data table
+- `date-picker`: datepicker, date input, calendar popup
+- `dialog`: modal, drawer, sheet, bottom sheet, popup, confirm, alert dialog
+- `disclosure`: accordion, collapse, expander, details
+- `empty-state`: blank slate, no results, no data
+- `error-summary`: form errors, validation summary
+- `field`: form field, label and hint, validation message, character counter
+- `file-browser`: file manager, file explorer
+- `file-input`: file upload, dropzone, file picker, drag and drop files
+- `format-number`: currency, percentage, number format, units
+- `gradient-editor`: gradient picker, css gradient, color stops
+- `hover-card`: link preview, preview card
+- `icon`: svg icon, icon sprite
+- `image`: image placeholder, image fallback, broken image
+- `image-cropper`: crop, image crop, rotate image
+- `inline-edit`: click to edit, edit in place, editable text
+- `input`: text field, textbox, password field, clearable input, input prefix
+- `kanban`: task board, card board, drag and drop board
+- `kbd`: keyboard shortcut, hotkey label, shortcut keys
+- `lightbox`: image viewer, photo gallery, image zoom
+- `listbox`: option list, checkbox list, multi-select list
+- `local-time`: date format, time zone, localized date
+- `markdown-editor`: markdown, markdown textarea
+- `mention-input`: mentions, at-mention, hashtag, tagging people
+- `menu`: dropdown menu, dropdown, context menu, right-click menu, submenu, kebab menu, overflow menu
+- `menubar`: menu bar, application menu
+- `meter`: gauge, score bar, level indicator
+- `nav`: sidebar, side navigation, navigation menu
+- `notification-center`: inbox, notification bell, unread count
+- `otp-input`: one-time code, verification code, pin input, two-factor code
+- `pagination`: pager, page numbers
+- `popover`: popup, flyout, floating panel
+- `progress`: progress bar, progress ring, loading bar
+- `radio-group`: segmented control, switcher, option cards, radio buttons, toggle
+- `range`: slider, range slider
+- `rating`: star rating, stars, review score
+- `relative-time`: time ago, timeago
+- `repeater`: field array, repeatable fields, dynamic form rows, add another
+- `resizer`: splitter, resize handle, resizable sidebar
+- `rich-text-editor`: wysiwyg, html editor, prosemirror, text formatting
+- `scheduler`: event calendar, month view, agenda, calendar of events
+- `select`: dropdown, multi-select, multiselect, searchable select, picker
+- `separator`: divider, horizontal rule, or divider
+- `signature-pad`: e-signature, draw signature, sign here
+- `skeleton`: loading placeholder, content placeholder
+- `sortable-list`: drag and drop list, reorder list, drag handle
+- `spinner`: loader, loading indicator, busy indicator
+- `split-view`: split pane, splitter, resizable panels
+- `stat`: kpi, metric, key figure
+- `steps`: stepper, progress steps, wizard steps
+- `switch`: toggle switch, toggle, on-off switch
+- `table`: data table, sortable table, sticky header, row selection, expandable rows
+- `tabs`: tab panel, tab bar, tabbed content
+- `tag-input`: token field, chips input, tags, multi-value input
+- `textarea`: multiline input, autosize textarea, auto-growing textarea
+- `time-picker`: timepicker, time input, time list
+- `timeline`: activity feed, event history, activity log
+- `toast`: snackbar, flash message, notification
+- `toc`: table of contents, scrollspy, on this page
+- `toolbar`: button bar, formatting toolbar, action bar
+- `tooltip`: hint, hover text
+- `tour`: product tour, onboarding, walkthrough, coach marks
+- `transfer-list`: dual listbox, picklist, shuttle
+- `tree`: tree view, treeview, nested list, folder tree
+- `virtual-list`: virtual scroll, windowing, long list, virtualized list
+
+The same word, and which one it is:
+
+- data table: `data-grid` to edit cells; `table` to read, sort and select rows
+- dropdown: `menu` of actions; `select` to choose a value
+- pill: `badge` a label; `chip` one to remove or tick
+- popup: `dialog` that asks for an answer; `popover` beside its button, with the page still in use
+- slider: `carousel` of slides; `range` for a number
+- splitter: `resizer` one bar between two elements; `split-view` a set of panes
+- tag: `badge` a label; `chip` one to remove or tick
+- toggle: `button-group` buttons that stay pressed; `radio-group` one of several; `switch` on or off
+<!--/search-words-->
+
+---
+
 ## `@verajs/directives` — behavior as attributes
 
 Attribute-activated behavior for markup nobody writes JavaScript for: the adjectives to the

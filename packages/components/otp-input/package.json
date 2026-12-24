@@ -5,6 +5,16 @@
     "access": "public"
   },
   "description": "One native input of yours for a one-time code, wired in place: a box is drawn behind each character, the active one is lit, a pasted code is cleaned before maxlength cuts it, and an event says when the code is complete.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "otp input",
+    "one-time code",
+    "verification code",
+    "pin input",
+    "two-factor code"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

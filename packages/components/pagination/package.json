@@ -5,6 +5,13 @@
     "access": "public"
   },
   "description": "A look for your own <nav> of page links, and the one function that says which pages a row shows.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "pagination",
+    "pager",
+    "page numbers"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

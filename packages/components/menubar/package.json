@@ -5,6 +5,14 @@
     "access": "public"
   },
   "description": "A row of menus for an application, over the menus you have: one Tab stop, the arrows along the bar and across open menus, and hover that switches only while one is open.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "menubar",
+    "menu bar",
+    "application menu"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

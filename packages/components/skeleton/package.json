@@ -5,6 +5,13 @@
     "access": "public"
   },
   "description": "A placeholder the shape of what is loading, on the markup you write: a block, a line of text or a circle, pulsing only where motion is allowed.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "skeleton",
+    "loading placeholder",
+    "content placeholder"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

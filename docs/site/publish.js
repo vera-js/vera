@@ -17,6 +17,7 @@ import { readBody } from '@veracms/core';
 import { serializeHtml } from '@veracms/html';
 import { modulesOf } from '../../examples/components/page.mjs';
 import { componentsFor, homePage } from './pages.js';
+import { byWord, searchWords } from '../../scripts/sync-search-words.mjs';
 import { placesOf } from './places.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -110,7 +111,7 @@ Object.assign(built, {
 /** Named for what it is imported as, since two packages may each have an `index.js`. */
 const file = (specifier) => `${specifier.replace('@', '').replaceAll('/', '-')}.js`;
 const imports = Object.fromEntries(Object.keys(built).map((name) => [name, `/vera/${file(name)}`]));
-const templates = componentsFor({ place: (address) => places.get(address), demos, component, usedIn });
+const templates = componentsFor({ place: (address) => places.get(address), demos, component, usedIn, words: byWord(searchWords()) });
 const head = `<meta name="color-scheme" content="light dark"><link rel="stylesheet" href="/assets/docs.css"><script type="importmap">${JSON.stringify({ imports })}</script><script type="module" src="/assets/page.js"></script>`;
 const answer = await publish(folderConnector(library), {
   role: 'owner',

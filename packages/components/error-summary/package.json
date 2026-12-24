@@ -5,6 +5,13 @@
     "access": "public"
   },
   "description": "GOV.UK's error summary over your own form: on a refused submit, your container lists a link to each invalid field with its message, and takes focus.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "error summary",
+    "form errors",
+    "validation summary"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"

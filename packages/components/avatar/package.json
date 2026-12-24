@@ -5,6 +5,15 @@
     "access": "public"
   },
   "description": "Wraps the author's own <img> and shows initials when the image is missing or fails to load, with a color from the name. The name is announced exactly once.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "web-components",
+    "avatar",
+    "profile picture",
+    "user image",
+    "initials"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"
