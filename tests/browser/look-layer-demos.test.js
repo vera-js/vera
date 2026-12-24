@@ -102,6 +102,8 @@ const unlayered = (sheet) => halves(sheet)?.join('') ?? null;
 const RULES = '*{margin:0;padding:0;box-sizing:border-box}';
 const RESETS = [`@layer reset, vera;@layer reset{${RULES}}`, `@layer reset{${RULES}}`];
 const TAKEN = ['box-sizing', ...['margin', 'padding'].flatMap((box) => ['top', 'right', 'bottom', 'left'].map((side) => `${box}-${side}`))];
+/** Our sheet with no margin, padding or box sizing in it: what stays with it is not a value of ours. Without the whole sheet an engine draws a button its own way, with another padding. */
+const boxless = (sheet) => texts.get(sheet).replace(/(?<=[{;]\s*)(?:margin|padding|box-sizing)[a-z-]*:[^;{}]*;?/g, '');
 /** An engine's own margin is in `em`, and its padding of a control goes with the control's own look: so a size or an `appearance` of ours does not read as a margin of ours. */
 const PINNED = '*{font-size:16px!important;line-height:16px!important;appearance:none!important;transition:none!important;animation:none!important}';
 /**
@@ -124,7 +126,7 @@ const taken = (css) => {
   const reset = document.createElement('style');
   reset.textContent = css;
   try {
-    const [ours, none] = [read(now), read(now.filter((sheet) => halves(sheet) === null))];
+    const [ours, none] = [read(now), read(now.map((sheet) => (halves(sheet) === null ? sheet : sheetOf(boxless(sheet)))))];
     document.head.prepend(reset);
     const after = read(now);
     return ours.flatMap(([node, property, value], i) => (value === none[i][2] || value === after[i][2] ? [] : [`${named(node)} ${property}: ${value} -> ${after[i][2]}`]));
