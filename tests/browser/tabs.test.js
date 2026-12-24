@@ -1,11 +1,11 @@
 /**
  * **<vera-tabs> in real engines**: the keys a user presses, how inactive panels are hidden where find-in-page can
  * reach them, a `beforematch` choosing its tab, and the indicator landing under the selected tab. jsdom has none of
- * hidden="until-found", anchor positioning or real focus, so these are the engines' rows.
+ * hidden="until-found", layout or real focus, so these are the engines' rows.
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
-import { sendKeys } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
@@ -20,8 +20,6 @@ const MARKUP =
   '<div slot="tabs"><button type="button" value="a">Alpha</button><button type="button" value="b">Beta</button><button type="button" value="c">Gamma</button></div>' +
   '<section data-value="a"><span>Panel A</span></section><section data-value="b"><span>Panel B</span></section><section data-value="c"><span>Panel C findme</span></section>';
 const UNTIL_FOUND = 'onbeforematch' in HTMLElement.prototype && CSS.supports('content-visibility', 'hidden');
-/** The sheet's gate for the sliding indicator: anchor positioning and anchor-scope both. */
-const ANCHORED = CSS.supports('anchor-scope: --a') && CSS.supports('top: anchor(bottom)');
 
 let made = [];
 afterEach(() => {
@@ -178,36 +176,72 @@ it('a beforematch in a hidden panel chooses its tab, with reason "find" and not 
   expect(selected(el)).to.equal('c');
 });
 
-it('the indicator sits under the selected tab and follows the selection (CONTROL: the tablist draws one)', async function () {
-  if (!ANCHORED) return this.skip();
-  const el = await mount();
-  const list = el.querySelector('[data-vera-part="tablist"]');
-  const after = () => getComputedStyle(list, '::after');
-  expect(after().content, 'CONTROL: the ::after is drawn').to.not.equal('none');
-  const under = (tab) => Math.abs(parseFloat(after().left) - tab.offsetLeft) < 1;
-  await until(() => under(tabs(el)[0]), 'under the first tab', 2000);
-  tabs(el)[2].click();
-  await until(() => under(tabs(el)[2]), 'under the third, once the slide ends', 2000);
-});
+/** Where the line under a tab is drawn, in the window (a move is in whole pixels, so to about one): its tab's box, and what a move has it short of that. */
+const drawn = (tab) => {
+  const after = getComputedStyle(tab, '::after');
+  if (after.content === 'none') return null;
+  const box = tab.getBoundingClientRect();
+  const { a, d, e, f } = new DOMMatrix(after.transform);
+  const [width, height] = [parseFloat(after.width), parseFloat(after.height)];
+  return { left: box.left + tab.clientLeft + parseFloat(after.left) + e, top: box.top + tab.clientTop + parseFloat(after.top) + f, width: width * a, height: height * d };
+};
+const moving = () => document.getAnimations().filter((one) => one.effect?.pseudoElement === '::after');
+const near = (one, other, what) => {
+  for (const key of ['left', 'top', 'width', 'height']) expect(one[key], `${ON}: ${what}, ${key}, ${JSON.stringify([one, other])}`).to.be.closeTo(other[key], 1.1);
+};
 
-it("two tab sets' indicators each sit under their own selected tab, also with the page's position: static on the lists (CONTROL: the two selected tabs are at different places)", async function () {
-  if (!ANCHORED) return this.skip();
-  /** The lists unpositioned by the page: the indicators' containing block is then the holder, shared by both sets. */
-  const holder = document.createElement('div');
-  holder.style.position = 'relative';
-  holder.innerHTML = `<style>.static-lists [data-vera-part="tablist"]{position:static}</style><div class="static-lists"><vera-tabs>${MARKUP}</vera-tabs><vera-tabs value="c">${MARKUP}</vera-tabs></div>`;
-  document.body.append(holder);
-  made.push(holder);
+for (const [name, attributes] of [['in a row', ''], ['right to left', 'dir="rtl"'], ['one under the other', 'orientation="vertical"']])
+  it(`${name}: the line is under the chosen tab, and moves there from the last one, from where it is drawn in the middle of a move too`, async () => {
+    const el = await mount(attributes, MARKUP.replace('Beta', 'A much longer name'));
+    const [one, two, three] = tabs(el);
+    const box = one.getBoundingClientRect();
+    const first = drawn(one);
+    expect(drawn(two), 'CONTROL: none under another').to.equal(null);
+    if (attributes.includes('vertical')) expect([first.height, first.width], ON).to.deep.equal([box.height, 2]);
+    else near(first, { left: box.left, top: box.bottom - 2, width: box.width, height: 2 }, 'at rest');
+    expect(moving().length, `${ON}: nothing moves as it comes`).to.equal(0);
+
+    two.click();
+    await until(() => moving().length === 1, `${ON}: it moves`, 1000);
+    const [move] = moving();
+    move.pause();
+    move.currentTime = 0;
+    near(drawn(two), first, 'it begins at the last one');
+    move.currentTime = 60;
+    const middle = drawn(two);
+    const across = attributes.includes('vertical') ? 'top' : 'left';
+    expect(Math.abs(middle[across] - first[across]), `${ON}: CONTROL, on its way`).to.be.above(3);
+    three.click();
+    await until(() => moving()[0] !== undefined && moving()[0] !== move, `${ON}: another move`, 1000);
+    const [next] = moving();
+    next.pause();
+    next.currentTime = 0;
+    near(drawn(three), middle, 'the next begins where it was');
+    expect(moving().length, ON).to.equal(1);
+    next.finish();
+    const end = three.getBoundingClientRect();
+    if (across === 'left') near(drawn(three), { left: end.left, top: end.bottom - 2, width: end.width, height: 2 }, 'at its end');
+    else expect(drawn(three).top, ON).to.be.closeTo(end.top, 0.6);
+  });
+
+it('the line does not move under reduced motion, nor where a page draws none (CONTROL: it does otherwise)', async () => {
+  const el = await mount();
+  tabs(el)[1].click();
   await frame();
-  const sets = [...holder.querySelectorAll('vera-tabs')];
-  const left = (node) => node.getBoundingClientRect().left - holder.getBoundingClientRect().left;
-  const own = sets.map((set) => tabs(set).find((tab) => tab.getAttribute('aria-selected') === 'true'));
-  expect(Math.abs(left(own[0]) - left(own[1])), 'CONTROL: the selected tabs are apart').to.be.greaterThan(20);
-  const under = (set, tab) => Math.abs(parseFloat(getComputedStyle(set.querySelector('[data-vera-part="tablist"]'), '::after').left) - left(tab)) < 1;
-  /** Read once the slides end: mid-slide an indicator can pass its own tab on the way to another set's. */
-  await until(() => document.getAnimations().length === 0, 'no slide running', 2000);
-  expect(under(sets[0], own[0]), "the first set's indicator under its own tab").to.equal(true);
-  expect(under(sets[1], own[1]), "the second set's indicator under its own tab").to.equal(true);
+  expect(moving().length, `${ON}: CONTROL`).to.equal(1);
+  moving()[0].finish();
+  await emulateMedia({ reducedMotion: 'reduce' });
+  try {
+    tabs(el)[2].click();
+    await frame();
+    expect([moving().length, drawn(tabs(el)[2]) !== null], ON).to.deep.equal([0, true]);
+  } finally {
+    await emulateMedia({ reducedMotion: 'no-preference' });
+  }
+  const bare = await mount('data-vera-look="none"');
+  tabs(bare)[1].click();
+  await frame();
+  expect(drawn(tabs(bare)[1]), `${ON}: no line without the look`).to.equal(null);
 });
 
 it('a page reset hiding [hidden] with display: none blocks find-in-page, and development says so once (tabs-until-found-blocked; CONTROL: without the reset, nothing)', async function () {

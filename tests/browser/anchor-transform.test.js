@@ -569,22 +569,26 @@ for (const [name, css] of Object.entries(CASES))
     expect(Math.abs(moved.y - plain.y), `${ON}: down, ${moved.y} against ${plain.y}`).to.be.lessThan(3);
   });
 
-/** The indicator's used values are in its container's own pixels, as `offsetLeft` and `offsetWidth` are: no transform in them. */
+/** The move is written in the list's own pixels, as `offsetLeft` and `offsetWidth` are: no transform in them. */
 for (const [name, css] of Object.entries(CASES))
-  it(`vera-tabs under ${name}: the indicator is under the selected tab, at its width`, async function () {
-    if (!CSS.supports('top: anchor(bottom)')) return this.skip();
+  it(`vera-tabs under ${name}: the line under the chosen tab comes from the last one, at that one's width`, async () => {
     const mount = async (style) => {
       const box = boxOf(style);
       box.innerHTML =
         '<vera-tabs><div slot="tabs"><button type="button" value="a">Alpha</button><button type="button" value="b">Beta, longer</button></div>' +
         '<section data-value="a">A</section><section data-value="b">B</section></vera-tabs>';
       await frame();
-      const second = box.querySelectorAll('[role="tab"]')[1];
-      const after = getComputedStyle(box.querySelector('[data-vera-part="tablist"]'), '::after');
-      expect(after.content, `${ON}: CONTROL, the ::after is drawn`).to.not.equal('none');
+      const [first, second] = box.querySelectorAll('[role="tab"]');
       second.click();
-      const at = () => Math.abs(parseFloat(after.left) - second.offsetLeft) < 1 && Math.abs(parseFloat(after.width) - second.offsetWidth) < 1;
-      await until(at, `${ON}: ${style || 'CONTROL, untransformed'}: under the second tab, at its width`, 2000);
+      const after = getComputedStyle(second, '::after');
+      expect(after.content, `${ON}: CONTROL, the ::after is drawn`).to.not.equal('none');
+      const move = document.getAnimations().find((one) => one.effect?.target === second && one.effect.pseudoElement === '::after');
+      move.pause();
+      move.currentTime = 0;
+      const { a, e } = new DOMMatrix(after.transform);
+      expect(e, `${ON}: ${style || 'CONTROL, untransformed'}: from the first tab`).to.be.closeTo(first.offsetLeft - second.offsetLeft, 1);
+      expect(a * second.offsetWidth, `${ON}: at its width`).to.be.closeTo(first.offsetWidth, 1);
+      move.finish();
       return second.getBoundingClientRect();
     };
     const plain = await mount('');

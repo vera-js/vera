@@ -123,6 +123,27 @@ export const setup = (host: TabsHost) => {
     return keyed.map((panel) => panel ?? left.shift() ?? null);
   };
 
+  /**
+   * **The line under the chosen tab, played from the tab before**: what it is short of its place, and how far it has come. A change in the middle of a move goes on
+   * from where the line is drawn. Read before anything is written, while the page is still laid out, so it asks for no layout of its own.
+   */
+  let line: { by: readonly [x: number, y: number, size: number]; move: Animation } | null = null;
+  const slide = (from: Element, to: Element): void => {
+    if (typeof to.animate !== 'function' || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const down = host.orientation === 'vertical';
+    /** In the list's own pixels: a box in the window has a transform around the tabs in it. */
+    const [a, b] = [from, to] as HTMLElement[];
+    const [was, is] = down ? [a.offsetHeight, b.offsetHeight] : [a.offsetWidth, b.offsetWidth];
+    if (was === 0 || is === 0) return;
+    const left = 1 - (line?.move.effect?.getComputedTiming().progress ?? 1);
+    const [x, y, size] = line === null ? [0, 0, 0] : line.by;
+    const by = [a.offsetLeft - b.offsetLeft + x * left, a.offsetTop - b.offsetTop + (down ? 0 : a.offsetHeight - b.offsetHeight) + y * left, was - is + size * left] as const;
+    const scale = (is + by[2]) / is;
+    line?.move.cancel();
+    const move = to.animate([{ transform: `translate(${by[0]}px,${by[1]}px) scale(${down ? 1 : scale},${down ? scale : 1})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 160, easing: 'ease', pseudoElement: '::after' });
+    line = { by, move };
+  };
+
   let current: string | null = null;
   /** The selected tab itself: one with no `value` is keyed by its place, which another tab can take. */
   let selected: Element | null = null;
@@ -182,6 +203,8 @@ export const setup = (host: TabsHost) => {
     if (index < 0) index = all.findIndex((tab) => !off(tab));
     current = index < 0 ? null : keyOf(all[index], index);
     selected = all[index] ?? null;
+    const before = all.find((tab, i) => i !== index && tab.getAttribute('aria-selected') === 'true');
+    if (before !== undefined && selected !== null) slide(before, selected);
     for (let i = 0; i < all.length; i++) {
       const tab = all[i];
       if (__DEV__ && tab.localName !== 'button' && first('tabs-not-button'))
