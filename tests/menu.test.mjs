@@ -325,15 +325,19 @@ test('the document hears a press\'s end only from the press to its end, and noth
 test('opened by a key, it is placed at the focused element\'s block end, at the line\'s start: its right edge right to left (CONTROL: left to right, its left)', async () => {
   for (const [direction, left] of [['ltr', '10px'], ['rtl', '90px']]) {
     const el = await mount('<div slot="target"><button>Here</button></div><div slot="menu" aria-label="Area"><button>One</button></div>', 'opener="context"');
-    menuOf(el).showPopover = () => {};
+    /** Read as it opens: jsdom has no popovers, so nothing stays open, and the point is taken out again. */
+    let at = null;
+    menuOf(el).showPopover = () => {
+      const { left, top } = el.querySelector('[data-vera-part="point"]').style;
+      at = [left, top];
+    };
     const keyed = el.querySelector('[slot="target"] button');
     keyed.style.direction = direction;
     keyed.getBoundingClientRect = () => ({ left: 10, right: 90, top: 20, bottom: 30, width: 80, height: 10, x: 10, y: 20 });
     keyed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
     keyed.dispatchEvent(new KeyboardEvent('keyup', { key: 'ContextMenu', bubbles: true, cancelable: true }));
     await settle();
-    const point = el.querySelector('[data-vera-part="point"]');
-    assert.deepEqual([point?.style.left, point?.style.top], [left, '30px'], direction === 'ltr' ? 'CONTROL' : 'rtl');
+    assert.deepEqual(at, [left, '30px'], direction === 'ltr' ? 'CONTROL' : 'rtl');
     drop(el);
   }
 });
@@ -341,7 +345,12 @@ test('opened by a key, it is placed at the focused element\'s block end, at the 
 test('a touch held opens it at the finger, though its contextmenu says button -1 as a key\'s does; -1 with no press before it, a key\'s or an assistive technology\'s, is placed at the element (CONTROL: the ContextMenu key)', async () => {
   for (const by of ['key', 'touch', 'none', 'after one the page took']) {
     const el = await mount('<div slot="target"><button>Here</button></div><div slot="menu" aria-label="Area"><button>One</button></div>', 'opener="context"');
-    menuOf(el).showPopover = () => {};
+    /** Read as it opens: jsdom has no popovers, so nothing stays open, and the point is taken out again. */
+    let at = null;
+    menuOf(el).showPopover = () => {
+      const { left, top } = el.querySelector('[data-vera-part="point"]').style;
+      at = [left, top];
+    };
     const keyed = el.querySelector('[slot="target"] button');
     keyed.getBoundingClientRect = () => ({ left: 10, right: 90, top: 20, bottom: 30, width: 80, height: 10, x: 10, y: 20 });
     if (by === 'key') keyed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
@@ -357,9 +366,8 @@ test('a touch held opens it at the finger, though its contextmenu says button -1
     if (by === 'key') keyed.dispatchEvent(new KeyboardEvent('keyup', { key: 'ContextMenu', bubbles: true, cancelable: true }));
     if (by === 'touch') doc.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
     await settle();
-    const point = el.querySelector('[data-vera-part="point"]');
     const where = { key: 'CONTROL: the key', touch: 'the finger', none: 'no press: the element', 'after one the page took': 'no mark left by a contextmenu not ours' }[by];
-    assert.deepEqual([point?.style.left, point?.style.top], by === 'touch' ? ['55px', '66px'] : ['10px', '30px'], where);
+    assert.deepEqual(at, by === 'touch' ? ['55px', '66px'] : ['10px', '30px'], where);
     drop(el);
   }
 });

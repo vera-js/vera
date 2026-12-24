@@ -33,7 +33,7 @@ export type StandIn = {
   over(): void;
   /** Before the popup opens at a point, in viewport pixels. */
   at(x: number, y: number): void;
-  /** The popup closed: hidden once its exit transition is over, so a fading popup does not jump. */
+  /** The popup closed: hidden, and out of the page, once its exit transition is over, so a fading popup does not jump. */
   closed(): void;
   /** Hides it and takes its node out. */
   release(): void;
@@ -119,7 +119,7 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }:
         `position:fixed;inset:auto;margin:0;padding:0;border:0;min-width:0;min-height:0;overflow:hidden;background:none;pointer-events:none;anchor-name:${own};position-anchor:${name}`;
       popup.addEventListener('beforetoggle', onBeforeToggle);
     }
-    /** In place again where the page's own rendering took it out: a disconnected popover cannot be shown. */
+    /** In place again: it is in the page only while it is shown. */
     if (node.parentNode !== parent) parent.appendChild(node);
     armed = true;
     opens++;
@@ -127,14 +127,12 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }:
     node.showPopover?.();
     const box = node.getBoundingClientRect();
     origin = { x: box.left, y: box.top, across: box.width / 100 || 1, down: box.height / 100 || 1 };
-    /** A popup taken out of the page closes with no `toggle`, so its parent says so. */
+    /** A popup taken out of the page closes with no `toggle`, alone or with a node around it, so each of those says so while it is open. */
     const home = popup.parentNode;
-    if (home !== null) {
-      observer = new view.MutationObserver(() => {
-        if (popup.parentNode !== home) hide();
-      });
-      observer.observe(home, { childList: true });
-    }
+    observer = new view.MutationObserver(() => {
+      if (popup.parentNode !== home || !popup.isConnected) hide();
+    });
+    for (let at = home; at !== null; at = at.parentNode ?? (at as ShadowRoot).host ?? null) observer.observe(at, { childList: true });
     /** The open it was shown for may be refused (the page prevents the click): then nothing is left behind. */
     const mine = opens;
     view.setTimeout(() => {
@@ -192,7 +190,9 @@ export const createStandIn = ({ popup, trigger, parent, name, use, part, mark }:
     view.cancelAnimationFrame(frame);
     frame = 0;
     hear(false);
-    if (node !== null && isPopoverOpen(node)) node.hidePopover();
+    if (node === null) return;
+    if (isPopoverOpen(node)) node.hidePopover();
+    node.remove();
   };
 
   return {
