@@ -534,7 +534,13 @@ const ownerOf = (el: Element, key: string): Record<string, unknown> | null => {
   return null;
 };
 
-/** The carrier a write lands in, asked of the plain objects: untracked by construction (see `carriers`). */
+/** What `writeOwner` answers for a key with a dot that no state holds as a whole: `writePath` writes it. */
+const THROUGH_PATH: Carrier = [{}, {}];
+
+/**
+ * The carrier a write lands in, asked of the plain objects: untracked by construction (see `carriers`). The dot is
+ * looked for only once no state holds the key, so a plain write never pays for it.
+ */
 const writeOwner = (el: Element, key: string): Carrier | null => {
   let nearest: Carrier | null = null;
   for (let n: Element | null = el; n !== null; n = flatParent(n)) {
@@ -543,7 +549,7 @@ const writeOwner = (el: Element, key: string): Carrier | null => {
     if (key in carrier[1]) return carrier;
     nearest ??= carrier;
   }
-  return nearest;
+  return key.indexOf('.') > 0 ? THROUGH_PATH : nearest;
 };
 
 const nearestCarrier = (el: Element): Record<string, unknown> | null => {
@@ -636,12 +642,8 @@ const writePath = (el: Element, key: string, value: unknown): void => {
 };
 
 const writeKey = (el: Element, key: string, value: unknown) => {
-  if (key.includes('.')) {
-    /** A call, never pasted in: this is its one caller, on every write (`tests/minifier-iife-sites.test.mjs`). */
-    /*@__NOINLINE__*/ writePath(el, key, value);
-    return;
-  }
   if (key.startsWith('@')) {
+    if (key.indexOf('.') > 0) return writePath(el, key, value);
     const global = page();
     if (onServer() && !sameValue(global[1][key.slice(1)], value)) serverWrites++;
     global[0][key.slice(1)] = value;
@@ -653,6 +655,7 @@ const writeKey = (el: Element, key: string, value: unknown) => {
     reject(el, 'context', 'no-carrier', [key]);
     return;
   }
+  if (carrier === THROUGH_PATH) return writePath(el, key, value);
   const owner = carrier[0];
   const raw = carrier[1];
   /** Untracked: the pack reads its list to write it, and the hook this may run in did not ask for that. */
