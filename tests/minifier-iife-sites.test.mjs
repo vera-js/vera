@@ -225,10 +225,10 @@ const PINS = {
   'packages/components/file-browser/dist/vera-file-browser-element.min.js': 16,
   'packages/components/file-browser/dist/vera-file-browser.min.js': 16,
   'packages/components/scheduler/dist/vera-scheduler-days-of.min.js': 1,
-  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 20, // 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
+  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 21, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
   'packages/components/scheduler/dist/vera-scheduler-views.min.js': 3,
   'packages/components/scheduler/dist/vera-scheduler-week.min.js': 5,
-  'packages/components/scheduler/dist/vera-scheduler.min.js': 20, // 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
+  'packages/components/scheduler/dist/vera-scheduler.min.js': 21, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
   'packages/components/kanban/dist/vera-kanban-element.min.js': 3,
   'packages/components/kanban/dist/vera-kanban.min.js': 3,
   'packages/components/mention-input/dist/vera-mention-input-element.min.js': 18, // 17 → 18 (2026-12-24): the sheet's lookedUnder, once at load
@@ -249,7 +249,7 @@ const PINS = {
   'packages/components/input/dist/vera-input-structure.min.js': 12,
   'packages/components/lightbox/dist/vera-lightbox-structure.min.js': 8,
   'packages/components/switch/dist/vera-switch-structure.min.js': 6, // the whole switch has one more: the selector builder of its look
-  'packages/components/tabs/dist/vera-tabs-structure.min.js': 1,
+  'packages/components/tabs/dist/vera-tabs-structure.min.js': 2, // 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   'packages/components/button/dist/vera-button-element.min.js': 4,
   'packages/components/button/dist/vera-button.min.js': 4,
   'packages/components/textarea/dist/vera-textarea.min.js': 0,
@@ -260,8 +260,8 @@ const PINS = {
   'packages/components/tooltip/dist/vera-tooltip.min.js': 6, // 5 → 6 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
   'packages/components/menu/dist/vera-menu-element.min.js': 6,
   'packages/components/menu/dist/vera-menu.min.js': 7,
-  'packages/components/tabs/dist/vera-tabs-element.min.js': 1,
-  'packages/components/tabs/dist/vera-tabs.min.js': 1,
+  'packages/components/tabs/dist/vera-tabs-element.min.js': 2, // 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
+  'packages/components/tabs/dist/vera-tabs.min.js': 2, // 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   'packages/components/select/dist/vera-select.min.js': 6,
   'packages/components/badge/dist/vera-badge.min.js': 0,
   'packages/components/card/dist/vera-card.min.js': 0,
