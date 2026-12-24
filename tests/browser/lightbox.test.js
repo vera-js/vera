@@ -283,6 +283,30 @@ describe('vera-lightbox', () => {
     }
   });
 
+  /** The lift and the key come within the swipe's own scroll event, so before the engine can tell its end: once told, the picture in frame is the one shown. */
+  it("a press during a hand's own swipe goes on from the picture in frame, the one the count shows", async () => {
+    await place(FIVE);
+    await open(0);
+    const list = part('slides');
+    const touch = (type) => new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch' });
+    list.style.scrollSnapType = 'none';
+    list.dispatchEvent(touch('pointerdown'));
+    let shown = '';
+    list.addEventListener(
+      'scroll',
+      () => {
+        shown = `${part('count').textContent}, told ${changes}`;
+        list.dispatchEvent(touch('pointerup'));
+        key('ArrowRight');
+      },
+      { once: true },
+    );
+    list.scrollTo({ left: list.clientWidth * 0.6, behavior: 'instant' });
+    await until(() => shown !== '', 'the swipe', 4000);
+    expect(shown, `${ON}: CONTROL, the second picture in frame and nothing told`).to.equal('2 of 5, told ');
+    await rests(2, 'a press in a swipe');
+  });
+
   it('closed in a slide and opened at another picture, it steps from that one', async () => {
     await place(FIVE);
     await open(0);
