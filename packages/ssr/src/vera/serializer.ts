@@ -370,6 +370,8 @@ type Plan = {
    * rest. The render keeps where the open tag starts by it, because there the last `<` written is not the tag's.
    */
   readonly tagBacks: number[] | undefined;
+  /** Per slot, dense, only for a template that edits an open tag: at a spread, the names its tag has written (`namesBefore`). */
+  readonly spreadNames: Array<ReadonlySet<string> | undefined> | undefined;
 };
 
 /** No plan at all — every field absent, which is how `serializeTemplate` tells a forgery from a template. */
@@ -1205,10 +1207,15 @@ const compile = (strings: unknown, depth: number): Plan | null => {
    * filed under the author's strings too. Asked here and only of such templates, not in the scan every template gets:
    * there, an `indexOf` per quoted value cost compile 1–3% (measured 2026-11-23).
    */
+  let spreadNames: Array<ReadonlySet<string> | undefined> | undefined;
   if (edits) {
     const escaped = valueLtsEscaped(strings, depth);
     if (escaped === null) tagBacks = tagBacksOf(parts, depth);
     else if (escaped !== strings) return filed(strings, depth, compile(escaped, depth)!);
+    else {
+      spreadNames = [];
+      for (let i = 0; i < kinds.length; i++) spreadNames.push(elementPositions[i] && kinds[i] === TEXT && owners[i] !== '' ? namesBefore(parts, kinds, names, groups, owners, elements, i) : undefined);
+    }
   }
   /**
    * Dense, so the render loop reads a value at every binding: each is filled sparsely above, and a hole read falls
@@ -1239,7 +1246,7 @@ const compile = (strings: unknown, depth: number): Plan | null => {
     leads: denseLeads,
     decodedLeads: denseDecodedLeads,
     urls: denseUrls,
-    elementPositions, elements, joins, styleTails, tagBacks,
+    elementPositions, elements, joins, styleTails, tagBacks, spreadNames,
   };
   return filed(strings, depth, plan);
 };
@@ -1281,6 +1288,46 @@ const writtenFirst = (parts: string[], elementPositions: readonly boolean[], own
   } while (k < owners.length && owners[k] !== '' && elements[k] === elements[at]);
   parts[at] = spaced(parts[at]!) + moved;
   return k - 1;
+};
+
+/**
+ * **The names the open tag may hold at a spread, in lower case**, so a key that is not among them is folded without
+ * searching the tag (`foldSpread`): the search copied the tag for every key, and found `id` in `class="card wide"`.
+ * Read off the final statics and the bindings before the spread, once per template. A name too many costs one search; one
+ * too few would serve an attribute twice, so `undefined` (always search) wherever the statics cannot say it: a second
+ * spread or a ref before this one, a property (its attribute or our own mark is decided at render), a value of several
+ * parts, and a static that starts with `=`, which belongs to the name before it.
+ */
+const namesBefore = (
+  parts: readonly string[],
+  kinds: readonly Kind[],
+  names: readonly string[],
+  groups: ReadonlyArray<Group | undefined>,
+  owners: readonly string[],
+  elements: readonly number[],
+  at: number
+): ReadonlySet<string> | undefined => {
+  const found = new Set<string>();
+  const add = (tag: string): void => {
+    const spans: number[] = [];
+    readTag(tag, 0, spans);
+    for (let a = 0; a < spans.length; a += 6) found.add(tag.slice(spans[a + 1], spans[a + 2]).toLowerCase());
+  };
+  let first = at;
+  while (first > 0 && owners[first - 1] !== '' && elements[first - 1] === elements[at]) first--;
+  const opening = parts[first]!.lastIndexOf('<');
+  if (opening === -1) return undefined;
+  add(parts[first]!.slice(opening));
+  for (let k = first; k < at; k++) {
+    const kind = kinds[k];
+    if (kind === ATTRIBUTE) found.add(groups[k]!.name.toLowerCase());
+    else if (kind === BOOLEAN) found.add(names[k]!.toLowerCase());
+    else if (kind !== DROPPED) return undefined;
+    const part = parts[k + 1]!;
+    if (part.trimStart().startsWith('=')) return undefined;
+    add('<' + part);
+  }
+  return found;
 };
 
 /** `text` with whitespace at its end: its own, or a space. */
@@ -1393,7 +1440,7 @@ export const serializeTemplate = (template: SsrTemplate, depth = 0): string => {
    * `strings` is any value here, a forgery's included: the cast only names the key the maps hold, and `WeakMap#get`
    * answers `undefined` for a key it could never hold, which sends a forgery on to `compile`'s refusal.
    */
-  const { parts, kinds, names, strip, owners, raws, depths, texts, elementPositions, elements, groups, leads, decodedLeads, urls, joins, styleTails, tagBacks } =
+  const { parts, kinds, names, strip, owners, raws, depths, texts, elementPositions, elements, groups, leads, decodedLeads, urls, joins, styleTails, tagBacks, spreadNames } =
     (depth === 0 ? plans.get(strings as TemplateStringsArray) : foreignPlans.get(strings as TemplateStringsArray)?.get(depth)) ??
     compile(strings, depth) ??
     FORGED;
@@ -1470,7 +1517,8 @@ export const serializeTemplate = (template: SsrTemplate, depth = 0): string => {
                   deliverProperty(claimInstance(adoption, elements[i], componentTag), componentTag, name, propValue);
                 },
             tagStart,
-            owners[i] === 'meta' && metaEquiv(out.slice(tagStart !== -1 ? tagStart : out.lastIndexOf('<')), parts, i + 1) !== 0
+            owners[i] === 'meta' && metaEquiv(out.slice(tagStart !== -1 ? tagStart : out.lastIndexOf('<')), parts, i + 1) !== 0,
+            spreadNames === undefined ? undefined : spreadNames[i]
           );
           out = folded.out;
           if (adoption !== null && adoption.mark !== '') {
@@ -2212,7 +2260,9 @@ const foldSpread = (
   /** Where the open tag starts, as `removeAttribute` takes it. */
   at: number,
   /** A `<meta>` only: whether its tag has an `http-equiv` (`metaEquiv`), statics after the spread included. */
-  equiv: boolean
+  equiv: boolean,
+  /** The names the tag may hold, or `undefined` where it has to be searched for each key (`namesBefore`). */
+  held: ReadonlySet<string> | undefined
 ): Folded => {
   const tagStart = at !== -1 ? at : out.lastIndexOf('<');
   let tag = out.slice(tagStart);
@@ -2256,7 +2306,8 @@ const foldSpread = (
     if (owner === 'meta' && refusedMeta(name, equiv)) continue;
 
     /** Quoted, single-quoted, unquoted, or valueless — whatever the template author wrote. */
-    tag = stripAttribute(tag, name);
+    if (held === undefined) tag = stripAttribute(tag, name);
+    else if (held.has(name.toLowerCase())) tag = withoutAttribute(tag, name);
 
     /**
      * A `<textarea>`'s `.value` is its **content**, exactly as it is for a written binding — the
