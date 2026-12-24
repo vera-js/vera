@@ -1324,7 +1324,9 @@ const namesBefore = (
     if (kind === ATTRIBUTE) found.add(groups[k]!.name.toLowerCase());
     else if (kind !== DROPPED) found.add(names[k]!.toLowerCase()).add(SELECT_MARK);
     const part = parts[k + 1]!;
-    if (part.trimStart().startsWith('=')) return undefined;
+    let start = 0;
+    while (start < part.length && isSpace(part[start]!)) start++;
+    if (part[start] === '=') return undefined;
     add('<' + part);
   }
   return found;
