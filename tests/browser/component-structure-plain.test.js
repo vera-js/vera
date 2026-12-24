@@ -1,6 +1,6 @@
 /**
  * **Components whose own rules are all look or nearly so, with no look (`./structure`), against the whole ones**, as `component-structure.test.js`
- * reads the others: a file input, a field edited in place, a list of contents and a progress bar, whose structure adopts no rule; a tour, and a picture to cut.
+ * reads the others: a file input, a field edited in place, a list of contents and a progress bar, whose structure adopts no rule; a tour, a picture to cut, and a toolbar.
  *
  * - Every state of the demos (`structure-rows.js`): with no sheet, and with `<name>.css` linked.
  * - The same presses, keys and drops give the same events, values, states and focus.
@@ -15,24 +15,27 @@ import { defineAs as tocAs } from '../../packages/components/toc/dist/developmen
 import { defineAs as progressAs } from '../../packages/components/progress/dist/development/vera-progress-element.js';
 import { defineAs as tourAs } from '../../packages/components/tour/dist/development/vera-tour-element.js';
 import { defineAs as imageCropperAs } from '../../packages/components/image-cropper/dist/development/vera-image-cropper-element.js';
+import { defineAs as toolbarAs } from '../../packages/components/toolbar/dist/development/vera-toolbar-element.js';
 import '../../packages/components/file-input/dist/development/vera-file-input-structure.js';
 import '../../packages/components/inline-edit/dist/development/vera-inline-edit-structure.js';
 import '../../packages/components/toc/dist/development/vera-toc-structure.js';
 import '../../packages/components/progress/dist/development/vera-progress-structure.js';
 import '../../packages/components/tour/dist/development/vera-tour-structure.js';
 import '../../packages/components/image-cropper/dist/development/vera-image-cropper-structure.js';
+import '../../packages/components/toolbar/dist/development/vera-toolbar-structure.js';
 import { ON } from './engine.js';
 import { clear, compareDemos, frame, placer, told } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
-const NAMES = ['file-input', 'inline-edit', 'toc', 'progress', 'tour', 'image-cropper'];
+const NAMES = ['file-input', 'inline-edit', 'toc', 'progress', 'tour', 'image-cropper', 'toolbar'];
 fileInputAs('whole-file-input');
 inlineEditAs('whole-inline-edit');
 tocAs('whole-toc');
 progressAs('whole-progress');
 tourAs('whole-tour');
 imageCropperAs('whole-image-cropper');
+toolbarAs('whole-toolbar');
 const place = placer(NAMES);
 afterEach(clear);
 compareDemos(NAMES, place);
@@ -128,4 +131,40 @@ it('a tour walked to its end, and a crop typed and pulled: the same steps, numbe
   expect([structure[0][3], structure[0][4], structure[0][5]], `${ON}: CONTROL, 400 by 200, pulled by a tenth each way`).to.deep.equal([[40, 20, 200, 100], [40, 20, 120, 100], [[80, 40, 120, 100], [20, 20, 30, 50]]]);
   expect(outlines[0], `${ON}: CONTROL, the whole one outlines its target`).to.equal('solid');
   expect(outlines[2], `${ON}: the structure leaves it`).not.to.equal('solid');
+});
+
+it('a toolbar folded behind its More button, walked, pressed, opened and closed: the same controls shown, events, states and focus; with toolbar.css linked it is the row of the look', async () => {
+  const BOX = 'box-sizing:border-box;inline-size:60px;margin:0;padding:0;border:0;overflow:hidden';
+  const markup = `<div style="inline-size:210px"><vera-toolbar aria-label="Format" toggles>${['a', 'b', 'c', 'd'].map((name) => `<button type="button" aria-pressed="false" style="${BOX}">${name}</button>`).join('')}<button type="button" data-vera-part="more" hidden style="${BOX}">More</button></vera-toolbar></div>`;
+  /** Two and the button take 180 px of the 210 with no gap, and 188 with the look's: both fold to the same. */
+  const seen = (box) => [...box.querySelectorAll('button')].filter((node) => node.getClientRects().length > 0).map((node) => node.textContent).join(' ');
+  const folds = (box, want) => until(() => seen(box) === want, () => `${ON}: "${want}", and it reads "${seen(box)}"`, 3000);
+  const display = (box) => getComputedStyle(part(box, 'more').parentElement).display;
+  const run = async (whole) => {
+    const heard = [];
+    const out = [];
+    const box = await place(markup, { whole });
+    for (const type of ['beforetoolbartoggle', 'toolbartoggle']) box.addEventListener(type, ({ detail }) => heard.push(`${type} ${detail.item.textContent} ${detail.on} ${detail.reason}`));
+    await folds(box, 'a b More');
+    box.querySelector('button').focus();
+    await sendKeys({ press: 'ArrowRight' });
+    out.push([told(box), box.getRootNode().activeElement.textContent]);
+    await sendKeys({ press: 'Enter' });
+    await sendKeys({ press: 'ArrowRight' });
+    out.push([told(box), box.getRootNode().activeElement.textContent, box.querySelectorAll('[aria-pressed="true"]').length]);
+    await sendKeys({ press: 'Enter' });
+    await folds(box, 'a b c d More');
+    out.push(told(box));
+    box.querySelector('button').focus();
+    await sendKeys({ press: 'Escape' });
+    await folds(box, 'a b More');
+    out.push([told(box), box.getRootNode().activeElement.textContent]);
+    return [out, heard, display(box)];
+  };
+  const [[wholeOut, wholeHeard, wholeDisplay], [out, heard, own]] = [await run(true), await run(false)];
+  expect([out, heard], ON).to.deep.equal([wholeOut, wholeHeard]);
+  expect([out[1][1], out[1][2], out[3][1]], `${ON}: CONTROL, the arrow reached More, one is pressed, and Escape came back to it`).to.deep.equal(['More', 1, 'More']);
+  const linked = await place(markup, { css: 'toolbar' });
+  await folds(linked, 'a b More');
+  expect([wholeDisplay, own, display(linked)], `${ON}: the look's row, a box with a width, and the look's row again`).to.deep.equal(['flex', 'block', 'flex']);
 });
