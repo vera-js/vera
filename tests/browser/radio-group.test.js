@@ -104,6 +104,24 @@ it('readonly: an arrow moves focus and not the choice; a press and a label chang
   expect(chosen(el), `${ON}: CONTROL`).to.equal('a');
 });
 
+it('Space and Enter on the chosen one fire no input and no change, and a key listener that finds it chosen hears both (CONTROL: Space on another chooses it, and is not one of them)', async () => {
+  const el = await mount();
+  const log = heard(el);
+  const again = [];
+  el.addEventListener('keydown', (event) => {
+    if ((event.key === ' ' || event.key === 'Enter') && event.target.matches('input:checked')) again.push(`${event.key}${event.target.value}`);
+  });
+  el.closest('form').addEventListener('submit', (event) => event.preventDefault());
+  id('b').focus();
+  for (const press of ['Space', 'Enter']) await sendKeys({ press });
+  await frame();
+  expect([log, again, chosen(el)], ON).to.deep.equal([[], [' b', 'Enterb'], 'b']);
+  id('c').focus();
+  await sendKeys({ press: 'Space' });
+  await until(() => chosen(el) === 'c', `${ON}: CONTROL, the other is chosen`, 2000);
+  expect([log, again.length], `${ON}: CONTROL`).to.deep.equal([['input:c', 'change:c'], 2]);
+});
+
 it('deselect: a press on the chosen one, and Space on it, clear it with one input and one change (CONTROL: without the attribute neither does)', async () => {
   const el = await mount('deselect');
   const log = heard(el);
