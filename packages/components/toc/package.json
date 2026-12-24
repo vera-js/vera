@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-toc-structure.js",
       "default": "./dist/vera-toc-structure.min.js"
     },
-    "./toc.css": "./dist/vera-toc.css"
+    "./toc.css": "./dist/vera-toc.css",
+    "./plain": {
+      "types": "./dist/development/vera-toc-plain.d.ts",
+      "development": "./dist/development/vera-toc-plain.js",
+      "default": "./dist/vera-toc-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-toc.js",
     "./dist/vera-toc.min.js",
     "./dist/development/vera-toc-structure.js",
     "./dist/vera-toc-structure.min.js",
-    "./dist/vera-toc.css"
+    "./dist/vera-toc.css",
+    "./dist/development/vera-toc-plain.js",
+    "./dist/vera-toc-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {
