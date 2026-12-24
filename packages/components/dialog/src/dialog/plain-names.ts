@@ -7,4 +7,6 @@ export const WANTED = `${PLAIN}[${NAME}]:not([${NAME}="false"])`;
 export const ASKS = `${PLAIN}[data-vera-dismiss="ask"]`;
 /** Beside the page. */
 export const BESIDE = '[data-vera-nonmodal]:not([data-vera-nonmodal="false"])';
+/** On a document or a shadow root whose marked dialogs the script serves (`adopt`), whichever copy of it. */
+export const ADOPTED = '_$veraDialogPlain$';
 export const ANIMATION = 'vera-dialog-settle';

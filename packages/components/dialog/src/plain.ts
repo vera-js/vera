@@ -9,10 +9,9 @@
 import { listenIn, nextId } from '@verajs/components-utils';
 import { dragOut } from './dialog/drag.js';
 import { ask, CLOSEDBY, focusOf, hold, INVOKERS, isPlainBeside, lock, MODAL, nameIt, onBesideEscape, pressOutside, sayClosed, showAgain, showModal, unlock } from './dialog/open.js';
-import { ANIMATION, ASKS, NAME, PLAIN, WANTED } from './dialog/plain-names.js';
+import { ADOPTED, ANIMATION, ASKS, NAME, PLAIN, WANTED } from './dialog/plain-names.js';
 import { check } from './dialog/checks.js';
 
-const LISTENING = '_$veraDialogPlain$';
 /** On a dialog that opened: how, and what ends when it closes. */
 const OPENED = '_$veraDialogOpened$';
 /** On one beside the page: the focus was inside as it began to close. */
@@ -152,7 +151,7 @@ const onPress = (event: Event): void => {
 /** Listens in `root` (a document or a shadow root), once. `dialog.css` is yours to link in it, and in the document for the page's lock. */
 export const adopt = (root: Document | ShadowRoot): void => {
   /** jsdom has `<dialog>` and no modal: an app's own tests are left to the attributes. */
-  if (!MODAL || !listenIn(root, LISTENING, ['beforetoggle', 'toggle', 'close', 'command', 'animationstart'], onEvent)) return;
+  if (!MODAL || !listenIn(root, ADOPTED, ['beforetoggle', 'toggle', 'close', 'command', 'animationstart'], onEvent)) return;
   if (!INVOKERS) root.addEventListener('click', onPress);
   for (const dialog of root.querySelectorAll<Plain>(PLAIN))
     if (dialog.matches(':modal')) {

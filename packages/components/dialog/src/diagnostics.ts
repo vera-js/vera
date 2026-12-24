@@ -41,8 +41,8 @@ export const PROSE: Record<string, Prose> = {
     'Call it in the browser, in answer to something the user did.',
   ],
   'dialog-confirm-no-element': () => [
-    '<vera-dialog> is not registered, and the question is one.',
-    "Import it too: import '@vera-components/dialog'.",
+    'nothing serves a dialog there, so the question would neither lock the page nor close at a press outside.',
+    "Import '@vera-components/dialog/plain' too, link '@vera-components/dialog/dialog.css', and in a shadow root call its adopt(root) first.",
   ],
   'dialog-stays-no-button': () => [
     'opened with dismiss="none" and no button in it, so nobody can close it.',

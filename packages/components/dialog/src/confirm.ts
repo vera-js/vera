@@ -1,13 +1,14 @@
 /**
- * **The `./confirm` entry: a question with two answers, asked from script.** `await confirm({ title })` opens a `<vera-dialog>` of its
- * own and answers true or false. Apart from the element, so a page that writes its dialogs pays nothing for it. It registers
- * nothing: the page imports `@vera-components/dialog` as well, whose element does the modal work, the names, the light dismiss
- * and the page's lock.
+ * **The `./confirm` entry: a question with two answers, asked from script.** `await confirm({ title })` opens a `<dialog data-vera-dialog>` of its
+ * own and answers true or false. An entry of its own, so a page that writes its dialogs pays nothing for it. The page imports
+ * `@vera-components/dialog/plain` as well, which does the names, the light dismiss and the page's lock. Where it has only `<vera-dialog>`, the question is one, until that tag goes.
  */
 import { adoptOwnSheet, afterMotion } from '@verajs/components-utils';
 import { misuse } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { CONFIRM_LOOK, CONFIRM_SHEET } from './dialog/confirm-styles.js';
+import { showModal } from './dialog/open.js';
+import { ADOPTED } from './dialog/plain-names.js';
 
 export type ConfirmOptions = {
   /** The question: the dialog's heading and its name. Text, never markup, as every option here. */
@@ -36,7 +37,7 @@ const LONGEST_FRAME = 100;
 /**
  * Asks, and answers true for the confirm button alone: the cancel button, Escape, a press outside and the signal are false. Each call
  * has a dialog of its own, so two at once stand one over the other, the later on top, and each has its own answer. Rejects
- * where there is no page to ask on (a server) and where `<vera-dialog>` is not registered: an answer nobody gave is not false.
+ * where there is no page to ask on (a server) and where nothing serves the dialog: an answer nobody gave is not false.
  */
 export const confirm = async ({ title, body, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, wait, signal, parent }: ConfirmOptions): Promise<boolean> => {
   const at = parent ?? (typeof document === 'undefined' ? null : document.body);
@@ -44,7 +45,8 @@ export const confirm = async ({ title, body, confirmLabel = 'OK', cancelLabel = 
   const win = doc?.defaultView;
   if (at == null || doc == null || typeof win?.HTMLDialogElement?.prototype.showModal !== 'function')
     throw new Error(misuse('confirm()', 'dialog-confirm-no-page', __DEV__ && PROSE['dialog-confirm-no-page']()));
-  if (win.customElements.get('vera-dialog') === undefined) throw new Error(misuse('confirm()', 'dialog-confirm-no-element', __DEV__ && PROSE['dialog-confirm-no-element']()));
+  const plain = (at.getRootNode() as { [ADOPTED]?: boolean })[ADOPTED];
+  if (!plain && win.customElements.get('vera-dialog') === undefined) throw new Error(misuse('confirm()', 'dialog-confirm-no-element', __DEV__ && PROSE['dialog-confirm-no-element']()));
   if (signal?.aborted) return false;
 
   const make = <K extends keyof HTMLElementTagNameMap>(name: K, part: string, text: string): HTMLElementTagNameMap[K] => {
@@ -66,23 +68,31 @@ export const confirm = async ({ title, body, confirmLabel = 'OK', cancelLabel = 
   dialog.append(make('h2', 'title', title));
   if (body !== undefined) dialog.append(make('p', 'description', body));
   dialog.append(actions);
-  const host = doc.createElement('vera-dialog');
+  const host = plain ? dialog : doc.createElement('vera-dialog');
   host.setAttribute('data-vera-confirm', danger ? 'danger' : '');
-  host.setAttribute('open', '');
   if (danger) dialog.setAttribute('role', 'alertdialog');
-  else host.setAttribute('dismiss', 'outside');
-  host.append(dialog);
+  if (plain) {
+    dialog.setAttribute('data-vera-dialog', '');
+    if (!danger) dialog.setAttribute('closedby', 'any');
+  } else {
+    host.setAttribute('open', '');
+    if (!danger) host.setAttribute('dismiss', 'outside');
+    host.append(dialog);
+  }
 
   return new Promise<boolean>((answer) => {
-    /** The host's `open` first: closed in the task it opened in, the element would come to it later and open the dialog again. */
+    const letGo = (): void => {
+      if (!plain) host.removeAttribute('open');
+    };
+    /** The tag's `open` first: closed in the task it opened in, the element would come to it later and open the dialog again. */
     const closeWith = (value: string): void => {
-      host.removeAttribute('open');
+      letGo();
       dialog.close(value);
     };
     const close = (): void => closeWith('');
     const end = (): void => {
       signal?.removeEventListener('abort', close);
-      host.removeAttribute('open');
+      letGo();
       answer(dialog.returnValue === YES);
       /** It is closed, and the focus is back: what is left is the look's way out. */
       afterMotion(dialog, () => host.remove());
@@ -110,7 +120,8 @@ export const confirm = async ({ title, body, confirmLabel = 'OK', cancelLabel = 
     at.append(host);
     adoptOwnSheet(host, CONFIRM_SHEET, CONFIRM_LOOK);
     /** Now, and not when the element comes to its `open`: the focus to give back is the one there is at the call. */
-    if (!dialog.open) dialog.showModal();
+    if (plain) showModal(dialog);
+    else if (!dialog.open) dialog.showModal();
     /** Counted from the first frame that draws it, by the frames after it. */
     let last = 0;
     const count = (now: number): void => {

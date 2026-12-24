@@ -39,7 +39,7 @@ before it opens.
 
 - `open` on the `<dialog>` itself is HTML's non-modal one; leave it alone.
 - A dialog that is closed is drawn unseen for the frame in which `data-vera-open` is heard, by an animation of nothing in `dialog.css`. A page with `animation: none !important` opens it by a button or by `showModal()`.
-- `confirm()`, below, still needs the tag's import.
+- `confirm()`, below, asks with a dialog of this kind.
 
 What this page says further down of closing, of names, of drawers and of dialogs beside the page holds for a marked `<dialog>` too.
 
@@ -186,11 +186,12 @@ by its trigger or the host's `open`; its `beforetoggle` comes right after the di
 
 ## A question from script
 
-`confirm()` is the browser's `confirm()` as a dialog of the page's: it opens a `<vera-dialog>` of its own and answers with a promise. It
-is an entry of its own, so a page that does not import it carries none of it. The element is imported as well:
+`confirm()` is the browser's `confirm()` as a dialog of the page's: it opens a `<dialog data-vera-dialog>` of its own and answers with a promise. It
+is an entry of its own, so a page that does not import it carries none of it. The plain dialog is imported as well, and `dialog.css` linked, as above. On a page that has only
+`<vera-dialog>` the question is one, until the tag goes:
 
 ```js
-import '@vera-components/dialog';
+import '@vera-components/dialog/plain';
 import { confirm } from '@vera-components/dialog/confirm';
 
 document.querySelector('#delete').addEventListener('click', async () => {
@@ -219,7 +220,7 @@ document.querySelector('#delete').addEventListener('click', async () => {
 - **Two calls at once** are two dialogs, the later one over the first. Each has its own answer, and the later one is answered first.
 - **`signal`**, an `AbortSignal`, closes it: when the page moves on, or the file is gone by itself. Aborted already, nothing opens. A page
   that takes the dialog out of the document by itself has no answer, so abort it instead.
-- **`parent`** is where the dialog is put while it is open, `document.body` without it: an element of another window, or a shadow root.
-- **On a server** the promise is rejected, as it is where `<vera-dialog>` is not registered: an answer nobody gave is not "no".
-- **Look:** `[data-vera-confirm]` is the element (`="danger"` for a dangerous one), with the parts `title`, `description`, `cancel` and
+- **`parent`** is where the dialog is put while it is open, `document.body` without it: an element of another window, or a shadow root. Call the plain dialog's `adopt()` with that root, or with that window's document, first.
+- **On a server** the promise is rejected, as it is where neither the plain dialog nor `<vera-dialog>` is there: an answer nobody gave is not "no".
+- **Look:** `[data-vera-confirm]` is the dialog, or the tag around it (`="danger"` for a dangerous one), with the parts `title`, `description`, `cancel` and
   `confirm`. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
