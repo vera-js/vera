@@ -197,7 +197,7 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     let last: Element = el;
     order.forEach(({ _el }, at) => {
       /** A row that stays by our reckoning may have been moved or taken out by someone else: 4 is a sibling further on. */
-      if (!stay.has(at) || (last.nextSibling !== _el && (_el.parentNode !== parent || last.compareDocumentPosition(_el) !== 4))) place(parent, _el, last.nextSibling);
+      if (!stay.has(at) || (last.nextSibling !== _el && (_el.parentNode !== parent || last.compareDocumentPosition(_el) !== 4))) /*@__NOINLINE__*/ place(parent, _el, last.nextSibling);
       last = _el;
     });
   };

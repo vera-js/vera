@@ -44,6 +44,8 @@ const PINS = {
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 23, // 24 → 23 (2026-12-22): the same, deactivateElement; 23 → 24 (2026-12-05): the same, runAttrAssignments inline; 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
   'packages/directives/dist/vera-directives-allow-refresh.min.js': 1, // new 2026-12-23: refreshTarget in the gate, run when a page writes a refresh's content
+  'packages/directives/dist/vera-directives-compile.min.js': 3, // new (2026-12-24), read by source line, not raced: what a text compiles to, the refusal of an unknown action and the reader of calls, each once a compile
+  'packages/directives/dist/vera-directives-each.min.js': 2, // new (2026-12-24), read by source line, not raced: the rows already on the page, once a list, and which rows stay, once a draw; the move of a row is marked to stay a call: it runs for each row that is new or moves
   'packages/directives/dist/vera-directives-core.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
   'packages/directives/dist/vera-directives.min.js': 33, // 34 → 33 (2026-12-22): the same, deactivateElement; 35 → 34 (2026-12-09): remote's resolveUrl judges the address that answered too, its second caller; 81 → 35 (2026-12-05): the motion pack left the root (directives carries no motion), and runAttrAssignments stays inline as before; 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
   'packages/components/field/dist/vera-field-element.min.js': 12,
@@ -249,7 +251,31 @@ const PINS = {
   'packages/components/input/dist/vera-input-structure.min.js': 12,
   'packages/components/lightbox/dist/vera-lightbox-structure.min.js': 8,
   'packages/components/switch/dist/vera-switch-structure.min.js': 6, // the whole switch has one more: the selector builder of its look
-  'packages/components/tabs/dist/vera-tabs-structure.min.js': 2, // 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
+  'packages/components/tabs/dist/vera-tabs-structure.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
+  /** New (2026-12-24): the ./structure of 23 more, read the same way: each has its whole element's sites, or one fewer. */
+  'packages/components/calendar/dist/vera-calendar-structure.min.js': 5,
+  'packages/components/checkbox/dist/vera-checkbox-structure.min.js': 7, // the whole checkbox has one more
+  'packages/components/color-picker/dist/vera-color-picker-structure.min.js': 10,
+  'packages/components/command-palette/dist/vera-command-palette-structure.min.js': 14,
+  'packages/components/date-picker/dist/vera-date-picker-structure.min.js': 11,
+  'packages/components/field/dist/vera-field-structure.min.js': 12,
+  'packages/components/gradient-editor/dist/vera-gradient-editor-structure.min.js': 19,
+  'packages/components/kanban/dist/vera-kanban-structure.min.js': 3,
+  'packages/components/listbox/dist/vera-listbox-structure.min.js': 6,
+  'packages/components/menu/dist/vera-menu-structure.min.js': 7,
+  'packages/components/menubar/dist/vera-menubar-structure.min.js': 2,
+  'packages/components/notification-center/dist/vera-notification-center-structure.min.js': 11,
+  'packages/components/otp-input/dist/vera-otp-input-structure.min.js': 5, // the whole otp-input has one more
+  'packages/components/radio-group/dist/vera-radio-group-structure.min.js': 2,
+  'packages/components/rating/dist/vera-rating-structure.min.js': 2,
+  'packages/components/repeater/dist/vera-repeater-structure.min.js': 9,
+  'packages/components/signature-pad/dist/vera-signature-pad-structure.min.js': 6,
+  'packages/components/sortable-list/dist/vera-sortable-list-structure.min.js': 2,
+  'packages/components/split-view/dist/vera-split-view-structure.min.js': 14,
+  'packages/components/tag-input/dist/vera-tag-input-structure.min.js': 4,
+  'packages/components/time-picker/dist/vera-time-picker-structure.min.js': 12,
+  'packages/components/toast/dist/vera-toast-structure.min.js': 7,
+  'packages/components/transfer-list/dist/vera-transfer-list-structure.min.js': 10,
   'packages/components/button/dist/vera-button-element.min.js': 4,
   'packages/components/button/dist/vera-button.min.js': 4,
   'packages/components/textarea/dist/vera-textarea.min.js': 0,
@@ -260,8 +286,8 @@ const PINS = {
   'packages/components/tooltip/dist/vera-tooltip.min.js': 6, // 5 → 6 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
   'packages/components/menu/dist/vera-menu-element.min.js': 6,
   'packages/components/menu/dist/vera-menu.min.js': 7,
-  'packages/components/tabs/dist/vera-tabs-element.min.js': 2, // 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
-  'packages/components/tabs/dist/vera-tabs.min.js': 2, // 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
+  'packages/components/tabs/dist/vera-tabs-element.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
+  'packages/components/tabs/dist/vera-tabs.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   'packages/components/select/dist/vera-select.min.js': 6,
   'packages/components/badge/dist/vera-badge.min.js': 0,
   'packages/components/card/dist/vera-card.min.js': 0,
