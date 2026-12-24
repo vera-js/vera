@@ -15,9 +15,10 @@ export const ROW = 'data-vera-toolbar-row';
 export const RULES =
   /**
    * With no look the element would be inline, which has no width to fit a row in. In a layer inside ours, so the look's flex wins wherever this
-   * stands: beside a linked `toolbar.css`, `./structure` adopts it after the look.
+   * stands: beside a linked `toolbar.css`, `./structure` adopts it after the look. Named inside `vera`, because a sheet adopted in a shadow root
+   * has no `vera` around it: a layer of its own would be declared after the linked file's, and win.
    */
-  `@layer vera-works{:where([data-vera-toolbar][${ROW}]${SHOWN}){display:block}}` +
+  `@layer vera.vera-works{:where([data-vera-toolbar][${ROW}]${SHOWN}){display:block}}` +
   /** Closed is one line even where a fraction of a pixel would wrap it. */
   `:where([data-vera-toolbar][${ROW}="closed"]){flex-wrap:nowrap}`;
 

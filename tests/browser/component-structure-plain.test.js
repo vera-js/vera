@@ -24,7 +24,7 @@ import '../../packages/components/tour/dist/development/vera-tour-structure.js';
 import '../../packages/components/image-cropper/dist/development/vera-image-cropper-structure.js';
 import '../../packages/components/toolbar/dist/development/vera-toolbar-structure.js';
 import { ON } from './engine.js';
-import { clear, compareDemos, frame, placer, told } from './structure-rows.js';
+import { clear, compareDemos, frame, made, placer, told } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -167,4 +167,16 @@ it('a toolbar folded behind its More button, walked, pressed, opened and closed:
   const linked = await place(markup, { css: 'toolbar' });
   await folds(linked, 'a b More');
   expect([wholeDisplay, own, display(linked)], `${ON}: the look's row, a box with a width, and the look's row again`).to.deep.equal(['flex', 'block', 'flex']);
+  /** In the document our sheet is in `@layer vera`, which it is not in a shadow root. */
+  const open = document.body.appendChild(document.createElement('div'));
+  made.push(open);
+  open.innerHTML = markup;
+  await folds(open, 'a b More');
+  expect(display(open), `${ON}: CONTROL, the document with no file linked`).to.equal('block');
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/packages/components/toolbar/dist/vera-toolbar.css' });
+  made.push(link);
+  const loaded = new Promise((resolve, reject) => Object.assign(link, { onload: resolve, onerror: () => reject(new Error('no toolbar.css')) }));
+  document.head.append(link);
+  await loaded;
+  expect(display(open), `${ON}: the document with it linked`).to.equal('flex');
 });
