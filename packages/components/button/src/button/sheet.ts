@@ -53,8 +53,9 @@ export const RULES =
   `${on()}{background:transparent;color:var(--_vera-button-intent);border-color:color-mix(in srgb,var(--_vera-button-intent) 35%,transparent)}` +
   `${on('[data-vera-appearance="filled"]')}{background:var(--_vera-button-intent);color:var(--_vera-button-on);border-color:var(--_vera-button-intent);-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
   `${on('[data-vera-appearance="plain"]')}{border-color:transparent}` +
-  `${on(':hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 10%,transparent)}` +
-  `${on('[data-vera-appearance="filled"]:hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 90%,transparent)}` +
+  /** At 10%, and at 90% for a filled one, brand words were under 4.5 to 1 in light. */
+  `${on(':hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 8%,transparent)}` +
+  `${on('[data-vera-appearance="filled"]:hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 94%,transparent)}` +
   `${on(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${on(':disabled')},${on('[aria-disabled="true"]:not([data-vera-pending])')}{opacity:.55;cursor:not-allowed}` +
   `${on('[data-vera-pending]')}{cursor:progress}` +

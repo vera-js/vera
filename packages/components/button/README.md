@@ -72,7 +72,7 @@ Production builds carry none of this.
   `prefers-reduced-motion: reduce` the pending mark pulses slowly instead of turning.
 - Tokens, the shared set every Vera component reads: `--vera-fg`, `--vera-surface`, `--vera-accent`,
   `--vera-accent-fg`, `--vera-danger`, `--vera-radius`, `--vera-focus`. Each has a light and a dark default
-  (`light-dark()`), so set `color-scheme` on your page for the dark one. A filled button hovers at 90% of its intent.
+  (`light-dark()`), so set `color-scheme` on your page for the dark one. A filled button hovers at 94% of its intent, any other with a tint of 8%: more would take the default brand's words under 4.5 to 1 in light.
 - The rules are adopted by the element itself, so the look is there whether or not the app wired `@verajs/styles`.
   Every rule is keyed on marks written onto your control, never the tag, so `defineAs('my-button')` looks the same.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.

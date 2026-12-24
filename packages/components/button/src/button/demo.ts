@@ -10,7 +10,7 @@ export const buttonDemo = {
   states: [
     { title: 'Neutral, outlined (the defaults)', markup: '<vera-button><button type="button">Cancel</button></vera-button>' },
     {
-      title: 'Filled, each intent: hover one (it fills at 90% of its intent, in light and dark alike)',
+      title: 'Filled, each intent: hover one (it fills at 94% of its intent, in light and dark alike)',
       markup:
         '<vera-button appearance="filled"><button type="button">Continue</button></vera-button> <vera-button variant="brand" appearance="filled"><button type="button">Save</button></vera-button> <vera-button variant="danger" appearance="filled"><button type="button">Delete</button></vera-button>',
     },
