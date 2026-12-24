@@ -86,6 +86,17 @@ test('the wiring: tablist, tabs and panels get their roles and pair by id; the f
   drop(el);
 });
 
+test('a page saved or served with the role and the name on every panel has them on the shown one alone once it is set up (CONTROL: all three carry them)', async () => {
+  const markup = '<div slot="tabs" role="tablist">' + ['a', 'b', 'c'].map((key) => `<button type="button" value="${key}" role="tab" id="t-${key}" aria-controls="p-${key}" aria-selected="${key === 'a'}">${key}</button>`).join('') + '</div>' +
+    ['a', 'b', 'c'].map((key) => `<section id="p-${key}" role="tabpanel" aria-labelledby="t-${key}"${key === 'a' ? '' : ' hidden="until-found"'}>P${key}</section>`).join('');
+  assert.equal(markup.split('role="tabpanel" aria-labelledby').length - 1, 3, 'CONTROL');
+  const el = await mount(markup);
+  const read = [...el.querySelectorAll(':scope > section')].map((panel) => [panel.id, panel.getAttribute('role'), panel.getAttribute('aria-labelledby'), panel.hasAttribute('hidden')]);
+  assert.deepEqual(read, [['p-a', 'tabpanel', 't-a', false], ['p-b', null, null, true], ['p-c', null, null, true]]);
+  assert.deepEqual(tabsOf(el).map((tab) => tab.getAttribute('aria-controls')), ['p-a', 'p-b', 'p-c']);
+  drop(el);
+});
+
 test('a panel takes focus itself unless Tab stops on something inside it: disabled, hidden and tabindex="-1" controls do not count', async () => {
   const held = async (inside) => {
     const el = await mount(`<div slot="tabs"><button type="button" value="a">A</button></div><section data-value="a">Pa ${inside}</section>`);
