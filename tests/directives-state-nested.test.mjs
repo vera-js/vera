@@ -15,7 +15,7 @@ for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
-const { wireDirectives, interactions, settled, stateOf, renderDirectives } = await load('directives');
+const { wireDirectives, interactions, parseValue, settled, stateOf, renderDirectives } = await load('directives');
 const { expressions } = await load('directives/expressions');
 const doc = dom.window.document;
 wireDirectives([interactions]);
@@ -86,4 +86,16 @@ test('the server pass writes what the browser does', async () => {
     delete globalThis._$ssr$;
   }
   assert.deepEqual(texts(host), ['4', '4', 'x', '60']);
+});
+
+/** The seed tells an author's object from a node of the parser's by its prototype, so that a key named `kind` is a key: a node with none would be stored as data. */
+test('both parsers: an object that was written has no prototype, and a path or an expression has one', () => {
+  let parseTier;
+  /** Last in this file: it wires the pack to an engine that is none. */
+  expressions({ _$seams$: true, seam: () => ({ push: (connect) => connect({ setParse: (parse) => (parseTier = parse), setEvalExpr() {}, action() {} }) }) });
+  const nodes = [parseValue('a.b'), parseValue('!a'), parseValue('@a'), parseValue('{ x: a }').x, parseTier('a.b'), parseTier('a + 1'), parseTier('[a]'), parseTier('{ x: a }').x];
+  assert.deepEqual(nodes.map(({ kind }) => kind), ['path', 'path', 'path', 'path', 'expr', 'expr', 'expr', 'expr'], 'CONTROL: these are nodes');
+  assert.deepEqual(nodes.map((node) => Object.getPrototypeOf(node) === Object.prototype), nodes.map(() => true));
+  const written = [parseValue('{ x: { kind: 1 } }'), parseValue('{ x: { kind: 1 } }').x, parseTier('{ x: { kind: 1 } }'), parseTier('{ x: { kind: 1 } }').x];
+  assert.deepEqual(written.map((object) => Object.getPrototypeOf(object)), [null, null, null, null]);
 });
