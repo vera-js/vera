@@ -32,7 +32,7 @@ files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
 - `keep` is a row that has focus but is out of view. Draw it too, or focus is lost. It is -1 when there is none.
 - The event doesn't bubble, so listen on the element itself.
 
-Name the list with `aria-label`. If nothing in the rows takes focus, the list itself does, so that the keys can scroll it.
+Name the list with `aria-label`. If Tab stops at nothing in the rows, the list itself takes focus, so that the keys can scroll it.
 
 `estimate` is a row's height in pixels until it is measured. Rows can have any height.
 

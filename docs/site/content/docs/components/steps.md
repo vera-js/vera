@@ -30,7 +30,7 @@ You write the state, and change it when they go on. Nothing here moves between t
 - `data-status="complete"` draws a check.
 - `data-status="error"` draws an exclamation mark in the danger color.
 
-A screen reader hears which step is the current one. It doesn't hear that a step is complete or has an error, so write that in words too, as "Done" does above.
+A screen reader hears which step is the current one. It doesn't hear that a step is complete or has an error, so write that in words too, as "Done" does above. To leave the look as it is, hide those words with your page's own class for screen readers.
 
 ## Add a line under a step
 

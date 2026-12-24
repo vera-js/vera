@@ -30,7 +30,7 @@ For a button, use a [popover](/docs/components/popover). For a few words about a
 - A pointer that rests on the link opens it after 600 milliseconds.
 - Reaching the link with Tab opens it after the same wait.
 - It closes a moment after the pointer leaves, or when the focus leaves both the link and the card.
-- Escape closes it.
+- Escape closes it. If only the pointer opened it, over the page itself, your page gets the key too.
 - One card is open at a time.
 
 `data-delay` on the card changes the wait, in milliseconds.

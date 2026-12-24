@@ -22,6 +22,7 @@ It stays your form's field, so validation, reset and autofill work as usual.
 `data-vera-autosize` makes the box as tall as its text.
 
 - `rows` is the smallest height, from 1 to 10 lines. Without it, that is 2 lines.
+- The width follows the text too, from 20 letters up to the room there is. If you set a `width`, as above, only the height grows.
 - For a taller start, set `min-block-size: 12lh` in your CSS.
 - To stop the growth, set `max-block-size: 8lh`. After eight lines it scrolls.
 - The box can't be resized by hand while it grows by itself.

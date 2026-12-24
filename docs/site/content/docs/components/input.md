@@ -46,6 +46,36 @@ Mark your own content as `prefix` or `suffix`.
 
 The password is hidden again when the form is sent. If your code sends the form, call `form.requestSubmit()`. `form.submit()` skips that step.
 
+It doesn't say how strong a new password is. If you have a check for that, show its result in a line of text and a [meter](/docs/components/meter).
+
+## Go to the field with a key
+
+`shortcut` names a key that moves the focus to the input, such as `/` or `Mod+K`. `Mod` is Command on Apple devices and Ctrl on others.
+
+```html
+<label>Search
+  <vera-input shortcut="/">
+    <input type="search" name="q">
+    <kbd data-vera-part="shortcut" hidden>/</kbd>
+  </vera-input>
+</label>
+```
+
+- Write the hint yourself, and write it `hidden`. It shows when the key works. For `Mod+K`, use a [`<vera-kbd>`](/docs/components/kbd) as the hint.
+- The key does nothing while someone types in a field, or when the input can't take the focus.
+- Speech input can press a single key by accident. Let people turn such a key off, by removing the attribute. A key with `Mod` doesn't need that.
+
+## Read or set the text from your code
+
+Use the element's `value`, as on a plain input.
+
+```js
+const search = document.querySelector('vera-input');
+search.value = 'garden';
+```
+
+This sends no event, and the clear button follows it.
+
 ## Show that it is loading
 
 ```html
@@ -72,6 +102,16 @@ wire([renderer, stepper]);
 ```
 
 Hold a button to keep stepping. With Shift, each step is ten steps. The arrow keys work too.
+
+## Let it write the input
+
+With no `<input>` inside, the element makes one from its own `name`, `type`, `placeholder` and `autocomplete`, and follows them when they change.
+
+```html
+<label>Email <vera-input type="email" name="email" value="ada@example.com"></vera-input></label>
+```
+
+The `value` attribute is the text it starts with, and what a form reset brings back. An input that you write yourself takes none of these from the element.
 
 ## Change the size
 

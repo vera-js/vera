@@ -2,7 +2,7 @@
 title: Troubleshooting
 entry-id: veratroubl
 status: published
-position: 14
+position: 15
 summary: Read Vera's messages, and mend the mistakes people make most.
 ---
 Open the browser's console and filter by `[vera]`. Every message from Vera begins with it.

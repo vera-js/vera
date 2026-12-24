@@ -15,6 +15,7 @@ Put a text field for the name inside `<vera-signature-pad>`. The box to draw in 
   <vera-signature-pad name="signature">
     <label>Type your full name to sign <input name="signed-by" required autocomplete="name"></label>
     <button type="button" data-vera-part="undo" hidden>Undo</button>
+    <button type="button" data-vera-part="redo" hidden>Redo</button>
     <button type="button" data-vera-part="clear" hidden>Clear</button>
   </vera-signature-pad>
 </form>
@@ -22,7 +23,8 @@ Put a text field for the name inside `<vera-signature-pad>`. The box to draw in 
 
 - Keep `required` on the name. Nobody can draw from a keyboard, so typing is the way that works for everyone.
 - Write the buttons `hidden`. They show once the script runs.
-- `input` and `change` come from the element after each stroke, an undo and a clear. The name field sends its own, so check `event.target`.
+- Each button is optional. Redo puts back the strokes that were undone, until the drawing changes in another way. A clear can't be undone.
+- `input` and `change` come from the element after each stroke, an undo, a redo and a clear. The name field sends its own, so check `event.target`.
 
 ## Use the drawing
 

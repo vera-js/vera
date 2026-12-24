@@ -3,7 +3,7 @@ title: Range
 entry-id: verarange1
 entry-type: component
 status: published
-summary: A slider for choosing a number between two ends.
+summary: A slider for choosing a number, or a range with a start and an end.
 package: range
 ---
 ## Write it
@@ -31,6 +31,28 @@ volume.value = 65;
 volume.dispatchEvent(new Event('input'));
 ```
 
+## Choose a start and an end
+
+Write two inputs. The first is the low end, and the second is the high end.
+
+```html
+<fieldset>
+  <legend>Price</legend>
+  <vera-range>
+    <span data-vera-part="value"></span>
+    <input type="range" name="from" aria-label="Lowest price" min="0" max="500" value="80">
+    <input type="range" name="to" aria-label="Highest price" min="0" max="500" value="300">
+  </vera-range>
+</fieldset>
+```
+
+- They share one line, with the fill between the two handles. Each is still its own field, with its own name and label.
+- A press on the line moves the nearer handle. Neither passes the other: it stops at the other's value.
+- Give both the same `min` and `max`.
+- The `value` part shows both numbers, such as "80–300".
+
+To set both from your code, change both values first, and then send one `input` event.
+
 ## Add marks along the line
 
 Write a `<datalist>`, and point the input's `list` at it. Each option is a mark.
@@ -52,6 +74,8 @@ The marks have no words. If you need some, such as "Low" and "High", write them 
 <vera-range origin="0"><input type="range" aria-label="Balance" min="-50" max="50" value="-20"></vera-range>
 ```
 
+It does nothing with two handles.
+
 ## Stand it up
 
 `orientation="vertical"` makes it upright, with more at the top.
@@ -62,4 +86,4 @@ The marks have no words. If you need some, such as "Low" and "High", write them 
 
 ## Know what it can't do
 
-It has one handle, so it can't pick a range with a start and an end. HTML has no `required` or `readonly` for a slider.
+It has two handles at most. HTML has no `required` or `readonly` for a slider.

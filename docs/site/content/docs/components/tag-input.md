@@ -36,7 +36,7 @@ Leaving the field adds nothing. Text that is still in the input is sent as typed
 
 ## Set the rules
 
-`max` is the most tags there can be. `required` goes on `<vera-tag-input>`, not on the input. The same tag can't be added twice unless you write `duplicates`.
+`max` is the most tags there can be. `required` goes on `<vera-tag-input>`, not on the input. One tag is enough for it, and so is text still in the input. The same tag can't be added twice unless you write `duplicates`.
 
 The input's own `type` and `pattern` check each tag.
 

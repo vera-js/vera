@@ -46,6 +46,36 @@ For typed text, listen to the input's own `input` and `change`.
 </form>
 ```
 
+## Group the suggestions
+
+Put the options in an `<optgroup>` with a `label`. The label is a heading in the list, and the arrow keys go past it.
+
+```html
+<datalist id="stops">
+  <optgroup label="Europe"><option>Oslo</option><option>Paris</option></optgroup>
+  <optgroup label="Asia"><option>Osaka</option></optgroup>
+</datalist>
+```
+
+A group with no match isn't shown.
+
+## Complete the word while people type
+
+`complete-inline` adds the rest of the first suggestion that starts with the typed text. After "os" the field holds "oslo" with "lo" selected, so the next letter replaces it.
+
+```html
+<vera-combobox complete-inline>
+  <label>City <input name="city" list="cities"></label>
+  <datalist id="cities"><option>Oslo</option><option value="Paris">France</option></datalist>
+</vera-combobox>
+```
+
+- Enter, Tab and leaving the field keep the added text. Escape and Backspace drop it.
+- The form sends what the field shows, the added text too. Use this only where people mean to write one of the suggestions.
+- It works only for letters typed at the end of the text, and never in an `<input type="email">`.
+
+If your page filters the list itself, listen for `input` on `<vera-combobox>`, and search for `input.value.slice(0, input.selectionStart)`. That is the text without what was added.
+
 ## Load suggestions from a server
 
 Add `filter="none"`, and write new options into the datalist each time the input sends `input`. While you wait, set `aria-busy="true"` on the datalist. The list then says that it is loading.
@@ -63,7 +93,7 @@ Write a list in place of the datalist, outside the `<label>`. `data-value` is th
 </vera-combobox>
 ```
 
-A row can't hold links, buttons or fields.
+A row can't hold links, buttons or fields, and a list of your own has no groups.
 
 ## Add a button that opens the list
 
