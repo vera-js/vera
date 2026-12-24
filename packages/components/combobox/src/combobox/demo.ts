@@ -26,7 +26,7 @@ export const comboboxDemo = {
       markup:
         '<vera-combobox><label>Stop <input name="stop" list="demo-stops"></label><datalist id="demo-stops"><optgroup label="Europe"><option>Oslo</option><option>Paris</option><option>Porto</option></optgroup><optgroup label="South America"><option>Lima</option><option>Quito</option></optgroup><optgroup label="Asia, closed" disabled><option>Osaka</option><option>Seoul</option></optgroup></datalist></vera-combobox>',
     },
-    { title: 'More than are drawn', note: '412 suggestions: the last line says so.', markup: `<vera-combobox more-label="{shown} of {total} rooms" count-label="Rooms: {total}"><label>Room <input list="demo-rooms"></label><datalist id="demo-rooms">${MANY}</datalist></vera-combobox>` },
+    { title: 'More than are drawn', note: '412 suggestions: the last line says so. The empty field\'s list starts at Room 40.', markup: `<vera-combobox start-at="Room 40" more-label="{shown} of {total} rooms" count-label="Rooms: {total}"><label>Room <input list="demo-rooms"></label><datalist id="demo-rooms">${MANY}</datalist></vera-combobox>` },
     {
       title: 'Rows of your own',
       markup:

@@ -368,6 +368,28 @@ test('the first Down or Up goes to the row that is the field\'s own text, once u
   assert.equal(await from('B', 'ArrowUp'), 'A');
 });
 
+test('start-at: with the field empty, the first arrow goes to that row, and nothing is chosen; a text of its own, or no such row, is as without it', async () => {
+  const LETTERS = '<option>A</option><option>B</option><option>C</option><option>D</option>';
+  const from = async (key) => {
+    await press(key);
+    const at = [pointed(), input().value];
+    await press('Escape');
+    return at;
+  };
+  const host = await fresh(COMBOBOX(' filter="none" start-at="C"', LETTERS));
+  await click(input());
+  assert.deepEqual([isOpen(), pointed(), input().value], [true, null, ''], 'open, nothing active, nothing written');
+  assert.deepEqual(await from('ArrowDown'), ['C', '']);
+  assert.deepEqual(await from('ArrowUp'), ['C', '']);
+  input().value = 'B';
+  assert.deepEqual(await from('ArrowDown'), ['B', 'B'], 'the field\'s own text first');
+  input().value = 'no row';
+  assert.deepEqual(await from('ArrowDown'), ['A', 'no row'], 'a text that is no row');
+  input().value = '';
+  host.setAttribute('start-at', 'Z');
+  assert.deepEqual(await from('ArrowDown'), ['A', ''], 'CONTROL: no such row');
+});
+
 test('the first Down goes to the field\'s own row when the rows come or are written again after the list opened', async () => {
   await fresh(COMBOBOX(' filter="none"', '', ' value="C"'));
   $('datalist').setAttribute('aria-busy', 'true');

@@ -328,6 +328,20 @@ describe('vera-combobox', () => {
     expect(c.list().scrollTop, `${ON}: CONTROL, no such row`).to.equal(0);
   });
 
+  it('start-at: the list of an empty field opens scrolled to that row, and the first Down goes to it; CONTROL: without it, at the top', async () => {
+    const rooms = Array.from({ length: 60 }, (_, at) => `<option>Room ${at}</option>`).join('');
+    for (const [own, first] of [[' start-at="Room 30"', 'Room 30'], ['', 'Room 0']]) {
+      const c = await mount(COMBOBOX('', own, rooms));
+      await press(c.input);
+      await until(c.isOpen, `${ON}: open`, 2000);
+      await frame();
+      expect([c.list().scrollTop > 0, c.active(), c.input.value], `${ON}: "${own}"`).to.deep.equal([own !== '', null, '']);
+      await sendKeys({ press: 'ArrowDown' });
+      expect([c.active().textContent.trim(), c.input.value], `${ON}: "${own}"`).to.deep.equal([first, '']);
+      made.pop().remove();
+    }
+  });
+
   it("a long list in groups opens at the text's row too, the groups positioned by the page or not", async () => {
     const group = (name, from) => `<optgroup label="${name}">${Array.from({ length: 25 }, (_, at) => `<option>Room ${from + at}</option>`).join('')}</optgroup>`;
     for (const position of ['static', 'relative']) {

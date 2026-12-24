@@ -63,6 +63,9 @@ With `auto-highlight` too, the row that becomes active is the one the text was c
 A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: the first Down or Up makes it so, and the next moves on from it. Once something is typed, the arrows start from the input again, until the list closes. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
 left alone during a composition (an IME), and the suggestions follow the text all the same.
 
+**`start-at="9:00 AM"`** is where the list of an empty field starts: it opens scrolled to the row of that value, and the first Down or Up goes there. It chooses nothing
+and writes nothing, and a field with a text starts at its own. With no such row the list starts at its top.
+
 **Groups**: an `<optgroup label="Europe">` around options in the datalist is a group with that heading (`role="group"`, named by the label).
 The arrows go past a heading, it is not in the count, and its text is not searched; a group with no match is not shown. `disabled` on the
 `<optgroup>` disables its options. One with no label adds nothing.

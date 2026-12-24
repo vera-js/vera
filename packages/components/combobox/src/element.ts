@@ -172,6 +172,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   const unfiltered = (): boolean => host.getAttribute('filter') === 'none';
   /** The completion, while the input still holds it: a page may have written another text since. */
   const standing = (): Completion | null => (completed !== null && completed.whole === input.value ? completed : null);
+  /** The row the user starts at: the field's own text, or `start-at` where the field is empty. */
+  const ownRow = (): Row | undefined => {
+    const text = input.value || host.getAttribute('start-at');
+    return shown.find(({ value }) => value === text);
+  };
   const isBusy = (): boolean => source?.getAttribute('aria-busy') === 'true';
   const word = (name: keyof typeof WORDS): string =>
     (host.getAttribute(name) ?? WORDS[name]).replace('{shown}', shown.length.toLocaleString(language)).replace('{total}', matched.length.toLocaleString(language));
@@ -392,10 +397,10 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     placed.open();
     list.scrollTop = 0;
     /**
-     * The row that is the field's text: one out of view goes to the middle. Once placed, which may make the list shorter.
+     * The row the user starts at: one out of view goes to the middle. Once placed, which may make the list shorter.
      * Scrolled to and no more, so it is not active: the first arrow makes it so.
      */
-    const own = shown.find(({ value }) => value === input.value)?.node;
+    const own = ownRow()?.node;
     if (own) revealIn(list, own);
     if (own && list.scrollTop > 0) list.scrollTop += (list.clientHeight - own.offsetHeight) / 2;
     dismiss.activate();
@@ -564,7 +569,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
         if (key === 'ArrowUp') stop();
       } else {
         if (!open && !ask(false)) return;
-        const own = begun || active !== null ? undefined : shown.find(({ value }) => value === input.value);
+        const own = begun || active !== null ? undefined : ownRow();
         const at = own ?? active;
         begun = true;
         /** A disabled one is where the move starts, and not where it goes. */
