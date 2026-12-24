@@ -1,20 +1,35 @@
 # @vera-components/radio-group
 
-`<vera-radio-group>`: your own fieldset of radios, wired in place. Arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button, card and rating looks.
+Your own fieldset of radios, by a mark on it: arrow keys that wrap and follow the writing direction on every engine, a read-only state, an optional clear, and segmented, button, card and
+rating looks. The tag, `<vera-radio-group>`, does the same around it. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/radio-group';
+import '@vera-components/radio-group/plain';
 
 document.body.innerHTML = `
-  <vera-radio-group appearance="segmented">
-    <fieldset>
-      <legend>View</legend>
-      <label><input type="radio" name="view" value="list" checked> List</label>
-      <label><input type="radio" name="view" value="grid"> Grid</label>
-    </fieldset>
-  </vera-radio-group>`;
+  <fieldset data-vera-radio-group data-vera-appearance="segmented">
+    <legend>View</legend>
+    <label><input type="radio" name="view" value="list" checked> List</label>
+    <label><input type="radio" name="view" value="grid"> Grid</label>
+  </fieldset>`;
 ```
+
+## On your own fieldset
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/radio-group/dist/vera-radio-group.css" />`, or import `@vera-components/radio-group/radio-group.css` with a
+bundler. It needs no script. The import adds the rest, with no core, a frame after the group is added.
+
+| `<vera-radio-group>` | On your own `<fieldset>` |
+| --- | --- |
+| around it | `data-vera-radio-group` on it |
+| `appearance`, `orientation` | `data-vera-appearance`, `data-vera-orientation`: the same words |
+| `readonly`, `deselect` | `data-vera-readonly`, `data-vera-deselect`. `"false"` is neither, as a framework writes it |
+| `data-vera-look="none"` | the same |
+| what is missing named in development | the same |
+| works in any shadow root | link `radio-group.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **The radios are yours.** The `<fieldset>`, the `<legend>`, the labels and the radios are read where they are and never
 moved, copied or made. With no script they are a working group, and they stay the form participants: submit, reset,
@@ -75,3 +90,18 @@ The looks key on a radio that is a direct child of its `<label>`. In a document 
 lacks it the chosen segment fills itself, and Firefox moves the pill without animating it. Segments do not wrap.
 
 **With no look of ours.** `import '@vera-components/radio-group/structure'` in place of `@vera-components/radio-group` registers the same element with the keys, the roles, the read-only state and the clear, and none of the look: the radios are the engine's own, in your labels, and `appearance` and `orientation` draw nothing until a rule of yours reads them. Give it your own CSS, directives and motion, or link ours: `@vera-components/radio-group/radio-group.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. The chosen one is `label:has(> input:checked)`. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a size to press: WCAG asks for 24 × 24 CSS px, or room around it. The focus ring, if you hide the radio: `label:has(> input:focus-visible)`. An edge under forced colors, which draw a border and not a background: `border: 1px solid transparent` is enough.
+
+## The tag, `<vera-radio-group>`, until the next minor version
+
+```js
+import '@vera-components/radio-group';
+
+document.body.innerHTML = `
+  <vera-radio-group appearance="segmented">
+    <fieldset>
+      <legend>View</legend>
+      <label><input type="radio" name="view" value="list" checked> List</label>
+      <label><input type="radio" name="view" value="grid"> Grid</label>
+    </fieldset>
+  </vera-radio-group>`;
+```

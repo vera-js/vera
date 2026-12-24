@@ -46,18 +46,28 @@
       "development": "./dist/development/vera-radio-group-structure.js",
       "default": "./dist/vera-radio-group-structure.min.js"
     },
-    "./radio-group.css": "./dist/vera-radio-group.css"
+    "./radio-group.css": "./dist/vera-radio-group.css",
+    "./plain": {
+      "types": "./dist/development/vera-radio-group-plain.d.ts",
+      "development": "./dist/development/vera-radio-group-plain.js",
+      "default": "./dist/vera-radio-group-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-radio-group.js",
     "./dist/vera-radio-group.min.js",
     "./dist/development/vera-radio-group-structure.js",
     "./dist/vera-radio-group-structure.min.js",
-    "./dist/vera-radio-group.css"
+    "./dist/vera-radio-group.css",
+    "./dist/development/vera-radio-group-plain.js",
+    "./dist/vera-radio-group-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {
