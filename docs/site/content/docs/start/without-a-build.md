@@ -14,7 +14,7 @@ Save this as an HTML file and open it.
 ```html
 <script type="importmap">
   { "imports": {
-      "@verajs/core":     "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.4/dist/vera.min.js",
+      "@verajs/core":     "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.5/dist/vera.min.js",
       "@verajs/renderer": "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.8/dist/vera-renderer.min.js"
   } }
 </script>

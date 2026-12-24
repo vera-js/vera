@@ -64,7 +64,7 @@ hook packages of their own instead: a page moving from one swaps those two lines
 ```html
 <script type="importmap">
 { "imports": {
-    "@verajs/core":              "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.4/dist/vera.min.js",
+    "@verajs/core":              "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.5/dist/vera.min.js",
     "@verajs/renderer":          "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.8/dist/vera-renderer.min.js",
     "@verajs/renderer/spread":   "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.8/dist/vera-renderer-spread.min.js",
     "@verajs/renderer/keyed":    "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.8/dist/vera-renderer-keyed.min.js",

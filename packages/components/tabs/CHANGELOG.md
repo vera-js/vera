@@ -1,5 +1,11 @@
 # @vera-components/tabs
 
+## 0.2.1
+
+### Patch Changes
+
+- 13e886e: `@vera-components/tabs/structure` registers `<vera-tabs>` with no look, for a page that styles it itself, and `@vera-components/tabs/tabs.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

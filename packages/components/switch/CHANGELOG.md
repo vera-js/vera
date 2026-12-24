@@ -1,5 +1,11 @@
 # @vera-components/switch
 
+## 0.2.1
+
+### Patch Changes
+
+- 13e886e: `@vera-components/switch/structure` registers `<vera-switch>` with no look, for a page that styles it itself, and `@vera-components/switch/switch.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

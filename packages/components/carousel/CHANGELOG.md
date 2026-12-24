@@ -1,5 +1,11 @@
 # @vera-components/carousel
 
+## 0.2.1
+
+### Patch Changes
+
+- 13e886e: `@vera-components/carousel/structure` registers `<vera-carousel>` with no look, for a page that styles it itself, and `@vera-components/carousel/carousel.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

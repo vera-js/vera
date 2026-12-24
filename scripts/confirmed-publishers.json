@@ -1,80 +1,20 @@
 {
   "about": "Packages whose latest version on npm was published by hand (every package's first is, by rule) and whose Trusted Publisher binding a person read with `npm trust list <name>` (it needs the owner's second factor, so CI cannot read it). Each entry: the workflow file the binding names, the day it was read, who read it, and what the command printed, its lines joined by \"; \" (it prints one binding over several lines and does not name the package). scripts/check-publishers.mjs reads it, and is red for an entry once CI has published that package (remove it then). docs/RELEASING.md, Adding a package.",
   "bindings": {
-    "@vera-components/button": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: 1ae4217b-09ac-41c0-ab93-b2c8d1a91987; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/checkbox": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: c8ff98ef-f01c-494d-8e88-8aa4092f1c57; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/file-input": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: f7ee3584-c07b-4adc-82c1-c62327de93b4; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
     "@vera-components/format-number": {
       "workflow": "release.yml",
       "read": "2026-12-23",
       "line": "type: github; id: 70225e29-2a7d-4482-baf9-f6ad06d6584e; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/inline-edit": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: 3858ff4f-cbf2-4bab-9332-c37b05bbf569; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/kanban": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: acb527ec-9b5a-454f-a69c-43ce87aabff2; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
     },
     "@vera-components/local-time": {
       "workflow": "release.yml",
       "read": "2026-12-23",
       "line": "type: github; id: b83e626c-a89f-41fa-bf7b-c07ec614a281; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
     },
-    "@vera-components/menubar": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: f124ea16-806a-4d3b-ae1a-3c7be0e974d0; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/progress": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: e797474f-812f-49fd-b667-eafeaff08d3a; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/radio-group": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: f25779ac-3d55-4add-bef0-4ddc1470f055; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
     "@vera-components/relative-time": {
       "workflow": "release.yml",
       "read": "2026-12-23",
       "line": "type: github; id: 7411bd63-02b5-4b68-a256-8c521ece5b2d; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/sortable-list": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: 290a7535-382e-4e6e-aac1-757271400258; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/switch": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: e0a1c7dc-552f-4746-bafe-288f96337af4; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/tag-input": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: 9de73d2f-ef71-416d-9f4e-c2a57f23a9ed; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
-    },
-    "@vera-components/toast": {
-      "workflow": "release.yml",
-      "read": "2026-12-23",
-      "line": "type: github; id: 82b9eb41-fd13-444d-9ee1-a7f8e07da74e; file: release.yml; repository: vera-js/vera; permissions: publish, stage publish"
     }
   }
 }

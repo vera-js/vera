@@ -1,5 +1,11 @@
 # @vera-components/combobox
 
+## 0.2.1
+
+### Patch Changes
+
+- 13e886e: `@vera-components/combobox/structure` registers `<vera-combobox>` with no look, for a page that styles it itself, and `@vera-components/combobox/combobox.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

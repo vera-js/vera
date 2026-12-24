@@ -1,5 +1,11 @@
 # @verajs/core
 
+## 0.5.5
+
+### Patch Changes
+
+- f925486: In development, a page that wires directives through `@verajs/directives/core` alone, as motion does, is no longer told that its attributes do nothing. One that nothing wired answers is still named.
+
 ## 0.5.4
 
 ### Patch Changes
