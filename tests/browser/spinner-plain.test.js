@@ -31,9 +31,16 @@ const mount = async (inner) => {
 };
 const said = (root = document) => [...root.querySelectorAll('[data-vera-announce="polite"] > *')].map((line) => line.textContent);
 const hears = (words, root) => until(() => said(root).includes(words), () => `${ON}: "${words}" said, of ${JSON.stringify(said(root))}`, 4000);
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-/** Past the settle window and the write after it. */
-const PAST = 400;
+let sentinels = 0;
+/** Past the settle window of all that came before: two spinners, one after the other, each with words of its own, are said after it. */
+const past = async () => {
+  for (let i = 0; i < 2; i++) {
+    const words = `Sentinel ${++sentinels}`;
+    await mount(`<i data-vera-spinner data-vera-wait="${words}"></i>`);
+    await hears(words);
+  }
+};
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 const READ = ['inlineSize', 'blockSize', 'borderTopWidth', 'borderTopStyle', 'borderTopColor', 'borderBottomColor', 'borderTopLeftRadius', 'verticalAlign', 'animationName', 'animationDuration', 'animationTimingFunction'];
 const look = (node) => {
   const style = getComputedStyle(node);
@@ -59,7 +66,7 @@ for (const [at, { form, html, words, arc }] of FORMS.entries())
       expect(TURNS, ON).to.include(getComputedStyle(arc(wrap.firstElementChild)).animationName.split(', ')[0]);
       await hears(`Rows ${at}`);
       wrap.firstElementChild.remove();
-      await wait(PAST);
+      await past();
       expect(said().filter((line) => line.startsWith('Rows') && line.endsWith(at)), `${ON}: one still turns`).to.deep.equal([`Rows ${at}`]);
       wrap.firstElementChild.remove();
       await hears(`Rows here ${at}`);
@@ -68,10 +75,10 @@ for (const [at, { form, html, words, arc }] of FORMS.entries())
 
     it('one gone inside the settle window, and one in a busy owner, say nothing (CONTROL: one beside them is said)', async () => {
       const wrap = await mount(`${html(`Fast ${at}`)}<p aria-busy="true">${html(`Owned ${at}`)}</p>${html(`Beside ${at}`)}`);
-      await wait(50);
+      await frame();
       wrap.firstElementChild.remove();
       await hears(`Beside ${at}`);
-      await wait(PAST);
+      await past();
       expect(said().filter((line) => line === `Fast ${at}` || line === `Owned ${at}`), ON).to.deep.equal([]);
     });
 
@@ -105,7 +112,7 @@ describe('the plain spinner', () => {
     await hears('Moved');
     moved.remove();
     wrap.append(moved);
-    await wait(PAST);
+    await past();
     expect(said().filter((line) => line.startsWith('Moved') || line === 'Shown late'), ON).to.deep.equal(['Moved']);
     wrap.firstElementChild.hidden = false;
     await hears('Shown late');
@@ -113,15 +120,14 @@ describe('the plain spinner', () => {
 
   it('a spinner that always stands there begins and ends by its attribute; "false" is not waiting', async () => {
     const spinner = (await mount('<i data-vera-spinner data-vera-wait="false"></i>')).firstElementChild;
-    await wait(PAST);
-    const before = said().length;
+    await past();
     /** Its turn began long ago. */
     spinner.setAttribute('data-vera-wait', 'Toggled');
     await hears('Toggled');
     spinner.setAttribute('data-vera-done', 'Toggled done');
     spinner.setAttribute('data-vera-wait', 'false');
     await hears('Toggled done');
-    expect(said().length, ON).to.equal(before + 2);
+    expect(said().filter((line) => line === 'Loading' || line === 'false'), `${ON}: nothing was said of it before`).to.deep.equal([]);
   });
 
   it('with data-vera-look="none" nothing is drawn, and its words are said', async () => {
@@ -140,7 +146,7 @@ describe('the plain spinner', () => {
     /** Added after, so each is heard and not found. */
     for (const [root, words] of [[bare, 'Bare root'], [adopted, 'Adopted root']]) root.append(Object.assign(document.createElement('p'), { innerHTML: `<i data-vera-spinner data-vera-wait="${words}"></i>` }));
     await hears('Adopted root');
-    await wait(PAST);
+    await past();
     expect(said().includes('Bare root'), `${ON}: CONTROL`).to.equal(false);
   });
 });
