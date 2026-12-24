@@ -132,7 +132,7 @@
               ]
             },
             {
-              "on": "the element confirm() makes",
+              "on": "the dialog confirm() makes, or the tag around it",
               "attribute": "data-vera-confirm",
               "values": [
                 "",
