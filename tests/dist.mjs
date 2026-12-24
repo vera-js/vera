@@ -218,6 +218,8 @@ export const ENTRY = {
   'hooks/typeahead': ['hooks', 'vera-hooks-typeahead'],
   'vera-components/tabs': ['components/tabs', 'vera-tabs'],
   'vera-components/tabs/element': ['components/tabs', 'vera-tabs-element'],
+  'vera-components/menu/structure': ['components/menu', 'vera-menu-structure'],
+  'vera-components/menubar/structure': ['components/menubar', 'vera-menubar-structure'],
   'vera-components/tabs/structure': ['components/tabs', 'vera-tabs-structure'],
   'vera-components/button': ['components/button', 'vera-button'],
   'vera-components/button/element': ['components/button', 'vera-button-element'],

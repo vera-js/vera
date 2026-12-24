@@ -28,7 +28,11 @@ import { defineAs as lightboxAs } from '../../packages/components/lightbox/dist/
 import { defineAs as buttonAs } from '../../packages/components/button/dist/development/vera-button-element.js';
 import { defineAs as switchAs } from '../../packages/components/switch/dist/development/vera-switch-element.js';
 import { defineAs as inputAs } from '../../packages/components/input/dist/development/vera-input-element.js';
+import { defineAs as menuAs } from '../../packages/components/menu/dist/development/vera-menu-element.js';
+import { defineAs as menubarAs } from '../../packages/components/menubar/dist/development/vera-menubar-element.js';
 import '../../packages/components/tabs/dist/development/vera-tabs-structure.js';
+import '../../packages/components/menu/dist/development/vera-menu-structure.js';
+import '../../packages/components/menubar/dist/development/vera-menubar-structure.js';
 import '../../packages/components/button/dist/development/vera-button-structure.js';
 import '../../packages/components/switch/dist/development/vera-switch-structure.js';
 import '../../packages/components/input/dist/development/vera-input-structure.js';
@@ -42,7 +46,9 @@ import { ever, until } from './until.js';
 wire([renderer]);
 wirePayloads({ tabchange: { value: (event) => event.detail.value } });
 wireDirectives([motionHost, intersection, expressions, reactivity, interactions]);
-const NAMES = ['tabs', 'dialog', 'combobox', 'carousel', 'lightbox', 'button', 'switch', 'input'];
+const NAMES = ['tabs', 'dialog', 'combobox', 'carousel', 'lightbox', 'button', 'switch', 'input', 'menu', 'menubar'];
+/** The menus in a bar have a sheet of their own. */
+const LINKS = { menubar: ['menubar', 'menu'] };
 tabsAs('whole-tabs');
 dialogAs('whole-dialog');
 comboboxAs('whole-combobox');
@@ -51,6 +57,8 @@ lightboxAs('whole-lightbox');
 buttonAs('whole-button');
 switchAs('whole-switch');
 inputAs('whole-input');
+menuAs('whole-menu');
+menubarAs('whole-menubar');
 const demos = (await (await fetch('/demo-markups')).json()).filter(({ name }) => NAMES.includes(name));
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -63,21 +71,21 @@ const place = async (markup, { whole = false, off = false, css = null } = {}) =>
   const holder = document.body.appendChild(document.createElement('div'));
   made.push(holder);
   const root = holder.attachShadow({ mode: 'open' });
-  if (css !== null) {
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `/packages/components/${css}/dist/vera-${css}.css` });
-    const loaded = new Promise((resolve, reject) => Object.assign(link, { onload: resolve, onerror: () => reject(new Error(`no ${css}.css`)) }));
+  for (const name of css === null ? [] : (LINKS[css] ?? [css])) {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `/packages/components/${name}/dist/vera-${name}.css` });
+    const loaded = new Promise((resolve, reject) => Object.assign(link, { onload: resolve, onerror: () => reject(new Error(`no ${name}.css`)) }));
     root.append(link);
     await loaded;
   }
   const box = root.appendChild(document.createElement('div'));
-  box.innerHTML = markup.replaceAll(/<(\/?)vera-(tabs|dialog|combobox|carousel|lightbox|button|switch|input)(?=[\s>])/g, (_, end, name) => `<${end}${whole ? 'whole' : 'vera'}-${name}${off && !end ? ' data-vera-look="none"' : ''}`);
+  box.innerHTML = markup.replaceAll(/<(\/?)vera-(tabs|dialog|combobox|carousel|lightbox|button|switch|input|menubar|menu)(?=[\s>])/g, (_, end, name) => `<${end}${whole ? 'whole' : 'vera'}-${name}${off && !end ? ' data-vera-look="none"' : ''}`);
   await frame();
   await frame();
   /** One dot for each screen of slides comes with the first layout. */
   for (const pages of box.querySelectorAll('[data-vera-part="pages"]')) await until(() => pages.childElementCount > 0, `${ON}: the page dots`, 2000);
   return box;
 };
-const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover]');
+const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover], [data-vera-part="menu"][popover]');
 /** Every computed value of every element and of what it draws, moves left out: they are read in their own rows. */
 const read = (box) =>
   [...box.querySelectorAll('*')].map((node) => [null, '::before', '::after'].map((pseudo) => {
@@ -215,6 +223,71 @@ it('the same presses and keys give the same events, states and focus', async () 
   const pointers = structure[0].flat().join(' ');
   for (const name of ['aria-controls', 'aria-activedescendant']) expect(pointers, `${ON}: CONTROL, ${name} was read`).to.contain(`${name}=>`);
   expect(structure[0].flat().filter((one) => one.includes('=>-1')), `${ON}: every one points at a node`).to.deep.equal([]);
+});
+
+const MENU =
+  '<vera-menu><button slot="trigger">File</button><div slot="menu"><button value="new">New</button><vera-menu><button slot="trigger">Share</button><div slot="menu"><button value="mail">By mail</button><button value="link">Copy a link</button></div></vera-menu><button role="menuitemcheckbox" aria-checked="false" value="wrap">Wrap</button></div></vera-menu>';
+const BAR = `<vera-menubar aria-label="Main">${MENU}<vera-menu><button slot="trigger">Edit</button><div slot="menu"><button value="undo">Undo</button></div></vera-menu></vera-menubar>`;
+/** The words of the triggers whose menus are open, from the outside in. */
+const opened = (box) => [...box.querySelectorAll('[slot="menu"]')].filter((menu) => menu.matches(':popover-open')).map((menu) => menu.parentElement.querySelector('[slot="trigger"]').textContent).join('>');
+const focused = (box) => box.getRootNode().activeElement?.textContent ?? '';
+
+it('a menu and a bar of menus: the same keys open, go in, come out and choose alike', async function () {
+  this.timeout(30000);
+  const run = async (whole) => {
+    const heard = [];
+    const out = [];
+    /** The two that `then` waits for: what is open, and what has the focus. */
+    const press = async (box, key, open, focus) => {
+      await sendKeys({ press: key });
+      await until(() => opened(box) === open && focused(box) === focus, () => `${ON}: ${key}: open "${opened(box)}", focus "${focused(box)}"`, 3000);
+      out.push(told(box));
+    };
+    const menu = await place(MENU, { whole });
+    menu.addEventListener('menuaction', ({ detail }) => heard.push(`${detail.value} ${detail.checked} ${detail.reason}`));
+    menu.querySelector('button').focus();
+    await press(menu, 'Enter', 'File', 'New');
+    await press(menu, 'ArrowDown', 'File', 'Share');
+    await press(menu, 'ArrowRight', 'File>Share', 'By mail');
+    await press(menu, 'ArrowLeft', 'File', 'Share');
+    await press(menu, 'End', 'File', 'Wrap');
+    await sendKeys({ press: 'Space' });
+    await until(() => heard.length === 1, `${ON}: chosen`, 3000);
+    out.push(told(menu));
+    await press(menu, 'Escape', '', 'File');
+    const bar = await place(BAR, { whole });
+    bar.addEventListener('menuaction', ({ detail }) => heard.push(`${detail.value} ${detail.checked} ${detail.reason}`));
+    bar.querySelector('[slot="trigger"]').focus();
+    await press(bar, 'ArrowRight', '', 'Edit');
+    await press(bar, 'ArrowDown', 'Edit', 'Undo');
+    await press(bar, 'ArrowLeft', 'File', 'File');
+    await press(bar, 'ArrowRight', 'Edit', 'Edit');
+    await press(bar, 'ArrowDown', 'Edit', 'Undo');
+    await sendKeys({ press: 'Enter' });
+    await until(() => heard.length === 2 && opened(bar) === '', () => `${ON}: chosen in the bar, heard ${heard}`, 3000);
+    return [out, heard];
+  };
+  const [whole, structure] = [await run(true), await run(false)];
+  expect(structure, ON).to.deep.equal(whole);
+  expect(structure[1], `${ON}: CONTROL, what was chosen`).to.deep.equal(['wrap true keyboard', 'undo null keyboard']);
+  expect(structure[0].flat().join(' '), `${ON}: CONTROL, the roles are read`).to.contain('role=menuitemcheckbox');
+});
+
+it('with no look a menu is under its trigger, a submenu beside its item, and an item that is hidden is not shown', async function () {
+  if (!CSS.supports('position-anchor', '--one')) return this.skip();
+  const box = await place(MENU.replace('<button value="new">', '<button value="old" hidden>Old</button><button value="new">'));
+  const [trigger, inner] = box.querySelectorAll('[slot="trigger"]');
+  const [menu, sub] = box.querySelectorAll('[slot="menu"]');
+  trigger.click();
+  await until(() => opened(box) === 'File', `${ON}: open`, 2000);
+  const [from, at] = [trigger.getBoundingClientRect(), menu.getBoundingClientRect()];
+  expect([at.top - from.bottom, at.left - from.left], `${ON}: 4 px under it, at its start`).to.deep.equal([4, 0]);
+  expect(getComputedStyle(menu).paddingTop, `${ON}: CONTROL, not our look`).not.to.equal('4px');
+  expect(box.querySelector('[hidden]').getBoundingClientRect().width, `${ON}: hidden`).to.equal(0);
+  inner.click();
+  await until(() => opened(box) === 'File>Share', `${ON}: the submenu`, 2000);
+  expect(Math.abs(sub.getBoundingClientRect().left - inner.getBoundingClientRect().right - 2), `${ON}: beside its item`).to.be.below(1);
+  return undefined;
 });
 
 it('another tab chosen starts no animation with no look; the whole one slides its line', async function () {

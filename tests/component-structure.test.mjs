@@ -30,7 +30,7 @@ const pairs = await Promise.all(dirs.flatMap((dir) => globSync(`${dir}/src/**/*.
 const rulesOf = (css) => blocksOf(css).filter(({ head }) => !head.startsWith('@')).map(({ head, body, under }) => `${under.join(' ')} ${head}{${body}}`);
 
 test('the packages were found, and each has one pair of sheets', () => {
-  assert.deepEqual(dirs.map((dir) => dir.split('/').at(-1)).sort(), ['button', 'carousel', 'combobox', 'dialog', 'input', 'lightbox', 'switch', 'tabs']);
+  assert.deepEqual(dirs.map((dir) => dir.split('/').at(-1)).sort(), ['button', 'carousel', 'combobox', 'dialog', 'input', 'lightbox', 'menu', 'menubar', 'switch', 'tabs']);
   assert.deepEqual(pairs.map(({ dir }) => dir).sort(), [...dirs].sort());
 });
 
@@ -51,7 +51,7 @@ test('the rules left out are the look and nothing else, and those kept stand las
     left += out.length;
   }
   /** Exact, so that a rule it stops seeing is seen. */
-  assert.equal(left, 131);
+  assert.equal(left, 159);
 });
 
 test('the built files: no look in the structure, and the file is the sheet', { skip: !existsSync(`${ROOT}packages/core/dist`) && 'nothing is built' }, async () => {

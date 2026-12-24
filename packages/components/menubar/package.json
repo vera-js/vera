@@ -37,12 +37,26 @@
       "types": "./dist/development/vera-menubar-element.d.ts",
       "development": "./dist/development/vera-menubar-element.js",
       "default": "./dist/vera-menubar-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-menubar-structure.d.ts",
+      "development": "./dist/development/vera-menubar-structure.js",
+      "default": "./dist/vera-menubar-structure.min.js"
+    },
+    "./menubar.css": "./dist/vera-menubar.css"
   },
   "sideEffects": [
     "./dist/development/vera-menubar.js",
-    "./dist/vera-menubar.min.js"
+    "./dist/vera-menubar.min.js",
+    "./dist/development/vera-menubar-structure.js",
+    "./dist/vera-menubar-structure.min.js",
+    "./dist/vera-menubar.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -63,7 +77,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -126,6 +141,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/menubar",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

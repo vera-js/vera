@@ -42,14 +42,28 @@
       "types": "./dist/development/vera-menu-element.d.ts",
       "development": "./dist/development/vera-menu-element.js",
       "default": "./dist/vera-menu-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-menu-structure.d.ts",
+      "development": "./dist/development/vera-menu-structure.js",
+      "default": "./dist/vera-menu-structure.min.js"
+    },
+    "./menu.css": "./dist/vera-menu.css"
   },
   "sideEffects": [
     "./dist/development/vera-menu.js",
-    "./dist/vera-menu.min.js"
+    "./dist/vera-menu.min.js",
+    "./dist/development/vera-menu-structure.js",
+    "./dist/vera-menu-structure.min.js",
+    "./dist/vera-menu.css"
   ],
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
+  },
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
   },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
@@ -68,7 +82,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -134,6 +149,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/menu",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

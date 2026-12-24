@@ -1,0 +1,27 @@
+/**
+ * **<vera-menu> with no look** (the `./structure` entry): its place, which holds under `data-vera-look="none"` too. `styles.ts` is this and the look;
+ * the build of `./structure` puts this file in its place (`defaultRollupConfig`), so it exports the same names.
+ *
+ * **Placement is CSS only.** The container is a popover in the top layer, anchored by a per-instance anchor name the
+ * element writes on the trigger (or on its one point node: at the pointer in context mode, over a transformed trigger) and hands over in `--_vera-menu-anchor`:
+ * under the trigger at its inline start, flipping to the other block or inline side when it does not fit, its block size
+ * clamped to the viewport and scrolling. Where an engine lacks anchor positioning the popover keeps the platform's own
+ * centered placement.
+ */
+import { crossedRules } from '@verajs/components-utils';
+
+export const SHEET = '_$veraMenuStructure$';
+
+export const MENU = ':where([data-vera-part="menu"][data-vera-menu])';
+/** The element writes `data-placement` on a submenu it finds with none; one of the author's own places it too. */
+const SUB = `${MENU}:where([data-placement="inline-end"])`;
+
+export const RULES =
+  '@supports (position-anchor:--a){' +
+  `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);` +
+  'position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;' +
+  'max-block-size:calc(100dvh - 16px);overflow-y:auto}' +
+  /** A submenu: beside its item, its first item level with it (our padding and edge above that), else on the other side, else under it. */
+  `${SUB}{margin:-5px 2px;position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
+  /** It runs the other way than the page. */
+  `${crossedRules(MENU, 'block-end')}}`;
