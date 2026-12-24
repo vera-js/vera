@@ -1,5 +1,11 @@
 # @vera-components/tag-input
 
+## 0.2.1
+
+### Patch Changes
+
+- 34b73aa: `@vera-components/tag-input/structure` registers `<vera-tag-input>` with no look, for a page that styles it itself, and `@vera-components/tag-input/tag-input.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

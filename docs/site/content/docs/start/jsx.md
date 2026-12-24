@@ -96,7 +96,7 @@ Map three modules, load the compiler, and mark your script as `text/vera-jsx`.
 { "imports": {
     "@verajs/core":     "https://cdn.jsdelivr.net/npm/@verajs/core@0.5.5/dist/vera.min.js",
     "@verajs/renderer": "https://cdn.jsdelivr.net/npm/@verajs/renderer@0.3.9/dist/vera-renderer.min.js",
-    "@verajs/jsx":      "https://cdn.jsdelivr.net/npm/@verajs/jsx@0.4.4/dist/vera-jsx-standalone.min.js"
+    "@verajs/jsx":      "https://cdn.jsdelivr.net/npm/@verajs/jsx@0.4.5/dist/vera-jsx-standalone.min.js"
 } }
 </script>
 <script type="module">import '@verajs/jsx';</script>

@@ -1,5 +1,11 @@
 # @vera-components/transfer-list
 
+## 0.2.1
+
+### Patch Changes
+
+- 762beb6: `@vera-components/transfer-list/structure` registers `<vera-transfer-list>` with no look, for a page that styles it itself, and `@vera-components/transfer-list/transfer-list.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

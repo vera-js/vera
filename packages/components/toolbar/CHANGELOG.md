@@ -1,5 +1,11 @@
 # @vera-components/toolbar
 
+## 0.2.1
+
+### Patch Changes
+
+- a8e4c8b: In forced colors (a high contrast theme) the text of a pressed button and a chosen radio can be read in Chrome. The browser put a plate of the page's background behind it, and in some themes that is the color of the text.
+
 ## 0.2.0
 
 ### Minor Changes

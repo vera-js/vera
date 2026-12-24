@@ -1,5 +1,16 @@
 # @verajs/directives
 
+## 0.3.3
+
+### Patch Changes
+
+- d47e62f: `@verajs/directives/compile`, for tools: `compileExpression(source, { call })`, where `call(name, args)` answers each call the language has no function for, dotted names too, and a field of its answer can be read: `cms.page(slug).title ?? 'Untitled'`. In an attribute a dotted call is refused, as before. `bindRefuses(name, element)` there answers whether `data-vd-bind-<name>` is refused, by the rule the bind itself asks.
+- c88cd24: `data-vd-each`, from `@verajs/directives/each`: an element for every item of a list, `<template data-vd-each="todos as todo" data-vd-each-key="todo.id"><li>…</li></template>`. A row keeps its element, focus and typing where its item goes, may write its own item and have state of its own, and is taken over where the server wrote it.
+- 8856e18: `describeDirectives()` names its two families, `on-*` and `bind-*`. It answered `(unnamed family)` for both.
+- 4dde488: `data-vd-list` takes `tokens: 'tag'`: a facet whose attribute holds several values parted by spaces, so `data-tag="fruit red"` is found by `fruit` and by `red`. A name in `facets` compares the whole attribute, as before.
+- 8e2fb1c: `??` in expressions, as in JavaScript: `name ?? 'nobody'` gives way for `null` and `undefined` alone. Beside `||` or `&&` it needs parentheses (`nullish-mixed`).
+- c88cd24: A handler, `data-vd-sync` and `ctx.set` write through a path: `{ cart.total: 0 }`, `{ rows.1.name: 'x' }`. The value at the first name is copied along the path and written back, so `watch` and `persist` see the change. It was refused as `key-not-writable`, which now names a path with a step missing.
+
 ## 0.3.2
 
 ### Patch Changes

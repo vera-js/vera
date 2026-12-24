@@ -1,5 +1,11 @@
 # @vera-components/sortable-list
 
+## 0.2.2
+
+### Patch Changes
+
+- 34b73aa: `@vera-components/sortable-list/structure` registers `<vera-sortable-list>` with no look, for a page that styles it itself, and `@vera-components/sortable-list/sortable-list.css` is the look as a file, for a `<link>`.
+
 ## 0.2.1
 
 ### Patch Changes

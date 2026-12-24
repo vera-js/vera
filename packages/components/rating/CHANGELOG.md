@@ -1,5 +1,11 @@
 # @vera-components/rating
 
+## 0.2.1
+
+### Patch Changes
+
+- 34b73aa: `@vera-components/rating/structure` registers `<vera-rating>` with no look, for a page that styles it itself, and `@vera-components/rating/rating.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

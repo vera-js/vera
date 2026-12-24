@@ -1,5 +1,11 @@
 # @vera-components/field
 
+## 0.2.1
+
+### Patch Changes
+
+- d4baabc: `@vera-components/field/structure` registers `<vera-field>` with no look, for a page that styles it itself, and `@vera-components/field/field.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

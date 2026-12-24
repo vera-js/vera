@@ -1,5 +1,11 @@
 # @vera-components/repeater
 
+## 0.2.1
+
+### Patch Changes
+
+- 762beb6: `@vera-components/repeater/structure` registers `<vera-repeater>` with no look, for a page that styles it itself, and `@vera-components/repeater/repeater.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

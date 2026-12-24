@@ -1,5 +1,11 @@
 # @vera-components/listbox
 
+## 0.2.1
+
+### Patch Changes
+
+- 7b17a9f: `@vera-components/listbox/structure` registers `<vera-listbox>` with no look, for a page that styles it itself, and `@vera-components/listbox/listbox.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @vera-components/menubar
 
+## 0.2.1
+
+### Patch Changes
+
+- 57ebeb1: In a bar that a page keeps on one line, an item is as wide as its words. It had a least width, which let the row squeeze it under them.
+- 77b829c: `@vera-components/menubar/structure` registers `<vera-menubar>` with no look, for a page that styles it itself, and `@vera-components/menubar/menubar.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

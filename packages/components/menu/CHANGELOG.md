@@ -1,5 +1,14 @@
 # @vera-components/menu
 
+## 0.2.1
+
+### Patch Changes
+
+- a8e4c8b: In forced colors (a high contrast theme) the text of the item with the focus can be read in Chrome. The browser put a plate of the page's background behind it, and in some themes that is the color of the text.
+- 77b829c: `@vera-components/menu/structure` registers `<vera-menu>` with no look, for a page that styles it itself, and `@vera-components/menu/menu.css` is the look as a file, for a `<link>`.
+  
+  With the look off, `data-vera-look="none"`, a submenu is level with the item it opens from; it stood 5px above it, which made room for the look's own padding.
+
 ## 0.2.0
 
 ### Minor Changes

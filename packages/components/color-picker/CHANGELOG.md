@@ -1,5 +1,11 @@
 # @vera-components/color-picker
 
+## 0.2.2
+
+### Patch Changes
+
+- 762beb6: `@vera-components/color-picker/structure` registers `<vera-color-picker>` with no look, for a page that styles it itself, and `@vera-components/color-picker/color-picker.css` is the look as a file, for a `<link>`.
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @vera-components/radio-group
 
+## 0.2.1
+
+### Patch Changes
+
+- d4baabc: `@vera-components/radio-group/structure` registers `<vera-radio-group>` with no look, for a page that styles it itself, and `@vera-components/radio-group/radio-group.css` is the look as a file, for a `<link>`.
+- 1500902: READMEs: how to put your own look on our components, in a layer after `vera`, and what to keep; and how to act on Space or Enter on the radio that is chosen already.
+
 ## 0.2.0
 
 ### Minor Changes

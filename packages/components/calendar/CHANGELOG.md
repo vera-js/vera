@@ -1,5 +1,11 @@
 # @vera-components/calendar
 
+## 0.2.2
+
+### Patch Changes
+
+- 7b17a9f: `@vera-components/calendar/structure` registers `<vera-calendar>` with no look, for a page that styles it itself, and `@vera-components/calendar/calendar.css` is the look as a file, for a `<link>`.
+
 ## 0.2.1
 
 ### Patch Changes

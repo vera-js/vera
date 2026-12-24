@@ -1,5 +1,11 @@
 # @vera-components/otp-input
 
+## 0.2.1
+
+### Patch Changes
+
+- 34b73aa: `@vera-components/otp-input/structure` registers `<vera-otp-input>` with no look, for a page that styles it itself, and `@vera-components/otp-input/otp-input.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

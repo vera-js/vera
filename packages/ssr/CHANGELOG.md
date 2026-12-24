@@ -1,5 +1,13 @@
 # @verajs/ssr
 
+## 0.3.17
+
+### Patch Changes
+
+- 0ca3f1f: On the server, `style.setProperty(name, '')` and `style.setProperty(name, null)` remove the property, as in a browser. They wrote `color: ;` and `color: null;`.
+- 2432ac2: A spread that follows a property binding in its tag (`<input .value=${v} ${spread(props)}>`) is served without searching the tag for each of its keys. The markup is the same.
+- fc1c7ae: On the server, a value set through `style` (`style.color = …`, `style.setProperty(…)`) is read as CSS reads it: strings end at a line break, comments and an unquoted `url(…)` hold no quotes, and a value that is not one whole declaration sets nothing, as in a browser. A declaration of the `style` attribute that is not whole is left out when another is written.
+
 ## 0.3.16
 
 ### Patch Changes

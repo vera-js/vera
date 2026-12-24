@@ -1,5 +1,11 @@
 # @vera-components/tabs
 
+## 0.2.3
+
+### Patch Changes
+
+- 05b6e7d: A tab that is partly cut off in a list that scrolls is brought in whole when it is chosen by a press or a key, as it is when `value` chooses it. Only the list scrolls, and a tab that is whole in view moves nothing.
+
 ## 0.2.2
 
 ### Patch Changes

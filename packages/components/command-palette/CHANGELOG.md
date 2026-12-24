@@ -1,5 +1,13 @@
 # @vera-components/command-palette
 
+## 0.2.2
+
+### Patch Changes
+
+- 27f6adb: `@vera-components/command-palette/structure` registers `<vera-command-palette>` with no look, for a page that styles it itself, and `@vera-components/command-palette/command-palette.css` is the look as a file, for a `<link>`.
+  
+  The look sets the room above the dialog by a property of its own; nothing moves.
+
 ## 0.2.1
 
 ### Patch Changes

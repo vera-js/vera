@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/date-picker",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },
@@ -60,7 +60,7 @@
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
-    "@vera-components/calendar": "^0.2.0"
+    "@vera-components/calendar": "^0.2.2"
   },
   "files": [
     "dist",

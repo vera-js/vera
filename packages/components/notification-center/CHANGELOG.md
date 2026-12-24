@@ -1,5 +1,11 @@
 # @vera-components/notification-center
 
+## 0.2.1
+
+### Patch Changes
+
+- 34b73aa: `@vera-components/notification-center/structure` registers `<vera-notification-center>` with no look, for a page that styles it itself, and `@vera-components/notification-center/notification-center.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes
