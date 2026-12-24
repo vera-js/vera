@@ -462,6 +462,8 @@ const serve = (host: LightboxHost): (() => void) => {
       const slide = list!.appendChild(doc.createElement('li'));
       const img = slide.appendChild(doc.createElement('img'));
       img.decoding = 'async';
+      /** Else the browser drags the picture itself: the mouse can't pull a zoomed one, and WebKit never says that the press ended. */
+      img.draggable = false;
       img.addEventListener('error', () => failed(img, slides.indexOf(slide)));
     }
     for (const slide of all.slice(links.length)) slide.remove();
