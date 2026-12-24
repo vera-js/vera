@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/file-browser",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },
@@ -37,10 +37,10 @@
   ],
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
-    "@vera-components/breadcrumb": "^0.1.0",
-    "@vera-components/listbox": "^0.1.0",
-    "@vera-components/menu": "^0.1.0",
-    "@vera-components/tree": "^0.1.0"
+    "@vera-components/breadcrumb": "^0.2.0",
+    "@vera-components/listbox": "^0.2.0",
+    "@vera-components/menu": "^0.2.0",
+    "@vera-components/tree": "^0.2.0"
   },
   "files": [
     "dist",

@@ -1,5 +1,14 @@
 # @vera-components/table
 
+## 0.1.2
+
+### Patch Changes
+
+- a2b41b1: The table's CSS is put in the cascade layer `vera` by the code that every component now shares. It was in that layer before, so nothing changes for your own CSS.
+- Updated dependencies [a59ffd9]
+- Updated dependencies [6da21c6]
+  - @verajs/hooks@0.2.2
+
 ## 0.1.1
 
 ### Patch Changes

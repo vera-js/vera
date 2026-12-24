@@ -1,5 +1,12 @@
 # @verajs/renderer
 
+## 0.3.8
+
+### Patch Changes
+
+- 411da8f: JSX: `value` on an `option`, `progress`, `meter`, `li`, `data`, `button` or any other element with no live value is now the plain attribute. `<option value={''}>` had no `value`, so the select answered its label, `<progress value={0}>` stayed indeterminate, and a server dropped `value` from everything but form controls. `null` and `undefined` take the attribute away. `value` on `input`, `textarea`, `select` and `output` is controlled, as before. The same holds for a tag from `@verajs/renderer/tag`.
+- 3c15383: Hydration writes `.value` and `!value` on an element whose value nobody types: `output`, `progress`, `meter`, `li`, `data` and `button`. The server serves no such property, and adoption recorded it as if it had, so the element had no value until the bound one changed. A spread's `.value` is written the same way. What a person typed or chose before the script arrived, in an `input`, `textarea` or `select`, still stands.
+
 ## 0.3.7
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @vera-components/code-editor
 
+## 0.1.2
+
+### Patch Changes
+
+- 39e754b: `custom-elements.json` lists the states your CSS can read (`vera-states`: a tab's `aria-selected`, a listbox option's), and what you write on your own nodes inside the element (`vera-markup`: a panel's `data-value`). Data alone: no code changes.
+
 ## 0.1.1
 
 ### Patch Changes

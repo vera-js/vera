@@ -1,5 +1,23 @@
 # @vera-components/dialog
 
+## 0.2.0
+
+### Minor Changes
+
+- a2b41b1: In a document all of a component's CSS is now in the cascade layer `vera`, so your own CSS overrides any of it.
+  
+  - A class of a layered framework wins once your CSS states the order before the framework's import. For Tailwind v4: `@layer theme, base, vera, components, utilities;`. A margin utility on a dialog needs no `!` then. Without that line `vera` comes last and wins over the utilities, as it did before.
+  - **Breaking:** in a document any rule of yours in no layer now wins, a `* { padding: 0 }` or a `:where()` one too, which used to lose. An old reset in no layer takes our margins and paddings, and the places of popups, dialogs and dragged parts. Put it in a layer named before ours: `@layer reset, vera;`.
+  - **Breaking:** in a document `input { border: … }` in no layer now draws a border inside `<vera-input>`'s box. A layer named before `vera` is the way out.
+  - Only our `!important` rules are in no layer; the page's lock behind a modal dialog is one of them now, so `html { overflow-y: scroll }` still does not undo it. `overflow-anchor: none` (kanban, sortable-list) and `box-sizing: border-box` on split-view's panes are no longer `!important`.
+  - In a shadow root nothing changes.
+
+### Patch Changes
+
+- 39e754b: `custom-elements.json` lists the states your CSS can read (`vera-states`: a tab's `aria-selected`, a listbox option's), and what you write on your own nodes inside the element (`vera-markup`: a panel's `data-value`). Data alone: no code changes.
+- abec7b0: dialog: `dismiss="ask"`, from a new entry, `@vera-components/dialog/ask`, imported in place of the plain one, asks the page at every try to leave: each Escape, press outside and, where the browser has `CloseWatcher`, phone's back fires a `cancel` that may be canceled, the second in a row too.
+- 18671f4: dialog: in an engine whose `<dialog>` fires no `toggle` (before Chromium 132, Firefox 133 and Safari 26, so an iPhone on iOS 18), a dialog opened by its trigger writes the host's `open`, so taking it off closes the dialog; the page behind a modal does not scroll; and `dismiss="none"` holds. The element says `beforetoggle` and `toggle` itself there. A modal of the page's own over a `dismiss="none"` dialog has its Escape.
+
 ## 0.1.1
 
 ### Patch Changes

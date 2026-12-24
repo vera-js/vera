@@ -1,5 +1,14 @@
 # @vera-components/select
 
+## 0.2.2
+
+### Patch Changes
+
+- 39e754b: `custom-elements.json` lists the states your CSS can read (`vera-states`: a tab's `aria-selected`, a listbox option's), and what you write on your own nodes inside the element (`vera-markup`: a panel's `data-value`). Data alone: no code changes.
+- Updated dependencies [a59ffd9]
+- Updated dependencies [6da21c6]
+  - @verajs/hooks@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes

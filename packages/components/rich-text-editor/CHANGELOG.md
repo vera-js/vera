@@ -1,5 +1,28 @@
 # @vera-components/rich-text-editor
 
+## 0.2.0
+
+### Minor Changes
+
+- bf35ff1: **Breaking:** `prosemirror-inputrules` is an optional peer dependency, which npm no longer installs by itself. A page that uses the `./typing` entry adds it: `npm install prosemirror-inputrules`. The other entries never read it.
+
+### Patch Changes
+
+- 39e754b: `custom-elements.json` lists the states your CSS can read (`vera-states`: a tab's `aria-selected`, a listbox option's), and what you write on your own nodes inside the element (`vera-markup`: a panel's `data-value`). Data alone: no code changes.
+- ee503ae: The editor gives your HTML back as you wrote it. A block nobody changed is written in your own characters, its quotes, capitals, entities and line breaks, after an undo and in another window too. A changed one keeps every attribute, `<b>`, `<i>` and `<del>`, an item's words with no `<p>`, the order of two marks over the same words, a `<pre>` with no `<code>`, a bare `<img>`, and its comments. What stands between two blocks stays, `<!--more-->` and `<?php … ?>` too.
+  
+  What the editor has no place for no longer keeps the text in the textarea: a table, a video, a form, an element of your own, a picture or a button in a sentence is held as your HTML where it stands, shown as its tag and first words, never live. It can be moved, taken out and brought back. A `<span>`, a `<div>`, a `<section>` and their like are edited as themselves.
+  
+  The textarea is kept for what may not be in the editor alone: what runs, loads or styles by itself (`onclick`, `srcdoc`, a script's address, `<style>`, `<iframe>`), the tags of a whole document, and, under a `data-vd-untrusted`, any `data-vd-*`. An attribute that runs was dropped with no word before. `lossy` opens such a text without it.
+  
+  The editor shows few of your attributes, so no directive starts in it and no `id` is there twice. Turning a block into another kind carries what it has. Enter leaves the `id` on the first half. A cut and paste or a drag in the editor keeps all of it; other apps get none, and a paste from them brings none.
+  
+  A picture written in its own address (`data:image/…`) opens. `keeps` in a plugin's spec names the other tags and the inner elements it keeps. Development names what is held and why, and a `data-vd-*` that no engine on the page answers for.
+  
+  A `<pre>` that begins with an empty line no longer loses it at each opening. A mark inside another is written once. The value is written in a document no window shows, so writing it loads no picture and makes no custom element.
+  
+  This makes the live part larger, the one that loads when the textarea comes into view, is pointed at or is focused: from 16.4 to 25.9 KB, gzipped. The element itself stays at 4.1 KB.
+
 ## 0.1.1
 
 ### Patch Changes

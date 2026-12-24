@@ -1,5 +1,15 @@
 # @verajs/motion
 
+## 0.2.1
+
+### Patch Changes
+
+- 9389615: `./pointer` and `./tilt` follow a visitor who changes reduced motion while the page is open: the elements go to their rest and nothing listens, and they move again once motion is allowed. Before, both read the setting once, when an element started. A pointer source of your own (the `motion-pointer-source` seam) is now started under reduced motion too, and has to follow the setting itself.
+- c04dfc6: `./intersection`: reduced motion turned on while an element plays ends the play at once, as `./keyframes` and `./kinetics` do. Before, a play already under way ran on to its end. Under reduced motion an element that changes state no longer fires `transitionend`, since it has no transition at all.
+- 42289cf: A `data-vd-split` element played with its pieces on the lean host, so its text faded twice over and moved twice as far. Now only the pieces move: the element's value is the template its pieces are given, not a motion of its own. This also changes a page that writes `data-vd-split` and does not wire `./split`, and an element whose text cannot be split (development names both): there the whole text played as one element, and now it stands still, shown, as it already did in `./keyframes` and `./kinetics`. Wire `./split`, or take the attribute off, to have it move.
+- e8619ec: `./stagger`: a list whose items are put in one by one and then given their attribute starts at once. Each item was started twice and took two places in its group, so the whole list waited for as long as it is. An item whose value is written again, or that is taken out and put back under the same parent, keeps its place too.
+- 14171bc: A `when` left open is refused and named.
+
 ## 0.2.0
 
 ### Minor Changes

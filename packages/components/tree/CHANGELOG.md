@@ -1,5 +1,28 @@
 # @vera-components/tree
 
+## 0.2.0
+
+### Minor Changes
+
+- a2b41b1: In a document all of a component's CSS is now in the cascade layer `vera`, so your own CSS overrides any of it.
+  
+  - A class of a layered framework wins once your CSS states the order before the framework's import. For Tailwind v4: `@layer theme, base, vera, components, utilities;`. A margin utility on a dialog needs no `!` then. Without that line `vera` comes last and wins over the utilities, as it did before.
+  - **Breaking:** in a document any rule of yours in no layer now wins, a `* { padding: 0 }` or a `:where()` one too, which used to lose. An old reset in no layer takes our margins and paddings, and the places of popups, dialogs and dragged parts. Put it in a layer named before ours: `@layer reset, vera;`.
+  - **Breaking:** in a document `input { border: … }` in no layer now draws a border inside `<vera-input>`'s box. A layer named before `vera` is the way out.
+  - Only our `!important` rules are in no layer; the page's lock behind a modal dialog is one of them now, so `html { overflow-y: scroll }` still does not undo it. `overflow-anchor: none` (kanban, sortable-list) and `box-sizing: border-box` on split-view's panes are no longer `!important`.
+  - In a shadow root nothing changes.
+
+### Patch Changes
+
+- 39e754b: `custom-elements.json` lists the states your CSS can read (`vera-states`: a tab's `aria-selected`, a listbox option's), and what you write on your own nodes inside the element (`vera-markup`: a panel's `data-value`). Data alone: no code changes.
+- 6718e94: `tree.mayMove = (to, before, items) => boolean` says where a person may move items. It is asked at each place a drag comes to and at its drop, at Ctrl+V and at Alt with an arrow, before `beforetreemove`. A refused place shows no mark, and a refused key says "Not moved". `moveInto` does not ask it.
+  
+  A closed branch that is refused, by `mayMove` or by the `may` of `takeDrag`, now opens under a drag that stays on it, as an allowed one does: it can hold a branch that is allowed.
+- e31646a: In WebKit an item of a tree, or an event of a scheduler that is no link, can be dragged right after another drag. The first press after a drag comes there as a `pointermove`, not a `pointerdown`, so every second drag did not begin.
+- Updated dependencies [a59ffd9]
+- Updated dependencies [6da21c6]
+  - @verajs/hooks@0.2.2
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/input",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },
@@ -41,7 +41,7 @@
     "./dist/vera-input.min.js"
   ],
   "dependencies": {
-    "@verajs/hooks": "^0.2.1"
+    "@verajs/hooks": "^0.2.2"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
