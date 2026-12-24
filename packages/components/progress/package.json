@@ -39,6 +39,11 @@
       "development": "./dist/development/vera-progress-element.js",
       "default": "./dist/vera-progress-element.min.js"
     },
+    "./plain": {
+      "types": "./dist/development/vera-progress-plain.d.ts",
+      "development": "./dist/development/vera-progress-plain.js",
+      "default": "./dist/vera-progress-plain.min.js"
+    },
     "./structure": {
       "types": "./dist/development/vera-progress-structure.d.ts",
       "development": "./dist/development/vera-progress-structure.js",
@@ -49,6 +54,8 @@
   "sideEffects": [
     "./dist/development/vera-progress.js",
     "./dist/vera-progress.min.js",
+    "./dist/development/vera-progress-plain.js",
+    "./dist/vera-progress-plain.min.js",
     "./dist/development/vera-progress-structure.js",
     "./dist/vera-progress-structure.min.js",
     "./dist/vera-progress.css"
@@ -56,6 +63,9 @@
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {

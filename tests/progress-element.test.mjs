@@ -35,7 +35,9 @@ const advance = (ms) => {
 };
 
 const warned = [];
-console.warn = (...args) => warned.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(progress-tag-goes)') ? goes : warned).push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/progress');
@@ -345,6 +347,11 @@ test('a hostile done-label is text: no element is made from it', async () => {
   advance(LATER);
   assert.deepEqual(said(), [hostile]);
   assert.equal($('img'), null);
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<progress data-vera-progress/);
 });
 
 test('development warns for no bar, a bar with no name and a value text in a live region; every well-formed spelling is silent', async () => {

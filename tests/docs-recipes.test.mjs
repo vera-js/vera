@@ -64,6 +64,7 @@ const PACKAGES = {
   '@vera-components/button': 'vera-components/button',
   '@vera-components/button/plain': 'vera-components/button/plain',
   '@vera-components/dialog/plain': 'vera-components/dialog/plain',
+  '@vera-components/progress/plain': 'vera-components/progress/plain',
   '@vera-components/spinner/plain': 'vera-components/spinner/plain',
   '@vera-components/switch/plain': 'vera-components/switch/plain',
   '@vera-components/checkbox/plain': 'vera-components/checkbox/plain',

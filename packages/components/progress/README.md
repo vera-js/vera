@@ -1,21 +1,42 @@
 # @vera-components/progress
 
-`<vera-progress>`: your own `<progress>`, drawn as a bar or a ring. Yours stays the accessible control, so a screen
-reader gets its role, value and busy state from the platform, and it works before the script runs.
+Your own `<progress>`, drawn as a bar or a ring by a mark on it, with no element around it. It stays the accessible control, so a screen reader gets its role, value
+and busy state from the platform, and it works before the script runs. The tag, `<vera-progress>`, does the same around your `<progress>`. **It goes away in the next minor
+version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/progress';
+import '@vera-components/progress/plain';
 
 document.body.innerHTML = `
-  <vera-progress done-label="Upload complete">
-    <label for="upload">Upload</label> <span data-vera-part="value"></span>
-    <progress id="upload" value="0" max="100"></progress>
-  </vera-progress>`;
+  <label for="upload">Upload</label> <span id="upload-value"></span>
+  <progress id="upload" value="0" max="100" data-vera-progress data-vera-value-in="upload-value" data-vera-done="Upload complete"></progress>`;
 document.querySelector('#upload').value = 38;
 ```
 
-## Your bar, required
+## On your own `<progress>`
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/progress/dist/vera-progress.css" />`, or import `@vera-components/progress/progress.css`
+with a bundler. A bar needs nothing else. The import is for a ring, a buffer, a value text and a word at the end, and for the development checks. It needs no core.
+
+| `<vera-progress>` | On your own `<progress>` |
+| --- | --- |
+| the look, `scale="sm"` | `data-vera-progress`, `data-vera-progress="sm"`, and `progress.css` |
+| `variant`, `shape="circle"`, `buffer`, `unit` | `data-vera-variant`, `data-vera-shape`, `data-vera-buffer`, `data-vera-unit`: the same words |
+| a `data-vera-part="value"` inside | `data-vera-value-in="its-id"` on the `<progress>`, and the text anywhere in the same root |
+| `done-label` | `data-vera-done` |
+| `data-vera-look="none"` | the same, on the `<progress>` |
+| the name and the value text checked in development | the same, and a mark on something that is no `<progress>`, or an id nothing has, is named |
+| works in any shadow root | link `progress.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+A bar is heard by the start of an animation of nothing in `progress.css`, a frame after it is added; one that stands in the page at the import is drawn at once. An `animation` of your
+own on it, or `animation: none !important`, takes that away. From then on its value is followed as below.
+
+## The tag, `<vera-progress>`, until the next minor version
+
+What follows is of the tag. What it says of following a value, of the value text, of the end and of the look holds for a marked `<progress>` too.
+
+### Your bar, required
 
 There is no default render: a bar the script made would be no bar before the script runs. Write the `<progress>` inside
 the element, anywhere, and name it with a `<label>` or `aria-label`. In development a host with none warns
