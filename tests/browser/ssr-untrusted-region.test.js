@@ -22,6 +22,6 @@ for (const [what, markup, inside] of PAGES) {
   it(`${what}: the component after it is ${inside ? 'inside' : 'outside'} the region`, () => {
     const parsed = new DOMParser().parseFromString(`<!doctype html><body>${markup}`, 'text/html');
     expect(parsed.querySelector('x-c').closest('[data-vd-untrusted]') !== null, 'the engine').to.equal(inside);
-    expect(coveredIn(markup).has(markup.indexOf('<x-c')), 'the server').to.equal(inside);
+    expect(coveredIn(markup, { _attributes: new Map() }).has(markup.indexOf('<x-c')), 'the server').to.equal(inside);
   });
 }

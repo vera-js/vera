@@ -11,12 +11,12 @@
  * component is served without its directives' first state, and nothing more.
  */
 import { ATTRIBUTE_SOURCE } from './parse.js';
-import { VOID_ELEMENTS, asciiLower } from './escaping.js';
+import { UNTRUSTED, VOID_ELEMENTS, asciiLower } from './escaping.js';
 import { freshScan, scanTag } from './tokenizer.js';
+import type { ElementShim } from './nodes.js';
 import type { ScannedTag } from './types.js';
 
-/** The directives' marker, never namespaced (`@verajs/directives`, which this package does not import). */
-export const UNTRUSTED = 'data-vd-untrusted';
+export { UNTRUSTED };
 /** Whether the name is anywhere in a text, in any case, as HTML reads attribute names. */
 const NAMED = /data-vd-untrusted/i;
 /** The elements whose end tag HTML leaves out (its "generate implied end tags" list): an end tag in `CLOSES` ends them too. */
@@ -48,9 +48,21 @@ export const marks = (tag: string): boolean => {
   return false;
 };
 
-/** Where the covered component tags of `markup` start: `null` when the markup never writes the marker's name, nearly always. */
-export const coveredIn = (markup: string): ReadonlySet<number> | null => {
-  if (!NAMED.test(markup)) return null;
+/**
+ * **Which component tags of `markup`, which belongs to `host`, are covered**: every one (`true`), when `host` is itself;
+ * else those that start where the set says; `null` when the markup never writes the marker's name, nearly always.
+ *
+ * `host` is asked here and not by the scan that calls this. Optimized code that reads a field holds the object's hidden
+ * class, a component's own dies with its render, and V8 throws such code away at the next major collection: read in the
+ * scan, these two fields cost a page of 25 components 4.4% more instructions. This function is too big for V8 to inline
+ * into the scan, and `tests/ssr-inlining-budget.test.mjs` holds it so.
+ *
+ * `named` is what the scan saw while it read the same markup (`ScannedTags`). Searched for here instead, the name cost 6,400
+ * instructions a page of 25 components, 0.4% of its render.
+ */
+export const coveredIn = (markup: string, host: Pick<ElementShim, '_$covered$' | '_attributes'>, named: boolean = NAMED.test(markup)): true | ReadonlySet<number> | null => {
+  if (host._$covered$ || host._attributes.has(UNTRUSTED)) return true;
+  if (!named) return null;
   const covered = new Set<number>();
   const tags: ScannedTag[] = [];
   scanTag(markup, freshScan(0), undefined, tags, true);

@@ -1849,6 +1849,16 @@ from another machine, or after that is undone, has a variable changed.
   not measured. Consequence: bytecode length decides what V8 inlines, so a new module-level variable in a large bundle is
   checked by the length of every function that runs, not only of the changed ones, and an avoidable one is avoided:
   `dispatch` compares `keydown` and `keyup` instead of asking a Set. (2026-12-23.)
+- **A function that reads a field of an object whose hidden class dies loses its optimized code at the next major
+  collection.** Node 24.24.0 (V8 13.6), `--trace-opt --trace-deopt`, 2026-12-24. Optimized code holds the hidden class it
+  was compiled for weakly; the server's component instances get one that lives as long as their render, so each major
+  collection cleared it and dropped the code ("embedded weak objects cleared"). The server's component scan read two
+  fields of the instance and never reached TurboFan; without the reads it gets there once and stays. Instructions a
+  render, with a collection forced every 400 pages, over the release before the reads: a page of 25 components +4.4%;
+  with the same two reads moved into a function too big to inline, and the marker they go with noticed by the scan as it
+  reads the names instead of searched for in the markup, +0.3 to +0.4%. A process that collects less often pays less.
+  Consequence: a hot function of the server render does not read a field of a component made for one render; a function
+  over the inlining limit does, called once (`coveredIn`), and `tests/ssr-inlining-budget.test.mjs` holds both.
 
 ## Test environments
 

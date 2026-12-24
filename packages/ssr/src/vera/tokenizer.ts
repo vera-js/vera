@@ -6,8 +6,8 @@
  * and the component scanner (`scan.ts` — where a registered component tag is live). They each ran their own copy
  * once, and every copy drifted from the tokenizer differently; one scanner cannot disagree with itself.
  */
-import type { Open, ScanResult, ScanStart, ScanState, ScannedTag } from './types.js';
-import { VOID_ELEMENTS, asciiLower, opensDataBlock } from './escaping.js';
+import type { Open, ScanResult, ScanStart, ScanState, ScannedTags } from './types.js';
+import { UNTRUSTED, VOID_ELEMENTS, asciiLower, opensDataBlock } from './escaping.js';
 import { PROSE } from './diagnostics.js';
 import { once, own, ssrMisuse, ssrWarning } from './report.js';
 import { currentRenderingTag } from './stylesheets.js';
@@ -595,6 +595,8 @@ const structural = (opens: Open[], tagName: string, closing: boolean, selfClosin
   return foreign;
 };
 
+const UNTRUSTED_LENGTH = UNTRUSTED.length;
+
 /**
  * **A start tag's attribute name that changes how the scan goes on**, read out of the per-character loop (whose bytecode
  * every character carries): a `<template>`'s `shadowroot`/`shadowrootmode`, recorded in `edits` for `fortify`, and a
@@ -614,9 +616,9 @@ const attributeNamed = (name: string, tagName: string, at: number, edits: number
  * a `<template>` start tag's `shadowroot`/`shadowrootmode` attribute names. They are reported from THIS scan, so the
  * `.innerHTML` scan and the template scan cannot disagree about what is a tag: they are one scan. `tags`, when given,
  * collects the component scan's candidates the same way (see `ScannedTag` and `scan.ts`), or, with `every`, each tag
- * whatever its name (`cover.ts`).
+ * whatever its name (`cover.ts`). Either way it says there whether any tag is marked, since every attribute name is read here.
  */
-export const scanTag = (text: string, state: ScanState, edits?: number[], tags?: ScannedTag[], every?: boolean): ScanResult => {
+export const scanTag = (text: string, state: ScanState, edits?: number[], tags?: ScannedTags, every?: boolean): ScanResult => {
   let { phase, inValue, quote, rawTag, tagName, attrName, serial, closing, inert, comment, textTag, foreign, attrRaw, encoding, font } = state;
   /** The parser-state elements THIS template has open, innermost last — what its end must close (see `compile`). Mutated. */
   const { opens } = state;
@@ -816,6 +818,8 @@ export const scanTag = (text: string, state: ScanState, edits?: number[], tags?:
         font = 1;
         fontFrom = nameFrom;
       }
+      /** Asked of the component scan alone, and by length first: nearly every name fails there. */
+      if (tags !== undefined && attrRaw.length === UNTRUSTED_LENGTH && asciiLower(attrRaw) === UNTRUSTED) tags.marked = true;
       if (character === '=') value = true;
       else if (character === '>') {
         emit = true;

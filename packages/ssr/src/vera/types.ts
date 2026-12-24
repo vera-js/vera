@@ -120,6 +120,8 @@ export interface ScanResult extends ScanState {
  * are collected unless every tag is asked for (`cover.ts`), and none inside `<template>` content.
  */
 export type ScannedTag = { readonly at: number; readonly end: number; readonly name: string; readonly closing: boolean; readonly live: boolean };
+/** What `scanTag` collects tags into. `marked`: some tag, whatever its name, has the attribute `data-vd-untrusted` (`cover.ts`). */
+export type ScannedTags = ScannedTag[] & { marked?: boolean };
 
 /**
  * **A whole page, parsed by `parsePage`** (2026-12-17): its head and body as server-DOM elements a post-render pass can

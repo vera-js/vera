@@ -14,9 +14,9 @@ import { PROSE } from './diagnostics.js';
 import { own, ssrMisuse } from './report.js';
 /** The attribute grammar, from the parser that owns it — see `ATTRIBUTE` below. */
 import { ATTRIBUTE_SOURCE } from './parse.js';
-import { UNTRUSTED, coveredIn } from './cover.js';
+import { coveredIn } from './cover.js';
 import { freshScan, scanTag } from './tokenizer.js';
-import type { ScannedTag } from './types.js';
+import type { ScannedTags } from './types.js';
 import type { ElementShim, ShadowRootShim } from './nodes.js';
 
 
@@ -129,16 +129,16 @@ export const renderComponentTags = (
    * Comments, raw text, `<template>` content, quoted values, foreign content and its integration points
    * (`<svg><foreignObject><x-kid>` IS live) are now the scanner's answers, the same ones every template gets.
    */
-  const tags: ScannedTag[] = [];
+  const tags: ScannedTags = [];
   scanTag(markup, freshScan(0), undefined, tags);
   let out = '';
   let at = 0;
-  /** Which tags are covered: every one (`true`), none (`null`), or those that start where it says. */
+  /** Which tags are covered, as `coveredIn` answers. It reads `host`, never this function: see there. */
   let covered: true | ReadonlySet<number> | null | undefined;
   for (let k = 0; k < tags.length; k++) {
     const tag = tags[k];
     if (!tag.live || !registry.has(tag.name)) continue;
-    if (covered === undefined) covered = host._$covered$ || host._attributes.has(UNTRUSTED) || coveredIn(markup);
+    if (covered === undefined) covered = coveredIn(markup, host, tags.marked === true);
     const { name } = tag;
     const tagText = markup.slice(tag.at, tag.end);
     /** Rewritten, not kept — the component may have changed its own attributes. */
