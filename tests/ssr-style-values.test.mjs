@@ -141,3 +141,23 @@ test('a value twice as long takes no more than about twice as long, whatever it 
     assert.ok(twice < once * 4 + 50, `${JSON.stringify([before, piece, after])}: ${once.toFixed(0)} ms, then ${twice.toFixed(0)} ms`);
   }
 });
+
+test('setProperty with an empty value, or null, removes the property, and undefined is a word', () => {
+  for (const empty of ['', null]) {
+    const el = element();
+    el.style.setProperty('color', empty);
+    assert.equal(el.getAttribute('style'), null, 'one that is not there');
+    el.setAttribute('style', 'color: red; --x: 1; top: 0;');
+    el.style.setProperty('color', empty);
+    assert.equal(el.getAttribute('style'), '--x: 1; top: 0;');
+    el.style.setProperty('--x', empty, 'important');
+    assert.equal(el.getAttribute('style'), 'top: 0;', 'a custom property');
+    el.style.setProperty('left', empty);
+    assert.equal(el.getAttribute('style'), 'top: 0;', 'one that is not there beside another');
+    el.style.setProperty('top', empty);
+    assert.equal(el.getAttribute('style'), '');
+  }
+  const el = element();
+  el.style.setProperty('--x', undefined);
+  assert.equal(el.getAttribute('style'), '--x: undefined;');
+});

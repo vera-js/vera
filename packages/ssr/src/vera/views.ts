@@ -405,7 +405,11 @@ export const styleView = (element: ElementShim): StyleView => {
     return previous;
   };
   const methods = {
-    setProperty: (name: unknown, value: unknown, priority: unknown = ''): void => put(propertyName(String(name)), value, priority),
+    /** An empty value removes the property, and `null` is an empty one, as in CSSOM; `undefined` is the word. */
+    setProperty: (name: unknown, value: unknown, priority: unknown = ''): void => {
+      if (value === null || value === '') remove(propertyName(String(name)));
+      else put(propertyName(String(name)), value, priority);
+    },
     removeProperty: (name: unknown): string => remove(propertyName(String(name))),
     getPropertyValue: (name: unknown): string => read().get(propertyName(String(name)))?.value ?? '',
     getPropertyPriority: (name: unknown): string => read().get(propertyName(String(name)))?.priority ?? '',
