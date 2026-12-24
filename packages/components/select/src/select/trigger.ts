@@ -104,10 +104,10 @@ export const createTrigger = (select: SelectController, host: TriggerHost) => {
      * Opened, and the search not focused yet: a letter is for the search, and so is a key that erases, which would take a value away here.
      * It gets the focus now and the browser gives it the key. A list not drawn yet refuses the focus: then a letter goes on below,
      * and an erasing key does nothing. A word the typeahead has begun it goes on with. Tab leaves from the search too, as it does a frame later:
-     * from here the next stop is that search, in the list it has just closed.
+     * from here the next stop is that search, in the list it has just closed. Shift+Tab leaves from here: from the search its next stop is this trigger.
      */
     const erases = event.key === 'Backspace' || event.key === 'Delete';
-    const leaves = event.key === 'Tab';
+    const leaves = event.key === 'Tab' && !event.shiftKey;
     if (state.open && host.awaiting() && (erases || leaves || (event.key.length === 1 && !select.typingWarm()))) {
       const search = host.search();
       if (search && (toSearch(search) || erases) && !leaves) return;
