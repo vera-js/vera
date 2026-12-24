@@ -1,10 +1,13 @@
 /**
- * **The expression language, for tools** (`@verajs/directives/compile`): the pack's own compiler, with a `call` that
- * answers the names the language does not hold. An entry of its own because an attribute has no such call, so no page
- * should carry it.
+ * **What a tool asks of directives** (`@verajs/directives/compile`): `bindRefuses`, the bind's own rule, and the
+ * expression language's own compiler, with a `call` that answers the names the language does not hold. An entry of its
+ * own because an attribute has no such call, so no page should carry it.
  */
 import { compile, fail, FORBIDDEN_SEGMENTS, isId } from './expression-tier.js';
 import type { AtCall, Read, Thunk } from './expression-tier.js';
+
+export { bindRefuses } from './bind-refuses.js';
+export type { BindTarget } from './bind-refuses.js';
 
 /** Answers each call the language has no function for: its name as written, dots and all, and what its arguments came to. */
 export type ExpressionCall = (name: string, args: unknown[]) => unknown;

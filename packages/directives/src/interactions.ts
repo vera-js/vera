@@ -5,6 +5,7 @@
  * reflections are one engine-owned hook each; `state`/`every`/`sync`/`persist`/focus are
  * setup-only or setup+apply. Nothing here touches the renderer — adjectives, never nouns.
  */
+import { bindRefuses } from './bind-refuses.js';
 import { dual } from './dual.js';
 import { INTERACTIONS } from './options.js';
 import { thrownRefusal } from './thrown.js';
@@ -158,42 +159,10 @@ const text: Directive = {
  * `bind-*` — LIST-FREE semantics by VALUE TYPE (§20.4): false/null/undefined removes, true is
  * present-empty, anything else writes the string. `aria-*` always stringifies (aria-expanded
  * needs the literal word "false"). The form four (value/checked/selected/open) write the LIVE
- * property, because the attribute form is only the default. The refuse-list guards the sinks:
+ * property, because the attribute form is only the default. `bindRefuses` guards the sinks:
  * href/src/srcdoc and any on* are navigation and script; style and class each have their one door.
  */
 const FORM_PROPS = new Set(['value', 'checked', 'selected', 'open']);
-/**
- * Sinks a bound expression may never reach. Navigation and script: `href`, `src`, `srcdoc`, `xlink:href`, every `on*`;
- * **the submit and fetch sinks** — `formaction`/`action` redirect a POST,
- * `srcset`/`imagesrcset`/`poster`/`data`/`background` fetch, `ping` and `attributionsrc` beacons (the latter registers an
- * attribution source with the URL it names) — which an attribute an author or a CMS writes
- * must not be able to aim; an SVG animation's values (`to`, `from`, `by`, `values`), which put a `javascript:` URL on the
- * link they animate (a click runs it in Chromium 159, Firefox 159 and WebKit 27.2); `http-equiv`, which makes a `<meta>` an
- * instruction to the browser; `sandbox`, where a value can only loosen what the author set; and the two that simply have
- * their own door (`style`, `class`). `hidden` joins them for the same one-door reason: it is `show` with inverted polarity. Every name
- * of the renderer's `URL_SINK` is here (`tests/directives-sinks.test.mjs`).
- *
- * Then every directive's own attribute: written by a bind, data would be a directive's configuration (a request, a swap,
- * another key's value), since a directive restarts when its attribute changes. `data-vd-untrusted` is one of them. Any
- * namespace (`data-acme-vd-x`): a page can hold several kernels, and this pack knows no prefix but its own.
- *
- * **By name, whatever the element and the value, and without case.** Parsed HTML is lower case already, but an SVG
- * attribute set by `setAttributeNS` or an XML import keeps its capitals, and the markup it is saved as is lower-cased when
- * it is parsed again. Only the judging ignores case: the attribute is written as the author spelled it (`viewBox`).
- * Judged as a Set on the lower-cased name and two prefix tests, not one case-blind regular expression: 13 to 19 ns a
- * call faster at setup in Chromium 159, Firefox 159 and WebKit 27.2 (in Node the regular expression read faster; the
- * engines decide).
- *
- * An iframe's `allow` is not here: by name it would be refused on a custom element too, it is bound for real uses, and the
- * browser asks the user for what it names. The rules read the element at setup: an `http-equiv` a script adds later is that
- * script's own.
- */
-const REFUSED_BIND = new Set([
-  'href', 'src', 'xlink:href', 'action', 'formaction', 'data', 'to', 'from', 'by', 'values', 'srcdoc', 'style', 'class',
-  'srcset', 'imagesrcset', 'ping', 'attributionsrc', 'poster', 'background', 'hidden', 'http-equiv', 'sandbox',
-]);
-/** A directive's own attribute in any namespace (`data-vd-x`, `data-acme-vd-x`), tested on the lower-cased name. */
-const DIRECTIVE_ATTR = /^data-(?:.+-)?vd-/;
 /**
  * **An iframe's `allow` binds, but its DEVICE features stay within what the author wrote** (Brian, 2026-12-12, the same rule
  * as omni's). A permission an embed gets through `allow` is granted in the TOP site's name: the browser's prompt names the
@@ -248,22 +217,7 @@ const bind: Directive = {
   ssr: true,
   setup(el, ctx) {
     const target = (ctx.selection as { target: string }).target;
-    /** Judged without case (see `REFUSED_BIND`); written as spelled. */
-    const name = target.toLowerCase();
-    /**
-     * A script's `type` decides whether its text is code, so a bound one is always refused, whatever the script holds. A
-     * `<meta http-equiv>`'s `content` is an instruction: a refresh navigates with no click. A `content` written by
-     * script onto a meta already in the page navigates in Chromium 159 and WebKit 27.2; a refresh meta in served
-     * markup, or one inserted whole by `innerHTML`, navigates in Firefox 159 too (docs/BROWSER-LEDGER.md). A `<meta
-     * name="description">`'s `content` binds.
-     */
-    if (
-      REFUSED_BIND.has(name) ||
-      name.startsWith('on') ||
-      (name.startsWith('data-') && DIRECTIVE_ATTR.test(name)) ||
-      (name === 'type' && el.localName.toLowerCase() === 'script') ||
-      (name === 'content' && el.getAttributeNames().some((n) => n.toLowerCase() === 'http-equiv'))
-    ) {
+    if (/*@__NOINLINE__*/ bindRefuses(target, el)) {
       ctx.reject('bind-refused-target', [target]);
       return;
     }
@@ -283,10 +237,10 @@ const bind: Directive = {
     };
     /**
      * Only an `allow` bind screens its value, through its own wrapper: every other bind keeps a write closure over
-     * `target` alone. A test on `name` inside the shared write made it close over `name` and `ctx` as well, which read
+     * `target` alone. A test on the name inside the shared write made it close over that and `ctx` as well, which read
      * +1.4% act on a page of 300 toggles in Firefox 159 (noise 1.4%).
      */
-    if (name !== 'allow') return { apply };
+    if (target.toLowerCase() !== 'allow') return { apply };
     return {
       apply: (element: Element, value: unknown) =>
         apply(

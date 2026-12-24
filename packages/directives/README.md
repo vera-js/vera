@@ -156,6 +156,10 @@ designed page.
   `http-equiv`, `sandbox`, a `type` on every `<script>`, and a `content` on an element with an `http-equiv`. `text` is refused on a `<script>` (a JSON data block too), a `<style>` (an SVG one too), `<iframe>`,
   `<noscript>`, `<xmp>`, `<noembed>`, `<noframes>` and `<plaintext>`. Write those in markup, or in a component's template, which
   follows the renderer's rules. In an XML document another prefix for the xlink namespace (`xl:href`) is not known to these rules, nor to the renderer's.
+  A tool that offers binds asks the same rule: `bindRefuses(name, element)` from `@verajs/directives/compile` answers `true` for a name no bind
+  writes. The element is any object with `localName` and `getAttributeNames()`. Without one it answers by name alone, and `false` for the two
+  names that depend on the element: `type` (refused on a `<script>`) and `content` (refused beside an `http-equiv`). It answers `false` for `allow`
+  too: that binds, and its device features are screened as follows.
   An iframe's `allow` binds, but a device feature in it (`camera`, `microphone`, `geolocation`, `display-capture`, `usb`,
   `serial`, `hid`, `bluetooth`, `midi`, `speaker-selection`, `xr-spatial-tracking` and the motion and light sensors), or
   a credential or privacy feature (`payment`, `publickey-credentials-get`, `publickey-credentials-create`,
