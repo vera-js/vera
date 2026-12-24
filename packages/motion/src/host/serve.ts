@@ -116,6 +116,20 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
   const sheets = new Map<MotionServerTree, { delivery: MotionDelivery; sheet: ReturnType<typeof textSheet> }>();
   let rendered = 0;
   let skipped = 0;
+  /** The names of motions that can't be written whole: left to the client, in every tree and for every element that has one. */
+  const left = new Set<string>();
+  /**
+   * Writes the rules of `name` in this tree's sheet, all or none. A shared block that began with a motion taken out goes with it,
+   * so the next motion's rules stand as they would alone.
+   */
+  const writes = (delivery: MotionDelivery, name: string, write: () => unknown): boolean => {
+    if (left.has(name)) return false;
+    const { noJs, reduced } = delivery;
+    if ((delivery.sheet as unknown as ReturnType<typeof textSheet>).whole(write)) return true;
+    Object.assign(delivery, { noJs, reduced });
+    left.add(name);
+    return false;
+  };
   /** The elements kinetics' pass serves, and whether the report has named a missing one. */
   const owned = new Set<Element>();
   let unwired = false;
@@ -134,7 +148,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
       }
       /** On one kept from an earlier run too: a nonce is one response's. */
       if (options.nonce !== undefined) element.setAttribute('nonce', options.nonce);
-      const sheet = textSheet();
+      const sheet = textSheet((code, args) => problems.push({ code, args }));
       const delivery = { element, sheet, written: new Set<string>(), reduced: null, noJs: null } as unknown as MotionDelivery;
       sheets.set(root, (held = { delivery, sheet }));
     }
@@ -176,7 +190,8 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
         if (lists) {
           const delivery = deliveryIn(root);
           if (!delivery.written.has(lists.name)) {
-            if (!lists.rules(delivery)) {
+            let ruled = false;
+            if (!writes(delivery, lists.name, () => (ruled = lists.rules(delivery))) || !ruled) {
               skipped++;
               continue;
             }
@@ -229,7 +244,10 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
           skipped++;
           continue;
         }
-        driver.rules(delivery, name, compiled, (parent, selector, list) => writeRule(parent, selector, list, allowUrls), allowUrls);
+        if (!writes(delivery, name, () => driver.rules(delivery, name, compiled, (parent, selector, list) => writeRule(parent, selector, list, allowUrls), allowUrls))) {
+          skipped++;
+          continue;
+        }
         delivery.written.add(name);
       }
       /** Marked, not armed: the client's driver arms it a frame after it starts, as on a page the server never saw. */

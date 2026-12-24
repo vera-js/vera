@@ -91,11 +91,9 @@ const inBoth = async (step) => {
   expect(of('hydrate'), 'the two live modes diverged after an interaction').to.equal(of('csr'));
 };
 
-describe('the two live modes behave identically', () => {
+describe('the two live modes behave identically', function () {
   /** Three applications in three documents; mocha's 5 s default is for unit tests. */
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+  this.timeout(30000);
 
   it('start from the same DOM', () => {
     expect(shape(modes.hydrate.shell.shadowRoot)).to.equal(shape(modes.csr.shell.shadowRoot));

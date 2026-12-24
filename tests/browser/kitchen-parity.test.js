@@ -125,11 +125,9 @@ before(async function loadEveryMode() {
   hydrated = await ready(await load('/tests/browser/fixtures/kitchen-hydrate.html'), 'hydrate');
 });
 
-describe('the same application, rendered three ways', () => {
+describe('the same application, rendered three ways', function () {
   /** Three applications in three documents; mocha's 5 s default is for unit tests. */
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+  this.timeout(30000);
 
   it('the server page parses into the components it describes', () => {
     expect(ssr, 'no <sink-shell> in the server markup').to.exist;
@@ -229,10 +227,8 @@ const CONTROLS = [
   ['sink-form', '#doRename'],
 ];
 
-describe('the same application, driven the same way', () => {
-  beforeEach(function raiseTheTimeout() {
-    this.timeout(30000);
-  });
+describe('the same application, driven the same way', function () {
+  this.timeout(30000);
 
   it('a hydrated app and a client-rendered app stay identical through every control', async () => {
     const rootOf = (shell, tag) => {

@@ -95,6 +95,49 @@ test('the CLIENT names each element as the server did, and adopts the server she
   assert.deepEqual(after, before, 'adopted: not one rule written again');
 });
 
+/** The served motion's rules are taken over by name, so one the server could not write whole has to be the client's from its first rule. */
+for (const beside of [false, true]) test(`a motion the server leaves is written and played by the client, ${beside ? 'beside one it adopts' : 'in the empty sheet the server left'}`, async () => {
+  const left = `{ keyframes: { width: '1px, 2px' }, ease: 'linear; color: red' }`;
+  const served = await server(`<div id="left" data-vd-motion="${left}"></div>${beside ? `<div id="a" data-vd-motion="${FADE}"></div>` : ''}`);
+  assert.deepEqual([served.report.rendered, served.report.skipped], [beside ? 1 : 0, 1]);
+  assert.equal(served.doc.getElementById('left').hasAttribute('data-vm-motion'), false, 'CONTROL: the server did not mark it');
+
+  const page = new JSDOM(served.dom.serialize(), { url: 'http://localhost/' });
+  const c = await bundles(page);
+  const watched = [];
+  globalThis.IntersectionObserver = class {
+    constructor(changed) { this.changed = changed; }
+    observe(target) { watched.push([target, (entry) => this.changed([{ target, ...entry }], this)]); }
+    unobserve() {}
+  };
+  const doc = page.window.document;
+  const style = doc.querySelector('style[data-vm-sheet]');
+  /** Every rule, those in a block too. */
+  const rules = () => {
+    const flat = (list) => [...list].flatMap((rule) => (rule.cssRules ? flat(rule.cssRules) : [rule.cssText]));
+    return flat(style.sheet.cssRules);
+  };
+  const before = rules();
+  assert.equal(before.length > 0, beside, `CONTROL: the served sheet holds the other motion or nothing: ${before}`);
+  c.kernel.wireDirectives([c.motionHost({ play: 0.6 }), c.intersection]);
+
+  assert.deepEqual([...doc.querySelectorAll('style[data-vm-sheet]')], [style], 'no second sheet');
+  const element = doc.getElementById('left');
+  const name = element.getAttribute('data-vm-motion');
+  assert.match(name ?? '', /^vm[0-9a-z]{14}$/, 'the client marks it');
+  const own = rules().filter((rule) => rule.includes(`"${name}"`));
+  assert.ok(own.some((rule) => rule.startsWith(`[data-vm-motion="${name}"] {`) && rule.includes('width: 1px')), `its rest rule: ${own}`);
+  assert.ok(own.some((rule) => rule.startsWith(`[data-vm-motion="${name}"][data-vm-on] {`) && rule.includes('width: 2px')), `its played rule: ${own}`);
+  assert.deepEqual(rules().filter((rule) => !rule.includes(`"${name}"`)), before, 'and nothing else is written');
+  if (beside) assert.equal(doc.getElementById('a').getAttribute('data-vm-motion'), served.doc.getElementById('a').getAttribute('data-vm-motion'), 'the other keeps its name');
+
+  assert.equal(element.hasAttribute('data-vm-on'), false, 'CONTROL: at rest until it is seen');
+  const seen = watched.filter(([target]) => target === element);
+  assert.equal(seen.length, 1, 'it is watched, once');
+  seen[0][1]({ isIntersecting: true });
+  assert.equal(element.hasAttribute('data-vm-on'), true, 'and played when it is');
+});
+
 /** A container that moved with its pieces would fade the text twice and carry it twice as far. */
 for (const from of ['the server', 'no server']) test(`a split container from ${from} does not move itself: its words do, or with no split the text is shown`, async () => {
   const split = `<p id="p" data-vd-split="words" data-vd-motion="${FADE}">one two</p><div id="a" data-vd-motion="${FADE}"></div>`;

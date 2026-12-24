@@ -392,6 +392,9 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   The page paints each element's resting state before any script runs, and its played state where script never runs.
   It returns the problems it met, by code. `renderHostMotion` names its own (`motion-ssr-no-host` when the array
   holds no host, `motion-no-driver`) in every build, and a value's refusal in development only, as the client host does.
+  A motion with a value, an `ease`, a `perspective` or a keyframe's key that would not stand as one CSS declaration is
+  not served: it counts as skipped, development names the text (`motion-invalid-css`), and the client writes the motion
+  as on a page no server rendered.
 
 ## The one number
 
