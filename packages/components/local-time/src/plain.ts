@@ -17,7 +17,6 @@ const textOf = (): PlainText<HTMLTimeElement> => {
   const write = createWriter(PREFIX);
   return {
     key: '_$veraLocalTimePlain$',
-    sheet: '_$veraLocalTimeHeard$',
     heard: 'vera-local-time-heard',
     selector: `time${SUBJECT}`,
     tag: 'vera-local-time',
@@ -29,17 +28,18 @@ const textOf = (): PlainText<HTMLTimeElement> => {
 /** Serves `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   const text = textOf();
-  if (!adoptText(root, text) || !__DEV__) return;
-  watchText(
-    root,
-    MARK,
-    text,
-    (time) => {
-      warnTime(SUBJECT, time);
-      warnOptions(SUBJECT, time, time, PREFIX);
-    },
-    (element) => console.warn(diagnostic('local-time', SUBJECT, 'local-time-wrong-element', __DEV__ && PROSE['local-time-wrong-element'](element.localName))),
-  );
+  const first = adoptText(root, text);
+  if (__DEV__ && first)
+    watchText(
+      root,
+      MARK,
+      text,
+      (time) => {
+        warnTime(SUBJECT, time);
+        warnOptions(SUBJECT, time, time, PREFIX);
+      },
+      (element) => console.warn(diagnostic('local-time', SUBJECT, 'local-time-wrong-element', __DEV__ && PROSE['local-time-wrong-element'](element.localName))),
+    );
 };
 
 if (typeof document !== 'undefined') adopt(document);

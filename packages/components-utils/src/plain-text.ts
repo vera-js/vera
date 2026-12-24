@@ -1,4 +1,4 @@
-import { adoptOwnSheet } from './own-sheet.js';
+import { LIGHT } from './own-sheet.js';
 import { isNews, listenIn, watchMarked } from './plain-form.js';
 import { holdsMarkup } from './served-text.js';
 
@@ -7,9 +7,8 @@ import { holdsMarkup } from './served-text.js';
  * change to it. There is no look to link, so the rule it is heard by, an animation of nothing, is adopted here. Our own writes are taken back out of the observer.
  */
 export type PlainText<T extends HTMLElement> = {
-  /** `_$…$` names on the root and on each element: whichever copy of the package came first serves it. */
+  /** A `_$…$` name on the root and on each element: whichever copy of the package came first serves it. */
   key: string;
-  sheet: string;
   /** The name of the animation. */
   heard: string;
   selector: string;
@@ -32,8 +31,22 @@ export const watchText = <T extends HTMLElement>(root: Document | ShadowRoot, ma
     else wrong(element);
   });
 
+/**
+ * The rule in `root`, once for all: `adoptOwnSheet` without what a component's element needs of it, a move to another root. Where a page put its own list in place of the
+ * root's, one added after that is not heard.
+ */
+const hear = (root: Document | ShadowRoot, rules: string): void => {
+  const shadow = 'host' in root;
+  const Sheet = (root.ownerDocument ?? (root as Document)).defaultView?.CSSStyleSheet;
+  if (typeof Sheet?.prototype.replaceSync !== 'function' || !root.adoptedStyleSheets) return;
+  const sheet = new Sheet();
+  sheet.replaceSync(shadow ? rules : `@layer vera{${rules}}`);
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+  if (shadow) (sheet as unknown as Record<string, boolean>)[LIGHT] = (root as unknown as Record<string, boolean>)[LIGHT] = true;
+};
+
 /** Serves `root` (a document or a shadow root), once: true the first time. */
-export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { key, sheet, heard, selector, tag, names, write }: PlainText<T>): boolean => {
+export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { key, heard, selector, tag, names, write }: PlainText<T>): boolean => {
   const serve = (element: T): void => {
     const held = element as unknown as Record<string, (() => void) | undefined>;
     if (held[key] === undefined) {
@@ -51,7 +64,7 @@ export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { 
     if ((event as AnimationEvent).animationName === heard) serve(event.target as T);
   };
   if (!listenIn(root, key, ['animationstart'], onStart)) return false;
-  adoptOwnSheet(root, sheet, `:where(${selector}){animation:${heard} 1ms}@keyframes ${heard}{}`);
+  hear(root, `:where(${selector}){animation:${heard} 1ms}@keyframes ${heard}{}`);
   /** Sent by a server, or added before this file came. */
   for (const element of root.querySelectorAll<T>(selector)) serve(element);
   return true;

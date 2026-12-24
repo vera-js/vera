@@ -30,7 +30,7 @@
 import { afterMove } from '@verajs/shared-utils';
 
 /** `@verajs/styles`' mark for a light child's sheet in a shadow root, and for the root holding one (a protocol, by string). */
-const LIGHT = '_$veraLight$';
+export const LIGHT = '_$veraLight$';
 
 type Holder = Record<string, unknown>;
 type Adopting = (Document | ShadowRoot) & { adoptedStyleSheets: CSSStyleSheet[] };

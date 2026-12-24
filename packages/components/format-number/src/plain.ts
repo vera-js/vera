@@ -17,7 +17,6 @@ const textOf = (): PlainText<HTMLDataElement> => {
   const write = createWriter(PREFIX);
   return {
     key: '_$veraFormatNumberPlain$',
-    sheet: '_$veraFormatNumberHeard$',
     heard: 'vera-format-number-heard',
     selector: `data${SUBJECT}`,
     tag: 'vera-format-number',
@@ -29,17 +28,18 @@ const textOf = (): PlainText<HTMLDataElement> => {
 /** Serves `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   const text = textOf();
-  if (!adoptText(root, text) || !__DEV__) return;
-  watchText(
-    root,
-    MARK,
-    text,
-    (data) => {
-      warnData(SUBJECT, data);
-      warnOptions(SUBJECT, data, PREFIX);
-    },
-    (element) => console.warn(diagnostic('format-number', SUBJECT, 'format-number-wrong-element', __DEV__ && PROSE['format-number-wrong-element'](element.localName))),
-  );
+  const first = adoptText(root, text);
+  if (__DEV__ && first)
+    watchText(
+      root,
+      MARK,
+      text,
+      (data) => {
+        warnData(SUBJECT, data);
+        warnOptions(SUBJECT, data, PREFIX);
+      },
+      (element) => console.warn(diagnostic('format-number', SUBJECT, 'format-number-wrong-element', __DEV__ && PROSE['format-number-wrong-element'](element.localName))),
+    );
 };
 
 if (typeof document !== 'undefined') adopt(document);

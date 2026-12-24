@@ -42,7 +42,6 @@ const write = (time: Kept): void => {
 const textOf = (): PlainText<Kept> => {
   return {
     key: '_$relativeTimeUpdate$',
-    sheet: '_$veraRelativeTimeHeard$',
     heard: 'vera-relative-time-heard',
     selector: `time${SUBJECT}`,
     tag: 'vera-relative-time',
@@ -54,16 +53,17 @@ const textOf = (): PlainText<Kept> => {
 /** Serves `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   const text = textOf();
-  if (!adoptText(root, text) || !__DEV__) return;
-  watchText(
-    root,
-    MARK,
-    text,
-    (time) => {
-      warn(SUBJECT, time, time, PREFIX);
-    },
-    (element) => console.warn(diagnostic('relative-time', SUBJECT, 'relative-time-wrong-element', __DEV__ && PROSE['relative-time-wrong-element'](element.localName))),
-  );
+  const first = adoptText(root, text);
+  if (__DEV__ && first)
+    watchText(
+      root,
+      MARK,
+      text,
+      (time) => {
+        warn(SUBJECT, time, time, PREFIX);
+      },
+      (element) => console.warn(diagnostic('relative-time', SUBJECT, 'relative-time-wrong-element', __DEV__ && PROSE['relative-time-wrong-element'](element.localName))),
+    );
 };
 
 if (typeof document !== 'undefined') adopt(document);
