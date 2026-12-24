@@ -301,6 +301,10 @@ served: change the items in it, or put in a new `<vera-tree>`.
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.
 
+**With the look off, these are yours to draw:** the row with the focus (`[role="treeitem"]:focus-visible`), the chosen one (`[aria-selected="true"]`) and the one that is this page (`[aria-current="page"]`),
+a checkbox's states (`aria-checked`, `mixed` too), where a drag would go (`[data-vera-drop]`: empty, `before` or `after`), a branch's chevron and a lazy one's wait (`aria-busy`).
+In forced colors, which a high contrast theme turns on, a background and a shadow are not drawn: use an outline or a border there. `@vera-components/base` draws the focus, and in forced colors the chosen row and the drop marks.
+
 **Not in this version:** interactive content of yours inside items that the keyboard reaches (put actions in a `<vera-menu opener="context">` over the tree
 or a toolbar), and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.
