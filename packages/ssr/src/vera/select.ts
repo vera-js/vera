@@ -48,7 +48,7 @@
 import type { ContainerShim, ElementShim, FragmentShim } from './nodes.js';
 import { PROSE } from './diagnostics.js';
 import { HTML_NS, parseChunks, sayDeclined } from './nodes.js';
-import { asciiLower } from './escaping.js';
+import { asciiLower, CSS_ESCAPE as ESCAPED } from './escaping.js';
 import { own, quoted, ssrMisuse } from './report.js';
 import { registry } from './registry.js';
 
@@ -83,11 +83,7 @@ const CASELESS_VALUES = new Set(['accept', 'accept-charset', 'align', 'alink', '
  * **A CSS identifier**, which a type, a class, an id, an attribute's name and a bare value each are: it starts with a letter,
  * `_`, a character outside ASCII or an escape, after one `-` or none, or with `--`; digits only after that. `.1a`,
  * `[data-k=1]` and a lone `-` are none, and every engine refuses them.
- *
- * **An escape's digits are taken in one way only**: six, or fewer where no digit follows. A digit is also a letter of a name,
- * so any other reading would leave each escape several ways to end.
  */
-const ESCAPED = String.raw`\\(?:(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{1,5}(?![0-9a-fA-F]))(?:\r\n|[ \t\n\r\f])?|[^\n\r\f0-9a-fA-F])`;
 const IDENT = String.raw`(?:--|-?(?:[a-zA-Z_]|[^\0-\x7f]|${ESCAPED}))(?:[\w-]|[^\0-\x7f]|${ESCAPED})*`;
 /** White space as CSS has it: JavaScript's `\s` also takes a vertical tab, which is none, and U+00A0, which is part of a name. */
 const SPACE = String.raw`[ \t\n\r\f]`;

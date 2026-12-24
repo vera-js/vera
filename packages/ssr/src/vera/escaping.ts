@@ -393,3 +393,10 @@ export const thrownMessage = (error: unknown): string => {
     return '[unprintable value thrown]';
   }
 };
+
+/**
+ * **A CSS escape**, as a pattern's source: hex digits with the one whitespace after them, or any one character but a line break.
+ * Its digits are taken in one way only: six, or fewer where no digit follows. A digit is also a letter of a name, so any other
+ * reading would leave each escape several ways to end.
+ */
+export const CSS_ESCAPE = String.raw`\\(?:(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{1,5}(?![0-9a-fA-F]))(?:\r\n|[ \t\n\r\f])?|[^\n\r\f0-9a-fA-F])`;

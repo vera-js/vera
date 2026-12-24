@@ -7,7 +7,7 @@
  * two copies is how the shims drifted apart the first time.
  */
 
-import { asciiLower } from './escaping.js';
+import { asciiLower, CSS_ESCAPE } from './escaping.js';
 import type { ElementShim } from './nodes.js';
 
 /** One declaration of a `style` attribute, by property name: its value and whether it was `!important`. */
@@ -173,69 +173,146 @@ export const tokenListView = (element: ElementShim, attribute: string) => {
   });
 };
 
+/** What a string holds: an escape, an escaped line break (CR LF is one), or any character but its quote, a `\` and a line break. */
+const HELD = (quote: string): string => String.raw`(?:[^${quote}\\\n\r\f]|${CSS_ESCAPE}|\\(?:\r\n|[\n\r\f]))*`;
 /**
- * The declarations in a `style` attribute, split on the semicolons that actually separate them.
- *
- * **A plain `split(';')` corrupts a value that contains one**, and the common case is not exotic:
- * `background: url("data:image/svg+xml;base64,…")` is how an inline SVG is written, and splitting it
- * produced `background: url("data:image/svg+xml` as one declaration and `base64,…")` as another —
- * so the *markup* came out as `background: url("data:x; color: red;`, an unterminated `url(` with
- * the rest of the declaration eaten. A quoted `;` in `content` did the same.
- *
- * Quotes and parentheses both nest a semicolon, and CSS allows one inside either.
+ * The pieces a style is read in: a comment, `<!--`, a string (its closing quote captured), a name with the `(` after it (captured; a `#` or
+ * `@` before it included; U+0000 is a name's, as U+FFFD), or one character. A string ends at its quote or before a line break; a comment never closed takes the rest.
  */
-const declarations = (text: string): string[] => {
-  const out: string[] = [];
+const PIECE = new RegExp(
+  String.raw`\/\*[^]*?(?:\*\/|$)|<!--|"${HELD('"')}("?)|'${HELD("'")}('?)|[#@]?(?:[\w-]|[^\x01-\x7f]|${CSS_ESCAPE})+(\()?|[^]`,
+  'g'
+);
+/** After `url(`: whether a quote follows, which makes it a function like any other. */
+const QUOTED = /[ \t\n\r\f]*["']/y;
+/** The text of an unquoted `url(`, to the first `)` that is not escaped, and one that a browser takes: no quote, `(` or white space in it. */
+const ADDRESS = /(?:[^)\\]|\\[^])*\)?/y;
+const PLAIN_ADDRESS = new RegExp(String.raw`^[ \t\n\r\f]*(?:[^"'()\\\0-\x20\x7f]|${CSS_ESCAPE})*[ \t\n\r\f]*\)$`);
+const CLOSES: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
+/** A style with none of these is words alone, and only a `;` or a `!` can mean anything in it. */
+const SIGNS = /["'()[\]{}\\/]/;
+
+type Reading = { sound: string[]; whole: boolean };
+/**
+ * `readStyle`, piece by piece: for a text with an escape, a comment, a square bracket, a brace, a string that is not plain, or an
+ * address without quotes. The usual text has none of them, and pieces take two to three times as long.
+ */
+const readPieces = (text: string): Reading => {
+  const sound: string[] = [];
   let start = 0;
-  let depth = 0;
-  let quote = '';
-  for (let at = 0; at < text.length; at++) {
-    const ch = text[at];
-    if (quote) {
-      if (ch === '\\') at++;
-      else if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === '(') depth++;
-    else if (ch === ')' && depth > 0) depth--;
-    else if (ch === ';' && depth === 0) {
-      out.push(text.slice(start, at));
-      start = at + 1;
+  let broken = false;
+  let marked = false;
+  const open: string[] = [];
+  PIECE.lastIndex = 0;
+  for (let hit = PIECE.exec(text); hit; hit = PIECE.exec(text)) {
+    const piece = hit[0];
+    const first = piece[0]!;
+    if (piece.length === 1 && first in CLOSES) {
+      open.push(CLOSES[first]!);
+      if (first === '{') marked = true;
+    } else if (first === ')' || first === ']' || first === '}') {
+      if (open[open.length - 1] === first) open.pop();
+      else broken = true;
+    } else if (first === '"' || first === "'") {
+      if (!hit[1] && !hit[2]) broken = true;
+    } else if (first === '/' && piece.length > 1) {
+      if (piece.length < 4 || !piece.endsWith('*/')) broken = true;
+    } else if (piece === '\\') broken = true;
+    else if (open.length === 0 && (first === '!' || piece === '<!--')) marked = true;
+    else if (open.length === 0 && first === ';') {
+      if (!broken) sound.push(text.slice(start, hit.index));
+      start = hit.index + 1;
+      broken = false;
+      marked = true;
+    } else if (hit[3]) {
+      const at = PIECE.lastIndex;
+      QUOTED.lastIndex = at;
+      if (/^url\($/i.test(piece) && !QUOTED.test(text)) {
+        ADDRESS.lastIndex = at;
+        const address = ADDRESS.exec(text)![0];
+        if (!PLAIN_ADDRESS.test(address)) broken = true;
+        PIECE.lastIndex = at + address.length;
+      } else {
+        /** A name with an escape, or one that only ends in `url`, is a `url(` to one reading and not to another. */
+        if (piece.includes('\\') || (/url\($/i.test(piece) && !/^(?:url|--[\w-]+)\($/i.test(piece))) broken = true;
+        open.push(')');
+      }
     }
   }
-  out.push(text.slice(start));
-  return out;
+  if (!broken && open.length === 0) sound.push(text.slice(start));
+  return { sound, whole: !marked && sound.length === 1 };
 };
 
 /**
- * **A value a browser refuses whole when it is set as ONE property** (`setProperty`, `style.color = …`): the server then
- * sets nothing, as the browser does. Stored unchecked, `setProperty('color', 'red; background-image: url(…)')` was
- * written into the attribute as two declarations, so state that reached a style value could add properties the author
- * never named (a fetching `url()` among them) on the server only, where every browser had refused it.
+ * **A style's text, read as CSS reads it, and split at the semicolons that separate declarations**: one in a string, a comment, a
+ * bracket or an unquoted `url(…)` separates nothing (`background: url("data:image/svg+xml;base64,…")` is one declaration).
  *
- * Refused, outside quotes: a `;` or `!` not inside parentheses (a second declaration, or a priority, which is its own
- * argument), any `{` or `}`, a `)` or `]` with nothing open; and a value that ends inside a quote or an open bracket.
- * A browser closes an unterminated quote or bracket at the end of a value and keeps it, so the server is stricter there
- * than an engine, on purpose: written into the attribute, the open quote would run into the next declaration. A `{}`
- * block in a custom property, which engines accept, is refused here too (the same reason).
+ * `sound` holds the declarations with nothing broken in them: not closed, closed twice, or read differently by engines. `whole`
+ * says that the text is one of them, with no `!` outside brackets and no brace. One reading for both callers: a value is checked by
+ * it before it is written, and the attribute is split by it after.
  */
-const refusedValue = (value: string): boolean => {
+const readStyle = (text: string): Reading => {
+  const sound: string[] = [];
+  let start = 0;
+  let broken = false;
+  let marked = false;
   let depth = 0;
-  let quote = '';
-  for (let at = 0; at < value.length; at++) {
-    const ch = value[at];
-    if (quote) {
-      if (ch === '\\') at++;
-      else if (ch === quote) quote = '';
-    } else if (ch === '\\') at++;
-    else if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === '(' || ch === '[') depth++;
-    else if (ch === ')' || ch === ']') {
-      if (depth === 0) return true;
-      depth--;
-    } else if (ch === '{' || ch === '}' || (depth === 0 && (ch === ';' || ch === '!'))) return true;
+  for (let at = 0; at < text.length; at++) {
+    /** A small letter, a digit, `-` or `.`: most of any text, and never a sign. */
+    const code = text.charCodeAt(at);
+    if ((code > 96 && code < 123) || (code > 44 && code < 58 && code !== 47)) continue;
+    const ch = text[at];
+    if (ch === '(') {
+      /** With a quote after it and no name before it `url(` is a function like any other; else it is read piece by piece. */
+      if (text[at - 1] === 'l' || text[at - 1] === 'L') {
+        const near = text.slice(Math.max(0, at - 4), at + 2);
+        if (/url\(/i.test(near) && !/(?:^|[ :,])url\(["']$/i.test(near)) return readPieces(text);
+      }
+      depth++;
+    } else if (ch === ')') {
+      if (depth > 0) depth--;
+      else broken = true;
+    } else if (ch === '"' || ch === "'") {
+      const end = text.indexOf(ch, at + 1);
+      if (end === -1 || /[\\\n\r\f]/.test(text.slice(at + 1, end))) return readPieces(text);
+      at = end;
+    } else if (ch === '\\' || ch === '[' || ch === ']' || ch === '{' || ch === '}' || (ch === '/' && text[at + 1] === '*')) return readPieces(text);
+    else if (depth === 0 && ch === '!') marked = true;
+    else if (depth === 0 && ch === ';') {
+      if (!broken) sound.push(text.slice(start, at));
+      start = at + 1;
+      broken = false;
+      marked = true;
+    }
   }
-  return quote !== '' || depth !== 0;
+  if (!broken && depth === 0) sound.push(text.slice(start));
+  return { sound, whole: !marked && sound.length === 1 };
 };
+
+/**
+ * The declarations in a `style` attribute. One that is broken is left out, as a browser leaves it out of `style`: written back with
+ * others after it, it would take them in. One left open at the end of the attribute, which a browser closes there, goes too.
+ */
+const declarations = (text: string): string[] => (SIGNS.test(text) ? readStyle(text).sound : text.split(';'));
+
+/**
+ * **A value a browser refuses whole when it is set as ONE property** (`setProperty`, `style.color = …`): the server then
+ * sets nothing, as the browser does.
+ *
+ * Refused: a `;` or `!` outside brackets (a second declaration, or a priority, which is its own argument), any `{` or `}`,
+ * and whatever is broken (`readStyle`). A browser closes a quote, a comment or a bracket left open at the end of a value and
+ * keeps it, so the server is stricter there than an engine, on purpose: in the attribute it would run into the next
+ * declaration. A `{}` block in a custom property, which engines accept, is refused here too (the same reason).
+ */
+const refusedValue = (value: string): boolean => (SIGNS.test(value) ? !readStyle(value).whole : value.includes(';') || value.includes('!'));
+
+/** A value without the white space around it; one that a `\` escapes at its end is a character of a name, and stays. */
+const trimmed = (value: string): string => {
+  const text = value.trim();
+  if (!text.endsWith('\\')) return text;
+  return /\\*$/.exec(text)![0].length % 2 ? text + (value.trimStart()[text.length] ?? '') : text;
+};
+const IMPORTANT = /(?<=(?:^|[^\\])(?:\\\\)*)!\s*important$/i;
 
 /**
  * **A property name that can be written into the attribute**: a custom property (`--` then name characters) or a
@@ -266,11 +343,11 @@ export const styleView = (element: ElementShim): StyleView => {
       const at = rule.indexOf(':');
       if (at === -1) continue;
       const name = rule.slice(0, at).trim();
-      let value = rule.slice(at + 1).trim();
+      let value = trimmed(rule.slice(at + 1));
       let priority = '';
-      const important = /\s*!\s*important$/i.exec(value);
+      const important = value.includes('!') ? IMPORTANT.exec(value) : null;
       if (important) {
-        value = value.slice(0, important.index).trim();
+        value = trimmed(value.slice(0, important.index));
         priority = 'important';
       }
       if (name && value) rules.set(name, { value, priority });
