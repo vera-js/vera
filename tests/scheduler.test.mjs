@@ -922,7 +922,7 @@ test('a second finger and a touch taken away give it up; a field, an own draggab
     const add = win.EventTarget.prototype.addEventListener;
     const waits = [];
     win.EventTarget.prototype.addEventListener = function (type, listener, init) {
-      if (type === 'touchmove' && init?.passive === false && this === list()) waits.push(host.hasAttribute('movable'));
+      if (type === 'touchmove' && init?.passive === false && this.localName === 'ol') waits.push(this.parentElement.hasAttribute('movable'));
       return add.call(this, type, listener, init);
     };
     try {
