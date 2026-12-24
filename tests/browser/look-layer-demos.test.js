@@ -102,8 +102,27 @@ const unlayered = (sheet) => halves(sheet)?.join('') ?? null;
 const RULES = '*{margin:0;padding:0;box-sizing:border-box}';
 const RESETS = [`@layer reset, vera;@layer reset{${RULES}}`, `@layer reset{${RULES}}`];
 const TAKEN = ['box-sizing', ...['margin', 'padding'].flatMap((box) => ['top', 'right', 'bottom', 'left'].map((side) => `${box}-${side}`))];
-/** Our sheet with no margin, padding or box sizing in it: what stays with it is not a value of ours. Without the whole sheet an engine draws a button its own way, with another padding. */
-const boxless = (sheet) => texts.get(sheet).replace(/(?<=[{;]\s*)(?:margin|padding|box-sizing)[a-z-]*:[^;{}]*;?/g, '');
+/** The sides a logical one can be, in a page whose lines go across. */
+const SIDES = { 'inline-start': ['left', 'right'], 'inline-end': ['left', 'right'], 'block-start': ['top'], 'block-end': ['bottom'] };
+/**
+ * Whether a rule of ours gives `node` the property, by the rules themselves. Two readings of the value do not say it: in WebKit on macOS a button that
+ * the engine draws has another padding than one it does not, and a change of the sheets turns that on a button no rule of ours sets a padding on.
+ */
+const givers = (sheets) => {
+  const selectors = new Map(TAKEN.map((property) => [property, new Set()]));
+  const read = (rules) => {
+    for (const rule of rules) {
+      if (rule.selectorText !== undefined && !rule.selectorText.includes('::'))
+        for (const name of rule.style) {
+          const [, edge, side] = /^(margin|padding)-(.+)$/.exec(name) ?? [];
+          for (const property of edge === undefined ? [name] : (SIDES[side] ?? [side]).map((each) => `${edge}-${each}`)) selectors.get(property)?.add(rule.selectorText);
+        }
+      if (rule.cssRules !== undefined) read(rule.cssRules);
+    }
+  };
+  for (const sheet of sheets) if (halves(sheet) !== null) read(sheet.cssRules);
+  return (node, property) => [...selectors.get(property)].some((selector) => node.matches(selector));
+};
 /** An engine's own margin is in `em`, and its padding of a control goes with the control's own look: so a size or an `appearance` of ours does not read as a margin of ours. */
 const PINNED = '*{font-size:16px!important;line-height:16px!important;appearance:none!important;transition:none!important;animation:none!important}';
 /**
@@ -126,10 +145,11 @@ const taken = (css) => {
   const reset = document.createElement('style');
   reset.textContent = css;
   try {
-    const [ours, none] = [read(now), read(now.map((sheet) => (halves(sheet) === null ? sheet : sheetOf(boxless(sheet)))))];
+    const [ours, none] = [read(now), read(now.filter((sheet) => halves(sheet) === null))];
     document.head.prepend(reset);
     const after = read(now);
-    return ours.flatMap(([node, property, value], i) => (value === none[i][2] || value === after[i][2] ? [] : [`${named(node)} ${property}: ${value} -> ${after[i][2]}`]));
+    const gives = givers(now);
+    return ours.flatMap(([node, property, value], i) => (value === none[i][2] || value === after[i][2] || !gives(node, property) ? [] : [`${named(node)} ${property}: ${value} -> ${after[i][2]}`]));
   } finally {
     reset.remove();
     box.style.display = '';
