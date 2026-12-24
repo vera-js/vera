@@ -62,7 +62,7 @@ const hear = (dialog: HTMLDialogElement): (() => void) => {
     const out = event.target === dialog && !inside(dialog, event);
     const both = pressed && out && event.type === 'pointerup';
     pressed = event.type === 'pointerdown' && out && !hasLayer(dialog);
-    if (both && dialog.open && dialog.getAttribute('role') !== 'alertdialog') ask(dialog);
+    if (both && dialog.open) ask(dialog);
   };
 
   if (known) dialog.setAttribute('closedby', 'none');

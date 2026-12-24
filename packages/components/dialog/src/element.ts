@@ -220,10 +220,10 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     if (!beside && !trigger.hasAttribute('commandfor')) trigger.setAttribute('commandfor', dialog.id);
     if (!beside && !trigger.hasAttribute('command')) trigger.setAttribute('command', 'show-modal');
   }
-  /** Light dismiss on request, never for an alert dialog: `closedby` where the engine has it. */
+  /** Light dismiss on request, an alert dialog's too: `closedby` where the engine has it. */
   const dismiss = host.getAttribute('dismiss') === 'outside';
   if (__DEV__ && beside && dismiss) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-nonmodal-outside', __DEV__ && PROSE['dialog-nonmodal-outside']()));
-  const outside = dismiss && !alert && !beside;
+  const outside = dismiss && !beside;
   if (outside && CLOSEDBY) dialog.setAttribute('closedby', 'any');
 
   const modal = MODAL && !isServer();

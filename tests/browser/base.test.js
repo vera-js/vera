@@ -219,6 +219,9 @@ it('a tree with no look, after a reset: the ring is on the label of the row with
   expect(ring(label(box, '#into')), `${ON}: CONTROL`).to.not.contain('solid');
   await base();
   expect([ring(label(box, '#into')), ring(box.querySelector('#into')).split(' ')[0], ring(label(box, '#other')).split(' ')[0]], ON).to.deep.equal(['solid 2px', 'none', 'none']);
+  document.head.querySelector('style').remove();
+  label(box, '#into').removeAttribute('data-vera-part');
+  expect(ring(box.querySelector('#into')).split(' ')[0], `${ON}: a row with no label keeps the engine's own`).to.equal('auto');
 });
 
 (ENGINE.name === 'WebKit' ? it.skip : it)('with no look, in forced colors: what is chosen, held and dropped on is marked, and no row moves as it is chosen (CONTROL: nothing without the file, nor outside forced colors)', async () => {

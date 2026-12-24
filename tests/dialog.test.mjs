@@ -86,7 +86,7 @@ test('a title part names it and a description part describes it; an author\'s la
   drop(own);
 });
 
-test('dismiss="outside" sets closedby only where the engine has it, and never on an alertdialog (CONTROL: jsdom has none)', async () => {
+test('dismiss="outside" sets closedby only where the engine has it (CONTROL: jsdom has none)', async () => {
   assert.equal('closedBy' in dom.window.HTMLDialogElement.prototype, false, 'CONTROL: jsdom has no closedby');
   const el = await mount(FORM, 'dismiss="outside"');
   assert.equal(dialogOf(el).hasAttribute('closedby'), false, 'the fallback handles it here');

@@ -96,9 +96,9 @@ export const rows = (without) =>
 
       const alert = await opened('dismiss="ask"', () => false, '<dialog role="alertdialog" aria-label="A" aria-description="b"><button autofocus>No</button></dialog>');
       await sendMouse({ type: 'click', position: [5, 5] });
-      expect([alert.asked.length, alert.dialog.open], ON).to.deep.equal([0, true]);
+      expect([alert.asked.length, alert.dialog.open], `${ON}: an alert dialog, by a press outside`).to.deep.equal([1, true]);
       await sendKeys({ press: 'Escape' });
-      await until(() => alert.asked.length === 1, `${ON}: the alert dialog`, 2000);
+      await until(() => alert.asked.length === 2, `${ON}: the alert dialog, by Escape`, 2000);
       expect(alert.dialog.open, ON).to.equal(true);
     });
 
