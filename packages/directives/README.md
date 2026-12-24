@@ -145,7 +145,9 @@ designed page.
   arithmetic, comparisons, `&&`, `||`, `??`, ternaries and a small allowlist of calls. `name ?? 'nobody'` gives way for `null` and
   `undefined` alone, so 0, `false` and an empty text stay; beside `||` or `&&` it needs parentheses, as in JavaScript. `compileExpression(source)` is the
   same compiler, for code: it returns a function that takes `read(segments, global)` (a state path split on `.`, and whether it
-  began with `@`) and returns the value.
+  began with `@`) and returns the value. For a tool that has functions of its own, `@verajs/directives/compile` has the same
+  `compileExpression` with a `call(name, args)`, which answers each call the language has no function for, a dotted name as written:
+  `cms.page(slug).title ?? 'Untitled'`. No page needs it: an attribute has no such call.
 - **`interactions`** — `state`, the `on-*` event family, `show`, `class`, `style`, `bind-*`, `sync`,
   `text`, `every`, `watch`, `focus-*`, `scroll-*`, `persist`, `copy`, `doc-class`, `init`.
   A `bind-*` to a navigation, script or fetch sink (`href`, `xlink:href`, `src`, `srcdoc`, `on*` and the rest), to `to`, `from`, `by` or `values`

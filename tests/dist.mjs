@@ -306,6 +306,7 @@ export const ENTRY = {
   'directives/sensors': ['directives', 'vera-directives-sensors'],
   'directives/expressions': ['directives', 'vera-directives-expressions'],
   'directives/untrusted': ['directives', 'vera-directives-untrusted'],
+  'directives/compile': ['directives', 'vera-directives-compile'],
   'directives/each': ['directives', 'vera-directives-each'],
   'store/collections': ['store', 'vera-store-collections'],
   hmr: ['hmr', 'vera-hmr'],

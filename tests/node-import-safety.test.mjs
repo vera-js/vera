@@ -106,6 +106,7 @@ const SAFE = [
   '@verajs/directives/interactions',
   '@verajs/directives/allow-refresh',
   '@verajs/directives/poll',
+  '@verajs/directives/compile',
   '@verajs/directives/each',
   '@verajs/directives/expressions',
   '@verajs/directives/untrusted',

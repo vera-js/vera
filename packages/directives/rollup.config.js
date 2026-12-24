@@ -41,6 +41,8 @@ export default [
   defaultRollupConfig(`${pkg.filename}-allow-refresh`, [], /^_[a-z]/, { input: 'src/allow-refresh.ts' }),
   /** Additive: `data-vd-each`; it imports nothing and holds no state but a list's own rows. */
   defaultRollupConfig(`${pkg.filename}-each`, [], /^_[a-z]/, { input: 'src/each.ts' }),
+  /** For tools, not for a page: the compiler with a `call`; it imports nothing. */
+  defaultRollupConfig(`${pkg.filename}-compile`, [], /^_[a-z]/, { input: 'src/compile.ts' }),
   /** Additive: what `remote({ poll })` takes; its state is per element. */
   defaultRollupConfig(`${pkg.filename}-poll`, [], /^_[a-z]/, { input: 'src/poll.ts' }),
 ];

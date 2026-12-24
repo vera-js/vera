@@ -179,6 +179,7 @@ const PACKAGES = {
   '@verajs/directives/interactions': 'directives/interactions',
   '@verajs/directives/allow-refresh': 'directives/allow-refresh',
   '@verajs/directives/poll': 'directives/poll',
+  '@verajs/directives/compile': 'directives/compile',
   '@verajs/directives/each': 'directives/each',
   '@verajs/directives/expressions': 'directives/expressions',
   '@verajs/directives/untrusted': 'directives/untrusted',

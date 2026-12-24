@@ -60,6 +60,7 @@ const PROD = {
   'directives-untrusted': 'packages/directives/dist/vera-directives-untrusted.min.js',
   'directives-allow-refresh': 'packages/directives/dist/vera-directives-allow-refresh.min.js',
   'directives-poll': 'packages/directives/dist/vera-directives-poll.min.js',
+  'directives-compile': 'packages/directives/dist/vera-directives-compile.min.js',
   'directives-each': 'packages/directives/dist/vera-directives-each.min.js',
   'directives-interactions': 'packages/directives/dist/vera-directives-interactions.min.js',
   'directives-query': 'packages/directives/dist/vera-directives-query.min.js',
