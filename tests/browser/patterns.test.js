@@ -99,7 +99,7 @@ for (const id of versions)
       const root = doc.querySelector('[class^="vp-"]');
       expect(root.getBoundingClientRect().height, ON).to.be.above(40);
       for (const node of root.querySelectorAll('[hidden]')) expect(shown(node), `${ON}: a hidden <${node.localName}>`).to.equal(false);
-      for (const node of root.querySelectorAll('button, a, h2')) expect(shown(node) || node.closest('[hidden]') !== null, `${ON}: <${node.localName}> ${node.textContent}`).to.equal(true);
+      for (const node of root.querySelectorAll('button, a, h1, h2')) expect(shown(node) || node.closest('[hidden]') !== null, `${ON}: <${node.localName}> ${node.textContent}`).to.equal(true);
     });
 
     it('stays inside 320 px, with long words too', async () => {
@@ -108,7 +108,7 @@ for (const id of versions)
       expect(win.innerWidth, `${ON}: CONTROL`).to.equal(320);
       expect(outside(), ON).to.deep.equal([]);
       expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
-      for (const node of doc.querySelectorAll('main :is(button, a, h2, h3, h4, label, summary)')) if (node.children.length === 0) node.textContent = 'Kostenvoranschlagserstellungsgebühr';
+      for (const node of doc.querySelectorAll('main :is(button, a, h1, h2, h3, h4, label, summary)')) if (node.children.length === 0) node.textContent = 'Kostenvoranschlagserstellungsgebühr';
       expect(outside(), `${ON}: long words`).to.deep.equal([]);
       expect(doc.documentElement.scrollWidth, `${ON}: long words`).to.be.at.most(320);
     });

@@ -1,13 +1,17 @@
 # Patterns
 
-Pieces of a page, made of [Vera components](../components) with no look of their own (`./structure`), plain CSS, and motion. **You copy a pattern's
-markup and its CSS, and both are yours.** The components stay packages: a newer one mends how they work and leaves your copy as it is.
+Pieces of a page, made of plain HTML and CSS and, where something is pressed or moves, of [Vera components](../components) with no look
+of their own (`./structure`) and motion. **You copy a pattern's markup and its CSS, and both are yours.** The components stay packages: a
+newer one mends how they work and leaves your copy as it is.
 
 This folder is not a package. Nothing in it is published to npm.
 
 | Pattern | Versions | Components |
 | --- | --- | --- |
+| Hero: a headline, two links and a picture | [`hero/1`](hero/1) | none |
 | Features in tabs, a picture in each | [`features/1`](features/1) | tabs, motion |
+| Pricing: three plans, one that stands out | [`pricing/1`](pricing/1) | none |
+| Footer: links in groups and the small print | [`footer/1`](footer/1) | none |
 
 To see one, build, run `node examples/components/serve.js`, and open `/packages/patterns/?features/1` on the address it prints.
 

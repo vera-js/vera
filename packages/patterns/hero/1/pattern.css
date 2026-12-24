@@ -1,0 +1,89 @@
+/* Vera pattern: hero, version 1
+   Yours to change. Plain CSS, no component and no script: it is whole in the first paint, and nothing in it moves.
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
+   All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
+   @layer theme, base, vera, components, utilities; */
+@layer vera {
+  /* Text beside a picture, one over the other where there is no room */
+  .vp-hero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+    gap: 48px;
+    align-items: center;
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+  }
+
+  .vp-hero h1 {
+    margin: 0 0 16px;
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  .vp-hero p {
+    max-inline-size: 34rem;
+    margin: 0 0 32px;
+    color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+    font-size: 1.1875rem;
+    overflow-wrap: break-word;
+  }
+
+  /* The two ways on */
+  .vp-hero ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vp-hero li {
+    max-inline-size: 100%;
+  }
+
+  .vp-hero a {
+    display: block;
+    box-sizing: border-box;
+    min-block-size: 48px;
+    padding: 10px 24px;
+    border: 1px solid var(--vera-border-control, light-dark(#8a8a96, #686874));
+    border-radius: var(--vera-radius, 8px);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .vp-hero a:hover {
+    background: var(--vera-hover, light-dark(#f2f2f6, #202028));
+  }
+
+  /* The first is the one to press */
+  .vp-hero li:first-child a {
+    border-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    background: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    color: var(--vera-accent-fg, light-dark(#fff, #0c0c10));
+  }
+
+  .vp-hero li:first-child a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .vp-hero a:focus-visible {
+    outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280))));
+    outline-offset: 2px;
+  }
+
+  .vp-hero img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--vera-radius, 8px);
+  }
+}
