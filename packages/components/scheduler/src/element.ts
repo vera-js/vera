@@ -45,7 +45,7 @@ export interface SchedulerHost extends HTMLElement {
   moveTo(items: Iterable<HTMLElement>, to: { day: string; time?: string | null }): boolean;
   pick(items: Iterable<HTMLElement>): void;
   resizeTo(item: HTMLElement, end: { day: string; time?: string | null }): boolean;
-  takeDrag(event: DragEvent, data: unknown, may?: (to: SchedulerPlace) => boolean): boolean;
+  takeDrag(event: DragEvent | TouchEvent, data: unknown, may?: (to: SchedulerPlace) => boolean): boolean;
 }
 
 /** What the methods reach while the element is connected. */
@@ -70,7 +70,7 @@ export const options = {
     resizeTo(this: SchedulerHost, item: HTMLElement, { day, time = null }: { day: string; time?: string | null }): boolean {
       return (this as Marked)[LIVE]?.length.to(item, { day, time, lane: null }) ?? false;
     },
-    takeDrag(this: SchedulerHost, event: DragEvent, data: unknown, may: (to: SchedulerPlace) => boolean = () => true): boolean {
+    takeDrag(this: SchedulerHost, event: DragEvent | TouchEvent, data: unknown, may: (to: SchedulerPlace) => boolean = () => true): boolean {
       return (this as Marked)[LIVE]?.moving.takeDrag(event, data, may) ?? false;
     },
   },
@@ -348,6 +348,7 @@ export const setup = (host: SchedulerHost) => {
         } else {
           served.refresh(days, read.before);
         }
+        moving.refresh();
         /** The page took the cut event away: Enter would else begin something new. */
         if (moving.lost()) {
           drop();
@@ -642,6 +643,7 @@ export const setup = (host: SchedulerHost) => {
       });
       show();
       observer.observe(list, { childList: true, characterData: true, subtree: true, attributeFilter: ['data-day', 'data-start', 'data-end', 'hidden'] });
+      observer.observe(host, { attributeFilter: ['movable'] });
 
       const heard = [
         ['keydown', onKey],

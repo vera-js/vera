@@ -132,6 +132,41 @@ describe('vera-scheduler', () => {
     expect(heard, ON).to.deep.equal([['schedulerdrop', '2026-12-16', 'mine']]);
   });
 
+  /** The engines' own touches cannot be driven here, so these are events with their fields: a real finger was read on a phone. */
+  const finger = (type, node, [x, y]) => {
+    const said = new Event(type, { bubbles: true, cancelable: true, composed: true });
+    const touch = { clientX: x, clientY: y };
+    Object.assign(said, { touches: type === 'touchend' ? [] : [touch], changedTouches: [touch] });
+    node.dispatchEvent(said);
+    return said.defaultPrevented;
+  };
+  it('a finger that holds an event takes it to the day under it, and one from a list outside does (CONTROL: one that moves first takes none)', async () => {
+    await mount();
+    const outside = holder.querySelector('#outside');
+    outside.addEventListener('touchstart', (start) => host.takeDrag(start, 'mine'));
+    const lifted = () => holder.querySelectorAll('[data-vera-lifted]').length;
+    const a = link('a');
+    const [x, y] = center(a);
+    finger('touchstart', a, [x, y]);
+    finger('touchmove', a, [x, y + 12]);
+    const other = link('c');
+    /** Its own clock is the control's: what was given up is not lifted by the time another is. */
+    finger('touchcancel', a, [x, y]);
+    finger('touchstart', other, center(other));
+    await until(() => lifted() > 0, `${ON}: CONTROL, one is lifted`, 2000);
+    expect([a, other].map((node) => node.closest('li').hasAttribute('data-vera-lifted')), ON).to.deep.equal([false, true]);
+    finger('touchcancel', other, center(other));
+    for (const [node, day] of [[a, '2026-12-16'], [outside, '2026-12-17']]) {
+      finger('touchstart', node, center(node));
+      await until(() => lifted() === 1, `${ON}: lifted, for ${day}`, 2000);
+      expect(finger('touchmove', node, center(item(day))), `${ON}: the page does not scroll`).to.equal(true);
+      expect([...host.querySelectorAll('[data-vera-drop]')].map((each) => each.dataset.day), ON).to.deep.equal([day]);
+      expect(finger('touchend', node, center(item(day))), `${ON}: its click is none`).to.equal(true);
+    }
+    expect(heard, ON).to.deep.equal([['schedulermove', '2026-12-16', 'pointer'], ['schedulerdrop', '2026-12-17', 'mine']]);
+    expect(holder.querySelectorAll('[data-vera-lifted],[data-vera-drop]').length, ON).to.equal(0);
+  });
+
   it('a press on a link in a day of the month beside is its click, and the month stays', async () => {
     await mount();
     let clicked = 0;

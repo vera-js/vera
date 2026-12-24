@@ -7,6 +7,7 @@
  * and ours then look alike, whatever the page wrote in its own. Nothing is told by color alone: today's date is also bold and underlined, a day that takes
  * nothing has a dashed edge, and an event that was cut has one too.
  */
+import { FIELD } from './days.js';
 import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
 
 export const SHEET = '_$veraScheduler$';
@@ -47,6 +48,8 @@ export const LOOK =
   `${on(`${AGENDA}${DAY}`)}{margin-block-end:1em}` +
   `${on(`${AGENDA}${DAY}>:is(h2,h3,h4,h5,h6)`)}{margin:0 0 .25em;font-size:1em}` +
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-cut]`)}{opacity:.6;outline:1px dashed currentColor;outline-offset:-1px}` +
+  /** Under a finger, which no picture of it goes along with. */
+  `${on(`${DAY}>:is(ol,ul)>li[data-vera-lifted]`)}{opacity:.6;outline:2px solid ${ACCENT};outline-offset:-2px}` +
   /** Inside the event's own box, so a day that scrolls shows all of it. */
   `${on(`${DAY}>:is(ol,ul)>li[data-vera-picked]`)}{box-shadow:inset 0 0 0 2px ${ACCENT}}` +
   `${on(`${DAY}[data-vera-drop]`)}{outline:2px dashed ${FOCUS};outline-offset:-2px}` +
@@ -75,6 +78,9 @@ export const LOOK =
    * day's, so the list that scrolls does not cut it off.
    */
   `:where(${ROOT}${MONTH}${DAY}>:is(ol,ul)>li[data-vera-bar]){position:absolute;z-index:1;box-sizing:border-box;inset-block-start:calc(var(--_vera-scheduler-date) + var(--_vera-scheduler-line)*var(--_vera-scheduler-row));inset-inline-start:0;inline-size:calc(var(--_vera-scheduler-span)*100%);block-size:var(--_vera-scheduler-row)}` +
+  /** A finger that holds an event selects no text of it: the selection comes about 200 ms after the event is lifted. A field in it is one all the same. */
+  `@media (any-pointer:coarse){:where(${ROOT}[movable]${DAY}>:is(ol,ul)>li){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}` +
+  `:where(${ROOT}[movable]${DAY}>:is(ol,ul)>li :is(${FIELD})){-webkit-user-select:auto;user-select:auto}}` +
   `:where(${ROOT} [data-vera-own="later"]){cursor:pointer}` +
   /** The end edge: 8 px, as `length.ts` reads it. A pseudo-element, so that nothing is in the page's nodes; over the link, which would be pressed there. */
   `:where(${ROOT}[resizable]${MONTH}${DAY}>:is(ol,ul)>li:is([data-vera-ends],:not([data-vera-bar])))::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;inline-size:8px;cursor:ew-resize}`;

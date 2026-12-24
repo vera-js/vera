@@ -2,12 +2,13 @@
  * **An event taken to another place**: by a drag, by Ctrl+X and Ctrl+V, or by a drag that began outside and was given with `takeDrag`. Nothing is moved here: the
  * page is asked, and writes its data.
  *
- * The drag is the platform's own, so Escape and the picture under the pointer are the engine's. What is dragged is kept here and not read from the event: during
+ * A mouse's drag is the platform's own, so Escape and the picture under the pointer are the engine's; a finger's is `hold.ts`. What is dragged is kept here and not read from the event: during
  * a `dragover` most engines let no data be read. The clipboard is never read or written: the two keys are heard, no more.
  */
 import type { SchedulerPlace, SchedulerReason } from '../types.js';
 import { FIELD } from './days.js';
 import { serveEdge } from './edge.js';
+import { serveHold } from './hold.js';
 import { ownName, wordsOn } from './words-on.js';
 
 export type MoveCalls = {
@@ -37,11 +38,16 @@ export type Moving = {
   /** Whether the page took away all that was marked. */
   lost: () => boolean;
   mark: (items: readonly HTMLElement[]) => void;
-  takeDrag: (event: DragEvent, data: unknown, may: (to: SchedulerPlace) => boolean) => boolean;
+  takeDrag: (event: DragEvent | TouchEvent, data: unknown, may: (to: SchedulerPlace) => boolean) => boolean;
+  /** What `movable` asks of the list. */
+  refresh: () => void;
   release: () => void;
 };
 
 const DROP = 'data-vera-drop';
+const LIFTED = 'data-vera-lifted';
+/** Does nothing: that it is there, and not passive, makes an engine ask before a finger scrolls. One added in the middle of a touch is not asked. */
+const onTouchMove = (): void => {};
 
 export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, ask, dropped, point, cutText }: MoveCalls): Moving => {
   const doc = host.ownerDocument;
@@ -60,6 +66,13 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
   /** The place last asked about, and whether it takes what is dragged: a `dragover` comes many times a second. */
   let asked: { key: string; may: boolean } | null = null;
   let over: HTMLElement | null = null;
+  /** What a finger holds: no picture of it goes along, so it says so itself. */
+  let lifted: readonly Element[] = [];
+  const hold = serveHold(doc);
+  const lift = (nodes: readonly Element[]): void => {
+    lifted = nodes;
+    for (const node of nodes) node.setAttribute(LIFTED, '');
+  };
 
   const leave = (): void => {
     over?.removeAttribute(DROP);
@@ -71,9 +84,12 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     pressed = null;
   };
   const finish = (): void => {
+    hold.stop();
     edge.stop();
     leave();
     unpress();
+    for (const node of lifted) node.removeAttribute(LIFTED);
+    lifted = [];
     dragged = held = null;
     taken?.source.removeEventListener('dragend', finish);
     taken = null;
@@ -84,16 +100,24 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     if (event.buttons === 0) finish();
   };
 
-  /** Only the pressed event, so a calendar pays no write for each. An author's own `draggable` is theirs. */
+  /** The event a press or a finger may take. A field's text is selected by a press and a drag, and a finger would never reach it. An author's own `draggable` is theirs. */
+  const takable = (target: EventTarget | null): HTMLElement | null => {
+    const item = host.hasAttribute('movable') ? eventAt(target) : null;
+    return item === null || item.hasAttribute('draggable') || (target as Element).closest(FIELD) !== null ? null : item;
+  };
+  const take = (item: HTMLElement, y: number): void => {
+    dragged = withIt(item);
+    held = item.dataset.start === undefined ? null : y - item.getBoundingClientRect().top;
+  };
+  /** Only the pressed event, so a calendar pays no write for each. */
   const onPress = (event: PointerEvent): void => {
     /** A move that is no press. */
     if (event.button < 0) return;
     unpress();
-    /** The press was for its end edge. */
-    if (event.defaultPrevented) return;
-    const item = eventAt(event.target);
-    /** A field's text is selected by a press and a drag, and a finger would never reach it. */
-    if (!host.hasAttribute('movable') || item === null || item.hasAttribute('draggable') || (event.target as Element).closest(FIELD) !== null) return;
+    /** The press was for its end edge. A finger's drag is ours. */
+    if (event.defaultPrevented || event.pointerType === 'touch') return;
+    const item = takable(event.target);
+    if (item === null) return;
     item.setAttribute('draggable', 'true');
     pressed = item;
   };
@@ -105,8 +129,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     const item = host.hasAttribute('movable') ? eventAt(event.target) : null;
     /** Not a selection of text, whose target is the text. A link or a picture in it is the event's own drag. */
     if (item === null || event.target === null || (event.target as Node).nodeType !== 1) return;
-    dragged = withIt(item);
-    held = item.dataset.start === undefined ? null : event.clientY - item.getBoundingClientRect().top;
+    take(item, event.clientY);
     doc.addEventListener('pointermove', onStray, true);
     if (event.dataTransfer === null) return;
     event.dataTransfer.effectAllowed = 'copyMove';
@@ -132,11 +155,14 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     } else if (to !== null && asked.may) point(to);
   };
   const edge = serveEdge(list, look);
+  const lookAt = (x: number, y: number): void => {
+    last = [x, y];
+    look();
+    edge.at(x, y);
+  };
   const onOver = (event: DragEvent): void => {
     if (dragged === null && taken === null) return;
-    last = [event.clientX, event.clientY];
-    look();
-    edge.at(...last);
+    lookAt(event.clientX, event.clientY);
     if (asked === null || !asked.may) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'move';
@@ -146,11 +172,8 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     edge.stop();
     leave();
   };
-  const onDrop = (event: DragEvent): void => {
-    if (dragged === null && taken === null) return;
-    /** Else a link's drop can open its address. */
-    event.preventDefault();
-    const to = placeAt(event.clientX, event.clientY, held);
+  const drop = (x: number, y: number): void => {
+    const to = placeAt(x, y, held);
     const items = dragged;
     const outside = taken;
     /** Asked again: the page may have changed under the pointer. */
@@ -163,6 +186,38 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     if (!goes) return;
     if (items !== null) ask(items, to as SchedulerPlace, 'pointer');
     else dropped(outside?.data, to as SchedulerPlace);
+  };
+  const onDrop = (event: DragEvent): void => {
+    if (dragged === null && taken === null) return;
+    /** Else a link's drop can open its address. */
+    event.preventDefault();
+    drop(event.clientX, event.clientY);
+  };
+  const byFinger = {
+    /** Outside the list nothing is near its edge: a finger that comes from a list beside it begins there. */
+    over: (x: number, y: number): void => {
+      const { left, right, top, bottom } = list.getBoundingClientRect();
+      if (x >= left && x <= right && y >= top && y <= bottom) return lookAt(x, y);
+      edge.stop();
+      leave();
+    },
+    drop,
+    off: finish,
+  };
+  const onTouch = (event: TouchEvent): void => {
+    const item = event.touches.length === 1 ? takable(event.target) : null;
+    if (item === null) return;
+    finish();
+    const y = event.touches[0].clientY;
+    hold.begin(event, {
+      ...byFinger,
+      lift: () => {
+        /** The page rendered it anew before it was lifted. */
+        if (!list.contains(item)) return hold.stop();
+        take(item, y);
+        lift(dragged as HTMLElement[]);
+      },
+    });
   };
 
   const heard = [
@@ -177,15 +232,35 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     ['dragend', finish],
   ] as const;
   for (const [type, listener] of heard) list.addEventListener(type, listener as EventListener);
+  list.addEventListener('touchstart', onTouch, { passive: true });
 
   return {
     cut: () => cut.filter((item) => list.contains(item)),
     lost: () => cut.length > 0 && !cut.some((item) => list.contains(item)),
     mark,
+    refresh: () => {
+      /** Without `movable` a finger's scroll waits for nothing. */
+      if (host.hasAttribute('movable')) list.addEventListener('touchmove', onTouchMove, { passive: false });
+      else list.removeEventListener('touchmove', onTouchMove);
+    },
     takeDrag: (event, data, mayGo) => {
       const path = event.composedPath();
+      const finger = event.type === 'touchstart';
       /** The calendar's own drag is the calendar's. */
-      if (!host.hasAttribute('movable') || event.type !== 'dragstart' || path.length === 0 || path.includes(list)) return false;
+      if (!host.hasAttribute('movable') || (event.type !== 'dragstart' && !finger) || path.length === 0 || path.includes(list)) return false;
+      if (finger) {
+        if ((event as TouchEvent).touches.length !== 1) return false;
+        finish();
+        const source = path[0] as Element;
+        hold.begin(event as TouchEvent, {
+          ...byFinger,
+          lift: () => {
+            taken = { data, may: mayGo, source };
+            lift([source]);
+          },
+        });
+        return true;
+      }
       finish();
       /** On the source, not on a document: a source taken out of the page sends its `dragend` nowhere else. */
       taken = { data, may: mayGo, source: path[0] };
@@ -197,6 +272,8 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
       mark([]);
       finish();
       for (const [type, listener] of heard) list.removeEventListener(type, listener as EventListener);
+      list.removeEventListener('touchstart', onTouch);
+      list.removeEventListener('touchmove', onTouchMove);
     },
   };
 };
