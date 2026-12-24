@@ -88,3 +88,15 @@ test('a page `parsePage` parsed is read the same way', async () => {
     assert.equal(served(page.querySelector('#under')), false, name);
   }
 });
+
+test('and so is one whose `<html>` or `<body>` tag carries the marker', async () => {
+  for (const [name, play, pass] of PASSES)
+    for (const [html, body, rendered] of [[' data-vd-untrusted', '', 0], ['', ' class="a" DATA-VD-UNTRUSTED', 0], [' lang="en"', ' title="data-vd-untrusted"', 1]]) {
+      const text = `<!doctype html><html${html}><head></head><body${body}>${motion('p', 0.1, play)}</body></html>`;
+      const page = parsePage(text);
+      const report = pass(await bundles(), page);
+      assert.deepEqual([report.rendered, report.skipped], [rendered, 0], `${name}: <html${html}><body${body}>`);
+      assert.equal(served(page.querySelector('#p')), rendered === 1, name);
+      if (rendered === 0) assert.equal(String(page), text, 'and the page comes back as it was');
+    }
+});

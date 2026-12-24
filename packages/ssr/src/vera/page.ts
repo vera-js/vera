@@ -16,6 +16,7 @@
  * naming the reason. A browser infers the missing tags and moves the stray content; guessing at either would build a
  * tree no browser builds, which is the one thing this DOM exists not to do (CODE-PRINCIPLES: when in doubt, reject).
  */
+import { UNTRUSTED, marks } from './cover.js';
 import { createElement, pageCollection, parsedPart } from './nodes.js';
 import type { ElementShim } from './nodes.js';
 import { rawTextCloserAt, RAW_TEXT_TAGS, TEXT_ONLY_TAGS } from './tokenizer.js';
@@ -158,6 +159,16 @@ export const parsePage = (html: string): SsrPage => {
   const bodySource = page.slice(at.body[1], bodyEnd);
   const head = part('head', headSource);
   const body = part('body', bodySource);
+  /**
+   * **`data-vd-untrusted` on the `<html>` or `<body>` tag**, which are kept as text: the head and the body carry it in
+   * their place, so a pass finds it from any element under it, and a query answers the part that carries it.
+   */
+  const whole = marks(/<html(?:[\t\n\f\r /][^>]*)?>/i.exec(uncommented(0, at.head[0]))?.[0] ?? '');
+  const covered = [
+    ...(whole || marks(page.slice(...at.head)) ? [head] : []),
+    ...(whole || marks(page.slice(...at.body)) ? [body] : []),
+  ];
+  for (const element of covered) element.setAttribute(UNTRUSTED, '');
   /** What each interior serializes to as parsed: while it still does, nothing edited it, and its own bytes go back. */
   const headParsed = head.innerHTML;
   const bodyParsed = body.innerHTML;
@@ -165,17 +176,19 @@ export const parsePage = (html: string): SsrPage => {
     const now = element.innerHTML;
     return now === parsed ? source : now;
   };
-  const both = (selector: string) => pageCollection([
-    ...(head.querySelectorAll(selector) as unknown as ElementShim[]),
-    ...(body.querySelectorAll(selector) as unknown as ElementShim[]),
-  ]);
+  const within = (element: ElementShim, selector: string): ElementShim[] => {
+    const found = element.querySelectorAll(selector) as unknown as ElementShim[];
+    return covered.includes(element) && element.matches(selector) ? [element, ...found] : [...found];
+  };
+  const both = (selector: string) => pageCollection([...within(head, selector), ...within(body, selector)]);
   return {
     /** A document's node type: a post-render pass tells the page from a shadow root by it, as it would a real one. */
     nodeType: 9,
     head,
     body,
     createElement: (name: string) => createElement(name),
-    querySelector: (selector: string) => head.querySelector(selector) ?? body.querySelector(selector),
+    querySelector: (selector: string) =>
+      covered.length > 0 ? (both(selector)[0] ?? null) : (head.querySelector(selector) ?? body.querySelector(selector)),
     querySelectorAll: both,
     toString: () => before + given(head, headParsed, headSource) + between + given(body, bodyParsed, bodySource) + after,
   } as unknown as SsrPage;

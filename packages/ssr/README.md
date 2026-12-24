@@ -690,6 +690,8 @@ const served = String(page);                    // the page back
   such a page with a full DOM (jsdom) instead.
 - **It reads as a browser with scripting on does**: a `<noscript>`'s content is one text, so a query finds no element in
   it, and it comes back as written.
+- **`data-vd-untrusted` on its `<html>` or `<body>` tag** is on `page.body` too (and on `page.head`, for `<html>`), so
+  a pass that looks for it finds it.
 - It holds no state between calls and touches no request's document, so concurrent requests each parse their own.
 
 ## Also exported
