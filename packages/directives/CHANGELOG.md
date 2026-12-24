@@ -1,5 +1,14 @@
 # @verajs/directives
 
+## 0.3.2
+
+### Patch Changes
+
+- aa23926: An object inside `data-vd-state` holds its values with the `expressions` pack wired, as it does without it: after `{ cart: { total: 4 } }`, `data-vd-text="cart.total"` writes 4. It wrote `[object Object]`. A value in it may use the keys declared before it, and two elements with the same `data-vd-state` text no longer share the object.
+- 0b1635f: A swap never writes into a `<style>` or a `<script>`: `data-vd-fetch` and `data-vd-stream` refuse such a target (`swap-refused-target`), before the request where `into` names it.
+- e0f3103: `data-vd-swipe`: a picture or a link dragged from inside the element is no swipe. In Safari the drag ends with no `pointerup`, so the next release over the element, of another press, ran a swipe. A page that cancels the `dragstart` keeps its swipes.
+- 0d818fd: With the `untrusted` pack wired, a component rendered on or under `data-vd-untrusted` is served with its directives as written, in shadow and in light DOM, and so is every component in it. Where the markup's tags do not nest, everything after them in it is served that way too.
+
 ## 0.3.1
 
 ### Patch Changes

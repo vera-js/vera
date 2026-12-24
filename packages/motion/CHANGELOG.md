@@ -1,5 +1,12 @@
 # @verajs/motion
 
+## 0.2.2
+
+### Patch Changes
+
+- 7f9820c: `./scroll`: reduced motion turned on while the page is open rests a scrubbed element at its `hold`, or centered, as on a page opened under it. Before, it stood at a place that hung on how far it had been scrolled.
+- f9127b8: `renderHostMotion` and `renderMotion` leave everything on or under `data-vd-untrusted` as it is, across shadow roots: no mark, no rule, and no place in `rendered`, `skipped` or `problems`.
+
 ## 0.2.1
 
 ### Patch Changes

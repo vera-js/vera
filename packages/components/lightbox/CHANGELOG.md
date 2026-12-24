@@ -1,5 +1,14 @@
 # @vera-components/lightbox
 
+## 0.2.2
+
+### Patch Changes
+
+- 82c4f43: A zoomed picture follows the mouse that pulls it. The browser began its own drag of the picture instead, so it stayed where it was in Chrome and Firefox, and in Safari it went on following the mouse after the button was let go. A picture can no longer be dragged out of the viewer with the mouse.
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.1
 
 ### Patch Changes

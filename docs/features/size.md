@@ -147,7 +147,7 @@ describing the bytes honestly.)*
 | `@verajs/renderer/namespaces` | 672 B | an `html` template parsed in the namespace of the position it lands in — SVG children of components |
 | `@verajs/renderer/elements` | 800 B | behavior attached to claimed elements in templates, mounted and unmounted with their instances |
 | `@verajs/renderer/portal` | 699 B | drawing into another element from a component, in a range of its own |
-| `@verajs/renderer/hydration` | 3 736 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
+| `@verajs/renderer/hydration` | 3 740 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
 | `@verajs/directives/reactivity` | 7 463 B | the engine — registry, activation, context, delegation (core external) |
@@ -161,7 +161,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/query` | 3 257 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 254 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 4 611 B | the remote pack — server-driven interactions |
-| `@verajs/motion/ssr` | 18 372 B | renderMotion — mark a server document, emit its sheet |
+| `@verajs/motion/ssr` | 18 371 B | renderMotion — mark a server document, emit its sheet |
 | `@verajs/motion` | 7 735 B | the whole motion bundle — the lean host, play-once, scroll and pointer drivers and presets, wired by motion; no kernel |
 | `@verajs/motion/host` | 3 787 B | the lean host — data-vd-motion compiled into content-named rules, on the kernel |
 | `@verajs/motion/intersection` | 1 177 B | the play-once driver — the trigger and the transition rules |
@@ -173,7 +173,7 @@ describing the bytes honestly.)*
 | `@verajs/motion/path` | 777 B | motion along a path for scroll elements — rows handed to the scroll driver |
 | `@verajs/motion/sequence` | 4 682 B | an image sequence drawn by scroll — rows and its drawer handed to the scroll driver |
 | `@verajs/motion/split` | 4 277 B | split an element's text into chars, words or lines, each piece animated |
-| `@verajs/motion/host-ssr` | 5 803 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
+| `@verajs/motion/host-ssr` | 5 826 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
 | `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
 | `@verajs/motion/starter` | 9 463 B | the reveal page in one file: the kernel and the whole motion bundle |
