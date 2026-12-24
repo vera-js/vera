@@ -1459,12 +1459,12 @@ Each is `@vera-components/<name>`. Find the word here, then read that package's 
 - `chip-group`: chip list, tag list, filter chips
 - `code`: code block, inline code, monospace
 - `code-editor`: codemirror, source editor, line numbers
-- `color-picker`: color input, hsl picker, color palette
+- `color-picker`: color input, hsv picker, color palette
 - `color-swatch`: color chip, color option
 - `combobox`: autocomplete, autosuggest, typeahead, datalist, search suggestions
 - `command-palette`: command menu, cmdk, quick open, command bar, spotlight
 - `copy-button`: copy to clipboard, clipboard button
-- `data-grid`: editable table, spreadsheet, grid navigation, cell editing, data table
+- `data-grid`: editable table, grid navigation, cell editing, data table
 - `date-picker`: datepicker, date input, calendar popup
 - `dialog`: modal, drawer, sheet, bottom sheet, popup, confirm, alert dialog
 - `disclosure`: accordion, collapse, expander, details

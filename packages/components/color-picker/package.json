@@ -11,7 +11,7 @@
     "web-components",
     "color picker",
     "color input",
-    "hsl picker",
+    "hsv picker",
     "color palette"
   ],
   "license": "MIT",
