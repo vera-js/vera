@@ -10,7 +10,7 @@
  *
  * Read: markdown links and images `[text](target)` whose target is not a URL (`http:`, `https:`, `mailto:`) or a bare
  * anchor; the `#fragment` and `?query` are dropped, and the path resolves from the linking file's directory. A page of the docs
- * site writes the site's own addresses, `/docs/components/card`: each is the page `card.md` or `card/_index.md` below its content.
+ * site writes the site's own addresses, `/docs/components/card`: each is the page of that name below its content, or the `_index.md` of a folder of that name.
  */
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';

@@ -82,13 +82,15 @@ A `<link>` in the page doesn't reach into a shadow root. If the component is ins
 
 ## Add motion or directives
 
-Your buttons and panels are ordinary HTML, so [motion](/docs/guides/motion) and [directives](/docs/guides/directives) work on them. Here the text fades in when its panel opens.
+Your buttons and panels are ordinary HTML, so [motion](/docs/guides/motion) and [directives](/docs/guides/directives) work around them and on them. Here the tabs rise as they scroll into view.
 
 ```html
-<section data-value="specs" hidden>
-  <p data-vd-motion="{ play: 0.2, keyframes: { opacity: '0, 1' } }">The specs.</p>
-</section>
+<div data-vd-motion="fade-up">
+  <vera-tabs>…</vera-tabs>
+</div>
 ```
+
+Don't put a motion inside a tab's closed panel yet. Some browsers play it while the panel is closed, so nobody sees it.
 
 Leave alone what the component writes: `hidden`, `tabindex`, `role` and every `aria-` attribute. Read them in your CSS, but don't set them from a directive or a script.
 
