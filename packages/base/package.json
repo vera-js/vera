@@ -1,0 +1,36 @@
+{
+  "name": "@vera-components/base",
+  "version": "0.1.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "One small CSS file for Vera's components with no look of ours: a size to press, a focus ring, and an edge in forced colors.",
+  "keywords": [
+    "verajs",
+    "vera",
+    "css",
+    "web-components",
+    "accessibility",
+    "target size",
+    "focus ring",
+    "forced colors"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vera-js/vera.git",
+    "directory": "packages/base"
+  },
+  "author": "Brian Grider <hello@verajs.com>",
+  "homepage": "https://verajs.dev",
+  "exports": {
+    "./base.css": "./base.css"
+  },
+  "sideEffects": [
+    "./base.css"
+  ],
+  "files": [
+    "base.css",
+    "CHANGELOG.md"
+  ]
+}
