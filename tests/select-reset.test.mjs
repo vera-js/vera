@@ -88,3 +88,21 @@ test('a default whose option has left the list, as in a search on a server, keep
     assert.deepEqual(await reset(element, 'c'), [['a'], ['Alpha']], how);
   }
 });
+
+test('a choice changed after a reset does not change the default: the next reset gives the same two', async () => {
+  const markup = '<option value="a" selected>Alpha</option><option value="b">Beta</option><option value="c" selected>Gamma</option>';
+  for (const [how, give] of [['property', (el) => ((el.options = [A, B, C]), (el.value = ['a', 'c']))], ['selected', (el) => (el.innerHTML = markup)]]) {
+    const element = await mount((el) => (el.setAttribute('multi', ''), give(el)));
+    element.shadowRoot.querySelector('[part="trigger"]').click();
+    await frame();
+    for (let round = 0; round < 2; round++) {
+      element.formResetCallback();
+      await frame();
+      assert.deepEqual(element.value, ['a', 'c'], `${how}: reset ${round + 1}`);
+      element.shadowRoot.querySelectorAll('[part="option"]')[0].click();
+      await frame();
+      assert.deepEqual(element.value, ['c'], `${how}: CONTROL, a press took one away`);
+    }
+    element.remove();
+  }
+});
