@@ -16,7 +16,7 @@
  * non-zero with the stack on stderr.
  */
 import { JSDOM } from 'jsdom';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -69,7 +69,9 @@ const source = Buffer.from(process.argv[2], 'base64').toString('utf8');
  * "rootDir must be an absolute URL". A real file URL is also closer to how the code will actually
  * run for a reader.
  */
-const file = join(mkdtempSync(join(tmpdir(), 'vera-recipe-')), 'recipe.mjs');
+const folder = mkdtempSync(join(tmpdir(), 'vera-recipe-'));
+process.on('exit', () => rmSync(folder, { recursive: true, force: true }));
+const file = join(folder, 'recipe.mjs');
 writeFileSync(file, source);
 await import(pathToFileURL(file).href);
 

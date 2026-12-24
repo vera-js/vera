@@ -65,6 +65,48 @@ A value that the field refuses is not kept. The cell stays open and shows the br
 
 Write `data-editable="false"` on that cell.
 
+## Search the rows
+
+Import `@vera-components/data-grid/filter` in place of the plain package, before any other import of it. Then write a field marked `search`.
+
+```html
+<vera-data-grid>
+  <label>Search <input type="search" data-vera-part="search"></label>
+  <table>
+    <caption>People</caption>
+    <thead><tr><th>Name</th><th>City</th></tr></thead>
+    <tbody>
+      <tr data-key="1"><td>Zoé</td><td>Lyon</td></tr>
+      <tr data-key="2"><td>Bo</td><td>Oslo</td></tr>
+      <tr data-vera-part="empty" hidden><td colspan="2">Nobody by that name</td></tr>
+    </tbody>
+  </table>
+</vera-data-grid>
+```
+
+- A row stays when its cells hold every typed word, in any order. Case and accents don't matter.
+- A field inside a header searches that column only. Several fields narrow the rows together.
+- The row marked `empty` shows when nothing is found.
+- A screen reader hears how many rows were found. `count-label` and `empty-label` change the words.
+- Enter in the field doesn't send the form around it.
+
+`gridfilter` comes after each search, with the number of rows in `detail.count`. If the table has checkboxes, call the table's `syncSelection(table)` there.
+
+It searches only the rows in the page. For rows that your server keeps, filter on the server and leave the mark off the field.
+
+## Let people resize or move columns
+
+Both come from the [table](/docs/components/table). Import `@vera-components/table/resize` or `@vera-components/table/move`, add `data-vera-table` to the `<table>`, and write the handle or `data-movable` as that page shows.
+
+- To resize from the keyboard, press Enter or F2 on the header. The arrow keys then change the width, and Escape goes back to the header. If the header has a sort button too, Tab goes on from it to the handle.
+- To move a column, press Shift with Left or Right on its header.
+
+## Show very many rows
+
+Every row is in the page, so printing and the browser's own search reach them all. For tens of thousands, show one page of them at a time. Write `aria-rowcount` on the table and `aria-rowindex` on each `<tr>`, so that a screen reader knows which rows these are.
+
+For a long list that people only read, use a [virtual list](/docs/components/virtual-list).
+
 ## Know what it can't do
 
-A table with `colspan` or `rowspan` stays a plain table. Filtering, copy and paste, and moving columns are not included.
+A table with `colspan` or `rowspan` stays a plain table, but a body row that is one cell across is fine. Choosing a block of cells, and copy and paste, are not included.

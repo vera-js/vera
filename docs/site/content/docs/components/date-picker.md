@@ -34,6 +34,37 @@ document.querySelector('input').addEventListener('change', (event) => console.lo
 
 Set `min` and `max` on the input. The calendar doesn't offer days outside them, and the browser refuses them when they are typed.
 
+## Ask for a start and an end
+
+Put two date inputs in it. One calendar opens for both, and two presses in it write both.
+
+```html
+<vera-date-picker>
+  <label>Arrival <input type="date" name="arrival"></label>
+  <label>Departure <input type="date" name="departure"></label>
+</vera-date-picker>
+```
+
+- Each input sends its own `change`, after both are written.
+- The calendar takes `min` from the first input and `max` from the second.
+- Someone can type an end that is before the start. Check that where you check the form.
+
+## Ask for a time too
+
+Use an `<input type="datetime-local">`. The calendar changes the day, and people type the time in the field.
+
+```html
+<vera-date-picker>
+  <label>Pickup <input type="datetime-local" name="pickup"></label>
+</vera-date-picker>
+```
+
+If the field has no time yet, the calendar writes 00:00, or the closest time that `min` and `max` allow.
+
+## Add a clear button
+
+`clear-label="Clear"` puts a button with that word under the calendar. It empties the field, or both fields of a range, and closes the calendar.
+
 ## Use it from the keyboard
 
 - Space or F4 in the field opens the calendar.
@@ -56,8 +87,28 @@ Write the popup as a direct child, with a [calendar](/docs/components/calendar) 
 
 `trigger-label` is the first part of the button's name. Without it, that is "Choose date".
 
+For a clear button in your own popup, write `<button type="button" data-vera-part="clear">` where you want it.
+
+## Offer ready dates
+
+Write buttons marked `preset` in your own popup. A press writes their dates and closes it.
+
+```html
+<vera-date-picker>
+  <label>From <input type="date" name="from"></label>
+  <label>To <input type="date" name="to"></label>
+  <div data-vera-part="popup" popover>
+    <button type="button" data-vera-part="preset" value="today-6/today">Last 7 days</button>
+    <vera-calendar months="2"></vera-calendar>
+  </div>
+</vera-date-picker>
+```
+
+- `value` is a date, `today`, or `today` with days added or taken, such as `today+7`. For a range, write two with a slash between them.
+- A button whose dates are outside `min` and `max` does nothing.
+- The calendar's `unavailable` isn't asked, so don't offer days that it blocks.
+
 ## Know the limits
 
-- It picks one date. There is no time and no start and end.
 - The browser writes the date in the field in its own language. The calendar uses the page's `lang`, so the two can differ.
 - Firefox may show a calendar button of its own beside this one.

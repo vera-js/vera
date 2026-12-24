@@ -45,6 +45,7 @@ document.querySelector('vera-menubar').addEventListener('menuaction', (event) =>
 - Left and Right move along the bar. Home and End go to its ends, and a letter goes to the next item that starts with it.
 - Enter, Space and Down open a menu.
 - In an open menu, Left and Right go to the item beside it and open its menu.
+- On an item that holds a [menu of its own](/docs/components/menu), Right goes into that menu, and Left comes back out.
 
 With a mouse, a press opens a menu. While one is open, pointing at another opens that one.
 
@@ -54,4 +55,4 @@ Use `aria-disabled="true"` on its button. People can still reach it and learn th
 
 ## Know what it can't do
 
-A menu can't hold another menu, and the bar can't stand upright. When it is too narrow, it wraps onto a second line.
+The bar can't stand upright. When it is too narrow, it wraps onto a second line.

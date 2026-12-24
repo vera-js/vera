@@ -104,12 +104,16 @@ const byName = (words) =>
     .map(({ word, names }) => `<div><dt>${escaped(word)}</dt><dd>${names.map((name) => `<a href="${COMPONENTS}/${escaped(name)}">${escaped(name)}</a>`).join(', ')}</dd></div>`)
     .join('')}</dl>`;
 
-/** An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. */
-const live = ({ markup, title, wires = [] }) =>
-  `<div class="demo" role="group" aria-label="${escaped(title)}"${wires.length ? ` data-wires="${escaped(wires.map(({ from, name }) => `${from}#${name}`).join(' '))}"` : ''}>${markup}</div>`;
+/**
+ * An example, running. `wires`: modules the example adds to the page's own wiring, as `from#name`. `script`: the lines of
+ * a module that has the example's box as `root`; it waits for `page.js`, so the wiring and the components are there.
+ */
+const live = ({ markup, title, wires = [], script }, id = 'live-1') =>
+  `<div class="demo"${script ? ` id="${id}"` : ''} role="group" aria-label="${escaped(title)}"${wires.length ? ` data-wires="${escaped(wires.map(({ from, name }) => `${from}#${name}`).join(' '))}"` : ''}>${markup}</div>${script ? `<script type="module">await import('/assets/page.js');\nconst root = document.getElementById('${id}');\n${script.replace(/<\/(?=script)/gi, '<\\/')}</script>` : ''}`;
 const pre = (code) => `<pre><code>${escaped(code)}</code></pre>`;
-/** What an author writes to have an example: the modules it wires, then its markup. */
-const source = ({ markup, wires = [] }) => pre([...wires.map(({ from, name }) => `import { ${name} } from '${from}'; // wire([${name}])`), markup].join('\n'));
+/** What an author writes to have an example: the modules it wires, its markup, then its script. */
+const source = ({ markup, wires = [], script }) =>
+  pre([...wires.map(({ from, name }) => `import { ${name} } from '${from}'; // wire([${name}])`), markup, ...(script ? [`\n// root: the element around the markup above\n${script}`] : [])].join('\n'));
 
 /** Rows of name and description; a kind of thing the component has none of is not shown. */
 const reference = (title, id, rows, code = (name) => name) =>
@@ -174,12 +178,12 @@ return {
   component: ({ entry, body: words }) => {
     const { body, headings } = withIds(words);
     const known = component(entry.data.package);
-    const { states, element } = known;
+    const { states, names } = known;
     /** A page's own demo stands for the package's: a toast's states would fill the corners of the page they are shown on. */
     const [first, ...others] = entry.data.demo ? [{ markup: demoOf(demos, entry.data.demo), title: `${entry.title}, running` }] : states.filter(({ framed }) => !framed);
     const sections = [{ depth: 2, text: 'Install', id: 'install' }, ...headings];
     if (others.length) sections.push({ depth: 2, text: 'More examples', id: 'examples' });
-    if (element) sections.push({ depth: 2, text: 'Reference', id: 'reference' });
+    if (names) sections.push({ depth: 2, text: 'Reference', id: 'reference' });
     return shell({
       entry,
       site: place(entry.address),
@@ -190,18 +194,20 @@ ${body}
 ${
   others.length
     ? `<h2 id="examples">More examples</h2>${others
-        .map((state) => `<h3>${escaped(state.title)}</h3>${state.note ? `<p>${prose(state.note)}</p>` : ''}${live(state)}<details class="source"><summary>Code</summary>${source(state)}</details>`)
+        .map((state, i) => `<h3>${escaped(state.title)}</h3>${state.note ? `<p>${prose(state.note)}</p>` : ''}${live(state, `live-${i + 2}`)}<details class="source"><summary>Code</summary>${source(state)}</details>`)
         .join('')}`
     : ''
 }
 ${
-  element
+  names
     ? `<h2 id="reference">Reference</h2>
-${reference('Attributes', 'ref-attributes', element.attributes ?? [])}
-${reference('Slots', 'ref-slots', element.slots ?? [])}
-${reference('Events', 'ref-events', element.events ?? [])}
-${reference('Parts', 'ref-parts', element.cssParts ?? [], (part) => `data-vera-part="${part}"`)}
-${reference('Theme tokens', 'ref-tokens', element.cssProperties ?? [])}`
+${reference('Attributes', 'ref-attributes', names.attributes ?? [])}
+${reference('Slots', 'ref-slots', names.slots ?? [])}
+${reference('Events', 'ref-events', names.events ?? [])}
+${reference('Parts', 'ref-parts', names.cssParts ?? [], (part) => `data-vera-part="${part}"`)}
+${reference('Set for you', 'ref-states', names.states ?? [])}
+${reference('Functions', 'ref-functions', names.functions ?? [])}
+${reference('Theme tokens', 'ref-tokens', names.cssProperties ?? [])}`
     : ''
 }`,
     });

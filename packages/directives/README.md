@@ -117,27 +117,22 @@ as PATH SEGMENTS, where `a.constructor.constructor` is the classic escape. A key
 object — `{ a: 1, a: 2 }` — is refused rather than resolved to the last value, for the same reason
 a malformed keyframe is: choosing a winner is the engine guessing at an intent nobody wrote.
 
-**Exit transitions for `show` are CSS now, not a feature.** An element leaving the page used to
-need a JS grace period so its transition could finish before `hidden` landed; the platform closed
-that gap, so this pack deliberately ships nothing for it. The whole recipe:
+**Fading `show` out is CSS, not a feature.** `show` sets `hidden`, which takes an element off the screen at once. Keep it
+drawn while it is `hidden`, and let `visibility` hide it:
 
 ```css
-nav[data-vd-show] {
-  transition: opacity 0.3s, translate 0.3s, display 0.3s allow-discrete;
-  opacity: 1;
+nav[data-vd-show] { transition: opacity 0.3s, translate 0.3s, visibility 0.3s; }
+nav[data-vd-show][hidden] {
+  display: block !important;  /* still drawn, so there is something to play; directives' own rule is !important */
+  position: absolute;         /* out of the layout at once; leave it out to keep the space */
+  visibility: hidden;         /* no clicks, no focus, not read aloud */
+  opacity: 0; translate: 0 -8px;
 }
-nav[data-vd-show][hidden] {          /* leaving: transition runs, THEN display flips */
-  display: none; opacity: 0; translate: 0 -8px;
-}
-@starting-style {                     /* entering: the frame it appears from */
-  nav[data-vd-show] { opacity: 0; translate: 0 -8px; }
-}
+@media (prefers-reduced-motion: reduce) { nav[data-vd-show] { transition: none; } }
 ```
 
-`transition-behavior: allow-discrete` lets `display` participate in the transition (it flips at
-the end when leaving, at the start when entering), and `@starting-style` gives an appearing
-element a first frame to transition from. Engines without them show and hide instantly — the
-designed page.
+It plays both ways, and turns round from where it is when `show` changes halfway. Don't put `display` in the transition with
+`allow-discrete` for this: Firefox 159 says it supports it and still takes the element away at once.
 
 ## The packs
 
@@ -228,7 +223,25 @@ designed page.
   the same flip door as `list`:
   the region morphs old-to-new via `startViewTransition` — the leave animation removed content
   never had — and degrades to the instant swap wherever the door refuses (`on: 'load'` is
-  establishment and never animates; no support and reduced-motion fall through).
+  establishment and never animates; no support and reduced-motion fall through). To fade the row that went and slide the
+  others up, the server names each row by its id, the same in every answer:
+
+  ```html
+  <ul id="rows">
+    <li style="view-transition-name: row-7; view-transition-class: row">Seven
+      <button data-vd-fetch="{ url: '/rows/7', method: 'DELETE', on: 'click', into: '#rows', animate: true }">Delete</button></li>
+  </ul>
+  ```
+
+  ```css
+  ::view-transition-group(.row) { animation-duration: 200ms; }
+  ::view-transition-old(.row):only-child { animation: 200ms both row-out; }
+  ::view-transition-new(.row):only-child { animation: none; }
+  @keyframes row-out { to { opacity: 0; translate: 1rem; } }
+  ```
+
+  Write the names on lists of up to 100 rows only: Chromium freezes for seconds on a long list of names, and these are
+  there for every transition of the page. A name must be on one element only, or the browser skips the animation.
 - **`poll`** — an entry of its own, `@verajs/directives/poll`, handed to the remote pack: a `data-vd-fetch` with `every`
   asks again on its rhythm. A page that never polls does not load it.
 

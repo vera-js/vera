@@ -668,7 +668,7 @@ class TickerLogger extends HTMLElement {
 
 const formula = html`<math>${mathml`<mi>x</mi><mo>=</mo><mn>${x}</mn>`}</math>`;
 
-document.startViewTransition(() => { state.rows = next; flush(); });  // the DOM settled inside the snapshot
+document.startViewTransition(() => { state.rows = next; flush(); });  // the DOM settled inside the picture; the renderer README has the whole recipe
 ```
 
 **The setup is the component, and its return decides what is drawn.** `init` calls it once, with the
