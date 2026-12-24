@@ -9,7 +9,7 @@
  * **No grid role.** A grid needs rows, and the days are the page's own siblings in one list; rows by `aria-owns` alone are too thinly supported to rest a
  * calendar on. A reader hears a list of days under headings, each with its list. The month's one tab stop and its arrows are for who sees it.
  */
-import { effect, isServer, untrack } from '@verajs/core';
+import { effect, isServer, signal, untrack } from '@verajs/core';
 import { adoptOwnSheet, borrow, dateOf, dayOf, FIRST_DAY, isoOf, languageOf, LAST_DAY, letterOf, parseDay, weekdayOf, weekIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
@@ -136,16 +136,33 @@ export const setup = (host: SchedulerHost) => {
   /** The `date` that is on show, the element's own writes too. Not the one an effect saw last: a page may write the old one back in the event of a step. */
   let onShow: string | null = null;
 
-  effect(() =>
-    untrack(() => {
+  /** The page's list. It may come after the element, whose script can run before the parser has read its children, and another may take its place. */
+  const listed = signal(listOf(host));
+  effect(() => {
+    const win = host.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+    if (win === null) return undefined;
+    const look = (): void => void (listed.value = listOf(host));
+    look();
+    const observer = new win.MutationObserver(look);
+    observer.observe(host, { childList: true });
+    /** A task later, as the page may write its list right after the element. */
+    const warning = __DEV__
+      ? win.setTimeout(() => {
+          if (listOf(host) === null) console.warn(diagnostic('scheduler', `<${host.localName}>`, 'scheduler-no-list', __DEV__ && PROSE['scheduler-no-list']()));
+        }, 0)
+      : 0;
+    return () => {
+      if (__DEV__) win.clearTimeout(warning);
+      observer.disconnect();
+    };
+  });
+
+  effect(() => {
+    const list = listed.value;
+    return untrack(() => {
       /** The host's own window, so a listener's `instanceof` reads its realm's classes. */
       const win = host.ownerDocument.defaultView as (Window & typeof globalThis) | null;
-      const list = listOf(host);
-      if (win === null) return undefined;
-      if (list === null) {
-        if (__DEV__) console.warn(diagnostic('scheduler', `<${host.localName}>`, 'scheduler-no-list', __DEV__ && PROSE['scheduler-no-list']()));
-        return undefined;
-      }
+      if (win === null || list === null) return undefined;
 
       const borrowed = borrow();
       /** The date whose range is on show. */
@@ -686,8 +703,8 @@ export const setup = (host: SchedulerHost) => {
         list.removeAttribute('data-vera-days');
         host.removeAttribute('data-vera-view');
       };
-    }),
-  );
+    });
+  });
 
   /** What the page sets, shown at once. The first run is after the one above, which has read them all. */
   let before: unknown[] | undefined;
