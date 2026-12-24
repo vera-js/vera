@@ -62,8 +62,8 @@ export const LOOK =
   `@media (forced-colors:active){${on()}{border-color:ButtonText}}` +
   /* From here on, what holds with the look off too. */
   ':where([data-vera-button-host]:not([hidden])){display:contents}' +
-  /** Pending: the label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
-  ':where([data-vera-button][data-vera-pending=""]){-webkit-text-fill-color:transparent}' +
+  /** Pending: the mark is placed by the control, with no look too. The label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
+  ':where([data-vera-button][data-vera-pending=""]){position:relative;-webkit-text-fill-color:transparent}' +
   ':where([data-vera-button][data-vera-pending=""]) > :where(:not([data-vera-part="pending"])){opacity:0}' +
   ':where([data-vera-part="pending"][data-vera-button-mark]:not([hidden])){position:absolute;inset:0;margin:auto;' +
   'inline-size:1em;block-size:1em;box-sizing:border-box;border:.125em solid color-mix(in srgb,currentColor 25%,transparent);' +

@@ -6,7 +6,7 @@
  *   the browser's own swipe (`touch-action: pan-x`), and a zoomed list neither scrolls nor lets the browser take the fingers.
  * - **A slide's grid has definite tracks** (`100%` each way): with an auto row the picture's `max-height: 100%` resolves to
  *   nothing and a picture turned to landscape overflowed the screen (by hand, on an Android phone).
- * - **The bar** sits at the foot over the picture; its buttons are 44px targets in the shared tokens.
+ * - **The bar** sits at the foot over the picture, with the look off too; its buttons are 44px targets in the shared tokens.
  */
 import { BORDER_CONTROL, FOCUS, RADIUS } from '@verajs/components-utils';
 
@@ -24,9 +24,8 @@ export const LOOK =
   `${LOOKED}{background:${BG};color:${FG}}` +
   `${LOOKED}::backdrop{background:${BG}}` +
   /** Above the bar, over a shade of the viewer's own background, so its text reads over a light picture. */
-  `${LOOKED} :where([data-vera-part="caption"]){box-sizing:border-box;inline-size:100%;padding:10px 16px 84px;background:linear-gradient(transparent,color-mix(in srgb,${BG} 75%,transparent) 40%);text-align:center}` +
-  `${LOOKED} :where([data-vera-part="bar"]){position:absolute;inset:auto 12px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}` +
-  `${LOOKED} :where([data-vera-part="bar"]>*){pointer-events:auto}` +
+  `${LOOKED} :where([data-vera-part="caption"]){box-sizing:border-box;inline-size:100%;padding-block-start:10px;padding-inline:16px;background:linear-gradient(transparent,color-mix(in srgb,${BG} 75%,transparent) 40%);text-align:center}` +
+  `${LOOKED} :where([data-vera-part="bar"]){display:flex;flex-wrap:wrap;gap:8px;align-items:center}` +
   `${LOOKED} :where([data-vera-part="bar"]>:is(button,a)){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-inline-size:44px;min-block-size:44px;padding:0 12px;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${BG};color:inherit;font:inherit;text-decoration:none;cursor:pointer}` +
   `${LOOKED} :where([data-vera-part="bar"]>:is(button,a)[aria-disabled="true"]){opacity:.5}` +
   `${LOOKED} :where([data-vera-part="bar"]>:is(button,a):focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
@@ -40,7 +39,10 @@ export const LOOK =
   ':where([data-vera-lightbox-slides]>li){flex:0 0 100%;block-size:100%;display:grid;grid-template:100%/100%;place-items:center;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always}' +
   ':where([data-vera-lightbox-slides]>li>img){display:block;max-inline-size:100%;max-block-size:100%;grid-area:1/1}' +
   ':where([data-vera-lightbox-slides]>li>[data-vera-part="failed"]){grid-area:1/1;margin:0;padding:16px;text-align:center}' +
-  ':where([data-vera-lightbox-slides]>li>[data-vera-part="caption"]){grid-area:1/1;align-self:end;margin:0}' +
+  ':where([data-vera-lightbox-slides]>li>[data-vera-part="caption"]){grid-area:1/1;align-self:end;margin:0;padding-block-end:84px}' +
+  /** Over the list, which has the whole height: after it, the viewer would cut the bar off. A press between its buttons is the picture's. */
+  ':where([data-vera-lightbox-viewer]>[data-vera-part="bar"]){position:absolute;inset:auto 12px 20px;pointer-events:none}' +
+  ':where([data-vera-lightbox-viewer]>[data-vera-part="bar"]>*){pointer-events:auto}' +
   ':where([data-vera-lightbox-ease]){transition:transform 180ms ease-out}' +
   '@media (prefers-reduced-motion:reduce){:where([data-vera-lightbox-ease]){transition:none}}' +
   /** A display of the look would win over the engine's own rule for `hidden`. */

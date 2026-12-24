@@ -168,6 +168,19 @@ describe('vera-button', () => {
     expect(mark.getBoundingClientRect().width, 'the mark is drawn').to.be.greaterThan(0);
   });
 
+  it('look none: the pending mark is over its own control, a button or a link (CONTROL: with the look too)', async () => {
+    for (const look of ['', 'data-vera-look="none"'])
+      for (const control of ['<button type="button">Save</button>', '<a href="#x">Open</a>']) {
+        const wrap = await mount(`<p style="margin:0;height:180px"></p><vera-button pending ${look}>${control}</vera-button><p style="height:900px"></p>`);
+        const node = wrap.querySelector('vera-button').firstElementChild;
+        const box = node.getBoundingClientRect(), mark = node.querySelector('[data-vera-part="pending"]').getBoundingClientRect();
+        const apart = [mark.left + mark.right - box.left - box.right, mark.top + mark.bottom - box.top - box.bottom].map((twice) => Math.abs(twice / 2));
+        expect(mark.width, `${ON}: CONTROL, a mark is drawn`).to.be.above(0);
+        expect(Math.max(...apart), `${ON}: ${node.localName} ${look}: from middle to middle, ${apart}`).to.be.below(2);
+        wrap.remove();
+      }
+  });
+
   it('pending keeps a name that is in an element of its own (CONTROL: it is named before)', async () => {
     const wrap = await mount('<vera-button><button type="button"><span>Save</span></button></vera-button>');
     expect(await nameViolations(wrap), `${ON}: CONTROL`).to.equal(0);

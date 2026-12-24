@@ -189,6 +189,26 @@ describe('vera-lightbox', () => {
     expect(document.activeElement, ON).to.equal(links()[1]);
   });
 
+  it('look none: the bar is in the window and is what a press there meets, and a caption stands clear of it (CONTROL: with the look too)', async () => {
+    for (const look of ['', 'none']) {
+      await place();
+      if (look !== '') host.dataset.veraLook = look;
+      links()[0].title = 'A caption';
+      await open(0);
+      const { scrollTop } = viewer();
+      expect(scrollTop, `${ON}, ${look}: the viewer is not scrolled to its bar`).to.equal(0);
+      for (const name of ['close', 'next', 'zoom']) {
+        const box = part(name).getBoundingClientRect();
+        expect(box.top >= 0 && box.bottom <= innerHeight && box.width > 0, `${ON}, ${look}: ${name} in the window, ${box.top} to ${box.bottom} of ${innerHeight}`).to.equal(true);
+        expect(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2) === part(name), `${ON}, ${look}: a press meets ${name}`).to.equal(true);
+      }
+      const words = document.createRange();
+      words.selectNodeContents(slides()[0].querySelector('[data-vera-part="caption"]'));
+      expect(words.getBoundingClientRect().bottom <= part('close').getBoundingClientRect().top, `${ON}, ${look}: the caption's words above the buttons`).to.equal(true);
+      viewer().close();
+    }
+  });
+
   it('a picture that did not load says so, with its link and a retry (CONTROL: a picture that loads says nothing)', async () => {
     await place([svg(1), BROKEN]);
     await open(1);
