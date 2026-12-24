@@ -170,7 +170,10 @@ describe('the lean motion host in a real engine', () => {
   });
 
   it('reduced motion turned on while an element plays ends the play at once', async () => {
-    const el = mount(0, host, "{ keyframes: { opacity: '0, 1' }, play: 3, ease: 'linear' }");
+    /** Scrolled to once it is ready, so its play hangs on nothing but being seen. */
+    const el = mount(2, host, "{ keyframes: { opacity: '0, 1' }, play: 3, ease: 'linear' }");
+    await until(() => el.hasAttribute('data-vm-armed'), 'the element to arm', 3000);
+    el.scrollIntoView();
     await until(() => el.getAnimations()[0]?.currentTime > 100, 'CONTROL: the play to be under way', 3000);
     expect(filterOf(el), 'CONTROL: it is not at its end').to.not.equal('opacity(1)');
     await emulateMedia({ reducedMotion: 'reduce' });
