@@ -30,9 +30,11 @@ const jsSpaceIn = (file, source) =>
 /**
  * The exceptions, each with its reason. `UNSAFE_ATTRIBUTE_NAME` refuses a name holding any space, `\s` included: it errs
  * toward refusing, and it is held equal to spread's client twin. `JSON_BLOCK`'s trailing `\s*` reads a `type` VALUE: a
- * type ending in U+000B is no JavaScript type, so a browser never runs that script either way.
+ * type ending in U+000B is no JavaScript type, so a browser never runs that script either way. `namesBefore`'s `trimStart`
+ * takes HTML's five spaces and more, so it can only answer "search the tag" once too often, which costs time and no markup.
  */
 const EXCEPTIONS = [
+  "serializer.ts: if (part.trimStart().startsWith('=')) return undefined;",
   'serializer.ts: export const UNSAFE_ATTRIBUTE_NAME = /^$|[\\s"\'>/=<`]|[\\u0000-\\u001f\\u007f]/;',
   'escaping.ts: export const JSON_BLOCK = /json\\s*$/i;',
 ];

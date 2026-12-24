@@ -70,6 +70,8 @@ if (SCENARIO === 'ssr') {
     await Promise.resolve();
     out.states = { 'at rest': parts() };
     await element.ready();
+    /** CodeMirror gives a text's first parse 20 ms and reads the rest later, so on a busy machine the list under the table is not drawn yet. */
+    for (const end = Date.now() + 10000; !parts().includes('task') && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 20));
     out.states['with the live editor'] = parts();
     const { marks, setMarks } = await load('vera-components/markdown-editor/marks');
     const { propose, suggestions } = await load('vera-components/markdown-editor/suggestions');
