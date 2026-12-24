@@ -2270,6 +2270,10 @@ from another machine, or after that is undone, has a variable changed.
   frames counted, and the callback ran no more; Firefox 159 and WebKit 27 called it once more and fired none. Disconnected first, none of the three fired any (Playwright, headless,
   Windows 11, 2026-12-23). No `disconnectedCallback` comes to an element of a document that goes with its frame. Consequence: a component that keeps such an observer lets go at
   `pagehide` of its element's own window, where that is not the observer's.
+- **In WebKit the first press after a native drag comes without its `pointerdown`.** Two plain nodes, the first dragged by a driven mouse and let go, then a press on the second: Playwright's
+  WebKit 27 sends `mousedown` and no `pointerdown`, whether the dragged node stayed, was moved or was taken out, and with moves between; its drag ended with no `pointercancel` either. Chromium
+  159 and Firefox 159 send both (headless, Windows 11, 2026-12-24; Safari itself not measured). `draggable` written at `mousedown` is early enough for that press to drag, on all three. Consequence:
+  `<vera-tree>` and `<vera-scheduler>`, which mark only the pressed item draggable, listen for both; with `pointerdown` alone every second drag did not begin.
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

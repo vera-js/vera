@@ -79,6 +79,17 @@ describe('vera-scheduler', () => {
     expect(heard.length, ON).to.equal(1);
   });
 
+  it('an event that is no link is dragged twice in a row (WebKit says no pointerdown for the press after a drag)', async () => {
+    await mount(day('2026-12-03', '<li><b id="plain">Plain</b></li>') + day('2026-12-08', event('c')));
+    for (const [count, to] of [[1, '2026-12-16'], [2, '2026-12-17']]) {
+      await drag(host.querySelector('#plain'), item(to));
+      await sendMouse({ type: 'up' });
+      await until(() => heard.length === count, `${ON}: drag ${count} asked, ${JSON.stringify(heard)}`, 2000);
+    }
+    expect(heard, ON).to.deep.equal([['schedulermove', '2026-12-16', 'pointer'], ['schedulermove', '2026-12-17', 'pointer']]);
+    expect(host.querySelectorAll('[draggable]').length, ON).to.equal(0);
+  });
+
   it('a drag from outside is taken with takeDrag (CONTROL: without it nothing is marked)', async () => {
     await mount();
     const outside = holder.querySelector('#outside');

@@ -62,6 +62,22 @@ it('a drag moves an item into the branch under it, from text and from a link, an
   expect(heard, ON).to.deep.equal(['readme pointer', 'site pointer']);
 });
 
+it('a second drag begins as the first did, and a press after a drag leaves nothing behind (WebKit says no pointerdown for the press after a drag)', async () => {
+  await mount();
+  holder.querySelector('#site').outerHTML = '<li id="notes"><span>notes.txt</span></li>';
+  await until(() => holder.querySelector('#notes').getAttribute('role') === 'treeitem', `${ON}: CONTROL, the new item is served`, 2000);
+  let began = 0;
+  holder.addEventListener('dragstart', () => began++);
+  for (const id of ['readme', 'notes']) {
+    await drag(id, 'src');
+    await sendMouse({ type: 'up' });
+    await until(() => inside(id), `${ON}: ${id} is in, ${began} dragstart`, 2000);
+  }
+  await sendMouse({ type: 'click', position: center('src') });
+  await frame();
+  expect([began, holder.querySelectorAll('[draggable]').length], ON).to.deep.equal([2, 0]);
+});
+
 it('without movable the same drag moves nothing, and with it a press alone still selects', async () => {
   await mount('');
   await drag('readme', 'src');

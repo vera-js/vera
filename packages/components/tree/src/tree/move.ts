@@ -442,6 +442,8 @@ export const serveMove = (wired: Wired): (() => void) => {
   const heard = [
     ['keydown', onKey],
     ['pointerdown', onPress],
+    /** WebKit says no `pointerdown` for the first press after a drag, so every second one would not begin. */
+    ['mousedown', onPress],
     ['pointerup', unpress],
     ['dragstart', onStart],
     ['dragover', onOver],
