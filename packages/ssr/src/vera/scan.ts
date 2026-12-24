@@ -14,9 +14,10 @@ import { PROSE } from './diagnostics.js';
 import { own, ssrMisuse } from './report.js';
 /** The attribute grammar, from the parser that owns it — see `ATTRIBUTE` below. */
 import { ATTRIBUTE_SOURCE } from './parse.js';
+import { UNTRUSTED, coveredIn } from './cover.js';
 import { freshScan, scanTag } from './tokenizer.js';
 import type { ScannedTag } from './types.js';
-import type { ShadowRootShim } from './nodes.js';
+import type { ElementShim, ShadowRootShim } from './nodes.js';
 
 
 /**
@@ -102,13 +103,16 @@ const MAX_DEPTH = 256;
  * @param emit renders one component tag — its open tag and contents; the scanner writes the close tag
  * @param enclosing the shadow root `markup` is served in, or null for the page: handed to `emit` for each component
  *   found, which records it on the instance (see `getRootNode` in `nodes.ts`)
+ * @param host the component `markup` belongs to: on or under `data-vd-untrusted` it covers every component in it, and
+ *   otherwise the markup's own markers do (`cover.ts`). Asked at the first component found, so markup with none asks nothing
  */
 
 export const renderComponentTags = (
   markup: string,
   depth: number,
-  emit: (name: string, attrs: string, depth: number, children: string | undefined, enclosing: ShadowRootShim | null) => string,
-  enclosing: ShadowRootShim | null
+  emit: (name: string, attrs: string, depth: number, children: string | undefined, enclosing: ShadowRootShim | null, covered: boolean) => string,
+  enclosing: ShadowRootShim | null,
+  host: ElementShim
 ): string => {
   if (depth > MAX_DEPTH)
     throw own(new Error(ssrMisuse('ssr-nesting-depth', PROSE['ssr-nesting-depth']!(String(MAX_DEPTH)))));
@@ -129,9 +133,12 @@ export const renderComponentTags = (
   scanTag(markup, freshScan(0), undefined, tags);
   let out = '';
   let at = 0;
+  /** Which tags are covered: every one (`true`), none (`null`), or those that start where it says. */
+  let covered: true | ReadonlySet<number> | null | undefined;
   for (let k = 0; k < tags.length; k++) {
     const tag = tags[k];
     if (!tag.live || !registry.has(tag.name)) continue;
+    if (covered === undefined) covered = host._$covered$ || host._attributes.has(UNTRUSTED) || coveredIn(markup);
     const { name } = tag;
     const tagText = markup.slice(tag.at, tag.end);
     /** Rewritten, not kept — the component may have changed its own attributes. */
@@ -162,7 +169,7 @@ export const renderComponentTags = (
           close = j;
           break;
         }
-    out += emit(name, attrs, depth + 1, close === -1 ? undefined : markup.slice(tag.end, tags[close].at), enclosing);
+    out += emit(name, attrs, depth + 1, close === -1 ? undefined : markup.slice(tag.end, tags[close].at), enclosing, covered !== null && (covered === true || covered.has(tag.at)));
     if (close === -1) at = tag.end;
     else {
       /** The close tag is consumed with the children, so it is written back here — normalized, like the open tag the component just rewrote. */

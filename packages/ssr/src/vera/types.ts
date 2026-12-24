@@ -117,7 +117,7 @@ export interface ScanResult extends ScanState {
  * A tag the component scan collects (`scanTag`'s `tags`): its span in the markup, its name as the tokenizer reads it,
  * whether it is an end tag, and whether it is LIVE — a start tag in HTML, where the parser creates an element a custom
  * element definition upgrades (never inside `<svg>`/`<math>` outside an integration point). Only names with a `-`
- * are collected, and none inside `<template>` content.
+ * are collected unless every tag is asked for (`cover.ts`), and none inside `<template>` content.
  */
 export type ScannedTag = { readonly at: number; readonly end: number; readonly name: string; readonly closing: boolean; readonly live: boolean };
 

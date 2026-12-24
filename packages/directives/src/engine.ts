@@ -1651,6 +1651,14 @@ const serverWalk = (node: Node): void => {
 };
 
 /**
+ * Whether `@verajs/ssr` rendered this component from a tag on or under `data-vd-untrusted` (`_$covered$`, written by
+ * that package and read here, so never mangled). It renders a component detached, so the pack's climb ends at the
+ * component; its nested components are asked one by one, each at its own settle.
+ */
+const servedCovered = (target: Node): boolean =>
+  (((target as ShadowRoot).nodeType === 11 ? (target as ShadowRoot).host : target) as { _$covered$?: boolean })._$covered$ === true;
+
+/**
  * Evaluates a subtree's declarative directives into the markup, once. Called automatically for
  * every component root during an `@verajs/ssr` render (the `'init'` connector detects the shim),
  * so an app that wires directives is correct when server-rendered with no server-specific setup
@@ -1664,7 +1672,7 @@ const serverWalk = (node: Node): void => {
  */
 export const renderDirectives = (root: Document | ShadowRoot | Element): void => {
   const target: Node = isDocument(root as Node) ? (root as Document).documentElement : (root as Node);
-  if (refused !== null && refused(target)) return;
+  if (refused !== null && (refused(target) || servedCovered(target))) return;
   const walk = () => {
     if (target.nodeType === 1) serverWalk(target);
     else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) serverWalk(c);

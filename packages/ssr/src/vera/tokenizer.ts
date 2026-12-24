@@ -613,9 +613,10 @@ const attributeNamed = (name: string, tagName: string, at: number, edits: number
  * `edits`, when given, collects the positions `fortify` rewrites — a start tag's name end where it is `script`, and
  * a `<template>` start tag's `shadowroot`/`shadowrootmode` attribute names. They are reported from THIS scan, so the
  * `.innerHTML` scan and the template scan cannot disagree about what is a tag: they are one scan. `tags`, when given,
- * collects the component scan's candidates the same way (see `ScannedTag` and `scan.ts`).
+ * collects the component scan's candidates the same way (see `ScannedTag` and `scan.ts`), or, with `every`, each tag
+ * whatever its name (`cover.ts`).
  */
-export const scanTag = (text: string, state: ScanState, edits?: number[], tags?: ScannedTag[]): ScanResult => {
+export const scanTag = (text: string, state: ScanState, edits?: number[], tags?: ScannedTag[], every?: boolean): ScanResult => {
   let { phase, inValue, quote, rawTag, tagName, attrName, serial, closing, inert, comment, textTag, foreign, attrRaw, encoding, font } = state;
   /** The parser-state elements THIS template has open, innermost last — what its end must close (see `compile`). Mutated. */
   const { opens } = state;
@@ -855,7 +856,7 @@ export const scanTag = (text: string, state: ScanState, edits?: number[], tags?:
     /** `emit`: the tag is whole. */
     phase = OUTSIDE;
     /** A tag the component scan wants — see `ScannedTag`. A dashed name never changes parse state, so where it is read is where it sits. */
-    if (tags !== undefined && inert === 0 && tagName.includes('-')) tags.push({ at: tagAt, end: i + 1, name: tagName, closing, live: !closing && foreign === 0 });
+    if (tags !== undefined && inert === 0 && (every || tagName.includes('-'))) tags.push({ at: tagAt, end: i + 1, name: tagName, closing, live: !closing && foreign === 0 });
     /**
      * **Most tags change nothing about how what follows parses.** In HTML with nothing open, only the elements in
      * `STRUCTURAL` do, so every other tag — the `<p>`, `<a>` and `<li>` that are nearly all of real markup — skips the

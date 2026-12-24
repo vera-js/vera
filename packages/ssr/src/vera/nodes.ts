@@ -2122,6 +2122,15 @@ export class ElementShim extends ContainerShim {
   /** An HTML `<template>`'s content once read, and its markup until then (`templateElement`); absent on every other element. */
   declare _content?: FragmentShim;
   declare _raw?: string;
+  /**
+   * **Whether this component's tag stands on or under `data-vd-untrusted` in the markup it was rendered from**, which its
+   * own detached tree cannot say. Read across a package boundary, by `@verajs/directives`' server pass, so its name is
+   * never mangled. Written by the render alone, as a read-only property of a covered instance (`buildInstance`): with a
+   * getter and no setter here, assigning it throws on every other element, so no prop can set it or clear it.
+   */
+  get _$covered$(): boolean {
+    return false;
+  }
   constructor(localName: string = '', namespaceURI: string = HTML_NS, made?: typeof MADE) {
     super();
     /**

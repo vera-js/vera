@@ -248,7 +248,7 @@ const chain = <K extends keyof ServerChains>(name: K) =>
  * itself, carrying what the parent gave it; the marker must name this very tag. The markup's attributes
  * land on it too (values decoded: they were read back out of markup this module escaped).
  */
-const buildInstance = (tag: string, attrString: string, enclosing: ShadowRootShim | null): ComponentInstance => {
+const buildInstance = (tag: string, attrString: string, enclosing: ShadowRootShim | null, covered: boolean): ComponentInstance => {
   /**
    * A tag with no attributes — most of them — does no attribute work at all. The rest are read by `exec` on the shared
    * regex, not `matchAll`, which copies its regex per call; nothing runs between the reads but `decodeEntities`, so the
@@ -296,6 +296,8 @@ const buildInstance = (tag: string, attrString: string, enclosing: ShadowRootShi
    * the page, so all of them carry the field the same way.
    */
   element._enclosing = enclosing;
+  /** Before the attributes, whose callbacks are the first of its code to run. Read-only: see the getter in `nodes.ts`. */
+  if (covered) Object.defineProperty(element, '_$covered$', { value: true });
   /**
    * The first of a repeated name, as the parser keeps it (`heldAt`): the child reads what the browser's parse gives it.
    * A name led by `=` is skipped: the gap between HTML's parser, which keeps it (a client-built child holds `=title`),
@@ -378,8 +380,8 @@ const assemble = ({ open, root }: Pieces, shadow: string, light: string): Assemb
 });
 
 /** One component tag found by the synchronous scan. */
-const emit = (tag: string, attrString: string, depth: number, children: string | undefined, enclosing: ShadowRootShim | null): string => {
-  const { open, inner } = renderInstance(buildInstance(tag, attrString, enclosing), tag, depth, undefined, children);
+const emit = (tag: string, attrString: string, depth: number, children: string | undefined, enclosing: ShadowRootShim | null, covered: boolean): string => {
+  const { open, inner } = renderInstance(buildInstance(tag, attrString, enclosing, covered), tag, depth, undefined, children);
   return open + inner;
 };
 
@@ -401,7 +403,7 @@ const renderInstance = (
     throw own(new Error(ssrMisuse('ssr-async-connected', PROSE['ssr-async-connected']!(tag))));
   const pieces = finishInstance(element, tag, previousTag);
   /** What its template renders sits in its shadow root; what it holds in light DOM sits where it does. */
-  return assemble(pieces, renderComponentTags(pieces.shadow, depth, emit, pieces.root), renderComponentTags(pieces.light, depth, emit, element._enclosing ?? null));
+  return assemble(pieces, renderComponentTags(pieces.shadow, depth, emit, pieces.root, element), renderComponentTags(pieces.light, depth, emit, element._enclosing ?? null, element));
 };
 
 /**
@@ -412,12 +414,12 @@ const renderInstance = (
  */
 const PLACEHOLDER = randomName('vera-async-');
 const PLACEHOLDERS = new RegExp(`${PLACEHOLDER}(\\d+)_`, 'gu');
-const scanAsync = async (markup: string, depth: number, enclosing: ShadowRootShim | null): Promise<string> => {
+const scanAsync = async (markup: string, depth: number, enclosing: ShadowRootShim | null, host: ComponentInstance): Promise<string> => {
   const pending: Promise<string>[] = [];
-  const scanned = renderComponentTags(markup, depth, (tag: string, attrString: string, at: number, children: string | undefined, root: ShadowRootShim | null) => {
-    pending.push(renderInstanceAsync(buildInstance(tag, attrString, root), tag, at, undefined, children).then((r) => r.open + r.inner));
+  const scanned = renderComponentTags(markup, depth, (tag: string, attrString: string, at: number, children: string | undefined, root: ShadowRootShim | null, covered: boolean) => {
+    pending.push(renderInstanceAsync(buildInstance(tag, attrString, root, covered), tag, at, undefined, children).then((r) => r.open + r.inner));
     return `${PLACEHOLDER}${pending.length - 1}_`;
-  }, enclosing);
+  }, enclosing, host);
   if (!pending.length) return scanned;
   const parts = await Promise.all(pending);
   return scanned.replace(PLACEHOLDERS, (_: string, index: string) => parts[Number(index)]);
@@ -439,7 +441,7 @@ const renderInstanceAsync = async (
   }
   if ((await flushFramesAsync(failed(tag))) || cut) timedOut.add(tag);
   const pieces = finishInstance(element, tag, previousTag);
-  return assemble(pieces, await scanAsync(pieces.shadow, depth, pieces.root), await scanAsync(pieces.light, depth, element._enclosing ?? null));
+  return assemble(pieces, await scanAsync(pieces.shadow, depth, pieces.root, element), await scanAsync(pieces.light, depth, element._enclosing ?? null, element));
 };
 
 /* ── the entry points ────────────────────────────────────────────────────────────────────────── */
@@ -655,7 +657,7 @@ const renderModule = async (
   try {
     let rendered: Assembled;
     try {
-      const element = buildInstance(tag, attrString, null);
+      const element = buildInstance(tag, attrString, null, false);
       rendered = isAsync ? await renderInstanceAsync(element, tag, 0, props, children) : renderInstance(element, tag, 0, props, children);
     } catch (error) {
       /**
