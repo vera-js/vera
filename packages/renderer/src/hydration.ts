@@ -461,6 +461,14 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element) =
   later(COMMIT, template, bindings, i, kind, values);
 };
 
+/** `applies`, with an attribute taken away first. The one closure of `afterSpread`, made here so that V8 inlines none into a walk. */
+const takingAway = (name: string, applies: Applies): Applies => ({
+  _$apply$(element, key, run, adopting) {
+    element.removeAttribute(name);
+    applies._$apply$(element, key, run, adopting);
+  },
+});
+
 /**
  * **An attribute after a spread in its tag** (`spreadAt`: the spread's entry in the queue). A spread's keys are written
  * when the queue runs, over whatever is served now, so the attribute is not seeded but queued, and commits after it as on
@@ -473,16 +481,7 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element) =
 const afterSpread = (into: Adoption, i: number, kind: number, live: Element, spreadAt: number): void => {
   into.bindings[i * 2] = live;
   into.bindings[i * 2 + 1] = H[HANDOFF_UNSET];
-  if (kind === ATTR && into.values[i] == null) {
-    const name = into.template.$N[i];
-    const applies = queue[spreadAt + 1] as Applies;
-    queue[spreadAt + 1] = {
-      _$apply$(element, key, run, adopting) {
-        element.removeAttribute(name);
-        applies._$apply$(element, key, run, adopting);
-      },
-    } satisfies Applies;
-  }
+  if (kind === ATTR && into.values[i] == null) queue[spreadAt + 1] = /*@__NOINLINE__*/ takingAway(into.template.$N[i], queue[spreadAt + 1] as Applies);
   later(COMMIT, into.template, into.bindings, i, kind, into.values);
 };
 
