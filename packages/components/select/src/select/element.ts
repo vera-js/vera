@@ -476,6 +476,17 @@ const sameShown = (a: Shown[], b: Shown[] | undefined): boolean =>
 
 /** `create`: the label typed, and the option that joins the list unless the event is canceled. */
 export type SelectCreateDetail = { label: string; option: SelectOption };
+/**
+ * Whether the focus is in the select, or nowhere: a close gives it back to the trigger then. A listener of `change` or `toggle` that has put it
+ * elsewhere, on the field that comes next, keeps it there. Asked of the select's own root first: from outside, a shadow root's focus is its host.
+ */
+const holdsFocus = (host: HTMLElement): boolean => {
+  const { ownerDocument: doc } = host;
+  const near = (host.getRootNode() as Document | ShadowRoot).activeElement;
+  if (near !== null && near !== doc.body) return host.contains(near);
+  return doc.activeElement === null || doc.activeElement === doc.body;
+};
+
 /** `filter`: the search line's text, after its debounce. */
 export type SelectFilterDetail = { query: string };
 
@@ -868,7 +879,9 @@ export class VeraSelect extends HTMLElement {
         remote: () => this.hasAttribute('remote'),
         /** Synchronous, at every write that changes what a trigger shows: a slotted trigger is current in the same task. */
         changed: () => entry.trigger?.sync(),
-        focusTrigger: () => entry.trigger?.focus(),
+        focusTrigger: () => {
+          if (/*@__NOINLINE__*/ holdsFocus(this)) entry.trigger?.focus();
+        },
         canToggle: (next) =>
           this.dispatchEvent(toggleEvent('beforetoggle', next === 'open' ? 'closed' : 'open', next, true)),
         onToggle: (next) => {
@@ -1308,18 +1321,17 @@ export class VeraSelect extends HTMLElement {
           @keydown=${onMenuKeydown}
           @input=${handlers.onSearchInput}
         >
-          <slot name="search" @slotchange=${refresh}>
-            <input
+          <slot name="search" @slotchange=${refresh}>${searchable()
+            ? html`<input
               part="search"
               type="text"
-              ?hidden=${!searchable()}
               placeholder=${attrs()['search-placeholder'] ?? 'Search…'}
               aria-label=${attrs()['search-placeholder'] ?? 'Search…'}
               autocomplete="off"
               ${spread(trigger.searchStamps(state.open ? activeId : null))}
               .value=${state.search}
-            />
-          </slot>
+            />`
+            : null}</slot>
           <div
             id=${`${entry.uid}-listbox`}
             part="list"
