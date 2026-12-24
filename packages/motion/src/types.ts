@@ -979,6 +979,7 @@ export type MotionServerPage = {
   /** Absent on a parsed page: its `<html>` tag is kept as text, so nothing can be written on it. */
   readonly documentElement?: HTMLElement;
   createElement<K extends keyof HTMLElementTagNameMap>(name: K): HTMLElementTagNameMap[K];
+  querySelector: ParentNode['querySelector'];
   querySelectorAll: ParentNode['querySelectorAll'];
 };
 

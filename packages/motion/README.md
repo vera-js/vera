@@ -315,7 +315,8 @@ wireDirectives([motionHost({ play: 0.6 }), intersection]);
   This narrows what markup you don't control can do, but does not make it safe: `scale` and `translate` still paint
   an element over its neighbors (and take its clicks with it), so such markup belongs under `data-vd-untrusted` or
   strict mode. Pass `allowPositioning: true` only for markup that is yours.
-- **Trust is the kernel's:** nothing under `data-vd-untrusted` animates, and strict mode with `trust()` applies as for
+- **Trust is the kernel's:** nothing on or under `data-vd-untrusted` animates, and the server passes (`renderHostMotion`,
+  `renderMotion`) write nothing for it, across shadow roots. Strict mode with `trust()` applies as for
   every directive.
 - **Reduced motion always wins**: nothing animates, and every element rests at one point of its animation. A played
   element rests at its end, an unmatched `when` gate at its start, and a scroll element where it would be with the element

@@ -1802,8 +1802,8 @@ console.log(document.querySelector('h2').hasAttribute('data-vm-motion'), 'compil
 
 - **Safe by default:** a value that can load a URL (`url()`, `image-set()` and the rest, any backslash escape) and the
   positioning keys (`position`, `z-index`, `inset`, `top`/`right`/`bottom`/`left`) are refused unless the page passes
-  `motionHost({ allowUrls: true })` / `motionHost({ allowPositioning: true })`, in JavaScript, never in markup. Nothing under
-  `data-vd-untrusted` animates. Reduced motion animates nothing: each element rests (played: its end; an unmatched
+  `motionHost({ allowUrls: true })` / `motionHost({ allowPositioning: true })`, in JavaScript, never in markup. Nothing on or
+  under `data-vd-untrusted` animates or is served by `renderHostMotion`/`renderMotion`. Reduced motion animates nothing: each element rests (played: its end; an unmatched
   `when` gate: its start; scroll: where it would be centered in the viewport), and `hold: 'start' | 'end' | 0–1` picks the
   point instead.
 - **On a server**, with the page's own array: `renderHostMotion(document, { wire })` serves every element (the client

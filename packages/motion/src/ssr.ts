@@ -158,6 +158,17 @@ export const holdsSheet = (root: MotionServerTree): boolean => {
   return false;
 };
 
+/** The directives' security marker, never namespaced (`@verajs/directives/core`, which this package does not import). */
+const UNTRUSTED = '[data-vd-untrusted]';
+
+/**
+ * **What `data-vd-untrusted` covers in one tree**: the test for an element on or under it, or null when the tree holds
+ * none, so a tree with no marker costs one query and no element is asked. A server pass serves nothing it covers, as the
+ * client starts nothing there, and does not walk a shadow root whose host it covers: everything inside is covered too.
+ */
+export const untrustedIn = (root: MotionServerTree): ((element: Element) => boolean) | null =>
+  root.querySelector(UNTRUSTED) ? (element) => element.closest(UNTRUSTED) !== null : null;
+
 /** A written `<style>` takes the page's nonce, one kept from an earlier run too: a nonce is one response's. */
 const withNonce = <E extends Element>(style: E, nonce: string | undefined): E => {
   if (nonce !== undefined) style.setAttribute('nonce', nonce);
@@ -335,7 +346,9 @@ export const serveMotion = (doc: MotionServerPage, options: RenderMotionOptions,
     const host = root.nodeType === 9 ? (root as MotionServerPage).documentElement : (root as ShadowRoot).host;
     const served = host ? host.hasAttribute('data-vm-served') || holdsSheet(root) : true;
     let marked = 0;
+    const untrusted = untrustedIn(root);
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
+      if (untrusted?.(el)) continue;
       /** `only`: an element another pass serves (the lean host's play elements) is left to it, unmarked here. */
       if (options.only && !options.only(el)) continue;
       const mark = served ? el.getAttribute('data-vm-motion') : null;
@@ -459,7 +472,7 @@ export const serveMotion = (doc: MotionServerPage, options: RenderMotionOptions,
     }
     if (marked && !served) host!.setAttribute('data-vm-served', '');
     for (const el of root.querySelectorAll('*')) {
-      if (el.shadowRoot) walk(el.shadowRoot);
+      if (el.shadowRoot && !untrusted?.(el)) walk(el.shadowRoot);
     }
   };
   walk(doc);

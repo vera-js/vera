@@ -17,7 +17,7 @@
 import { warnUnknownOptions } from '@verajs/shared-utils';
 import { contentHash } from '../contentHash.js';
 import { RENDER_HOST_MOTION } from '../options.js';
-import { holdsSheet, inert } from '../ssr.js';
+import { holdsSheet, inert, untrustedIn } from '../ssr.js';
 import { compile, isSetting, kindOf, leavesOpen, loopLeftOut, read } from './compile.js';
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
@@ -150,7 +150,10 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
     /** The names this call served here before (its own sheets): an element marked under any other name is another
      *  server call's (a standalone `renderMotion`), left as it is and named once. */
     const mine = served ? (ownSheet(root, MARK)?.textContent ?? '') + (ownSheet(root, 'motion')?.textContent ?? '') : '';
+    const untrusted = untrustedIn(root);
     for (const element of root.querySelectorAll('[data-vd-motion]')) {
+      /** On or under `data-vd-untrusted`: neither served nor counted, and nothing about it is a problem to report. */
+      if (untrusted?.(element)) continue;
       const problem = (code: string, args: readonly string[]) => problems.push({ code, args: [...args] });
       const mark = served ? element.getAttribute('data-vm-motion') : null;
       if (mark !== null && !mine.includes(`"${mark}"`)) {
@@ -236,7 +239,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
       marked++;
     }
     if (marked && !served) host!.setAttribute('data-vm-served', '');
-    for (const element of root.querySelectorAll('*')) if (element.shadowRoot) walk(element.shadowRoot);
+    for (const element of root.querySelectorAll('*')) if (element.shadowRoot && !untrusted?.(element)) walk(element.shadowRoot);
   };
   walk(doc);
   if (kineticsPass && owned.size) {
