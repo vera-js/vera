@@ -661,18 +661,21 @@ const evaluate = (el: Element, v: Parsed, overlay?: Record<string, unknown>): un
  * store's value.
  *
  * The dispatch is on the PARSED node, never the evaluated result, and that is load-bearing: a
- * kind-less plain object or an array IS the attribute's literal (paths and expressions carry
- * `kind`), while an object a path evaluates to is someone's live state — walking that would
+ * plain object or an array IS the attribute's literal (paths and expressions carry `kind`; an
+ * author's own key of that name is told by the null prototype both parsers build with), while an object a path evaluates to is someone's live state — walking that would
  * subscribe this hook to every key it touches and write back a clone with a different identity.
+ *
+ * `state`'s initials are writes too, with the keys built so far as the overlay (`readSegments`). What it builds is new
+ * each time: the parsed node is shared by every element with the same attribute text.
  */
-const evaluateDeep = (el: Element, v: Parsed): unknown => {
-  if (Array.isArray(v)) return v.map((entry) => evaluateDeep(el, entry as Parsed));
-  if (v !== null && typeof v === 'object' && (v as { kind?: string }).kind === undefined) {
+const evaluateDeep = (el: Element, v: Parsed, overlay?: Record<string, unknown>): unknown => {
+  if (Array.isArray(v)) return v.map((entry) => evaluateDeep(el, entry as Parsed, overlay));
+  if (v !== null && typeof v === 'object' && ((v as { kind?: string }).kind === undefined || Object.getPrototypeOf(v) === null)) {
     const out: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(v)) out[key] = evaluateDeep(el, entry as Parsed);
+    for (const [key, entry] of Object.entries(v)) out[key] = evaluateDeep(el, entry as Parsed, overlay);
     return out;
   }
-  return evaluate(el, v);
+  return evaluate(el, v, overlay);
 };
 
 /** Run an assignments object: `{ key: value, ... }` — every write goes through the store. */
@@ -1127,7 +1130,7 @@ const stateDirective: AnyDirective = {
         ctx.reject('state-reserved-key', [key]);
         continue;
       }
-      initial[key] = evaluate(el, (parsed as ParsedObject)[key], initial);
+      initial[key] = evaluateDeep(el, (parsed as ParsedObject)[key], initial);
     }
     /**
      * **A server carrier is a PLAIN OBJECT, and that is what makes `static: true` honest.**

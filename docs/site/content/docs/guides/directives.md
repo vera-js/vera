@@ -22,7 +22,7 @@ import { wireDirectives, expressions, interactions } from '@verajs/directives';
 wireDirectives([expressions, interactions]);
 ```
 
-- **`data-vd-state`** holds values for this element and everything inside it.
+- **`data-vd-state`** holds values for this element and everything inside it. A value may use the keys written before it: `{ price: 20, cart: { total: price * 2 } }`. Keys inside `cart` don't see each other.
 - **`data-vd-on-click`** changes them. The name after `on-` is the event.
 - **`data-vd-show`** shows the element while its value is true.
 

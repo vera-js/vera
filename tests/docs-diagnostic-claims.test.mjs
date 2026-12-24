@@ -111,7 +111,7 @@ const CLAIMS = new Map([
   ['packages/directives/README.md#d3d2cb5142', 'bind-allow-dropped'], // a bound iframe allow keeps a device, credential or privacy feature only when the iframe's markup-written data-vd-allow-devices names it; any other is removed and reported
   ['packages/directives/README.md#cae13fcd9a', 'untrusted-not-wired'], // the engine refuses under the marker only with the untrusted pack wired; development warns when it is not
   ['llms.txt#02049805cb', 'untrusted-not-wired'], // the same, in llms.txt
-  ['llms.txt#fe19b83b4e', 'style-camel-key'], // interaction pack: a camelCase style key styles nothing (browser or server-rendered markup); development warns with the dashed name
+  ['llms.txt#b404140b00', 'style-camel-key'], // interaction pack: a camelCase style key styles nothing (browser or server-rendered markup); development warns with the dashed name
   ['packages/motion/README.md#04c74d2729', 'motion-when-blind'], // On an element `./kinetics` drives, these states gate a plain play …; elsewhere they are refused by name — tests/motion-ssr.test.mjs
   ['packages/motion/README.md#1d1f0acc19', 'motion-needs-keyframes'], // Either plays them as written …; with neither, development names each — tests/motion-host-ssr.test.mjs
   ['packages/motion/README.md#5a9bf03a18', 'motion-needs-keyframes'], // Without ./keyframes such a list is named in development — tests/motion-keyframes.test.mjs
