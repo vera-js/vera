@@ -202,6 +202,28 @@ describe('vera-lightbox', () => {
     await until(() => part('zoom').getAttribute('aria-pressed') === 'false', 'the zoom out', 2000);
   });
 
+  it('opens with the focus on its close button, Tab goes through the buttons and never to the list, and the keys work after a press on a picture (CONTROL: Tab leaves the close button)', async () => {
+    await place();
+    links()[0].focus();
+    await sendKeys({ press: 'Enter' });
+    await until(() => viewer()?.open === true, 'the viewer to open', 4000);
+    const at = () => document.activeElement?.getAttribute('data-vera-part') ?? document.activeElement?.localName;
+    expect(at(), `${ON}: at the opening`).to.equal('close');
+    /** Once round, and the browser's own bar or the page between the last and the first. */
+    const stops = [];
+    for (let k = 0; k < 8; k++) {
+      await sendKeys({ press: 'Tab' });
+      stops.push(at());
+    }
+    expect(stops.slice(0, 3), `${ON}: CONTROL`).to.deep.equal(['previous', 'next', 'zoom']);
+    expect(stops.filter((name) => name === 'slides'), `${ON}: ${stops}`).to.deep.equal([]);
+    const { left, top, width, height } = slides()[0].getBoundingClientRect();
+    await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+    await sendKeys({ press: 'End' });
+    await until(() => changes.length === 1, () => `${ON}: a change after End, with the focus on ${at()}`, 4000);
+    expect([changes, part('count').textContent], ON).to.deep.equal([[2], '3 of 3']);
+  });
+
   /** The presses come in one task, so all but the first are made before the list has reached a picture, however fast the engine slides. */
   const FIVE = [1, 2, 3, 4, 5].map(svg);
   const key = (name) => part('close').dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));

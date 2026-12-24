@@ -20,7 +20,7 @@ With no script each link opens its picture, a new tab works, and the page prints
   A plain click opens the viewer on it. A click with Ctrl, Cmd, Shift or Alt, a middle click, and one the page canceled are the
   browser's.
 - **The viewer** is a native modal `<dialog>`, made at the first opening: the rest of the page is inert while it is open, and Escape
-  closes it. Closing gives focus to the link of the picture last seen, scrolled into view. A page that closes it and opens it again
+  closes it. It opens with the focus on its close button. Closing gives focus to the link of the picture last seen, scrolled into view. A page that closes it and opens it again
   at once (`dialog.close()`, then `open(n)`) gets the new opening whole: the close is told a task later, and by then it is open again.
 - **Moving between pictures** is the browser's own swipe and snap, with its fling, and the previous and next buttons, the arrow keys
   (right to left too), Home and End. A press while the list still slides goes on from the picture it is sliding to, so three quick
@@ -43,7 +43,7 @@ With no script each link opens its picture, a new tab works, and the page prints
 - **The look** is dark whatever the page's scheme: `--vera-lightbox-bg` and `--vera-lightbox-fg`. `data-vera-look="none"` drops the
   colors and the bar's look; the viewer still fills the screen, swipes and zooms, and the bar stands at its foot.
 - **With no look of ours.** `import '@vera-components/lightbox/structure'` in place of `@vera-components/lightbox` registers the same element with the full screen, the swipe, the zoom and the keys, and none of the look: the background, the caption's shade and the buttons are yours. Give it your own CSS, directives and motion, or link ours: `@vera-components/lightbox/lightbox.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. A `display` of your own on something the element hides shows it: add `:not([hidden])`. **What is yours then:** a size to press: with a reset and no padding of yours a button is as small as its text, and WCAG asks for 24 × 24 CSS px, or room around it. An edge under forced colors, which draw a border and not a background: `border: 1px solid transparent` is enough.
-- **What axe says of an open viewer:** `scrollable-region-focusable`, on the list of pictures: it scrolls, and neither it nor anything in it is marked as taking the focus. The arrow keys turn the pictures from wherever the focus is in the viewer, and the previous and next buttons do too, so a keyboard reaches every one.
+- **What axe says of an open viewer:** `scrollable-region-focusable`, on the list of pictures: it scrolls, and neither it nor anything in it is a Tab stop, on purpose, since there is nothing in it to press. The arrow keys turn the pictures from wherever the focus is in the viewer, and the previous and next buttons do too, so a keyboard reaches every one.
 - **Not yet:** an event before a change that a page can cancel: a swipe is the browser's own scroll.
 
 **Measured by hand** on a Galaxy S25 Ultra, in an Android WebView (Chromium 158). Chrome for Android itself, Safari on iOS and iPadOS,

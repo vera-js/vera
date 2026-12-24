@@ -412,9 +412,16 @@ const serve = (host: LightboxHost): (() => void) => {
     list.setAttribute(`${MARK}-slides`, '');
     list.setAttribute('data-vera-part', 'slides');
     list.setAttribute('role', 'list');
+    /**
+     * No Tab stop: the keys are heard anywhere in the viewer, and a stop with nothing to press is one more for everybody on a keyboard. Left to
+     * itself a list that scrolls is one in Chromium and Firefox, and not in WebKit.
+     */
+    list.tabIndex = -1;
     const bar = viewer.appendChild(doc.createElement('div'));
     bar.setAttribute('data-vera-part', 'bar');
     const close = bar.appendChild(button('close'));
+    /** The focus at the opening, or the dialog gives it to the first in it that can take one: the list. */
+    close.setAttribute('autofocus', '');
     previous = bar.appendChild(button('previous'));
     next = bar.appendChild(button('next'));
     zoom = bar.appendChild(button('zoom'));
