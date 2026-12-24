@@ -1,0 +1,81 @@
+/* Vera pattern: quotes, version 1
+   Yours to change. Plain CSS, no component and no script. The words in it say what to write there: put in what your own
+   customers said.
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
+   All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
+   @layer theme, base, vera, components, utilities; */
+@layer vera {
+  .vp-quotes {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+    overflow-wrap: break-word;
+  }
+
+  .vp-quotes h2 {
+    margin: 0 0 32px;
+    font-size: 2rem;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .vp-quotes ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The name stands at the foot of each, however long the words are */
+  .vp-quotes figure {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    justify-content: space-between;
+    box-sizing: border-box;
+    block-size: 100%;
+    margin: 0;
+    padding: 24px;
+    border: 1px solid var(--vera-border, light-dark(#e4e4ea, #2e2e37));
+    border-radius: var(--vera-radius, 8px);
+    background: var(--vera-surface, light-dark(#fff, #17171c));
+  }
+
+  .vp-quotes blockquote,
+  .vp-quotes p {
+    margin: 0;
+  }
+
+  .vp-quotes p {
+    font-size: 1.125rem;
+  }
+
+  .vp-quotes figcaption {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .vp-quotes span {
+    min-inline-size: 0;
+  }
+
+  .vp-quotes strong {
+    display: block;
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+  }
+
+  .vp-quotes img {
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
