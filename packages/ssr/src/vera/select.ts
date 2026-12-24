@@ -48,7 +48,7 @@
 import type { ContainerShim, ElementShim, FragmentShim } from './nodes.js';
 import { PROSE } from './diagnostics.js';
 import { HTML_NS, parseChunks, sayDeclined } from './nodes.js';
-import { asciiLower, CSS_ESCAPE as ESCAPED } from './escaping.js';
+import { asciiLower, CSS_ESCAPE as ESCAPED, cssStringOf } from './escaping.js';
 import { own, quoted, ssrMisuse } from './report.js';
 import { registry } from './registry.js';
 
@@ -92,9 +92,9 @@ const SPACES = /^[ \t\n\r\f]*/;
  * `[name op "value" i]` — every attribute operator the platform defines. A value may hold CSS escapes (`\"`, `\\`,
  * `\31 `), in quotes or bare: a quoted value used to end at its first quote, escaped or not, so `[x="a\"b"]` fell
  * through to the bare form and matched a value WITH its quotes, a wrong answer. A quoted value ends on its line, unless
- * the break is escaped; a bare one is an identifier.
+ * the break is escaped or a hex escape takes it (`\a` and a line break are one character); a bare one is an identifier.
  */
-const ATTRIBUTE = new RegExp(String.raw`^\[${SPACE}*(${IDENT})${SPACE}*(?:([~^$*|]?=)${SPACE}*(?:"((?:[^"\\\n\r\f]|\\[\s\S])*)"|'((?:[^'\\\n\r\f]|\\[\s\S])*)'|(${IDENT}))${SPACE}*(?:([iIsS])${SPACE}*)?)?\]`);
+const ATTRIBUTE = new RegExp(String.raw`^\[${SPACE}*(${IDENT})${SPACE}*(?:([~^$*|]?=)${SPACE}*(?:"(${cssStringOf('"')})"|'(${cssStringOf("'")})'|(${IDENT}))${SPACE}*(?:([iIsS])${SPACE}*)?)?\]`);
 /** A CSS escape: hex (one optional whitespace after it), a line continuation (inside a string, it is nothing), or one character as itself. */
 const ESCAPE = /\\(?:([0-9a-fA-F]{1,6})(?:\r\n|[ \t\n\r\f])?|(\r\n|[\n\r\f])|([\s\S]))/g;
 const decodeEscape = (_: string, hex: string | undefined, newline: string | undefined, character: string | undefined): string => {

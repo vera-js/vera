@@ -7,7 +7,7 @@
  * two copies is how the shims drifted apart the first time.
  */
 
-import { asciiLower, CSS_ESCAPE } from './escaping.js';
+import { asciiLower, CSS_ESCAPE, cssStringOf } from './escaping.js';
 import type { ElementShim } from './nodes.js';
 
 /** One declaration of a `style` attribute, by property name: its value and whether it was `!important`. */
@@ -173,14 +173,12 @@ export const tokenListView = (element: ElementShim, attribute: string) => {
   });
 };
 
-/** What a string holds: an escape, an escaped line break (CR LF is one), or any character but its quote, a `\` and a line break. */
-const HELD = (quote: string): string => String.raw`(?:[^${quote}\\\n\r\f]|${CSS_ESCAPE}|\\(?:\r\n|[\n\r\f]))*`;
 /**
  * The pieces a style is read in: a comment, `<!--`, a string (its closing quote captured), a name with the `(` after it (captured; a `#` or
  * `@` before it included; U+0000 is a name's, as U+FFFD), or one character. A string ends at its quote or before a line break; a comment never closed takes the rest.
  */
 const PIECE = new RegExp(
-  String.raw`\/\*[^]*?(?:\*\/|$)|<!--|"${HELD('"')}("?)|'${HELD("'")}('?)|[#@]?(?:[\w-]|[^\x01-\x7f]|${CSS_ESCAPE})+(\()?|[^]`,
+  String.raw`\/\*[^]*?(?:\*\/|$)|<!--|"${cssStringOf('"')}("?)|'${cssStringOf("'")}('?)|[#@]?(?:[\w-]|[^\x01-\x7f]|${CSS_ESCAPE})+(\()?|[^]`,
   'g'
 );
 /** After `url(`: whether a quote follows, which makes it a function like any other. */

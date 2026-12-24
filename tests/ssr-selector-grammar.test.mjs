@@ -162,6 +162,18 @@ test('a name with an escape or a letter outside ASCII finds its element, and a c
     assert.equal(ids(selector), expected, selector);
 });
 
+test('a hex escape in a quoted value takes the line break after it, and an escaped line break is nothing', () => {
+  const root = shimDocument.createElement('div');
+  for (const [id, title] of [['one', '\nb'], ['two', 'ab']]) {
+    const node = root.appendChild(shimDocument.createElement('p'));
+    node.id = id;
+    node.setAttribute('title', title);
+  }
+  const ids = (selector) => [...root.querySelectorAll(selector)].map((node) => node.id).join();
+  for (const [selector, expected] of [['[title="\\a b"]', 'one'], ['[title="\\a\nb"]', 'one'], ['[title="\\a\r\nb"]', 'one'], ['[title="\\a\fb"]', 'one'], ['[title="a\\\nb"]', 'two'], ['[title="a\\\r\nb"]', 'two']])
+    assert.equal(ids(selector), expected, JSON.stringify(selector));
+});
+
 test('what has been read is kept for a number of selectors, not for every one ever asked', () => {
   assert.ok(kept?.has('.find-the-cache'), 'CONTROL: this is the cache');
   const fragment = shimDocument.createDocumentFragment();
