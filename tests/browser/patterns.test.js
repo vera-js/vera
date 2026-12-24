@@ -47,7 +47,8 @@ const framed = async (set, width = 1000) => {
   frame.onload = () => (loaded = true);
   set(frame);
   document.body.append(frame);
-  await until(() => loaded, () => `the frame's load event (it is ${frame.contentDocument?.readyState})`, 10000);
+  /** With its address: an empty frame is "complete" too, at about:blank, before its page has come. */
+  await until(() => loaded, () => `the frame's load event (${frame.contentDocument?.URL} is ${frame.contentDocument?.readyState})`, 10000);
   return { doc: frame.contentDocument, win: frame.contentWindow };
 };
 const open = async (id, { twice = false, width } = {}) => {
