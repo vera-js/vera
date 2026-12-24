@@ -43,12 +43,26 @@
       "types": "./dist/development/vera-signature-pad-export.d.ts",
       "development": "./dist/development/vera-signature-pad-export.js",
       "default": "./dist/vera-signature-pad-export.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-signature-pad-structure.d.ts",
+      "development": "./dist/development/vera-signature-pad-structure.js",
+      "default": "./dist/vera-signature-pad-structure.min.js"
+    },
+    "./signature-pad.css": "./dist/vera-signature-pad.css"
   },
   "sideEffects": [
     "./dist/development/vera-signature-pad.js",
-    "./dist/vera-signature-pad.min.js"
+    "./dist/vera-signature-pad.min.js",
+    "./dist/development/vera-signature-pad-structure.js",
+    "./dist/vera-signature-pad-structure.min.js",
+    "./dist/vera-signature-pad.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -69,7 +83,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -132,6 +147,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/signature-pad",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

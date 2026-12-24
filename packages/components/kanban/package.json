@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-kanban-element.d.ts",
       "development": "./dist/development/vera-kanban-element.js",
       "default": "./dist/vera-kanban-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-kanban-structure.d.ts",
+      "development": "./dist/development/vera-kanban-structure.js",
+      "default": "./dist/vera-kanban-structure.min.js"
+    },
+    "./kanban.css": "./dist/vera-kanban.css"
   },
   "sideEffects": [
     "./dist/development/vera-kanban.js",
-    "./dist/vera-kanban.min.js"
+    "./dist/vera-kanban.min.js",
+    "./dist/development/vera-kanban-structure.js",
+    "./dist/vera-kanban-structure.min.js",
+    "./dist/vera-kanban.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -64,7 +78,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -127,6 +142,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/kanban",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

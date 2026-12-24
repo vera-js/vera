@@ -43,17 +43,27 @@
       "types": "./dist/development/vera-color-picker-oklch.d.ts",
       "development": "./dist/development/vera-color-picker-oklch.js",
       "default": "./dist/vera-color-picker-oklch.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-color-picker-structure.d.ts",
+      "development": "./dist/development/vera-color-picker-structure.js",
+      "default": "./dist/vera-color-picker-structure.min.js"
+    },
+    "./color-picker.css": "./dist/vera-color-picker.css"
   },
   "sideEffects": [
     "./dist/development/vera-color-picker.js",
     "./dist/vera-color-picker.min.js",
     "./dist/development/vera-color-picker-oklch.js",
-    "./dist/vera-color-picker-oklch.min.js"
+    "./dist/vera-color-picker-oklch.min.js",
+    "./dist/development/vera-color-picker-structure.js",
+    "./dist/vera-color-picker-structure.min.js",
+    "./dist/vera-color-picker.css"
   ],
   "vera": {
     "registers": [
-      "./oklch"
+      "./oklch",
+      "./structure"
     ]
   },
   "peerDependencies": {
@@ -73,7 +83,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -136,6 +147,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/color-picker",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

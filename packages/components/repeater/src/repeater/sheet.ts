@@ -4,15 +4,15 @@
  * keep the page's own look: only a row that is given focus shows it.
  */
 import { FOCUS } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraRepeaterLook$';
 
 const HOST = '[data-vera-repeater]:not([data-vera-look="none"])';
 
-export const LOOK =
+export const RULES =
   `:where(${HOST}){display:block}` +
   `:where(${HOST} [tabindex="-1"]:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
-  /* From here on, what holds with the look off too. */
-  /** A display of the look would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-repeater][hidden]:not([hidden="until-found"])){display:none}';
+  /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
+  WORKS;

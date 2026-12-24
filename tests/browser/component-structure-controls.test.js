@@ -1,10 +1,10 @@
 /**
  * **More components with no look (`./structure`), against the whole ones**, as `component-structure.test.js` reads the others: a time picker, a
- * code input, a tag input, a rating, a list to sort and a notification center.
+ * code input, a tag input, a rating, a list to sort, a notification center, a signature, a board, a color, a gradient, two lists and rows to repeat.
  *
  * - Every state of the demos, closed and open (`structure-rows.js`): with no sheet, and with `<name>.css` linked.
  * - The same presses and keys give the same events, values, states and focus.
- * - What each works by with no look: a popup under its button, the dots of a masked code, a handle a finger can drag by.
+ * - What each works by with no look: a popup under its button, the dots of a masked code, a handle a finger can drag by, a thumb at its color.
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys } from '@web/test-runner-commands';
@@ -16,24 +16,42 @@ import { defineAs as tagInputAs } from '../../packages/components/tag-input/dist
 import { defineAs as ratingAs } from '../../packages/components/rating/dist/development/vera-rating-element.js';
 import { defineAs as sortableListAs } from '../../packages/components/sortable-list/dist/development/vera-sortable-list-element.js';
 import { defineAs as notificationCenterAs } from '../../packages/components/notification-center/dist/development/vera-notification-center-element.js';
+import { defineAs as signaturePadAs } from '../../packages/components/signature-pad/dist/development/vera-signature-pad-element.js';
+import { defineAs as kanbanAs } from '../../packages/components/kanban/dist/development/vera-kanban-element.js';
+import { defineAs as colorPickerAs } from '../../packages/components/color-picker/dist/development/vera-color-picker-element.js';
+import { defineAs as gradientEditorAs } from '../../packages/components/gradient-editor/dist/development/vera-gradient-editor-element.js';
+import { defineAs as transferListAs } from '../../packages/components/transfer-list/dist/development/vera-transfer-list-element.js';
+import { defineAs as repeaterAs } from '../../packages/components/repeater/dist/development/vera-repeater-element.js';
 import '../../packages/components/time-picker/dist/development/vera-time-picker-structure.js';
 import '../../packages/components/otp-input/dist/development/vera-otp-input-structure.js';
 import '../../packages/components/tag-input/dist/development/vera-tag-input-structure.js';
 import '../../packages/components/rating/dist/development/vera-rating-structure.js';
 import '../../packages/components/sortable-list/dist/development/vera-sortable-list-structure.js';
 import '../../packages/components/notification-center/dist/development/vera-notification-center-structure.js';
+import '../../packages/components/signature-pad/dist/development/vera-signature-pad-structure.js';
+import '../../packages/components/kanban/dist/development/vera-kanban-structure.js';
+import '../../packages/components/color-picker/dist/development/vera-color-picker-structure.js';
+import '../../packages/components/gradient-editor/dist/development/vera-gradient-editor-structure.js';
+import '../../packages/components/transfer-list/dist/development/vera-transfer-list-structure.js';
+import '../../packages/components/repeater/dist/development/vera-repeater-structure.js';
 import { ON } from './engine.js';
 import { clear, compareDemos, frame, placer, told } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
-const NAMES = ['time-picker', 'otp-input', 'tag-input', 'rating', 'sortable-list', 'notification-center'];
+const NAMES = ['time-picker', 'otp-input', 'tag-input', 'rating', 'sortable-list', 'notification-center', 'signature-pad', 'kanban', 'color-picker', 'gradient-editor', 'transfer-list', 'repeater'];
 timePickerAs('whole-time-picker');
 otpInputAs('whole-otp-input');
 tagInputAs('whole-tag-input');
 ratingAs('whole-rating');
 sortableListAs('whole-sortable-list');
 notificationCenterAs('whole-notification-center');
+signaturePadAs('whole-signature-pad');
+kanbanAs('whole-kanban');
+colorPickerAs('whole-color-picker');
+gradientEditorAs('whole-gradient-editor');
+transferListAs('whole-transfer-list');
+repeaterAs('whole-repeater');
 const place = placer(NAMES);
 afterEach(clear);
 compareDemos(NAMES, place);
@@ -129,4 +147,77 @@ it('with no look a popup is under its button, a masked code shows dots, and a ha
   expect([await dots('masked'), await dots('')], `${ON}: dots, and CONTROL none`).to.deep.equal(['disc', 'none']);
   const list = await place(`<style>button { touch-action: manipulation }</style>${LIST}`);
   expect(getComputedStyle(part(list, 'handle')).touchAction, `${ON}: over a rule of the page`).to.equal('none');
+});
+
+const BOARD = `<vera-kanban>${[['todo', ['Fix', 'Paint']], ['done', []]].map(([id, cards]) => `<section aria-label="${id}"><ul data-column="${id}">${cards.map((name) => `<li><button type="button" data-vera-part="handle" aria-label="Move ${name}"></button> ${name}</li>`).join('')}</ul></section>`).join('')}</vera-kanban>`;
+const ROW = '<li><input aria-label="Name" name="items[0][name]"><button data-vera-part="remove">Remove</button></li>';
+const ROWS = `<vera-repeater name="items"><ol>${ROW}</ol><template>${ROW}</template><button data-vera-part="add">Add</button></vera-repeater>`;
+const TWO = `<vera-transfer-list><ul>${['a', 'b'].map((name) => `<li><label><input type="checkbox" name="cols" value="${name}"> ${name}</label></li>`).join('')}</ul><ol data-vera-part="chosen" aria-label="Chosen"></ol></vera-transfer-list>`;
+const COLOR = '<vera-color-picker><label>Color <input value="#3366ff"></label></vera-color-picker>';
+const GRADIENT = '<vera-gradient-editor><label>Background <input value="linear-gradient(90deg, #ff0000, #0000ff)"></label></vera-gradient-editor>';
+
+it('a board, rows, two lists, a color and a gradient: the same presses and keys give the same events, values, states and focus', async function () {
+  this.timeout(30000);
+  const run = async (whole) => {
+    const heard = [];
+    const hear = (box, ...types) => types.forEach((type) => box.addEventListener(type, ({ target }) => heard.push(`${type} ${target.value ?? ''}`), true));
+    const out = [];
+    const board = await place(BOARD, { whole });
+    hear(board, 'beforekanbanchange', 'kanbanchange');
+    board.querySelector('button').focus();
+    for (const key of ['Space', 'ArrowRight', 'Space']) await sendKeys({ press: key });
+    await until(() => board.querySelector('[data-column="done"] li') !== null, `${ON}: moved`, 3000);
+    await frame();
+    out.push(told(board));
+    const rows = await place(ROWS, { whole });
+    hear(rows, 'beforerepeaterchange', 'repeaterchange');
+    await until(() => part(rows, 'add').type === 'button', `${ON}: served`, 3000);
+    part(rows, 'add').click();
+    await until(() => rows.querySelectorAll('li').length === 2, `${ON}: a second row`, 3000);
+    out.push([...told(rows), ...[...rows.querySelectorAll('input')].map((input) => input.name)]);
+    const two = await place(TWO, { whole });
+    two.querySelector('[value="b"]').click();
+    await until(() => part(two, 'chosen').childElementCount === 1, `${ON}: chosen`, 3000);
+    out.push([...told(two), part(two, 'chosen').textContent.trim()]);
+    const color = await place(COLOR, { whole });
+    await until(() => part(color, 'hue') !== null, `${ON}: the panel`, 3000);
+    hear(color, 'input', 'change');
+    part(color, 'hue').value = '0';
+    for (const type of ['input', 'change']) part(color, 'hue').dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+    out.push([...told(color), color.querySelector('input').value]);
+    const gradient = await place(GRADIENT, { whole });
+    await until(() => part(gradient, 'add') !== null, `${ON}: the stops`, 3000);
+    part(gradient, 'add').click();
+    await until(() => gradient.querySelectorAll('[data-vera-part="stop"]').length === 3, `${ON}: a third stop`, 3000);
+    await frame();
+    out.push([...told(gradient), gradient.querySelector('input').value]);
+    return [out, heard];
+  };
+  const [whole, structure] = [await run(true), await run(false)];
+  expect(structure, ON).to.deep.equal(whole);
+  const [, rows, two, color, gradient] = structure[0];
+  expect(rows.slice(-2), `${ON}: CONTROL, each row has its name`).to.deep.equal(['items[0][name]', 'items[1][name]']);
+  expect([two.at(-1)[0], color.at(-1)], `${ON}: CONTROL, what was chosen`).to.deep.equal(['b', '#ff3333']);
+  expect(gradient.at(-1).split('#').length, `${ON}: CONTROL, three colors in ${gradient.at(-1)}`).to.equal(4);
+});
+
+it('with no look a thumb stands at its color, the handles take a finger, a pad has its shape and an empty column a height', async () => {
+  const near = (one, other, what) => expect(Math.abs(one - other), `${ON}: ${what}, ${one} for ${other}`).to.be.below(1.5);
+  const color = await place(`<style>[data-vera-part="area"] { height: 100px }</style>${COLOR}`);
+  await until(() => part(color, 'thumb') !== null, `${ON}: the panel`, 3000);
+  const [area, thumb] = [part(color, 'area').getBoundingClientRect(), part(color, 'thumb').getBoundingClientRect()];
+  near(thumb.left + thumb.width / 2, area.left + area.width * 0.8, 'at 80% of the area, its saturation');
+  near(thumb.top + thumb.height / 2, area.top, 'at its top, its brightness');
+  const gradient = await place(`<style>[data-vera-part="bar"] { height: 20px }</style>${GRADIENT}`);
+  await until(() => part(gradient, 'handle') !== null, `${ON}: the bar`, 3000);
+  const [bar, handle] = [part(gradient, 'bar').getBoundingClientRect(), part(gradient, 'handle').getBoundingClientRect()];
+  near(handle.left + handle.width / 2, bar.left, 'the first stop at the start of the bar');
+  const board = await place(`<style>button { touch-action: manipulation }</style>${BOARD}`);
+  expect([part(color, 'area'), part(gradient, 'handle'), part(board, 'handle')].map((node) => getComputedStyle(node).touchAction), `${ON}: a finger drags`).to.deep.equal(['none', 'none', 'none']);
+  const empty = board.querySelector('[data-column="done"]');
+  expect(empty.getBoundingClientRect().height, `${ON}: a column with no card can be dropped on`).to.be.at.least(parseFloat(getComputedStyle(empty).fontSize) * 3 - 1);
+  const pad = part(await place('<vera-signature-pad><label>Name <input></label></vera-signature-pad>'), 'pad');
+  await until(() => pad.querySelector('svg') !== null, `${ON}: the pad`, 3000);
+  const { width, height } = pad.querySelector('svg').getBoundingClientRect();
+  near(width / height, 2.5, 'five by two');
 });
