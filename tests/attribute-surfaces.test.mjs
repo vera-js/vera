@@ -31,6 +31,7 @@ const NOT_THEIRS = {
   'data-vera-announce': "the announce hook's own live region",
   'data-vera-crossed': 'the mark of a popup that runs the other way than its page, for its own sheet',
   'data-vera-pane': "split-view's mark, which the resizer's sheet leaves alone",
+  'data-vera-speaks': 'the mark of an element that says its own wait, which the announce hook reads around what it is asked to say',
   'data-vera-scrolls': 'the list the table keeps, on its wrapper, of what it wrote there',
 };
 

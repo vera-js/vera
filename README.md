@@ -70,12 +70,12 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/keyframes` | 15.54 KB | 6.48 KB |
 | `@verajs/motion/tween` | 1.88 KB | 1.06 KB |
 | `@verajs/motion/playback` | 1.81 KB | 909 B |
-| `@vera-components/select` | 35.04 KB | 11.05 KB |
-| `@vera-components/select/elements` | 34.83 KB | 10.99 KB |
+| `@vera-components/select` | 35.20 KB | 11.12 KB |
+| `@vera-components/select/elements` | 35.00 KB | 11.06 KB |
 | `@vera-components/select/fonts` | 2.15 KB | 1.19 KB |
 | `@vera-components/select/window` | 6.34 KB | 2.77 KB |
 | `@verajs/hooks/anchor` | 7.16 KB | 2.88 KB |
-| `@verajs/hooks/announce` | 3.92 KB | 1.74 KB |
+| `@verajs/hooks/announce` | 3.94 KB | 1.75 KB |
 | `@verajs/hooks/labeled` | 2.61 KB | 1.25 KB |
 | `@verajs/hooks/light-dismiss` | 991 B | 514 B |
 | `@verajs/hooks/selectable` | 3.67 KB | 1.67 KB |

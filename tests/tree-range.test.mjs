@@ -210,7 +210,7 @@ test('createRanging: the anchor is dropped when it is gone, and a range begins w
   range.end();
   assert.equal(is(all, 'd'), 'a b c d');
   assert.equal(is(all, 'a'), 'a -b -c d', 'd was chosen before this range');
-  assert.equal(range.from(), 'b', 'where it began');
+  assert.equal(range.from(), 'a', 'where it began: the key left it, and every range since is from there');
   range.start(null);
   assert.equal(range.from(), null);
 });

@@ -44,6 +44,7 @@ const OWN = [
 /** Files that write `display:` and hold no sheet, with what it is. */
 const NO_SHEET = {
   'color-picker/src/color-picker/demo.ts': 'the inline style of a swatch the demo page writes',
+  'combobox/src/combobox/demo.ts': 'the inline style of a box of the page around the input',
   'markdown-editor/src/pictures/pictures.ts': "an editor's own theme: the picture it draws",
   'markdown-editor/src/suggest/suggest.ts': "an editor's own theme: the box around the list, whose sheet is look.ts's",
   'markdown-editor/src/uploads/uploads.ts': "an editor's own theme: the line it draws for a file",

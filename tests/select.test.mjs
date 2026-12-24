@@ -192,7 +192,7 @@ test('keyboard: ArrowDown opens from the trigger; arrows skip disabled; Enter pi
 });
 
 test('search filters the listbox and the empty message reports a barren query', async () => {
-  const element = await mount();
+  const element = await mount((el) => el.setAttribute('searchable', ''));
   part(element, 'trigger').click();
   await frame();
   const search = part(element, 'search');
@@ -313,7 +313,8 @@ test('a change listener that takes the select out of the page, alone or with wha
       element.addEventListener('change', () => (gone === 'the select' ? element : holder).remove());
       root(element).querySelectorAll('[part="option"]')[1].click();
       await frame();
-      assert.deepEqual([element.value, doc.activeElement, errors], ['b', doc.body, []], `${light ? 'light' : 'shadow'}, ${gone}`);
+      /** jsdom answers null, where an engine answers the body, once what is around a shadow root with the focus in it is gone. */
+      assert.deepEqual([element.value, doc.activeElement ?? doc.body, errors], ['b', doc.body, []], `${light ? 'light' : 'shadow'}, ${gone}`);
       holder.remove();
     }
   const element = await mount();

@@ -76,6 +76,12 @@ if (SCENARIO === 'ssr') {
     element.querySelector('input').click();
     await settle();
     out.states.open = parts(element);
+    /** The box is the page's own. */
+    const boxed = document.createElement(TAG);
+    boxed.innerHTML = '<div data-vera-part="box"><input aria-label="City" list="d"></div><datalist id="d"><option>Oslo</option></datalist>';
+    document.body.append(boxed);
+    await settle();
+    out.states['in a box'] = parts(boxed);
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
