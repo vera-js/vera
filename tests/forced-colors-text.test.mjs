@@ -32,6 +32,7 @@ const read = (css) => blocksOf(withoutCssComments(css)).filter(({ body }) => WRI
 /** Every text of rules a source file exports, by the component it is of. */
 const sheets = new Map();
 const files = globSync('packages/components/*/src/**/*.ts', { cwd: ROOT }).map(posix).filter((file) => !file.endsWith('.d.ts') && /export const \w*(?:LOOK|RULES|STYLES)\b/.test(readFileSync(`${ROOT}${file}`, 'utf8')));
+assert.ok(files.length > 0, 'the scan is broken, not the sheets');
 const built = buildSync({ absWorkingDir: ROOT, entryPoints: files, bundle: true, write: false, outdir: 'out', outbase: 'packages', format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' }, logLevel: 'silent' }).outputFiles;
 for (const [i, { text }] of built.entries()) {
   const module = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);

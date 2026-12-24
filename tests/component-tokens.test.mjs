@@ -135,9 +135,11 @@ const DATA = new Map([
   ['packages/components/color-picker/src/color-picker/color.ts', 2],
   ['packages/components/color-picker/src/color-picker/oklch.ts', 2],
   ['packages/components/color-picker/src/color-picker/parse.ts', 2],
-  ['packages/components/color-picker/src/color-picker/sheet.ts', 16],
+  ['packages/components/color-picker/src/color-picker/sheet.structure.ts', 14],
+  ['packages/components/color-picker/src/color-picker/sheet.ts', 2],
   ['packages/components/gradient-editor/src/gradient-editor/color.ts', 4],
-  ['packages/components/gradient-editor/src/gradient-editor/sheet.ts', 4],
+  ['packages/components/gradient-editor/src/gradient-editor/sheet.structure.ts', 2],
+  ['packages/components/gradient-editor/src/gradient-editor/sheet.ts', 2],
   ['packages/components/signature-pad/src/export.ts', 1],
 ]);
 
