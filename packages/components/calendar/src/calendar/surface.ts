@@ -82,6 +82,7 @@ export const calendarSurface = {
     { on: 'day', attribute: 'aria-disabled', values: ['true'] },
     { on: 'day', attribute: 'data-range', values: ['start', 'middle', 'end', 'start end', 'preview (with one of them: the range is not made yet)'] },
     { on: 'day', attribute: 'data-weekend', values: ['(present on a weekend day)'] },
+    { on: 'day', attribute: 'data-note', values: ['(the text that note() gave it, drawn under the date)'] },
   ],
   customStates: [],
   tokens: ['--vera-accent', '--vera-accent-fg', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius'],

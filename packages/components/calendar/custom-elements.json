@@ -355,6 +355,13 @@
               "values": [
                 "(present on a weekend day)"
               ]
+            },
+            {
+              "on": "day",
+              "attribute": "data-note",
+              "values": [
+                "(the text that note() gave it, drawn under the date)"
+              ]
             }
           ],
           "vera-custom-states": []
