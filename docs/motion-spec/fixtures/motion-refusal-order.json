@@ -745,6 +745,18 @@
       "usable": true
     },
     {
+      "name": "scroll three halves refuse, percentages alone",
+      "raw": "{ keyframes: { opacity: '0% 0, 100% 1' }, play: 'scroll', scroll: '10%, 20%, 30%' }",
+      "rejected": [
+        {
+          "code": "motion-setting-range",
+          "where": "scroll"
+        }
+      ],
+      "settings": {},
+      "usable": true
+    },
+    {
       "name": "scroll whitespace is tolerated around the comma",
       "raw": "{ keyframes: { opacity: '0, 1' }, scroll: '  top   bottom ,  bottom top  ' }",
       "rejected": [],
