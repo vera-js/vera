@@ -6,6 +6,7 @@
 import { announce } from '@verajs/hooks/announce';
 import { borrow, composing, fold, languageOf, matching, onReset, words } from '@verajs/components-utils';
 import { cellOf, shown } from './cells.js';
+import type { Way } from './serve.js';
 
 const FIELD = 'input[data-vera-part="search"]';
 /** How long typing rests before the count is said: a message in the middle of it talks over the typed letters. */
@@ -36,7 +37,7 @@ const read = (body: HTMLTableSectionElement): { heading: HTMLTableRowElement | n
 const matters = (node: Node): boolean => node.nodeType === 1 && ((node as Element).matches(`tr,tbody,${FIELD}`) || (node as Element).querySelector(FIELD) !== null);
 
 /** Filters `table`'s rows from now on. Answers the release, which shows them all again. */
-export const filtering = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
+export const filtering = (host: HTMLElement, table: HTMLTableElement, { prefix, gone }: Way): (() => void) => {
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
   const lent = borrow();
   let saying = 0;
@@ -92,7 +93,7 @@ export const filtering = (host: HTMLElement, table: HTMLTableElement): (() => vo
   const say = (): void => {
     win.clearTimeout(saying);
     saying = win.setTimeout(() => {
-      const text = count === 0 ? words(host, 'empty-label', 'No rows found') : words(host, 'count-label', ['{count} row found', '{count} rows found'], { count });
+      const text = count === 0 ? words(host, `${prefix}empty-label`, 'No rows found') : words(host, `${prefix}count-label`, ['{count} row found', '{count} rows found'], { count });
       if (text === said) return;
       said = text;
       if (text !== '') announce(host, text, { key: 'vera-data-grid-filter' });
@@ -111,6 +112,7 @@ export const filtering = (host: HTMLElement, table: HTMLTableElement): (() => vo
   };
   /** A value that came or went with no typing: served, put back by the browser, or by a form's reset. Nobody waits to hear a count. */
   const again = (): void => {
+    if (!host.isConnected) return gone();
     if (!asking && ![...host.querySelectorAll<HTMLInputElement>(FIELD)].some((field) => field.value.trim() !== '')) return;
     draw();
     tell();
