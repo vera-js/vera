@@ -44,7 +44,7 @@ export const published = () => {
  * An attribute a component writes or reads, that a pattern leans on and its published data does not say: a gap in the data, listed
  * until it is closed. `patterns.test.mjs` refuses an entry the data has since closed.
  */
-export const OWED = { tabs: ['aria-selected', 'data-value'] };
+export const OWED = {};
 
 const comments = /\/\*[\s\S]*?\*\//g;
 const squeezed = (text) => text.replace(/(?<![\d.])0\./g, '.').replace(/\s+/g, '');
