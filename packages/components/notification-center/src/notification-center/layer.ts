@@ -2,7 +2,7 @@
  * **The author's popover, placed under its button and given focus when it opens.** The platform opens it, dismisses it and
  * gives focus back; this names the anchor the sheet places it by, with the shared stand-in where a transform needs one.
  */
-import { createStandIn, CROSSED, focusBack, markCrossed, nextId } from '@verajs/components-utils';
+import { createStandIn, focusBack, markPlaced, nextId, unmarkPlaced } from '@verajs/components-utils';
 
 const ANCHOR = '--_vera-notification-center-anchor';
 
@@ -54,7 +54,7 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
   let standIn: ReturnType<typeof createStandIn> | null = null;
   const onBeforeToggle = (event: Event) => {
     focusBack(popup, event);
-    if ((event as ToggleEvent).newState === 'open' && standIn !== null) markCrossed(popup);
+    if ((event as ToggleEvent).newState === 'open' && standIn !== null) markPlaced(popup);
   };
   popup.addEventListener('beforetoggle', onBeforeToggle);
   let unplace = () => {};
@@ -88,7 +88,7 @@ export const serveLayer = (host: HTMLElement, popup: HTMLElement, trigger: HTMLE
     release: () => {
       popup.removeEventListener('toggle', onToggle);
       popup.removeEventListener('beforetoggle', onBeforeToggle);
-      popup.removeAttribute(CROSSED);
+      unmarkPlaced(popup);
       unplace();
     },
   };

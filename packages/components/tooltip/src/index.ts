@@ -5,7 +5,7 @@
  * hover. Importing it installs one listener set on the document; `adopt(root)` does the same for a shadow root, because
  * a move between two elements of one shadow tree never reaches the document.
  */
-import { adoptOwnSheet, hoverLayer, markCrossed } from '@verajs/components-utils';
+import { adoptOwnSheet, hoverLayer, markPlaced } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sheet.js';
@@ -50,7 +50,7 @@ const show = (tip: Tip, trigger: Element): boolean => {
     tip.setAttribute('role', 'tooltip');
     tip[ROLED] = true;
   }
-  markCrossed(tip);
+  markPlaced(tip);
   tip.showPopover({ source: trigger as HTMLElement });
   return true;
 };

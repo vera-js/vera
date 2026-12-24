@@ -30,6 +30,7 @@ const packages = components.filter((dir) => manifestOf(dir).vera?.kind === 'attr
 const NOT_THEIRS = {
   'data-vera-announce': "the announce hook's own live region",
   'data-vera-crossed': 'the mark of a popup that runs the other way than its page, for its own sheet',
+  'data-vera-placed': 'the mark of a popup its sheet places by its anchor, from before it shows until it has closed',
   'data-vera-pane': "split-view's mark, which the resizer's sheet leaves alone",
   'data-vera-speaks': 'the mark of an element that says its own wait, which the announce hook reads around what it is asked to say',
   'data-vera-scrolls': 'the list the table keeps, on its wrapper, of what it wrote there',
@@ -185,7 +186,7 @@ test('PLANT: what the source has and the surface does not is named, each kind', 
   const { source, surface } = plant;
   assert.deepEqual(drift(surface, source), [], 'CONTROL: the two agree');
   const more = {
-    ...source, names: new Set([...source.names, 'data-new', 'data-vera-crossed']), values: new Map([['data-side', new Set(['start', 'end'])]]),
+    ...source, names: new Set([...source.names, 'data-new', 'data-vera-crossed', 'data-vera-placed']), values: new Map([['data-side', new Set(['start', 'end'])]]),
     parts: new Set(['leaf', 'stem']), exported: ['. adopt', './part adopt'], events: ['plantgrow', 'plantdie'],
   };
   assert.deepEqual(drift(surface, more), [

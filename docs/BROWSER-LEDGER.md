@@ -847,8 +847,16 @@ from another machine, or after that is undone, has a variable changed.
   `position-anchor` is `normal` at first: with `position-area: none` it is no anchor, so a popover's `anchor()` does not find its source (off
   by 300 px on all three); `position-anchor: auto` does (0 px).
   A fallback entry takes one name: `--a --b` in one entry makes the engine drop the whole list. Consequence: popover, menu, tooltip,
-  hover-card, date-picker, time-picker and notification-center keep `position-area` where the directions agree, and `crossedRules` places the popup `markCrossed` marks where they differ;
+  hover-card, date-picker, time-picker and notification-center keep `position-area` where the directions agree, and `crossedRules` places the popup `markPlaced` marks where they differ;
   a tooltip or a card above or below then starts where its target starts. (Playwright's builds, headless, Windows 11, 2026-12-02.)
+
+- **A closed popover that computes a `position-area` or a fallback makes a style read lay the page out, in Chromium.** 20 steps, each a change and one
+  `getComputedStyle(…).color`, with no layout asked for: 20 layouts with `position-area` or `position-try-fallbacks` on one closed popover, either one, as many with 30,
+  and 0 or 1 without them; `anchor-size()` in a closed popover's width does it too. It takes a layout that is due and a new style for the popover in the
+  same step: the root's font size, or a node added together with a custom property on the root; not either of those two alone, nor one element's color or height.
+  `position-anchor` and `anchor-name` alone do not. Firefox and WebKit were not counted. Consequence: a popup's sheet asks for its place only while it is open, or marked
+  `data-vera-placed`, from before it shows until it has faded out; the directions are compared before that mark, so an opening restyles what it did (6,000
+  elements left dirty: 6000, 3, 3, 2 before and after). (Chromium 159, Playwright's build, headless, Windows 11, 2026-12-24.)
 
 - **What a check on authored CSS text can and cannot rest on, in three engines.** `CSS.supports('background', v)` is true
   for a value that does not close what it opens: `red /*` and `rgb(1 2 3`; written into one sheet text, each swallows the
