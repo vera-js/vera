@@ -935,7 +935,13 @@ const usable = (d: unknown): boolean => {
  * bare or called — see CLAUDE.md's wireable rule.
  */
 const wire = (item: KernelWirable): void => {
-  if (__DEV__) reportTwice();
+  if (__DEV__) {
+    reportTwice();
+    /** The attributes are answered here: core says once that nobody does (`unwired-directives`), and the two share no runtime. */
+    const key = Symbol.for('vera.claims');
+    const g = globalThis as Record<symbol, unknown>;
+    ((g[key] ??= new Set<string>()) as Set<string>).add(PREFIX);
+  }
   /**
    * **Booted, not "something wired", decides whether this wire activates late.** Before the first boot, `boot()` below
    * walks the page with everything wired; after it, only late activation reaches the markup. A first wire that
