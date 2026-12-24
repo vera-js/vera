@@ -1,24 +1,31 @@
 # @vera-components/chip-group
 
-`<vera-chip-group>`: your own chips made one tab stop, wired in place.
+Your own chips made one tab stop, by a mark on the element around them. The tag, `<vera-chip-group>`, does the same. **It goes away in the next minor version**, and in development it prints
+the markup to write in its place.
 
 <!-- recipe -->
 ```js
 import '@vera-components/chip';
-import '@vera-components/chip-group';
+import '@vera-components/chip-group/plain';
 
 document.body.innerHTML = `
-  <vera-chip-group aria-label="Tags">
+  <div data-vera-chip-group aria-label="Tags">
     <ul role="list">
       <li data-vera-chip>Design <button type="button" aria-label="Remove Design"></button></li>
       <li data-vera-chip>Research <button type="button" aria-label="Remove Research"></button></li>
       <li data-vera-chip>Writing <button type="button" aria-label="Remove Writing"></button></li>
     </ul>
-  </vera-chip-group>`;
-document.querySelector('vera-chip-group').addEventListener('click', (event) => {
+  </div>`;
+document.querySelector('[data-vera-chip-group]').addEventListener('click', (event) => {
   event.target.closest('button')?.closest('[data-vera-chip]')?.remove();
 });
 ```
+
+## On your own element
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/chip-group/dist/vera-chip-group.css" />`, or import `@vera-components/chip-group/chip-group.css` with a
+bundler. Everything below is the same with the tag and with the mark, which is served a frame after it is added. Write it around a list, not on it: the role would take the list's place. In a
+shadow root, link the sheet and call `adopt(root)` from the same import, once for each root.
 
 **Put your chips in it**, at any depth: anything with `data-vera-chip`, with `@vera-components/chip`'s look or your own. Each
 chip's own control is an item: the `<button>` that removes it, a link the chip is (a tag that goes to its page), or a filter
@@ -56,3 +63,22 @@ effect at import.
 
 **Not tested:** any screen reader, a phone, Safari itself. The rows for the three engines run on Playwright's Chromium, Firefox
 and WebKit, on Windows.
+
+## The tag, `<vera-chip-group>`, until the next minor version
+
+```js
+import '@vera-components/chip';
+import '@vera-components/chip-group';
+
+document.body.innerHTML = `
+  <vera-chip-group aria-label="Tags">
+    <ul role="list">
+      <li data-vera-chip>Design <button type="button" aria-label="Remove Design"></button></li>
+      <li data-vera-chip>Research <button type="button" aria-label="Remove Research"></button></li>
+      <li data-vera-chip>Writing <button type="button" aria-label="Remove Writing"></button></li>
+    </ul>
+  </vera-chip-group>`;
+document.querySelector('vera-chip-group').addEventListener('click', (event) => {
+  event.target.closest('button')?.closest('[data-vera-chip]')?.remove();
+});
+```
