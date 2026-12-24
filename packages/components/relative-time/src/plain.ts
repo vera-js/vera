@@ -20,12 +20,12 @@ const WORDS = '_$veraRelativeTimeWords$';
 type Kept = HTMLTimeElement & Asking & { [WORDS]?: ReturnType<typeof createWords> & { doc: Document } };
 /**
  * The clock keeps this until the words are next due, a day from now for an old date, and the `<time>` may have left the page long before: so it holds it weakly, and
- * is made apart from what holds it. One put back is heard again.
+ * is made apart from what holds it. One put back, or marked again, is heard again.
  */
 const tickOf = (doc: Document, held: WeakRef<Kept>): (() => void) => {
   const tick = (): void => {
     const time = held.deref();
-    if (time?.isConnected) time._$relativeTimeUpdate$?.();
+    if (time?.isConnected && time.hasAttribute(MARK)) time._$relativeTimeUpdate$?.();
     else unfollow(doc, tick);
   };
   return tick;

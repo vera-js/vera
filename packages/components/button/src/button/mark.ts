@@ -18,3 +18,6 @@ export const FORCED = '{forced-color-adjust:none;border-color:Canvas;border-bloc
 
 /** A waiting button of the plain form (`./plain`). */
 export const WAITS = waitsOf('[data-vera-button]');
+
+/** By the start of one of these the plain form hears that a wait has begun, so with no mark to draw there is one that draws nothing. */
+export const ANIMATION = /^vera-button-(turn|pulse|wait)$/;

@@ -5,7 +5,7 @@
  */
 import { want } from '@verajs/hooks/announce';
 import { listenIn, tellWait } from '@verajs/components-utils';
-import { ANIMATION, WAITS } from './spinner/sheet.plain.js';
+import { ANIMATION, WAITS } from './spinner/mark.js';
 import { watchMarks } from './spinner/checks.js';
 
 /** On a root: it is listened to, whichever copy of this file did it. On a spinner: its wait. */

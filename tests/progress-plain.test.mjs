@@ -59,6 +59,18 @@ test('its done words are said once when one seen incomplete ends, taken out in t
   assert.deepEqual(gone.heard(), ['Gone and done']);
 });
 
+test('with its mark taken off a bar is left as it stands (CONTROL: marked again, it is followed)', async () => {
+  const { bar } = page('<progress aria-label="Up" value="0.5" data-vera-progress data-vera-shape="circle"></progress>');
+  bar.removeAttribute('data-vera-progress');
+  bar.value = 0.75;
+  await task();
+  assert.equal(at(bar), '0.5');
+  bar.setAttribute('data-vera-progress', '');
+  bar.value = 0.8;
+  await task();
+  assert.equal(at(bar), '0.8');
+});
+
 test('a bar that asks for nothing is left alone (CONTROL: with a shape it is not)', () => {
   const { document } = page('<progress aria-label="a" value="0.5" data-vera-progress></progress><progress aria-label="b" value="0.5" data-vera-progress data-vera-shape="circle"></progress>');
   assert.deepEqual([...document.querySelectorAll('progress')].map((bar) => bar.hasAttribute('style')), [false, true]);

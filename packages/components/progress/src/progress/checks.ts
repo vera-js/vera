@@ -2,7 +2,7 @@
 import { holdsMarkup, isNews, labelName, watchMarked } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import { VALUE_IN } from './sheet.plain.js';
+import { VALUE_IN } from './mark.js';
 import { LIVE } from './value.js';
 
 const SUBJECT = '[data-vera-progress]';

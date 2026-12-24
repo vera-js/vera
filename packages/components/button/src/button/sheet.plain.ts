@@ -4,9 +4,6 @@
  */
 import { FORCED, FRAMES, PULSES, TURNS, UNDER, UNSEEN, WAITS } from './mark.js';
 
-/** By the start of one of these the plain form hears that a wait has begun, so with no mark to draw there is one that draws nothing. */
-export const ANIMATION = /^vera-button-(turn|pulse|wait)$/;
-
 const NONE = '[data-vera-wait-mark="none"]';
 const DRAWN = `${WAITS}:not(${NONE})`;
 

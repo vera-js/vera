@@ -3,7 +3,7 @@ import { underBusy } from '@verajs/hooks/announce';
 import { isNews, plainStart, waitsOf, watchMarked } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import { PLAIN } from './sheet.plain.js';
+import { PLAIN } from './mark.js';
 
 const SUBJECT = '[data-vera-spinner]';
 /** The hook's own settle window, so a late owner counts. */

@@ -1,3 +1,4 @@
+import { SHOWN } from '@verajs/components-utils';
 import { lookOf } from './dialog/look.js';
 import { ANIMATION, BESIDE, PLAIN, WANTED } from './dialog/plain-names.js';
 import { GUTTER, RULES } from './dialog/styles.js';
@@ -9,7 +10,7 @@ const FORM: Form = { at: (guard = '', rest = '') => `:where(${PLAIN}${guard})${r
  * that was moved is a modal no more. See `plain-form.ts` in components-utils.
  */
 const HEARD =
-  `:where(${WANTED}:not([open])){display:block;visibility:hidden;position:fixed;animation:${ANIMATION} 1ms}` +
+  `:where(${WANTED}:not([open])${SHOWN}){display:block;visibility:hidden;position:fixed;animation:${ANIMATION} 1ms}` +
   `:where(${PLAIN}[open]:not(:modal,${BESIDE})){animation:${ANIMATION} 1ms}` +
   `@keyframes ${ANIMATION}{}`;
 

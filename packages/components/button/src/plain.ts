@@ -14,8 +14,7 @@ import { listenIn, tellWait, wordsOf } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { watchMarks } from './button/checks.js';
 import { PROSE } from './diagnostics.js';
-import { WAITS } from './button/mark.js';
-import { ANIMATION } from './button/sheet.plain.js';
+import { ANIMATION, WAITS } from './button/mark.js';
 
 /** On a root: it is listened to, whichever copy of this file did it. On a button: its wait, and whose its `aria-disabled` is. */
 const LISTENING = '_$veraButtonPlain$';

@@ -251,6 +251,27 @@ describe('the plain dialog', () => {
     expect(getComputedStyle(wrap.firstElementChild).display, ON).to.equal('none');
   });
 
+  it('wanted open while it is hidden, it opens when it is shown, in a root that is adopted later too (CONTROL: before that nothing is open or locked)', async () => {
+    const wrap = await mount('<dialog data-vera-dialog data-vera-open hidden aria-label="Later"><button>x</button></dialog><section></section>');
+    const root = wrap.lastElementChild.attachShadow({ mode: 'open' });
+    root.innerHTML = `${LINK}<dialog data-vera-dialog data-vera-open hidden aria-label="In a root"><button>x</button></dialog>`;
+    await new Promise((resolve) => root.firstElementChild.addEventListener('load', resolve));
+    adopt(root);
+    const dialogs = [wrap.firstElementChild, root.querySelector('dialog')];
+    /** One that is not hidden, added after them and heard as they would be. */
+    const sentinel = (await mount('<dialog data-vera-dialog data-vera-open aria-label="Now"><button>x</button></dialog>')).firstElementChild;
+    await shown(sentinel);
+    sentinel.close();
+    await unlocked();
+    expect(dialogs.map((dialog) => dialog.open), `${ON}: CONTROL`).to.deep.equal([false, false]);
+    for (const dialog of dialogs) {
+      dialog.hidden = false;
+      await shown(dialog);
+      dialog.close();
+      await unlocked();
+    }
+  });
+
   it('two over each other lock the page until the last is closed', async () => {
     const wrap = await mount('<dialog data-vera-dialog aria-label="A"><button>x</button></dialog><dialog data-vera-dialog aria-label="B"><button>x</button></dialog>');
     const [a, b] = wrap.children;

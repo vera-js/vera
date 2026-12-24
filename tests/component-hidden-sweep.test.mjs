@@ -46,6 +46,7 @@ const OWN = [
 const NO_SHEET = {
   'color-picker/src/color-picker/demo.ts': 'the inline style of a swatch the demo page writes',
   'combobox/src/combobox/demo.ts': 'the inline style of a box of the page around the input',
+  'dialog/src/dialog/look.ts': 'the look by form, read in styles.ts and css.ts, which are made of it',
   'markdown-editor/src/pictures/pictures.ts': "an editor's own theme: the picture it draws",
   'markdown-editor/src/suggest/suggest.ts': "an editor's own theme: the box around the list, whose sheet is look.ts's",
   'markdown-editor/src/uploads/uploads.ts': "an editor's own theme: the line it draws for a file",
@@ -189,7 +190,7 @@ test('every file that writes a display gives this test a sheet, or is listed wit
 });
 
 test('kbd\'s sheet, not exported, is seen to be missing', async () => {
-  const file = `${root}/packages/components/kbd/src/element.ts`;
+  const file = `${root}/packages/components/kbd/src/kbd/sheet.ts`;
   const source = readFileSync(file, 'utf8');
   const contents = source.replace('export const LOOK', 'const LOOK');
   assert.notEqual(contents, source);

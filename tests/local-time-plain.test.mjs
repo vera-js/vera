@@ -37,6 +37,15 @@ test('it is written as its own attributes ask, in its text node, and follows eac
   assert.deepEqual(codes(), []);
 });
 
+test('with its mark taken off it is the page\'s own again (CONTROL: with it on, the same change is written)', async () => {
+  const document = page(`<time ${AT}>a</time><time ${AT}>b</time>`);
+  const [off, on] = document.querySelectorAll('time');
+  off.removeAttribute('data-vera-local-time');
+  for (const time of [off, on]) time.textContent = 'mine';
+  await task();
+  assert.deepEqual([off.textContent, on.textContent === 'mine'], ['mine', false]);
+});
+
 test('a time in the tag is the tag\'s, and one with no mark is nobody\'s (CONTROL: beside them a marked one is written)', () => {
   const document = page(`<vera-local-time><time ${AT}>a</time></vera-local-time><time datetime="2026-12-02">b</time><time ${AT}>c</time>`);
   assert.deepEqual([...document.querySelectorAll('time')].map((time) => time.textContent === 'a' || time.textContent === 'b'), [true, true, false]);

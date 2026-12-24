@@ -5,7 +5,7 @@
  */
 import { listenIn } from '@verajs/components-utils';
 import { watchMarks } from './progress/checks.js';
-import { ANIMATION, SERVED, VALUE_IN } from './progress/sheet.plain.js';
+import { ANIMATION, SERVED, VALUE_IN } from './progress/mark.js';
 import { draw, follow, seenNone, write, type Seen } from './progress/value.js';
 
 /** On a root: it is listened to. On a bar: what was seen of it. Either by whichever copy of this file came first. */
@@ -14,6 +14,7 @@ type Bar = HTMLProgressElement & { [LISTENING]?: Seen };
 const FOLLOWED = ['value', 'max', 'lang', 'data-vera-shape', 'data-vera-buffer', 'data-vera-unit', VALUE_IN];
 
 const refresh = (bar: Bar): void => {
+  if (!bar.hasAttribute('data-vera-progress')) return;
   const seen = bar[LISTENING]!;
   draw(bar, bar.getAttribute('data-vera-shape') === 'circle', bar.getAttribute('data-vera-buffer'));
   const id = bar.getAttribute(VALUE_IN);
