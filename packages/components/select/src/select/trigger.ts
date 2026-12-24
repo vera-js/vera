@@ -11,6 +11,7 @@
  * label upgrade) through its `changed` callback, so a slotted trigger's `aria-expanded` is current in the same task as
  * the write, whether the write began here, in the menu's keys, or in a row click.
  */
+import { flush } from '@verajs/core';
 import type { SelectController } from '@verajs/hooks/selectable';
 
 /**
@@ -102,12 +103,14 @@ export const createTrigger = (select: SelectController, host: TriggerHost) => {
     /**
      * Opened, and the search not focused yet: a letter is for the search, and so is a key that erases, which would take a value away here.
      * It gets the focus now and the browser gives it the key. A list not drawn yet refuses the focus: then a letter goes on below,
-     * and an erasing key does nothing. A word the typeahead has begun it goes on with.
+     * and an erasing key does nothing. A word the typeahead has begun it goes on with. Tab leaves from the search too, as it does a frame later:
+     * from here the next stop is that search, in the list it has just closed.
      */
     const erases = event.key === 'Backspace' || event.key === 'Delete';
-    if (state.open && host.awaiting() && (erases || (event.key.length === 1 && !select.typingWarm()))) {
+    const leaves = event.key === 'Tab';
+    if (state.open && host.awaiting() && (erases || leaves || (event.key.length === 1 && !select.typingWarm()))) {
       const search = host.search();
-      if (search && (toSearch(search) || erases)) return;
+      if (search && (toSearch(search) || erases) && !leaves) return;
     }
     /** Clearable: Delete clears everything; Backspace too in single mode (multi keeps its chips gesture, below). */
     if (host.clearable() && state.value.length && (event.key === 'Delete' || (event.key === 'Backspace' && !host.multi()))) {
@@ -124,22 +127,18 @@ export const createTrigger = (select: SelectController, host: TriggerHost) => {
     /** A warm typeahead buffer makes Space a character ("New York"), the native `<select>` rule. */
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && (event.key !== ' ' || select.typingWarm())) {
       /**
-       * Closed, and there is a search: the letter opens the list and is the first of the search's text. The list is drawn in a microtask, which
-       * an engine runs before it places the key, so the search has the focus by then and the browser types the letter itself. A key made in script is typed nowhere, and its
-       * dispatch is over before the microtask.
+       * Closed, and there is a search: the letter opens the list and is the first of the search's text. The list is drawn here and now, so the
+       * search has the focus before this listener ends, and the browser types the letter there itself. In a microtask it was too late in Firefox.
        */
       const search = state.open ? null : host.search();
       if (search) {
         select.open();
-        queueMicrotask(() => {
-          if (state.open && toSearch(search)) return;
-          event.preventDefault();
-          if (state.open) select.typeahead(event.key);
-        });
-        return;
+        flush();
+        if (state.open && toSearch(search)) return;
       }
       event.preventDefault();
-      select.typeahead(event.key);
+      /** Not where the page refused to open it: the typeahead would ask again. */
+      if (!search || state.open) select.typeahead(event.key);
       return;
     }
     if (state.open) {
