@@ -18,8 +18,18 @@ import type { ScannedTag } from './types.js';
 export const UNTRUSTED = 'data-vd-untrusted';
 /** Whether the name is anywhere in a text, in any case, as HTML reads attribute names. */
 const NAMED = /data-vd-untrusted/i;
-/** The elements whose end tag HTML leaves out: a parent's end tag closes them (its "generate implied end tags" list). */
+/** The elements whose end tag HTML leaves out (its "generate implied end tags" list): an end tag in `CLOSES` ends them too. */
 const IMPLIED = new Set(['dd', 'dt', 'li', 'optgroup', 'option', 'p', 'rb', 'rp', 'rt', 'rtc']);
+/**
+ * **The end tags that end the elements in `IMPLIED` still open inside theirs**, as HTML's parser lists them. Every other
+ * one (`</span>`, `</b>`, `</x-card>`) is ignored by a browser while a `<p>` or an `<li>` stands open inside its element,
+ * so the element goes on: `<span><p></span>` leaves the span open.
+ */
+const CLOSES = new Set([
+  'address', 'article', 'aside', 'blockquote', 'button', 'caption', 'center', 'dd', 'details', 'dialog', 'dir', 'div', 'dl', 'dt',
+  'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'li', 'listing', 'main',
+  'menu', 'nav', 'ol', 'p', 'pre', 'search', 'section', 'summary', 'td', 'th', 'ul',
+]);
 
 /** Whether a start tag, as written from its `<` to its `>`, carries the marker: as an attribute's name, never in a value. */
 export const marks = (tag: string): boolean => {
@@ -43,7 +53,7 @@ export const coveredIn = (markup: string): ReadonlySet<number> | null => {
     if (name === 'template') continue;
     if (closing) {
       if (unsure || open.length === 0) continue;
-      while (open.length > 1 && open[open.length - 1] !== name && IMPLIED.has(open[open.length - 1]!)) open.pop();
+      while (open.length > 1 && CLOSES.has(name) && open[open.length - 1] !== name && IMPLIED.has(open[open.length - 1]!)) open.pop();
       if (open[open.length - 1] === name) open.pop();
       else unsure = true;
       continue;

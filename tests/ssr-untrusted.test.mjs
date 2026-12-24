@@ -43,6 +43,8 @@ const ROWS = [
   ['a void element covers itself alone', `<input data-vd-untrusted>${leaf('x')}`, [], ['x']],
   ['`<template>` content and self-closed SVG do not disturb the region', `<div data-vd-untrusted><template><i></template><svg><path d="M0 0"/><g></g></svg>${leaf('a')}</div>${leaf('x')}`, ['a'], ['x']],
   ['tags that do not nest cover what follows', `<div data-vd-untrusted><table><tbody><tr><td></div>${leaf('a')}</td></tr></tbody></table>${leaf('b')}`, ['a', 'b']],
+  ['an end tag a browser ignores ends no region', `<span data-vd-untrusted><p></span>${leaf('a')}`, ['a']],
+  ['nor does a component\'s, over an open list item', `<cover-page data-vd-untrusted><li></cover-page>${leaf('a')}`, ['a']],
   ['the name in text, a comment or a value is no marker', `<p title="data-vd-untrusted">data-vd-untrusted<!-- <div data-vd-untrusted> --></p><div data-vd-untrusted-by="x">${leaf('x')}</div>`, [], ['x']],
 ];
 

@@ -73,7 +73,7 @@ already awaits. A render that throws does not stop the queue.
 | Option | |
 | --- | --- |
 | `tag` | which element to render when the module defines several. Otherwise the module's exported class is matched against the registry — so **export the class**, or pass `tag` |
-| `attributes` | the entry tag's attributes. **An object** — values escaped, names checked. A string is served as attribute text, every attribute in it included (a sink: see [Security](#security)) |
+| `attributes` | the entry tag's attributes. **An object** — values escaped, names checked. A string is served as attribute text, every attribute in it included (a sink: see [Security](#security)). What `data-vd-untrusted` covers is read in the markup a component is rendered from, so a render you place under that marker yourself takes it here |
 | `props` | properties assigned to the instance before `connectedCallback`, by identity. A `__proto__` key is skipped, and a read-only property is refused by name |
 | `children` | markup placed inside the entry tag, where a client parser would have put it — what a `<slot>` renders. **Raw markup** |
 | `location` | this request's URL — a path or a full URL — applied for the render and restored after |

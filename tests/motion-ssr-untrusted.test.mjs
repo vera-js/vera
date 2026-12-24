@@ -91,7 +91,7 @@ test('a page `parsePage` parsed is read the same way', async () => {
 
 test('and so is one whose `<html>` or `<body>` tag carries the marker', async () => {
   for (const [name, play, pass] of PASSES)
-    for (const [html, body, rendered] of [[' data-vd-untrusted', '', 0], ['', ' class="a" DATA-VD-UNTRUSTED', 0], [' lang="en"', ' title="data-vd-untrusted"', 1]]) {
+    for (const [html, body, rendered] of [[' data-vd-untrusted', '', 0], ['', ' class="a" DATA-VD-UNTRUSTED', 0], ['', ' title="a>b" data-vd-untrusted', 0], [' lang="en"', ' title="data-vd-untrusted"', 1]]) {
       const text = `<!doctype html><html${html}><head></head><body${body}>${motion('p', 0.1, play)}</body></html>`;
       const page = parsePage(text);
       const report = pass(await bundles(), page);
@@ -99,4 +99,6 @@ test('and so is one whose `<html>` or `<body>` tag carries the marker', async ()
       assert.equal(served(page.querySelector('#p')), rendered === 1, name);
       if (rendered === 0) assert.equal(String(page), text, 'and the page comes back as it was');
     }
+  /** A `>` in a value of the `<html>` tag: the page is declined whole, so no pass reads half a tag. */
+  assert.throws(() => parsePage('<!doctype html><html title="a>b" data-vd-untrusted><head></head><body></body></html>'), /ssr-page-declined/);
 });
