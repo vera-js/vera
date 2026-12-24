@@ -33,6 +33,15 @@ from another machine, or after that is undone, has a variable changed.
   rule was keyed by engine and version (read from the user agent by `tests/browser/engine.js`). Consequence: none for
   code: `@vera-hooks/labeled` still compares each `label[for]` with the id, for an older Firefox and the server DOM.
   (macOS 27.2.1 on Apple silicon, headless, 2026-11-21.)
+- **In a native `<select multiple>`, Shift and a press replace what was chosen by the range from the last press**, on all three engines: a, then Ctrl and d, then
+  Shift and f leaves d, e and f. With Ctrl and Shift together Firefox adds the range to it (a, d, e, f) and Chromium and WebKit replace it as with Shift alone.
+  Consequence: none for code. The ranges of the tree and the listbox keep what was chosen before the range began, on purpose. (Playwright, headless, Windows 11, 2026-12-24.)
+- **Chromium loses the focus when a popover in a shadow root closes with the focus inside**, at Escape as by `hidePopover()`: the button that opened it, in
+  the same root, does not get it back, and nothing has it. In a document it does. A plain `<div popover>` with a `popovertarget` button does it too. Firefox and
+  WebKit give it back in both. Consequence: `focusBack` (`packages/components-utils/src/focus-back.ts`) remembers what had the focus at `beforetoggle` and gives it back at
+  the closing one, in a shadow root alone, for the menu, the popover and the notification center; the date and time pickers and the command palette focus
+  their button themselves already. Pinned by `tests/browser/popover-focus-back.test.js`, with a plain popover beside them. (Playwright Chromium 159, Firefox 159 and
+  WebKit 27, headless, Windows 11, 2026-12-24.)
 - **A press on a `<label>`'s words clicks a form-associated custom element and focuses nothing.** All three engines dispatch a trusted `click` on the
   host (`composedPath()[0]` is it) and never call its `focus()`, where a native `<select>` takes the focus; a disabled one hears no click. A script's
   `element.click()` focuses neither kind, and a script's `label.click()` focuses the native one and gives ours an untrusted click, the same as its own.

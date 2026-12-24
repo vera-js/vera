@@ -19,7 +19,7 @@
  * A `<vera-menu>` among the items is a submenu (`menu/submenu.ts`): its trigger is an item here, and its own items are its own.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, ariaShortcut, borrow, borrowStyle, createStandIn, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound, WRITABLE } from '@verajs/components-utils';
+import { adoptOwnSheet, ariaShortcut, borrow, borrowStyle, createStandIn, focusBack, isPopoverOpen, itemText, markCrossed, nextId, platformOf, serveFound, WRITABLE } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
@@ -329,6 +329,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
         /** The platform gives focus back for the first popover of a stack only: Escape in a submenu would leave it nowhere. */
         trigger?.focus();
       }
+      if (!inside) focusBack(menu, event);
     };
 
     /** The popover opened or closed: focus by modality on open; back to the trigger when focus was inside on close. */
