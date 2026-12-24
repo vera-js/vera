@@ -148,14 +148,19 @@ it('a closed branch that mayMove refuses opens under a drag that stays on it, un
   src.focus();
   await sendKeys({ press: 'ArrowLeft' });
   expect(open(), `${ON}: CONTROL, closed`).to.equal(false);
-  let refused = 0;
+  let [began, over, refused] = [0, 0, 0];
+  holder.addEventListener('dragstart', () => began++);
   /** In a listener after the tree's own: the engine goes on asking where nobody cancels. */
-  holder.addEventListener('dragover', (event) => (refused += event.defaultPrevented ? 0 : 1));
+  holder.addEventListener('dragover', (event) => {
+    over++;
+    if (!event.defaultPrevented) refused++;
+  });
+  const seen = () => `${began} dragstart, ${over} dragover, ${refused} of them refused`;
   await drag('readme', 'src');
   const [x, y] = center('src');
   for (const start = performance.now(), i = { n: 0 }; !open() && performance.now() - start < 4000; i.n++) await sendMouse({ type: 'move', position: [x + (i.n % 2) * 4, y] });
-  expect(open(), `${ON}: it opened, ${refused} dragover refused`).to.equal(true);
-  expect(refused, `${ON}: CONTROL`).to.be.above(2);
+  expect(open(), `${ON}: it opened, ${seen()}`).to.equal(true);
+  expect(refused, `${ON}: CONTROL, ${seen()}`).to.be.above(2);
   expect(holder.querySelectorAll('[data-vera-drop]').length, `${ON}: no mark`).to.equal(0);
   const [toX, toY] = center('index');
   for (let i = 0; i < 40 && !index.hasAttribute('data-vera-drop'); i++) {
