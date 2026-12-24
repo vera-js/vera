@@ -43,10 +43,11 @@ const framed = async (set, width = 1000) => {
   frame?.remove();
   frame = document.createElement('iframe');
   frame.style.cssText = `width:${width}px;height:800px;border:0`;
-  const loaded = new Promise((resolve) => (frame.onload = resolve));
+  let loaded = false;
+  frame.onload = () => (loaded = true);
   set(frame);
   document.body.append(frame);
-  await loaded;
+  await until(() => loaded, () => `the frame's load event (it is ${frame.contentDocument?.readyState})`, 10000);
   return { doc: frame.contentDocument, win: frame.contentWindow };
 };
 const open = async (id, { twice = false, width } = {}) => {
