@@ -57,6 +57,48 @@ it('with no script: served popover and popovertarget open, light-dismiss and Esc
   await until(() => !isOpen(el), `${ON}: Escape closed it`, 2000);
 });
 
+it('the trigger is marked while its menu is open: Escape, a click outside and removal take the mark away, and a menu opened before the script gets it', async () => {
+  const marked = (trigger) => trigger.hasAttribute('data-vera-expanded');
+  const el = await mount();
+  const trigger = triggerOf(el);
+  expect(marked(trigger), 'CONTROL: no mark on a closed menu').to.equal(false);
+  await sendMouse({ type: 'click', position: center(trigger) });
+  await until(() => isOpen(el) && marked(trigger), `${ON}: marked when open`, 2000);
+  await sendKeys({ press: 'Escape' });
+  await until(() => !isOpen(el) && !marked(trigger), `${ON}: no mark after Escape`, 2000);
+  await sendMouse({ type: 'click', position: center(trigger) });
+  await until(() => isOpen(el) && marked(trigger), `${ON}: marked again`, 2000);
+  await sendMouse({ type: 'click', position: [innerWidth - 5, innerHeight - 5] });
+  await until(() => !isOpen(el) && !marked(trigger), `${ON}: no mark after a click outside`, 2000);
+  await sendMouse({ type: 'click', position: center(trigger) });
+  await until(() => isOpen(el) && marked(trigger), `${ON}: marked a third time`, 2000);
+  el.remove();
+  await until(() => !marked(trigger), `${ON}: no mark on a menu taken out while open`, 2000);
+
+  const served = await mount(`<button slot="trigger" popovertarget="early-menu">Actions</button><div slot="menu" id="early-menu" popover="auto">${ITEMS}</div>`, '', 'x-menu-early');
+  menuOf(served).showPopover();
+  expect(marked(triggerOf(served)), 'CONTROL: nothing marks it without the element').to.equal(false);
+  customElements.define('x-menu-early', class extends customElements.get('vera-menu') {});
+  await until(() => isOpen(served) && marked(triggerOf(served)), `${ON}: open before the script, marked by it`, 2000);
+});
+
+it('an item whose submenu is open is filled as the focused item in the submenu is, and marked; another item is not', async () => {
+  const el = await mount('<button slot="trigger">File</button><div slot="menu"><vera-menu><button slot="trigger">Share</button><div slot="menu"><button value="mail">Mail</button></div></vera-menu><button value="print">Print</button></div>');
+  const sub = el.querySelector('vera-menu');
+  const share = triggerOf(sub);
+  const fill = (node) => getComputedStyle(node).backgroundColor;
+  triggerOf(el).focus();
+  await sendKeys({ press: 'Enter' });
+  await until(() => isOpen(el) && document.activeElement === share, `${ON}: open, on the item with a submenu`, 2000);
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => isOpen(sub) && focused() === 'mail', `${ON}: in the submenu`, 2000);
+  expect(share.hasAttribute('data-vera-expanded'), `${ON}: the item is marked`).to.equal(true);
+  const other = fill(el.querySelector('[value="print"]'));
+  await until(() => fill(share) === fill(document.activeElement) && fill(share) !== other, () => `${ON}: filled (${fill(share)}; focused ${fill(document.activeElement)}, another ${other})`, 2000);
+  await sendKeys({ press: 'ArrowLeft' });
+  await until(() => !isOpen(sub) && !share.hasAttribute('data-vera-expanded'), `${ON}: closed, no mark`, 2000);
+});
+
 it('keyboard: Enter on the trigger opens with the first item focused, the arrows skip a disabled item, Escape returns to the trigger', async () => {
   const el = await mount();
   triggerOf(el).focus();

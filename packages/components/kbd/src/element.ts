@@ -18,7 +18,7 @@ import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK } from './kbd/sheet.js';
 import { WORDS } from './kbd/words.js';
-import { readerOr, spellKeys, type Platform } from './kbd/spell.js';
+import { isPlatform, readerOr, spellKeys, type Platform } from './kbd/spell.js';
 import { warn } from './kbd/checks.js';
 
 /** What `define` hands the setup: the element, with its two declared attributes as props. */
@@ -52,12 +52,12 @@ const serverSpelling = (given: string | null): Platform => (given === 'windows' 
 
 /**
  * The spelling to render: the server's while serving or hydrating, else the `platform` attribute when it names one,
- * else the reader's (read per render, no cache).
+ * else the reader's, asked once in the element's life: the engine takes 0.1 to 0.2 ms to answer, and it never changes.
  */
-const chosen = (host: KbdHost, hydrating: boolean): Platform => {
+const chosen = (host: KbdHost, hydrating: boolean, reader: () => Platform): Platform => {
   const given = host.platform;
   if (hydrating || isServer()) return serverSpelling(given);
-  return readerOr(given, host.ownerDocument);
+  return isPlatform(given) ? given : reader();
 };
 
 /**
@@ -77,6 +77,8 @@ const chosen = (host: KbdHost, hydrating: boolean): Platform => {
  */
 export const setup = (host: KbdHost) => {
   const hydrating = signal(!isServer() && host.firstChild !== null);
+  let own: Platform | undefined;
+  const reader = (): Platform => (own ??= readerOr(null, host.ownerDocument));
   effect(
     () => {
       adoptOwnSheet(host, SHEET, LOOK);
@@ -89,7 +91,7 @@ export const setup = (host: KbdHost) => {
   return () => {
     const keys = host.keys ?? '';
     if (__DEV__) warn('<vera-kbd>', keys, 'keys', host.platform, 'platform');
-    const platform = chosen(host, hydrating.value);
+    const platform = chosen(host, hydrating.value, reader);
     const spelled = spellKeys(keys, platform);
     const joined = platform !== 'apple';
     return html`<kbd data-vera-part="combo" data-vera-kbd dir="ltr">${spelled.map((key, index) => [

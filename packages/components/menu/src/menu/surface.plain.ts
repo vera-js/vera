@@ -21,6 +21,7 @@ export const menuPlainSurface = {
   ],
   parts: [],
   states: [
+    { on: 'the button that opened it, while it is open', attribute: 'data-vera-expanded', values: [''] },
     { on: 'an item with role="menuitemcheckbox" or "menuitemradio"', attribute: 'aria-checked', values: ['true', 'false'] },
   ],
   tokens: ['--vera-border', '--vera-radius', '--vera-surface', '--vera-fg', '--vera-fg-muted', '--vera-hover', '--vera-shadow'],
