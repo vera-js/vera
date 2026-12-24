@@ -954,6 +954,15 @@ from another machine, or after that is undone, has a variable changed.
 
 ## Rendering, frames and timing
 
+- **Focus moved in a `keydown` listener decides where the letter is typed, on every engine; moved in a microtask of that
+  listener, it is too late in Firefox.** A button's `keydown` focuses an input, then one letter is pressed: moved in the
+  listener itself the input has the letter on all three; in a `queueMicrotask` it has it in Chromium 159 and Playwright
+  WebKit 27.2, and in Playwright Firefox 159 the `keypress` goes to the button and the letter nowhere; in a `setTimeout` it
+  is too late on all three. Windows 11, headless, keys by Playwright's keyboard. Whether a person's key in Firefox does the
+  same is not measured: Playwright may send it with script on the stack, where a microtask waits. Consequence: a component
+  that hands a key to another field focuses it inside the listener, drawing first with `flush()` where the field is not
+  shown yet (`tests/browser/select-first-letters.test.js`). (2026-12-24)
+
 - **Headless browsers are not real compositors.** Playwright's `firefox.launch()` / `webkit.launch()` are headless by
   default; a headless browser's frames are not tied to a display, so a paint or layout row there may measure no paint.
   Consequence: timing runs headed; headless is for profiling and jitless iteration. For create1k, Firefox and WebKit
