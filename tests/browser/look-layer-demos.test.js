@@ -4,13 +4,9 @@
  * element, with each sheet as the document has it (`@layer vera{…}`, its `!important` rules out of it) and with the same text and
  * no layer, which is what a shadow root gets.
  *
- * A third reading is of the texts as they stood before the layer (`fixtures/look-before-layer.json`, by the key each sheet has on
- * its root), so the order of the rules in each sheet is shown to change nothing; it is made in a shadow root too. It is for the
- * landing alone: a later change to any sheet differs from it.
- *
  * **And a page's reset in a layer named before `vera`** takes no margin, padding or box sizing that a sheet of ours gives.
  *
- * All readings of a state are of one DOM in one task: only the sheets are swapped, so nothing a component does can come between.
+ * Both readings of a state are of one DOM in one task: only the sheets are swapped, so nothing a component does can come between.
  */
 import { expect } from '@esm-bundle/chai';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
@@ -61,12 +57,12 @@ const HELD = ON.startsWith('Firefox') ? '[data-vera-crossed]{position-try-fallba
 const MOVES = /^(?:-webkit-)?(?:transition|animation)/;
 const named = (node) => `<${node.localName}${[...node.attributes].filter(({ name }) => /^data-vera|^role$/.test(name)).map(({ name, value }) => ` ${name}="${value}"`).join('')}>`;
 
-/** Every computed value of every element in a root, and of each pseudo-element it draws, by `node pseudo property`. */
-const readAll = (root, sheets) => {
+/** Every computed value of every element, and of each pseudo-element it draws, by `node pseudo property`. */
+const readAll = (sheets) => {
   const out = [];
   for (const still of [true, false]) {
-    root.adoptedStyleSheets = still ? [...sheets, sheetOf(STILL)] : sheets;
-    for (const node of root.querySelectorAll(root === document ? 'body, body *' : '*'))
+    document.adoptedStyleSheets = still ? [...sheets, sheetOf(STILL)] : sheets;
+    for (const node of document.querySelectorAll('body, body *'))
       for (const pseudo of [null, '::before', '::after', '::backdrop', '::placeholder']) {
         if (pseudo === '::placeholder' && !node.placeholder) continue;
         if (pseudo === '::backdrop' && !node.matches('dialog[open], :popover-open')) continue;
@@ -80,15 +76,15 @@ const readAll = (root, sheets) => {
   }
   return out;
 };
-/** What a root's sheets, each as `instead` gives it (null: as it is), change. */
-const differences = (root, instead) => {
-  const now = [...root.adoptedStyleSheets];
+/** What the page's sheets, each as `instead` gives it (null: as it is), change. */
+const differences = (instead) => {
+  const now = [...document.adoptedStyleSheets];
   const swapped = now.map((sheet) => {
-    const text = instead(sheet, root);
+    const text = instead(sheet);
     return text === null ? sheet : sheetOf(text);
   });
   try {
-    const [ships, other] = [readAll(root, now), readAll(root, swapped)];
+    const [ships, other] = [readAll(now), readAll(swapped)];
     /** A pseudo-element drawn in one reading alone moves the rest: named by the first that differs. */
     if (ships.length !== other.length) {
       const [longer, shorter] = ships.length > other.length ? [ships, other] : [other, ships];
@@ -98,18 +94,10 @@ const differences = (root, instead) => {
     const wrong = ships.flatMap(([node, pseudo, property, value], i) => (value === other[i][3] ? [] : [`${named(node)}${pseudo ?? ''} ${property}: ${other[i][3]} -> ${value}`]));
     return { read: ships.length, wrong: [...new Set(wrong)] };
   } finally {
-    root.adoptedStyleSheets = now;
+    document.adoptedStyleSheets = now;
   }
 };
 const unlayered = (sheet) => halves(sheet)?.join('') ?? null;
-const recorded = await (await fetch('/tests/browser/fixtures/look-before-layer.json')).json();
-/** A sheet's key on its root, the one its text is recorded by; null for another's. */
-const asBefore = (sheet, root) => {
-  const key = Object.keys(root).find((each) => root[each] === sheet);
-  if (key === undefined && (root !== document || halves(sheet) === null)) return null;
-  if (recorded[key] === undefined) throw new Error(`no recorded text for ${key}`);
-  return recorded[key];
-};
 
 const RULES = '*{margin:0;padding:0;box-sizing:border-box}';
 const RESETS = [`@layer reset, vera;@layer reset{${RULES}}`, `@layer reset{${RULES}}`];
@@ -148,26 +136,20 @@ const taken = (css) => {
 };
 
 let box;
-/** How many sheets the shadow roots of all the states had. */
-let shadows = 0;
 afterEach(() => box?.remove());
-/** The markup in the page, or in a shadow root, where a package with no element of its own is asked to adopt its sheet. Gives the root. */
-const show = async (markup, adopts = null) => {
+const show = async (markup) => {
   box?.remove();
   box = document.body.appendChild(document.createElement('div'));
-  const root = adopts === null ? document : box.attachShadow({ mode: 'open' });
-  for (const adopt of adopts ?? []) adopt(root);
-  if (!root.adoptedStyleSheets.includes(sheetOf(HELD))) root.adoptedStyleSheets.push(sheetOf(HELD));
-  (adopts === null ? box : root).innerHTML = markup;
+  if (!document.adoptedStyleSheets.includes(sheetOf(HELD))) document.adoptedStyleSheets.push(sheetOf(HELD));
+  box.innerHTML = markup;
   flush();
   await frames(2);
   flush();
-  return root;
 };
 /** Opens every popup and dialog of the state that is closed; one that cannot be opened (its page has none to anchor to) stays. */
-const open = async (root) => {
+const open = async () => {
   let opened = 0;
-  for (const node of (root === document ? box : root).querySelectorAll('[popover], dialog:not([open])')) {
+  for (const node of box.querySelectorAll('[popover], dialog:not([open])')) {
     try {
       if (node.localName === 'dialog') node.show();
       else node.showPopover();
@@ -181,53 +163,40 @@ const open = async (root) => {
 };
 
 it('CONTROL: a difference is seen: the rule that hides put before the look shows a hidden chip, and a reset in no layer takes its padding', async () => {
-  const { adopt } = await import('/packages/components/chip/dist/development/vera-chip.js');
+  await import('/packages/components/chip/dist/development/vera-chip.js');
   const HIDES = /:where\(\[data-vera-chip\]\[hidden\][^{]*\{display:none\}/;
   const first = (sheet) => {
     const text = texts.get(sheet);
     const rule = HIDES.exec(text ?? '')?.[0];
     return rule === undefined ? null : rule + (unlayered(sheet) ?? text).replace(rule, '');
   };
-  for (const adopts of [null, [adopt]]) {
-    const root = await show('<span data-vera-chip hidden>a</span>', adopts);
-    const where = `${ON}, ${adopts === null ? 'the page' : 'a shadow root'}`;
-    expect(differences(root, unlayered).wrong, `${where}: as it ships`).to.deep.equal([]);
-    expect(differences(root, asBefore).wrong, `${where}: as it was`).to.deep.equal([]);
-    const { wrong } = differences(root, first);
-    expect(wrong.some((each) => each.includes(' display: inline-flex -> none')), `${where}: ${wrong.slice(0, 5).join('\n')}`).to.equal(true);
-  }
+  await show('<span data-vera-chip hidden>a</span>');
+  expect(differences(unlayered).wrong, `${ON}: as it ships`).to.deep.equal([]);
+  const { wrong } = differences(first);
+  expect(wrong.some((each) => each.includes(' display: inline-flex -> none')), `${ON}: ${wrong.slice(0, 5).join('\n')}`).to.equal(true);
   await show('<span data-vera-chip>a</span>');
   expect(RESETS.map(taken), `${ON}: a reset in its layer`).to.deep.equal([[], []]);
   expect(taken(RULES).some((each) => each.includes(' padding-left: ')), `${ON}: one in none`).to.equal(true);
 });
 
 for (const { name, modules, wires, states } of demos) {
-  it(`${name}: its demo is drawn the same with the layer and without, as before it, in a shadow root too, and under a page's reset in its layer`, async function () {
+  it(`${name}: its demo is drawn the same with the layer and without, and under a page's reset in its layer`, async function () {
     this.timeout(120000);
     for (const wired of wires) wire([(await import(`/${wired.from}`))[wired.name]]);
-    const adopts = [];
-    for (const module of modules) {
-      const { adopt } = await import(`/${module}`);
-      if (typeof adopt === 'function') adopts.push(adopt);
-    }
+    for (const module of modules) await import(`/${module}`);
     expect(states.length, 'CONTROL: it has a state').to.be.above(0);
     const wrong = [];
-    const compare = (root, state) => {
-      const page = root === document;
-      for (const [than, instead] of page ? [['no layer', unlayered], ['before', asBefore]] : [['before', asBefore]]) {
-        const read = differences(root, instead);
-        expect(read.read, 'CONTROL: values were read').to.be.above(page ? 500 : 0);
-        wrong.push(...read.wrong.map((each) => `${state}, ${than}: ${each}`));
-      }
-      if (page) for (const reset of RESETS) wrong.push(...taken(reset).map((each) => `${state}, a reset: ${each}`));
+    const compare = (state) => {
+      const { read, wrong: found } = differences(unlayered);
+      expect(read, 'CONTROL: values were read').to.be.above(500);
+      wrong.push(...found.map((each) => `${state}, no layer: ${each}`));
+      for (const reset of RESETS) wrong.push(...taken(reset).map((each) => `${state}, a reset: ${each}`));
     };
-    for (const [i, markup] of states.entries())
-      for (const [where, into] of [['', null], [' in a shadow root', adopts]]) {
-        const root = await show(markup, into);
-        compare(root, `state ${i}${where}`);
-        if ((await open(root)) > 0) compare(root, `state ${i}${where}, open`);
-        if (into !== null) shadows += root.adoptedStyleSheets.length;
-      }
+    for (const [i, markup] of states.entries()) {
+      await show(markup);
+      compare(`state ${i}`);
+      if ((await open()) > 0) compare(`state ${i}, open`);
+    }
     expect(wrong.length, `${ON}:\n${wrong.slice(0, 20).join('\n')}`).to.equal(0);
   });
 }
@@ -235,5 +204,4 @@ for (const { name, modules, wires, states } of demos) {
 it('CONTROL: the sheets of nearly every component were read', () => {
   /** The few that are missing adopt theirs for something no demo does at load, or have none. */
   expect(document.adoptedStyleSheets.filter((sheet) => halves(sheet) !== null).length, ON).to.be.at.least(70);
-  expect(shadows, `${ON}: in shadow roots`).to.be.at.least(70);
 });
