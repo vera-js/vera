@@ -98,6 +98,21 @@ If your CSS uses layers, as Tailwind 4 does, state the order first.
 
 Without that line, the component's rules beat your utilities, and the console says `layer-order`.
 
+### Keep a button as wide as its words
+
+A button should be at least 24px wide and high, so that a finger can hit it. For a button with words, get the width from its padding: 12px on each side is always enough. Don't write a `min-width`.
+
+```css
+.my-button {
+  min-height: 24px;
+  padding-inline: max(0.875em, 12px);
+}
+```
+
+In a flex row, a button's `min-width` is `auto` until you set one, and `auto` keeps it as wide as its words. Any length takes that away, `24px` too. In a tight row the button then shrinks, and its words run into the next one.
+
+A button with only an icon has no words to lose. Give it a `min-width` and `flex: none`.
+
 ## Keep user text out of css
 
 A value inside `` css`…` `` is read as CSS, so it can add rules of its own. Put only your own constants there. A user's value goes in a custom property: `el.style.setProperty('--accent', value)`.
