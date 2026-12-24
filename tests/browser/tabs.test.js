@@ -5,7 +5,7 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia, executeServerCommand, sendKeys } from '@web/test-runner-commands';
+import { emulateMedia, executeServerCommand, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
@@ -344,6 +344,41 @@ it('in a list that scrolls sideways the line comes from the last tab, and ends u
   near(drawn(el), under(one), 'it begins at the last one');
   move.finish();
   near(drawn(el), under(three), 'at its end');
+});
+
+it('a press on a tab that is partly cut off brings all of it into the list, and moves nothing else (CONTROL: it was cut off)', async () => {
+  const el = await mount('style="display:block;width:150px"');
+  el.parentElement.style.cssText = 'width:120px;height:60px;overflow:auto';
+  const list = el.querySelector('[slot="tabs"]');
+  const [one, two, three] = tabs(el);
+  const press = async (tab, x) => {
+    const box = tab.getBoundingClientRect();
+    await sendMouse({ type: 'click', position: [Math.round(x(box)), Math.round(box.top + box.height / 2)] });
+    await until(() => tab.getAttribute('aria-selected') === 'true', `${ON}: ${tab.textContent} is chosen`, 1000);
+  };
+  const cut = (tab) => {
+    const [at, box] = [tab.getBoundingClientRect(), list.getBoundingClientRect()];
+    return Math.max(0, box.left - at.left, at.right - box.right);
+  };
+  const around = () => [el.parentElement.scrollLeft, el.parentElement.scrollTop, window.scrollX, window.scrollY];
+  const still = around();
+  const end = Math.min(list.getBoundingClientRect().right, el.parentElement.getBoundingClientRect().right);
+
+  /** Put so that a few pixels of the last tab are in view. */
+  list.scrollLeft += three.getBoundingClientRect().left - (end - 12);
+  expect(cut(three), `${ON}: CONTROL, the last is cut off`).to.be.above(2);
+  await press(three, (box) => box.left + 6);
+  expect(cut(three), `${ON}: all of it`).to.be.at.most(0.1);
+  expect(around(), `${ON}: what is around the list has not moved`).to.deep.equal(still);
+
+  const at = list.scrollLeft;
+  if (cut(two) === 0) {
+    await press(two, (box) => (box.left + box.right) / 2);
+    expect(list.scrollLeft, `${ON}: one that is whole in view moves nothing`).to.equal(at);
+  }
+  expect(cut(one), `${ON}: CONTROL, the first is cut off now`).to.be.above(2);
+  one.click();
+  expect(cut(one), `${ON}: the nearest edge, the other way`).to.be.at.most(0.1);
 });
 
 it("two tab sets' indicators each sit under their own selected tab, also with the page's position: static on the lists (CONTROL: the two selected tabs are at different places)", async function () {
