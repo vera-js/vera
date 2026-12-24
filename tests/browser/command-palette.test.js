@@ -351,6 +351,11 @@ describe('vera-command-palette', () => {
       await sendKeys({ press: 'Escape' });
       await until(() => !open(), `${ON}, ${kind}: closed by one Escape`, 2000);
       expect(c.has(c.$('.at')), `${ON}, ${kind}: focus is back`).to.equal(true);
+      c.$('.after').focus();
+      c.host.show();
+      await sendKeys({ press: 'Escape' });
+      await until(() => !open(), `${ON}, ${kind}: closed again`, 2000);
+      expect(c.has(c.$('.after')), `${ON}, ${kind}: back where it was, not at the button`).to.equal(true);
       c.host.show();
       await frames(2);
       await press(c.$('.after'));

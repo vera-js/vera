@@ -114,6 +114,8 @@ const serve = (host: PaletteHost) => {
   let shown = false;
   /** A popover is on its way out: it still counts as open while the page's own `beforetoggle` listeners write the list. */
   let closing = false;
+  /** What had focus before `show()` opened a popover; null where the page or the user's press opened it. */
+  let from: HTMLElement | null = null;
   /** The user moved to the active command, so it stays while it is found. */
   let moved = false;
   /** An Enter on a busy list: what is there answers the text before. Whether it asked for a page apart; null when there is none. */
@@ -387,16 +389,30 @@ const serve = (host: PaletteHost) => {
     shown = false;
     if (isDialog(box)) box.showModal();
     else {
+      const before = focused(box) as HTMLElement | null;
       /** By a click on the button that opens it, where there is one: a popover is placed at the button that opened it. */
       openerOf(box)?.click();
       /** None in an engine with no popovers, where it is simply on the page. */
       if (!isOpen(box)) (box as Partial<Box>).showPopover?.();
+      from = before;
     }
     refresh();
   };
+  const focused = (box: Box): Element | null => (box.getRootNode() as Document | ShadowRoot).activeElement;
+  /**
+   * Closes what is open around the field, and focus goes back. A dialog does that itself, an auto popover too; a manual one leaves
+   * it nowhere, and so does one opened by a press in an engine that gives a pressed button no focus (WebKit).
+   */
+  const close = (box: Box | null): void => {
+    /** In the box, or nowhere: a box just closed holds it until the next frame. */
+    const lost = (): boolean => [null, doc.body].includes(focused(box!) as HTMLElement | null) || box!.contains(focused(box!));
+    const back = box !== null && isPopoverOpen(box) && lost() ? [from, openerOf(box)] : [];
+    shut(box);
+    for (const node of back) if (lost()) node?.focus({ preventScroll: true });
+  };
   /** The user's own close: `cancel` comes first, and the page may refuse it. */
   const ask = (box: Box): void => {
-    if (isPopoverOpen(box)) shut(box);
+    if (isPopoverOpen(box)) close(box);
     else if (typeof (box as HTMLDialogElement).requestClose === 'function') (box as HTMLDialogElement).requestClose();
     else if (box.dispatchEvent(new win.Event('cancel', { cancelable: true }))) shut(box);
     refresh();
@@ -408,6 +424,7 @@ const serve = (host: PaletteHost) => {
   const onToggle = (event: Event): void => {
     closing = (event as ToggleEvent).newState === 'closed';
     if (closing) shown = false;
+    else from = null;
     win.cancelAnimationFrame(frame);
     frame = win.requestAnimationFrame(refresh);
   };
@@ -442,7 +459,7 @@ const serve = (host: PaletteHost) => {
     if (!host.dispatchEvent(new win.CustomEvent('beforecommand', { detail, bubbles: true, cancelable: true }))) return false;
     remember(value);
     if (!item.hasAttribute('data-stay')) {
-      shut(parts.box);
+      close(parts.box);
       refresh();
     }
     return true;
