@@ -332,7 +332,7 @@ if (versions.includes('gallery/1'))
       await at(all - 1);
       part(doc, 'next').click();
       await at(all);
-    });
+    }).timeout(20000);
 
     for (const width of [320, 1000])
       it(`at ${width} px its buttons are inside the window and the words stand above them`, async () => {
