@@ -52,9 +52,9 @@ assert.ok(!emitted.includes('defaultValue') && !emitted.includes('dangerously'),
 /**
  * The emitted `.name` bindings land on the reception machinery `tests/component-props.test.mjs`
  * pins end to end (adoption, platform hand-off, SSR delivery), so the runtime half is proven
- * there; THIS matrix pins the grammar. The two exception families are derivations, not a
- * vocabulary: names that cannot be JS identifiers have no property spelling by construction, and `class`/`for` are
- * the two names the DOM itself renamed because JS refuses them as identifiers.
+ * there; THIS matrix pins the grammar. Two kinds of name stay attributes: one that
+ * cannot be a JS identifier, and HTML's global attributes with no property of that spelling (`class`, `for`, and those
+ * `tests/jsx-global-attributes.test.mjs` pins).
  */
 const component = transformJsx(`
 const view = (s) => (

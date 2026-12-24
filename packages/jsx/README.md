@@ -161,11 +161,14 @@ component reads `this.date`, reactively, with nothing declared (see `@verajs/cor
 section). `date="literal"` is a prop too, and none of the HTML-control guesses above apply —
 `disabled={x}` on a component is that component's own prop, not a `?disabled` toggle.
 
-No table decides which names qualify. Two derivations carve out the attributes: a **name that
-cannot be a JS identifier** (`data-*`, `aria-*`, `xlink:href`) has no property spelling by
-construction, and `class` / `for` (the two
-names the DOM itself renamed, because JS refuses them as identifiers) stay attributes — write
-`className` on components exactly as in React. Everything else is classified by the element's own
+Two kinds of name stay attributes. A **name that cannot be a JS identifier** (`data-*`, `aria-*`,
+`xlink:href`) has no property spelling by construction. And **HTML's global attributes with no
+property of that spelling**: `class` and `for` (write `className` on components exactly as in React),
+`tabindex`, `accesskey`, `contenteditable`, `inputmode`, `enterkeyhint`, `writingsuggestions`,
+`headingoffset`, `headingreset`, `customelementregistry`, `virtualkeyboardpolicy`, `elementtiming`,
+`exportparts`, and microdata's `itemid`, `itemprop`, `itemref`, `itemscope` and `itemtype`. Write them
+in lower case: `tabIndex` is the platform's property and works too, but `itemProp` is a prop of the
+component's own. Everything else is classified by the element's own
 prototype chain at runtime: `title`, `id`, `slot` or `style` land on the platform accessor that
 owns them and reflect as always, a class's declared `get`/`set` pair receives through its setter,
 and the rest adopt. Server rendering delivers the same props to the child's server render.

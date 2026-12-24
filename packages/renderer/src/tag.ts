@@ -155,9 +155,12 @@ export const jsxName = (key: string): string => NAMES[key] ?? key;
  * **On a CUSTOM element a bare prop is a PROP** — exactly the rule `@verajs/jsx` compiles `<my-el foo={x}>` by: React's
  * renames first (`className` → `class`, `htmlFor` → `for`), `ref` its binding, a sigil or `on…` passed through, and any
  * other name that could be a JS property becomes `.name` — the HTML-control guesses (`?disabled`, `.value`) never reach
- * a component, whose `disabled` is its own prop. A name that cannot be a property (`data-x`, `aria-label`) and the two
- * names the DOM itself renamed (`class`, `for`) stay attributes.
+ * a component, whose `disabled` is its own prop. A name that cannot be a property (`data-x`, `aria-label`) and HTML's
+ * global attributes with no property of that spelling (`class`, `tabindex`) stay attributes: `ATTRIBUTE`, the compiler's
+ * `GLOBAL_ATTRIBUTES` again (`tests/jsx-global-attributes.test.mjs` holds the two together).
  */
+const ATTRIBUTE =
+  /^(?:class|for|accesskey|contenteditable|customelementregistry|elementtiming|enterkeyhint|exportparts|heading(?:offset|reset)|inputmode|item(?:id|prop|ref|scope|type)|tabindex|virtualkeyboardpolicy|writingsuggestions)$/;
 const componentName = (key: string): string =>
   key === 'className'
     ? 'class'
@@ -165,7 +168,7 @@ const componentName = (key: string): string =>
       ? 'for'
       : key === 'ref'
         ? '&ref'
-        : /^[.?@&!]|^on[A-Z]/.test(key) || !/^[A-Za-z_$][\w$]*$/.test(key) || key === 'class' || key === 'for'
+        : /^[.?@&!]|^on[A-Z]/.test(key) || !/^[A-Za-z_$][\w$]*$/.test(key) || ATTRIBUTE.test(key)
           ? key
           : `.${key}`;
 

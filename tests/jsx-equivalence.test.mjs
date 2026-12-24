@@ -39,6 +39,7 @@ const CASES = {
   'a bound boolean': ['<button disabled={s.t}>x</button>', 'html`<button ?disabled=${s.t}>x</button>`'],
   'a bound boolean, false': ['<button disabled={s.f}>x</button>', 'html`<button ?disabled=${s.f}>x</button>`'],
   'a bare boolean stays an attribute': ['<button disabled>x</button>', 'html`<button disabled>x</button>`'],
+  'a global attribute on a component stays one': ['<x-e tabindex={s.num} inputmode="none" />', 'html`<x-e tabindex=${s.num} inputmode="none"></x-e>`'],
   'an event': ['<b onClick={s.fn}>x</b>', 'html`<b @click=${s.fn}>x</b>`'],
   'an event with a compound name': ['<b onPointerDown={s.fn}>x</b>', 'html`<b @pointerdown=${s.fn}>x</b>`'],
   /**

@@ -1164,10 +1164,10 @@ normalized to what the ELEMENT requires. The four renderer sigils pass through u
 
 - **On a dash-named tag, a bare prop is a PROP** — `<calendar-day date={d} count={3} active>` emits
   `.date=${d}`, `.count=${3}`, `.active=${true}`, delivered by identity and adopted reactively (see
-  *Props* above). Carve-outs, both derivations rather than a list: a name that cannot be a JS
-  identifier (`data-*`, `aria-*`, `xlink:href`) has no property spelling and stays an attribute, and
-  `class`/`for` — the two names the DOM itself renamed — stay attributes (write `className`, as in
-  React). None of the HTML-control guesses apply on a component: `disabled={x}` is its own prop.
+  *Props* above). Two kinds of name stay attributes: one that cannot be a JS
+  identifier (`data-*`, `aria-*`, `xlink:href`), and HTML's global attributes with no property of that
+  spelling (`class` and `for`, for which you write `className` as in React, `tabindex`, `accesskey`,
+  `contenteditable`, `inputmode`, `itemprop`, `exportparts`…; the full list is in `@verajs/jsx`'s README). None of the HTML-control guesses apply on a component: `disabled={x}` is its own prop.
 - **A boolean CHILD renders nothing** — `{items.length > 0 && <em/>}` renders nothing when the test
   fails, React's rule. A hand-written template renders the word "false" there (lit's rule, which the
   renderer matches on purpose and names in development), so **this is the one value semantic on
@@ -1939,11 +1939,10 @@ storage) serves `<meta name="vera-jsx-cache" content="off">` and compiles on eve
 10. **On a component tag, a bare prop is a PROP — React's own semantics.**
     `<x-rows rows={data} count={3} active>` passes `rows`, `count` and `active` (`true`) as
     properties, by identity: the component reads `this.rows` reactively with nothing declared, and
-    SSR delivers the same props to the child's server render. The exceptions are derivations, not
-    a vocabulary: names that cannot be JS identifiers (`data-*`, `aria-*`, `xlink:href`) have no
-    property spelling by construction,
-    and `class`/`for` — the two names the DOM itself renamed — stay attributes (write `className`,
-    as in React). None of the HTML-control guesses apply on components: `disabled={x}` is the
+    SSR delivers the same props to the child's server render. Two kinds of name stay
+    attributes: one that cannot be a JS identifier (`data-*`, `aria-*`, `xlink:href`), and HTML's
+    global attributes with no property of that spelling (`class`, `for`, `tabindex`, `inputmode`…), in
+    lower case. None of the HTML-control guesses apply on components: `disabled={x}` is the
     component's own prop, never a `?disabled` toggle. Platform names still behave: `title`, `id`,
     `slot`, `style` land on the platform accessor that owns them and reflect as always. All four
     renderer sigils (`.prop=`, `?bool=`, `@event=`, `&ref=`) also work in JSX and are passed

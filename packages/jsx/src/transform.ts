@@ -27,12 +27,11 @@ import type { ImportSite, JsxAttribute, JsxChild, JsxNode, JsxRoot, VeraJsxOptio
  *   {...spread} on an element     -> `${spread(props)}` via @verajs/renderer/spread
  *
  * On a COMPONENT tag (dash-named), **a bare prop is a PROP** — `<calendar-day date={d}>` emits
- * `.date=${d}`, which is React's own semantics and the reason JSX exists here. No name table
- * decides which names qualify: a name that cannot be a JS identifier (`data-*`, `aria-*`,
- * `xlink:href` — see `IDENTIFIER`) has no property spelling by construction and stays an
- * attribute, the two names the DOM itself renamed (`NAME_MAP`'s targets, `class`/`for` — renamed
- * because JS syntax refuses them) stay attributes, and everything else is classified by the
- * element's own prototype chain at runtime: the renderer hands `title`, `id` or `style` to the
+ * `.date=${d}`, which is React's own semantics and the reason JSX exists here.
+ * Two kinds of name stay attributes: one that cannot be a JS identifier (`data-*`, `aria-*`,
+ * `xlink:href` — see `IDENTIFIER`), which has no property spelling by construction, and HTML's
+ * global attributes with no property of that spelling (`GLOBAL_ATTRIBUTES`: `class`, `for`,
+ * `tabindex`…). Everything else is classified by the element's own prototype chain at runtime: the renderer hands `title`, `id` or `style` to the
  * platform accessor that owns it, a declared pair to its setter, and the rest to `init()`'s
  * adoption. The HTML rows above are untouched — `<div title={x}>` is still an attribute.
  */
@@ -54,12 +53,23 @@ const LIVE_VALUE = new Set(['input', 'textarea', 'select', 'output']);
 export const NAME_MAP = { className: 'class', htmlFor: 'for' };
 
 /**
- * The attribute names a COMPONENT tag keeps as attributes: exactly `NAME_MAP`'s targets, derived
- * rather than listed twice. These are the two names the DOM itself renamed because JS syntax
- * refuses them as identifiers — which is also why they can never be the property spelling an
- * author meant. Every other non-hyphenated name on a component is a prop.
+ * The names a COMPONENT tag keeps as attributes: `NAME_MAP`'s targets, and HTML's other global
+ * attributes whose property is spelled otherwise (`tabindex`, `tabIndex`) or is not there
+ * (`itemprop`). As a property such a name lands where nothing reads it, so `<x-a tabindex="-1">`
+ * took no focus, and nothing said so. A global attribute whose property has the same spelling
+ * (`title`, `hidden`) is not listed: the platform reflects it. Nor is `is`, which does nothing on
+ * a custom element's own tag. Every other name that could be a property is a prop.
+ *
+ * The renderer's `tag` holds the same list (`componentName`);
+ * `tests/jsx-global-attributes.test.mjs` holds the two together.
  */
-const RENAMED_ATTRIBUTES = new Set<string>(Object.values(NAME_MAP));
+const GLOBAL_ATTRIBUTES = new Set<string>([
+  ...Object.values(NAME_MAP),
+  'accesskey', 'contenteditable', 'customelementregistry', 'enterkeyhint', 'headingoffset', 'headingreset', 'inputmode',
+  'itemid', 'itemprop', 'itemref', 'itemscope', 'itemtype', 'tabindex', 'writingsuggestions',
+  /** Beside HTML's own: CSS Shadow Parts, VirtualKeyboard, Element Timing. */
+  'exportparts', 'virtualkeyboardpolicy', 'elementtiming',
+]);
 
 /**
  * A name that could be a JS property access — which is what qualifies it as a PROP spelling on a
@@ -953,14 +963,13 @@ export const transformJsx = (code: string, fileName = 'module.jsx', options: Ver
      * bindings (`active` is `true`, as JSX has always meant it), so the value reaches the
      * component by identity and `init()`'s adoption makes it reactive; the runtime classifies the
      * names this transform cannot — the element's own prototype chain hands `title` or `id` to
-     * the platform, a declared pair to its setter — which is what makes this safe with no name
-     * table here. A name that cannot be a JS identifier (`data-x`, `aria-label`, `xlink:href` — see
-     * `IDENTIFIER`) has no property spelling by construction, and `class`/`for`
-     * (`RENAMED_ATTRIBUTES`) were renamed by the DOM itself, so those stay attributes; the form
-     * guesses below (`value`/`checked`, the boolean table) are interpretations of HTML controls
+     * the platform, a declared pair to its setter. A name that cannot be a JS identifier
+     * (`data-x`, `aria-label`, `xlink:href` — see `IDENTIFIER`) has no property spelling by
+     * construction, and one of `GLOBAL_ATTRIBUTES` is read only as an attribute, so both stay
+     * attributes; the form guesses below (`value`/`checked`, the boolean table) are interpretations of HTML controls
      * and deliberately never reach a component — its `disabled={x}` is its own prop.
      */
-    if (isCustomElementName(node.tag) && IDENTIFIER.test(name) && !RENAMED_ATTRIBUTES.has(name)) {
+    if (isCustomElementName(node.tag) && IDENTIFIER.test(name) && !GLOBAL_ATTRIBUTES.has(name)) {
       tpl.static(` .${name}=`);
       tpl.expr(bound ? expression! : JSON.stringify(attribute.kind === 'none' ? true : literal));
       return;

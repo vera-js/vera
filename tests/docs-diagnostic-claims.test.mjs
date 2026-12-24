@@ -183,13 +183,11 @@ const CLAIMS = new Map([
   ['llms.txt#a9a4b2f023', 'hydration-fallback'], // An attribute is READ and written only on a difference (a wrong one is repaired, a right on
   ['llms.txt#c11efabddf', 'event-name-typo'], // Every other prop is permissive (every element accepts it), so `key` and bare props type-ch
   ['llms.txt#ecc227eaa1', 'jsx-uncontrolled'], // `onWarning` hears what compiles but is probably a mistake (`file:line:col — message (code)`; …
-  ['llms.txt#0ddf816771', 'not a promise: attribute carve-outs, no diagnostic'], // Carve-outs, both derivations rather than a list: a name that cannot be a JS identifier (`d
   ['llms.txt#006492a483', 'router-relative-param'], // The one surprise — a relative word from a path ENDING in a param replaces it (`navigate('e
   ['llms.txt#f58d360591', 'router-no-outlet'], // If the parent renders no matching outlet the route does not apply (and warns in developmen
   ['llms.txt#51b7fd8199', 'router-href-base'], // **Write hrefs relative or with the base** — a route-space `href="/users"` works when click
   ['llms.txt#52f6fe43e7', 'fetch-feed-depth'], // Keep a FEED's depth out of `data-vd-query` — an accumulating view's middle pages are DOM, 
   ['packages/directives/README.md#bcaabba3a4', 'pinned by tests/state-prototype-injection.test.mjs: `__proto__` is refused by name as a key, bare and quoted, and `constructor`/`prototype` seed as ordinary keys on a carrier that inherits nothing'], // **Two object keys are refused, in every `data-vd-*` value and in motion's attribute.**
-  ['llms.txt#df3b9dfe11', 'not a promise: attribute carve-outs, no diagnostic'], // The exceptions are derivations, not a vocabulary: names that cannot be JS identifiers (`da
   ['llms.txt#347dad05df', 'attribute-value'], // On an HTML tag, `rows={data}` is still an attribute, and the renderer names any non-primit
   ['llms.txt#461d362f95', 'boolean-child'], // A **hand-written** `html` template has the identical hazard with no compiler in front of i
   ['llms.txt#c23d8dc6f5', 'tag-inner-html'], // **`key` and `ref` work on a runtime `tag` component exactly as on a written element** (`<H
@@ -239,7 +237,6 @@ const CLAIMS = new Map([
   ['packages/jsx/README.md#5a8aa12e19', 'jsx-helper-missing'], // If the renderer's helper files are missing from beside it, the error names the file, where
   ['packages/jsx/README.md#5f9c8908e7', 'jsx-circular-import'], // **One thing it cannot do is a circular import** — it is reported, naming the loop; the Vit
   ['packages/jsx/README.md#039bf7676f', 'jsx-uncontrolled'], // | `value` / `checked` | `!value=` / `!checked=` | controlled, as React's are: compared wit
-  ['packages/jsx/README.md#549f696ea7', 'not a promise: attribute carve-outs, no diagnostic'], // Two derivations carve out the attributes: a **name that cannot be a JS identifier** (`data
   ['packages/jsx/README.md#63768c1671', 'boolean-child'], // A **hand-written** template has the same hazard and no compiler to fix it, so `@verajs/ren
   ['packages/jsx/README.md#83e11d96f6', 'boolean-child'], // A hand-written template renders the word **"false"** there, matching lit — and `@verajs/re
   ['packages/jsx/README.md#c448649b3c', 'boolean-child'], // Development names each one, and `{rows.filter((r) => r.ok).map(…)}` is the fix.
