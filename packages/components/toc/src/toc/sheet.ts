@@ -12,7 +12,7 @@ export const SHEET = '_$veraTocLook$';
 const on = (inside: string): string => `:where([data-vera-toc]:not([data-vera-look="none"]) ${inside})`;
 const LINK = 'a[href*="#"]';
 
-export const LOOK =
+export const RULES =
   `${on('nav :is(ol,ul)')}{margin:0;padding:0;list-style:none}` +
   `${on('nav li :is(ol,ul)')}{padding-inline-start:1em}` +
   `${on(LINK)}{display:block;box-sizing:border-box;min-block-size:24px;padding:.25em .75em;border-inline-start:2px solid transparent;color:${FG_MUTED};text-decoration:none;overflow-wrap:anywhere}` +

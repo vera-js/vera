@@ -7,7 +7,8 @@
  * initial focus (`autofocus` decides it), and focus back to the opener. Opened by the platform's own invokers (`<button
  * commandfor command="show-modal">`, anywhere on the page, no script), by a direct child `slot="trigger"` button the
  * element wires the same way, or by the host's `open` attribute, which binds both ways: a user close removes it, so a
- * framework's bound state stays in step. Every user close goes through the platform's cancelable `cancel`.
+ * framework's bound state stays in step. Every user close goes through the platform's cancelable `cancel`, which holds one Escape and not
+ * the next: `dismiss="ask"`, with the `./ask` entry, asks each time. `dismiss="outside"` closes on a press outside, `"none"` on nothing of the user's but a button.
  *
  * **`nonmodal`** on the host opens it by `show()`: no top layer, nothing inert, no lock, and the page beside it in use. A `popover` would
  * have the top layer, but a `<form method="dialog">` does not close one (Chromium, Firefox and WebKit, 2026-12-03).
@@ -219,10 +220,10 @@ const serve = (host: DialogHost, dialog: HTMLDialogElement, begin: Begin): void 
     if (!beside && !trigger.hasAttribute('commandfor')) trigger.setAttribute('commandfor', dialog.id);
     if (!beside && !trigger.hasAttribute('command')) trigger.setAttribute('command', 'show-modal');
   }
-  /** Light dismiss on request, never for an alert dialog: `closedby` where the engine has it. */
+  /** Light dismiss on request, an alert dialog's too: `closedby` where the engine has it. */
   const dismiss = host.getAttribute('dismiss') === 'outside';
   if (__DEV__ && beside && dismiss) console.warn(diagnostic('dialog', '<vera-dialog>', 'dialog-nonmodal-outside', __DEV__ && PROSE['dialog-nonmodal-outside']()));
-  const outside = dismiss && !alert && !beside;
+  const outside = dismiss && !beside;
   if (outside && CLOSEDBY) dialog.setAttribute('closedby', 'any');
 
   const modal = MODAL && !isServer();

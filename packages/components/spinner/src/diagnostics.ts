@@ -8,7 +8,7 @@ import type { Prose } from '@verajs/shared-utils';
  */
 export const PROSE: Record<string, Prose> = {
   'spinner-silent': () => [
-    'has no label and no aria-busy owner, so a screen reader is told nothing while it spins.',
-    'Give it a label, such as label="Loading", or set aria-busy="true" on the element that is loading.',
+    'has no label, and nothing around it says that it is busy, so a screen reader is told nothing while it spins.',
+    'Give it a label, such as label="Loading", set aria-busy="true" on the element that is loading, or put it in a pending <vera-button>.',
   ],
 };

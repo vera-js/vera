@@ -14,9 +14,9 @@ import { opened } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
-await import('/packages/components/sortable-list/dist/development/vera-sortable-list.js');
-/** Those with a look of their own that a page may take off: the ones that have a `./structure`. */
-const NAMES = ['button', 'calendar', 'carousel', 'checkbox', 'combobox', 'date-picker', 'dialog', 'field', 'input', 'lightbox', 'listbox', 'menu', 'menubar', 'radio-group', 'switch', 'tabs', 'toast'];
+for (const path of ['sortable-list/dist/development/vera-sortable-list', 'tree/dist/development/vera-tree', 'kanban/dist/development/vera-kanban', 'table/dist/development/vera-table', 'table/dist/development/vera-table-move']) await import(`/packages/components/${path}.js`);
+/** Those with a look of their own that a page may take off: the ones that have a `./structure`, and the tree. */
+const NAMES = ['button', 'calendar', 'carousel', 'checkbox', 'combobox', 'date-picker', 'dialog', 'field', 'input', 'kanban', 'lightbox', 'listbox', 'menu', 'menubar', 'radio-group', 'sortable-list', 'switch', 'tabs', 'toast', 'tree'];
 const demos = (await (await fetch('/demo-markups')).json()).filter(({ name }) => NAMES.includes(name));
 for (const path of new Set(demos.flatMap(({ modules }) => modules))) await import(`/${path}`);
 
@@ -189,6 +189,111 @@ it('with no look, after a reset: 24 px high and a ring on each, 24 wide where it
   expect(edges(), ON).to.deep.equal(['1px', '1px', '1px', '1px', '1px']);
   await emulateMedia({ forcedColors: 'none' });
   expect(edges(), `${ON}: CONTROL, any other mode`).to.deep.equal(['0px', '0px', '0px', '0px', '0px']);
+});
+
+const MARKS = (look) =>
+  `<vera-tree aria-label="Files" selection="multiple" ${look}><ul><li id="chosen" aria-selected="true"><span>chosen</span></li><li id="other"><span>other</span></li><li id="into" aria-expanded="true"><span>into</span><ul><li id="page" aria-current="page"><span>page</span></li></ul></li></ul></vera-tree>` +
+  `<vera-sortable-list aria-label="Steps" ${look}><ul><li id="row"><button type="button" data-vera-part="handle" aria-label="Move"></button>row</li></ul></vera-sortable-list>` +
+  `<vera-kanban aria-label="Work" ${look}><section><h3>Now</h3><ul data-column="now"><li id="card"><button type="button" data-vera-part="handle" aria-label="Move"></button>card</li></ul></section></vera-kanban>` +
+  `<div ${look}><table data-vera-table><thead><tr><th id="column" scope="col" data-movable>Column</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table></div>`;
+/** What a drag writes, written by hand. */
+const mark = (box) => {
+  box.querySelector('#into').setAttribute('data-vera-drop', '');
+  box.querySelector('#other').setAttribute('data-vera-drop', 'before');
+  box.querySelector('#page').setAttribute('data-vera-drop', 'after');
+  box.querySelector('#column').setAttribute('data-vera-drop', 'left');
+  for (const id of ['#row', '#card']) box.querySelector(id).setAttribute('data-vera-lifted', '');
+};
+const label = (box, id) => box.querySelector(`${id} > [data-vera-part="label"]`);
+const ring = (node) => {
+  const { outlineStyle, outlineWidth } = getComputedStyle(node);
+  return `${outlineStyle} ${outlineWidth}`;
+};
+
+it('a tree with no look, after a reset: the ring is on the label of the row with the focus and not on the row (CONTROL: none without the file)', async () => {
+  document.head.insertAdjacentHTML('afterbegin', RESET);
+  made.push(document.head.firstElementChild);
+  const box = await place(MARKS('data-vera-look="none"'));
+  box.querySelector('#into').focus({ focusVisible: true });
+  expect(box.querySelector('#into').matches(':focus-visible'), `${ON}: CONTROL, the row has it`).to.equal(true);
+  expect(ring(label(box, '#into')), `${ON}: CONTROL`).to.not.contain('solid');
+  await base();
+  expect([ring(label(box, '#into')), ring(box.querySelector('#into')).split(' ')[0], ring(label(box, '#other')).split(' ')[0]], ON).to.deep.equal(['solid 2px', 'none', 'none']);
+  document.head.querySelector('style').remove();
+  label(box, '#into').removeAttribute('data-vera-part');
+  expect(ring(box.querySelector('#into')).split(' ')[0], `${ON}: a row with no label keeps the engine's own`).to.equal('auto');
+});
+
+(ENGINE.name === 'WebKit' ? it.skip : it)('with no look, in forced colors: what is chosen, held and dropped on is marked, and no row moves as it is chosen (CONTROL: nothing without the file, nor outside forced colors)', async () => {
+  const box = await place(MARKS('data-vera-look="none"'));
+  mark(box);
+  const tint = (color) => {
+    const probe = box.appendChild(document.createElement('i'));
+    probe.style.color = color;
+    const { color: is } = getComputedStyle(probe);
+    probe.remove();
+    return is;
+  };
+  const bar = (id) => {
+    const { borderInlineStartWidth, borderInlineStartColor } = getComputedStyle(label(box, id));
+    return borderInlineStartWidth === '0px' ? 'none' : `${borderInlineStartWidth} ${borderInlineStartColor === tint('Highlight') ? 'chosen' : borderInlineStartColor === tint('Canvas') ? 'page' : borderInlineStartColor}`;
+  };
+  const line = (id, pseudo) => {
+    const { content, borderBlockStartStyle, borderBlockStartWidth } = getComputedStyle(box.querySelector(id), pseudo);
+    return content === 'none' ? 'none' : `${borderBlockStartStyle} ${borderBlockStartWidth}`;
+  };
+  const marks = () => ({
+    bars: ['#chosen', '#other', '#into', '#page'].map(bar),
+    into: ring(label(box, '#into')).split(' ')[0],
+    lines: [line('#other', '::before'), line('#page', '::after'), line('#chosen', '::before')],
+    held: ['#row', '#card', '#column'].map((id) => ring(box.querySelector(id)).split(' ')[0]),
+  });
+  const NONE = { bars: ['none', 'none', 'none', 'none'], into: 'none', lines: ['none', 'none', 'none'], held: ['none', 'none', 'none'] };
+  await emulateMedia({ forcedColors: 'active' });
+  expect(tint('Highlight'), `${ON}: CONTROL, two colors`).to.not.equal(tint('Canvas'));
+  expect(marks(), `${ON}: CONTROL`).to.deep.equal(NONE);
+  await base();
+  expect(marks(), ON).to.deep.equal({
+    bars: ['4px chosen', '4px page', '4px page', '4px chosen'],
+    into: 'solid',
+    lines: ['solid 2px', 'solid 2px', 'none'],
+    held: ['solid', 'solid', 'solid'],
+  });
+  const textAt = () => {
+    const range = document.createRange();
+    range.selectNodeContents(label(box, '#other'));
+    return range.getBoundingClientRect().left;
+  };
+  const before = textAt();
+  box.querySelector('#other').setAttribute('aria-selected', 'true');
+  expect([bar('#other'), textAt()], `${ON}: chosen, where it was`).to.deep.equal(['4px chosen', before]);
+  box.dir = 'rtl';
+  expect([getComputedStyle(label(box, '#other')).borderRightWidth, getComputedStyle(label(box, '#other')).borderLeftWidth], `${ON}: from right to left`).to.deep.equal(['4px', '0px']);
+  box.insertAdjacentHTML('beforeend', '<style>[data-vera-part="label"] { border-inline-start: 1px dotted }</style>');
+  expect(getComputedStyle(label(box, '#chosen')).borderInlineStartStyle, `${ON}: a border of the page wins`).to.equal('dotted');
+  box.lastElementChild.remove();
+  await emulateMedia({ forcedColors: 'none' });
+  expect(marks(), `${ON}: CONTROL, any other mode`).to.deep.equal(NONE);
+});
+
+(ENGINE.name === 'WebKit' ? it.skip : it)('beside our full look, in forced colors, it changes none of these marks', async () => {
+  const box = await place(MARKS(''));
+  mark(box);
+  await emulateMedia({ forcedColors: 'active' });
+  still();
+  const values = () =>
+    [...box.querySelectorAll('li, li > [data-vera-part="label"], th')].flatMap((node) =>
+      [null, '::before', '::after'].map((pseudo) => {
+        const style = getComputedStyle(node, pseudo);
+        return [...style].map((name) => `${name}: ${style.getPropertyValue(name)}`).join('; ');
+      }),
+    );
+  const before = values();
+  await base();
+  still();
+  const after = values();
+  expect(after.flatMap((text, i) => (text === before[i] ? [] : text.split('; ').filter((one, k) => one !== before[i].split('; ')[k]))).slice(0, 6), ON).to.deep.equal([]);
+  expect(before.length, `${ON}: CONTROL`).to.be.above(20);
 });
 
 it('in a row too narrow for it a button keeps its icon and its words, as one of the page does (CONTROL: with a least width of 24 px it does not)', async () => {

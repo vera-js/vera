@@ -1,4 +1,4 @@
-/* @vera-components/base: for Vera's components with no look of ours. A size to press, a focus ring, and an edge in forced colors. In a layer inside `vera`, so what our full look sets wins over it, and so does any rule of yours in no layer or in a later one. */
+/* @vera-components/base: for Vera's components with no look of ours. A size to press, a focus ring, and in forced colors an edge and the marks of what is chosen, held or dropped on. In a layer inside `vera`, so what our full look sets wins over it, and so does any rule of yours in no layer or in a later one. */
 @layer vera {
   @layer base {
     :where([data-vera-part], [data-vera-button], [data-vera-input], [data-vera-combobox], [data-vera-date-picker], [data-vera-tabs] [role='tab'], [data-vera-menu] [role^='menuitem'], [data-vera-menu] > [slot='trigger'], [data-vera-dialog] > [slot='trigger']):where(button, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'])),
@@ -18,7 +18,51 @@
       outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(.56 .22 280), oklch(.72 .16 280))));
       outline-offset: 2px;
     }
+    /* A row of a tree holds its branch too: the ring is on its label, where it has one */
+    :where([data-vera-tree] [role='treeitem']:focus-visible:has(> [data-vera-part='label'])) {
+      outline: none;
+    }
+    :where([data-vera-tree] [role='treeitem']:focus-visible > [data-vera-part='label']) {
+      outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(.56 .22 280), oklch(.72 .16 280))));
+      outline-offset: -2px;
+    }
     @media (forced-colors: active) {
+      /* The row that is chosen or is this page. Every row has the bar, or one would move as it is chosen */
+      :where([data-vera-tree][data-vera-look='none'] [role='treeitem'] > [data-vera-part='label']) {
+        border-inline-start: 4px solid Canvas;
+      }
+      :where([data-vera-tree][data-vera-look='none'] [role='treeitem']:is([aria-selected='true'], [aria-current='page']) > [data-vera-part='label']) {
+        border-inline-start-color: Highlight;
+      }
+      /* Where a drag would put what it holds: into a branch or the whole tree, or beside a row */
+      :where([data-vera-tree] [role='treeitem'][data-vera-drop=''] > [data-vera-part='label'], [data-vera-tree] > [data-vera-part='tree'][data-vera-drop='']) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+      :where([data-vera-tree] [role='treeitem'][data-vera-drop='before'])::before,
+      :where([data-vera-tree] [role='treeitem'][data-vera-drop='after'])::after {
+        content: '';
+        display: block;
+        position: relative;
+        block-size: 0;
+        border-block-start: 2px solid Highlight;
+        pointer-events: none;
+      }
+      :where([data-vera-tree] [role='treeitem'][data-vera-drop='before'])::before {
+        margin-block-end: -2px;
+      }
+      :where([data-vera-tree] [role='treeitem'][data-vera-drop='after'])::after {
+        margin-block-start: -2px;
+      }
+      :where([data-vera-table] > thead > tr > th[data-vera-drop]) {
+        outline: 3px solid Highlight;
+        outline-offset: -3px;
+      }
+      /* What is held */
+      :where([data-vera-sortable-list] > :is(ul, ol) > li[data-vera-lifted], [data-vera-kanban] :is(ul, ol)[data-column] > li[data-vera-lifted]) {
+        outline: 2px solid Highlight;
+        outline-offset: -1px;
+      }
       :where([data-vera-part], [data-vera-button], [data-vera-input], [data-vera-combobox], [data-vera-date-picker], [data-vera-tabs] [role='tab'], [data-vera-menu] [role^='menuitem'], [data-vera-menu] > [slot='trigger'], [data-vera-dialog] > [slot='trigger']):where(button, a, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'])) {
         border: 1px solid ButtonText;
       }

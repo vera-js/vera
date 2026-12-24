@@ -44,5 +44,6 @@ export const createRanging = <T>(chosen: () => Iterable<T>): Ranging<T> => {
       reach = item;
       return want;
     },
+    from: () => anchor,
   };
 };

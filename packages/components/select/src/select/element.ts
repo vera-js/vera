@@ -476,6 +476,23 @@ const sameShown = (a: Shown[], b: Shown[] | undefined): boolean =>
 
 /** `create`: the label typed, and the option that joins the list unless the event is canceled. */
 export type SelectCreateDetail = { label: string; option: SelectOption };
+/**
+ * Whether a close gives the focus back to the trigger: from in the select, from nowhere (the body), and from a box around it, where WebKit on macOS puts it
+ * for a press on a `<button>` of the page's. Anywhere else it stays: the user was there all along, or a listener of `change` or `toggle` has gone there.
+ * A shadow root with the focus nowhere in it asks the same of its host, in the tree around that.
+ */
+const givesBack = (host: HTMLElement): boolean => {
+  /** Taken out of the page by the listener it has just told: its root is an element then, which has no `activeElement`. */
+  if (!host.isConnected) return false;
+  for (let node: Element = host; ; ) {
+    const root = node.getRootNode() as Document | ShadowRoot;
+    const at = root.activeElement;
+    if (at !== null) return at.contains(node) || (node === host && host.contains(at));
+    if (!('host' in root)) return true;
+    node = root.host;
+  }
+};
+
 /** `filter`: the search line's text, after its debounce. */
 export type SelectFilterDetail = { query: string };
 
@@ -868,7 +885,9 @@ export class VeraSelect extends HTMLElement {
         remote: () => this.hasAttribute('remote'),
         /** Synchronous, at every write that changes what a trigger shows: a slotted trigger is current in the same task. */
         changed: () => entry.trigger?.sync(),
-        focusTrigger: () => entry.trigger?.focus(),
+        focusTrigger: () => {
+          if (/*@__NOINLINE__*/ givesBack(this)) entry.trigger?.focus();
+        },
         canToggle: (next) =>
           this.dispatchEvent(toggleEvent('beforetoggle', next === 'open' ? 'closed' : 'open', next, true)),
         onToggle: (next) => {
@@ -1308,18 +1327,17 @@ export class VeraSelect extends HTMLElement {
           @keydown=${onMenuKeydown}
           @input=${handlers.onSearchInput}
         >
-          <slot name="search" @slotchange=${refresh}>
-            <input
+          <slot name="search" @slotchange=${refresh}>${searchable()
+            ? html`<input
               part="search"
               type="text"
-              ?hidden=${!searchable()}
               placeholder=${attrs()['search-placeholder'] ?? 'Search…'}
               aria-label=${attrs()['search-placeholder'] ?? 'Search…'}
               autocomplete="off"
               ${spread(trigger.searchStamps(state.open ? activeId : null))}
               .value=${state.search}
-            />
-          </slot>
+            />`
+            : null}</slot>
           <div
             id=${`${entry.uid}-listbox`}
             part="list"

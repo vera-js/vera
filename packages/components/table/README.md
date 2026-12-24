@@ -274,7 +274,7 @@ An entry of its own too, `@vera-components/table/move`. Import it beside the tab
   …
 ```
 
-**Drag the header**, by its button too: a line shows the edge the column would stand at. Escape puts it back. **Shift and the Left or Right arrow** move
+**Drag the header**, by its button too: a line shows the edge the column would stand at. (With the look off it is yours to draw: `th[data-vera-drop]`, `left` or `right`, and under forced colors by an outline and not by a shadow.) Escape puts it back. **Shift and the Left or Right arrow** move
 it one place with the focus in its header, which stays there. The place is said: "Total, column 2 of 3".
 
 - **A column changes places only with those beside it that are movable.** One without the attribute stays where it is, and nothing passes it: leave it off a

@@ -1,7 +1,7 @@
 /**
  * **<vera-dialog> in real engines**: opening by the trigger and by the platform's invokers (with no script at all, too),
  * the host's `open` both ways, every user close going through a cancelable `cancel`, a form's `returnValue`, light
- * dismiss by the press-and-release rule (and never for an alertdialog), focus back to the trigger when the opener is gone,
+ * dismiss by the press-and-release rule (for an alertdialog too, where the page says so), focus back to the trigger when the opener is gone,
  * and the page not scrolling while open. jsdom has no `showModal`, so these are the engines' rows.
  */
 import './production-skips.js';
@@ -146,17 +146,27 @@ it('dismiss="outside": a press and release outside close it through a cancelable
   await until(() => !dialogOf(el).open, `${ON}: the second outside press closed it`, 2000);
 });
 
-it('an alertdialog never closes on a press outside, even with dismiss="outside" (CONTROL: Escape still closes it)', async () => {
-  const el = await mount('<dialog role="alertdialog"><h2>Delete?</h2><p data-vera-part="description">Gone.</p><button autofocus>Cancel</button></dialog>', 'dismiss="outside"');
-  el.setAttribute('open', '');
-  await until(() => modal(el), 'open', 2000);
-  const box = dialogOf(el).getBoundingClientRect();
-  await sendMouse({ type: 'click', position: [Math.round(box.left / 2), Math.round(box.top / 2) + 2] });
-  await frame();
-  await frame();
-  expect(modal(el), `${ON}: still open`).to.equal(true);
+it('an alertdialog closes on a press outside where the page says dismiss="outside", through a cancelable cancel, and not without it (CONTROL: Escape closes that one)', async () => {
+  const ALERT = '<dialog role="alertdialog"><h2>Delete?</h2><p data-vera-part="description">Gone.</p><button autofocus>Cancel</button></dialog>';
+  const outside = async (el) => {
+    el.setAttribute('open', '');
+    await until(() => modal(el), 'open', 2000);
+    const box = dialogOf(el).getBoundingClientRect();
+    await sendMouse({ type: 'click', position: [Math.round(box.left / 2), Math.round(box.top / 2) + 2] });
+    await frame();
+    await frame();
+  };
+  const plain = await mount(ALERT);
+  await outside(plain);
+  expect(modal(plain), `${ON}: still open`).to.equal(true);
   await sendKeys({ press: 'Escape' });
-  await until(() => !dialogOf(el).open, `${ON}: CONTROL: Escape closed it`, 2000);
+  await until(() => !dialogOf(plain).open, `${ON}: CONTROL: Escape closed it`, 2000);
+  const el = await mount(ALERT, 'dismiss="outside"');
+  let asked = 0;
+  dialogOf(el).addEventListener('cancel', () => asked++);
+  await outside(el);
+  await until(() => !dialogOf(el).open, `${ON}: a press outside closed it`, 2000);
+  expect(asked, ON).to.equal(1);
 });
 
 for (const has of [true, false])

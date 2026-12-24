@@ -9,7 +9,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, scrollWhole } from '@verajs/components-utils';
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './toc/sheet.js';
+import { RULES, SHEET } from './toc/sheet.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute. */
 export const options = {
@@ -241,7 +241,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       return following(host);
     },
     { timing: 'layout' },

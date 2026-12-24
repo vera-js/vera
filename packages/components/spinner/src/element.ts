@@ -7,7 +7,7 @@
  * twenty spinners starting together say it once, and a framework that replaces its spinner every frame still says it
  * once (the hook keys a load by its label). The host never takes `role="status"`: a live region inserted with its text
  * already inside is spoken inconsistently, and a second voice beside the hook's would double it. Inside an
- * `aria-busy="true"` owner nothing is said: the owner speaks.
+ * `aria-busy="true"` owner, or one with `data-vera-speaks` (a pending `<vera-button>` with a `pending-label`), nothing is said: the owner speaks.
  *
  * The arc's rule is adopted by the element itself (`adoptOwnSheet`), never through `@verajs/styles`: without it a
  * spinner shows nothing at all, so "busy" would be lost on a page that never wired styles.
@@ -43,6 +43,12 @@ interface SpinnerHost extends HTMLElement {
 /** How long development waits before calling a spinner silent: the hook's own settle window, so a late owner counts. */
 const SILENT_MS = 150;
 
+/** Development: in a pending `<vera-button>`, which says "Loading" with no `pending-label`, and nothing with an empty one. */
+const buttonSays = (host: Element): boolean => {
+  const button = host.closest('[data-vera-pending]')?.closest('[data-vera-button-host]');
+  return button != null && button.getAttribute('pending-label') !== '';
+};
+
 /** An attribute's text, trimmed; empty when absent. */
 const text = (value: string | null): string => (value ?? '').trim();
 
@@ -64,7 +70,7 @@ export const setup = (host: SpinnerHost) => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return;
       const timer = win.setTimeout(() => {
-        if (host.isConnected && !underBusy(host))
+        if (host.isConnected && !underBusy(host) && !(__DEV__ && buttonSays(host)))
           console.warn(diagnostic('spinner', '<vera-spinner>', 'spinner-silent', __DEV__ && PROSE['spinner-silent']()));
       }, SILENT_MS);
       return () => win.clearTimeout(timer);

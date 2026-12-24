@@ -310,14 +310,36 @@ describe('vera-combobox', () => {
     }
     await press(c.input);
     await until(c.isOpen, `${ON}: open for Down`, 2000);
+    await frame();
+    const opened = c.list().scrollTop;
     await sendKeys({ press: 'ArrowDown' });
-    expect([c.active().textContent.trim(), c.list().scrollTop < 5], `${ON}: the first Down`).to.deep.equal(['Room 0', true]);
+    expect([c.active().textContent.trim(), c.list().scrollTop], `${ON}: the first Down is that row, and nothing scrolls`).to.deep.equal(['Room 30', opened]);
+    await sendKeys({ press: 'ArrowDown' });
+    expect(c.active().textContent.trim(), `${ON}: the next moves on`).to.equal('Room 31');
+    await sendKeys({ press: 'Escape' });
+    await until(() => !c.isOpen(), `${ON}: closed`, 2000);
+    await sendKeys({ press: 'ArrowUp' });
+    expect(c.active().textContent.trim(), `${ON}: Up on the closed list opens it there too`).to.equal('Room 30');
     await sendKeys({ press: 'Escape' });
     c.input.value = 'Room 30 or so';
     await press(c.input);
     await until(c.isOpen, `${ON}: open over another text`, 2000);
     await frame();
     expect(c.list().scrollTop, `${ON}: CONTROL, no such row`).to.equal(0);
+  });
+
+  it('start-at: the list of an empty field opens scrolled to that row, and the first Down goes to it; CONTROL: without it, at the top', async () => {
+    const rooms = Array.from({ length: 60 }, (_, at) => `<option>Room ${at}</option>`).join('');
+    for (const [own, first] of [[' start-at="Room 30"', 'Room 30'], ['', 'Room 0']]) {
+      const c = await mount(COMBOBOX('', own, rooms));
+      await press(c.input);
+      await until(c.isOpen, `${ON}: open`, 2000);
+      await frame();
+      expect([c.list().scrollTop > 0, c.active(), c.input.value], `${ON}: "${own}"`).to.deep.equal([own !== '', null, '']);
+      await sendKeys({ press: 'ArrowDown' });
+      expect([c.active().textContent.trim(), c.input.value], `${ON}: "${own}"`).to.deep.equal([first, '']);
+      made.pop().remove();
+    }
   });
 
   it("a long list in groups opens at the text's row too, the groups positioned by the page or not", async () => {
@@ -349,6 +371,20 @@ describe('vera-combobox', () => {
       expect(list.width >= input.width - 1, `${ON}, "${css}": ${list.width} for ${input.width}`).to.equal(true);
       const at = document.elementFromPoint(...center(c.rows()[3]));
       expect(c.rows()[3].contains(at), `${ON}, "${css}": its last row can be pressed`).to.equal(true);
+      made.pop().remove();
+    }
+  });
+
+  it('it is under the box the author marks around the input, and as wide; CONTROL: with no mark, under the input', async () => {
+    for (const mark of [' data-vera-part="box"', '']) {
+      const c = await mount(`<vera-combobox><div class="around"${mark} style="display:flex;padding:6px 6px 6px 60px;border:2px solid;inline-size:400px;box-sizing:border-box"><input aria-label="City" list="c" style="inline-size:120px"></div><datalist id="c">${CITIES}</datalist></vera-combobox>`);
+      await press(c.input);
+      await until(c.isOpen, `${ON}: open`, 2000);
+      await frame();
+      const by = (mark === '' ? c.input : c.$('.around')).getBoundingClientRect();
+      const list = c.list().getBoundingClientRect();
+      expect(Math.abs(list.left - by.left) < 2 && Math.abs(list.top - by.bottom - 4) < 2, `${ON}, "${mark}": ${list.left},${list.top} under ${by.left},${by.bottom}`).to.equal(true);
+      expect(list.width >= by.width - 1 && (mark !== '' || list.width < 300), `${ON}, "${mark}": ${list.width} for ${by.width}`).to.equal(true);
       made.pop().remove();
     }
   });

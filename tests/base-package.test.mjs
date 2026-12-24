@@ -42,14 +42,15 @@ const weightOf = (selector) => {
   return out.trim();
 };
 
-test('its five rules are in the layer inside vera, and none is !important', () => {
+test('its fifteen rules are in the layer inside vera, and none is !important', () => {
   assert.match(css.trim(), /^@layer vera \{\s*@layer base \{[\s\S]*\}\s*\}$/);
-  assert.equal(heads.length, 5);
+  assert.equal(heads.length, 15);
   assert.ok(!css.includes('!important'));
 });
 
-test('every selector weighs nothing (CONTROL: one with a type or an attribute outside :where is seen)', () => {
-  for (const head of heads) for (const part of partsOf(head)) assert.equal(weightOf(part), '', part);
+/** A drop mark is drawn by a pseudo-element, which no `:where()` may hold: that alone may stand outside, and weighs as much as a type. */
+test('every selector weighs nothing but its pseudo-element (CONTROL: one with a type or an attribute outside :where is seen)', () => {
+  for (const head of heads) for (const part of partsOf(head)) assert.match(weightOf(part), /^(?:::before|::after)?$/, part);
   assert.equal(weightOf('td:where([a])'), 'td');
   assert.equal(weightOf(':where([a]) [b]'), '[b]');
 });

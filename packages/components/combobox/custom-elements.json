@@ -22,6 +22,10 @@
               "description": "The first suggestion becomes active once forward typing rests, so Enter then takes it in place of what was typed. Never after a deletion."
             },
             {
+              "name": "start-at",
+              "description": "The value of the row the list opens at while the field is empty: it is scrolled to, and the first arrow goes to it. Nothing is chosen by it."
+            },
+            {
               "name": "complete-inline",
               "description": "After a letter typed at the end of the text, the rest of the first suggestion that starts with it is added and selected, so the next letter replaces it. Enter, Tab and leaving the input keep it, Escape and Backspace drop it."
             },
@@ -100,6 +104,10 @@
             {
               "name": "more",
               "description": "The last line: that there are more than are drawn, or that more is loading. Hidden from a screen reader, which is told."
+            },
+            {
+              "name": "box",
+              "description": "Yours, around the input: the list is placed under it and is as wide at least, in place of the input. For a border drawn around the input and what is beside it."
             },
             {
               "name": "trigger",

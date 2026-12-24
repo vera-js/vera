@@ -198,6 +198,15 @@ A letter typed on a closed select opens it. With a search line (`searchable`, `c
 the first of the search's text, so "lis" typed at once searches for "lis". Without one the letters move the highlight to the option that begins with
 them, as in a native `<select>`. Space, Enter and the up and down arrows open it and type nothing.
 
+The search line is an `<input part="search">`, there only while something is searched. With `light` it is in your page, so a script that looks for
+the inputs of a form finds it too.
+
+## The focus after a choice
+
+It goes back to the trigger from the list, from nowhere, and from a box around the select, where Safari leaves it for a button pressed. A `change` listener of yours that moves it, to the next field for one, keeps it there,
+and so does a field that had it all along, as where a script or a shortcut opened the list. To send it to a box around the select on purpose, wait a microtask (`queueMicrotask`) in the listener.
+With `multi` the list stays open and the focus with it.
+
 ## The select's surface
 
 The full contract — every attribute, property, event, slot, part, state and token — lives in

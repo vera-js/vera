@@ -53,15 +53,18 @@ With `auto-highlight` too, the row that becomes active is the one the text was c
 
 | Key | Does |
 | --- | --- |
-| Down, Up | opens the list, and moves: from the last row through the input to the first |
+| Down, Up | opens the list, and moves: first to the row that is the field's own text, where there is one, and from the last row through the input to the first |
 | Alt+Down, Alt+Up | opens without moving, closes |
 | Enter | takes the active row; with none active, it is the form's |
 | Escape | closes the list; closed, it is the field's or the dialog's around it |
 | Tab | closes, and leaves the text as it is |
 | Left, Right, Home, End | the caret's; nothing is active any more |
 
-A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: Down still goes to the first. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
+A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: the first Down or Up makes it so, and the next moves on from it. Once something is typed, the arrows start from the input again, until the list closes. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
 left alone during a composition (an IME), and the suggestions follow the text all the same.
+
+**`start-at="9:00 AM"`** is where the list of an empty field starts: it opens scrolled to the row of that value, and the first Down or Up goes there. It chooses nothing
+and writes nothing, and a field with a text starts at its own. With no such row the list starts at its top.
 
 **Groups**: an `<optgroup label="Europe">` around options in the datalist is a group with that heading (`role="group"`, named by the label).
 The arrows go past a heading, it is not in the count, and its text is not searched; a group with no match is not shown. `disabled` on the
@@ -81,6 +84,19 @@ list with no script. Whether an engine shows the headings there is not measured.
 `<button data-vera-part="trigger" aria-label="Show cities">▾</button>`. It shows every suggestion, whatever the text, and is
 not a tab stop.
 
+**What the list is placed by**: the input, or the whole `<vera-input>` it is in. Where you draw the border around more than the input, an icon or the
+open button, mark that box: the list is then under it, and as wide at least. It is an ancestor of the input, inside the element:
+
+```html
+<vera-combobox>
+  <div data-vera-part="box">
+    <svg aria-hidden="true">…</svg>
+    <input name="city" list="cities" aria-label="City">
+  </div>
+  <datalist id="cities"><option>Oslo</option></datalist>
+</vera-combobox>
+```
+
 **A choice** replaces the whole text as the user's own edit, so one undo brings the typed text back where the engine
 keeps that edit (a value longer than `maxlength` is set by script instead, and then undo has nothing). Events, in order:
 
@@ -90,6 +106,31 @@ keeps that edit (a value longer than `maxlength` is set by script instead, and t
 
 There is no `change` of ours: the platform fires it when the input is left, once, as for typing. Where the value had to be set by
 script, one may or may not come then, by engine: `comboboxselect` is the one to listen to.
+
+**A page that saves on both `comboboxselect` and `change`** hears a chosen value twice, at the choice and as the input is left, so compare
+with what was saved last (and set `saved` too where your own code writes the input's value):
+
+<!-- recipe -->
+```js
+import '@vera-components/combobox';
+
+document.body.innerHTML = `
+  <vera-combobox>
+    <label>City <input name="city" list="cities"></label>
+    <datalist id="cities"><option>Oslo</option><option>Paris</option></datalist>
+  </vera-combobox>`;
+
+const combobox = document.querySelector('vera-combobox');
+const input = combobox.querySelector('input');
+let saved = input.value;
+const save = () => {
+  if (input.value === saved) return;
+  saved = input.value;
+  console.log('save', saved); // send it here
+};
+combobox.addEventListener('comboboxselect', save);
+combobox.addEventListener('change', save);
+```
 
 **Rows of your own**: a list in place of the datalist, outside the `<label>`. Each `<li>` is a row, and `data-value` is its value
 where its text is not. Write `popover="manual"` so that it is not shown before the script runs:

@@ -50,8 +50,9 @@ Escape always closes, whatever `cancel` did, but with `dismiss="ask"` (below).
 
 **A press outside** closes it only with `dismiss="outside"` (read when the element connects), and only when both the press and its release land outside
 the dialog: dragging out of a text field, or using the dialog's own scrollbar, does not close it. Where the engine has
-the platform's `closedby`, the element sets `closedby="any"`; elsewhere it applies the same rule itself. An
-`role="alertdialog"` never closes on a press outside.
+the platform's `closedby`, the element sets `closedby="any"`; elsewhere it applies the same rule itself. It does so on a
+`role="alertdialog"` too: leave it off where a stray press must not answer. To be asked at every press outside and every Escape before it closes, as for
+unsaved changes, use `dismiss="ask"` with `@vera-components/dialog/ask`, below, in place of listeners of your own.
 
 **One that stays** until the page or a button ends it, such as a first step with nothing behind it: `dismiss="none"`, read at each opening, so take it off once the dialog may be left. Escape does not close it, however often, nor does a phone's back, which may leave the page instead: the browser finds nothing here to close.
 Canceling `cancel` is not enough for that, by the rule above. Your script's `close()`, a form in it, the host's `open` taken off, and an invoker with `command="close"` or `"request-close"` do (the last fires `cancel` first,
@@ -66,7 +67,7 @@ which you may cancel). So it must have a button that ends it; development says s
 Every try to leave, by Escape or by a press and release outside, fires one `cancel` on the `<dialog>` that you may cancel, the second in a row too: cancel it to stay, and say
 or ask what you like; not canceled, it closes. An app that holds `open` in its own state cancels always, and changes its state. Where the browser has `CloseWatcher` and `closedby`, a phone's back is asked the same way (not tried by hand on a phone yet);
 elsewhere it may leave the page. In Chromium before 134, which has no `closedby`, a question that opens with nobody having pressed on the page since the dialog opened is closed by the same Escape as the dialog.
-An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is not asked by a press outside, and beside the page
+An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is asked by a press outside too, and beside the page
 (`nonmodal`) Escape asks each time with the plain entry too. With the plain entry a modal goes by the rule above, a second Escape closes it, and development says so.
 
 **Its name.** With no `aria-label` or `aria-labelledby`, the dialog is named by its first heading (or an element marked

@@ -12,7 +12,7 @@ import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, composing, labelName, onReset, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './inline-edit/sheet.js';
+import { RULES, SHEET } from './inline-edit/sheet.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute: each is read when it is used. */
 export const options = {
@@ -276,7 +276,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer()) return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       return editing(host);
     },
     { timing: 'layout' },

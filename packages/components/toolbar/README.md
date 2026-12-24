@@ -63,6 +63,8 @@ trigger is an item; its menu is not.
 pressed toggle or checked radio takes `--vera-hover` (`Highlight` in forced colors). Your controls keep their own look.
 `data-vera-look="none"` on the host drops it.
 
+**With no look of ours.** `import '@vera-components/toolbar/structure'` in place of `@vera-components/toolbar` registers the same element with the one tab stop, the arrows, the toggles, the separators' roles and the More button, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/toolbar/toolbar.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the row and what is on. The host is an inline element (a block one with a More button) until you give it a `display`; `display: flex` with `flex-wrap: wrap` is the row the look has. Show a pressed toggle (`[aria-pressed="true"]`) and a chosen radio (`[role="radio"][aria-checked="true"]`) by more than a background, which forced colors take away. `[role="separator"]` is your `<hr>`, or whatever element you wrote: give it a line across the row.
+
 **Development warns** (once, with a code) when the toolbar has no `aria-label` or `aria-labelledby`, and when it holds
 fewer than three controls a task after it connects (so controls a framework appends first are counted): a toolbar is for
 groups of three or more.

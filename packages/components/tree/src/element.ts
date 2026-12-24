@@ -28,7 +28,7 @@ import { expanded, focusNear, groupOf, hasItem, isHidden, labelOf, nameOf, onBut
 import { moveItems, serveMove } from './tree/move.js';
 import { renameItem } from './tree/rename.js';
 import { LOOK, SHEET } from './tree/styles.js';
-import type { TreeLoadDetail, TreeMayMove, TreeReason, TreeSelectDetail, Wired } from './types.js';
+import type { TreeLoadDetail, TreeMayMove, TreeReason, TreeSelectDetail, TreeSelectKind, Wired } from './types.js';
 
 export interface TreeHost extends HTMLElement {
   selection: string | null;
@@ -295,12 +295,13 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
 
     const chosen = (): Element[] => [...tree.querySelectorAll('li[aria-selected="true"]')];
     /** The choice is now `items`, unless the page cancels. Only what differs is written: a held Shift+Down comes many times a second. */
-    const commit = (items: Element[], reason: TreeReason) => {
-      if (!host.dispatchEvent(new win.CustomEvent('beforetreeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true, cancelable: true }))) return;
+    const commit = (items: Element[], reason: TreeReason, kind: TreeSelectKind, from: Element | null = null) => {
+      const detail = { items, reason, kind, from } satisfies TreeSelectDetail;
+      if (!host.dispatchEvent(new win.CustomEvent('beforetreeselect', { detail, bubbles: true, cancelable: true }))) return;
       const now = new Set(items);
       for (const other of chosen()) if (!now.delete(other)) other.setAttribute('aria-selected', 'false');
       for (const item of now) item.setAttribute('aria-selected', 'true');
-      host.dispatchEvent(new win.CustomEvent('treeselect', { detail: { items, reason } satisfies TreeSelectDetail, bubbles: true }));
+      host.dispatchEvent(new win.CustomEvent('treeselect', { detail, bubbles: true }));
     };
     /** An item that is `aria-disabled`, or inside one that is, keeps the choice it has, but where `single` lets only one be chosen. */
     const fixed = (item: Element): boolean => item.closest('li[aria-disabled="true"]') !== null;
@@ -312,7 +313,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       const next = host.selection === 'multiple' ? chosen().filter((other) => add || fixed(other)) : [];
       const on = !(add && item.getAttribute('aria-selected') === 'true');
       const others = next.filter((other) => other !== item);
-      commit(on ? [...others, item] : others, reason);
+      commit(on ? [...others, item] : others, reason, add ? 'toggle' : 'one');
     };
     /** The range to `item`, which is the last of the event's items. `left` is the item a key with Shift held moved from. */
     const stretch = (item: Element, reason: TreeReason, left?: Element) => {
@@ -325,7 +326,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
       }
       if (items.size === had.length && had.every((each) => items.has(each))) return;
       if (items.delete(item) || !fixed(item)) items.add(item);
-      commit([...items], reason);
+      commit([...items], reason, 'range', range.from());
     };
     /** The item a key with Shift held is leaving. In the capture phase: the roving hook, which moves focus, hears the key before `onKey`. */
     let leaving: Element | null = null;
@@ -353,7 +354,7 @@ const serve = (host: TreeHost, tree: HTMLElement, begin: Begin): void => {
         event.preventDefault();
         if (checks !== null) checks.all();
         /** A fixed item out of sight keeps its choice too: the user could not get it back. */
-        else commit([...chosen().filter(fixed), ...visible().filter((each) => !fixed(each))], 'keyboard');
+        else commit([...chosen().filter(fixed), ...visible().filter((each) => !fixed(each))], 'keyboard', 'all');
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey) return;

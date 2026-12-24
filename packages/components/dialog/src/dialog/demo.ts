@@ -16,7 +16,7 @@ export const dialogDemo = {
     },
     {
       title: 'Alert dialog',
-      note: 'role="alertdialog": never light-dismissed; autofocus on the least destructive action.',
+      note: 'role="alertdialog": not light-dismissed, as it has no dismiss; autofocus on the least destructive action.',
       markup:
         '<vera-dialog><button slot="trigger">Delete…</button><dialog role="alertdialog"><h2>Delete this file?</h2><p data-vera-part="description">It cannot be restored.</p><form method="dialog"><button value="cancel" autofocus>Cancel</button> <button value="delete">Delete</button></form></dialog></vera-dialog>',
     },

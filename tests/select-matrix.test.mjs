@@ -45,7 +45,7 @@ for (const multi of [false, true])
         const part = (name) => root.querySelector(`[part="${name}"]`);
 
         assert.equal(part('menu').getAttribute('data-state'), 'closed', 'starts closed');
-        assert.equal(part('search').hidden, flavor === 'plain', 'search visibility matches flavor');
+        assert.equal(part('search') === null, flavor === 'plain', 'a search line only where something is searched');
         part('trigger').click();
         await frame();
         assert.equal(part('menu').getAttribute('data-state'), 'open');

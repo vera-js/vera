@@ -42,8 +42,8 @@ export const treeSurface = {
   ],
   events: [
     { name: 'treetoggle', detail: "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' | 'script' }", description: 'A branch opened or closed, on the host, bubbling.' },
-    { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'Before a selection or a check changes, bubbling and cancelable: items is what would be chosen. With checkboxes that is every checked item with no items in it, so a branch only where it is empty or not loaded.' },
-    { name: 'treeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'The selection or the checks changed, bubbling: items is what is chosen now, as in beforetreeselect.' },
+    { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard', kind: 'one' | 'toggle' | 'range' | 'all', from: Element | null }", description: 'Before a selection or a check changes, bubbling and cancelable: items is what would be chosen, kind what was asked for, and from where a range began, null for the other kinds. With checkboxes that is every checked item with no items in it, so a branch only where it is empty or not loaded.' },
+    { name: 'treeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard', kind: 'one' | 'toggle' | 'range' | 'all', from: Element | null }", description: 'The selection or the checks changed, bubbling: items is what is chosen now, as in beforetreeselect.' },
     {
       name: 'treeload',
       detail: '{ item: Element }',
@@ -75,6 +75,7 @@ export const treeSurface = {
   ],
   states: [
     { on: 'an item, your <li>', attribute: 'data-vera-cut', values: ['(present from Ctrl+X until it is put down)'] },
+    { on: 'an item, your <li>', attribute: 'data-vera-dragging', values: ['(present on each item being dragged, from just after its drag starts to its end)'] },
     { on: 'an item, your <li>, or the tree', attribute: 'data-vera-drop', values: ['(empty while a drag would go into it)', 'before', 'after'] },
     { on: 'an item with a branch, your <li>', attribute: 'aria-expanded', values: ['true', 'false'] },
     { on: 'an item, your <li>, with selection', attribute: 'aria-selected', values: ['true', 'false'] },

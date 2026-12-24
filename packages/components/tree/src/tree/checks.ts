@@ -11,7 +11,7 @@
  *
  * What a script writes is heard by an observer of its own, and our own writes are taken out of its records.
  */
-import type { Checks, TreeReason, TreeSelectDetail, Wired } from '../types.js';
+import type { Checks, TreeReason, TreeSelectDetail, TreeSelectKind, Wired } from '../types.js';
 import { expanded, groupOf, holdsItems, put } from './items.js';
 
 const CHECKED = 'aria-checked';
@@ -106,18 +106,18 @@ export const serveChecks = (wired: Wired): Checks => {
   };
   const observer = new win.MutationObserver(hear);
 
-  /** `items`, as `reach` answers them, are checked or not, unless the page cancels. `from` is the one item they are all in, where there is one. */
-  const commit = (items: readonly Element[], on: boolean, reason: TreeReason, from: Element | null): void => {
+  /** `items`, as `reach` answers them, are checked or not, unless the page cancels. `inside` is the one item they are all in, where there is one. */
+  const commit = (items: readonly Element[], on: boolean, reason: TreeReason, kind: TreeSelectKind, inside: Element | null, from: Element | null = null): void => {
     const changing = new Set(items.filter((item) => isChecked(item) !== on));
     if (changing.size === 0) return;
     const after = [...tree.querySelectorAll(`li[${CHECKED}]`)].filter((item) => (changing.has(item) ? on : isChecked(item) && !holdsItems(item)));
-    const detail = { items: after, reason } satisfies TreeSelectDetail;
+    const detail = { items: after, reason, kind, from } satisfies TreeSelectDetail;
     if (!host.dispatchEvent(new win.CustomEvent('beforetreeselect', { detail, bubbles: true, cancelable: true }))) return;
     /** What the page changed in the event is settled first, since the records of our own writes are dropped below. */
     hear(observer.takeRecords());
     for (const item of changing) item.setAttribute(CHECKED, String(on));
-    if (from === null) settleAll();
-    else settleFrom(from);
+    if (inside === null) settleAll();
+    else settleFrom(inside);
     observer.takeRecords();
     host.dispatchEvent(new win.CustomEvent('treeselect', { detail, bubbles: true }));
   };
@@ -128,22 +128,23 @@ export const serveChecks = (wired: Wired): Checks => {
     press: (item, reason, ranged) => {
       hear(observer.takeRecords());
       const shown: Element[] = ranged ? wired.visible() : [];
-      const start = anchor === null ? -1 : shown.indexOf(anchor);
+      const from = anchor;
+      const start = from === null ? -1 : shown.indexOf(from);
       const end = shown.indexOf(item);
       anchor = item;
       if (start !== -1 && end !== -1) {
         /** An open branch is left to its own items: checked for itself it would take the ones below the range too. */
         const range = shown.slice(Math.min(start, end), Math.max(start, end) + 1).filter((each) => !(expanded(each) && holdsItems(each)));
-        commit(reachAll(range), true, reason, null);
+        commit(reachAll(range), true, reason, 'range', null, from);
         return;
       }
       const items = reachAll([item]);
       /** By what can be changed and not by the branch's state: with a disabled item unchecked in it, it is `mixed` for good. */
-      commit(items, items.some((each) => !isChecked(each)), reason, item);
+      commit(items, items.some((each) => !isChecked(each)), reason, 'toggle', item);
     },
     all: () => {
       hear(observer.takeRecords());
-      commit(reachAll(tree.children), true, 'keyboard', null);
+      commit(reachAll(tree.children), true, 'keyboard', 'all', null);
     },
     onBox: (label, ahead) => {
       const gap = parseFloat(win.getComputedStyle(label).columnGap) || 0;

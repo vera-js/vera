@@ -147,6 +147,8 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   /** Our own write is under way. */
   let writing = false;
   let beforeInput: Event | null = null;
+  /** The user typed, or moved by an arrow, since the list was last closed: until then an arrow starts at the text's own row. */
+  let begun = false;
   /** Enter chose a row, and may still be held down. */
   let held = false;
   /** The text was last changed by a whole edit (`change`), not a letter ago. */
@@ -170,6 +172,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
   const unfiltered = (): boolean => host.getAttribute('filter') === 'none';
   /** The completion, while the input still holds it: a page may have written another text since. */
   const standing = (): Completion | null => (completed !== null && completed.whole === input.value ? completed : null);
+  /** The row the user starts at: the field's own text, or `start-at` where the field is empty. */
+  const ownRow = (): Row | undefined => {
+    const text = input.value || host.getAttribute('start-at');
+    return shown.find(({ value }) => value === text);
+  };
   const isBusy = (): boolean => source?.getAttribute('aria-busy') === 'true';
   const word = (name: keyof typeof WORDS): string =>
     (host.getAttribute(name) ?? WORDS[name]).replace('{shown}', shown.length.toLocaleString(language)).replace('{total}', matched.length.toLocaleString(language));
@@ -385,14 +392,15 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     /** The page may refuse it, in `beforetoggle`. */
     if (!isOpen(list)) return;
     /** Measured, so it is right under a transform too; and it follows `visualViewport`, so a phone's keyboard does not cover it. */
-    placed = anchor(list, input.closest('[data-vera-input-host]') ?? input, { placement: 'bottom-start', size: 'match', squeeze: true });
+    const box = [...host.querySelectorAll('[data-vera-part="box"]')].find((node) => node.contains(input));
+    placed = anchor(list, box ?? input.closest('[data-vera-input-host]') ?? input, { placement: 'bottom-start', size: 'match', squeeze: true });
     placed.open();
     list.scrollTop = 0;
     /**
-     * The row that is the field's text: one out of view goes to the middle. Once placed, which may make the list shorter.
-     * Scrolled to and no more, so it is not active.
+     * The row the user starts at: one out of view goes to the middle. Once placed, which may make the list shorter.
+     * Scrolled to and no more, so it is not active: the first arrow makes it so.
      */
-    const own = shown.find(({ value }) => value === input.value)?.node;
+    const own = ownRow()?.node;
     if (own) revealIn(list, own);
     if (own && list.scrollTop > 0) list.scrollTop += (list.clientHeight - own.offsetHeight) / 2;
     dismiss.activate();
@@ -403,7 +411,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     win.clearTimeout(saying);
     win.clearTimeout(highlighting);
     win.clearTimeout(completing);
-    wanted = everything = due = false;
+    wanted = everything = due = begun = false;
     completed = null;
     said = '';
     hide();
@@ -561,7 +569,11 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
         if (key === 'ArrowUp') stop();
       } else {
         if (!open && !ask(false)) return;
-        setActive(shown[placeAfter(active === null ? -1 : shown.indexOf(active), key === 'ArrowDown' ? 1 : -1, shown.length)] ?? null);
+        const own = begun || active !== null ? undefined : ownRow();
+        const at = own ?? active;
+        begun = true;
+        /** A disabled one is where the move starts, and not where it goes. */
+        setActive(own?.disabled === false ? own : (shown[placeAfter(at === null ? -1 : shown.indexOf(at), key === 'ArrowDown' ? 1 : -1, shown.length)] ?? null));
       }
       event.preventDefault();
     } else if (key === 'Enter' && !event.altKey) {
@@ -616,6 +628,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     const typed = how !== '' && how !== 'insertReplacementText';
     wanted ||= typed;
     if (!wanted) return;
+    begun = true;
     list.scrollTop = 0;
     update();
     /**

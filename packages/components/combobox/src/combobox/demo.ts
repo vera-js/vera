@@ -26,11 +26,16 @@ export const comboboxDemo = {
       markup:
         '<vera-combobox><label>Stop <input name="stop" list="demo-stops"></label><datalist id="demo-stops"><optgroup label="Europe"><option>Oslo</option><option>Paris</option><option>Porto</option></optgroup><optgroup label="South America"><option>Lima</option><option>Quito</option></optgroup><optgroup label="Asia, closed" disabled><option>Osaka</option><option>Seoul</option></optgroup></datalist></vera-combobox>',
     },
-    { title: 'More than are drawn', note: '412 suggestions: the last line says so.', markup: `<vera-combobox more-label="{shown} of {total} rooms" count-label="Rooms: {total}"><label>Room <input list="demo-rooms"></label><datalist id="demo-rooms">${MANY}</datalist></vera-combobox>` },
+    { title: 'More than are drawn', note: '412 suggestions: the last line says so. The empty field\'s list starts at Room 40.', markup: `<vera-combobox start-at="Room 40" more-label="{shown} of {total} rooms" count-label="Rooms: {total}"><label>Room <input list="demo-rooms"></label><datalist id="demo-rooms">${MANY}</datalist></vera-combobox>` },
     {
       title: 'Rows of your own',
       markup:
         '<vera-combobox><label>Fruit <input name="fruit"></label><ul data-vera-part="list" popover="manual"><li data-value="apple"><b>Apple</b>, in season</li><li data-value="pear"><b>Pear</b>, from October</li></ul></vera-combobox>',
+    },
+    {
+      title: 'A box of your own around the input',
+      note: 'The list is under the box, and as wide.',
+      markup: `<vera-combobox><div data-vera-part="box" style="display:inline-flex;align-items:center;gap:8px;padding:4px 8px;border:1px solid"><span aria-hidden="true">✈</span><input aria-label="Flight to" list="demo-cities" style="border:0"></div></vera-combobox>`,
     },
     {
       title: 'Strict, and the first row active',
