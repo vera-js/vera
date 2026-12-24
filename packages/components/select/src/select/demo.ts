@@ -39,6 +39,10 @@ export const selectDemo = {
     },
     { title: 'Disabled', markup: `<vera-select disabled aria-label="Flavor">${FLAVORS}</vera-select>` },
     { title: 'Named by another element', markup: `<p id="sel-named">Favorite flavor</p> <vera-select aria-labelledby="sel-named">${FLAVORS}</vera-select>` },
+    {
+      title: 'Described by a hint, and invalid',
+      markup: `<vera-select aria-label="Flavor" aria-describedby="sel-hint" aria-invalid="true">${FLAVORS}</vera-select> <p id="sel-hint">Pick one we have in stock today</p>`,
+    },
     { title: 'In light DOM', note: 'light: rendered into the page, styled by its scoped sheet', markup: `<vera-select light aria-label="Flavor">${FLAVORS}</vera-select>` },
   ],
 } as const satisfies ComponentDemo;

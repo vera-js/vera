@@ -414,7 +414,7 @@ const labelOf = (element: VeraSelect): string | null => {
  * engine without element references gives `undefined`, and nothing is described there). In the bag only while the host has
  * them: a binding of their own wrote both on every select there is, most with neither.
  */
-const said = (element: VeraSelect, stamps: Record<string, unknown>): Record<string, unknown> => {
+const withDescription = (element: VeraSelect, stamps: Record<string, unknown>): Record<string, unknown> => {
   const { attrs } = internal(element).host;
   if (attrs['aria-invalid'] != null) stamps['aria-invalid'] = attrs['aria-invalid'];
   if (attrs['aria-describedby'] != null) stamps['.ariaDescribedByElements'] = element.ariaDescribedByElements;
@@ -1280,7 +1280,7 @@ export class VeraSelect extends HTMLElement {
             aria-required=${attrs()['required'] != null ? 'true' : null}
             aria-activedescendant=${state.open ? activeId : null}
             style=${ANCHOR_TIER ? `anchor-name: --_vera-anchor-${entry.uid}` : null}
-            ${spread(said(this, trigger.triggerStamps()))}
+            ${spread(/*@__NOINLINE__*/ withDescription(this, trigger.triggerStamps()))}
             @click=${trigger.onTriggerClick}
             @keydown=${onTriggerKeydown}
           >
