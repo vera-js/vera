@@ -163,6 +163,26 @@ it('a mark that came in the markup goes at the next closing', async () => {
   await until(() => marks(popup).length === 0, `${ON}: off`, 3000);
 });
 
+it('one opened before our script heard it stays where it is too as a page fades it out', async function () {
+  if (!KEEPS) return this.skip();
+  page(FADE);
+  const root = await mount(PARTS.popover.html);
+  const popup = popover(root);
+  /** Nothing of ours heard this opening: the window is before the document, where we listen. */
+  const stop = (event) => event.stopImmediatePropagation();
+  addEventListener('beforetoggle', stop, true);
+  popup.showPopover({ source: root.querySelector('button') });
+  removeEventListener('beforetoggle', stop, true);
+  await until(() => getComputedStyle(popup).opacity === '1', `${ON}: open`, 3000);
+  expect(marks(popup), `${ON}: CONTROL, not marked`).to.deep.equal([]);
+  const { left, top } = popup.getBoundingClientRect();
+  popup.hidePopover();
+  await frames();
+  const now = popup.getBoundingClientRect();
+  expect([now.width > 0, Math.round(now.left - left), Math.round(now.top - top)], ON).to.deep.equal([true, 0, 0]);
+  await until(() => marks(popup).length === 0, `${ON}: off`, 3000);
+});
+
 for (const name of ['menu', 'date-picker', 'time-picker', 'notification-center'])
   it(`${name} taken off the page while it is open leaves no mark on its popup`, async () => {
     const root = await mount(PARTS[name].html);

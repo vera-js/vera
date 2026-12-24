@@ -3,7 +3,9 @@
  *
  * **A closed popup holds no `position-area` and no fallbacks.** With either, on one closed popup, a computed style read after a restyling lays
  * the page out (Chromium 159: 20 layouts in 20 reads, against 0 or 1 without; `anchor-size()` does it too). So a sheet writes them behind
- * `PLACING`: an open popup, or one `markPlaced` marked, from before it shows until it has faded out.
+ * `PLACING`: an open popup, or one `markPlaced` marked, from before it shows until it has faded out. A mark can outlast that, where no closing is
+ * heard: a tooltip, popover or hover-card taken off the page while it is open, an opening the page cancels, a mark that came in the markup. It goes at
+ * the next closing, and costs speed alone until then, never the place.
  *
  * **One in a right-to-left part of a left-to-right page, or the reverse**, is placed by its sheet alone: Firefox 159 (Windows) misplaces every
  * form of `position-area` there, by up to the window's width. It has a second mark, and `crossedRules` places it by `anchor()` insets, from its
@@ -58,6 +60,11 @@ export const markPlaced = (popup: HTMLElement): void => {
   if (!isCrossed || area() === '' || area() === 'none') return;
   popup.setAttribute(CROSSED, '');
   if (area() !== 'none') popup.removeAttribute(CROSSED);
+};
+
+/** As it closes: one that was open before our script came has no mark yet, and would leave its place where the page fades it out. */
+export const keepPlaced = (popup: HTMLElement): void => {
+  if (!popup.hasAttribute(PLACED)) markPlaced(popup);
 };
 
 type Placement = 'block-end' | 'block-start' | 'inline-start' | 'inline-end';

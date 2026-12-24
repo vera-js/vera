@@ -19,7 +19,7 @@
  * A `<vera-menu>` among the items is a submenu (`menu/submenu.ts`): its trigger is an item here, and its own items are its own.
  */
 import { effect } from '@verajs/core';
-import { adoptOwnSheet, ariaShortcut, borrow, borrowStyle, createStandIn, focusBack, isPopoverOpen, itemText, markPlaced, nextId, platformOf, serveFound, unmarkPlaced, WRITABLE } from '@verajs/components-utils';
+import { adoptOwnSheet, ariaShortcut, borrow, borrowStyle, createStandIn, focusBack, isPopoverOpen, itemText, keepPlaced, markPlaced, nextId, platformOf, serveFound, unmarkPlaced, WRITABLE } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
@@ -325,9 +325,10 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       if ((event as ToggleEvent).newState === 'open') {
         if (inside && !menu.hasAttribute('data-placement')) lent.write(menu, 'data-placement', 'inline-end');
         markPlaced(menu);
-      } else if (inside && holdsFocus()) {
+      } else {
+        keepPlaced(menu);
         /** The platform gives focus back for the first popover of a stack only: Escape in a submenu would leave it nowhere. */
-        trigger?.focus();
+        if (inside && holdsFocus()) trigger?.focus();
       }
       if (!inside) focusBack(menu, event);
     };
