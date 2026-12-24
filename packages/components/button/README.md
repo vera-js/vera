@@ -51,7 +51,7 @@ An unknown value is ignored, never guessed. Every option is observed.
   `type="button"` while pending would stop being the default button, and Enter in a field would submit through the
   next one.
 - The wait is said through `@verajs/hooks/announce`, as `<vera-spinner>`'s is: once, only if it lasts past ~150 ms, and
-  `done-label` when it ends.
+  `done-label` when it ends. With a `pending-label` the control has `data-vera-speaks` meanwhile, so a `<vera-spinner>` in it says nothing beside it.
 
 ## Accessible name, checked in development
 

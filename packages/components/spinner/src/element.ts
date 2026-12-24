@@ -7,7 +7,7 @@
  * twenty spinners starting together say it once, and a framework that replaces its spinner every frame still says it
  * once (the hook keys a load by its label). The host never takes `role="status"`: a live region inserted with its text
  * already inside is spoken inconsistently, and a second voice beside the hook's would double it. Inside an
- * `aria-busy="true"` owner, or a pending `<vera-button>` with a `pending-label`, nothing is said: the owner speaks.
+ * `aria-busy="true"` owner, or one with `data-vera-speaks` (a pending `<vera-button>` with a `pending-label`), nothing is said: the owner speaks.
  *
  * The arc's rule is adopted by the element itself (`adoptOwnSheet`), never through `@verajs/styles`: without it a
  * spinner shows nothing at all, so "busy" would be lost on a page that never wired styles.

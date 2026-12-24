@@ -259,6 +259,24 @@ test("the release puts back what the author wrote on the control, and keeps a va
   assert.equal(swapped.getAttribute('data-vera-variant'), 'brand', 'the new control is marked');
 });
 
+test('data-vera-speaks is on the control while it is pending with words of its own, follows them in the same wait, and goes with it (CONTROL: not with the default)', async () => {
+  const element = await mount('<vera-button pending><button type="button">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  const now = () => [button.hasAttribute('data-vera-pending'), button.hasAttribute('data-vera-speaks')];
+  const write = async (name, value) => {
+    if (value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+    await settle();
+    return now();
+  };
+  assert.deepEqual(now(), [true, false], 'CONTROL');
+  assert.deepEqual(await write('pending-label', 'Saving'), [true, true]);
+  assert.deepEqual(await write('pending-label', ''), [true, false]);
+  assert.deepEqual(await write('pending-label', 'Saving'), [true, true]);
+  assert.deepEqual(await write('pending', null), [false, false]);
+  assert.deepEqual(await write('pending', ''), [true, true]);
+});
+
 test('pending-mark="none": no mark and the label is left alone, and all else of pending stays; in mid-wait it goes and comes back in the same wait (CONTROL: without it)', async () => {
   const element = await mount('<vera-button pending pending-mark="none" pending-label="Removing"><button type="button">Removing 40%</button></vera-button>');
   const button = element.querySelector('button');

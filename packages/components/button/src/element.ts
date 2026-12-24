@@ -168,6 +168,7 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
     win?.removeEventListener('submit', onSubmit, true);
     erase(control);
     control.removeAttribute('data-vera-pending');
+    control.removeAttribute('data-vera-speaks');
     if (!theirs && control.getAttribute('aria-disabled') === 'true') control.removeAttribute('aria-disabled');
   };
 };
@@ -251,12 +252,11 @@ export const setup = (host: ButtonHost) => {
     if (at === null) return stop();
     const labels = labelsOf(host);
     const drawn = host.pendingMark !== 'none';
-    if (waiting?.at === at) {
-      draw(at, drawn);
-      return waiting.wait.change(...labels);
-    }
-    stop();
+    if (waiting?.at !== at) stop();
     draw(at, drawn);
+    /** Words of its own, and not the default, which says less than a labeled spinner in it: announce lets the control speak for what is inside. */
+    at.toggleAttribute('data-vera-speaks', Boolean(host.pendingLabel));
+    if (waiting !== null) return waiting.wait.change(...labels);
     const off = pendingOn(host, at);
     const wait = want(at, ...labels);
     waiting = {

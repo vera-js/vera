@@ -34,7 +34,7 @@ Use `<progress>` instead when you know how far along the work is: it says how mu
 - **Nothing inside an `aria-busy="true"` owner** (any ancestor, across shadow roots), read when the window closes: the
   owner speaks for what is busy inside it. An owner that says nothing itself (a grid or feed marked busy) leaves the
   load unspoken, so give such an owner its own announcement, or leave `aria-busy` off and let the spinner speak.
-- **Nothing inside a pending `<vera-button>` with a `pending-label`**: the button says that. With no `pending-label` the button says "Loading",
+- **Nothing inside an element with `data-vera-speaks`**, which says its wait itself. A pending `<vera-button>` with a `pending-label` has it on its control. With no `pending-label` the button says "Loading",
   and a spinner that has a `label` says its own as well.
 - The host never takes `role="status"`: a live region inserted with its text already inside is spoken inconsistently.
 - **Development warns** (`spinner-silent`) when a spinner has no label and no busy owner, a pending `<vera-button>` included, once the settle window has

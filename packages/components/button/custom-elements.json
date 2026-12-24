@@ -89,6 +89,13 @@
               "values": [
                 "true"
               ]
+            },
+            {
+              "on": "the control, while pending with a pending-label",
+              "attribute": "data-vera-speaks",
+              "values": [
+                "(present: a spinner in it says nothing)"
+              ]
             }
           ],
           "vera-custom-states": []

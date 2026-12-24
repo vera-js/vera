@@ -162,6 +162,14 @@ test('an owner that sets aria-busy one task after the spinner connects keeps it 
   assert.deepEqual(warned, []);
 });
 
+test('inside any element with data-vera-speaks nothing is said, across a shadow root too, and the element\'s own wait is (CONTROL: a free one)', async () => {
+  await fresh('<div data-vera-speaks><vera-spinner label="In"></vera-spinner><vera-spinner></vera-spinner><p></p></div><vera-spinner label="Own" data-vera-speaks></vera-spinner><vera-spinner label="Free"></vera-spinner>');
+  document.querySelector('p').attachShadow({ mode: 'open' }).innerHTML = '<vera-spinner label="Deep"></vera-spinner>';
+  await settle();
+  advance(LATER);
+  assert.deepEqual([said(), codes()], [['Own', 'Free'], []]);
+});
+
 test('in a pending button with words of its own the button speaks, for a spinner with a label and for one with none (CONTROL: not pending, the spinner does)', async () => {
   const button = (attributes, spinner) => `<vera-button ${attributes}><button type="button">One ${spinner}</button></vera-button>`;
   const read = async (markup, meanwhile = () => {}) => {
