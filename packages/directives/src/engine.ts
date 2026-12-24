@@ -480,8 +480,8 @@ export const rejections = (element?: Element): readonly Rejection[] =>
  * gains later.
  */
 const carriers = new WeakMap<Element, readonly [store: Record<string, unknown>, raw: Record<string, unknown>]>();
-/** The page-global store, lazily created — `@key` addresses it. */
-let pageStore: Record<string, unknown> | null = null;
+/** The page-global store and the object it wraps, as `carriers` holds a pair; lazily created — `@key` addresses it. */
+let pageStore: readonly [store: Record<string, unknown>, raw: Record<string, unknown>] | null = null;
 /** The `location` the server's page store was created under — see below. */
 let pageEpoch: unknown;
 /**
@@ -498,12 +498,12 @@ let pageEpoch: unknown;
  * such renders share a page store. That is the pre-existing behavior and it is the case where
  * there is no request to leak between.
  */
-const page = (): Record<string, unknown> => {
-  if (!onServer()) return (pageStore ??= core().createStore({} as Record<string, unknown>));
-  const epoch = (globalThis as { location?: unknown }).location;
+const page = (): readonly [store: Record<string, unknown>, raw: Record<string, unknown>] => {
+  const epoch = onServer() ? (globalThis as { location?: unknown }).location : undefined;
   if (pageStore === null || pageEpoch !== epoch) {
     pageEpoch = epoch;
-    pageStore = {};
+    const raw: Record<string, unknown> = Object.create(null);
+    pageStore = [onServer() ? raw : core().createStore(raw), raw];
   }
   return pageStore;
 };
@@ -551,7 +551,7 @@ const readPath = (el: Element, path: Path): unknown => {
   const [head, ...rest] = path.segments;
   let value: unknown;
   if (path.global) {
-    value = page()[head];
+    value = page()[0][head];
   } else {
     const owner = ownerOf(el, head);
     if (!owner) {
@@ -568,25 +568,51 @@ const readPath = (el: Element, path: Path): unknown => {
   return path.negate ? !value : value;
 };
 
+/** `from` with `value` at `path`: a copy of each object and list on the way, `from` itself where nothing differs, or `REFUSED`. */
+const withPath = (from: unknown, path: readonly string[], at: number, value: unknown): unknown => {
+  if (at === path.length) return value;
+  const name = path[at]!;
+  const list = Array.isArray(from);
+  /** A `Date`, a `Map` or a class's instance is no longer one once its fields are copied. */
+  const proto = from !== null && typeof from === 'object' && !list ? Object.getPrototypeOf(from) : undefined;
+  if (!list && (proto === undefined || (proto !== null && Object.getPrototypeOf(proto) !== null))) return REFUSED;
+  const own = Object.hasOwn(from as object, name);
+  /** An object takes a last name it doesn't hold yet, as `{ key: value }` does; a list takes a place it has. */
+  if (name === '__proto__' || (list && (!own || name === 'length'))) return REFUSED;
+  const old = own ? (from as Record<string, unknown>)[name] : undefined;
+  const next = withPath(old, path, at + 1, value);
+  if (next === REFUSED || (own && sameValue(next, old))) return next === REFUSED ? REFUSED : from;
+  const copy = (list ? [...(from as unknown[])] : { ...(from as object) }) as Record<string, unknown>;
+  copy[name] = next;
+  return copy;
+};
+
+/**
+ * **`{ cart.total: 0 }` writes the root key, holding a copy with the new value at that path.** Never in place: a reader of
+ * `cart`, `watch` and `persist` compare the object they had with the one there now, and a value the object did not
+ * hold before would wake nobody. The objects beside the path are the same ones. Untracked: a write inside a hook must
+ * not subscribe it to what it copies.
+ */
+const writePath = (el: Element, key: string, value: unknown): void => {
+  const [head, ...path] = key.split('.') as [string, ...string[]];
+  const global = head.startsWith('@');
+  const held = (global ? page() : writeOwner(el, head))?.[1];
+  const from = held?.[global ? head.slice(1) : head];
+  const next = (core().untrack ?? bakedUntrack)(() => withPath(from, path, 0, value));
+  if (next === REFUSED) reject(el, 'context', 'key-not-writable', [key]);
+  else if (next !== from) writeKey(el, head, next);
+};
+
 const writeKey = (el: Element, key: string, value: unknown) => {
-  /**
-   * **A dotted key is readable and NOT writable, and the two used to disagree silently.**
-   *
-   * `readPath` resolves `user.name` by walking own properties, while a write did
-   * `owner['user.name'] = value` — creating a literal property of that name, which no read will
-   * ever find. A global made it worse: the `@` branch returns before the undeclared-write check,
-   * so `@cart.count: 1` was accepted in total silence. Refused rather than implemented, because
-   * writing through a path means mutating a nested object, and a nested mutation does not notify
-   * the store's subscribers — so the "working" version would be a second silent failure.
-   */
   if (key.includes('.')) {
-    reject(el, 'context', 'key-not-writable', [key]);
+    /** A call, never pasted in: this is its one caller, on every write (`tests/minifier-iife-sites.test.mjs`). */
+    /*@__NOINLINE__*/ writePath(el, key, value);
     return;
   }
   if (key.startsWith('@')) {
     const global = page();
-    if (onServer() && !sameValue(global[key.slice(1)], value)) serverWrites++;
-    global[key.slice(1)] = value;
+    if (onServer() && !sameValue(global[1][key.slice(1)], value)) serverWrites++;
+    global[0][key.slice(1)] = value;
     return;
   }
   /** A call, never pasted in: this is its one caller, on every write (`tests/minifier-iife-sites.test.mjs`). */

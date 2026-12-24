@@ -158,7 +158,7 @@ export const PROSE: Record<string, Prose> = {
   'fetch-url-refused': (detail: string) => [`"${detail}" is not a URL this page may request.`, `It must be http(s) and same-origin, unless the origin is in remote({ allowedOrigins }).`],
   'focus-trap-empty': () => [`nothing focusable to trap.`, `Add a focusable child, or remove the trap.`],
   'handler-not-object': () => [`an on-* value is a braced assignments object.`, `Write data-vd-on-click="{ open: !open }".`],
-  'key-not-writable': (key: string) => [`"${key}" is a path, and a path can be read but not written.`, `Write the whole object under its own key, or use a flat key.`],
+  'key-not-writable': (key: string) => [`"${key}" can't be written: something on the way to it is missing, or is no plain object or list.`, `Declare every object on the path in \`data-vd-state\`, such as \`{ cart: { total: 0 } }\` for \`cart.total\`.`],
   'loader-failed': (suffix: string, src: string) => [
     `the loader claimed "${suffix}" but its import${src ? ` of ${src}` : ''} failed — the error follows.`,
     'Check that the file is at that address and loads on its own (open it directly).',
