@@ -12,7 +12,8 @@ import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { listOf, options, setup } from './element.js';
 import type { TreeHost } from './element.js';
-import { fieldName, fromHost, isRequired, markOf, resetForm, restoreForm, syncForm } from './tree/form.js';
+import { fieldName, fromHost, isRequired, resetForm, restoreForm, syncForm } from './tree/form.js';
+import { markOf } from './tree/values.js';
 import type { Field, FieldHost } from './tree/form.js';
 
 /** A tree that may be a field: the attributes and the state the form adds. */

@@ -12,7 +12,7 @@ import { letterOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { TreeDropDetail, TreeFilesDetail, TreeMayMove, TreeMoveDetail, Wired } from '../types.js';
-import { expanded, focusNear, groupOf, labelOf, nameOf, onButton, openable } from './items.js';
+import { expanded, focusNear, groupOf, labelOf, nameOf, onButton, openable, told } from './items.js';
 
 /** On each item a drag took up, not on what is inside one, until the drag is over. */
 const DRAGGING = 'data-vera-dragging';
@@ -104,7 +104,7 @@ export const moveItems = (wired: Wired, items: readonly Element[], place: Place,
   const english = `{count} moved${name === '' ? '' : ' to {place}'}${among ? ', {position} of {total}' : ''}`;
   announce(
     host,
-    (host.getAttribute(among ? 'placed-message' : 'moved-message') ?? english)
+    (told(wired, among ? 'placed-message' : 'moved-message') ?? english)
       .replace('{count}', String(moving.length))
       .replace('{position}', moving[0].getAttribute('aria-posinset') ?? '')
       .replace('{total}', moving[0].getAttribute('aria-setsize') ?? '')
@@ -136,7 +136,7 @@ export const serveMove = (wired: Wired): (() => void) => {
   const parentOf = (item: Element): Element | null => (item.parentElement === tree ? null : (item.parentElement as Element).closest('li'));
   /** The branch itself, else the one that holds it, as a file manager takes a drop on a file. */
   const branchAt = (item: Element | null): Element | null => (item === null || groupOf(item) !== null ? item : parentOf(item));
-  const isBetween = (): boolean => host.getAttribute('movable') === 'between';
+  const isBetween = (): boolean => told(wired, 'movable') === 'between';
 
   let cut: Element[] = [];
   const unmark = (): void => {
@@ -144,16 +144,16 @@ export const serveMove = (wired: Wired): (() => void) => {
     cut = [];
   };
   const say = (attribute: string, english: string, count: number): void =>
-    announce(host, (host.getAttribute(attribute) ?? english).replace('{count}', String(count)));
+    announce(host, (told(wired, attribute) ?? english).replace('{count}', String(count)));
   const sayNot = (): void => say('unmoved-message', 'Not moved', 0);
 
   /** Whether the page's `mayMove` refuses a move a person makes of `ours`. It is asked only where something would move, with what `beforetreemove` would tell. */
   const refused = (ours: readonly Element[], place: Place, reason: 'pointer' | 'keyboard'): boolean => {
     const goal = goalOf(wired, ours, place);
-    const { mayMove } = host as HTMLElement & { mayMove?: TreeMayMove | null };
+    const mayMove = wired.way.mayMove();
     if (goal === null || mayMove == null) return false;
-    if (typeof mayMove === 'function') return !mayMove.call(host, place.to, goal.before, [...goal.items], reason);
-    if (__DEV__ && wired.first('tree-may-move')) console.warn(diagnostic('tree', '<vera-tree>', 'tree-may-move', __DEV__ && PROSE['tree-may-move']()));
+    if (typeof mayMove === 'function') return !(mayMove as TreeMayMove).call(host, place.to, goal.before, [...goal.items], reason);
+    if (__DEV__ && wired.first('tree-may-move')) console.warn(diagnostic('tree', wired.way.subject, 'tree-may-move', __DEV__ && PROSE['tree-may-move']()));
     return false;
   };
 
@@ -196,7 +196,7 @@ export const serveMove = (wired: Wired): (() => void) => {
 
   const onKey = (event: KeyboardEvent): void => {
     const item = event.target as Element;
-    if (!host.hasAttribute('movable') || event.defaultPrevented || event.shiftKey || item.getAttribute('role') !== 'treeitem') return;
+    if (told(wired, 'movable') === null || event.defaultPrevented || event.shiftKey || item.getAttribute('role') !== 'treeitem') return;
     if (event.altKey && !event.ctrlKey && !event.metaKey && isBetween() && /^Arrow/.test(event.key)) /*@__NOINLINE__*/ onArrow(event, item);
     if (event.altKey || event.repeat) return;
     const key = event.ctrlKey || event.metaKey ? letterOf(event) : event.key;
@@ -267,7 +267,7 @@ export const serveMove = (wired: Wired): (() => void) => {
     unpress();
     const item = itemOf(event.target);
     const label = item && labelOf(item);
-    if (!host.hasAttribute('movable') || item === null || !label?.contains(event.target as Node) || onButton(event.target as Element) || item.hasAttribute('draggable')) return;
+    if (told(wired, 'movable') === null || item === null || !label?.contains(event.target as Node) || onButton(event.target as Element) || item.hasAttribute('draggable')) return;
     item.setAttribute('draggable', 'true');
     pressed = item;
   };
@@ -279,7 +279,7 @@ export const serveMove = (wired: Wired): (() => void) => {
       finish();
       pressed = now;
     }
-    const item = host.hasAttribute('movable') ? itemOf(event.target) : null;
+    const item = told(wired, 'movable') !== null ? itemOf(event.target) : null;
     /** Not a selection of text, whose target is the text, nor a field's. */
     if (item === null || (event.target !== item && !labelOf(item)?.contains(event.target as Node))) return;
     const items = outermost(wired, withSelected(item));
@@ -296,7 +296,7 @@ export const serveMove = (wired: Wired): (() => void) => {
   };
   /** A drag of files that nobody inside has taken. */
   const brings = (event: DragEvent): boolean =>
-    dragged === null && taken === null && host.hasAttribute('accepts-files') && !event.defaultPrevented && event.dataTransfer !== null && [...event.dataTransfer.types].includes('Files');
+    dragged === null && taken === null && told(wired, 'accepts-files') !== null && !event.defaultPrevented && event.dataTransfer !== null && [...event.dataTransfer.types].includes('Files');
   /** The item in the row the pointer is in, where `item` is the open branch whose indent it is over: the one drawn at the row's far edge. */
   const inRow = (item: HTMLElement, y: number, rtl: boolean): HTMLElement => {
     const { left, right } = item.getBoundingClientRect();
@@ -440,7 +440,7 @@ export const serveMove = (wired: Wired): (() => void) => {
   wired.takeDrag = (event, data, may) => {
     const path = event.composedPath();
     /** The tree's own drag is the tree's. */
-    if (!host.hasAttribute('movable') || event.type !== 'dragstart' || path.length === 0 || path.includes(tree)) return false;
+    if (told(wired, 'movable') === null || event.type !== 'dragstart' || path.length === 0 || path.includes(tree)) return false;
     finish();
     /** On the source, not on a document: a source taken out of the page sends its `dragend` nowhere else. */
     taken = { data, may, source: path[0] };

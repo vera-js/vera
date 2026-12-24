@@ -12,7 +12,7 @@ import { flatText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { RenameField, TreeRenameDetail, TreeRenameEndDetail, Wired } from '../types.js';
-import { focusNear, groupOf, labelOf, nameNodeOf } from './items.js';
+import { focusNear, groupOf, labelOf, nameNodeOf, told } from './items.js';
 
 /** The host's `rename(item)`: whether the item's field is open. */
 export const renameItem = (wired: Wired, item: Element): boolean => {
@@ -26,7 +26,7 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
   const label = labelOf(item);
   const text = label && nameNodeOf(label);
   if (label === null || text === null) {
-    if (__DEV__ && wired.first('tree-rename-label')) console.warn(diagnostic('tree', '<vera-tree>', 'tree-rename-label', __DEV__ && PROSE['tree-rename-label']()));
+    if (__DEV__ && wired.first('tree-rename-label')) console.warn(diagnostic('tree', wired.way.subject, 'tree-rename-label', __DEV__ && PROSE['tree-rename-label']()));
     return false;
   }
 
@@ -34,7 +34,7 @@ export const renameItem = (wired: Wired, item: Element): boolean => {
   const previous = flatText(text.data);
   /** The host's own words, with a name in them put in by a function: a `$&` in a name is a `$&`. */
   const words = (attribute: string, english: string, hole: string, value: string): string =>
-    (host.getAttribute(attribute) ?? english).replace(hole, () => value);
+    (told(wired, attribute) ?? english).replace(hole, () => value);
 
   const input = doc.createElement('input');
   input.setAttribute('data-vera-part', 'rename');

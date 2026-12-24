@@ -1,6 +1,9 @@
 /** **@vera-components/tree's cross-file types.** */
 import type { RovingFocus } from '@verajs/hooks/roving-focus';
 
+/** `treetoggle`: the branch, and whether it is open now. */
+export type TreeToggleDetail = { item: Element; expanded: boolean; reason: TreeReason };
+
 /** Why the tree changed. */
 export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
 /**
@@ -67,10 +70,28 @@ export type Checks = {
   readonly release: () => void;
 };
 
-/** One connected tree, as its two methods find it on the host. */
+/** How a host is served: its options, which are the tag's attributes and properties, or the attributes of the page's own list. */
+export type Way = {
+  /** How development names the host. */
+  readonly subject: string;
+  /** What the names of its attributes start with. */
+  readonly prefix: '' | 'data-vera-';
+  readonly selection: () => string | null;
+  readonly movable: () => string | null;
+  readonly acceptsFiles: () => string | null;
+  readonly isOpen: () => TreeIsOpen | null | undefined;
+  /** The page's own word, whatever it wrote there. */
+  readonly mayMove: () => unknown;
+  /** Hears of the tree before anything of it can call the page. */
+  readonly keep: (wired: Wired) => void;
+};
+
+/** One connected tree, as its methods find it on the host. */
 export type Wired = {
+  /** The tree itself, where the page marked its own list. */
   readonly host: HTMLElement;
   readonly tree: HTMLElement;
+  readonly way: Way;
   /** The items a user can reach now, in document order: outside every closed branch, not `hidden` and not inside one that is. */
   readonly visible: () => HTMLElement[];
   /** The roles and positions, over a list and all below it. */

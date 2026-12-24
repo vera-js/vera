@@ -1,8 +1,9 @@
 # @vera-components/tree
 
-`<vera-tree>`: a tree view over your own nested lists, wired in place.
+A tree view over your own nested lists, by a mark on the first. The tag, `<vera-tree>`, does the same around it. **It goes away in the next minor version**, and in development it prints the
+markup to write in its place.
 
-**Write a nested list.** The direct child `<ul>` (or `<ol>`) is the tree; each `<li>` is an item, and its label is its
+**Write a nested list.** The outer `<ul>` (or `<ol>`) is the tree; each `<li>` is an item, and its label is its
 first child element that is not a list: a `<span>`, or an `<a href>` for a link. A nested `<ul>` inside an `<li>` makes
 that item a branch. The element writes `role="tree"`, `treeitem` and `group`, `aria-expanded` on branches with something in them, and
 `aria-level`, `aria-posinset` and `aria-setsize` on every item, kept current as you add, remove or move items. It
@@ -10,23 +11,43 @@ never moves your nodes, and puts one of its own among them only while an item is
 
 <!-- recipe -->
 ```js
-import '@vera-components/tree';
+import '@vera-components/tree/plain';
 
 document.body.innerHTML = `
-  <vera-tree aria-label="Files">
-    <ul>
-      <li><span>src</span>
-        <ul>
-          <li><a href="/src/index.ts">index.ts</a></li>
-          <li aria-expanded="false"><span>components</span>
-            <ul><li><span>tree.ts</span></li></ul>
-          </li>
-        </ul>
-      </li>
-      <li><span>README.md</span></li>
-    </ul>
-  </vera-tree>`;
+  <ul data-vera-tree aria-label="Files">
+    <li><span>src</span>
+      <ul>
+        <li><a href="/src/index.ts">index.ts</a></li>
+        <li aria-expanded="false"><span>components</span>
+          <ul><li><span>tree.ts</span></li></ul>
+        </li>
+      </ul>
+    </li>
+    <li><span>README.md</span></li>
+  </ul>`;
 ```
+
+## On your own list
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/tree/dist/vera-tree.css" />`, or import `@vera-components/tree/tree.css` with a bundler. The import adds the
+rest, with no core, a frame after the list is added.
+
+| `<vera-tree>` | On your own `<ul>` or `<ol>` |
+| --- | --- |
+| around it | `data-vera-tree` on it |
+| `selection`, `movable`, `accepts-files`, `renamable` | `data-vera-selection`, `data-vera-movable`, `data-vera-accepts-files`, `data-vera-renamable`. `"false"` is none |
+| `rename-label`, `loaded-message` and every other word | the same with `data-vera-` before it |
+| `tree.filter(text)`, `rename`, `expand`, `moveInto`, `takeDrag` | functions of the same import, the list first: `filter(list, text)` |
+| `tree.mayMove = may` | `allowMoves(list, may)` |
+| `tree.isOpen` | write `aria-expanded="false"` or `"true"` on the item, in the markup |
+| the events, `data-vera-guides`, `data-vera-look="none"` | the same, on the list |
+| works in any shadow root | link `tree.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+**In a form:** import `@vera-components/tree/plain-form` too, beside `/plain`, in place of `/form`. `data-vera-name`, `data-vera-required` and `data-vera-required-message` are `name`, `required` and
+`required-message`. The values are the same and come after the form's other fields. A submit that a required one blocks shows the message in a line after the list, `data-vera-part="error"`, since the
+list is no control the browser could show one at; `requestSubmit()` from a script is blocked with no word. The browser does not put a choice back after a reload, as it does for the tag.
+
+What follows is written with the tag's names, and holds for both.
 
 **Before the script runs** the tree is a readable nested list of real links, every branch shown.
 
@@ -243,27 +264,23 @@ for typing, the filter and what is announced. A form's value is still the whole 
 
 <!-- recipe -->
 ```js
-import '@vera-components/menu';
-import '@vera-components/tree';
+import '@vera-components/menu/plain';
+import { moveInto, rename } from '@vera-components/tree/plain';
 
 document.body.innerHTML = `
-  <vera-menu opener="context">
-    <vera-tree slot="target" aria-label="Files" renamable movable accepts-files>
-      <ul>
-        <li data-path="src"><span>src</span><ul><li data-path="src/index.ts"><span>index.ts</span></li></ul></li>
-        <li data-path="README.md"><span>README.md</span></li>
-      </ul>
-    </vera-tree>
-    <div slot="menu" id="files-menu" popover="auto" aria-label="File actions">
-      <button value="file">New file</button>
-      <button value="folder">New folder</button>
-      <button value="rename">Rename <kbd>F2</kbd></button>
-      <button value="top">Move to the top level</button>
-      <button value="delete">Delete</button>
-    </div>
-  </vera-menu>`;
+  <ul data-vera-tree data-vera-context-menu="files-menu" aria-label="Files" data-vera-renamable data-vera-movable data-vera-accepts-files>
+    <li data-path="src"><span>src</span><ul><li data-path="src/index.ts"><span>index.ts</span></li></ul></li>
+    <li data-path="README.md"><span>README.md</span></li>
+  </ul>
+  <div id="files-menu" popover data-vera-menu aria-label="File actions">
+    <button type="button" value="file">New file</button>
+    <button type="button" value="folder">New folder</button>
+    <button type="button" value="rename">Rename <kbd>F2</kbd></button>
+    <button type="button" value="top">Move to the top level</button>
+    <button type="button" value="delete">Delete</button>
+  </div>`;
 
-const tree = document.querySelector('vera-tree');
+const tree = document.querySelector('[data-vera-tree]');
 let current = null;
 let fresh = null;
 /** The item with focus too: an engine may send no `contextmenu` for the keys that open a menu. */
@@ -273,19 +290,19 @@ const add = (item, folder) => {
   if (branch) branch.setAttribute('aria-expanded', 'true');
   fresh = document.createElement('li');
   fresh.innerHTML = folder ? '<span>New folder</span><ul></ul>' : '<span>untitled.txt</span>';
-  (branch ?? tree).querySelector(':scope > ul').append(fresh);
+  (branch?.querySelector(':scope > ul') ?? tree).append(fresh);
   /** After the tree has opened the branch: a field in a closed one takes no focus. */
-  queueMicrotask(() => tree.rename(fresh) || (fresh = null));
+  queueMicrotask(() => rename(tree, fresh) || (fresh = null));
 };
 const actions = {
   file: (item) => add(item, false),
   folder: (item) => add(item, true),
-  rename: (item) => item && tree.rename(item),
-  top: (item) => item && tree.moveInto([item], null),
+  rename: (item) => item && rename(tree, item),
+  top: (item) => item && moveInto(tree, [item], null),
   delete: (item) => item?.remove(),
 };
 /** The item as the menu is chosen from: the focus that comes back when it closes is another `focusin`. */
-document.querySelector('vera-menu').addEventListener('menuaction', ({ detail }) => {
+document.getElementById('files-menu').addEventListener('menuaction', ({ detail }) => {
   const item = current;
   setTimeout(() => actions[detail.value](item));
 });
@@ -324,3 +341,24 @@ In forced colors, which a high contrast theme turns on, a background and a shado
 **Not in this version:** interactive content of yours inside items that the keyboard reaches (put actions in a `<vera-menu opener="context">` over the tree
 or a toolbar), and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.
+
+## The tag, `<vera-tree>`, until the next minor version
+
+```js
+import '@vera-components/tree';
+
+document.body.innerHTML = `
+  <vera-tree aria-label="Files">
+    <ul>
+      <li><span>src</span>
+        <ul>
+          <li><a href="/src/index.ts">index.ts</a></li>
+          <li aria-expanded="false"><span>components</span>
+            <ul><li><span>tree.ts</span></li></ul>
+          </li>
+        </ul>
+      </li>
+      <li><span>README.md</span></li>
+    </ul>
+  </vera-tree>`;
+```
