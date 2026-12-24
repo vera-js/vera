@@ -26,7 +26,8 @@ To see one, build, run `node examples/components/serve.js`, and open `/packages/
 - **It asks nothing of another site**, and holds no script.
 
 `tests/pattern-rules.mjs` holds the files to this, and `tests/browser/patterns.test.js` runs each version in Chromium, Firefox and WebKit, in light and
-dark, at 320 px, twice on a page and with no script.
+dark, at 320 px, twice on a page and with no script. Forced colors are run in Chromium and Firefox alone: the tests have no way to turn them on in WebKit, so its row is
+skipped, which says nothing about it.
 
 A commit that touches this folder alone may take the shorter gate, `node scripts/patterns-gate.mjs`, in a checkout whose build a full gate passed. It says
 so when a change may not.
