@@ -1,32 +1,38 @@
 /**
- * **Components whose own rules are all look, with no look (`./structure`), against the whole ones**, as `component-structure.test.js` reads the
- * others: a file input, a field edited in place, a list of contents and a progress bar. Their structure adopts no rule.
+ * **Components whose own rules are all look or nearly so, with no look (`./structure`), against the whole ones**, as `component-structure.test.js`
+ * reads the others: a file input, a field edited in place, a list of contents and a progress bar, whose structure adopts no rule; a tour, and a picture to cut.
  *
  * - Every state of the demos (`structure-rows.js`): with no sheet, and with `<name>.css` linked.
  * - The same presses, keys and drops give the same events, values, states and focus.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys } from '@web/test-runner-commands';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import { defineAs as fileInputAs } from '../../packages/components/file-input/dist/development/vera-file-input-element.js';
 import { defineAs as inlineEditAs } from '../../packages/components/inline-edit/dist/development/vera-inline-edit-element.js';
 import { defineAs as tocAs } from '../../packages/components/toc/dist/development/vera-toc-element.js';
 import { defineAs as progressAs } from '../../packages/components/progress/dist/development/vera-progress-element.js';
+import { defineAs as tourAs } from '../../packages/components/tour/dist/development/vera-tour-element.js';
+import { defineAs as imageCropperAs } from '../../packages/components/image-cropper/dist/development/vera-image-cropper-element.js';
 import '../../packages/components/file-input/dist/development/vera-file-input-structure.js';
 import '../../packages/components/inline-edit/dist/development/vera-inline-edit-structure.js';
 import '../../packages/components/toc/dist/development/vera-toc-structure.js';
 import '../../packages/components/progress/dist/development/vera-progress-structure.js';
+import '../../packages/components/tour/dist/development/vera-tour-structure.js';
+import '../../packages/components/image-cropper/dist/development/vera-image-cropper-structure.js';
 import { ON } from './engine.js';
 import { clear, compareDemos, frame, placer, told } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
-const NAMES = ['file-input', 'inline-edit', 'toc', 'progress'];
+const NAMES = ['file-input', 'inline-edit', 'toc', 'progress', 'tour', 'image-cropper'];
 fileInputAs('whole-file-input');
 inlineEditAs('whole-inline-edit');
 tocAs('whole-toc');
 progressAs('whole-progress');
+tourAs('whole-tour');
+imageCropperAs('whole-image-cropper');
 const place = placer(NAMES);
 afterEach(clear);
 compareDemos(NAMES, place);
@@ -73,4 +79,53 @@ it('a file dropped and taken out, a field saved, a link current and a bar done: 
   const [whole, structure] = [await run(true), await run(false)];
   expect(structure, ON).to.deep.equal(whole);
   expect(structure[0][1].at(-1), `${ON}: CONTROL, the file that is left`).to.equal('b.txt');
+});
+
+it('a tour walked to its end, and a crop typed and pulled: the same steps, numbers, places and events; the outline of a target is the look alone', async () => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 200 });
+  canvas.getContext('2d').fillRect(0, 0, 400, 200);
+  const SIDES = ['left', 'top', 'width', 'height'];
+  const outlines = [];
+  const run = async (whole) => {
+    const heard = [];
+    const out = [];
+    const tour = await place('<button id="t-one">One</button><input id="t-two" aria-label="Two"><vera-tour><ol><li><h3>First</h3><a href="#t-one" data-vera-part="target">Go</a></li><li><h3>Second</h3><a href="#t-two" data-vera-part="target">Go</a></li></ol><button type="button" data-vera-part="start" hidden>Start</button></vera-tour>', { whole });
+    await until(() => !part(tour, 'start').hidden, `${ON}: the tour can start`, 3000);
+    for (const type of ['beforetourstep', 'tourstep', 'tourend']) tour.addEventListener(type, ({ detail }) => heard.push(`${type} ${detail.index ?? detail.reason ?? ''}`));
+    part(tour, 'start').click();
+    for (const next of ['next', 'done']) {
+      const target = tour.querySelector('[data-vera-tour-target]');
+      out.push([...told(tour), part(tour, 'count').textContent, target.id, getComputedStyle(part(tour, 'panel').querySelector('[data-vera-part="target"]') ?? target).display]);
+      outlines.push(getComputedStyle(target).outlineStyle);
+      part(tour, next).click();
+    }
+    out.push([part(tour, 'panel') === null, tour.querySelectorAll('[data-vera-tour-target]').length]);
+    const crop = await place(`<vera-image-cropper><div data-vera-part="picture"><img src="${canvas.toDataURL()}" alt="" draggable="false"></div>${SIDES.map((side, i) => `<input type="number" step="any" aria-label="${side}" data-vera-part="${side}" value="${[10, 10, 50, 50][i]}">`).join('')}</vera-image-cropper>`, { whole });
+    await until(() => part(crop, 'frame') !== null && crop.querySelector('img').naturalWidth === 400, `${ON}: the picture`, 4000);
+    for (const type of ['input', 'change']) crop.addEventListener(type, ({ target }) => heard.push(`${type} ${target.dataset.veraPart}`));
+    const where = () => {
+      const [from, at] = [part(crop, 'picture'), part(crop, 'frame')].map((node) => node.getBoundingClientRect());
+      return [at.left - from.left, at.top - from.top, at.width, at.height].map(Math.round);
+    };
+    out.push(where());
+    part(crop, 'width').value = 30;
+    for (const type of ['input', 'change']) part(crop, 'width').dispatchEvent(new Event(type, { bubbles: true }));
+    await frame();
+    out.push(where());
+    crop.scrollIntoView();
+    const { left, top, width, height } = part(crop, 'frame').getBoundingClientRect();
+    const middle = [Math.round(left + width / 2), Math.round(top + height / 2)];
+    await sendMouse({ type: 'move', position: middle });
+    await sendMouse({ type: 'down' });
+    await sendMouse({ type: 'move', position: [middle[0] + 40, middle[1] + 20] });
+    await sendMouse({ type: 'up' });
+    await frame();
+    out.push([where(), SIDES.map((side) => Math.round(Number(part(crop, side).value)))]);
+    return [out, heard];
+  };
+  const [whole, structure] = [await run(true), await run(false)];
+  expect(structure, ON).to.deep.equal(whole);
+  expect([structure[0][3], structure[0][4], structure[0][5]], `${ON}: CONTROL, 400 by 200, pulled by a tenth each way`).to.deep.equal([[40, 20, 200, 100], [40, 20, 120, 100], [[80, 40, 120, 100], [20, 20, 30, 50]]]);
+  expect(outlines[0], `${ON}: CONTROL, the whole one outlines its target`).to.equal('solid');
+  expect(outlines[2], `${ON}: the structure leaves it`).not.to.equal('solid');
 });

@@ -245,6 +245,8 @@ export const ENTRY = {
   'vera-components/inline-edit/structure': ['components/inline-edit', 'vera-inline-edit-structure'],
   'vera-components/toc/structure': ['components/toc', 'vera-toc-structure'],
   'vera-components/progress/structure': ['components/progress', 'vera-progress-structure'],
+  'vera-components/image-cropper/structure': ['components/image-cropper', 'vera-image-cropper-structure'],
+  'vera-components/tour/structure': ['components/tour', 'vera-tour-structure'],
   'vera-components/tabs/structure': ['components/tabs', 'vera-tabs-structure'],
   'vera-components/button': ['components/button', 'vera-button'],
   'vera-components/button/element': ['components/button', 'vera-button-element'],
