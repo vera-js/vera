@@ -1042,7 +1042,8 @@ export class VeraSelect extends HTMLElement {
           multi,
           disabled,
           clearable: () => this.hasAttribute('clearable'),
-          awaited: () => (entry.awaiting ? searchLine() : null),
+          search: searchLine,
+          awaiting: () => entry.awaiting,
         }));
         /**
          * Registered once, before the host's `render()` (hooks registered after it are ignored): the reads inside `sync`
@@ -1096,7 +1097,7 @@ export class VeraSelect extends HTMLElement {
        * still under the closed state's visibility:hidden and a real engine REFUSES the focus.
        * jsdom focuses anything, so only a browser shows it; found by typing into the creatable
        * demo card and watching every keystroke land on the trigger's typeahead instead.
-       * A letter typed before that frame takes the focus there itself (`awaited`).
+       * A letter typed before that frame takes the focus there itself (`awaiting`).
        */
       effect(() => {
         entry.awaiting = state.open;

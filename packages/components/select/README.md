@@ -191,6 +191,12 @@ carries its own.
 - **State is styleable** with `light` (`::part()` takes no attribute after it): open/closed and the active row are `data-state`/`data-active`
   attributes, for `data-[state=open]:` -style variants.
 
+## Typing on the closed select
+
+A letter typed on a closed select opens it. With a search line (`searchable`, `creatable`, `remote` or a `search` slot of yours) the letter is
+the first of the search's text, so "lis" typed at once searches for "lis". Without one the letters move the highlight to the option that begins with
+them, as in a native `<select>`. Space, Enter and the up and down arrows open it and type nothing.
+
 ## The select's surface
 
 The full contract — every attribute, property, event, slot, part, state and token — lives in

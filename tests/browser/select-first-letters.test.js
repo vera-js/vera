@@ -1,5 +1,5 @@
 /**
- * **The keys that come between a `<vera-select>`'s opening and the frame that focuses its search line.** A busy page draws that frame late,
+ * **The keys that open a `<vera-select>`, and those that come between its opening and the frame that focuses its search line.** A busy page draws that frame late,
  * and a person types on. The rows hold every frame back and send real keys, so the moment lasts as long as the row needs it; jsdom
  * focuses anything, a list not drawn yet too, so only an engine can say this.
  */
@@ -58,22 +58,37 @@ const openHeld = async () => {
   expect(focused(part('trigger')), `${ON}: CONTROL, the focus has not moved`).to.equal(true);
 };
 
-for (const [what, attributes, inside] of [
+const SEARCHES = [
   ['searchable', 'searchable', ''],
   ['creatable', 'creatable', ''],
   ["the page's own search", '', '<input slot="search" aria-label="Find">'],
   ["the page's own trigger", 'searchable', '<button type="button" slot="trigger">City</button>'],
-])
+];
+const isFiltered = () => until(() => labels()[0] === 'Lisbon' && !labels().includes('Oslo'), () => `${ON}: the list to be filtered, ${labels()}`, 2000);
+for (const [what, attributes, inside] of SEARCHES) {
   it(`${what}: every letter typed before the frame is in the search, which filters by it`, async () => {
     await mount(attributes, inside);
     await openHeld();
     await sendKeys({ type: 'lis' });
     expect(part('search').value, ON).to.equal('lis');
     expect(focused(part('search')), ON).to.equal(true);
-    await until(() => labels()[0] === 'Lisbon' && !labels().includes('Oslo'), () => `${ON}: the list to be filtered, ${labels()}`, 2000);
+    await isFiltered();
     await release();
     expect([part('search').value, focused(part('search'))], `${ON}: when the frame comes`).to.deep.equal(['lis', true]);
   });
+
+  for (const late of [true, false])
+    it(`${what}: a word typed on the closed trigger opens it and is the search's text, whole, with its frame ${late ? 'held back' : 'on time'}`, async () => {
+      await mount(attributes, inside);
+      part('trigger').focus();
+      if (late) hold();
+      await sendKeys({ type: 'lis' });
+      expect([part('search').value, focused(part('search')), isOpen()], ON).to.deep.equal(['lis', true, true]);
+      await isFiltered();
+      await release();
+      expect([part('search').value, element.shadowRoot.querySelectorAll('[part="menu"][data-state="open"]').length], `${ON}: when the frame comes`).to.deep.equal(['lis', 1]);
+    });
+}
 
 it('Backspace and Delete before the frame take no value away (CONTROL: on the closed trigger each does)', async () => {
   await mount('searchable multi clearable');
@@ -167,13 +182,52 @@ it('CONTROL: with no search a word moves the highlight, before the frame and aft
   expect([labels().length, focused(part('trigger'))], ON).to.deep.equal([OPTIONS.length, true]);
 });
 
-it('a word begun on the closed trigger moves the highlight until the frame, as it did', async () => {
+it('closed: Space, Enter and the arrows open it and type nothing, and a key with Ctrl, Alt or Meta opens nothing', async () => {
   await mount('searchable');
+  for (const key of [' ', 'Enter', 'ArrowDown', 'ArrowUp']) {
+    part('trigger').focus();
+    await sendKeys({ press: key });
+    await until(() => isOpen() && focused(part('search')), `${ON}: "${key}" to open it`, 2000);
+    expect(part('search').value, `${ON}: "${key}"`).to.equal('');
+    await sendKeys({ press: 'Escape' });
+    await until(() => !isOpen() && focused(part('trigger')), `${ON}: closed`, 2000);
+  }
+  for (const key of ['ctrlKey', 'altKey', 'metaKey']) {
+    /** Made here: a real one is the browser's own command. */
+    const event = new KeyboardEvent('keydown', { key: 'l', [key]: true, bubbles: true, cancelable: true, composed: true });
+    part('trigger').dispatchEvent(event);
+    await frames();
+    expect([event.defaultPrevented, isOpen(), part('search').value], `${ON}: ${key}`).to.deep.equal([false, false, '']);
+  }
+});
+
+it('disabled, or with its opening refused by the page: a letter opens nothing and is nowhere', async () => {
+  await mount('searchable');
+  let asked = 0;
+  const refuse = (event) => (asked++, event.preventDefault());
+  element.addEventListener('beforetoggle', refuse);
   part('trigger').focus();
-  hold();
+  await sendKeys({ press: 'l' });
+  await frames();
+  expect([asked, isOpen(), part('search').value, focused(part('trigger'))], `${ON}: refused`).to.deep.equal([1, false, '', true]);
+  element.removeEventListener('beforetoggle', refuse);
+  element.disabled = true;
+  await sendKeys({ press: 'l' });
+  await frames();
+  expect([isOpen(), part('search').value], `${ON}: disabled`).to.deep.equal([false, '']);
+  element.disabled = false;
+  await frames();
+  part('trigger').focus();
+  await sendKeys({ press: 'l' });
+  await until(() => isOpen() && part('search').value === 'l', `${ON}: CONTROL, the same key once nothing is in its way`, 2000);
+});
+
+it('CONTROL: with no search a word typed on the closed trigger opens it and moves the highlight', async () => {
+  await mount();
+  part('trigger').focus();
   await sendKeys({ type: 'lis' });
   await until(() => isOpen() && active() === 'Lisbon', () => `${ON}: on ${active()}`, 2000);
-  expect([labels().length, part('search').value], ON).to.deep.equal([OPTIONS.length, '']);
+  expect([labels().length, focused(part('trigger'))], ON).to.deep.equal([OPTIONS.length, true]);
 });
 
 it('after the frame the trigger, focused again while the list is open, keeps its own keys: Backspace takes the last pill', async () => {

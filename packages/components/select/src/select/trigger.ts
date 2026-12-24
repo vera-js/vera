@@ -45,8 +45,10 @@ export type TriggerHost = {
    * removing the last pill). The host renders its own clear control and calls `clear()`.
    */
   clearable: () => boolean;
-  /** The search line an open list is about to focus, from the open until the frame that does it; else null. */
-  awaited: () => HTMLElement | null;
+  /** The search line, the page's or the select's own; null with none. */
+  search: () => HTMLElement | null;
+  /** Whether an open list is still to focus it: from the open until the frame that does. */
+  awaiting: () => boolean;
 };
 
 export const createTrigger = (select: SelectController, host: TriggerHost) => {
@@ -88,19 +90,24 @@ export const createTrigger = (select: SelectController, host: TriggerHost) => {
     else select.open(false);
   };
 
+  /** Whether the search took the focus: one in a list not drawn yet refuses it. */
+  const toSearch = (search: HTMLElement) => {
+    search.focus({ preventScroll: true });
+    return (search.getRootNode() as Document | ShadowRoot).activeElement === search;
+  };
+
   const onTriggerKeydown = (event: KeyboardEvent) => {
     // A key of an input method's composition: Safari's last one comes after it, with isComposing false and the code 229.
     if (host.disabled() || event.isComposing || event.keyCode === 229) return;
     /**
      * Opened, and the search not focused yet: a letter is for the search, and so is a key that erases, which would take a value away here.
      * It gets the focus now and the browser gives it the key. A list not drawn yet refuses the focus: then a letter goes on below,
-     * and an erasing key does nothing. A word begun on the closed trigger goes on as it began.
+     * and an erasing key does nothing. A word the typeahead has begun it goes on with.
      */
     const erases = event.key === 'Backspace' || event.key === 'Delete';
-    if (state.open && (erases || (event.key.length === 1 && !select.typingWarm()))) {
-      const search = host.awaited();
-      search?.focus({ preventScroll: true });
-      if (search && (erases || (search.getRootNode() as Document | ShadowRoot).activeElement === search)) return;
+    if (state.open && host.awaiting() && (erases || (event.key.length === 1 && !select.typingWarm()))) {
+      const search = host.search();
+      if (search && (toSearch(search) || erases)) return;
     }
     /** Clearable: Delete clears everything; Backspace too in single mode (multi keeps its chips gesture, below). */
     if (host.clearable() && state.value.length && (event.key === 'Delete' || (event.key === 'Backspace' && !host.multi()))) {
@@ -116,6 +123,20 @@ export const createTrigger = (select: SelectController, host: TriggerHost) => {
     }
     /** A warm typeahead buffer makes Space a character ("New York"), the native `<select>` rule. */
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && (event.key !== ' ' || select.typingWarm())) {
+      /**
+       * Closed, and there is a search: the letter opens the list and is the first of the search's text. The list is drawn in a microtask, which
+       * an engine runs before it places the key, so the search has the focus by then and the browser types the letter itself.
+       */
+      const search = state.open ? null : host.search();
+      if (search) {
+        select.open();
+        queueMicrotask(() => {
+          if (state.open && toSearch(search)) return;
+          event.preventDefault();
+          if (state.open) select.typeahead(event.key);
+        });
+        return;
+      }
       event.preventDefault();
       select.typeahead(event.key);
       return;
