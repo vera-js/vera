@@ -368,5 +368,339 @@
         }
       ]
     }
-  ]
+  ],
+  "vera-plain": {
+    "entries": [
+      "./plain",
+      "./plain-form",
+      "./tree.css"
+    ],
+    "components": [
+      {
+        "name": "data-vera-tree",
+        "description": "Your own nested list as a tree: branches that open and close, one Tab stop moved by the arrows and typing, and where asked items that are chosen, checked, renamed and moved.",
+        "attributes": [
+          {
+            "name": "data-vera-tree",
+            "on": "the outer <ul> or <ol>",
+            "description": "Marks the tree. It only has to be there."
+          },
+          {
+            "name": "data-vera-selection",
+            "on": "the list",
+            "values": [
+              "single",
+              "multiple",
+              "checkbox"
+            ],
+            "description": "What can be chosen; with checkbox a branch is as its items are. Without it, nothing."
+          },
+          {
+            "name": "data-vera-renamable",
+            "on": "the list",
+            "description": "F2 renames the item in place. It only has to be there; \"false\" is as if it were not. Without it only rename() does."
+          },
+          {
+            "name": "data-vera-movable",
+            "on": "the list",
+            "values": [
+              "between"
+            ],
+            "description": "A person can drag items into a branch, or cut them and put them down; with between, in between two items too. Any other value but \"false\" is as an empty one. Without it only moveInto() moves them."
+          },
+          {
+            "name": "data-vera-accepts-files",
+            "on": "the list",
+            "description": "Files dropped on it are told by treefiles. It only has to be there; \"false\" is as if it were not. Without it they are not taken."
+          },
+          {
+            "name": "data-vera-name",
+            "on": "the list",
+            "description": "With ./plain-form: its name in the form, any text. Without it nothing is sent."
+          },
+          {
+            "name": "data-vera-required",
+            "on": "the list",
+            "description": "With ./plain-form: something has to be chosen. It only has to be there; \"false\" is as if it were not. Without it, nothing is asked for."
+          },
+          {
+            "name": "data-vera-required-message",
+            "on": "the list",
+            "description": "With ./plain-form: what is said when nothing is chosen: any text. Without it, \"Choose an item\"."
+          },
+          {
+            "name": "data-vera-loaded-message",
+            "on": "the list",
+            "description": "Said as a lazy branch fills, {count} the items that came: any text. Without it, \"{count} items\"."
+          },
+          {
+            "name": "data-vera-rename-label",
+            "on": "the list",
+            "description": "The name of the field an item is renamed in, {name} the item's: any text. Without it, \"Rename {name}\"."
+          },
+          {
+            "name": "data-vera-rename-empty-message",
+            "on": "the list",
+            "description": "Why an empty name is refused: any text. Without it, \"A name is needed\"."
+          },
+          {
+            "name": "data-vera-rename-taken-message",
+            "on": "the list",
+            "description": "Why a name beside it is refused, {name} that name: any text. Without it, \"{name} is already taken\"."
+          },
+          {
+            "name": "data-vera-rename-undone-message",
+            "on": "the list",
+            "description": "Said as the field is left with a refused name, {message} the reason: any text. Without it, \"Not renamed. {message}\"."
+          },
+          {
+            "name": "data-vera-moved-message",
+            "on": "the list",
+            "description": "Said after a move to the end of a branch, with {count} and {place}: any text. Without it, \"{count} moved to {place}\"."
+          },
+          {
+            "name": "data-vera-placed-message",
+            "on": "the list",
+            "description": "Said after a move in among other items, with {count}, {place}, {position} and {total}: any text. Without it, \"{count} moved to {place}, {position} of {total}\"."
+          },
+          {
+            "name": "data-vera-cut-message",
+            "on": "the list",
+            "description": "Said at Ctrl+X, with {count}: any text. Without it, \"{count} to move\"."
+          },
+          {
+            "name": "data-vera-unmoved-message",
+            "on": "the list",
+            "description": "Said when a put down is refused, or Escape ends it: any text. Without it, \"Not moved\"."
+          },
+          {
+            "name": "data-value",
+            "on": "an item",
+            "description": "What it sends in a form: any text. Without it, its label's text."
+          },
+          {
+            "name": "data-vera-lazy",
+            "on": "the empty list of a branch",
+            "description": "Its items are asked for by treeload as it opens. It only has to be there. Without it, a branch with none is a leaf."
+          },
+          {
+            "name": "data-vera-guides",
+            "on": "the list",
+            "description": "A line down each branch. It only has to be there. Without it, none."
+          },
+          {
+            "name": "data-vera-look",
+            "on": "the list",
+            "values": [
+              "none"
+            ],
+            "description": "Drops the look. Without it, the look."
+          }
+        ],
+        "functions": [
+          {
+            "name": "adopt",
+            "entry": "./plain",
+            "description": "Serves a shadow root, or another window's document, once. The document is served by the import."
+          },
+          {
+            "name": "filter",
+            "entry": "./plain",
+            "description": "Shows the items whose name holds a text, and the branches around them; answers how many."
+          },
+          {
+            "name": "rename",
+            "entry": "./plain",
+            "description": "Opens the field for an item's name; answers whether it did."
+          },
+          {
+            "name": "expand",
+            "entry": "./plain",
+            "description": "Opens or closes a branch; answers whether it is as asked."
+          },
+          {
+            "name": "moveInto",
+            "entry": "./plain",
+            "description": "Moves items into a branch or to the top; answers whether they moved."
+          },
+          {
+            "name": "takeDrag",
+            "entry": "./plain",
+            "description": "Gives the tree a drag that began outside it."
+          },
+          {
+            "name": "allowMoves",
+            "entry": "./plain",
+            "description": "A function of yours that says where a person may move items."
+          },
+          {
+            "name": "adopt",
+            "entry": "./plain-form",
+            "description": "The same, for a tree in a form."
+          }
+        ],
+        "events": [
+          {
+            "name": "treetoggle",
+            "detail": "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' | 'script' }",
+            "description": "A branch opened or closed, on the host, bubbling."
+          },
+          {
+            "name": "beforetreeselect",
+            "detail": "{ items: Element[], reason: 'pointer' | 'keyboard', kind: 'one' | 'toggle' | 'range' | 'all', from: Element | null }",
+            "description": "Before a selection or a check changes, bubbling and cancelable: items is what would be chosen, kind what was asked for, and from where a range began, null for the other kinds. With checkboxes that is every checked item with no items in it, so a branch only where it is empty or not loaded."
+          },
+          {
+            "name": "treeselect",
+            "detail": "{ items: Element[], reason: 'pointer' | 'keyboard', kind: 'one' | 'toggle' | 'range' | 'all', from: Element | null }",
+            "description": "The selection or the checks changed, bubbling: items is what is chosen now, as in beforetreeselect."
+          },
+          {
+            "name": "treeload",
+            "detail": "{ item: Element }",
+            "description": "A lazy branch (its group marked data-vera-lazy and empty) opened, bubbling and cancelable: fill its group with items; until then the item is aria-busy."
+          },
+          {
+            "name": "beforetreerename",
+            "detail": "{ item: Element, name: string, previous: string }",
+            "description": "Before a name is written, bubbling and cancelable: canceled, the old label stays and nothing more happens."
+          },
+          {
+            "name": "treerenameend",
+            "detail": "{ item: Element, name: string | null, reason: 'written' | 'kept' | 'undone' | 'refused' | 'canceled' | 'cut' }",
+            "description": "A rename that opened is over, bubbling, once for each. name is what the item was left with, the old name too; null where the element kept nothing. undone is Escape, refused a name that cannot be, canceled your own cancel, cut an item or the element that went."
+          },
+          {
+            "name": "treedrop",
+            "detail": "{ data: unknown, to: Element | null, before: Element | null }",
+            "description": "A drag given to takeDrag was dropped on the branch `to` (null: the top level), in front of its item `before` (null: at the end), bubbling. Nothing is moved."
+          },
+          {
+            "name": "treefiles",
+            "detail": "{ files: File[], entries: FileSystemEntry[], to: Element | null }",
+            "description": "Files were dropped on the branch `to` (null: the top level), bubbling. Nothing is uploaded or added."
+          },
+          {
+            "name": "beforetreemove",
+            "detail": "{ items: Element[], to: Element | null, before: Element | null, reason: 'pointer' | 'keyboard' | 'script' }",
+            "description": "Before items move into the branch `to` (null: the top level), in front of its item `before` (null: to the end), bubbling and cancelable: canceled, nothing moves."
+          },
+          {
+            "name": "treemove",
+            "detail": "{ items: Element[], to: Element | null, before: Element | null, reason: 'pointer' | 'keyboard' | 'script' }",
+            "description": "The items moved, bubbling. Moved into a lazy branch that is not loaded, they left the page."
+          },
+          {
+            "name": "treerename",
+            "detail": "{ item: Element, name: string, previous: string }",
+            "description": "The name was written into the label, bubbling. Not fired where the label's one text was gone by then."
+          }
+        ],
+        "parts": [
+          {
+            "name": "label",
+            "description": "Each item's label: its first child element that is not a list."
+          },
+          {
+            "name": "rename",
+            "description": "The <input> an item holds after its hidden label, while it is renamed."
+          },
+          {
+            "name": "error",
+            "description": "The line after the list that says what a blocked submit asks for."
+          }
+        ],
+        "states": [
+          {
+            "on": "an item, your <li>",
+            "attribute": "data-vera-cut",
+            "values": [
+              "(present from Ctrl+X until it is put down)"
+            ]
+          },
+          {
+            "on": "an item, your <li>",
+            "attribute": "data-vera-dragging",
+            "values": [
+              "(present on each item being dragged, from just after its drag starts to its end)"
+            ]
+          },
+          {
+            "on": "an item, your <li>, or the tree",
+            "attribute": "data-vera-drop",
+            "values": [
+              "(empty while a drag would go into it)",
+              "before",
+              "after"
+            ]
+          },
+          {
+            "on": "an item with a branch, your <li>",
+            "attribute": "aria-expanded",
+            "values": [
+              "true",
+              "false"
+            ]
+          },
+          {
+            "on": "an item, your <li>, with selection",
+            "attribute": "aria-selected",
+            "values": [
+              "true",
+              "false"
+            ]
+          },
+          {
+            "on": "the item whose link is this page",
+            "attribute": "aria-current",
+            "values": [
+              "page"
+            ]
+          },
+          {
+            "on": "rename",
+            "attribute": "aria-invalid",
+            "values": [
+              "true"
+            ]
+          },
+          {
+            "on": "an item with a checkbox",
+            "attribute": "aria-checked",
+            "values": [
+              "true",
+              "false",
+              "mixed"
+            ]
+          },
+          {
+            "on": "the line after the list",
+            "attribute": "data-vera-tree-error",
+            "values": [
+              ""
+            ]
+          },
+          {
+            "on": "our hidden control after the list, while something has to be chosen",
+            "attribute": "data-vera-tree-required",
+            "values": [
+              ""
+            ]
+          }
+        ],
+        "tokens": [
+          "--vera-radius",
+          "--vera-focus",
+          "--vera-hover",
+          "--vera-border",
+          "--vera-border-control",
+          "--vera-surface",
+          "--vera-fg",
+          "--vera-danger",
+          "--vera-accent",
+          "--vera-accent-fg"
+        ]
+      }
+    ]
+  }
 }

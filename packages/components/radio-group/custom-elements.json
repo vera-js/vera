@@ -84,5 +84,92 @@
         }
       ]
     }
-  ]
+  ],
+  "vera-plain": {
+    "entries": [
+      "./radio-group.css",
+      "./plain"
+    ],
+    "components": [
+      {
+        "name": "data-vera-radio-group",
+        "description": "Your own <fieldset> of radios, drawn as segments, buttons, cards or stars, that can be made read-only or cleared.",
+        "attributes": [
+          {
+            "name": "data-vera-radio-group",
+            "on": "a <fieldset> around the radios",
+            "description": "Marks the group. It only has to be there."
+          },
+          {
+            "name": "data-vera-appearance",
+            "on": "the <fieldset>",
+            "values": [
+              "segmented",
+              "button",
+              "card",
+              "rating"
+            ],
+            "description": "How the radios are drawn. Without it, the browser's own in the accent."
+          },
+          {
+            "name": "data-vera-orientation",
+            "on": "the <fieldset>",
+            "values": [
+              "vertical"
+            ],
+            "description": "One under the other. Without it, side by side."
+          },
+          {
+            "name": "data-vera-readonly",
+            "on": "the <fieldset>",
+            "description": "The choice is seen and sent, and cannot change. It only has to be there; \"false\" is as if it were not. Without it, it can."
+          },
+          {
+            "name": "data-vera-deselect",
+            "on": "the <fieldset>",
+            "description": "A press on the chosen one clears the group. It only has to be there; \"false\" is as if it were not. Without it one stays chosen."
+          },
+          {
+            "name": "data-vera-look",
+            "on": "the <fieldset>",
+            "values": [
+              "none"
+            ],
+            "description": "Drops the look. Without it, the look."
+          }
+        ],
+        "functions": [
+          {
+            "name": "adopt",
+            "entry": "./plain",
+            "description": "Serves a shadow root, or another window's document, once. The document is served by the import."
+          }
+        ],
+        "events": [],
+        "parts": [
+          {
+            "name": "title",
+            "description": "Yours, in a radio's label: the radio's accessible name, so a description beside it is not part of the name."
+          },
+          {
+            "name": "description",
+            "description": "Yours, in a radio's label: the radio's accessible description."
+          }
+        ],
+        "states": [],
+        "tokens": [
+          "--vera-accent",
+          "--vera-border",
+          "--vera-border-control",
+          "--vera-fg",
+          "--vera-fg-muted",
+          "--vera-focus",
+          "--vera-hover",
+          "--vera-radio-group-glyph",
+          "--vera-radius",
+          "--vera-surface"
+        ]
+      }
+    ]
+  }
 }

@@ -159,7 +159,7 @@ const lookFiles = (name) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith('.ts') && !['demo.ts', 'surface.ts', 'diagnostics.ts'].includes(entry.name))
+      else if (entry.name.endsWith('.ts') && !['demo.ts', 'surface.ts', 'surface.plain.ts', 'diagnostics.ts'].includes(entry.name))
         files.push([posix(path.slice(ROOT.length)), withoutComments(readFileSync(path, 'utf8'), entry.name)]);
     }
   };
@@ -235,10 +235,12 @@ for (const name of components)
       assert.equal(readNames(files).length === 0, DRAWS_NOTHING.includes(name), `CONTROL: ${name}'s look reads a token, or is listed as drawing nothing`);
     /** A package with two tags has two surfaces over one look: together they name what it reads. Which tag reads which is not seen. */
     const declared = new Set();
-    for (const folder of folders) {
-      const listed = Object.values(await import(pathToFileURL(join(src, folder, 'surface.ts')).href))[0].tokens;
-      assert.equal(new Set(listed).size, listed.length, `${name}/${folder}: a token is listed twice`);
-      for (const token of listed) declared.add(token);
-    }
+    for (const folder of folders)
+      /** The plain form's too: its sheet may have a line more. */
+      for (const file of ['surface.ts', 'surface.plain.ts'].filter((each) => existsSync(join(src, folder, each)))) {
+        const listed = Object.values(await import(pathToFileURL(join(src, folder, file)).href))[0].tokens;
+        assert.equal(new Set(listed).size, listed.length, `${name}/${folder}/${file}: a token is listed twice`);
+        for (const token of listed) declared.add(token);
+      }
     assert.deepEqual([...declared].sort(), readNames(files), `${name}: its surfaces' tokens lists are not what its look reads`);
   });
