@@ -15,7 +15,8 @@ const virtualConsole = new VirtualConsole();
 virtualConsole.on('error', (...args) => said.push(String(args[0])));
 virtualConsole.on('warn', (...args) => said.push(String(args[0])));
 virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
-console.warn = (...args) => said.push(String(args[0]));
+/** But for the line that the tag goes away, which `tree.test.mjs` holds. */
+console.warn = (...args) => String(args[0]).trim().endsWith('(tree-tag-goes)') || said.push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/files', pretendToBeVisual: true, virtualConsole });

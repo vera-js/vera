@@ -11,6 +11,7 @@ import { adopt as adoptTooltip } from '@vera-components/tooltip';
 import { adopt as adoptPopover } from '@vera-components/popover';
 import { adopt as adoptCard } from '@vera-components/hover-card';
 import '@vera-components/menu';
+import { adopt as adoptMenu } from '@vera-components/menu/plain';
 import '@vera-components/time-picker';
 import '@vera-components/notification-center';
 import { until } from './until.js';
@@ -32,6 +33,7 @@ const PARTS = {
   popover: { html: '<button popovertarget="p">B</button><div id="p" popover data-vera-popover aria-label="P">Words</div>', adopt: adoptPopover, open: press('button') },
   'hover-card': { html: '<a href="#x" data-vera-hover-card="p">A</a><div id="p" popover="manual" data-vera-hover-card data-delay="0">Words</div>', adopt: adoptCard, open: (root) => over(root.querySelector('a')) },
   menu: { html: '<vera-menu><button slot="trigger">B</button><div slot="menu"><button value="a">A</button></div></vera-menu>', open: press('button') },
+  'plain menu': { html: '<button popovertarget="p" aria-haspopup="menu">B</button><div id="p" popover data-vera-menu><button type="button" value="a">A</button></div>', adopt: adoptMenu, open: press('button') },
   'date-picker': { html: '<vera-date-picker><label>D <input type="date"></label></vera-date-picker>', open: press('[data-vera-date-picker="trigger"]') },
   'time-picker': { html: '<vera-time-picker><label>T <input type="time"></label></vera-time-picker>', open: press('[data-vera-time-picker="trigger"]') },
   'notification-center': { html: '<vera-notification-center><button popovertarget="p" data-vera-part="trigger">N</button><div id="p" popover data-vera-part="popup" aria-label="N">Words</div></vera-notification-center>', open: press('button') },

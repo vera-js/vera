@@ -12,7 +12,9 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   globalThis[key] = dom.window[key];
 const doc = dom.window.document;
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(data-grid-tag-goes)') ? goes : said).push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/data-grid');
@@ -371,4 +373,9 @@ test('rows that come are taken in; a table with spans is left plain, and develop
   await mount(HEAD, '<tr><td colspan="3">x</td><td>y</td></tr>');
   assert.equal(table().getAttribute('role'), null);
   assert.equal(said.some((line) => line.includes('data-grid-spans')), !isProduction);
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<table data-vera-data-grid>/);
 });

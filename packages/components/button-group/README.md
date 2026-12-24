@@ -34,16 +34,14 @@ A main action with a menu of others beside it is a group around a button and `@v
 <!-- recipe -->
 ```js
 import '@vera-components/button-group';
-import '@vera-components/menu';
+import '@vera-components/menu/plain';
 
 document.body.innerHTML = `
   <form>
     <div role="group" aria-label="Save" data-vera-button-group>
       <button type="submit">Save</button>
-      <vera-menu>
-        <button type="button" slot="trigger" aria-label="More ways to save">▾</button>
-        <div slot="menu" popover><button type="submit" name="as" value="draft">Save as draft</button></div>
-      </vera-menu>
+      <button type="button" popovertarget="more-ways" aria-haspopup="menu" aria-label="More ways to save">▾</button>
+      <div id="more-ways" popover data-vera-menu><button type="submit" name="as" value="draft">Save as draft</button></div>
     </div>
   </form>`;
 ```

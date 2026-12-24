@@ -119,6 +119,9 @@ if (SCENARIO === 'ssr') {
     const loop = /for \(const name of \[([^\]]+)\]\)/.exec(source);
     assert.ok(loop !== null, 'CONTROL: the marks loop is found');
     const read = new Set([...source.matchAll(/host\.getAttribute\('([a-z-]+)'\)/g)].map((match) => match[1]));
+    const marks = /const MARKS = \[(.*)\] as const/.exec(source);
+    assert.ok(marks !== null, 'CONTROL: the marks are found');
+    for (const [, name] of marks[1].matchAll(/\['([a-z-]+)',/g)) read.add(name);
     for (const [, name] of loop[1].matchAll(/'([a-z-]+)'/g)) read.add(name);
     assert.ok(read.size >= 5, `CONTROL: only ${read.size} host attributes found in the source`);
     assert.deepEqual([...read].sort(), rangeSurface.attributes.map((attribute) => attribute.name).sort());

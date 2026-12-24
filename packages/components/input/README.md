@@ -47,6 +47,22 @@ A button you leave empty has a glyph from `input.css`; write an `<svg aria-hidde
 | what is missing named in development | the same, and a clear button with no placeholder to go by, or one with no name |
 | works in any shadow root | link `input.css` in it, and call `adopt(root)` from the same import, once for each root |
 
+A number with two steps to press:
+
+<!-- recipe -->
+```js
+import '@vera-components/input/plain';
+import '@vera-components/input/plain-stepper';
+
+document.body.innerHTML = `
+  <label>Quantity
+    <span data-vera-input-box>
+      <input type="number" data-vera-input value="3" min="0" max="10">
+      <span data-vera-part="stepper" aria-hidden="true"><span data-vera-part="step-down"></span><span data-vera-part="step-up"></span></span>
+    </span>
+  </label>`;
+```
+
 With no script the clear and reveal buttons are not shown, nor the stepper, and the browser's spinner is. A date or a time has no placeholder, so its clear button is always there. The key is told to a screen reader, and its hint shown, a
 frame after the input is added, by the start of an animation of nothing on it.
 
@@ -232,7 +248,6 @@ A `type="number"` input keeps the browser's own spinner. Three choices, by what 
   `[data-vera-part="step-down"]` and `[data-vera-part="step-up"]` beside it, inside `[data-vera-part="stepper"]`,
   which is `aria-hidden`, and the browser's spinner is hidden in that box, so there is one stepper, not two.
 
-<!-- recipe -->
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';

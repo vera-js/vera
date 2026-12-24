@@ -47,6 +47,7 @@ const NO_SHEET = {
   'color-picker/src/color-picker/demo.ts': 'the inline style of a swatch the demo page writes',
   'combobox/src/combobox/demo.ts': 'the inline style of a box of the page around the input',
   'dialog/src/dialog/look.ts': 'the look by form, read in styles.ts and css.ts, which are made of it',
+  'input/src/input/look.ts': "the look by its boxes, read in sheet.ts and sheet.plain.ts, which are made of it",
   'markdown-editor/src/pictures/pictures.ts': "an editor's own theme: the picture it draws",
   'markdown-editor/src/suggest/suggest.ts': "an editor's own theme: the box around the list, whose sheet is look.ts's",
   'markdown-editor/src/uploads/uploads.ts': "an editor's own theme: the line it draws for a file",
@@ -139,7 +140,8 @@ const bundle = (options) =>
 const exportedBy = async ({ text }) => {
   const module = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
   return Object.keys(module)
-    .filter((name) => typeof module[name] === 'string' && name !== 'IMPORTANT')
+    /** A look that is only the start of the sheet beside it is read there, with the rules that end it. */
+    .filter((name) => typeof module[name] === 'string' && name !== 'IMPORTANT' && !(name === 'LOOK' && module.RULES?.startsWith(module.LOOK)))
     .map((name) => (name === 'LOOK' ? module.LOOK + (module.IMPORTANT ?? '') : module[name]))
     .filter(isSheet);
 };
@@ -234,5 +236,5 @@ test('the shipped tabs sheet with its key taken out is named', () => {
 });
 
 /** Sheets read, and selectors in them that show something and let `hidden` hide it. */
-const SHEETS = 97;
-const COVERED = 258;
+const SHEETS = 100;
+const COVERED = 283;

@@ -516,6 +516,7 @@ test('gone with the element: the listeners, the marks, the style and a submit on
 });
 
 test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
-  assert.equal(goes.length, isProduction ? 0 : 1);
+  /** Each entry is a copy of the package, and has its own page. */
+  assert.deepEqual(goes.map((line) => /<([a-z-]+)>/.exec(line)[1]), isProduction ? [] : ['vera-otp-input', 'otp-after']);
   if (!isProduction) assert.match(goes[0], /data-vera-otp-input/);
 });

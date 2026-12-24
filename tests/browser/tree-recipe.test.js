@@ -4,15 +4,17 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
-import { wire } from '@verajs/core';
-import { renderer } from '@verajs/renderer';
-import { styles } from '@verajs/styles';
-import '@vera-components/menu';
-import '@vera-components/tree';
+import '@vera-components/menu/plain';
+import { moveInto, rename } from '@vera-components/tree/plain';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+/** The looks, which the README has the page link: the menu's has its place too. */
+await Promise.all(['menu', 'tree'].map((name) => new Promise((resolve, reject) => {
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../../packages/components/${name}/dist/vera-${name}.css`, import.meta.url).href, onload: resolve, onerror: reject }));
+})));
 
 let code;
 const item = (path) => document.querySelector(`li[data-path="${path}"]`);
@@ -41,7 +43,7 @@ const before = async () => {
 };
 beforeEach(async () => {
   if (code === undefined) await before();
-  new Function('wire', 'renderer', 'styles', code)(wire, renderer, styles);
+  new Function('moveInto', 'rename', code)(moveInto, rename);
   await until(() => item('src')?.getAttribute('role') === 'treeitem', `${ON}: the tree is served`, 3000);
 });
 afterEach(async () => {
