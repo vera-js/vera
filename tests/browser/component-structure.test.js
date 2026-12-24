@@ -217,6 +217,22 @@ it('the same presses and keys give the same events, states and focus', async () 
   expect(structure[0].flat().filter((one) => one.includes('=>-1')), `${ON}: every one points at a node`).to.deep.equal([]);
 });
 
+it('another tab chosen starts no animation with no look; the whole one slides its line', async function () {
+  if (!CSS.supports('position-anchor', '--one')) return this.skip();
+  const choose = async (whole) => {
+    const box = await place('<vera-tabs><div slot="tabs"><button type="button" value="a">One</button><button type="button" value="b">Two</button></div><section data-value="a">a</section><section data-value="b" hidden>b</section></vera-tabs>', { whole });
+    const list = box.querySelector('[slot="tabs"]');
+    const second = list.children[1];
+    second.click();
+    const slides = await ever(() => list.getAnimations({ subtree: true }).length > 0, 400);
+    expect(second.getAttribute('aria-selected'), `${ON}: the second is chosen`).to.equal('true');
+    return slides;
+  };
+  expect(await choose(true), `${ON}: CONTROL, the whole one`).to.equal(true);
+  expect(await choose(false), ON).to.equal(false);
+  return undefined;
+});
+
 it('a carousel and a lightbox: the same presses and keys give the same events and the same place', async function () {
   this.timeout(30000);
   const run = async (whole) => {
