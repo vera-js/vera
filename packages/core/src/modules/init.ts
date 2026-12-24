@@ -25,15 +25,15 @@ let anyAsync = false;
 
 /**
  * Development: markup addressed to a module nobody wired (`data-vd-*` with no directives engine) is said once
- * (`@verajs/directives` claims `data-vd-` from both its doors).
+ * (`@verajs/directives` claims `data-vd-` from both its doors; its kernel alone, the attributes it has wired).
  * `Symbol.for` because the two packages share no runtime; the `Symbol.for` sits INSIDE the function so production —
  * where every caller folds away — drops it whole (a top-level one survives: a call with effects terser cannot prove).
  */
-const isPrefixClaimed = (prefix: string): boolean =>
-  ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.claims')] as Set<string> | undefined)?.has(prefix) === true;
+const isClaimed = (what: string): boolean =>
+  ((globalThis as Record<symbol, unknown>)[Symbol.for('vera.claims')] as Set<string> | undefined)?.has(what) === true;
 const unclaimedMarkup = (element: ComponentElement) => {
   /** `hasWarned` first: this walks the whole tree on every component's first pass, so once said it stops walking. */
-  if (hasWarned('unwired-directives') || isPrefixClaimed('data-vd-')) return;
+  if (hasWarned('unwired-directives') || isClaimed('data-vd-')) return;
   const root = (element.shadowRoot ?? element._$r$ ?? element) as ParentNode;
   /**
    * A plain walk, not `querySelectorAll`: a selector engine may keep the last root it searched (jsdom's does), and
@@ -45,7 +45,7 @@ const unclaimedMarkup = (element: ComponentElement) => {
   while (el !== null) {
     const attrs = el.attributes;
     for (let i = 0; i < attrs.length; i++)
-      if (attrs[i]!.name.startsWith('data-vd-')) {
+      if (attrs[i]!.name.startsWith('data-vd-') && !isClaimed(attrs[i]!.name)) {
         warnOnce('core', `<${element.localName}>`, 'unwired-directives', __DEV__ && (() => PROSE['unwired-directives'](attrs[i]!.name)));
         return;
       }

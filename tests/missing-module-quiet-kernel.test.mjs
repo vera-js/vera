@@ -1,7 +1,7 @@
 /**
- * **The kernel answers for its markup too**: a page whose only directives are the kernel's (`@verajs/directives/core`, all that motion
- * needs) was told that no engine is wired, though it works. A file of its own, since the warning is once a page
- * (`missing-module-quiet.test.mjs` says why); `missing-module-warnings.test.mjs` shows it is said where nothing is wired.
+ * **The kernel answers for what it has wired, and for no more**: a page whose only directives are the kernel's (`@verajs/directives/core`, all that motion
+ * needs) was told that no engine is wired, though it works. An attribute of a pack that is not wired still does nothing there, and is still named.
+ * The quiet row comes first: the warning is said once a page, so a quiet row after it would pass whatever the code does.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -19,32 +19,34 @@ const { wire, init, html } = await load('core');
 const { renderer } = await load('renderer');
 const { wireDirectives } = await load('directives/core');
 wire([renderer]);
-const started = [];
-wireDirectives([{ name: 'probe', init: (element) => { started.push(element.localName); } }]);
+wireDirectives([{ name: 'probe', init: () => {} }]);
 
-test('a wired kernel is never told its markup does nothing', async (t) => {
-  if (isProduction) return t.skip('the whole check is a __DEV__ branch — production has neither it nor its message');
-
+let made = 0;
+/** What is said while a component with this markup comes to the page. */
+const said = async (markup) => {
   const seen = [];
   const original = console.warn;
   console.warn = (...args) => seen.push(args.join(' '));
   try {
-    dom.window.customElements.define('kernel-thing', class extends dom.window.HTMLElement {
+    const tag = `kernel-thing-${++made}`;
+    dom.window.customElements.define(tag, class extends dom.window.HTMLElement {
       connectedCallback() {
-        init({ host: this, shadow: 'open' }, () => {
-          return () => html`${dom.window.document.createRange().createContextualFragment(
-          '<p data-vd-probe></p>'
-        )}`;
-        });
+        init({ host: this, shadow: 'open' }, () => () => html`${dom.window.document.createRange().createContextualFragment(markup)}`);
       }
     });
-    dom.window.document.body.appendChild(dom.window.document.createElement('kernel-thing'));
+    dom.window.document.body.append(dom.window.document.createElement(tag));
     await new Promise((resolve) => setTimeout(resolve, 0));
   } finally {
     console.warn = original;
   }
+  return seen.filter((line) => line.includes('no directives engine is wired'));
+};
 
-  assert.deepEqual(seen.filter((w) => w.includes('no directives engine is wired')), [],
-    'a page that works must never be told it is broken');
-  assert.deepEqual([...globalThis[Symbol.for('vera.claims')]], ['data-vd-']);
+test('markup the kernel answers is not called dead, nor its own marker; one it does not answer is named', async (t) => {
+  if (isProduction) return t.skip('the whole check is a __DEV__ branch — production has neither it nor its message');
+  assert.deepEqual(await said('<p data-vd-probe></p><div data-vd-untrusted></div>'), [], 'a page that works must never be told it is broken');
+  const dead = await said('<p data-vd-probe data-vd-show="open"></p>');
+  assert.equal(dead.length, 1);
+  assert.match(dead[0], /`data-vd-show`/);
+  assert.doesNotMatch(dead[0], /data-vd-probe/);
 });

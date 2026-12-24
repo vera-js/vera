@@ -312,6 +312,7 @@ const contribute = (name: string, value: unknown): void => {
       return;
     }
     askLoader = value as (name: string) => void;
+    if (__DEV__) claim(PREFIX);
     /**
      * **The seam is CLAIMED before the backlog is replayed.** Replaying first meant a loader that
      * threw on its first offer left `seamsByName` without the entry, so a second loader could take
@@ -398,6 +399,18 @@ const walk = (
 };
 
 /**
+ * Development: core says once that nobody answers a `data-vd-` attribute (`unwired-directives`), and the two share no runtime. What is
+ * answered here is claimed by its whole name: a page with one pack and another's attribute is still told, since an unknown name does nothing.
+ * The engine claims the prefix, and names the unknown itself; so does a loader, which any name is offered to.
+ */
+const claim = (attribute: string): void => {
+  if (!__DEV__) return;
+  const key = Symbol.for('vera.claims');
+  const g = globalThis as Record<symbol, unknown>;
+  ((g[key] ??= new Set<string>()) as Set<string>).add(attribute);
+};
+
+/**
  * **A name is one-holder, exactly as a seam is.**
  *
  * Two packs claiming `data-vd-foo` is a mistake, and the kernel picking a winner would be guessing
@@ -428,6 +441,7 @@ const register = (d: KernelDirective): void => {
     return;
   }
   wired.set(d.name, d);
+  if (__DEV__) claim(PREFIX + d.name);
   attrsDirty = true;
 };
 
@@ -937,10 +951,7 @@ const usable = (d: unknown): boolean => {
 const wire = (item: KernelWirable): void => {
   if (__DEV__) {
     reportTwice();
-    /** The attributes are answered here: core says once that nobody does (`unwired-directives`), and the two share no runtime. */
-    const key = Symbol.for('vera.claims');
-    const g = globalThis as Record<symbol, unknown>;
-    ((g[key] ??= new Set<string>()) as Set<string>).add(PREFIX);
+    claim(UNTRUSTED);
   }
   /**
    * **Booted, not "something wired", decides whether this wire activates late.** Before the first boot, `boot()` below
