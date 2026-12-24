@@ -2332,8 +2332,8 @@ from another machine, or after that is undone, has a variable changed.
   root's `activeElement` is `null` (Playwright, headless, Windows 11, 2026-12-24). `<vera-menu>` in a shadow root does the same there. Consequence, for now: a row
   that holds it (`tests/browser/component-structure.test.js`); a component whose popover leans on the platform for this gives the focus back itself, still to be done.
 - **WebKit draws no focus ring on a date input that is only read.** `<input type="date" readonly>` takes the focus and matches `:focus-visible`, and its computed `outline-style` stays `none`; without
-  `readonly` it is `auto` (Playwright, headless, WebKit 27, Windows 11, 2026-12-24). Consequence: `@vera-components/base` gives a date picker's input a ring there, the only one it has; its row
-  leaves that input out of "changes nothing" (`tests/browser/base.test.js`).
+  `readonly` it is `auto` (Playwright, headless, WebKit 27, Windows 11, 2026-12-24). Consequence: a date picker's input
+  has no ring there unless the page's own CSS draws one.
 - **Chromium's time to start a view transition grows faster than the number of named elements.** From the call to `ready`: 100 rows 55 ms,
   200 about 200, 300 about 500, 500 about 1.8 s, 1,000 about 10 s; a written name costs what `match-element` does, and 1,000 rows of which 20
   are named take 9 ms. At 1,000 WebKit took 285 ms and Firefox 18 ms (Chromium 159, Firefox 159, WebKit 27.2, Playwright, headless, macOS on
