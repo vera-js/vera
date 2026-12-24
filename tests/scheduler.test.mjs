@@ -905,6 +905,61 @@ test("held and let go without a move, the page's own menu is asked for and nothi
     assert.deepEqual([menus.length, lifted()], [2, []], "a menu that comes earlier is the page's, and nothing is lifted under it");
   }));
 
+test('a held finger at the foot of the screen scrolls what is around the list, the nearest that has room; a dialog holds the page still, and a mouse leaves it to the engine', async () =>
+  byFinger(async () => {
+    await mount(DAYS);
+    const box = document.createElement('div');
+    box.style.overflowY = 'auto';
+    host.replaceWith(box);
+    box.append(host);
+    await settle();
+    /** jsdom scrolls nothing: each node goes as far as its room. */
+    const room = new Map([[list(), 0], [box, 40], [document.documentElement, 1000]]);
+    const { scrollTo } = win.Element.prototype;
+    const tops = Object.getOwnPropertyDescriptor(win.Element.prototype, 'scrollTop');
+    const at = new Map();
+    Object.defineProperty(win.Element.prototype, 'scrollTop', { configurable: true, get() { return at.get(this) ?? 0; }, set() {} });
+    win.Element.prototype.scrollTo = function ({ top }) {
+      at.set(this, Math.max(0, Math.min(room.get(this) ?? 0, top)));
+    };
+    const gone = () => [...room.keys()].map((node) => at.get(node) ?? 0);
+    const foot = win.innerHeight - 1;
+    const hold = async (y) => {
+      at.clear();
+      finger('touchstart', link('a'), 100, 100);
+      await wait(HELD);
+      finger('touchmove', link('a'), 100, 300);
+      finger('touchmove', link('a'), 100, y);
+      await wait(300);
+      const now = gone();
+      finger('touchcancel', link('a'), 100, y);
+      return now;
+    };
+    try {
+      const [inList, inBox, page] = await hold(foot);
+      assert.deepEqual([inList, inBox, page > 0], [0, 40, true], 'the box around it first, then the page');
+      const then = gone();
+      await wait(60);
+      assert.deepEqual(gone(), then, 'let go, it stops');
+      assert.deepEqual(await hold(400), [0, 0, 0], 'CONTROL: not from the middle');
+      box.style.position = 'fixed';
+      assert.deepEqual(await hold(foot), [0, 40, 0], 'what is fixed is not carried by the page');
+      box.style.position = '';
+      at.clear();
+      room.set(list(), 30);
+      own('pointerdown', link('a'));
+      own('dragstart', link('a'));
+      link('a').dispatchEvent(new win.MouseEvent('dragover', { bubbles: true, cancelable: true, clientX: 100, clientY: foot }));
+      await wait(300);
+      assert.deepEqual(gone(), [30, 0, 0], "a mouse's drag scrolls the list alone");
+      own('dragend', link('a'));
+    } finally {
+      Object.defineProperty(win.Element.prototype, 'scrollTop', tops);
+      if (scrollTo === undefined) delete win.Element.prototype.scrollTo;
+      else win.Element.prototype.scrollTo = scrollTo;
+    }
+  }));
+
 test('a second finger and a touch taken away give it up; a field, an own draggable and a list without movable are left alone', async () =>
   byFinger(async () => {
     await mount(DAYS);

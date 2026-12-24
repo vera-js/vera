@@ -7,7 +7,7 @@
  */
 import type { SchedulerPlace, SchedulerReason } from '../types.js';
 import { FIELD } from './days.js';
-import { serveEdge } from './edge.js';
+import { serveEdge, within } from './edge.js';
 import { serveHold } from './hold.js';
 import { ownName, wordsOn } from './words-on.js';
 
@@ -138,8 +138,10 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
   };
   const takes = (to: SchedulerPlace): boolean => (taken !== null ? may([], to) && taken.may(to) : dragged !== null && may(dragged, to));
   let last: readonly [number, number] = [0, 0];
+  /** A finger goes on outside the list, where a day that is scrolled out of it may be. */
+  const placeIn = (x: number, y: number): SchedulerPlace | null => (lifted.length > 0 && !within(list.getBoundingClientRect(), x, y) ? null : placeAt(x, y, held));
   const look = (): void => {
-    const to = placeAt(...last, held);
+    const to = placeIn(...last);
     const key = to === null ? '' : `${to.day} ${to.time} ${to.lane}`;
     if (asked?.key !== key) {
       leave();
@@ -158,7 +160,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
   const lookAt = (x: number, y: number): void => {
     last = [x, y];
     look();
-    edge.at(x, y);
+    edge.at(x, y, lifted.length > 0);
   };
   const onOver = (event: DragEvent): void => {
     if (dragged === null && taken === null) return;
@@ -173,7 +175,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     leave();
   };
   const drop = (x: number, y: number): void => {
-    const to = placeAt(x, y, held);
+    const to = placeIn(x, y);
     const items = dragged;
     const outside = taken;
     /** Asked again: the page may have changed under the pointer. */
@@ -194,13 +196,7 @@ export const serveMove = ({ host, list, eventAt, withIt, placeAt, itemOf, may, a
     drop(event.clientX, event.clientY);
   };
   const byFinger = {
-    /** Outside the list nothing is near its edge: a finger that comes from a list beside it begins there. */
-    over: (x: number, y: number): void => {
-      const { left, right, top, bottom } = list.getBoundingClientRect();
-      if (x >= left && x <= right && y >= top && y <= bottom) return lookAt(x, y);
-      edge.stop();
-      leave();
-    },
+    over: lookAt,
     drop,
     off: finish,
   };
