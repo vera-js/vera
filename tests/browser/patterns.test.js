@@ -13,10 +13,13 @@ import { until } from './until.js';
 const versions = await (await fetch('/pattern-versions')).json();
 const HOME = '/packages/patterns/';
 const WORD = 'Kostenvoranschlagserstellungsgebühr';
-/** The page's own, and one as wide as Linux's own: Verdana on Windows and macOS, and DejaVu Sans, drawn on the same widths. */
+/**
+ * The page's own, and one as wide as Linux's own: Verdana on Windows and macOS, and DejaVu Sans, drawn on the same widths. A machine may have
+ * neither (Ubuntu's font settings are content with others), so `widen` spaces the letters out to that width where the font falls short.
+ */
 const FONTS = { "the page's font": null, 'a wide font': 'Verdana, "DejaVu Sans"' };
 /** `WORD` in either, at 17px, is 322 px wide; 283 in the font Windows gives the page. */
-const WIDE = 320;
+const WIDE = 322;
 const widthOf = (doc) => {
   const probe = doc.body.appendChild(doc.createElement('span'));
   probe.style.cssText = 'position:absolute;white-space:nowrap;font-size:17px';
@@ -24,6 +27,13 @@ const widthOf = (doc) => {
   const { width } = probe.getBoundingClientRect();
   probe.remove();
   return width;
+};
+const widen = (doc, font) => {
+  const wanted = Math.max(widthOf(doc), WIDE);
+  doc.body.style.fontFamily = font;
+  const short = wanted - widthOf(doc);
+  if (short > 0) doc.body.style.letterSpacing = `${short / WORD.length}px`;
+  return wanted;
 };
 
 let frame;
@@ -137,10 +147,8 @@ for (const id of versions)
         const page = await open(id, { width: 320 });
         const { doc, win } = page;
         if (font !== null) {
-          const own = widthOf(doc);
-          doc.body.style.fontFamily = font;
-          /** The font Linux gives a page is as wide already, so it is held to its own width and not to the other's. */
-          expect(widthOf(doc), `${ON}: CONTROL, a wide font, ${own} in the page's own`).to.be.at.least(Math.max(own, WIDE));
+          const wanted = widen(doc, font);
+          expect(widthOf(doc), `${ON}: CONTROL, a wide font`).to.be.at.least(wanted - 1);
         }
         /** A closed panel is not measured: what is in it still waits to enter. */
         const outside = () => [...doc.querySelectorAll('main *')].filter((node) => shown(node) && node.closest('[hidden]') === null && (node.getBoundingClientRect().right > 320.5 || node.getBoundingClientRect().left < -0.5 || (node.scrollWidth > node.clientWidth + 1 && node.clientWidth > 0))).map((node) => `<${node.localName}> ${node.textContent.trim().slice(0, 30)}`);
