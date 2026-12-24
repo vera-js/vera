@@ -330,7 +330,8 @@ it('in a list that scrolls sideways the line comes from the last tab, and ends u
   const el = await mount('style="display:block;width:150px"');
   const list = el.querySelector('[slot="tabs"]');
   const [one, , three] = tabs(el);
-  three.click();
+  /** By `value`, which scrolls the list to its tab: a press leaves the list where it is. */
+  el.value = 'c';
   await until(() => moving().length === 1, `${ON}: it moves`, 1000);
   await until(() => list.scrollLeft > 0, `${ON}: CONTROL, scrolled`, 1000);
   const [move] = moving();
