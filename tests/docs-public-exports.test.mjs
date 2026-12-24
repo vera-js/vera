@@ -77,6 +77,7 @@ const PACKAGES = {
   '@verajs/directives/interactions': 'directives/interactions',
   '@verajs/directives/allow-refresh': 'directives/allow-refresh',
   '@verajs/directives/poll': 'directives/poll',
+  '@verajs/directives/each': 'directives/each',
   '@verajs/directives/expressions': 'directives/expressions',
   '@verajs/directives/untrusted': 'directives/untrusted',
   '@verajs/directives/remote': 'directives/remote',

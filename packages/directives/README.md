@@ -255,6 +255,8 @@ designed page.
   the first wait has passed. It polls a GET only: any other method is refused (`fetch-poll-method`) and still runs on its
   trigger. With `status`, a tick never writes `loading`, so an indicator does not blink; what it ends
   with (`idle` or `error`) is written. With `cache`, a tick inside the cached time gets the same body, which is no news. Without the module `every` does nothing, and development says so (`fetch-poll-unwired`).
+- **`each`** — an entry of its own, `@verajs/directives/each`: `data-vd-each` draws an element for every item of a list.
+  See [Lists](#lists).
 
 Motion is its own package, `@verajs/motion`, built on this one: its pieces are wired into the kernel like any
 other directive, and nothing here depends on it.
@@ -272,6 +274,60 @@ document.body.innerHTML = `<div data-vd-state="{ hero: 'url(/hero.jpg)' }" data-
 await settled();
 if (!document.querySelector('div').style.backgroundImage.includes('hero.jpg')) throw new Error('the lifted value was not written');
 ```
+
+## Lists
+
+`data-vd-each="todos as todo"` goes on a `<template>` that holds one element, and draws that element once for every item.
+The rows stand after the template, which stays in the page. A row's directives read the item by its name, and the state
+around the list as they would anywhere.
+
+<!-- recipe -->
+```js
+import { wireDirectives, expressions, interactions, settled } from '@verajs/directives';
+import { each } from '@verajs/directives/each';
+
+wireDirectives([expressions, interactions, each]);
+
+document.body.innerHTML = `
+  <ul data-vd-state="{ todos: [{ id: 1, title: 'Milk', done: false }, { id: 2, title: 'Bread', done: false }] }">
+    <template data-vd-each="todos as todo" data-vd-each-key="todo.id">
+      <li data-vd-class="{ done: todo.done }">
+        <input type="checkbox" data-vd-bind-checked="todo.done" data-vd-on-change="{ todo.done: !todo.done }">
+        <b data-vd-text="todo.title"></b>
+      </li>
+    </template>
+  </ul>`;
+await settled();
+
+const rows = document.querySelectorAll('li');
+rows[1].querySelector('input').click();
+await settled();
+if (rows.length !== 2 || !rows[1].classList.contains('done')) throw new Error('the row did not write its item');
+```
+
+- **`data-vd-each-key="todo.id"`** says what tells one item from another. A row then goes where its item goes, with its
+  focus and what was typed in it, and only the rows that changed places are moved. Without a key, rows are taken in order.
+  A key is text or a number, and `42` and `"42"` are one key. An item with no key, or with the key of one before it, gets
+  its row by its place, and development says so (`each-key`). Use the name after `as`, or `item` where there is none.
+- **`data-vd-each-index="i"`** names the item's place, from 0. It can be read, not written.
+- **`[]` takes the rows away; `null` waits**: what is there stays, for a list that comes from a request.
+- **A row may write its item**: `{ todo.done: !todo.done }`, `data-vd-sync="todo.title"`, or the whole item,
+  `{ todo: other }`. The list is copied with the new item in it and written, so `persist` saves it and `watch` hears it.
+- **A row may have state of its own** (`data-vd-state="{ editing: false }"` on its element), which goes where the row goes.
+- **Lists in lists** work: an inner template reads `group.items`, and its rows read `group` too.
+- **On a server** the rows are written into the page, each with its key in `data-vera-each`, and the browser takes them over
+  as they stand. A page that writes such rows itself carries the items in its state as well: they are what the rows read.
+
+The list is read where a key is: `todos`, `group.todos` or `@todos`. It takes no calculation; filter or sort the list
+itself. It is refused beside `data-vd-list`, which orders elements that are already written out (`each-with-list`). For
+very long lists there is `virtual-list`.
+
+## Writing through a path
+
+`{ cart.total: 0 }` writes a value inside an object, and `{ rows.1.name: 'x' }` one inside a list. What stands at the
+first name is copied along the path and written back, so an object you kept is not changed under you, and whatever
+compares the old with the new sees it. Every object on the way must be there already, and a list takes only a place it
+has; anything else is refused (`key-not-writable`). A last name that is not there yet is added.
 
 ## The kernel
 

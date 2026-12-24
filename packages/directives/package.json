@@ -73,6 +73,11 @@
       "development": "./dist/development/vera-directives-poll.js",
       "default": "./dist/vera-directives-poll.min.js"
     },
+    "./each": {
+      "types": "./dist/development/vera-directives-each.d.ts",
+      "development": "./dist/development/vera-directives-each.js",
+      "default": "./dist/vera-directives-each.min.js"
+    },
     "./query": {
       "types": "./dist/development/vera-directives-query.d.ts",
       "development": "./dist/development/vera-directives-query.js",

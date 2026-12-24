@@ -604,7 +604,7 @@ const sync: Directive = {
  * entry that overlaps another in the same list (`cart` and `cart.items`, either order) is refused
  * as `persist-overlap`, naming the later one, while the rest wire. Siblings (`cart.items,
  * cart.total`) do not overlap. A dotted entry restores by writing its root with that one path
- * replaced, because a path cannot be written (`key-not-writable`).
+ * replaced, and makes what is missing on the way: a write through a path would refuse it.
  *
  * **Nothing is stored until the visitor changes it.** Saving on every apply stored the declared
  * default at the first visit, so a site that later changed its default never reached a visitor

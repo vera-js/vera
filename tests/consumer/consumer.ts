@@ -442,11 +442,12 @@ import { expressions } from '@verajs/directives/expressions';
 import { untrusted } from '@verajs/directives/untrusted';
 import { remote } from '@verajs/directives/remote';
 import { poll, type Poll } from '@verajs/directives/poll';
+import { each } from '@verajs/directives/each';
 import { query } from '@verajs/directives/query';
 import { sensors } from '@verajs/directives/sensors';
 
 wire([renderer, directives]);
-wireDirectives([untrusted, expressions, interactions, query, remote, sensors]);
+wireDirectives([untrusted, expressions, interactions, each, query, remote, sensors]);
 const rhythm: Poll = poll;
 wireDirectives([remote({ poll: rhythm })]);
 // @ts-expect-error `every` is written on the element; the option takes the module

@@ -1553,7 +1553,7 @@ vocabulary, and each pack is additive and imports nothing from the engine.
 On npm since 0.1.0. Entries: `@verajs/directives` (everything, wires nothing) · `/core` (the kernel: finds,
 wires, watches and tears down directives) · `/reactivity` (the engine: state, context, actions; core external) ·
 `/standalone` (the engine + its own store, for pages with no vera) ·
-`/interactions` `/expressions` `/query` `/remote` `/sensors` `/untrusted` (packs).
+`/interactions` `/expressions` `/query` `/remote` `/sensors` `/untrusted` `/each` (packs).
 
 User-written HTML goes under `data-vd-untrusted`: nothing on or under it activates, server-renders or runs an
 `on-*` handler, across shadow roots. The engine honors it with the `untrusted` pack wired before activation
@@ -1651,13 +1651,25 @@ changes from outside, and a watch fed by another on each of them, never add up; 
 eleventh is refused.
 
 
+**Lists** — `import { each } from '@verajs/directives/each'`, then `wireDirectives([expressions, interactions, each])`.
+`<template data-vd-each="todos as todo" data-vd-each-key="todo.id" data-vd-each-index="i"><li>…</li></template>` draws its one
+element for every item, after the template. The list is a key or a path (`todos`, `group.todos`, `@todos`), never a
+calculation; without `as` the item is `item`. With a key a row moves with its item and keeps its focus and typing; without
+one, rows are taken in order. `[]` removes the rows, `null` waits and leaves what is there. A row writes its item
+(`{ todo.done: !todo.done }`, `data-vd-sync="todo.title"`, `{ todo: other }`): the list is copied and written, so `persist` and
+`watch` see it. `data-vd-state` on the row's own element is that row's. A server writes the rows with their key in
+`data-vera-each` and the browser takes them over; a page that writes them itself carries the items in its state too.
+Refused beside `data-vd-list` (`each-with-list`).
+
 **expressions pack** — optional tier, CSP-safe (no `eval`, no `Function`). Comparisons (`==` is
 STRICT; writing `===` is refused with a teaching message), arithmetic, ternaries, `!`, and PURE
 functions only: `abs min max round floor ceil len upper lower`. Calm math: `undefined`, `NaN` and
 division by zero render rather than throw, and `!missing` is the absence idiom.
 
 **State addressing.** A read resolves to the NEAREST ancestor that OWNS the key (crossing shadow
-boundaries host-ward); `@key` is the page-global store. `@route` is published by the query pack.
+boundaries host-ward); `@key` is the page-global store. `@route` is published by the query pack. A write may go through a path,
+`{ cart.total: 0 }` or `{ rows.1.name: 'x' }`: the value at the first name is copied along the path and written back, never
+changed in place. Every object on the way must be there and a list takes only a place it has, else `key-not-writable`.
 
 **Object-key rules, shared by every `data-vd-*` value:** a quoted key is a
 key (`{ 'a': 1 }` and `{ "a": 1 }`, like JS); `__proto__` is REFUSED as a key (accessor semantics on
