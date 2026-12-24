@@ -87,6 +87,7 @@
         "MODE": "prod"
       },
       "files": [
+        "package.json",
         "src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
@@ -107,6 +108,7 @@
         "MODE": "node"
       },
       "files": [
+        "package.json",
         "src/**/*{.js,.ts}",
         "../shared-types/src/**/*{.js,.ts}",
         "../shared-utils/src/**/*{.js,.ts}",
