@@ -309,6 +309,64 @@ test('an array facet is a multi-select: any listed value matches, empty is no fi
   await settled();
 });
 
+test('tokens: a facet whose attribute holds several values, any of them within it and all facets across', async () => {
+  url('/shop');
+  const host = await mount(`
+    <div data-vd-state="{ tag: '', level: '' }" data-shop>
+      <ul data-vd-list="{ items: 'li', facets: 'level', tokens: 'tag' }">
+        <li data-tag="fruit red" data-level="easy">apple</li>
+        <li data-tag="  fruit
+          yellow " data-level="hard">banana</li>
+        <li data-tag="tool" data-level="easy">chisel</li>
+        <li data-tag="redwood" data-level="easy">plank</li>
+        <li data-level="easy">plain</li>
+      </ul>
+    </div>`);
+  const state = stateOf(host.querySelector('[data-shop]'));
+  assert.equal(shown(host).length, 5, 'an unset facet is not a filter');
+
+  state.tag = 'red';
+  await settled();
+  assert.deepEqual(shown(host), ['apple'], 'one value, matched whole: redwood is not red');
+
+  state.tag = 'yellow';
+  await settled();
+  assert.deepEqual(shown(host), ['banana'], 'spaces and line breaks around a value are not part of it');
+
+  state.tag = ['red', 'tool'];
+  await settled();
+  assert.deepEqual(shown(host), ['apple', 'chisel'], 'two chosen: an item with either, as for a facet of one value');
+
+  state.tag = 'fruit';
+  state.level = 'hard';
+  await settled();
+  assert.deepEqual(shown(host), ['banana'], 'across facets an item meets them all');
+
+  state.tag = [];
+  state.level = '';
+  await settled();
+  assert.equal(shown(host).length, 5, 'an empty array is not a filter');
+  host.remove();
+  await settled();
+});
+
+test('a facet not named in tokens compares the whole attribute, spaces and all; one named in both is a tokens facet', async () => {
+  url('/shop');
+  const host = await mount(`
+    <div data-vd-state="{ tag: 'New York' }" data-shop>
+      <ul data-vd-list="{ items: 'li', facets: 'tag' }"><li data-tag="New York">whole</li><li data-tag="York">part</li></ul>
+      <ol data-vd-list="{ items: 'li', facets: 'tag', tokens: 'tag' }"><li data-tag="New York">whole</li><li data-tag="York">part</li></ol>
+    </div>`);
+  const lists = [host.querySelector('ul'), host.querySelector('ol')];
+  assert.deepEqual(lists.map(shown), [['whole'], []], 'a chosen value with a space is one value, which no token is');
+
+  stateOf(host.querySelector('[data-shop]')).tag = 'York';
+  await settled();
+  assert.deepEqual(lists.map(shown), [['part'], ['whole', 'part']]);
+  host.remove();
+  await settled();
+});
+
 test('checkbox groups write the array, and a shared ?tags= link restores it', async () => {
   url('/shop');
   const host = await mount(`

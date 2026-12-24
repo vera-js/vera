@@ -415,10 +415,18 @@ const list: Directive = {
      * same name — the shape a CMS page actually needs, where a sidebar of checkboxes writes
      * `tag`/`level` and the list answers. An empty facet key matches everything, so an unset
      * filter is not a filter.
+     *
+     * TOKENS: `{ tokens: 'tag' }` names facets whose attribute holds SEVERAL values parted by
+     * spaces, as `class` does (`data-tag="fruit red"`): the item has each of them. Named apart
+     * because a facet's one value may itself hold a space (`data-city="New York"`).
      */
-    const facets = typeof read('facets') === 'string'
-      ? String(read('facets')).split(/[\s,]+/).filter(Boolean)
+    const tokens = typeof read('tokens') === 'string'
+      ? String(read('tokens')).split(/[\s,]+/).filter(Boolean)
       : [];
+    const facets = typeof read('facets') === 'string'
+      ? String(read('facets')).split(/[\s,]+/).filter((name) => name && !tokens.includes(name))
+      : [];
+    facets.push(...tokens);
 
     /**
      * RANGES: `{ ranges: 'price' }` is `facets`' numeric sibling — each name reads the FLAT state
@@ -441,15 +449,16 @@ const list: Directive = {
         for (const facet of facets) {
           const want = ctx.get(facet);
           if (unset(want)) continue;
-          const has = item.getAttribute(`data-${facet}`) ?? '';
+          const text = item.getAttribute(`data-${facet}`) ?? '';
+          const has = tokens.includes(facet) ? text.split(/[ \t\n\f\r]+/) : [text];
           /** An array facet is a multi-select: the item matches ANY listed value; an empty
            *  array, like an unset scalar, is not a filter. */
           if (Array.isArray(want)) {
-            if (want.length > 0 && !want.map(String).includes(has)) {
+            if (want.length > 0 && !want.some((value) => has.includes(String(value)))) {
               keep = false;
               break;
             }
-          } else if (has !== String(want)) {
+          } else if (!has.includes(String(want))) {
             keep = false;
             break;
           }

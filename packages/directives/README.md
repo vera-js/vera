@@ -179,6 +179,9 @@ designed page.
   `allowRefresh(true)` allows any target but a `javascript:` or `data:` one. The element's `http-equiv` is read at each write.
 - **`query`** — `route` publishes `@route`; `query` binds state keys to the URL's query string;
   `list` filters, sorts, facets, ranges and pages the elements already inside it and publishes its counts back into state.
+  A facet compares the whole attribute (`facets: 'level'` reads `data-level`). Where the attribute holds several values
+  parted by spaces, name it in `tokens` instead: with `{ facets: 'level', tokens: 'tag' }`, `data-tag="fruit red"` is
+  found by `fruit` and by `red`. Of several values chosen in one facet any one is enough; an item has to pass every facet.
 - **`sensors`** — `in-view`, `size`, `pointer`, `scroll-progress`, `swipe`. Every one
   degrades to a readable page when the capability is missing. `in-view` takes `:once` (latch —
   a reveal is not un-revealed) and `:down` (directional latch: only a downward exit resets, so

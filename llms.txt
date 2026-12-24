@@ -1760,7 +1760,8 @@ templating is the renderer's job.
 `data-vd-list` config (every value names a STATE key; item data lives in `data-*` attributes):
 `items` (selector, default: children) · `search` (needle key; `fields` narrows to named
 `data-*` fields) · `facets: 'tag'` (state `tag` matches `data-tag`; an ARRAY value is a
-multi-select — any listed value matches, empty array is no filter) · `ranges: 'price'` (flat keys
+multi-select — any listed value matches, empty array is no filter) · `tokens: 'tag'` (a facet whose attribute holds
+several values parted by spaces: `data-tag="fruit red"` matches `fruit` and `red`; name it here instead of in `facets`) · `ranges: 'price'` (flat keys
 `price-min`/`price-max` bound numeric `data-price`; an unset bound is no bound) · `sort: 's'`
 (state `s` holds `'price'` or `'price desc'`; numeric when both sides parse, else localeCompare,
 missing-attribute last; clearing the spec restores the server order) · `page`/`size`/`counts`
