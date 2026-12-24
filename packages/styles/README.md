@@ -33,7 +33,8 @@ Keep the import that has the look, and put your CSS in a layer named after `vera
 - **Write a border's color where you write its width.** A color of ours stays under your `border-width: 0`, and shows once a later class gives a width with no color: `border: 1px solid` and a color, not `border-width: 1px`.
 - **24 × 24 CSS px at least** for what is pressed, or room around it (WCAG 2.5.8). Our looks keep to it, so write no smaller size over them.
 - **No `outline: none`**, unless your rule draws another ring on `:focus-visible`.
-- With a `./structure` entry, which has no look, all three are yours to write.
+- **Your own hover and chosen colors go in `@media (forced-colors: none)`**: there a background of yours takes the place of our `Highlight`, and our text on it stays `HighlightText`, which may not be seen on yours.
+- With a `./structure` entry, which has no look, all of these are yours to write.
 
 This is for the document. In a shadow root our CSS is in no layer: see [Cascade layers](#cascade-layers--your-css-beats-the-defaults).
 
