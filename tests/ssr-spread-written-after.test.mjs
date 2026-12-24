@@ -57,6 +57,11 @@ const TAGS = {
   'a foreign element that closes itself': '<svg><circle ${s} id="b"/><g id="next"></g></svg>',
   'a ref, a bound one between': '<p ${r} lang=${x} id="b" ${s}></p>',
   'a ref alone': '<p ${r} lang=${x} id="b" hidden></p>',
+  'its name inside a value and a longer name': '<p class="id hidden" data-id="title" ${s} aria-hidden="true"></p>',
+  'written before, in capitals': '<p ID="b" HIDDEN Title=u ${s}></p>',
+  'bound of several holes, then the spread': '<p id="a ${x} b" lang="id" ${s} title="u"></p>',
+  'an event and a boolean, then the spread': '<p @click=${() => {}} id="b" ?hidden=${x} ${s}></p>',
+  'on the second element alone': '<p id="b" hidden></p><p title="id" ${s} id="b"></p>',
   'a second element after it': '<p ${s} id="b"></p><p id="b" hidden></p>',
   'a second element with a binding of its own': '<p ${s} id="b"></p><p lang=${x} id="b" hidden></p>',
   'spread before anything, content after': '<p ${s} id="b">text id="b" ${x}</p>',
@@ -112,6 +117,23 @@ test('served: the attributes a client render has, whatever side of the spread th
   });
   assert.ok(taken > 50, `CONTROL: in ${taken} cases nothing is left of the id`);
   assert.equal(wrong.size, 0, [...wrong].map(([what, rows]) => `${what}: ${rows.length} wrong, the first ${rows[0]}`).join('\n'));
+});
+
+/** The client sets a property and no attribute, so the served tag is read as it is: one attribute of each name, the last writer's. */
+test('served: a spread writes over what a property before it wrote', () => {
+  const one = (markup, bag, x) => ({ args: `spread(${bag}), ${x}`, view: `(s, x) => html\`${markup}\`` });
+  assert.deepEqual(serve([
+    one('<input .value=${x} ${s}>', "{ value: 'z' }", "'w'"),
+    one('<input .value=${x} ${s}>', "{ VALUE: 'z' }", "'w'"),
+    one('<input .value=${x} ${s}>', "{ value: null }", "'w'"),
+    one('<input .value=${x} ${s}>', "{ id: 'z' }", "'w'"),
+    one('<input .checked=${x} ${s}>', "{ '?checked': false }", 'true'),
+    one('<details .open=${x} ${s}></details>', "{ '.open': true }", 'true'),
+    one('<details .open=${x} ${s}></details>', "{ '?open': false }", 'true'),
+    one('<input .value="a ${x}" ${s}>', "{ value: 'z' }", "'w'"),
+  ]).map((markup) => markup.replaceAll(/ +(?=>)/g, '')), [
+    '<input value="z">', '<input VALUE="z">', '<input>', '<input value="w" id="z">', '<input>', '<details open=""></details>', '<details></details>', '<input value="z">',
+  ]);
 });
 
 test('served: a spread is written apart from what stands before it, and never into the tag\'s name', () => {

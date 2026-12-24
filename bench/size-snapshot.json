@@ -19,8 +19,8 @@
       "gzip": 6841
     },
     "router": {
-      "raw": 11249,
-      "gzip": 4637
+      "raw": 11818,
+      "gzip": 4900
     },
     "autoloader": {
       "raw": 4390,
@@ -43,16 +43,16 @@
       "gzip": 1823
     },
     "tag": {
-      "raw": 5522,
-      "gzip": 2651
+      "raw": 5755,
+      "gzip": 2774
     },
     "store": {
       "raw": 1844,
       "gzip": 925
     },
     "jsx": {
-      "raw": 15858,
-      "gzip": 6055
+      "raw": 16114,
+      "gzip": 6192
     },
     "standalone": {
       "raw": 4570,
@@ -103,8 +103,8 @@
       "gzip": 699
     },
     "hydration": {
-      "raw": 8584,
-      "gzip": 3628
+      "raw": 8901,
+      "gzip": 3736
     },
     "hydrate-slots": {
       "raw": 3616,
@@ -115,12 +115,12 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 19347,
-      "gzip": 7473
+      "raw": 19352,
+      "gzip": 7463
     },
     "directives-standalone": {
-      "raw": 36584,
-      "gzip": 13504
+      "raw": 36589,
+      "gzip": 13488
     },
     "directives-core": {
       "raw": 4651,
@@ -151,8 +151,8 @@
       "gzip": 3257
     },
     "directives-sensors": {
-      "raw": 8048,
-      "gzip": 3203
+      "raw": 8193,
+      "gzip": 3254
     },
     "directives-remote": {
       "raw": 11408,
@@ -163,8 +163,8 @@
       "gzip": 18372
     },
     "motion": {
-      "raw": 19912,
-      "gzip": 7717
+      "raw": 19940,
+      "gzip": 7735
     },
     "motion-host": {
       "raw": 8298,
@@ -187,8 +187,8 @@
       "gzip": 911
     },
     "motion-scroll": {
-      "raw": 4579,
-      "gzip": 2140
+      "raw": 4609,
+      "gzip": 2170
     },
     "motion-paint": {
       "raw": 668,
@@ -219,8 +219,8 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 24515,
-      "gzip": 9444
+      "raw": 24543,
+      "gzip": 9463
     },
     "motion-starter-lite": {
       "raw": 16594,
@@ -243,12 +243,12 @@
       "gzip": 909
     },
     "components/select": {
-      "raw": 35350,
-      "gzip": 11133
+      "raw": 35794,
+      "gzip": 11292
     },
     "select-elements": {
-      "raw": 35145,
-      "gzip": 11071
+      "raw": 35588,
+      "gzip": 11228
     },
     "select-fonts": {
       "raw": 2203,
@@ -271,8 +271,8 @@
       "gzip": 1284
     },
     "hooks-light-dismiss": {
-      "raw": 868,
-      "gzip": 481
+      "raw": 991,
+      "gzip": 514
     },
     "hooks-selectable": {
       "raw": 3761,
@@ -283,8 +283,8 @@
       "gzip": 1286
     },
     "hooks-sortable": {
-      "raw": 12658,
-      "gzip": 5001
+      "raw": 12777,
+      "gzip": 5027
     },
     "hooks-typeahead": {
       "raw": 469,

@@ -132,3 +132,24 @@ test('adopted: with no spread before it, a served attribute is still not written
   /** Nothing of the client's runs against markup it does not match: the page is drawn afresh, and the served tag is left as it was. */
   assert.deepEqual(await writes(html`<p ${spread({})} id=${null}></p><b></b>`, '<p id="w"></p><i></i>'), []);
 });
+
+test('adopted: each name served and now null goes, before the spread, which is applied once', () => {
+  const adopt = (view) => {
+    const host = document.createElement('div');
+    host.innerHTML = '<p id="w" lang="en" title="t" class="c"></p>';
+    const element = host.firstChild;
+    const said = quiet(() => renderInto(view, host));
+    assert.deepEqual([host.querySelector('p') === element, said], [true, []], 'the served element is adopted');
+    return attributes(host);
+  };
+  const calls = [];
+  const counted = (bag) => {
+    const value = spread(bag);
+    const apply = value._$apply$;
+    return Object.assign(value, { _$apply$(...args) { calls.push([args[0].attributes.length, args.length]); return apply.apply(this, args); } });
+  };
+  assert.equal(adopt(html`<p ${counted({ class: 'c' })} id=${null} lang=${undefined} title=${null}></p>`), '[["p","class=\\"c\\""]]');
+  assert.deepEqual(calls.splice(0), [[1, 4]], 'once, with every argument, after the three names had gone');
+  assert.equal(adopt(html`<p ${counted({ id: 'z' })} id=${null} lang=${null} title="t" class="c"></p>`), '[["p","class=\\"c\\"","id=\\"z\\"","title=\\"t\\""]]', "the spread's own value for the name stands");
+  assert.equal(calls.length, 1);
+});
