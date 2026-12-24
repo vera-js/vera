@@ -452,7 +452,7 @@ const EXPECTED_RECIPES = {
   'packages/components/file-input/README.md': 1,
   'packages/components/listbox/README.md': 1,
   'packages/components/command-palette/README.md': 1,
-  'packages/components/combobox/README.md': 2,
+  'packages/components/combobox/README.md': 3, // 2 -> 3 (2026-12-24): one save for a chosen value
   'packages/components/time-picker/README.md': 1,
   'packages/components/calendar/README.md': 2,
   'packages/components/date-picker/README.md': 1,

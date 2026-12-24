@@ -91,6 +91,31 @@ keeps that edit (a value longer than `maxlength` is set by script instead, and t
 There is no `change` of ours: the platform fires it when the input is left, once, as for typing. Where the value had to be set by
 script, one may or may not come then, by engine: `comboboxselect` is the one to listen to.
 
+**A page that saves on both `comboboxselect` and `change`** hears a chosen value twice, at the choice and as the input is left, so compare
+with what was saved last (and set `saved` too where your own code writes the input's value):
+
+<!-- recipe -->
+```js
+import '@vera-components/combobox';
+
+document.body.innerHTML = `
+  <vera-combobox>
+    <label>City <input name="city" list="cities"></label>
+    <datalist id="cities"><option>Oslo</option><option>Paris</option></datalist>
+  </vera-combobox>`;
+
+const combobox = document.querySelector('vera-combobox');
+const input = combobox.querySelector('input');
+let saved = input.value;
+const save = () => {
+  if (input.value === saved) return;
+  saved = input.value;
+  console.log('save', saved); // send it here
+};
+combobox.addEventListener('comboboxselect', save);
+combobox.addEventListener('change', save);
+```
+
 **Rows of your own**: a list in place of the datalist, outside the `<label>`. Each `<li>` is a row, and `data-value` is its value
 where its text is not. Write `popover="manual"` so that it is not shown before the script runs:
 

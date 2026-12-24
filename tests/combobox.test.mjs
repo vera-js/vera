@@ -6,6 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 
@@ -351,6 +352,35 @@ test('Enter: with nothing active it is the form\'s, the list open; with a row ac
   assert.equal((await press('Enter', { repeat: true })).defaultPrevented, true, 'the same press, held');
   assert.equal((await press('Enter')).defaultPrevented, false, 'CONTROL: a new press is the form\'s');
   assert.deepEqual(log, ['beforecomboboxselect', 'input', 'comboboxselect'], 'and no change of ours');
+});
+
+test('the README\'s recipe saves a settled value once: chosen and left, typed and left, left again untouched', async () => {
+  const readme = readFileSync(new URL('../packages/components/combobox/README.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const recipes = [...readme.matchAll(/<!-- recipe -->\n```js\n([^]*?)```/g)].map(([, body]) => body).filter((body) => body.includes('let saved'));
+  assert.equal(recipes.length, 1, 'CONTROL: the recipe is there');
+  await fresh('');
+  const saves = [];
+  /** Its code as printed, but for the import: the element is registered here already. */
+  new Function('console', recipes[0].replace(/^import .*\n/, ''))({ log: (...args) => saves.push(args.join(' ')) });
+  await settle();
+  input().focus();
+  const log = heard($('vera-combobox'));
+
+  await type('o');
+  await press('ArrowDown');
+  await press('Enter');
+  assert.deepEqual(saves, ['save Oslo'], 'at the choice');
+  /** jsdom fires no `change` as an input is left, so each `commit` here stands in for the engine's own. */
+  await commit();
+  assert.deepEqual(log.filter((name) => name !== 'input'), ['beforecomboboxselect', 'comboboxselect', 'change'], 'CONTROL: both events came');
+  assert.deepEqual(saves, ['save Oslo'], 'left after the choice: no second save');
+
+  await type('Rome');
+  assert.equal(saves.length, 1, 'typing alone saves nothing');
+  await commit();
+  assert.deepEqual(saves, ['save Oslo', 'save Rome'], 'typed and left');
+  await commit();
+  assert.equal(saves.length, 2, 'left again, untouched');
 });
 
 test('the events carry the author\'s own option; a canceled choice changes nothing and leaves the list open', async () => {
