@@ -454,6 +454,9 @@ test('picked events next to each other say where they stand, a hidden one passed
   own('b').remove();
   await settle();
   assert.deepEqual([own('a'), own('c')].map((item) => item.getAttribute('data-vera-picked')), ['start', 'end'], 'one gone from between');
+  own('a').insertAdjacentHTML('afterend', event('new'));
+  await settle();
+  assert.deepEqual(['a', 'new', 'c'].map((name) => own(name).getAttribute('data-vera-picked')), ['start end', null, 'start end'], 'one put in between');
   host.pick([]);
   assert.equal(host.querySelector('[data-vera-picked]'), null);
 });
