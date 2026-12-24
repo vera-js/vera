@@ -82,6 +82,8 @@ const PACKAGES = {
   '@vera-components/toc/plain': 'vera-components/toc/plain',
   '@vera-components/sortable-list/plain': 'vera-components/sortable-list/plain',
   '@vera-components/tag-input/plain': 'vera-components/tag-input/plain',
+  '@vera-components/gradient-editor/plain': 'vera-components/gradient-editor/plain',
+  '@vera-components/color-picker/plain': 'vera-components/color-picker/plain',
   '@vera-components/mention-input/plain': 'vera-components/mention-input/plain',
   '@vera-components/file-input/plain': 'vera-components/file-input/plain',
   '@vera-components/data-grid/plain': 'vera-components/data-grid/plain',

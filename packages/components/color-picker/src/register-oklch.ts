@@ -13,7 +13,7 @@ import { BOTH, options, setupIn } from './element.js';
 type Taken = CustomElementConstructor & { [BOTH]?: boolean };
 const taken = customElements.get(options.tag) as Taken | undefined;
 if (taken === undefined || (__DEV__ && (taken as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) {
-  define(options, setupIn((host) => (host.getAttribute('space') === 'oklch' ? OKLCH : HSV)));
+  define(options, setupIn((name) => (name === 'oklch' ? OKLCH : HSV)));
   /** For the plain entry, which stands down to this one without a word. */
   if (__DEV__) (customElements.get(options.tag) as Taken)[BOTH] = true;
 } else if (__DEV__ && typeof console !== 'undefined') {

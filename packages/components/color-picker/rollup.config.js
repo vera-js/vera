@@ -9,6 +9,9 @@ export default [
   /** `.` registers (`src/register.ts`); `./element` is the options and setup with no side effect (`src/index.ts`); `./oklch` registers the element with the OKLCH area too (`src/register-oklch.ts`). */
   defaultRollupConfig(pkg.filename, external, mangle, { input: 'src/register.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
+  /** `./plain`: a box of the page, with no element and no core; `./plain-oklch` with the OKLCH area too. */
+  defaultRollupConfig(`${pkg.filename}-plain`, external, mangle, { input: 'src/plain.ts', alwaysExternal: external }),
+  defaultRollupConfig(`${pkg.filename}-plain-oklch`, external, mangle, { input: 'src/plain-oklch.ts', alwaysExternal: external }),
   /** `./structure`: `.` with no look (`src/register-structure.ts`). */
   defaultRollupConfig(`${pkg.filename}-structure`, external, mangle, { input: 'src/register-structure.ts', alwaysExternal: external, structure: true }),
   defaultRollupConfig(`${pkg.filename}-oklch`, external, mangle, { input: 'src/register-oklch.ts', alwaysExternal: external }),

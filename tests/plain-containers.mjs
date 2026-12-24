@@ -14,6 +14,14 @@ const moves = (at) => {
   key(at, 'ArrowRight');
   return at.ownerDocument.activeElement !== at;
 };
+/** Whether a control of ours writes the field. */
+const slides = (box, part) => {
+  const field = box.querySelector('label > input'), before = field.value, control = box.querySelector(`[data-vera-part="${part}"]`);
+  const { Event } = box.ownerDocument.defaultView;
+  control.value = String((Number(control.value) + 40) % 360);
+  for (const type of ['input', 'change']) control.dispatchEvent(new Event(type, { bubbles: true }));
+  return field.value !== before;
+};
 const RADIOS = ['a', 'b', 'c'].map((id) => `<label><input type="radio" name="r" value="${id}"${id === 'b' ? ' checked' : ''}> ${id}</label>`).join('');
 
 /** `list` is what is served. `ours` is how many nodes of ours stand in the page while nothing is open. */
@@ -113,6 +121,18 @@ export const CONTAINERS = [
       await task();
       return works;
     },
+  },
+  {
+    entry: 'color-picker/plain',
+    markup: '<form><div data-vera-color-picker><label>C <input value="#3366ff"></label></div></form>',
+    list: '[data-vera-color-picker]',
+    use: (box) => slides(box, 'hue'),
+  },
+  {
+    entry: 'gradient-editor/plain',
+    markup: '<form><div data-vera-gradient-editor><label>G <input value="linear-gradient(90deg, #f00, #00f)"></label></div></form>',
+    list: '[data-vera-gradient-editor]',
+    use: (box) => slides(box, 'angle'),
   },
   {
     entry: 'data-grid/plain-filter',

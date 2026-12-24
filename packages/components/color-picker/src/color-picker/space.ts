@@ -16,7 +16,9 @@ export type Space = {
   /** The color itself where the screen has it, else the nearest one of its hue and height that it has. */
   hold: (color: Hsva) => Hsva;
   /** Draws the area's ground itself, at each hue, in place of the sheet's gradients. */
-  ground?: (host: HTMLElement, area: HTMLElement) => (hue: number) => void;
+  ground?: (area: HTMLElement) => (hue: number) => void;
+  /** The rules that go with that, and the root's key for them. */
+  sheet?: readonly [key: string, rules: string];
 };
 
 /** Hue, saturation and brightness: every one of its colors is in sRGB. */

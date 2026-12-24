@@ -1,18 +1,36 @@
 # @vera-components/color-picker
 
-`<vera-color-picker>`: a color, typed or picked. The text field is yours; an area and sliders write one CSS color into it.
+A color, typed or picked, by a mark on the box around your own text field: an area and sliders write one CSS color into it. The tag,
+`<vera-color-picker>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/color-picker';
+import '@vera-components/color-picker/plain';
 
 document.body.innerHTML = `
   <form>
-    <vera-color-picker alpha>
+    <div data-vera-color-picker data-vera-alpha>
       <label>Brand color <input name="brand" value="#3366ff"></label>
-    </vera-color-picker>
+    </div>
   </form>`;
 ```
+
+## On your own box
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/color-picker/dist/vera-color-picker.css" />`, or import `@vera-components/color-picker/color-picker.css` with a
+bundler. The import adds the rest, with no core, a frame after the box is added, or as the focus or a press comes to it. With no script the field is as you wrote it.
+
+| `<vera-color-picker>` | On your own box |
+| --- | --- |
+| around the field | `data-vera-color-picker` on a `<div>`, or any element of yours that is around it |
+| `format`, `space` | `data-vera-format`, `data-vera-space` |
+| `alpha` | `data-vera-alpha`. `"false"` is without it, as a framework writes it |
+| `hue-text` and every other word | the same with `data-vera-` before it: `data-vera-hue-text` |
+| `@vera-components/color-picker/oklch` | `@vera-components/color-picker/plain-oklch`, in place of `./plain` |
+| `data-vera-look="none"`, `data-vera-part="swatches"` | the same |
+| works in any shadow root | link `color-picker.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 - **For a plain choice use `<input type="color">`.** This is for typed values, opacity or a set format.
 - **The value** is your field's text, sent with the form, and works with no script.
@@ -25,11 +43,11 @@ document.body.innerHTML = `
 - **Gray keeps its hue** and black its saturation, so a drag through them comes back.
 - **Keys:** every slider is a native range, the area two of them. In the area Left and Right are saturation, Up and Down
   brightness, from either one, and Shift goes by ten. Escape in a drag puts the color back.
-- **An OKLCH area**, where equal steps look about equal and a hue keeps its lightness: import another entry in place of the plain one, and ask for it.
+- **An OKLCH area**, where equal steps look about equal and a hue keeps its lightness: import another entry in place of `./plain`, and ask for it. For the tag it is `./oklch`, in place of the package's own.
 
   ```html
-  <script type="module">import '@vera-components/color-picker/oklch';</script>
-  <vera-color-picker space="oklch" format="oklch"><label>Color <input name="brand" value="#3366ff"></label></vera-color-picker>
+  <script type="module">import '@vera-components/color-picker/plain-oklch';</script>
+  <div data-vera-color-picker data-vera-space="oklch" data-vera-format="oklch"><label>Color <input name="brand" value="#3366ff"></label></div>
   ```
 
   Across is chroma, up is lightness, and the hue slider is OKLCH's. Chroma is in percent of 0.33, a little over the most a color of sRGB has.
@@ -61,3 +79,16 @@ document.body.innerHTML = `
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. The color is on the element as `--vera-color-picker-color`.
 - **With no look of ours.** `import '@vera-components/color-picker/structure'` in place of `@vera-components/color-picker` registers the same element with the area, the ranges, the text field and the value of the form, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/color-picker/color-picker.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a height for `[data-vera-part="area"]` and for `[data-vera-part="swatch"]`, which are empty boxes. An edge for `[data-vera-part="thumb"]`, seen on light and on dark: ours is a white line in a black one. A focus ring on the area, `:has(:focus-visible)`, since the two ranges in it cannot be seen. `[data-vera-part="hue"]` and `[data-vera-part="alpha"]` are the browser's own ranges, drawn over their strips of color: `appearance: none` and a height of at least 24 CSS px show the strips. The OKLCH area comes with the look alone, from `@vera-components/color-picker/oklch`.
 - **Not in this version:** a popup (put it in a popover of yours), colors outside sRGB, an OKLCH area under a tag of your own. Not tried by hand yet: a screen reader.
+
+## The tag, `<vera-color-picker>`, until the next minor version
+
+```js
+import '@vera-components/color-picker';
+
+document.body.innerHTML = `
+  <form>
+    <vera-color-picker alpha>
+      <label>Brand color <input name="brand" value="#3366ff"></label>
+    </vera-color-picker>
+  </form>`;
+```

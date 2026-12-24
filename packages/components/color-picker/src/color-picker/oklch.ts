@@ -5,7 +5,6 @@
  * sRGB has only a part of the area, another one at each hue. That part is painted, and the rest is hatched: a point there gives the color with the most
  * chroma there is at its lightness, and the thumb stands on that one. So what is shown, said and written is always one color.
  */
-import { adoptOwnSheet } from '@verajs/components-utils';
 import { toOklch, toText } from './color.js';
 import type { Hsva, Rgba } from './color.js';
 import type { Space } from './space.js';
@@ -68,9 +67,8 @@ export const RULES =
   `${PANEL} [data-vera-part="area"]>canvas{position:absolute;inset:0;inline-size:100%;block-size:100%;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(135deg,#888 0 1px,#ddd 1px 8px)}` +
   `${PANEL}:has(canvas) [data-vera-part="hue"]{background:linear-gradient(to right,${HUES})}`;
 
-const ground = (host: HTMLElement, area: HTMLElement): ((hue: number) => void) => {
-  adoptOwnSheet(host, SHEET, RULES);
-  const canvas = host.ownerDocument.createElement('canvas');
+const ground = (area: HTMLElement): ((hue: number) => void) => {
+  const canvas = area.ownerDocument.createElement('canvas');
   canvas.width = WIDE;
   canvas.height = HIGH;
   area.prepend(canvas);
@@ -96,4 +94,4 @@ const ground = (host: HTMLElement, area: HTMLElement): ((hue: number) => void) =
   };
 };
 
-export const OKLCH: Space = { across: 'Chroma', up: 'Lightness', toRgba, from, hold, ground };
+export const OKLCH: Space = { across: 'Chroma', up: 'Lightness', toRgba, from, hold, ground, sheet: [SHEET, RULES] };
