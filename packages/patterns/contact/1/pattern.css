@@ -1,6 +1,6 @@
 /* Vera pattern: contact, version 1
    Yours to change. Plain CSS and the browser's own fields and checks: no component and no script. Give the form an
-   action, the address that takes the message; without one it is sent to the page it stands on.
+   action, the address that takes the message; without one nothing is received.
    Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
    All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
    @layer theme, base, vera, components, utilities; */

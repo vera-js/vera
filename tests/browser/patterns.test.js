@@ -108,7 +108,10 @@ for (const id of versions)
       expect(win.innerWidth, `${ON}: CONTROL`).to.equal(320);
       expect(outside(), ON).to.deep.equal([]);
       expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
-      for (const node of doc.querySelectorAll('main :is(button, a, h1, h2, h3, h4, em, label, summary)')) if (node.children.length === 0) node.textContent = 'Kostenvoranschlagserstellungsgebühr';
+      /** Each text of its own, so a label's too, beside the field it holds. */
+      const texts = [...doc.querySelectorAll('main :is(button, a, h1, h2, h3, h4, em, label, small, summary)')].flatMap((node) => [...node.childNodes].filter((one) => one.nodeType === 3 && one.data.trim() !== ''));
+      expect(texts.length, `${ON}: CONTROL, it has words`).to.be.above(0);
+      for (const text of texts) text.data = 'Kostenvoranschlagserstellungsgebühr';
       expect(outside(), `${ON}: long words`).to.deep.equal([]);
       expect(doc.documentElement.scrollWidth, `${ON}: long words`).to.be.at.most(320);
     });

@@ -13,7 +13,7 @@ This folder is not a package. Nothing in it is published to npm.
 | Pricing: three plans, one that stands out | [`pricing/1`](pricing/1) | none |
 | Questions: answers that open | [`questions/1`](questions/1) | none |
 | Quotes: what customers say, three beside each other | [`quotes/1`](quotes/1) | none |
-| Contact: a form of the browser's own fields | [`contact/1`](contact/1) | none |
+| Contact: a form of the browser's own fields; needs an address to send to | [`contact/1`](contact/1) | none |
 | Footer: links in groups and the small print | [`footer/1`](footer/1) | none |
 
 To see one, build, run `node examples/components/serve.js`, and open `/packages/patterns/?features/1` on the address it prints.
