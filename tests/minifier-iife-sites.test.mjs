@@ -227,10 +227,10 @@ const PINS = {
   'packages/components/file-browser/dist/vera-file-browser-element.min.js': 16,
   'packages/components/file-browser/dist/vera-file-browser.min.js': 16,
   'packages/components/scheduler/dist/vera-scheduler-days-of.min.js': 1,
-  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 21, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
+  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 23, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
   'packages/components/scheduler/dist/vera-scheduler-views.min.js': 3,
   'packages/components/scheduler/dist/vera-scheduler-week.min.js': 5,
-  'packages/components/scheduler/dist/vera-scheduler.min.js': 21, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
+  'packages/components/scheduler/dist/vera-scheduler.min.js': 23, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
   'packages/components/kanban/dist/vera-kanban-element.min.js': 3,
   'packages/components/kanban/dist/vera-kanban.min.js': 3,
   'packages/components/mention-input/dist/vera-mention-input-element.min.js': 18, // 17 → 18 (2026-12-24): the sheet's lookedUnder, once at load
@@ -244,7 +244,7 @@ const PINS = {
   'packages/components/alert/dist/vera-alert-element.min.js': 6, // 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
   'packages/components/alert/dist/vera-alert.min.js': 6,
   /** New (2026-12-24): the ./structure of eight, each its whole element with the look's sheet left out, so its sites are that one's, read there. */
-  'packages/components/button/dist/vera-button-structure.min.js': 4,
+  'packages/components/button/dist/vera-button-structure.min.js': 5, // 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
   'packages/components/carousel/dist/vera-carousel-structure.min.js': 8,
   'packages/components/combobox/dist/vera-combobox-structure.min.js': 10, // the whole combobox has one more
   'packages/components/dialog/dist/vera-dialog-structure.min.js': 4,
@@ -276,8 +276,16 @@ const PINS = {
   'packages/components/time-picker/dist/vera-time-picker-structure.min.js': 12,
   'packages/components/toast/dist/vera-toast-structure.min.js': 7,
   'packages/components/transfer-list/dist/vera-transfer-list-structure.min.js': 10,
-  'packages/components/button/dist/vera-button-element.min.js': 4,
-  'packages/components/button/dist/vera-button.min.js': 4,
+  /** New (2026-12-24): the ./structure of seven more, read the same way. */
+  'packages/components/file-input/dist/vera-file-input-structure.min.js': 6, // the whole file-input has one more
+  'packages/components/image-cropper/dist/vera-image-cropper-structure.min.js': 11,
+  'packages/components/inline-edit/dist/vera-inline-edit-structure.min.js': 7,
+  'packages/components/progress/dist/vera-progress-structure.min.js': 10,
+  'packages/components/toc/dist/vera-toc-structure.min.js': 3,
+  'packages/components/toolbar/dist/vera-toolbar-structure.min.js': 4,
+  'packages/components/tour/dist/vera-tour-structure.min.js': 8,
+  'packages/components/button/dist/vera-button-element.min.js': 5, // 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
+  'packages/components/button/dist/vera-button.min.js': 5, // 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
   'packages/components/textarea/dist/vera-textarea.min.js': 0,
   'packages/components/toast/dist/vera-toast-element.min.js': 6, // 5 → 6 (2026-12-16): markEntering adds it, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (toast mount, two-frame clock)
   'packages/components/toast/dist/vera-toast.min.js': 7,
