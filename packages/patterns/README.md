@@ -23,6 +23,7 @@ To see one, build, run `node examples/components/serve.js`, and open `/packages/
 - **It stands before the script runs**: the CSS is keyed on what the markup says, and only a state the component writes (`aria-selected`) on what it writes.
 - **Its colors are the page's** `--vera-*` properties, each with Vera's own default after it, light and dark.
 - **What tells one of several apart is seen in forced colors too** (a high contrast theme drops fills and shadows): the chosen tab, the row in use.
+- **Its pictures stand for yours**: small drawings in Vera's own accent, the same in light and in dark. Put in your own, for a dark page too.
 - **A `display` on something that can be `hidden` says `:not([hidden])`.**
 - **It names what is published**: every tag, attribute, slot, part and property is in the packages' own data.
 - **It asks nothing of another site**, and holds no script.
