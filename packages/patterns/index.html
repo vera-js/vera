@@ -35,18 +35,21 @@
   import { motion } from '@verajs/motion';
   import '@vera-components/tabs/structure';
 
+  /** First: core warns in development where a component meets directives that nobody has wired. */
+  wireDirectives([motion]);
+
   /** `?features/1` names the pattern and its version, `&twice` puts it in twice. Its paths are its own folder's. */
   const folder = /^\?([a-z-]+\/\d+)/.exec(location.search)?.[1] ?? 'features/1';
   const base = document.createElement('base');
   base.href = `/packages/patterns/${folder}/`;
   const look = document.createElement('link');
   look.rel = 'stylesheet';
-  look.href = 'pattern.css';
+  /** Whole: Firefox reads it before the <base> that goes in with it. */
+  look.href = `/packages/patterns/${folder}/pattern.css`;
   document.head.append(base, look);
   await new Promise((resolve) => (look.onload = resolve));
   const markup = await (await fetch('pattern.html')).text();
   document.querySelector('main').innerHTML = location.search.endsWith('&twice') ? markup + markup : markup;
-  wireDirectives([motion]);
   document.documentElement.toggleAttribute('data-ready', true);
 </script>
 </body>
