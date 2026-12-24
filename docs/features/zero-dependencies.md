@@ -32,7 +32,7 @@ name is first-party: core depends on `@verajs/inserts` (its production bundle in
 `directives` and `hooks` have `@verajs/core` as a peer, `ssr` also `@verajs/styles`, and `motion` has `@verajs/directives`.
 `lite` and `static` declare none at all.
 
-**Of the 85 `@vera-components/` packages, 82 declare none either.** A component names `@verajs/hooks` where it uses a hook,
+**Of the 86 `@vera-components/` packages, 83 declare none either.** A component names `@verajs/hooks` where it uses a hook,
 `@verajs/core` as a peer where it is a custom element, and another component where it is built from one (the date picker
 from the calendar).
 
