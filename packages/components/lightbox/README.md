@@ -23,8 +23,9 @@ With no script each link opens its picture, a new tab works, and the page prints
   closes it. Closing gives focus to the link of the picture last seen, scrolled into view. A page that closes it and opens it again
   at once (`dialog.close()`, then `open(n)`) gets the new opening whole: the close is told a task later, and by then it is open again.
 - **Moving between pictures** is the browser's own swipe and snap, with its fling, and the previous and next buttons, the arrow keys
-  (right to left too), Home and End. The count ("2 of 5") turns as the list passes halfway, not once the snap has ended; once it
-  has settled, the picture is said and `lightboxchange` fires.
+  (right to left too), Home and End. A press while the list still slides goes on from the picture it is sliding to, so three quick
+  presses are three pictures; a finger or the wheel on the list takes over from there. The count ("2 of 5") turns as the list passes halfway, not once the snap has ended; once it
+  has settled, the picture is said and `lightboxchange` fires, once, with the picture it rests on and not the ones it passed.
 - **Zoom:** pinch, double tap, Ctrl with the wheel or a trackpad's pinch, `+` and `-`, and the zoom button; the arrow keys move a
   zoomed picture. It zooms to the picture's own pixels, and at least twice. A pinch never stops a swipe: begun mid-swipe it zooms
   the picture moving into frame, and the swipe ends on it.

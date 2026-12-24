@@ -202,6 +202,118 @@ describe('vera-lightbox', () => {
     await until(() => part('zoom').getAttribute('aria-pressed') === 'false', 'the zoom out', 2000);
   });
 
+  /** The presses come in one task, so all but the first are made before the list has reached a picture, however fast the engine slides. */
+  const FIVE = [1, 2, 3, 4, 5].map(svg);
+  const key = (name) => part('close').dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  const rests = async (n, why) => {
+    const list = part('slides');
+    await until(() => Math.abs(list.scrollLeft - n * list.clientWidth) < 2 && part('previous').getAttribute('aria-disabled') === String(n === 0) && part('next').getAttribute('aria-disabled') === String(n === slides().length - 1), () => `${ON}, ${why}: rest on ${n}, at ${list.scrollLeft / list.clientWidth}`, 4000);
+    /** An end told late, or a second one, would come now. */
+    await frames(12);
+    expect(part('count').textContent, `${ON}, ${why}`).to.equal(`${n + 1} of ${slides().length}`);
+  };
+
+  it('every press of a key or a button counts while the list still slides, and one change is told, at its rest (CONTROL: one press is one picture)', async () => {
+    await place(FIVE);
+    await open(0);
+    key('ArrowRight');
+    await until(() => changes.length === 1, 'the first change', 4000);
+    await rests(1, 'CONTROL, one key');
+    expect(changes, `${ON}: CONTROL`).to.deep.equal([1]);
+    key('ArrowRight');
+    key('ArrowRight');
+    await until(() => changes.length > 1, 'the second change', 4000);
+    await rests(3, 'two keys');
+    expect(changes, `${ON}: two keys`).to.deep.equal([1, 3]);
+    part('previous').click();
+    part('previous').click();
+    await until(() => changes.length > 2, 'the third change', 4000);
+    await rests(1, 'two clicks');
+    expect(changes, `${ON}: two clicks`).to.deep.equal([1, 3, 1]);
+  });
+
+  it('a press halfway through a slide goes on from the picture it slides to', async () => {
+    await place(FIVE);
+    await open(0);
+    part('next').click();
+    await until(() => part('count').textContent === '2 of 5', 'the count to turn', 4000);
+    part('next').click();
+    await until(() => changes.includes(2), () => `${ON}: the third picture, told ${changes}`, 4000);
+    await rests(2, 'a press halfway');
+  });
+
+  it('there and back in one slide ends where it began, and more presses than pictures stop at the last', async () => {
+    await place(FIVE);
+    await open(0);
+    key('ArrowRight');
+    key('ArrowLeft');
+    await rests(0, 'there and back');
+    expect(changes, `${ON}: there and back`).to.deep.equal([]);
+    for (let n = 0; n < 9; n++) key('ArrowRight');
+    await until(() => changes.length > 0, 'the change', 4000);
+    await rests(4, 'nine keys');
+    expect(changes, `${ON}: nine keys`).to.deep.equal([4]);
+    key('ArrowLeft');
+    await until(() => changes.length > 1, 'the change back', 4000);
+    await rests(3, 'one back from the last');
+  });
+
+  /**
+   * The finger is an event of ours, so no engine stops the slide for it as a real one does: the row puts the list on the second picture itself.
+   * The key back comes before the engine tells that scroll: from the first picture it goes nowhere, from the End still aimed at it would go to the fourth.
+   */
+  it('a finger or the wheel on the list takes over from a press: the next one does not go on from its picture', async () => {
+    const touch = (type) => new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch' });
+    for (const name of ['finger', 'wheel']) {
+      changes.length = 0;
+      await place(FIVE);
+      await open(0);
+      const list = part('slides');
+      key('End');
+      list.dispatchEvent(name === 'finger' ? touch('pointerdown') : new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX: 1 }));
+      list.scrollTo({ left: list.clientWidth, behavior: 'instant' });
+      key('ArrowLeft');
+      if (name === 'finger') list.dispatchEvent(touch('pointerup'));
+      await until(() => changes.length > 0, `the change after the ${name}`, 4000);
+      await rests(1, name);
+      key('ArrowRight');
+      await until(() => changes.length > 1, `the change after the ${name}, one key on`, 4000);
+      await rests(2, `${name}, one key on`);
+      expect(changes, `${ON}: ${name}`).to.deep.equal([1, 2]);
+    }
+  });
+
+  it('closed in a slide and opened at another picture, it steps from that one', async () => {
+    await place(FIVE);
+    await open(0);
+    key('End');
+    viewer().close();
+    host.open(1);
+    key('ArrowRight');
+    await until(() => changes.length > 0, 'the change', 4000);
+    await rests(2, 'opened again');
+    expect(changes, ON).to.deep.equal([2]);
+  });
+
+  it('with less motion there is no slide, and every press counts the same', async () => {
+    const own = window.matchMedia;
+    window.matchMedia = (query) => (query.includes('prefers-reduced-motion') ? { matches: true } : own.call(window, query));
+    try {
+      await place(FIVE);
+      await open(0);
+      key('ArrowRight');
+      key('ArrowRight');
+      key('ArrowRight');
+      key('ArrowLeft');
+      expect(Math.round(part('slides').scrollLeft / part('slides').clientWidth), `${ON}: CONTROL, no slide`).to.equal(2);
+      await until(() => changes.length > 0, 'the change', 4000);
+      await rests(2, 'less motion');
+      expect(changes, ON).to.deep.equal([2]);
+    } finally {
+      window.matchMedia = own;
+    }
+  });
+
   it('a snap that ends under a finger lands at the lift: told once, and the buttons follow (CONTROL: none before the lift)', async function () {
     /** The order needs the engine's own end: a timer's end could come after the lift, which a snap with no hand on it covers. */
     if (!('onscrollend' in window)) return this.skip();
