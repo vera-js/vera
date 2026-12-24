@@ -103,8 +103,16 @@
       "params": [
         "name"
       ],
-      "message": "data-vd-each names a list and, after \"as\", its item; data-vd-each-key starts with that item.",
+      "message": "data-vd-each names a list and, after \"as\", its item; data-vd-each-key starts with that item, and data-vd-each-index is another plain name.",
       "fix": "Write data-vd-each=\"todos as {name}\" data-vd-each-key=\"{name}.id\"."
+    },
+    {
+      "code": "each-item-gone",
+      "params": [
+        "source"
+      ],
+      "message": "this row's item is no longer in \"{source}\", so nothing was written.",
+      "fix": "Rows stay on the page while the list is null: write [] to take them away."
     },
     {
       "code": "each-key",

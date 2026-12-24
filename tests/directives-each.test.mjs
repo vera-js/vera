@@ -87,6 +87,62 @@ test('by key: a kept row is the same element, and as few as can be move', async 
   observer.disconnect();
 });
 
+test('a row someone else moved or took out is put where the list says', async () => {
+  const host = await mount(LIST('{ todos: [] }'));
+  const list = host.firstElementChild;
+  const state = stateOf(list);
+  const ids = () => texts(host).join();
+  const kept = async (disturb) => {
+    state.todos = [1, 2, 3, 4].map((id) => item(id));
+    await settled();
+    const was = rows(host);
+    disturb(was);
+    state.todos = [...state.todos, item(9)];
+    await settled();
+    assert.equal(ids(), 't1,t2,t3,t4,t9');
+    assert.deepEqual(rows(host).slice(0, 4), was);
+  };
+  await kept(([one, , three]) => three.after(one));
+  await kept(([one, two]) => one.before(two));
+  await kept(([, two]) => two.remove());
+  await kept(([, two]) => doc.body.append(two));
+  await kept(([one]) => list.prepend(one));
+  await kept(([one]) => one.after(doc.createElement('hr')));
+  state.todos = [];
+  await settled();
+  assert.equal(rows(host).length, 0);
+});
+
+test('the row that has the focus is not the one that moves', async () => {
+  const host = await mount(LIST('{ todos: [] }', undefined, '<input><b data-vd-text="todo.title"></b><i data-vd-text="i"></i>'));
+  const state = stateOf(host.firstElementChild);
+  state.todos = [1, 2, 3, 4, 5].map((id) => item(id));
+  await settled();
+  const last = rows(host)[4];
+  last.querySelector('input').focus();
+  const moved = new Set();
+  const observer = new dom.window.MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((node) => moved.add(node))));
+  observer.observe(host.firstElementChild, { childList: true });
+  state.todos = [5, 1, 2, 6, 3, 4].map((id) => item(id));
+  await settled();
+  observer.disconnect();
+  assert.deepEqual(texts(host), ['t5', 't1', 't2', 't6', 't3', 't4']);
+  assert.equal(moved.has(last), false);
+  assert.equal(doc.activeElement, last.querySelector('input'));
+  assert.equal(moved.size, 5, 'CONTROL: the others moved around it');
+});
+
+test('a write from a row whose item is gone is said', async () => {
+  const host = await mount(LIST(THREE, undefined, '<b data-vd-text="todo.title"></b><button data-vd-on-click="{ todo.title: \'new\' }"></button>'));
+  const state = stateOf(host.firstElementChild);
+  state.todos = null;
+  await settled();
+  host.querySelector('button').click();
+  await settled();
+  assert.equal(state.todos, null);
+  assert.deepEqual(codes(host), ['each-item-gone']);
+});
+
 test('without a key the rows are taken in order', async () => {
   const host = await mount(LIST("{ words: ['x', 'y'] }", 'data-vd-each="words"', '<b data-vd-text="item"></b>'));
   assert.deepEqual(texts(host), ['x', 'y']);
@@ -237,6 +293,11 @@ test('refused by name: no template, two elements, a key of something else, a dat
   assert.equal(await refused('<template data-vd-each="todos"></template>'), 'each-pattern');
   assert.equal(await refused('<template data-vd-each="todos as todo" data-vd-each-key="id"><li></li></template>'), 'each-bad-value');
   assert.equal(await refused('<template data-vd-each="todos of todo"><li></li></template>'), 'each-bad-value');
+  assert.equal(await refused('<template data-vd-each="todos as _vdx"><li></li></template>'), 'state-reserved-key');
+  assert.equal(await refused('<template data-vd-each="todos" data-vd-each-index="_vdx"><li></li></template>'), 'state-reserved-key');
+  assert.equal(await refused('<template data-vd-each="todos" data-vd-each-index="__proto__"><li></li></template>'), 'state-reserved-key');
+  assert.equal(await refused('<template data-vd-each="todos as __proto__"><li></li></template>'), 'state-reserved-key');
+  for (const index of ['item', 'a.b', '@a', '1']) assert.equal(await refused(`<template data-vd-each="todos" data-vd-each-index="${index}"><li></li></template>`), 'each-bad-value', index);
   const host = await mount(`<ul data-vd-state="${THREE}" data-vd-list="{ sort: 'x' }"><template data-vd-each="todos"><li></li></template></ul>`);
   assert.ok(codes(host).includes('each-with-list'));
 });

@@ -27,6 +27,7 @@ import type { Ctx, Directive, EngineConnector, EngineSeams, ProvidedWrite } from
 
 /** `todos`, `group.todos as todo`, `@todos as todo`: where the list is read, and an item's name in a row. */
 const VALUE = /^\s*(@?[A-Za-z_][\w.-]*)(?:\s+as\s+([A-Za-z_][\w-]*))?\s*$/;
+const NAME = /^[A-Za-z_][\w-]*$/;
 const ATTRIBUTE = 'data-vd-each';
 /** A row's key, on the row: how a served page's rows are found again. No directive's name, so nothing asks who claims it. */
 const ROW = 'data-vera-each';
@@ -35,14 +36,15 @@ type Row = { readonly _el: Element; readonly _write: ProvidedWrite; _at: number;
 
 /**
  * The places, in rising order, that make the longest run already in order: those rows stay, the others move. `was` holds
- * each row's place before, or -1 for a new one.
+ * each row's place before, or -1 for a new one. The run goes through `held`, the place of the row that has the focus (-1
+ * for none): moved by an engine with no `moveBefore`, it would lose it.
  */
-const settledPlaces = (was: readonly number[]): Set<number> => {
+const settledPlaces = (was: readonly number[], held: number): Set<number> => {
   /** `ends[n]`: the place whose old place is the lowest a run of n + 1 can end with; `before[place]`: the one ahead of it. */
   const ends: number[] = [];
   const before: number[] = [];
   for (let at = 0; at < was.length; at++) {
-    if (was[at]! < 0) continue;
+    if (was[at]! < 0 || (held >= 0 && at !== held && at < held !== was[at]! < was[held]!)) continue;
     let low = 0;
     let high = ends.length;
     while (low < high) {
@@ -70,7 +72,8 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
   const found = VALUE.exec(el.getAttribute(ATTRIBUTE)!);
   const [, source = '', name = 'item'] = found ?? [];
   const [head, ...keyPath] = (el.getAttribute(`${ATTRIBUTE}-key`) ?? '').trim().split('.');
-  if (found === null || (head !== '' && head !== name)) {
+  const index = el.getAttribute(`${ATTRIBUTE}-index`)?.trim();
+  if (found === null || (head !== '' && head !== name) || (index && (index === name || !NAME.test(index)))) {
     ctx.reject('each-bad-value', [name]);
     return;
   }
@@ -85,7 +88,11 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     ctx.reject('each-with-list');
     return;
   }
-  const index = el.getAttribute(`${ATTRIBUTE}-index`)?.trim();
+  for (const key of [name, index])
+    if (key !== undefined && /^_vd|^__proto__$/.test(key)) {
+      ctx.reject('state-reserved-key', [key]);
+      return;
+    }
 
   let rows: Map<string, Row> | null = null;
 
@@ -114,7 +121,10 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
         const list = ctx.get(source);
         /** The row's place, unless the list has changed and not been drawn again yet. */
         const at = Array.isArray(list) ? (list[made._at] === made._item ? made._at : list.indexOf(made._item)) : -1;
-        if (at < 0) return true;
+        if (at < 0) {
+          ctx.reject('each-item-gone', [source]);
+          return true;
+        }
         const copy = [...(list as unknown[])];
         copy[at] = value;
         ctx.set(source, copy);
@@ -178,13 +188,18 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     }
     rows = next;
     for (const gone of old.values()) gone._el.remove();
-    const stay = settledPlaces(was);
+    /** The child of the list's parent that has the focus in it: a row, or something else. */
+    let focused: Node | null = (el.getRootNode() as Partial<DocumentOrShadowRoot>).activeElement ?? null;
+    while (focused !== null && focused.parentNode !== parent) focused = focused.parentNode;
+    const order = [...next.values()];
+    const held = focused === null ? -1 : order.findIndex(({ _el }) => _el === focused);
+    const stay = settledPlaces(was, held >= 0 && was[held]! >= 0 ? held : -1);
     let last: Element = el;
-    let at = 0;
-    for (const { _el } of next.values()) {
-      if (!stay.has(at++)) place(parent, _el, last.nextSibling);
+    order.forEach(({ _el }, at) => {
+      /** A row that stays by our reckoning may have been moved or taken out by someone else: 4 is a sibling further on. */
+      if (!stay.has(at) || (last.nextSibling !== _el && (_el.parentNode !== parent || last.compareDocumentPosition(_el) !== 4))) place(parent, _el, last.nextSibling);
       last = _el;
-    }
+    });
   };
 
   let drawing = false;
