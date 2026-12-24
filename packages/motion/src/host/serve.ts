@@ -150,7 +150,8 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
       }
       /** On one kept from an earlier run too: a nonce is one response's. */
       if (options.nonce !== undefined) element.setAttribute('nonce', options.nonce);
-      const sheet = textSheet();
+      /** Kept a call: a minifier pastes a function with one caller into it, and every rule of the sheet would hold this scope, and the page. */
+      const sheet = /*@__NOINLINE__*/ textSheet();
       const delivery = { element, sheet, written: new Set<string>(), reduced: null, noJs: null } as unknown as MotionDelivery;
       sheets.set(root, (held = { delivery, sheet }));
     }

@@ -61,9 +61,11 @@ const PLAIN_URL = /url\([ \t]*[\w./:?&=%#~+@,-]+[ \t]*\)/gi;
  * This sheet's questions, each distinct text asked once: a motion's values stand in several of its rules, and an ease in
  * every motion of a page.
  *
- * **It takes no callback of the server pass's**: every rule holds these questions, and a callback holds the page. Handed one that
- * reported a refusal, each page's document outlived V8's young collections: a page of 8 motions took 19% more instructions to
- * serve, for the collections (Node 24.24, 2026-12-24). It keeps what it refused as strings, for the pass to take (`told`).
+ * **Nothing here reaches the page being served**: every rule holds these questions, and what they reach outlives V8's young
+ * collections with them. Two things did, each enough alone: a callback of the pass's that reported a refusal (what is refused is
+ * kept as strings now, for the pass to take: `told`), and this function's own scope once a minifier had pasted its one caller into
+ * the pass (the call there is kept one). A page of 8 motions took 19% more instructions to serve with both, and with the second
+ * alone (Node 24.24, the production file, 2026-12-24).
  */
 const asking = (): Asks => {
   const answers = new Map<string, boolean>();

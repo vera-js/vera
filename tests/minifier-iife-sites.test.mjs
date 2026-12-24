@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { iifes } from './iife-count.mjs';
 import { packageDirs } from '../scripts/packages.mjs';
 
@@ -435,3 +436,26 @@ test('no comment survives into a production bundle, in its code or in a style st
   assert.deepEqual(off, [], 'a comment shipped: write a note on a sheet above its string');
 });
 
+/**
+ * **What every rule of a served sheet holds is made outside the page's scope, in the minified file too.** The sheet's maker has one caller;
+ * pasted into it, its functions keep that scope, so each page's document outlived the young collections: +19% of a page of 8 motions (2026-12-24).
+ */
+test("the server sheet's questions stand in no function that makes the page's style element", () => {
+  const isFunction = (node) => ts.isFunctionLike(node) && !ts.isMethodDeclaration(node);
+  for (const file of ['host-ssr', 'ssr']) {
+    const source = ts.createSourceFile(file, readFileSync(join(root, `packages/motion/dist/vera-motion-${file}.min.js`), 'utf8'), ts.ScriptTarget.Latest, true);
+    const questions = [];
+    const makers = [];
+    const walk = (node) => {
+      if (ts.isMethodDeclaration(node) && node.name.getText() === 'stays') questions.push(node);
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'createElement') makers.push(node);
+      ts.forEachChild(node, walk);
+    };
+    walk(source);
+    assert.ok(questions.length === 1 && makers.length > 0, `CONTROL: ${file} has the questions once (${questions.length}) and makes an element (${makers.length})`);
+    const around = [];
+    for (let node = questions[0].parent; node; node = node.parent) if (isFunction(node)) around.push(node);
+    assert.ok(around.length > 0, `CONTROL: ${file}'s are made in a function`);
+    assert.deepEqual(around.filter((fn) => makers.some((call) => call.pos >= fn.pos && call.end <= fn.end)).length, 0, `${file}: the sheet's maker was pasted into the page's pass`);
+  }
+});
