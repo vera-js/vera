@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/mention-input",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publishConfig": {
     "access": "public"
   },
@@ -46,7 +46,7 @@
     "./dist/vera-mention-input.min.js"
   ],
   "dependencies": {
-    "@verajs/hooks": "^0.2.2"
+    "@verajs/hooks": "^0.2.3"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"

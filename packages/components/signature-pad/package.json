@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/signature-pad",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },
@@ -50,7 +50,7 @@
     "./dist/vera-signature-pad.min.js"
   ],
   "dependencies": {
-    "@verajs/hooks": "^0.2.2"
+    "@verajs/hooks": "^0.2.3"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"

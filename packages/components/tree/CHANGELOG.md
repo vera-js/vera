@@ -1,5 +1,14 @@
 # @vera-components/tree
 
+## 0.2.1
+
+### Patch Changes
+
+- 06c1882: `tree.mayMove` gets a fourth argument, `reason`: `'pointer'` for a drag and its drop, `'keyboard'` for Ctrl+V and Alt with an arrow, as `beforetreemove` names it. A move refused by a key fires no event, so a page that shows why it refused can now tell a key from a drag, which asks at every place it comes to. A function with three arguments goes on as it is.
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.0
 
 ### Minor Changes

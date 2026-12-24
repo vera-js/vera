@@ -1,5 +1,14 @@
 # @vera-components/input
 
+## 0.2.2
+
+### Patch Changes
+
+- 5a4ec4a: `shortcut` leaves a key alone where a listener before it has moved the focus to a field for that key. A closed `<vera-select>` with a search line does so with a letter, and an input with `shortcut="s"` took the "s".
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.1
 
 ### Patch Changes

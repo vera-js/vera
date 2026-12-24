@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/tabs",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publishConfig": {
     "access": "public"
   },
@@ -62,7 +62,7 @@
     "@verajs/core": "^0.5.3"
   },
   "dependencies": {
-    "@verajs/hooks": "^0.2.2"
+    "@verajs/hooks": "^0.2.3"
   },
   "files": [
     "dist",

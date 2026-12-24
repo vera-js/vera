@@ -1,5 +1,18 @@
 # @vera-components/select
 
+## 0.2.3
+
+### Patch Changes
+
+- e0f3103: The first press after something on the page was dragged is a press in Safari too. Safari sends no `pointerdown` for it, so it did nothing: a bar or a handle did not move, a stroke was not drawn, a row was not lifted, and an open list stayed open at a press outside.
+- bb629c1: `<vera-select>` says its description and its error: `aria-describedby` and `aria-invalid` on the element reach its trigger, where the focus is. They stayed on the element, so a hint or an error tied to it was shown and never read out. The description needs an engine with element references (Chrome and Edge 135, Firefox 136, Safari 16.4).
+- 487ed35: Letters typed right after a searchable `<vera-select>` opens all reach its search line. The search gets the focus a frame after the open, and until then a letter moved the highlight and was lost to the search, so on a slow frame "lis" searched for "is". Backspace and Delete in that moment no longer take a value away, and Tab leaves the select, where it went to the search of the list it had just closed.
+  
+  A letter typed on a closed `<vera-select>` with a search line opens it and is the first letter of the search's text. It moved the highlight and was not in the search, so "lis" searched for "is". Without a search line nothing changes.
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes

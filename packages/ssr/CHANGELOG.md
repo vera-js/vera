@@ -1,5 +1,13 @@
 # @verajs/ssr
 
+## 0.3.16
+
+### Patch Changes
+
+- 0ca3fcb: `parsePage` reads `data-vd-untrusted` on the page's `<html>` or `<body>` tag: `page.body` carries it (`page.head` too, for `<html>`), and a query finds it.
+- 0d818fd: With the `untrusted` pack wired, a component rendered on or under `data-vd-untrusted` is served with its directives as written, in shadow and in light DOM, and so is every component in it. Where the markup's tags do not nest, everything after them in it is served that way too.
+- b9f6d1b: A spread's keys win on the server over an attribute written after it in the tag, as they do in a client render: `<p ${spread({ title: null })} title="b">` is served with no `title`, and `'?hidden': false` takes away a `hidden` written later. An attribute written before a binding of its name wins with a spread in the tag too. Two attributes written with no space between them are served apart when the first writes nothing: `<p lang="${null}"id="b">` was served as `<pid="b">`. In a tag that holds a spread or a ref, the written attributes are served before it, so their order can change.
+
 ## 0.3.15
 
 ### Patch Changes
