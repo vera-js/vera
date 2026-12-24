@@ -69,16 +69,20 @@ test('the wiring: tablist, tabs and panels get their roles and pair by id; the f
   assert.equal(list.getAttribute('role'), 'tablist');
   const tabs = tabsOf(el);
   assert.equal(tabs.length, 3, 'three tabs');
-  const panels = [...el.querySelectorAll('[role="tabpanel"]')];
+  const panels = [...el.querySelectorAll(':scope > section')];
   assert.equal(panels.length, 3, 'three panels');
   tabs.forEach((tab, i) => {
     assert.equal(tab.getAttribute('aria-controls'), panels[i].id, `tab ${i} controls its panel`);
-    assert.equal(panels[i].getAttribute('aria-labelledby'), tab.id, `panel ${i} is named by its tab`);
   });
+  const wired = () => panels.map((panel) => [panel.getAttribute('role'), panel.getAttribute('aria-labelledby')]);
+  assert.deepEqual(wired(), [['tabpanel', tabs[0].id], [null, null], [null, null]], 'the shown panel alone is one, named by its tab');
   assert.deepEqual(tabs.map((tab) => tab.getAttribute('aria-selected')), ['true', 'false', 'false']);
   assert.deepEqual(shown(el), ['Pa'], 'only the first panel shows');
   assert.equal(el.getAttribute('value'), 'a', 'value reflects the selection');
   assert.equal(panels[0].getAttribute('tabindex'), '0', 'a panel with nothing focusable takes focus itself');
+  tabs[2].click();
+  await settle();
+  assert.deepEqual(wired(), [[null, null], [null, null], ['tabpanel', tabs[2].id]], 'and it goes with the choice');
   drop(el);
 });
 
@@ -256,7 +260,7 @@ test('tabs with no value: one put before the selected one leaves it selected, an
   list.prepend(Object.assign(doc.createElement('button'), { type: 'button', textContent: 'Zero' }));
   await settle();
   assert.deepEqual([chosen(el), el.getAttribute('value'), shown(el), log], ['Two', '2', ['P2'], []]);
-  assert.deepEqual([panel.getAttribute('role'), panel.hasAttribute('hidden'), panel.getAttribute('aria-labelledby') === tabsOf(el)[0].id], ['tabpanel', true, true], 'the new pair is wired');
+  assert.deepEqual([panel.hasAttribute('hidden'), panel.id !== '' && tabsOf(el)[0].getAttribute('aria-controls') === panel.id], [true, true], 'the new pair is wired');
   const ids = [...el.querySelectorAll('[id]')].map((node) => node.id);
   assert.deepEqual([ids.length, new Set(ids).size], [6, 6], ids.join(', '));
   drop(el);
@@ -461,7 +465,7 @@ test('a change inside a tab writes nothing, and a press writes only what changed
   assert.ok(pressed.includes('aria-selected on b'), `CONTROL: the press wrote: ${pressed.join(', ')}`);
   assert.deepEqual(
     pressed.filter((write) => !write.startsWith('tabindex ')),
-    ['aria-selected on a', 'aria-selected on b', 'hidden on a', 'hidden on b', 'value on host'],
+    ['aria-labelledby on a', 'aria-labelledby on b', 'aria-selected on a', 'aria-selected on b', 'hidden on a', 'hidden on b', 'role on a', 'role on b', 'value on host'],
     'only the two tabs, their two panels and the host',
   );
   drop(el);

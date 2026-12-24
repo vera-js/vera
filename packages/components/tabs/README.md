@@ -43,6 +43,9 @@ their text, reveals the panel, and the element selects its tab (`reason: 'find'`
 already shown it). `findable="false"` hides them fully, written with the markup or later. It is the word "false", as a property too (`el.findable = 'false'`): without the attribute they can be found. A page rule giving hidden elements `display: none` blocks
 this, and development says so.
 
+**The shown panel alone** has `role="tabpanel"` and its tab's name: a closed one with them would be an empty tab panel to a screen reader. Style a
+panel by its `data-value`.
+
 **A panel takes focus** when it holds nothing Tab stops on (`tabindex="0"`; a disabled control or one
 with `tabindex="-1"` does not count), so a keyboard user reaches its text. Once you put a control in the shown panel, the
 panel is no Tab stop any more; while it has the focus itself, that waits until the focus leaves it. The other way is not watched: a shown panel whose

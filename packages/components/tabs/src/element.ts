@@ -223,12 +223,17 @@ export const setup = (host: TabsHost) => {
         tab.setAttribute('aria-controls', panel.id);
         controls.set(tab, panel.id);
       }
-      put(panel, 'role', 'tabpanel');
-      put(panel, 'aria-labelledby', tab.id);
       stopAt(panel, i === index);
       if (i === index) {
+        put(panel, 'role', 'tabpanel');
+        put(panel, 'aria-labelledby', tab.id);
         if (panel.hasAttribute('hidden')) panel.removeAttribute('hidden');
-      } else put(panel, 'hidden', UNTIL_FOUND && findable !== 'false' ? 'until-found' : '');
+      } else {
+        put(panel, 'hidden', UNTIL_FOUND && findable !== 'false' ? 'until-found' : '');
+        /** Hidden until found it keeps its box, and with a role or a name it would be an empty tab panel to a screen reader. */
+        panel.removeAttribute('role');
+        panel.removeAttribute('aria-labelledby');
+      }
     }
     if (showing !== null && showing.parentNode === host && !paired.includes(showing)) showing.setAttribute('hidden', '');
     showing = paired[index] ?? null;

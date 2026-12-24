@@ -95,6 +95,26 @@ const patterns = async (ctx, next) => {
   return undefined;
 };
 
+/**
+ * **What the engine gives a screen reader**, for `executeServerCommand('ax-tree')`: each node of the page's accessibility tree that is not ignored, as its
+ * role and its name. Chromium alone, by its DevTools protocol; `null` in Firefox and WebKit, where Playwright gives no engine tree.
+ */
+const axTree = {
+  name: 'ax-tree',
+  async executeCommand({ command, session }) {
+    if (command !== 'ax-tree') return undefined;
+    const page = session.browser.getPage(session.id);
+    if (page.context().browser()?.browserType().name() !== 'chromium') return { nodes: null };
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      return { nodes: nodes.filter((node) => !node.ignored).map((node) => ({ role: node.role?.value ?? '', name: node.name?.value ?? '' })) };
+    } finally {
+      await cdp.detach();
+    }
+  },
+};
+
 /** The redirect hops that carried an id, for `/wtr-hops`. */
 const hops = [];
 
@@ -298,7 +318,7 @@ export default {
     : production ? PRODUCTION_FILES
     : ['tests/browser/**/*.test.js', '!tests/browser/limits/**', '!tests/browser/production/**', '!tests/browser/held/**'],
   nodeResolve: production ? { exportConditions: ['production'] } : true,
-  plugins: [minifiedImports],
+  plugins: [minifiedImports, axTree],
   ...(production && controlReport !== undefined ? { reporters: [defaultReporter(), controlReporter(controlReport)] } : {}),
   /**
    * A real SSE wire for the stream suite: the runner's own server pushes one JSON patch and one

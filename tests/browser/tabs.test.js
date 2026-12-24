@@ -5,7 +5,7 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia, sendKeys } from '@web/test-runner-commands';
+import { emulateMedia, executeServerCommand, sendKeys } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
@@ -151,6 +151,24 @@ it('inactive panels are hidden="until-found" where the engine has it, plain hidd
   expect(panel.hasAttribute('tabindex'), 'and the inactive panel is out of the Tab order').to.equal(false);
   const plain = await mount('findable="false"');
   expect(plain.querySelector('[data-value="c"]').getAttribute('hidden'), 'findable="false"').to.equal('');
+});
+
+it('the accessibility tree has the shown panel alone, before and after a change and a find (CONTROL: the three tabs are in it)', async function () {
+  const el = await mount();
+  const read = async () => (await executeServerCommand('ax-tree')).nodes;
+  const parts = (nodes, role) => nodes.filter((node) => node.role === role).map((node) => node.name);
+  let nodes = await read();
+  if (nodes === null) return this.skip();
+  expect(parts(nodes, 'tab'), `${ON}: CONTROL`).to.deep.equal(['Alpha', 'Beta', 'Gamma']);
+  expect(parts(nodes, 'tabpanel'), `${ON}: as it comes`).to.deep.equal(['Alpha']);
+  tabs(el)[1].click();
+  await frame();
+  nodes = await read();
+  expect(parts(nodes, 'tabpanel'), `${ON}: after a press`).to.deep.equal(['Beta']);
+  el.querySelector('[data-value="c"]').dispatchEvent(new Event('beforematch', { bubbles: true }));
+  await frame();
+  nodes = await read();
+  expect(parts(nodes, 'tabpanel'), `${ON}: after a find`).to.deep.equal(['Gamma']);
 });
 
 it('findable written after the tabs are set up hides the inactive panels the new way, and taken off, the old way again', async () => {
