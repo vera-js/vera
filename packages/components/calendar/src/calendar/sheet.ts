@@ -28,7 +28,8 @@ export const LOOK =
   `${part('header', ':is([data-several],[data-menus])')} :where([data-vera-part="heading"]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
   `${part('header', '[data-several]')} :where(button){position:relative}` +
   `${part('menus')}{display:flex;gap:4px}` +
-  `${part('menus')} :where(select){min-block-size:max(24px,2.25em);border:0;background:none;color:inherit;font:inherit;font-weight:600;border-radius:${RADIUS};cursor:pointer}` +
+  /** A size and not a least size: WebKit on macOS puts its own least height on a <select> it draws. */
+  `${part('menus')} :where(select){block-size:max(24px,2.25em);border:0;background:none;color:inherit;font:inherit;font-weight:600;border-radius:${RADIUS};cursor:pointer}` +
   `${part('menus')} :where(select:hover){background:${HOVER}}` +
   `${part('menus')} :where(select:disabled){opacity:.4;background:none;cursor:default}` +
   /** The engine draws the list on its own ground, so its text is not the page's. */

@@ -195,6 +195,8 @@ describe('textarea: data-vera-autosize', () => {
   });
 
   it('an empty one is as wide as a native textarea with no cols, near enough, also with the look off and in a narrow box; words widen it (CONTROL: a width of the page wins)', async () => {
+    /** Letters of one width: a native one in Firefox adds the font's widest letter less its average one, which no unit of CSS says (44 px in macOS's serif). */
+    box.style.fontFamily = 'monospace';
     const width = (el) => el.getBoundingClientRect().width;
     for (const off of ['', ' data-vera-look="none"']) {
       const [grown, native, own] = await place(`<textarea data-vera-textarea data-vera-autosize${off}></textarea><textarea data-vera-textarea${off}></textarea><textarea data-vera-textarea data-vera-autosize${off} style="min-width:0;width:60px"></textarea>`);

@@ -185,7 +185,7 @@ describe('vera-calendar', () => {
   it('month and year menus: 24px or more, focus stays in them, one month shows no second title, axe finds nothing', async () => {
     const host = await mount('<form><vera-calendar aria-label="Birthday" month="1990-06" min="1926-01-01" max="2026-12-31" month-menus></vera-calendar></form>');
     const menu = $('[data-vera-part="month-menu"]');
-    for (const select of host.querySelectorAll('select')) expect(select.getBoundingClientRect().height >= 24, `${ON}: ${select.dataset.veraPart}`).to.equal(true);
+    for (const select of host.querySelectorAll('select')) expect(select.getBoundingClientRect().height, `${ON}: ${select.dataset.veraPart}`).to.be.at.least(24);
     expect(getComputedStyle($('caption')).display, ON).to.equal('none');
     expect($('[data-vera-part="heading"]').getBoundingClientRect().width <= 1, `${ON}: the title is for the ear`).to.equal(true);
     expect(await violations(), ON).to.deep.equal([]);
