@@ -31,13 +31,14 @@ export const warnName = (control: Element, subject: string): void => {
 /** The start tag to write in place of `host` and its `control`. The words of a wait are the wait itself, so at rest there are none to write. */
 export const plainMarkup = (host: Element, control: Element): string => {
   const scale = host.getAttribute('scale');
-  const wait = [[host.hasAttribute('pending-label') ? 'pending-label' : 'pending', 'data-vera-wait'], ['pending-mark', 'data-vera-wait-mark']] as const;
+  const wait = [[host.hasAttribute('pending-label') ? 'pending-label' : 'pending', 'data-vera-wait']] as const;
   return plainStart(host, control, scale === null ? 'data-vera-button' : `data-vera-button=${quoted(scale)}`, [
     ['variant', 'data-vera-variant'],
     ['appearance', 'data-vera-appearance'],
     ['shape', 'data-vera-shape'],
     ['data-vera-look', 'data-vera-look'],
     ...(host.hasAttribute('pending') ? wait : []),
+    ['pending-mark', 'data-vera-wait-mark'],
     ['done-label', 'data-vera-done'],
   ]);
 };

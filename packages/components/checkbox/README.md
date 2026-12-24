@@ -23,7 +23,7 @@ with a bundler. A page with no mixed box needs nothing else. The import adds mix
 | --- | --- |
 | the look, 24 × 24 CSS px to press | `data-vera-checkbox`, and `checkbox.css` |
 | `indeterminate` | `data-vera-indeterminate`. `"false"` is not mixed, as a framework writes it |
-| `shape="circle"` | the same, on the input |
+| `shape="circle"` | `data-vera-shape="circle"` |
 | `data-vera-look="none"` | the same, on the input |
 | the name checked in development | the same, and a mark on something that is no checkbox is named |
 | works in any shadow root | link `checkbox.css` in it; for mixed, call `adopt(root)` from the same import, once for each root |

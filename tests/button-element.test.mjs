@@ -6,7 +6,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildSync } from 'esbuild';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { ROOT } from '../scripts/packages.mjs';
 import { isProduction, load } from './dist.mjs';
 
 /** jsdom reports a submit it cannot navigate as "not implemented"; every row prevents or counts submits itself. */
@@ -47,6 +49,14 @@ test('development says once for a page that the tag goes, with the markup to wri
   await mount('<vera-button><a href="/next">Next</a></vera-button>');
   await task();
   assert.deepEqual(codes(), [], 'once');
+});
+
+test('the markup it prints: at rest the words of a wait are left out, and its setting is not', async () => {
+  /** From the source: the line itself is said once for a page, in the row above. */
+  const { outputFiles } = buildSync({ absWorkingDir: ROOT, entryPoints: ['packages/components/button/src/button/checks.ts'], bundle: true, write: false, format: 'esm', define: { __DEV__: 'true' }, logLevel: 'silent' });
+  const { plainMarkup } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+  const element = await mount('<vera-button pending-label="Saving" pending-mark="none" shape="square"><button type="button">Save</button></vera-button>');
+  assert.equal(plainMarkup(element, element.firstElementChild), '<button data-vera-button data-vera-shape="square" data-vera-wait-mark="none">');
 });
 
 test("the author's button is kept where it is and marked; the host takes its own mark and renders nothing", async () => {

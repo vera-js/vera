@@ -104,6 +104,12 @@ describe('the plain checkbox', () => {
     await mixed(no);
   });
 
+  it('data-vera-shape="circle" rounds it (CONTROL: without it it is not round)', async () => {
+    const wrap = await mount(LABELED('data-vera-checkbox data-vera-shape="circle"') + LABELED('data-vera-checkbox'));
+    const [round, square] = [...wrap.querySelectorAll('input')].map((input) => getComputedStyle(input).borderTopLeftRadius);
+    expect([round, square === round], ON).to.deep.equal(['50%', false]);
+  });
+
   it('with data-vera-look="none" it is the engine\'s own, and mixed', async () => {
     const input = (await mount(LABELED('data-vera-checkbox data-vera-look="none" data-vera-indeterminate'))).querySelector('input');
     await mixed(input);

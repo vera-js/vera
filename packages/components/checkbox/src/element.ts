@@ -65,7 +65,7 @@ const serve = (input: HTMLInputElement, look: string | null, mixed: boolean): ((
 };
 
 /** What the host's attributes are on the input itself. */
-const MARKS = [['indeterminate', 'data-vera-indeterminate'], ['shape', 'shape'], ['data-vera-look', 'data-vera-look']] as const;
+const MARKS = [['indeterminate', 'data-vera-indeterminate'], ['shape', 'data-vera-shape'], ['data-vera-look', 'data-vera-look']] as const;
 
 /** Development: the warnings this host and its input call for. Each code is named literally at its call. */
 const warn = (host: Element, input: HTMLInputElement | null): void => {
