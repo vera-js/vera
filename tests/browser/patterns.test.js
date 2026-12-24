@@ -303,7 +303,13 @@ if (versions.includes('gallery/1'))
       const { doc, win } = await opened(1000);
       const count = () => part(doc, 'count').textContent;
       const all = doc.querySelectorAll('figure a').length;
-      const at = (n) => until(() => count() === `${n} of ${all}`, () => `${ON}: picture ${n}, at "${count()}"`, 4000);
+      let told = 0;
+      doc.addEventListener('lightboxchange', (event) => (told = event.detail.index));
+      /**
+       * At rest, by the viewer's own event: the count turns halfway, and a key pressed in the second half of a slide goes to the picture that is
+       * coming already, so one step of two is lost. This row does not cover that.
+       */
+      const at = (n) => until(() => count() === `${n} of ${all}` && told === n - 1, () => `${ON}: picture ${n}, at "${count()}", told ${told + 1}`, 4000);
       expect(all, `${ON}: CONTROL`).to.be.above(2);
       /** Taken by the viewer, so the browser does not scroll the list by the same key. */
       const press = (key) => expect(doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), `${ON}: ${key} is taken`).to.equal(false);
