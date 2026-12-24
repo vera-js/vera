@@ -611,7 +611,7 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
       <article class="card wide">
         <div class="preview"><vera-button appearance="filled"><button type="button">Continue</button></vera-button> <vera-button variant="brand" appearance="filled"><button type="button">Save</button></vera-button> <vera-button variant="danger" appearance="filled"><button type="button">Delete</button></vera-button></div>
         <footer>
-          <h3>Filled, each intent: hover one (it fills at 90% of its intent, in light and dark alike)</h3>
+          <h3>Filled, each intent: hover one (it fills at 94% of its intent, in light and dark alike)</h3>
           <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>&lt;vera-button appearance=&quot;filled&quot;&gt;&lt;button type=&quot;button&quot;&gt;Continue&lt;/button&gt;&lt;/vera-button&gt; &lt;vera-button variant=&quot;brand&quot; appearance=&quot;filled&quot;&gt;&lt;button type=&quot;button&quot;&gt;Save&lt;/button&gt;&lt;/vera-button&gt; &lt;vera-button variant=&quot;danger&quot; appearance=&quot;filled&quot;&gt;&lt;button type=&quot;button&quot;&gt;Delete&lt;/button&gt;&lt;/vera-button&gt;</code></pre></details>
         </footer>
       </article>
@@ -3808,6 +3808,13 @@ list.addEventListener('click', ({ target }) =&gt; {
         <footer>
           <h3>Remote, loading, with an overflow line</h3><p>The page owns filtering; edits emit the filter event</p>
           <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>&lt;vera-select remote loading debounce=&quot;300&quot; loading-message=&quot;Finding flavors…&quot; overflow-message=&quot;1,250 more flavors&quot; aria-label=&quot;Flavor&quot;&gt;&lt;option value=&quot;vanilla&quot;&gt;Vanilla&lt;/option&gt;&lt;/vera-select&gt;</code></pre></details>
+        </footer>
+      </article>
+      <article class="card wide">
+        <div class="preview">Flavor <vera-select sizing="options" value="vanilla" aria-label="Flavor"><optgroup label="Classics"><option value="vanilla">Vanilla</option><option value="chocolate" data-description="the safe pick">Chocolate</option></optgroup><vera-option value="pistachio" data-group="Modern"><svg slot="icon" viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg> Pistachio<span slot="description">polarizing, correctly</span></vera-option><optgroup label="Modern"><option value="strawberry">Strawberry</option></optgroup></vera-select> for the cake</div>
+        <footer>
+          <h3>As wide as its longest choice</h3><p>sizing=&quot;options&quot;: in a line of text or a toolbar it keeps its width when another choice is made</p>
+          <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>Flavor &lt;vera-select sizing=&quot;options&quot; value=&quot;vanilla&quot; aria-label=&quot;Flavor&quot;&gt;&lt;optgroup label=&quot;Classics&quot;&gt;&lt;option value=&quot;vanilla&quot;&gt;Vanilla&lt;/option&gt;&lt;option value=&quot;chocolate&quot; data-description=&quot;the safe pick&quot;&gt;Chocolate&lt;/option&gt;&lt;/optgroup&gt;&lt;vera-option value=&quot;pistachio&quot; data-group=&quot;Modern&quot;&gt;&lt;svg slot=&quot;icon&quot; viewBox=&quot;0 0 16 16&quot; width=&quot;16&quot; height=&quot;16&quot;&gt;&lt;circle cx=&quot;8&quot; cy=&quot;8&quot; r=&quot;6&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt; Pistachio&lt;span slot=&quot;description&quot;&gt;polarizing, correctly&lt;/span&gt;&lt;/vera-option&gt;&lt;optgroup label=&quot;Modern&quot;&gt;&lt;option value=&quot;strawberry&quot;&gt;Strawberry&lt;/option&gt;&lt;/optgroup&gt;&lt;/vera-select&gt; for the cake</code></pre></details>
         </footer>
       </article>
       <article class="card wide">

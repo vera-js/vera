@@ -54,7 +54,7 @@ const PINS = {
   'packages/components/icon/dist/vera-icon.min.js': 2,
   'packages/components/kbd/dist/vera-kbd-element.min.js': 4,
   'packages/components/kbd/dist/vera-kbd.min.js': 5,
-  'packages/components/select/dist/vera-select-elements.min.js': 5,
+  'packages/components/select/dist/vera-select-elements.min.js': 6, // 5 → 6 (2026-12-24): the longest labels, in a render with sizing="options" alone
   'packages/components/spinner/dist/vera-spinner-element.min.js': 0,
   /** The tenth is borrow(), called once, where an input with a clear button is wired: once per such input, never per key (by reading the bundle). */
   'packages/components/input/dist/vera-input-element.min.js': 12, // 7 → 12 (2026-12-23): a shortcut's reading, once per input that has one, and whether a key is composing; 8 → 7 (2026-12-23): the default input's attribute copy, with one caller, is gone; what serves `value` stays calls
@@ -101,10 +101,10 @@ const PINS = {
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
    * floor and against Shoelace and Chakra.
    */
-  'packages/components/tree/dist/vera-tree-element.min.js': 6,
-  'packages/components/tree/dist/vera-tree.min.js': 6,
+  'packages/components/tree/dist/vera-tree-element.min.js': 7, // 6 → 7 (2026-12-24): the report of a page's isOpen that throws, only then
+  'packages/components/tree/dist/vera-tree.min.js': 7, // 6 → 7 (2026-12-24): the report of a page's isOpen that throws, only then
   /** The opt-in form entry: the tree's 6, and 4 of its form helpers with one caller each (raced as built, its tree-form and tree-select cells). */
-  'packages/components/tree/dist/vera-tree-form.min.js': 9, // 10 → 9 (2026-12-23): a helper left, or got a second caller
+  'packages/components/tree/dist/vera-tree-form.min.js': 10, // 9 → 10 (2026-12-24): the report of a page's isOpen that throws, only then. 10 → 9 (2026-12-23): a helper left, or got a second caller
   /**
    * New 2026-12-02, read from the built bundles, not raced yet. Every one holds the shared adoptOwnSheet, called once per
    * element connected. Button's other four: the observer of its children and the marks on the control, once per control
@@ -155,7 +155,7 @@ const PINS = {
   'packages/components/menubar/dist/vera-menubar-element.min.js': 2,
   'packages/components/menubar/dist/vera-menubar.min.js': 2,
   'packages/components/nav/dist/vera-nav.min.js': 0,
-  'packages/components/popover/dist/vera-popover.min.js': 2,
+  'packages/components/popover/dist/vera-popover.min.js': 3, // 2 → 3 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/repeater/dist/vera-repeater-element.min.js': 9,
   'packages/components/repeater/dist/vera-repeater.min.js': 9,
   'packages/components/select/dist/vera-select-fonts.min.js': 1,
@@ -194,8 +194,8 @@ const PINS = {
   'packages/components/listbox/dist/vera-listbox.min.js': 6,
   'packages/components/local-time/dist/vera-local-time-element.min.js': 10,
   'packages/components/local-time/dist/vera-local-time.min.js': 10,
-  'packages/components/notification-center/dist/vera-notification-center-element.min.js': 11,
-  'packages/components/notification-center/dist/vera-notification-center.min.js': 11,
+  'packages/components/notification-center/dist/vera-notification-center-element.min.js': 12, // 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/notification-center/dist/vera-notification-center.min.js': 12, // 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/otp-input/dist/vera-otp-input-element.min.js': 6, // 7 → 6 (2026-12-23): a helper left, or got a second caller
   'packages/components/otp-input/dist/vera-otp-input.min.js': 6, // 7 → 6 (2026-12-23): a helper left, or got a second caller
   'packages/components/pagination/dist/vera-pagination.min.js': 0,
@@ -262,9 +262,9 @@ const PINS = {
   'packages/components/gradient-editor/dist/vera-gradient-editor-structure.min.js': 19,
   'packages/components/kanban/dist/vera-kanban-structure.min.js': 3,
   'packages/components/listbox/dist/vera-listbox-structure.min.js': 6,
-  'packages/components/menu/dist/vera-menu-structure.min.js': 7,
+  'packages/components/menu/dist/vera-menu-structure.min.js': 8, // 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/menubar/dist/vera-menubar-structure.min.js': 2,
-  'packages/components/notification-center/dist/vera-notification-center-structure.min.js': 11,
+  'packages/components/notification-center/dist/vera-notification-center-structure.min.js': 12, // 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/otp-input/dist/vera-otp-input-structure.min.js': 5, // the whole otp-input has one more
   'packages/components/radio-group/dist/vera-radio-group-structure.min.js': 2,
   'packages/components/rating/dist/vera-rating-structure.min.js': 2,
@@ -292,11 +292,11 @@ const PINS = {
   'packages/components/toolbar/dist/vera-toolbar-element.min.js': 4, // 3 → 4 (2026-12-23): whether a key is composing, once a key in the bar
   'packages/components/toolbar/dist/vera-toolbar.min.js': 4, // 3 → 4 (2026-12-23): whether a key is composing, once a key in the bar
   'packages/components/tooltip/dist/vera-tooltip.min.js': 6, // 5 → 6 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
-  'packages/components/menu/dist/vera-menu-element.min.js': 6,
-  'packages/components/menu/dist/vera-menu.min.js': 7,
+  'packages/components/menu/dist/vera-menu-element.min.js': 7, // 6 → 7 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/menu/dist/vera-menu.min.js': 8, // 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/tabs/dist/vera-tabs-element.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   'packages/components/tabs/dist/vera-tabs.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
-  'packages/components/select/dist/vera-select.min.js': 6,
+  'packages/components/select/dist/vera-select.min.js': 7, // 6 → 7 (2026-12-24): the longest labels, in a render with sizing="options" alone
   'packages/components/badge/dist/vera-badge.min.js': 0,
   'packages/components/card/dist/vera-card.min.js': 0,
   'packages/components/chip-group/dist/vera-chip-group-element.min.js': 1,

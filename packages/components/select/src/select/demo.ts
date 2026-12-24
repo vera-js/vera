@@ -37,6 +37,7 @@ export const selectDemo = {
       markup:
         '<vera-select remote loading debounce="300" loading-message="Finding flavors…" overflow-message="1,250 more flavors" aria-label="Flavor"><option value="vanilla">Vanilla</option></vera-select>',
     },
+    { title: 'As wide as its longest choice', note: 'sizing="options": in a line of text or a toolbar it keeps its width when another choice is made', markup: `Flavor <vera-select sizing="options" value="vanilla" aria-label="Flavor">${FLAVORS}</vera-select> for the cake` },
     { title: 'Disabled', markup: `<vera-select disabled aria-label="Flavor">${FLAVORS}</vera-select>` },
     { title: 'Named by another element', markup: `<p id="sel-named">Favorite flavor</p> <vera-select aria-labelledby="sel-named">${FLAVORS}</vera-select>` },
     {
