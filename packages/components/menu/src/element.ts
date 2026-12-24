@@ -195,6 +195,13 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     /** The arrow that goes into a submenu, and the one that comes back out of it. */
     const inward = () => (menu.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight');
     const outward = () => (menu.matches(':dir(rtl)') ? 'ArrowRight' : 'ArrowLeft');
+    /**
+     * The trigger's mark while its menu is open, for a sheet to ask. In its place `:has(> [slot="menu"]:popover-open)` made every popover of a page, ours or not,
+     * restyle all of it where the page had a `:has()` of its own on the body (an app of 6,000 elements, Chrome 159: 38 ms a popover against 0.6).
+     */
+    const tell = () => {
+      if (trigger !== null) lent.write(trigger, 'data-vera-expanded', open() ? '' : null);
+    };
     const holdsFocus = () => menu.contains((menu.getRootNode() as Document | ShadowRoot).activeElement);
     /** Focus goes back only from the menu, or from nowhere: a command that moved it (to a rename field, into a dialog) keeps it. */
     const close = () => {
@@ -336,6 +343,7 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
     /** The popover opened or closed: focus by modality on open; back to the trigger when focus was inside on close. */
     const onToggle = (event: Event) => {
       const opened = (event as ToggleEvent).newState === 'open';
+      tell();
       if (opened) {
         dress();
         /** Asked again, for its word on a menu that opens with no item to reach. */
@@ -460,6 +468,8 @@ const serve = (host: MenuHost, menu: HTMLElement, trigger: HTMLElement | null, t
       menu[method]('click', onMenuClick);
     };
     hear(true);
+    /** One opened before the script came. */
+    tell();
     return () => {
       host._$menuShow$ = undefined;
       host._$menuClose$ = undefined;

@@ -33,6 +33,7 @@ export const menuSurface = {
     { name: 'point', description: 'The one node of ours the menu can be anchored to, made at the first open that needs it: at the pointer with opener="context", and over the trigger where the trigger or anything above it has a transform.' },
   ],
   states: [
+    { on: 'trigger', attribute: 'data-vera-expanded', values: [''] },
     { on: 'an item with role="menuitemcheckbox" or "menuitemradio"', attribute: 'aria-checked', values: ['true', 'false'] },
   ],
   markup: [

@@ -99,12 +99,12 @@ const serverSpelling = (given: string | null): Platform => (given === 'windows' 
 
 /**
  * The spelling to render: the server's while serving or hydrating, else the `platform` attribute when it names one,
- * else the reader's (read per render, no cache).
+ * else the reader's, asked once in the element's life: the engine takes 0.1 to 0.2 ms to answer, and it never changes.
  */
-const chosen = (host: KbdHost, hydrating: boolean): Platform => {
+const chosen = (host: KbdHost, hydrating: boolean, reader: () => Platform): Platform => {
   const given = host.platform;
   if (hydrating || isServer()) return serverSpelling(given);
-  return given !== null && PLATFORMS.includes(given) ? (given as Platform) : platformOf(host.ownerDocument.defaultView?.navigator ?? {});
+  return given !== null && PLATFORMS.includes(given) ? (given as Platform) : reader();
 };
 
 /**
@@ -124,6 +124,8 @@ const chosen = (host: KbdHost, hydrating: boolean): Platform => {
  */
 export const setup = (host: KbdHost) => {
   const hydrating = signal(!isServer() && host.firstChild !== null);
+  let own: Platform | undefined;
+  const reader = (): Platform => (own ??= platformOf(host.ownerDocument.defaultView?.navigator ?? {}));
   effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
   if (hydrating.value) effect(() => void (hydrating.value = false), { timing: 'layout' });
   return () => {
@@ -134,7 +136,7 @@ export const setup = (host: KbdHost) => {
       if (given !== null && !PLATFORMS.includes(given))
         console.warn(diagnostic('kbd', '<vera-kbd>', 'kbd-unknown-platform', __DEV__ && PROSE['kbd-unknown-platform'](quoted(given))));
     }
-    const platform = chosen(host, hydrating.value);
+    const platform = chosen(host, hydrating.value, reader);
     const spelled = spellKeys(keys, platform);
     const joined = platform !== 'apple';
     return html`<kbd data-vera-part="combo" data-vera-kbd dir="ltr">${spelled.map((key, index) => [

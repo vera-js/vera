@@ -230,7 +230,8 @@ it('the open item is filled, and look none drops it (CONTROL: a closed one is no
   $('File').click();
   await until(() => open().join() === 'File', 'the menu', 4000);
   const fill = (id) => getComputedStyle($(id)).backgroundColor;
-  expect(fill('File') !== fill('Edit'), `${ON}: ${fill('File')}`).to.equal(true);
+  /** The menu marks its trigger at the popover's toggle event, a task after it opened. */
+  await until(() => fill('File') !== fill('Edit'), () => `${ON}: filled (${fill('File')})`, 2000);
   expect(getComputedStyle(host).display, 'CONTROL').to.equal('flex');
   host.setAttribute('data-vera-look', 'none');
   expect(getComputedStyle(host).display).to.not.equal('flex');
