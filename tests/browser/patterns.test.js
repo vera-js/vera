@@ -7,10 +7,24 @@
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
 import { ENGINE, ON } from './engine.js';
+import { LONG_WORDS } from './pattern-faults.js';
 import { until } from './until.js';
 
 const versions = await (await fetch('/pattern-versions')).json();
 const HOME = '/packages/patterns/';
+const WORD = 'Kostenvoranschlagserstellungsgebühr';
+/** The page's own, and one as wide as Linux's own: Verdana on Windows and macOS, and DejaVu Sans, drawn on the same widths. */
+const FONTS = { "the page's font": null, 'a wide font': 'Verdana, "DejaVu Sans"' };
+/** `WORD` in either, at 17px, is 322 px wide; 283 in the font Windows gives the page. */
+const WIDE = 320;
+const widthOf = (doc) => {
+  const probe = doc.body.appendChild(doc.createElement('span'));
+  probe.style.cssText = 'position:absolute;white-space:nowrap;font-size:17px';
+  probe.textContent = WORD;
+  const { width } = probe.getBoundingClientRect();
+  probe.remove();
+  return width;
+};
 
 let frame;
 afterEach(() => frame?.remove());
@@ -41,6 +55,18 @@ const rested = async (doc) => {
   await until(() => [...doc.querySelectorAll('[data-vd-motion]')].every((node) => !node.checkVisibility() || node.hasAttribute('data-vm-armed')), 'the motion to be ready', 5000);
   for (let i = 0; i < 3; i++) await new Promise((resolve) => doc.defaultView.requestAnimationFrame(resolve));
   await until(() => doc.getAnimations().every((one) => !one.effect?.target?.checkVisibility() || one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity), 'the motion to end', 5000);
+};
+/**
+ * Each thing that enters as it comes into view, brought there: until then it stands beside its place, and with taller text it is below the window
+ * (Linux's own font, where this was found).
+ */
+const arrived = async ({ doc }) => {
+  for (const node of doc.querySelectorAll('[data-vd-motion]'))
+    if (shown(node)) {
+      node.scrollIntoView();
+      await until(() => node.hasAttribute('data-vm-on'), 'what enters to be on', 5000);
+    }
+  await rested(doc);
 };
 /** The pattern on a page with no script, with `more` CSS before its own. */
 const still = async (id, more = '', mark = '') => {
@@ -106,19 +132,35 @@ for (const id of versions)
       for (const node of root.querySelectorAll('button, a, h1, h2')) expect(shown(node) || node.closest('[hidden]') !== null, `${ON}: <${node.localName}> ${node.textContent}`).to.equal(true);
     });
 
-    it('stays inside 320 px, with long words too', async () => {
-      const { doc, win } = await open(id, { width: 320 });
-      const outside = () => [...doc.querySelectorAll('main *')].filter((node) => shown(node) && (node.getBoundingClientRect().right > 320.5 || node.getBoundingClientRect().left < -0.5 || (node.scrollWidth > node.clientWidth + 1 && node.clientWidth > 0))).map((node) => `<${node.localName}> ${node.textContent.trim().slice(0, 30)}`);
-      expect(win.innerWidth, `${ON}: CONTROL`).to.equal(320);
-      expect(outside(), ON).to.deep.equal([]);
-      expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
-      /** Each text of its own, so a label's too, beside the field it holds. */
-      const texts = [...doc.querySelectorAll('main :is(button, a, h1, h2, h3, h4, em, label, small, summary)')].flatMap((node) => [...node.childNodes].filter((one) => one.nodeType === 3 && one.data.trim() !== ''));
-      expect(texts.length, `${ON}: CONTROL, it has words`).to.be.above(0);
-      for (const text of texts) text.data = 'Kostenvoranschlagserstellungsgebühr';
-      expect(outside(), `${ON}: long words`).to.deep.equal([]);
-      expect(doc.documentElement.scrollWidth, `${ON}: long words`).to.be.at.most(320);
-    });
+    for (const [name, font] of Object.entries(FONTS))
+      it(`stays inside 320 px, with long words too, in ${name}`, async () => {
+        const page = await open(id, { width: 320 });
+        const { doc, win } = page;
+        if (font !== null) {
+          const own = widthOf(doc);
+          doc.body.style.fontFamily = font;
+          /** The font Linux gives a page is as wide already, so it is held to its own width and not to the other's. */
+          expect(widthOf(doc), `${ON}: CONTROL, a wide font, ${own} in the page's own`).to.be.at.least(Math.max(own, WIDE));
+        }
+        /** A closed panel is not measured: what is in it still waits to enter. */
+        const outside = () => [...doc.querySelectorAll('main *')].filter((node) => shown(node) && node.closest('[hidden]') === null && (node.getBoundingClientRect().right > 320.5 || node.getBoundingClientRect().left < -0.5 || (node.scrollWidth > node.clientWidth + 1 && node.clientWidth > 0))).map((node) => `<${node.localName}> ${node.textContent.trim().slice(0, 30)}`);
+        expect(win.innerWidth, `${ON}: CONTROL`).to.equal(320);
+        expect(doc.documentElement.scrollWidth, `${ON}: before anything has entered`).to.be.at.most(320);
+        await arrived(page);
+        expect(outside(), ON).to.deep.equal([]);
+        expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
+        /** Each text of its own, so a label's too, beside the field it holds. */
+        const texts = [...doc.querySelectorAll('main :is(button, a, h1, h2, h3, h4, em, label, small, summary)')].flatMap((node) => [...node.childNodes].filter((one) => one.nodeType === 3 && one.data.trim() !== ''));
+        expect(texts.length, `${ON}: CONTROL, it has words`).to.be.above(0);
+        for (const text of texts) text.data = WORD;
+        await arrived(page);
+        if (Object.hasOwn(LONG_WORDS, id)) {
+          if (font !== null) expect(outside(), `${ON}: ${LONG_WORDS[id]}: it is not there, so take its line away`).to.not.deep.equal([]);
+          return;
+        }
+        expect(outside(), `${ON}: long words`).to.deep.equal([]);
+        expect(doc.documentElement.scrollWidth, `${ON}: long words`).to.be.at.most(320);
+      });
 
     it('tells the chosen one apart in forced colors', async function () {
       /** Playwright's WebKit has no forced colors to turn on. */

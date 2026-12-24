@@ -42,7 +42,16 @@ const press = (node) => {
 const retype = async (page, words) => {
   page.text.focus();
   page.text.select();
-  await sendKeys({ type: words });
+  /** By name: letters added to the text that was there would find nothing, a few lines on. */
+  expect([page.text.selectionStart, page.text.selectionEnd], `${ON}: the whole of "${page.text.value}" is selected`).to.deep.equal([0, page.text.value.length]);
+  /**
+   * A press at a time, about 35 ms a key. Sent as one burst (`type`, about 10 ms a key), Playwright's WebKit loses letters here:
+   * the keydown and the keypress reach the input, nothing prevents them, and no beforeinput follows. 8 bursts of 10 lost
+   * some, and none of 30 at 35 to 64 ms a key. A page with the same markup and writes and no combobox lost none in a burst
+   * either, so the cause is not known, and this row does not cover a burst.
+   */
+  for (const letter of words) await sendKeys({ press: letter });
+  expect(page.text.value, `${ON}: what was typed`).to.equal(words);
 };
 const save = (page) => press(page.form.querySelector('button'));
 
@@ -96,7 +105,7 @@ describe('the combobox README: times, typed or chosen', () => {
   it('typed without the space, a time in the list is found', async () => {
     const page = await mount();
     await retype(page, '9:30am');
-    await until(() => page.isOpen() && page.rows().length === 1, `${ON}: found`, 2000);
+    await until(() => page.isOpen() && page.rows().length === 1, () => `${ON}: found, not "${page.text.value}", open ${page.isOpen()}, ${page.list() === null ? 'no list' : `${page.rows().length} rows`}, focus on <${document.activeElement?.localName}>`, 2000);
     expect(page.rows(), ON).to.deep.equal(['9:30 AM']);
   });
 

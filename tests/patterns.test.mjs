@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { LONG_WORDS } from './browser/pattern-faults.js';
 import { POINTER } from './private-pointers.mjs';
 import { faults, FOLDER, hashOf, patternOf, published, OWED, tokenDefaults, versions } from './pattern-rules.mjs';
 import { packageDirs, ROOT } from '../scripts/packages.mjs';
@@ -55,6 +56,14 @@ test('a version main has is as main has it', (t) => {
   }
   const out = [...new Set([...there.matchAll(/^packages\/patterns\/([^/\n]+\/[^/\n]+)\//gm)].map(([, id]) => id))];
   if (out.length > 0) assert.equal(git('diff', '--no-renames', '--name-only', 'origin/main', '--', ...out.map((id) => `${FOLDER}/${id}/`)), '', 'somebody may have copied it: a mend is the next version');
+});
+
+test('a fault that is let stand is in a version that has a newer one', () => {
+  const numbered = (id) => [id.split('/')[0], Number(id.split('/')[1])];
+  const unmended = (table, ids) => Object.keys(table).filter((id) => !ids.includes(id) || !ids.some((one) => numbered(one)[0] === numbered(id)[0] && numbered(one)[1] > numbered(id)[1]));
+  assert.deepEqual(Object.keys(LONG_WORDS), ['footer/1']);
+  assert.deepEqual(unmended(LONG_WORDS, all), [], 'mend it in the next version first');
+  assert.deepEqual(unmended({ 'footer/2': '', 'gone/1': '', 'footer/1': '' }, ['footer/1', 'footer/2']), ['footer/2', 'gone/1'], 'CONTROL: the newest, and one that is not there');
 });
 
 test('what the published data owes is still owed', () => {
