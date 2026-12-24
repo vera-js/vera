@@ -9,7 +9,15 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 
 const { coveredIn } = await import('../packages/ssr/dist/vera/cover.js');
+/** The component the markup belongs to, when nothing covers it. */
+const HOST = { _attributes: new Map() };
 const parser = new (new JSDOM().window.DOMParser)();
+
+test('a host that is covered covers every component in it, whatever its markup says', () => {
+  assert.equal(coveredIn('<x-c></x-c>', HOST), null, 'CONTROL: a free host, and markup without the marker');
+  assert.equal(coveredIn('<x-c></x-c>', { _$covered$: true, _attributes: new Map() }), true, 'by where its tag stands');
+  assert.equal(coveredIn('<x-c></x-c>', { _attributes: new Map([['data-vd-untrusted', '']]) }), true, 'by its own attribute');
+});
 
 /** [what, the markup before the component, whether a parser puts the component on or under the marker, the reading's answer] */
 const ROWS = [
@@ -33,12 +41,12 @@ for (const [what, before, inside, covered] of ROWS)
     const markup = `${before}<x-c></x-c>`;
     const { body } = parser.parseFromString(`<!doctype html><body>${markup}`, 'text/html');
     assert.equal(body.querySelector('x-c').closest('[data-vd-untrusted]') !== null, inside, 'CONTROL: the parser');
-    assert.equal(coveredIn(markup).has(before.length), covered);
+    assert.equal(coveredIn(markup, HOST).has(before.length), covered);
   });
 
 test('a marked <body> after a component: a browser puts the marker on the body already open, so the one before it is covered', () => {
   const markup = '<x-c></x-c><body data-vd-untrusted><p>a</p>';
   const { body } = parser.parseFromString(`<!doctype html><body>${markup}`, 'text/html');
   assert.equal(body.querySelector('x-c').closest('[data-vd-untrusted]'), body, 'CONTROL: the parser');
-  assert.equal(coveredIn(markup).has(0), true);
+  assert.equal(coveredIn(markup, HOST).has(0), true);
 });

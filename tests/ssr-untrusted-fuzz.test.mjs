@@ -13,6 +13,8 @@ import { JSDOM } from 'jsdom';
 import { extendSeeds } from './fuzz-seeds.mjs';
 
 const { coveredIn } = await import('../packages/ssr/dist/vera/cover.js');
+/** The component the markup belongs to, when nothing covers it. */
+const HOST = { _attributes: new Map() };
 
 /** One parser for every page: a window each filled the heap with thousands of them, and a run with rotated seeds never ended. */
 const parser = new (new JSDOM().window.DOMParser)();
@@ -89,7 +91,7 @@ for (const [kind, ceiling] of [['tidy', 0.042], ['rough', 0.336]]) {
       const next = random(seed);
       for (let k = 0; k < PAGES; k++) {
         const { markup, at } = page(next, kind === 'rough');
-        const covered = coveredIn(markup);
+        const covered = coveredIn(markup, HOST);
         const document = parser.parseFromString(`<!doctype html><body>${markup}`, 'text/html');
         for (const element of document.querySelectorAll('x-c')) {
           const mine = covered !== null && covered.has(at[Number(element.id.slice(1))]);
