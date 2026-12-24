@@ -30,7 +30,7 @@ then the days it would cover are marked, and Escape gives up. A range never cove
 one starts again there. `selection="multiple"` adds a date at each press, or takes it out, and its value is the dates in order
 with spaces between. Either is submitted as that one string.
 
-A `<label for>` its id names it, and a press on the label's words goes to the day that Tab goes to.
+A press on the words of a `<label for>` its id goes to the day that Tab goes to. Name the calendar with `aria-label` or `aria-labelledby` too: they make it a group a screen reader names.
 
 ```html
 <vera-calendar selection="range" name="stay" value="2026-12-07/2026-12-12"></vera-calendar>
