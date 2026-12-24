@@ -62,7 +62,8 @@ const fresh = async (markup = '') => {
 };
 /** What the document's polite region holds, in order: what a screen reader has been given. */
 const said = () => [...document.querySelectorAll('[data-vera-announce="polite"] > *')].map((message) => message.textContent);
-const codes = () => warned.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
+/** But for the button's line that its tag goes away, once for a page: that is its own package's. */
+const codes = () => warned.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line).filter((code) => code !== 'button-tag-goes');
 
 test('it renders a decorative arc and takes no role: the hook speaks, the host never does', async () => {
   await fresh('<vera-spinner label="Loading"></vera-spinner>');

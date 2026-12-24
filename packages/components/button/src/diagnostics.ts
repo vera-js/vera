@@ -11,6 +11,10 @@ export const PROSE: Record<string, Prose> = {
     'holds no <button> or <a>, so there is nothing to press: before its script runs and after, the page shows only text.',
     'Write the control inside it: <vera-button><button>Save</button></vera-button>.',
   ],
+  'button-tag-goes': (markup) => [
+    'does nothing that your own button cannot do with a mark on it, and goes away in the next minor version.',
+    `Import '@vera-components/button/plain', link '@vera-components/button/button.css', and write ${markup}.`,
+  ],
   'button-no-name': () => [
     'has no accessible name (no text, aria-label, aria-labelledby or title), so a screen reader announces only "button".',
     'Give an icon-only control an aria-label that says what it does.',

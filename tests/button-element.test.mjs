@@ -39,6 +39,16 @@ const mount = async (markup) => {
 const codes = () => said.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
 const mark = (control) => control.querySelector(':scope > [data-vera-part="pending"]');
 
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', async () => {
+  await mount('<vera-button scale="lg" variant="brand" appearance="filled" pending pending-label="Saving" done-label="Saved"><button type="submit">Save</button></vera-button>');
+  await task();
+  assert.deepEqual(codes(), isProduction ? [] : ['button-tag-goes']);
+  if (!isProduction) assert.ok(said[0].includes('<button data-vera-button="lg" data-vera-variant="brand" data-vera-appearance="filled" data-vera-wait="Saving" data-vera-done="Saved">'), said[0]);
+  await mount('<vera-button><a href="/next">Next</a></vera-button>');
+  await task();
+  assert.deepEqual(codes(), [], 'once');
+});
+
 test("the author's button is kept where it is and marked; the host takes its own mark and renders nothing", async () => {
   const element = await mount('<vera-button variant="brand" appearance="filled" scale="lg"><button id="mine" type="submit">Save</button></vera-button>');
   const button = element.querySelector('button');

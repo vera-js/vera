@@ -28,6 +28,21 @@ export const warnName = (control: Element, subject: string): void => {
     else code satisfies never;
 };
 
+/** The marks that say on the button itself what the tag's attributes say. */
+const MARKS = [['scale', 'data-vera-button'], ['variant', 'data-vera-variant'], ['appearance', 'data-vera-appearance'], ['shape', 'data-vera-shape'], ['data-vera-look', 'data-vera-look'], ['pending-label', 'data-vera-wait'], ['done-label', 'data-vera-done'], ['pending-mark', 'data-vera-wait-mark']] as const;
+
+/** The start tag to write in place of `host` and its `control`. Its words are the page's own, so they are quoted. */
+export const plainMarkup = (host: Element, control: Element): string => {
+  const marks = MARKS.flatMap(([name, mark]) => {
+    const value = host.getAttribute(name);
+    if (mark === 'data-vera-button') return value === null ? [mark] : [`${mark}=${quoted(value)}`];
+    if (value === null) return mark === 'data-vera-wait' && host.hasAttribute('pending') ? [mark] : [];
+    /** The words of a wait are the wait itself: at rest there is none to write. */
+    return mark === 'data-vera-wait' && !host.hasAttribute('pending') ? [] : [`${mark}=${quoted(value)}`];
+  });
+  return `<${control.localName} ${marks.join(' ')}>`;
+};
+
 /** On a button: the name it was last looked at with. */
 const SAID = '_$veraButtonSaid$';
 

@@ -62,6 +62,7 @@ const PACKAGES = {
   '@vera-components/textarea': 'vera-components/textarea',
   '@vera-components/tooltip': 'vera-components/tooltip',
   '@vera-components/button': 'vera-components/button',
+  '@vera-components/button/plain': 'vera-components/button/plain',
   '@vera-components/toolbar': 'vera-components/toolbar',
   '@vera-components/toast': 'vera-components/toast',
   '@vera-components/alert': 'vera-components/alert',

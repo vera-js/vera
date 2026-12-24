@@ -1,21 +1,21 @@
 # @vera-components/button
 
-`<vera-button>` styles and enhances your own `<button>` or `<a>`: a look by intent, fill and scale, a pending state
-that keeps focus and refuses a second press and a second submit by every door, and a development check of the
-accessible name. Your control stays where you wrote it, so a submit button is still the form's native submitter
-(implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link.
+A look by intent, fill and scale for your own `<button>` or `<a>`, a waiting state that keeps focus and refuses a second press and a second submit by every
+door, and a development check of the accessible name. It is by marks on your button, with no element around it, so a submit button is still the form's
+native submitter (implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link. The tag, `<vera-button>`, does the same around your
+button. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/button';
+import '@vera-components/button/plain';
 
 document.body.innerHTML =
-  '<form><vera-button variant="brand" appearance="filled"><button type="submit">Save</button></vera-button></form>';
+  '<form><button data-vera-button data-vera-variant="brand" data-vera-appearance="filled" type="submit">Save</button></form>';
 ```
 
-## With no element around it: `@vera-components/button/plain`
+## On your own button: `@vera-components/button/plain`
 
-The same look and the same wait on your own button or link, by marks you write on it. One import listens once on the document and serves every marked
+One import listens once on the document and serves every marked
 button, those added later too. It needs no core, and nothing is put in your button.
 
 ```html
@@ -49,7 +49,11 @@ button, those added later too. It needs no core, and nothing is put in your butt
 - An `aria-disabled` of your own that is there before a button's first wait goes with that wait: write it again after. One written later stays.
 - For a look of your own, link the file all the same and write `data-vera-look="none"` on the button: the look goes, and the mark of a wait stays.
 
-## Your control, required
+## The tag, `<vera-button>`, until the next minor version
+
+What follows is of the tag. What it says of a wait, of names and of the look holds for a marked button too.
+
+### Your control, required
 
 `<vera-button>` renders nothing of its own: write the `<button>` or `<a>` inside it. `<vera-button>Save</vera-button>`
 would be no button before the script runs (not focusable, deaf to Enter, missing from the accessibility tree), so
@@ -58,7 +62,7 @@ element is served; a framework that swaps it gets the look and the pending state
 
 For a link, put the `href` on the `<a>`: an `href` on `<vera-button>` does nothing, and development says so.
 
-## Options
+### Options
 
 | Attribute | Values | What it does |
 | --- | --- | --- |

@@ -13,9 +13,9 @@ import { effect, isServer, signal, untrack } from '@verajs/core';
 import { want } from '@verajs/hooks/announce';
 import type { Wanted } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { warnName } from './button/checks.js';
+import { plainMarkup, warnName } from './button/checks.js';
 import { APPEARANCES, pick, SCALES, SHAPES, VARIANTS } from './button/decide.js';
 import { RULES, SHEET } from './button/sheet.js';
 
@@ -186,6 +186,8 @@ const warn = (host: ButtonHost, control: Control | null): void => {
     return;
   }
   warnName(control, subject);
+  /** Once for a page. */
+  warnOnce('button', subject, 'button-tag-goes', __DEV__ && PROSE['button-tag-goes'](plainMarkup(host, control)));
 };
 
 /**
