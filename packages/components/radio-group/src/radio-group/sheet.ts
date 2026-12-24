@@ -79,7 +79,8 @@ export const RULES =
   `${look('segmented', at(':checked'))}{anchor-name:--_vera-radio;background:none;border-color:transparent}` +
   `${HOST}[appearance="segmented"]) :where(fieldset:has(> label > input:checked))::after{content:"";position:absolute;z-index:-1;position-anchor:--_vera-radio;` +
   `inset:anchor(top) anchor(right) anchor(bottom) anchor(left);box-sizing:border-box;background:${SURFACE};border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS}}}` +
-  `@media (prefers-reduced-motion:no-preference){${HOST}[appearance="segmented"]) :where(fieldset)::after{transition:inset 160ms ease}}` +
+  /** Only while the group is in use: a transition on an anchored inset makes Chrome lay the page out at every style read after a custom property is written on the root. */
+  `@media (prefers-reduced-motion:no-preference){${HOST}[appearance="segmented"]:is(:hover,:focus-within)) :where(fieldset)::after{transition:inset 160ms ease}}` +
   '@media (forced-colors:active){' +
   `${drawn(LABEL)}{border-color:ButtonText}` +
   `${drawn(at(':checked'))}{border-color:Highlight;outline:1px solid Highlight}` +
