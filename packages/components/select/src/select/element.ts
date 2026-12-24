@@ -168,6 +168,8 @@ type Internal = {
   given: (string | SelectOption)[];
   /** `''` was asked for and no option has that value: nothing is chosen until one that has it comes. */
   blank: boolean;
+  /** With `sizing="options"`: the longest labels of the options they were read from, kept until those are others (see `longest`). */
+  sized?: { of: SelectOption[]; labels: string[] };
 };
 
 /**
@@ -275,6 +277,24 @@ const internal = (element: VeraSelect): Internal => {
   return entry;
 };
 
+/**
+ * The three labels with the most letters: `sizing="options"` makes the trigger as wide as the widest of them. Three, since the one with the most
+ * letters need not be the widest; all of them would be laid out for each select.
+ */
+const longest = (entry: Internal, options: SelectOption[]): string[] => {
+  if (entry.sized?.of !== options)
+    entry.sized = {
+      of: options,
+      labels: options
+        .map(({ label }) => label)
+        .sort((a, b) => b.length - a.length)
+        .slice(0, 3),
+    };
+  return entry.sized!.labels;
+};
+/** Room for what a pill has beside its label: its padding, a gap and its button. Spaces an em wide, as the text that is measured is text. */
+const PILL_ROOM = '\u2003\u2003\u2003';
+
 const isBlank = ({ value }: SelectOption): boolean => value === '';
 
 /**
@@ -342,7 +362,7 @@ const syncStates = (element: VeraSelect) => {
  * connect, most of all: left off this list, a TSX `<vera-select light>` rendered before the definition
  * loaded kept an inert `light` expando and took a shadow root anyway.
  */
-const UPGRADED = ['multi', 'options', 'value', 'name', 'disabled', 'required', 'light', 'searchable', 'creatable', 'remote', 'loading', 'placeholder'];
+const UPGRADED = ['multi', 'options', 'value', 'name', 'disabled', 'required', 'light', 'searchable', 'creatable', 'remote', 'loading', 'placeholder', 'sizing'];
 /** Pre-upgrade property assignments land as own properties that shadow the accessors — re-route. */
 const upgradeProperty = (element: HTMLElement, key: string) => {
   if (Object.hasOwn(element, key)) {
@@ -522,6 +542,7 @@ export class VeraSelect extends HTMLElement {
   static observedAttributes = [
     'multi',
     'placeholder',
+    'sizing',
     'disabled',
     'searchable',
     'creatable',
@@ -787,6 +808,13 @@ export class VeraSelect extends HTMLElement {
   set placeholder(next: string | null | undefined) {
     if (next == null) this.removeAttribute('placeholder');
     else this.setAttribute('placeholder', String(next));
+  }
+  get sizing(): string {
+    return this.getAttribute('sizing') ?? '';
+  }
+  set sizing(next: string | null | undefined) {
+    if (next == null) this.removeAttribute('sizing');
+    else this.setAttribute('sizing', String(next));
   }
   get labels(): NodeList | undefined {
     return internal(this).internals?.labels;
@@ -1300,6 +1328,12 @@ export class VeraSelect extends HTMLElement {
         const win = long && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
         const span = win ? win.view(rows, active, state.open, root) : null;
         const loadingMessage = attrs()['loading-message'] ?? 'Loading…';
+        const placeholder = attrs()['placeholder'] ?? 'Select…';
+        /** What the trigger is as wide as, a line each. What is chosen is among them: it may be no option of the list, or wider than one with more letters. */
+        const sized =
+          attrs()['sizing'] === 'options'
+            ? [...longest(entry, state.options).map((label) => (attrs()['multi'] != null ? label + PILL_ROOM : label)), attrs()['multi'] != null ? '' : labels, placeholder].join('\n')
+            : null;
         const status = !state.open
           ? ''
           : loading
@@ -1314,6 +1348,8 @@ export class VeraSelect extends HTMLElement {
             role="combobox"
             aria-haspopup="listbox"
             aria-controls=${`${entry.uid}-listbox`}
+            data-longest=${sized}
+            ?data-clearable=${attrs()['clearable'] != null}
             tabindex=${isDisabled() ? '-1' : '0'}
             aria-label=${labelOf(this)}
             aria-required=${attrs()['required'] != null ? 'true' : null}
@@ -1324,7 +1360,7 @@ export class VeraSelect extends HTMLElement {
             @keydown=${onTriggerKeydown}
           >
             <slot name="value" @slotchange=${refresh}
-              ><span part="value" data-placeholder=${attrs()['placeholder'] ?? 'Select…'}>${valueContent}</span></slot
+              ><span part="value" data-placeholder=${placeholder}>${valueContent}</span></slot
             >
             ${clearControl}
           </div>

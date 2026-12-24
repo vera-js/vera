@@ -128,6 +128,11 @@ import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SH
  *
  * ABOVE THE TRIGGER the list slides in from below, toward the trigger, as it does from above when below it.
  *
+ * AS WIDE AS ITS LONGEST CHOICE (sizing="options"): the longest labels and the placeholder are drawn in the trigger's ::before,
+ * a line each, unseen and with no height, in the grid cell the value is in, so the cell is as wide as the widest of them. The
+ * value asks for no width of its own (0, and at least all of the cell), so pills wrap in it. The clear button's place is kept while
+ * there is none, or the first choice would widen the trigger.
+ *
  * FORCED COLORS: backgrounds go, and the active row is nothing else.
  */
 export const SELECT_STYLES = /* css */ `
@@ -157,6 +162,29 @@ export const SELECT_STYLES = /* css */ `
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+  :host([sizing='options']),
+  :where(:scope[sizing='options']) {
+    inline-size: fit-content;
+  }
+  :where([data-longest]) {
+    display: grid;
+  }
+  :where([data-longest][data-clearable]) {
+    grid-template-columns: auto 24px;
+  }
+  :where([data-longest])::before {
+    content: attr(data-longest);
+    grid-area: 1 / 1;
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
+  }
+  :where([data-longest] [part='value']) {
+    grid-area: 1 / 1;
+    inline-size: 0;
+    min-inline-size: 100%;
   }
   :where([part='trigger'][aria-disabled='true']) {
     opacity: 0.55;

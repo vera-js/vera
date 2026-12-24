@@ -196,6 +196,12 @@ carries its own.
 - **State is styleable** with `light` (`::part()` takes no attribute after it): open/closed and the active row are `data-state`/`data-active`
   attributes, for `data-[state=open]:` -style variants.
 
+## Its width
+
+It is as wide as its place. `<vera-select sizing="options">` is as wide as its longest choice, as a native `<select>` is, so it stands in a toolbar or a line of text and does not change when another
+is chosen. The three labels with the most letters are measured, and the placeholder; an icon is not counted, so give a select whose options have one a `min-inline-size`. Options that come later change it, a
+`max-inline-size` of yours holds, and with `multi` the pills wrap inside it. A trigger of your own keeps its own width.
+
 ## Typing on the closed select
 
 A letter typed on a closed select opens it. With a search line (`searchable`, `creatable`, `remote` or a `search` slot of yours) the letter is

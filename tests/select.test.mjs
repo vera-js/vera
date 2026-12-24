@@ -130,6 +130,37 @@ test('multi: the pills are keyed by value: with the middle one gone the last kee
   }
 });
 
+test('sizing="options": the trigger carries its longest labels, what is chosen and the placeholder, and follows the options (CONTROL: without it, nothing)', async () => {
+  const lines = (element) => part(element, 'trigger').getAttribute('data-longest')?.split('\n');
+  const of = (...labels) => labels.map((label) => ({ label, value: label }));
+  for (const light of [false, true]) {
+    const element = await mount((el) => el.toggleAttribute('light', light));
+    assert.equal(lines(element), undefined, 'CONTROL');
+    element.sizing = 'options';
+    await frame();
+    assert.equal(element.getAttribute('sizing'), 'options');
+    assert.deepEqual(lines(element), ['Alpha', 'Gamma', 'Beta', '', 'Select…']);
+    element.options = of('a', 'four', 'sixsix', 'to', 'eighteen', 'three');
+    element.value = 'to';
+    element.placeholder = 'Pick';
+    await frame();
+    assert.deepEqual(lines(element), ['eighteen', 'sixsix', 'three', 'to', 'Pick']);
+    element.multi = true;
+    await frame();
+    assert.deepEqual(lines(element), ['eighteen\u2003\u2003\u2003', 'sixsix\u2003\u2003\u2003', 'three\u2003\u2003\u2003', '', 'Pick']);
+    element.options = [];
+    await frame();
+    assert.deepEqual(lines(element), ['', 'Pick']);
+    for (const other of ['content', null]) {
+      element.sizing = other;
+      await frame();
+      assert.equal(lines(element), undefined, String(other));
+    }
+    assert.equal(element.hasAttribute('sizing'), false);
+    element.remove();
+  }
+});
+
 test('multi: stays open, toggles, marks aria-selected', async () => {
   const element = await mount((el) => el.setAttribute('multi', ''));
   part(element, 'trigger').click();
