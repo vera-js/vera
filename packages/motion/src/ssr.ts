@@ -346,7 +346,7 @@ export const serveMotion = (doc: MotionServerPage, options: RenderMotionOptions,
     const host = root.nodeType === 9 ? (root as MotionServerPage).documentElement : (root as ShadowRoot).host;
     const served = host ? host.hasAttribute('data-vm-served') || holdsSheet(root) : true;
     let marked = 0;
-    const untrusted = untrustedIn(root);
+    const untrusted = /*@__NOINLINE__*/ untrustedIn(root);
     for (const el of root.querySelectorAll(`[${MOTION_ATTR}]`)) {
       if (untrusted?.(el)) continue;
       /** `only`: an element another pass serves (the lean host's play elements) is left to it, unmarked here. */

@@ -150,7 +150,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
     /** The names this call served here before (its own sheets): an element marked under any other name is another
      *  server call's (a standalone `renderMotion`), left as it is and named once. */
     const mine = served ? (ownSheet(root, MARK)?.textContent ?? '') + (ownSheet(root, 'motion')?.textContent ?? '') : '';
-    const untrusted = untrustedIn(root);
+    const untrusted = /*@__NOINLINE__*/ untrustedIn(root);
     for (const element of root.querySelectorAll('[data-vd-motion]')) {
       /** On or under `data-vd-untrusted`: neither served nor counted, and nothing about it is a problem to report. */
       if (untrusted?.(element)) continue;

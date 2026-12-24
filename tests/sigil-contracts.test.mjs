@@ -31,13 +31,13 @@ const emitted = (file) =>
   withoutComments(transformSync(readFileSync(file, 'utf8'), { loader: 'ts' }).code, 'x.js');
 const add = (map, name, pkg) => (map.get(name) ?? map.set(name, new Set()).get(name)).add(pkg);
 const SIGIL = '_\\$[A-Za-z]+\\$';
-const WRITE = new RegExp(`\\.(${SIGIL})\\s*(?:=(?!=)|\\?\\?=)|[{,]\\s*(${SIGIL})\\s*:|\\[['"](${SIGIL})['"]\\]\\s*(?:=(?!=)|:)`, 'g');
+const WRITE = new RegExp(`\\.(${SIGIL})\\s*(?:=(?!=)|\\?\\?=)|[{,]\\s*(${SIGIL})\\s*:|\\[['"](${SIGIL})['"]\\]\\s*(?:=(?!=)|:)|\\bdefineProperty\\([^,()]+,\\s*['"](${SIGIL})['"]`, 'g');
 const READ = new RegExp(`\\.(${SIGIL})|\\[['"](${SIGIL})['"]\\]`, 'g');
 for (const pkg of PACKAGES) {
   if (!existsSync(join(root, pkg, 'src'))) continue;
   for (const file of walk(join(root, pkg, 'src'))) {
     const code = emitted(file);
-    for (const m of code.matchAll(WRITE)) add(writes, m[1] ?? m[2] ?? m[3], pkg);
+    for (const m of code.matchAll(WRITE)) add(writes, m[1] ?? m[2] ?? m[3] ?? m[4], pkg);
     for (const m of code.matchAll(READ)) add(reads, m[1] ?? m[2], pkg);
   }
 }

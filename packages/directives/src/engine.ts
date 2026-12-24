@@ -1672,7 +1672,7 @@ const servedCovered = (target: Node): boolean =>
  */
 export const renderDirectives = (root: Document | ShadowRoot | Element): void => {
   const target: Node = isDocument(root as Node) ? (root as Document).documentElement : (root as Node);
-  if (refused !== null && (refused(target) || servedCovered(target))) return;
+  if (refused !== null && (refused(target) || /*@__NOINLINE__*/ servedCovered(target))) return;
   const walk = () => {
     if (target.nodeType === 1) serverWalk(target);
     else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) serverWalk(c);
