@@ -392,6 +392,21 @@ test('more tabs than panels by order: said once, however often the tabs change',
   drop(el);
 });
 
+test("panels elsewhere on the page, which the tabs' own aria-controls name, are no mismatch (CONTROL: an id that names nothing is)", async () => {
+  const list = (last) => `<div slot="tabs"><button type="button" aria-controls="far-1">One</button><button type="button" aria-controls="${last}">Two</button></div>`;
+  const far = document.body.appendChild(document.createElement('div'));
+  far.innerHTML = '<section id="far-1">P1</section><section id="far-2">P2</section>';
+  said.length = 0;
+  const el = await mount(list('far-2'));
+  assert.deepEqual(said.splice(0), []);
+  assert.deepEqual([...el.querySelectorAll('button')].map((tab) => tab.getAttribute('aria-controls')), ['far-1', 'far-2'], "the author's own stay");
+  drop(el);
+  const other = await mount(list('nowhere'));
+  saidOnce(/2 tabs but 1 panel.*\(tabs-count-mismatch\)/s);
+  drop(other);
+  far.remove();
+});
+
 test('a tab that is not a button: said once', async () => {
   said.length = 0;
   const el = await mount('<div slot="tabs"><span value="a">A</span><button type="button" value="b">B</button></div><div data-value="a">Pa</div><div data-value="b">Pb</div>');

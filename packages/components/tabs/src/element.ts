@@ -109,8 +109,16 @@ export const setup = (host: TabsHost) => {
       keyed.push(panel);
     }
     if (found) return keyed;
-    if (__DEV__ && ordered.length !== all.length && first('tabs-count-mismatch'))
-      console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-count-mismatch', __DEV__ && PROSE['tabs-count-mismatch'](String(all.length), String(ordered.length))));
+    if (__DEV__) {
+      /** A panel elsewhere on the page, which the author's `aria-controls` names, is one too: the page shows it. */
+      const root = host.getRootNode() as Document | ShadowRoot;
+      const count = ordered.length + all.filter((tab) => {
+        const named = tab.getAttribute('aria-controls');
+        return named !== null && named !== controls.get(tab) && root.getElementById?.(named);
+      }).length;
+      if (count !== all.length && first('tabs-count-mismatch'))
+        console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-count-mismatch', __DEV__ && PROSE['tabs-count-mismatch'](String(all.length), String(count))));
+    }
     const left = ordered.filter((panel) => !keyed.includes(panel));
     return keyed.map((panel) => panel ?? left.shift() ?? null);
   };
