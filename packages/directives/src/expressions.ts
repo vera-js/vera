@@ -5,7 +5,8 @@
  * the CDN two-bundle case cannot create a second engine.
  *
  * The grammar: literals · paths (`a.b`, `@page`, `!x`) · STRICT equality (`==`/`!=` carry
- * ===-semantics — state is typed data, there is no loose mode) · comparisons · `&&`/`||` · unary
+ * ===-semantics — state is typed data, there is no loose mode) · comparisons · `&&`/`||` · `??` (in parentheses beside
+ * those two, as in JavaScript) · unary
  * `!`/`-` · arithmetic `+ - * / %` · ternary · parentheses · array and object literals (objects
  * null-prototyped) · calls into PURE_FUNCTIONS only. Calm math is the contract: an unknown key
  * reads `undefined`, arithmetic on it yields NaN, division by zero yields Infinity — never a
@@ -249,6 +250,9 @@ const compile = (source: string, from = 0, stopAt: string | null = null): { thun
     return fail('expr-unexpected', i, `unexpected "${c}"`);
   };
 
+  /** The logical operators of the chain being read, up to its parentheses: `??` (1) or `||` and `&&` (2). JavaScript has no order between the two. */
+  let logical = 0;
+
   const binary = (depth: number, min: number): Thunk => {
     let left = primary(depth);
     for (;;) {
@@ -260,11 +264,11 @@ const compile = (source: string, from = 0, stopAt: string | null = null): { thun
       const op =
         eat('==') ? '==' : eat('!=') ? '!=' : eat('<=') ? '<=' : eat('>=') ? '>=' :
         peek() === '<' ? (i++, '<') : (peek() === '>' && stopAt !== '>') ? (i++, '>') :
-        eat('&&') ? '&&' : eat('||') ? '||' :
+        eat('&&') ? '&&' : eat('||') ? '||' : eat('??') ? '??' :
         eat('+') ? '+' : (peek() === '-' && source[i + 1] !== '-') ? (i++, '-') :
         eat('*') ? '*' : (peek() === '/' ? (i++, '/') : eat('%') ? '%' : null);
       if (op === null) return left;
-      const prec = op === '||' ? 1 : op === '&&' ? 2 : op === '==' || op === '!=' ? 3 :
+      const prec = op === '||' || op === '??' ? 1 : op === '&&' ? 2 : op === '==' || op === '!=' ? 3 :
         op === '<' || op === '<=' || op === '>' || op === '>=' ? 4 :
         op === '+' || op === '-' ? 5 : 6;
       if (prec < min) {
@@ -272,10 +276,16 @@ const compile = (source: string, from = 0, stopAt: string | null = null): { thun
         i -= op.length;
         return left;
       }
+      if (prec < 3) {
+        const kind = op === '??' ? 1 : 2;
+        if (logical === 3 - kind) fail('nullish-mixed', i - 2, '"??" beside "||" or "&&" needs parentheses, as in JavaScript');
+        logical = kind;
+      }
       const right = binary(depth + 1, prec + 1);
       const l = left;
       left =
         op === '||' ? (r) => l(r) || right(r)
+        : op === '??' ? (r) => l(r) ?? right(r)
         : op === '&&' ? (r) => l(r) && right(r)
         : op === '==' ? (r) => l(r) === right(r)
         : op === '!=' ? (r) => l(r) !== right(r)
@@ -292,7 +302,10 @@ const compile = (source: string, from = 0, stopAt: string | null = null): { thun
   };
 
   const ternary = (depth: number): Thunk => {
+    const around = logical;
+    logical = 0;
     const cond = binary(depth, 0);
+    logical = around;
     ws();
     if (!eat('?')) return cond;
     const then = ternary(depth + 1);

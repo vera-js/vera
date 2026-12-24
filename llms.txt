@@ -1662,7 +1662,8 @@ one, rows are taken in order. `[]` removes the rows, `null` waits and leaves wha
 Refused beside `data-vd-list` (`each-with-list`).
 
 **expressions pack** — optional tier, CSP-safe (no `eval`, no `Function`). Comparisons (`==` is
-STRICT; writing `===` is refused with a teaching message), arithmetic, ternaries, `!`, and PURE
+STRICT; writing `===` is refused with a teaching message), arithmetic, `&&`, `||`, `??` (`null` and `undefined` alone give way; beside `||` or `&&` it
+needs parentheses, else `nullish-mixed`), ternaries, `!`, and PURE
 functions only: `abs min max round floor ceil len upper lower`. Calm math: `undefined`, `NaN` and
 division by zero render rather than throw, and `!missing` is the absence idiom.
 

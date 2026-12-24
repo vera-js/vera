@@ -518,6 +518,15 @@
       "fix": "Add one, or use an @page key."
     },
     {
+      "code": "nullish-mixed",
+      "params": [
+        "raw",
+        "detail"
+      ],
+      "message": "could not parse \"{raw}\": {detail}.",
+      "fix": "Check the attribute value against the syntax for this directive."
+    },
+    {
       "code": "number-bad",
       "params": [
         "raw",

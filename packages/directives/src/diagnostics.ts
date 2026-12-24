@@ -117,6 +117,7 @@ export const PROSE: Record<string, Prose> = {
   'expr-unclosed-paren': parseFailure,
   'expr-unexpected': parseFailure,
   'name-forbidden': parseFailure,
+  'nullish-mixed': parseFailure,
   'strict-spelling': parseFailure,
   'ternary-missing-colon': parseFailure,
   'untrusted-not-wired': () => [`data-vd-untrusted is on this element, but the untrusted pack is not wired, so nothing under it is refused.`, `Wire the untrusted pack (@verajs/directives/untrusted) before activation: wireDirectives([untrusted, ...]).`],

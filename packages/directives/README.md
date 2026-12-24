@@ -142,7 +142,8 @@ designed page.
 ## The packs
 
 - **`expressions`** — the value tier. Without it a value is a literal or a state path; with it,
-  arithmetic, comparisons, ternaries and a small allowlist of calls. `compileExpression(source)` is the
+  arithmetic, comparisons, `&&`, `||`, `??`, ternaries and a small allowlist of calls. `name ?? 'nobody'` gives way for `null` and
+  `undefined` alone, so 0, `false` and an empty text stay; beside `||` or `&&` it needs parentheses, as in JavaScript. `compileExpression(source)` is the
   same compiler, for code: it returns a function that takes `read(segments, global)` (a state path split on `.`, and whether it
   began with `@`) and returns the value.
 - **`interactions`** — `state`, the `on-*` event family, `show`, `class`, `style`, `bind-*`, `sync`,
