@@ -82,6 +82,18 @@ export const CONTAINERS = [
     },
   },
   {
+    entry: 'file-input/plain',
+    markup: '<form><div data-vera-file-input><label>F <input type="file"></label></div></form>',
+    list: '[data-vera-file-input]',
+    /** jsdom has no drop: what it serves is the input, found again when it is another one. */
+    use: async (box) => {
+      const label = box.querySelector('label');
+      label.innerHTML = 'F <input type="file">';
+      await task();
+      return label.querySelector('input').hasAttribute('data-vera-file-input-part');
+    },
+  },
+  {
     entry: 'data-grid/plain-filter',
     markup: '<label>Find <input data-vera-part="search"></label><table data-vera-data-grid aria-label="G"><thead><tr><th>N</th><th>T</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr><tr><td>b</td><td>2</td></tr></tbody></table>',
     list: 'table',

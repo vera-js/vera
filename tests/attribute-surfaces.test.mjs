@@ -103,7 +103,7 @@ const plainSourceOf = async (name) => {
 const OURS = {
   'data-vera-alert-entering': 'an alert on its way in', 'data-vera-alert-in': 'an alert that was here', 'data-vera-alert-leaving': 'an alert on its way out', 'data-vera-alert-measure': 'an alert being measured', 'data-vera-alert-word': 'the word we write of its severity',
   'data-vera-avatar-fallback': 'the initials we write', 'data-vera-locked': 'the page behind a dialog', 'data-vera-scrolled': 'that page, where it had a scrollbar', 'data-vera-otp-input-host': "the tag's own box, which the look leaves out",
-  'data-vera-range-end': 'which end of a pair a slider is', 'data-vera-rating-stars': 'the stars we write', 'data-fill': 'how much of a star is full', 'data-vera-sortable': "the sortable hook's own list", 'data-vera-tag-input-part': 'a part we write in a tag input',
+  'data-vera-range-end': 'which end of a pair a slider is', 'data-vera-rating-stars': 'the stars we write', 'data-fill': 'how much of a star is full', 'data-vera-sortable': "the sortable hook's own list", 'data-vera-tag-input-part': 'a part we write in a tag input', 'data-vera-file-input-part': 'a part we write in the box of a file input',
   'data-vera-file-browser': 'the element that makes a tree, a list and two menus of its own', 'data-vera-virtual-axis': 'which way a virtual list goes', 'data-vera-virtual-rows': 'the list of its rows', 'data-vera-kept': 'a row kept for its focus',
 };
 /** Words and names a surface has that no code names as they are, each with why. */
@@ -345,7 +345,7 @@ test('the corpus: every component with a plain form, by exact count, and each na
   const left = new Set();
   for (const name of plain) for (const each of (await plainSourceOf(name)).names) left.add(each);
   assert.deepEqual(Object.keys(OURS).filter((name) => !left.has(name)), [], 'in no source: take it off OURS');
-  assert.equal(plain.length, 29, `with ./plain: ${plain.join(', ')}. A new one changes this count with it`);
+  assert.equal(plain.length, 30, `with ./plain: ${plain.join(', ')}. A new one changes this count with it`);
 });
 
 for (const name of plain)

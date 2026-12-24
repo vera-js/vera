@@ -45,18 +45,28 @@
       "development": "./dist/development/vera-file-input-structure.js",
       "default": "./dist/vera-file-input-structure.min.js"
     },
-    "./file-input.css": "./dist/vera-file-input.css"
+    "./file-input.css": "./dist/vera-file-input.css",
+    "./plain": {
+      "types": "./dist/development/vera-file-input-plain.d.ts",
+      "development": "./dist/development/vera-file-input-plain.js",
+      "default": "./dist/vera-file-input-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-file-input.js",
     "./dist/vera-file-input.min.js",
     "./dist/development/vera-file-input-structure.js",
     "./dist/vera-file-input-structure.min.js",
-    "./dist/vera-file-input.css"
+    "./dist/vera-file-input.css",
+    "./dist/development/vera-file-input-plain.js",
+    "./dist/vera-file-input-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {

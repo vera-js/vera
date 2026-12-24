@@ -1,18 +1,37 @@
 # @vera-components/file-input
 
-`<vera-file-input>`: your own `<input type="file">`, wired in place as a drop zone, with a list of the chosen files, remove buttons, image previews and checked limits. It uploads nothing.
+Your own `<input type="file">` as a drop zone, by a mark on the box around it, with a list of the chosen files, remove buttons, image previews and checked limits. It uploads nothing. The tag,
+`<vera-file-input>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** phones, screen readers, and a file dragged in from the desktop by hand.
 
 <!-- recipe -->
 ```js
-import '@vera-components/file-input';
+import '@vera-components/file-input/plain';
 
 document.body.innerHTML = `
-  <vera-file-input max-size="5MB" max-files="3" previews>
+  <div data-vera-file-input data-vera-max-size="5MB" data-vera-max-files="3" data-vera-previews>
     <label>Photos, up to 3 of 5 MB <input type="file" name="photos" accept="image/*" multiple></label>
-  </vera-file-input>`;
+  </div>`;
 ```
+
+## On your own box
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/file-input/dist/vera-file-input.css" />`, or import `@vera-components/file-input/file-input.css` with a
+bundler. The import adds the rest, with no core, a frame after the box is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a drop beside the input before that is the browser's own: call `adopt(document)`, from the same import, after you add one.
+
+| `<vera-file-input>` | On your own box |
+| --- | --- |
+| around the input | `data-vera-file-input` on a `<div>`, or any element of yours that is around it |
+| `max-size`, `max-files` | `data-vera-max-size`, `data-vera-max-files` |
+| `append`, `previews` | `data-vera-append`, `data-vera-previews`. `"false"` is neither, as a framework writes it |
+| `remove-label`, `size-message` and every other word | the same with `data-vera-` before it: `data-vera-remove-label` |
+| the events, from the element | the same, from the box |
+| `data-dragging` on it, `data-invalid` on a row | `data-vera-dragging`, `data-vera-invalid` |
+| `data-vera-look="none"` | the same |
+| works in any shadow root | link `file-input.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **The input is yours.** It is read where it is and never moved, copied or made, it stays in sight, and it is the keyboard's
 and the screen reader's way in: everything a drop does, its own button does. With no script it is a file input. Its `files`
@@ -68,3 +87,14 @@ and there are no remove buttons.
 and `data-vera-look="none"` on the element drops it all. Every string is an attribute (`remove-label`, `size-message`, …). A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these inputs is disabled: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md)).
 
 **With no look of ours.** `import '@vera-components/file-input/structure'` in place of `@vera-components/file-input` registers the same element with dropping, the limits, the list of files, the words and the value of the form, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/file-input/file-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the whole element as a place to drop: an edge, a height, and `[data-dragging]` on it while a file is over it, by more than a color. A file's row, `[data-vera-part="file"]`, and one over a limit, `[data-invalid]`. The remove button's sign: `[data-vera-part="remove"]` is empty, with a name for a screen reader, so give it a `::before`, or it cannot be seen, and 24 × 24 CSS px at least. A size for `[data-vera-part="preview"]`, which is the picture at its own size. A color for `[data-vera-part="reason"]` and `[data-vera-part="refusal"]`.
+
+## The tag, `<vera-file-input>`, until the next minor version
+
+```js
+import '@vera-components/file-input';
+
+document.body.innerHTML = `
+  <vera-file-input max-size="5MB" max-files="3" previews>
+    <label>Photos, up to 3 of 5 MB <input type="file" name="photos" accept="image/*" multiple></label>
+  </vera-file-input>`;
+```

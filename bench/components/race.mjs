@@ -2031,9 +2031,9 @@ import TextField from '@mui/material/TextField';`,
     /** A Vera element with the component's declared attributes (none) and a setup that does nothing: bar (a)'s base. */
     empty: { define: "const { define } = await import('@verajs/core'); define({ tag: 'x-vera-empty', attributes: [], ownsChildren: true }, () => {});", markup: `<x-vera-empty max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</x-vera-empty>` },
     vera: {
-      'vera file-input': { load: ['file-input'], ran: ['vera-file-input[data-vera-file-input-host]'], markup: `<vera-file-input max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</vera-file-input>` },
+      'vera file-input': { load: ['file-input'], ran: ['vera-file-input[data-vera-file-input]'], markup: `<vera-file-input max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</vera-file-input>` },
       /** The A/A: the same arm on its own pages. */
-      'vera file-input (A/A)': { load: ['file-input'], ran: ['vera-file-input[data-vera-file-input-host]'], markup: `<vera-file-input max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</vera-file-input>` },
+      'vera file-input (A/A)': { load: ['file-input'], ran: ['vera-file-input[data-vera-file-input]'], markup: `<vera-file-input max-size="5MB" max-files="3" previews data-race-trigger>${FILE_FIELD}</vera-file-input>` },
     },
     competitors: {
       'mui Button (file)': reactEntry(

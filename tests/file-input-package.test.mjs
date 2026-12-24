@@ -23,7 +23,8 @@ if (SCENARIO === 'ssr') {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
   const said = [];
-  console.warn = (...args) => said.push(String(args[0]));
+  /** But for the line that the tag goes away, which `tests/file-input-plain.test.mjs` holds. */
+  console.warn = (...args) => String(args[0]).trim().endsWith('(file-input-tag-goes)') || said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
@@ -45,7 +46,7 @@ if (SCENARIO === 'ssr') {
     document.body.append(element);
     flush();
     await Promise.resolve();
-    out.rendered = element.querySelector('input').hasAttribute('data-vera-file-input');
+    out.rendered = element.querySelector('input').hasAttribute('data-vera-file-input-part');
   } else if (SCENARIO === 'surface') {
     /** Before the element is in the page: it reads once whether the engine can build one. */
     dom.window.DataTransfer = class {
