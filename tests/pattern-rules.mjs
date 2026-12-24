@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { ONCE } from './browser/pattern-faults.js';
 import { blocksOf, split } from './css-rules.mjs';
 import { withoutCssComments } from './source-comments.mjs';
 import { posix } from '../scripts/fs-path.mjs';
@@ -67,10 +68,10 @@ const GLOBAL_DECLARED = /(?<![\w-])(font-family|container-name|container|view-tr
  * The faults of one version, as sentences; none when it holds.
  *
  * @param {{ id: string, html: string, css: string, files: string[] }} pattern `files` are the version folder's own, relative to it
- * @param {{ tokens: Map<string, string>, manifests: Map<string, string>, elements: Map<string, { name: string, attributes: Set<string> }>, owed?: Record<string, string[]> }} known
+ * @param {{ tokens: Map<string, string>, manifests: Map<string, string>, elements: Map<string, { name: string, attributes: Set<string> }>, owed?: Record<string, string[]>, once?: Record<string, string> }} known
  * @returns {string[]}
  */
-export const faults = ({ id, html, css, files }, { tokens, manifests, elements, owed = OWED }) => {
+export const faults = ({ id, html, css, files }, { tokens, manifests, elements, owed = OWED, once = ONCE }) => {
   const said = [];
   const fault = (text) => said.push(`${id}: ${text}`);
   const [name, version] = id.split('/');
@@ -100,7 +101,9 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
     }
     for (const attribute of node.getAttributeNames()) {
       inMarkup.add(attribute);
-      if (attribute === 'id') fault(`an id ("${node.id}"): put in twice, it is there twice`);
+      if (attribute === 'id' && !Object.hasOwn(once, id)) fault(`an id ("${node.id}"): put in twice, it is there twice`);
+      if (attribute === 'id' && Object.hasOwn(once, id) && !node.id.startsWith(`${root}-`)) fault(`an id that does not begin with ${root}-: "${node.id}"`);
+      if (attribute === 'popovertarget' && document.getElementById(node.getAttribute(attribute))?.hasAttribute('popover') !== true) fault(`popovertarget="${node.getAttribute(attribute)}" is the id of no popover here`);
       if (attribute.startsWith('on') || attribute === 'style') fault(`a ${attribute} attribute on <${tag}>`);
       if (tag.includes('-') && elements.has(tag) && !/^(?:class|lang|dir|hidden|slot|title|role|aria-.+|data-.+)$/.test(attribute) && !elements.get(tag).attributes.has(attribute)) fault(`<${tag}> publishes no attribute ${attribute}`);
     }
@@ -111,6 +114,7 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
     const href = node.getAttribute('href') ?? '';
     if (!/^#?$/.test(href) && !(href.startsWith('images/') && files.includes(href))) fault(`href="${href}": a pattern's links are "#", for the person to fill in, or a picture in its folder`);
   }
+  if (Object.hasOwn(once, id) && document.body.querySelector('[id]') === null) fault('listed as once on a page, and holds no id');
   const words = [...used].map((one) => manifests.get(one)).join('\n');
   const isPublished = (word) => new RegExp(`(?<![\\w-])${word}(?![\\w-])`).test(words);
   /** A slot or a part by its entry, never by a word of the prose. */
@@ -154,7 +158,7 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
       if (/(?<![\w-])display\s*:(?!\s*none)/.test(body) && !selector.includes(':not([hidden])')) {
         let hits = [];
         try {
-          hits = [...document.querySelectorAll(selector.replace(/::?(?:before|after|hover|focus|focus-visible|active|marker)\b/g, ''))];
+          hits = [...document.querySelectorAll(selector.replace(/:not\(:popover-open\)|:popover-open/g, '').replace(/::?(?:before|after|hover|focus|focus-visible|active|marker)\b/g, ''))];
         } catch {
           fault(`${selector}: jsdom cannot read it, so what it can hide is not known`);
         }

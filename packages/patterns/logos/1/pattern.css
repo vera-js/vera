@@ -1,0 +1,43 @@
+/* Vera pattern: logos, version 1
+   Yours to change. Plain CSS, no component and no script. The gray of these drawings can be seen on a light page and on a dark one; a
+   logo of one dark color can't, so give yours a light one too, or a ground of its own.
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
+   All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
+   @layer theme, base, vera, components, utilities; */
+@layer vera {
+  .vp-logos {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+    overflow-wrap: break-word;
+  }
+
+  .vp-logos h2 {
+    margin: 0 0 24px;
+    color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .vp-logos ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px clamp(16px, 4vw, 48px);
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* One height for all, and each as wide as it is */
+  .vp-logos img {
+    display: block;
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: 40px;
+    object-fit: contain;
+  }
+}

@@ -1,0 +1,38 @@
+<header class="vp-header-menu">
+  <!-- Vera pattern: header-menu, version 1 -->
+  <nav aria-label="Main">
+    <a href="#">Your company</a>
+    <!-- Where there is no room, this shows and opens the whole list -->
+    <button type="button" popovertarget="vp-header-menu-all">Menu</button>
+    <div popover id="vp-header-menu-all">
+      <ul role="list">
+        <!-- aria-current="page" goes on the link to the page this stands on -->
+        <li><a href="#" aria-current="page">Home</a></li>
+        <!-- A group: its button and its popover have one name between them, which begins with vp-header-menu- -->
+        <li>
+          <button type="button" popovertarget="vp-header-menu-services">Services</button>
+          <div popover id="vp-header-menu-services">
+            <p>Services</p>
+            <ul role="list">
+              <li><a href="#">Repairs</a></li>
+              <li><a href="#">New work</a></li>
+              <li><a href="#">Yearly care</a></li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <button type="button" popovertarget="vp-header-menu-about">About us</button>
+          <div popover id="vp-header-menu-about">
+            <p>About us</p>
+            <ul role="list">
+              <li><a href="#">Who we are</a></li>
+              <li><a href="#">Work we have finished</a></li>
+            </ul>
+          </div>
+        </li>
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">Start free</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>

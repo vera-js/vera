@@ -1,0 +1,52 @@
+/* Vera pattern: numbers, version 1
+   Yours to change. Plain CSS, no component and no script. A screen reader hears the word first and then its number.
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
+   All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
+   @layer theme, base, vera, components, utilities; */
+@layer vera {
+  .vp-numbers {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+    overflow-wrap: break-word;
+  }
+
+  .vp-numbers h2 {
+    margin: 0 0 32px;
+    font-size: 2rem;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .vp-numbers dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 24px;
+    justify-content: center;
+    margin: 0;
+  }
+
+  /* The number is seen above its word */
+  .vp-numbers dl > div {
+    display: flex;
+    /* Two beside each other on a phone */
+    flex: 0 1 clamp(7.5rem, 18%, 12rem);
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    min-inline-size: 0;
+    text-align: center;
+  }
+
+  .vp-numbers dt {
+    color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+  }
+
+  .vp-numbers dd {
+    margin: 0;
+    font-size: 2.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+}

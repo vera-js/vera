@@ -1,0 +1,240 @@
+/* Vera pattern: header-menu, version 1
+   Yours to change. Plain CSS, no component and no script. Each group opens in the browser's own popover: Escape and a press outside
+   close it. A press on a link does not, so where a link leads to a place on the same page the group stays open over it.
+   It has ids, so it stands once on a page.
+   Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
+   All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
+   @layer theme, base, vera, components, utilities; */
+@layer vera {
+  /* It is the header's own width that folds the links, not the window's */
+  .vp-header-menu {
+    container-type: inline-size;
+    border-block-end: 1px solid var(--vera-border, light-dark(#e4e4ea, #2e2e37));
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+  }
+
+  .vp-header-menu nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 32px;
+    align-items: center;
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding-block: 12px;
+  }
+
+  .vp-header-menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vp-header-menu li {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .vp-header-menu a,
+  .vp-header-menu button {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--vera-radius, 8px);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .vp-header-menu button {
+    cursor: pointer;
+  }
+
+  .vp-header-menu :is(li a, button):hover {
+    background: var(--vera-hover, light-dark(#f2f2f6, #202028));
+  }
+
+  .vp-header-menu nav > a {
+    min-inline-size: 0;
+    padding-inline: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .vp-header-menu :is(a, button):focus-visible {
+    outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280))));
+    outline-offset: 2px;
+  }
+
+  /* The page this stands on, and the group it is in */
+  .vp-header-menu a[aria-current="page"],
+  .vp-header-menu li:has([aria-current="page"]) > button {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    text-decoration-thickness: 2px;
+    text-underline-offset: 8px;
+  }
+
+  /* An arrow that points down, and up while the group is open. It is drawn, so nothing is read out for it */
+  .vp-header-menu button::after {
+    content: "";
+    box-sizing: border-box;
+    flex: none;
+    inline-size: 9px;
+    block-size: 9px;
+    border: solid var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+    border-width: 0 2px 2px 0;
+    translate: 0 -2px;
+    rotate: 45deg;
+  }
+
+  .vp-header-menu :has(> :popover-open) > button::after {
+    translate: 0 2px;
+    rotate: 225deg;
+  }
+
+  /* As it is with room, and in a browser that knows no @container: the whole list stands in the header, and is no popover */
+  .vp-header-menu nav > button {
+    display: none;
+  }
+
+  .vp-header-menu nav > [popover]:not(:popover-open) {
+    display: block;
+    position: static;
+    inline-size: auto;
+    min-inline-size: 0;
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+  }
+
+  .vp-header-menu nav > [popover]:not(:popover-open) > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+
+  /* What opens. Where a browser can't stand it at its button, it is as wide as the window, under a header at the window's top */
+  .vp-header-menu li > [popover],
+  .vp-header-menu nav > [popover]:popover-open {
+    inset: 72px 0 auto;
+    box-sizing: border-box;
+    inline-size: auto;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--vera-border, light-dark(#e4e4ea, #2e2e37));
+    border-radius: var(--vera-radius, 8px);
+    background: var(--vera-surface, light-dark(#fff, #17171c));
+    color: var(--vera-fg, light-dark(#0f0f14, #f2f2f5));
+    overflow: auto;
+  }
+
+  @supports (position-area: block-end) {
+    .vp-header-menu li > [popover] {
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-inline;
+      inset: auto;
+      inline-size: max-content;
+      min-inline-size: 12rem;
+      max-inline-size: 20rem;
+      max-block-size: calc(100% - 4px);
+      margin-block-start: 4px;
+    }
+
+    .vp-header-menu nav > [popover]:popover-open {
+      position-area: block-end span-all;
+      inset: auto;
+      inline-size: 100%;
+      max-block-size: calc(100% - 12px);
+      margin-block-start: 12px;
+    }
+  }
+
+  /* The group's name, which its button says already where there is one */
+  .vp-header-menu li > [popover] > p {
+    display: none;
+  }
+
+  /* The whole list opened from its one button: every group is open in it, under its name */
+  .vp-header-menu nav > [popover]:popover-open li > button {
+    display: none;
+  }
+
+  .vp-header-menu nav > [popover]:popover-open li > [popover] {
+    display: block;
+    position: static;
+    inline-size: auto;
+    min-inline-size: 0;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 8px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .vp-header-menu nav > [popover]:popover-open li > [popover] > p {
+    display: block;
+    margin: 0;
+    padding: 4px 12px;
+    color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  /* The last is the one to press */
+  .vp-header-menu nav > [popover] > ul > li:last-child > a {
+    justify-content: center;
+    border-color: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    background: var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
+    color: var(--vera-accent-fg, light-dark(#fff, #0c0c10));
+    font-weight: 600;
+  }
+
+  .vp-header-menu nav > [popover] > ul > li:last-child > a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* Opened where it was narrow, then given room, as by a phone turned on its side: its button is gone, so it stands across the window */
+  @container (min-width: 48.01rem) {
+    .vp-header-menu nav > [popover]:popover-open {
+      position-area: none;
+      inset: 72px 0 auto;
+      inline-size: auto;
+      max-block-size: calc(100% - 72px);
+      margin: 0;
+    }
+  }
+
+  @container (max-width: 48rem) {
+    .vp-header-menu nav > a {
+      flex: 1 1 0;
+    }
+
+    .vp-header-menu nav > button {
+      display: flex;
+      max-inline-size: 50%;
+      border-color: var(--vera-border-control, light-dark(#8a8a96, #686874));
+      font-weight: 600;
+    }
+
+    .vp-header-menu nav > [popover]:not(:popover-open) {
+      display: none;
+    }
+  }
+}
