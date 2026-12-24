@@ -115,12 +115,12 @@
       "gzip": 363
     },
     "directives": {
-      "raw": 19234,
-      "gzip": 7417
+      "raw": 19347,
+      "gzip": 7473
     },
     "directives-standalone": {
-      "raw": 36471,
-      "gzip": 13444
+      "raw": 36584,
+      "gzip": 13504
     },
     "directives-core": {
       "raw": 4651,
@@ -155,12 +155,12 @@
       "gzip": 3203
     },
     "directives-remote": {
-      "raw": 11134,
-      "gzip": 4507
+      "raw": 11408,
+      "gzip": 4611
     },
     "motion-ssr": {
-      "raw": 54662,
-      "gzip": 18331
+      "raw": 54854,
+      "gzip": 18418
     },
     "motion": {
       "raw": 19912,
@@ -207,8 +207,8 @@
       "gzip": 4277
     },
     "motion-host-ssr": {
-      "raw": 15753,
-      "gzip": 5776
+      "raw": 15881,
+      "gzip": 5823
     },
     "motion-presets": {
       "raw": 1353,
@@ -243,12 +243,12 @@
       "gzip": 909
     },
     "components/select": {
-      "raw": 35093,
-      "gzip": 11061
+      "raw": 35350,
+      "gzip": 11133
     },
     "select-elements": {
-      "raw": 34891,
-      "gzip": 10997
+      "raw": 35145,
+      "gzip": 11071
     },
     "select-fonts": {
       "raw": 2203,
@@ -271,8 +271,8 @@
       "gzip": 1284
     },
     "hooks-light-dismiss": {
-      "raw": 723,
-      "gzip": 443
+      "raw": 868,
+      "gzip": 481
     },
     "hooks-selectable": {
       "raw": 3761,
