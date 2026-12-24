@@ -60,6 +60,9 @@ const PLAIN_URL = /url\([ \t]*[\w./:?&=%#~+@,-]+[ \t]*\)/gi;
 /**
  * A value of plain characters, in brackets one deep at the most (`translateY(40px)`), which `contained` always takes: most of
  * a page's values, and one test where the walk makes one for each token. Not after `url`: an address is asked whole.
+ *
+ * Only in a server's file: Safari reads a lookbehind from 16.4 on, and before that a script with one doesn't load at all. So it stays
+ * out of `schema.ts`, which the client loads.
  */
 const PLAIN = /^(?:[\w.%# ,+-]|(?<![uU][rR][lL])\([\w.%# ,+-]*\))*$/;
 
