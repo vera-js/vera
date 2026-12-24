@@ -51,7 +51,7 @@ test('the rules left out are the look and nothing else, and those kept stand las
     left += out.length;
   }
   /** Exact, so that a rule it stops seeing is seen. */
-  assert.equal(left, 499);
+  assert.equal(left, 500);
 });
 
 test('the built files: no look in the structure, and the file is the sheet', { skip: !existsSync(`${ROOT}packages/core/dist`) && 'nothing is built' }, async () => {
