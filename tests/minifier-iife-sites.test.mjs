@@ -132,7 +132,7 @@ const PINS = {
   'packages/components/copy-button/dist/vera-copy-button.min.js': 4,
   'packages/components/gradient-editor/dist/vera-gradient-editor-element.min.js': 19,
   'packages/components/gradient-editor/dist/vera-gradient-editor.min.js': 19,
-  'packages/components/hover-card/dist/vera-hover-card.min.js': 5, // 4 → 5 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
+  'packages/components/hover-card/dist/vera-hover-card.min.js': 6, // 5 → 6 (2026-12-24): unmarkPlaced, once at the end of a closing; read by source line, not raced; 4 → 5 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
   'packages/components/image-cropper/dist/vera-image-cropper-element.min.js': 11, // 9 → 11 (2026-12-23): a quarter turn, once a press; 8 → 10: the turn's arithmetic, at a press alone; 10 → 9: zoomTo has a second caller, the pinch
   'packages/components/image-cropper/dist/vera-image-cropper-export.min.js': 7, // 6 → 7 (2026-12-23): one toFile() call; 5 → 6: the same arithmetic, once a file
   'packages/components/image-cropper/dist/vera-image-cropper.min.js': 11, // 9 → 11 (2026-12-23): a quarter turn, once a press
@@ -155,7 +155,7 @@ const PINS = {
   'packages/components/menubar/dist/vera-menubar-element.min.js': 2,
   'packages/components/menubar/dist/vera-menubar.min.js': 2,
   'packages/components/nav/dist/vera-nav.min.js': 0,
-  'packages/components/popover/dist/vera-popover.min.js': 3, // 2 → 3 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/popover/dist/vera-popover.min.js': 4, // 3 → 4 (2026-12-24): unmarkPlaced, once at the end of a closing; read by source line, not raced; 2 → 3 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/repeater/dist/vera-repeater-element.min.js': 9,
   'packages/components/repeater/dist/vera-repeater.min.js': 9,
   'packages/components/select/dist/vera-select-fonts.min.js': 1,
@@ -182,8 +182,8 @@ const PINS = {
   /** New (2026-12-23): the element's, and the filter's one-caller helpers, each run at a connect or once a typed letter. */
   'packages/components/data-grid/dist/vera-data-grid-filter.min.js': 12, // 20 → 12 (2026-12-23): a helper left, or got a second caller
   'packages/components/data-grid/dist/vera-data-grid.min.js': 13, // 14 → 13 (2026-12-23): a helper left, or got a second caller
-  'packages/components/date-picker/dist/vera-date-picker-element.min.js': 11, // 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
-  'packages/components/date-picker/dist/vera-date-picker.min.js': 11, // 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
+  'packages/components/date-picker/dist/vera-date-picker-element.min.js': 10, // 11 → 10 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
+  'packages/components/date-picker/dist/vera-date-picker.min.js': 10, // 11 → 10 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
   'packages/components/disclosure/dist/vera-disclosure.min.js': 0,
   'packages/components/error-summary/dist/vera-error-summary.min.js': 6,
   'packages/components/file-input/dist/vera-file-input-element.min.js': 7, // 6 → 7 (2026-12-24): the sheet's lookedUnder, once at load
@@ -194,8 +194,8 @@ const PINS = {
   'packages/components/listbox/dist/vera-listbox.min.js': 6,
   'packages/components/local-time/dist/vera-local-time-element.min.js': 10,
   'packages/components/local-time/dist/vera-local-time.min.js': 10,
-  'packages/components/notification-center/dist/vera-notification-center-element.min.js': 12, // 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
-  'packages/components/notification-center/dist/vera-notification-center.min.js': 12, // 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/notification-center/dist/vera-notification-center-element.min.js': 10, // 12 → 10 (2026-12-24): markPlaced and the opened list's listener, each once an opening, are calls now; 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/notification-center/dist/vera-notification-center.min.js': 10, // 12 → 10 (2026-12-24): markPlaced and the opened list's listener, each once an opening, are calls now; 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/otp-input/dist/vera-otp-input-element.min.js': 6, // 7 → 6 (2026-12-23): a helper left, or got a second caller
   'packages/components/otp-input/dist/vera-otp-input.min.js': 6, // 7 → 6 (2026-12-23): a helper left, or got a second caller
   'packages/components/pagination/dist/vera-pagination.min.js': 0,
@@ -219,8 +219,8 @@ const PINS = {
   'packages/components/table/dist/vera-table-move.min.js': 7, // 8 → 7 (2026-12-23): a helper left, or got a second caller
   'packages/components/tag-input/dist/vera-tag-input-element.min.js': 4,
   'packages/components/tag-input/dist/vera-tag-input.min.js': 4,
-  'packages/components/time-picker/dist/vera-time-picker-element.min.js': 12, // 14 → 12 (2026-12-23): a helper left, or got a second caller
-  'packages/components/time-picker/dist/vera-time-picker.min.js': 12, // 14 → 12 (2026-12-23): a helper left, or got a second caller
+  'packages/components/time-picker/dist/vera-time-picker-element.min.js': 11, // 12 → 11 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 14 → 12 (2026-12-23): a helper left, or got a second caller
+  'packages/components/time-picker/dist/vera-time-picker.min.js': 11, // 12 → 11 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 14 → 12 (2026-12-23): a helper left, or got a second caller
   'packages/components/timeline/dist/vera-timeline.min.js': 0,
   'packages/components/transfer-list/dist/vera-transfer-list-element.min.js': 10,
   'packages/components/transfer-list/dist/vera-transfer-list.min.js': 10,
@@ -257,14 +257,14 @@ const PINS = {
   'packages/components/checkbox/dist/vera-checkbox-structure.min.js': 7, // the whole checkbox has one more
   'packages/components/color-picker/dist/vera-color-picker-structure.min.js': 10,
   'packages/components/command-palette/dist/vera-command-palette-structure.min.js': 14,
-  'packages/components/date-picker/dist/vera-date-picker-structure.min.js': 11,
+  'packages/components/date-picker/dist/vera-date-picker-structure.min.js': 10, // 11 → 10 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted
   'packages/components/field/dist/vera-field-structure.min.js': 12,
   'packages/components/gradient-editor/dist/vera-gradient-editor-structure.min.js': 19,
   'packages/components/kanban/dist/vera-kanban-structure.min.js': 3,
   'packages/components/listbox/dist/vera-listbox-structure.min.js': 6,
-  'packages/components/menu/dist/vera-menu-structure.min.js': 8, // 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/menu/dist/vera-menu-structure.min.js': 7, // 8 → 7 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/menubar/dist/vera-menubar-structure.min.js': 2,
-  'packages/components/notification-center/dist/vera-notification-center-structure.min.js': 12, // 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/notification-center/dist/vera-notification-center-structure.min.js': 10, // 12 → 10 (2026-12-24): markPlaced and the opened list's listener, each once an opening, are calls now; 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/otp-input/dist/vera-otp-input-structure.min.js': 5, // the whole otp-input has one more
   'packages/components/radio-group/dist/vera-radio-group-structure.min.js': 2,
   'packages/components/rating/dist/vera-rating-structure.min.js': 2,
@@ -273,7 +273,7 @@ const PINS = {
   'packages/components/sortable-list/dist/vera-sortable-list-structure.min.js': 2,
   'packages/components/split-view/dist/vera-split-view-structure.min.js': 14,
   'packages/components/tag-input/dist/vera-tag-input-structure.min.js': 4,
-  'packages/components/time-picker/dist/vera-time-picker-structure.min.js': 12,
+  'packages/components/time-picker/dist/vera-time-picker-structure.min.js': 11, // 12 → 11 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted
   'packages/components/toast/dist/vera-toast-structure.min.js': 7,
   'packages/components/transfer-list/dist/vera-transfer-list-structure.min.js': 10,
   /** New (2026-12-24): the ./structure of seven more, read the same way. */
@@ -291,9 +291,9 @@ const PINS = {
   'packages/components/toast/dist/vera-toast.min.js': 7,
   'packages/components/toolbar/dist/vera-toolbar-element.min.js': 4, // 3 → 4 (2026-12-23): whether a key is composing, once a key in the bar
   'packages/components/toolbar/dist/vera-toolbar.min.js': 4, // 3 → 4 (2026-12-23): whether a key is composing, once a key in the bar
-  'packages/components/tooltip/dist/vera-tooltip.min.js': 6, // 5 → 6 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
-  'packages/components/menu/dist/vera-menu-element.min.js': 7, // 6 → 7 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
-  'packages/components/menu/dist/vera-menu.min.js': 8, // 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/tooltip/dist/vera-tooltip.min.js': 7, // 6 → 7 (2026-12-24): unmarkPlaced, once at the end of a closing; read by source line, not raced; 5 → 6 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
+  'packages/components/menu/dist/vera-menu-element.min.js': 6, // 7 → 6 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 6 → 7 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/menu/dist/vera-menu.min.js': 7, // 8 → 7 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/tabs/dist/vera-tabs-element.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   'packages/components/tabs/dist/vera-tabs.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   'packages/components/select/dist/vera-select.min.js': 7, // 6 → 7 (2026-12-24): the longest labels, in a render with sizing="options" alone

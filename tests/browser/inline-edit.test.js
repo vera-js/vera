@@ -3,6 +3,7 @@
  * Escape, leaving and the author's own buttons saves or puts back, what a waiting save locks, and that neither hover nor
  * focus moves the page.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/inline-edit/dist/development/vera-inline-edit.js';

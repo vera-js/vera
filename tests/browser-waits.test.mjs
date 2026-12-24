@@ -346,7 +346,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/inline-edit.test.js',
-    116,
+    117,
     'await new Promise((resolve) => setTimeout(resolve, 50));',
     "the claim is that time passed: taken out, the page's own mark stays and ours is gone",
   ],

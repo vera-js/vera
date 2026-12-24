@@ -251,6 +251,31 @@ describe('the plain dialog', () => {
     expect(getComputedStyle(wrap.firstElementChild).display, ON).to.equal('none');
   });
 
+  it('added wanted open to a page whose rule turns animations off, it opens as adopt(document) is asked again (CONTROL: until then it is closed), and one that is open already is left alone', async () => {
+    const style = document.createElement('style');
+    style.textContent = '*{animation:none!important}';
+    document.head.append(style);
+    try {
+      const wrap = await mount('<dialog data-vera-dialog data-vera-open aria-label="Yes"><button>x</button></dialog>');
+      const dialog = wrap.firstElementChild;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const before = dialog.open;
+      expect(before, `${ON}: CONTROL`).to.equal(false);
+      adopt(document);
+      await shown(dialog);
+      let told = 0;
+      for (const type of ['beforetoggle', 'toggle', 'close']) dialog.addEventListener(type, () => told++);
+      /** The opening's own word comes a task after it. */
+      await until(() => told > 0, `${ON}: its toggle`, 2000).catch(() => {});
+      told = 0;
+      adopt(document);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(`${told} ${dialog.matches(':modal')} ${locked()}`, ON).to.equal('0 true true');
+    } finally {
+      style.remove();
+    }
+  });
+
   it('wanted open while it or what is around it is hidden, it opens when it is shown, in a root that is adopted later too (CONTROL: before that nothing is open or locked)', async () => {
     const wrap = await mount('<dialog data-vera-dialog data-vera-open hidden aria-label="Later"><button>x</button></dialog><section></section>');
     const root = wrap.lastElementChild.attachShadow({ mode: 'open' });

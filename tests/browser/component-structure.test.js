@@ -54,7 +54,7 @@ import '../../packages/components/dialog/dist/development/vera-dialog-structure.
 import '../../packages/components/combobox/dist/development/vera-combobox-structure.js';
 import '../../packages/components/carousel/dist/development/vera-carousel-structure.js';
 import '../../packages/components/lightbox/dist/development/vera-lightbox-structure.js';
-import { ENGINE, ON } from './engine.js';
+import { ON } from './engine.js';
 import { apart, clear, compareDemos, demosOf, frame, made, placer, read, told } from './structure-rows.js';
 import { ever, until } from './until.js';
 
@@ -173,8 +173,8 @@ it('a menu and a bar of menus: the same keys open, go in, come out and choose al
     await sendKeys({ press: 'Space' });
     await until(() => heard.length === 1, `${ON}: chosen`, 3000);
     out.push(told(menu));
-    /** Chromium gives no focus back from a popover closed by Escape in a shadow root, a plain one too: the day it does, or the menu does, this is red. */
-    await press(menu, 'Escape', '', ENGINE.name === 'Chromium' ? '' : 'File');
+    /** Chromium gives no focus back from a popover closed by Escape in a shadow root, a plain one too: the menu does. */
+    await press(menu, 'Escape', '', 'File');
     const bar = await place(BAR, { whole });
     bar.addEventListener('menuaction', ({ detail }) => heard.push(`${detail.value} ${detail.checked} ${detail.reason}`));
     bar.querySelector('[slot="trigger"]').focus();
