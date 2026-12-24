@@ -1,7 +1,7 @@
 /**
- * **@vera-components/base on a page.** Beside our full look it changes nothing: every computed value of every node of every demo of the
- * components that have a `./structure`, at rest and with the focus on each control, before the file is there and after, and in forced
- * colors where the engine has them. With no look, after a reset in a layer of its own, each control it names has 24 px, a ring and an
+ * **@vera-components/base on a page.** Beside our full look it changes nothing the look sets: every computed value of every node of every demo
+ * of the components that have a `./structure`, at rest and with the focus on each control, before the file is there and after, and in forced
+ * colors where the engine has them. What differs is one of the file's own three, on a control where the engine's default stood, or a size that follows. With no look, after a reset in a layer of its own, each control it names has 24 px, a ring and an
  * edge, and a page's own button is left alone.
  */
 import { expect } from '@esm-bundle/chai';
@@ -10,6 +10,7 @@ import { wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import { ENGINE, ON } from './engine.js';
 import { squeezed } from './squeezed.js';
+import { opened } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -39,9 +40,16 @@ const place = async (markup) => {
   box.innerHTML = markup;
   await frame();
   await frame();
-  for (const node of box.querySelectorAll('[popover]')) if (!node.matches(':popover-open') && node.isConnected) node.showPopover();
-  await frame();
   return box;
+};
+/** What opens is open and nothing has the focus: a reading goes through the stops, which closes a list, and the next one starts as it did. */
+const ready = async (box) => {
+  document.activeElement?.blur?.();
+  for (const node of box.querySelectorAll('[popover]')) if (node.isConnected) await opened(node);
+  await frame();
+  document.activeElement?.blur?.();
+  await frame();
+  still();
 };
 const CONTROLS = 'button, a[href], select, input:not([type="hidden"]), textarea, td[tabindex], [role="option"]';
 const still = () => document.getAnimations().forEach((one) => (one.effect?.getComputedTiming().endTime === Infinity ? one.cancel() : one.finish()));
@@ -54,18 +62,59 @@ const read = (box) => {
   const out = [...box.querySelectorAll('*')].map(of);
   for (const node of box.querySelectorAll(CONTROLS)) {
     if (node.disabled || !node.checkVisibility()) continue;
+    /** WebKit draws no ring on a date that is only read though it takes the focus (docs/BROWSER-LEDGER.md): the file's is the only one it has. */
+    if (ENGINE.name === 'WebKit' && node.matches('input[type="date"][readonly]')) continue;
     node.focus({ preventScroll: true });
     if (document.activeElement === node) out.push(['outline-width', 'outline-style', 'outline-color', 'outline-offset'].map((name) => `focus ${name}: ${getComputedStyle(node).getPropertyValue(name)}`));
   }
   document.activeElement?.blur?.();
   return out;
 };
-const apart = (one, other) => one.flatMap((values, i) => values.filter((value, k) => value !== other[i]?.[k]).map((value) => `${i} ${value}`)).slice(0, 6);
+/** What the engine says of a control nobody dressed, and what the file may put there. */
+const FILLS = {
+  'min-block-size': [/^(?:auto|0px)$/, /^24px$/],
+  'min-height': [/^(?:auto|0px)$/, /^24px$/],
+  'min-inline-size': [/^(?:auto|0px)$/, /^24px$/],
+  'min-width': [/^(?:auto|0px)$/, /^24px$/],
+};
+for (const edge of ['top', 'right', 'bottom', 'left', 'block-start', 'block-end', 'inline-start', 'inline-end']) {
+  FILLS[`border-${edge}-style`] = [/^(?:outset|inset)$/, /^solid$/];
+  FILLS[`border-${edge}-width`] = [/^[12]px$/, /^1px$/];
+  FILLS[`border-${edge}-color`] = [/./, /./];
+}
+/** Read off the layout, so it follows a control that got taller. */
+const FOLLOWS = /^(?:(?:block|inline)-size|height|width|(?:perspective|transform)-origin|top|right|bottom|left|inset-(?:block|inline)-(?:start|end)|grid-template-(?:rows|columns))$/;
+const RING = /^focus outline-(?:width|style|color|offset)$/;
+let kept = 0;
+let filled = 0;
+/** What differs and may not: the first six. */
+const apart = (after, before) => {
+  const named = (values) => new Map(values.map((value) => [value.slice(0, value.indexOf(': ')), value.slice(value.indexOf(': ') + 2)]));
+  const wrong = [];
+  const followed = [];
+  let grew = false;
+  after.forEach((values, i) => {
+    const [now, was] = [named(values), named(before[i])];
+    if (/^\d/.test(was.get('min-block-size') ?? '') && was.get('min-block-size') !== '0px') kept++;
+    /** The engine's ring is `auto`; one the look took away stays away, whatever its offset. A border is filled whole, or it is the look's. */
+    const ring = was.get('focus outline-style') === 'auto' || (was.get('focus outline-style') === 'none' && now.get('focus outline-style') === 'none');
+    for (const [name, value] of now) {
+      const old = was.get(name);
+      if (value === old) continue;
+      const undressed = name.startsWith('border-') ? /^(?:outset|inset)$/.test(was.get(name.replace(/(?:width|color)$/, 'style'))) : true;
+      if (RING.test(name) ? ring : FILLS[name] && undressed && FILLS[name][0].test(old) && FILLS[name][1].test(value)) {
+        filled++;
+        grew ||= !RING.test(name);
+      } else (FOLLOWS.test(name) ? followed : wrong).push(`${i} ${name}: ${old} → ${value}`);
+    }
+  });
+  return [...wrong, ...(grew ? [] : followed)].slice(0, 6);
+};
 
 const MODES = ENGINE.name === 'WebKit' ? ['none'] : ['none', 'active'];
 for (const forcedColors of MODES)
   for (const { name, states } of demos)
-    it(`${name}${forcedColors === 'active' ? ', in forced colors' : ''}: beside our full look it changes nothing`, async function () {
+    it(`${name}${forcedColors === 'active' ? ', in forced colors' : ''}: beside our full look it changes nothing the look sets`, async function () {
       this.timeout(30000);
       if (forcedColors === 'active') await emulateMedia({ forcedColors });
       let values = 0;
@@ -73,10 +122,10 @@ for (const forcedColors of MODES)
         /** One with its look off is the other half's. */
         if (state.includes('data-vera-look="none"')) continue;
         const box = await place(state);
-        still();
+        await ready(box);
         const before = read(box);
         const link = await base();
-        still();
+        await ready(box);
         const after = read(box);
         expect(after.length, `${ON}: state ${at}, the same nodes and stops`).to.equal(before.length);
         expect(apart(after, before), `${ON}: state ${at}`).to.deep.equal([]);
@@ -86,6 +135,11 @@ for (const forcedColors of MODES)
       }
       expect(values, `${ON}: CONTROL, ${values} values read`).to.be.above(1000);
     });
+
+it('CONTROL: the rows above met controls the look had sized, and controls it had not', () => {
+  expect(kept, `${ON}: sized by the look`).to.be.above(20);
+  expect(filled, `${ON}: filled by the file`).to.be.above(20);
+});
 
 /** A reset as a page writes one for our components: in a layer named before ours. */
 const RESET = '<style>@layer reset, vera; @layer reset { * { margin: 0; padding: 0; border: 0; outline: none; font-size: 8px; line-height: 1; appearance: none } }</style>';

@@ -2312,6 +2312,9 @@ from another machine, or after that is undone, has a variable changed.
   into it, Escape. In a document the focus is on the button again in all three engines; in a shadow root it is there in Firefox 159 and WebKit 27, and nowhere in Chromium 159, whose
   root's `activeElement` is `null` (Playwright, headless, Windows 11, 2026-12-24). `<vera-menu>` in a shadow root does the same there. Consequence, for now: a row
   that holds it (`tests/browser/component-structure.test.js`); a component whose popover leans on the platform for this gives the focus back itself, still to be done.
+- **WebKit draws no focus ring on a date input that is only read.** `<input type="date" readonly>` takes the focus and matches `:focus-visible`, and its computed `outline-style` stays `none`; without
+  `readonly` it is `auto` (Playwright, headless, WebKit 27, Windows 11, 2026-12-24). Consequence: `@vera-components/base` gives a date picker's input a ring there, the only one it has; its row
+  leaves that input out of "changes nothing" (`tests/browser/base.test.js`).
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

@@ -83,6 +83,28 @@ const still = (box) => {
       each.currentTime = 0;
     } else each.finish();
 };
+const moves = (box) => box.getAnimations({ subtree: true }).some((each) => !(each instanceof CSSAnimation) && each.playState !== 'finished');
+/** Still for two frames together: beside other pages a fade can start a frame after what opened it. */
+const settled = async (box) => {
+  const started = performance.now();
+  for (let quiet = 0; quiet < 2; ) {
+    if (performance.now() - started > 4000) throw new Error(`${ON}: what moves never came to its end`);
+    quiet = moves(box) ? 0 : quiet + 1;
+    still(box);
+    await frame();
+  }
+};
+/** Opened, and a popover told so: a component takes the focus or draws at its `toggle`, which comes in a task of its own. */
+export const opened = async (node) => {
+  if (node.localName === 'dialog') return node.show();
+  if (node.matches(':popover-open')) return undefined;
+  let said = false;
+  node.addEventListener('toggle', () => (said = true), { once: true });
+  node.showPopover();
+  /** One that may not open (a disabled picker's) has nothing to tell. */
+  if (!node.matches(':popover-open')) return undefined;
+  return until(() => said, () => `${ON}: the toggle of ${node.outerHTML.slice(0, 160)}`, 2000);
+};
 
 /** Two rows for each component: with no sheet, and with its `.css` linked. */
 export const compareDemos = (names, place) => {
@@ -103,10 +125,9 @@ export const compareDemos = (names, place) => {
             still(box);
             const closed = read(box);
             const words = told(box);
-            for (const node of shown(box)) {
-              if (node.localName === 'dialog') node.show();
-              else if (node.isConnected) node.showPopover();
-            }
+            const said = [];
+            for (const node of shown(box)) if (node.isConnected) said.push(opened(node));
+            await Promise.all(said);
             /** A viewer is made at the first opening. */
             const link = box.querySelector('[data-vera-lightbox] a');
             if (link !== null) {
@@ -115,7 +136,9 @@ export const compareDemos = (names, place) => {
               await frame();
             }
             await frame();
-            still(box);
+            /** Where nothing was opened nothing moves late, and a file has 120 s. */
+            if (said.length > 0 || link !== null) await settled(box);
+            else still(box);
             readings.push([closed, read(box), words]);
             last = box;
             made.pop().remove();

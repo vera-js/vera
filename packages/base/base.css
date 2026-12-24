@@ -1,4 +1,4 @@
-/* @vera-components/base: for Vera's components with no look of ours. A size to press, a focus ring, and an edge in forced colors. In a layer inside `vera`, so our full look wins over it, and so does any rule of yours in no layer or in a later one. */
+/* @vera-components/base: for Vera's components with no look of ours. A size to press, a focus ring, and an edge in forced colors. In a layer inside `vera`, so what our full look sets wins over it, and so does any rule of yours in no layer or in a later one. */
 @layer vera {
   @layer base {
     :where([data-vera-part], [data-vera-button], [data-vera-input], [data-vera-combobox], [data-vera-date-picker], [data-vera-tabs] [role='tab'], [data-vera-menu] [role^='menuitem'], [data-vera-menu] > [slot='trigger'], [data-vera-dialog] > [slot='trigger']):where(button, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'])),

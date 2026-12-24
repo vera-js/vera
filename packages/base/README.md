@@ -21,7 +21,9 @@ or a `<link rel="stylesheet">` to the file. There is no script. A `<link>` in th
 does one in a layer named after `vera`. That goes for a reset too: `* { border: 0; outline: none }` in no layer takes the edge and the ring away
 again. Put a reset in a layer named before `vera`: `@layer reset, vera;`.
 
-**Beside our full look it changes nothing**: the look is in `vera` itself, which wins over a layer inside it, in any order.
+**Beside our full look it changes nothing that the look sets**: the look is in `vera` itself, which wins over a layer inside it, in any order.
+A control that the look leaves to the browser gets the 24 px and the ring there too: the trigger of a dialog or a menu, the input of a combobox
+or a date picker, and the ring alone on a radio button.
 
 **What it leaves alone:** the page's own buttons, also inside a `<vera-dialog>`; checkboxes and radio buttons, which keep the browser's size; and the size of
 a link in a line of text, on which a least size does nothing. A button in a line of text can grow to 24 px and move its line.
