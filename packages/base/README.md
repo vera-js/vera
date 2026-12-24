@@ -13,6 +13,9 @@ the three things a look of your own forgets first, and nothing else:
 
 or a `<link rel="stylesheet">` to the file. There is no script. A `<link>` in the document does not reach into a shadow root: put one in the root.
 
+**No `layer()` on the import.** `@import '…/base.css' layer(app)` puts it in `app.vera`, which is another layer than ours, and where `app` comes after
+`vera` it wins over our look. As written above, it needs no place in your order: before our packages or after them is the same.
+
 **What a rule of yours does to it.** It is in the layer `vera.base`, at zero specificity. A rule of yours in no layer wins over it, and so
 does one in a layer named after `vera`. That goes for a reset too: `* { border: 0; outline: none }` in no layer takes the edge and the ring away
 again. Put a reset in a layer named before `vera`: `@layer reset, vera;`.

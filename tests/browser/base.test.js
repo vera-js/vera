@@ -9,6 +9,7 @@ import { emulateMedia } from '@web/test-runner-commands';
 import { wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import { ENGINE, ON } from './engine.js';
+import { until } from './until.js';
 
 wire([renderer]);
 /** Those with a look of their own that a page may take off: the ones that have a `./structure`. */
@@ -129,6 +130,34 @@ it('with no look, after a reset: 24 px and a ring on each, and a button of the p
   expect(edges(), ON).to.deep.equal(['1px', '1px', '1px', '1px', '1px']);
   await emulateMedia({ forcedColors: 'none' });
   expect(edges(), `${ON}: CONTROL, any other mode`).to.deep.equal(['0px', '0px', '0px', '0px', '0px']);
+});
+
+it('our look wins over it wherever it stands; imported with a layer() of the page it is in another layer, and wins (the README says not to)', async () => {
+  const box = await place('<vera-button><button id="save">Save</button></vera-button>');
+  const size = () => getComputedStyle(box.querySelector('#save')).minBlockSize;
+  const ours = size();
+  expect(parseFloat(ours), `${ON}: CONTROL, the look's own least size is not the file's`).to.be.above(24);
+
+  const first = await base();
+  document.head.prepend(first);
+  await until(() => first.sheet !== null, `${ON}: read again at the head`, 2000);
+  expect(size(), `${ON}: before every sheet`).to.equal(ours);
+  first.remove();
+
+  const last = new CSSStyleSheet();
+  last.replaceSync(await (await fetch('/packages/base/base.css')).text());
+  const adopted = [...document.adoptedStyleSheets];
+  document.adoptedStyleSheets = [...adopted, last];
+  expect(size(), `${ON}: after every sheet`).to.equal(ours);
+  document.adoptedStyleSheets = adopted;
+
+  const style = document.createElement('style');
+  const loaded = new Promise((resolve) => style.addEventListener('load', resolve, { once: true }));
+  style.textContent = '@layer vera, app; @import url("/packages/base/base.css") layer(app);';
+  document.head.prepend(style);
+  made.push(style);
+  await loaded;
+  expect(size(), `${ON}: in app.vera`).to.equal('24px');
 });
 
 it('a rule of the page wins over it, in no layer and in a layer after vera', async () => {
