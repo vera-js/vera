@@ -464,15 +464,25 @@ const commitBinding = (into: Adoption, i: number, kind: number, live: Element) =
 /**
  * **An attribute after a spread in its tag** (`spreadAt`: the spread's entry in the queue). A spread's keys are written
  * when the queue runs, over whatever is served now, so the attribute is not seeded but queued, and commits after it as on
- * a client render. That commit takes nothing away for a nullish value, as a clone has nothing to take: a value served
- * and now nullish is named to the spread's entry instead, and goes just before the spread is applied, which may write
- * the name itself. Beside `commitBinding`, which every served binding runs: asked in there, it cost a row of three without a spread 185
+ * a client render. That commit takes nothing away for a nullish value, as a clone has nothing to take: for one served
+ * and now nullish the spread's entry is given a value that takes the name away and then applies the spread, which may
+ * write the name itself. The queue's own loop knows nothing of it: a test and a loop there cost every adopted row 115
+ * instructions, on pages with no spread at all. Beside `commitBinding`, which every served binding runs: asked in there, it cost a row of three without a spread 185
  * instructions.
  */
 const afterSpread = (into: Adoption, i: number, kind: number, live: Element, spreadAt: number): void => {
   into.bindings[i * 2] = live;
   into.bindings[i * 2 + 1] = H[HANDOFF_UNSET];
-  if (kind === ATTR && into.values[i] == null) ((queue[spreadAt + 4] ??= []) as string[]).push(into.template.$N[i]);
+  if (kind === ATTR && into.values[i] == null) {
+    const name = into.template.$N[i];
+    const applies = queue[spreadAt + 1] as Applies;
+    queue[spreadAt + 1] = {
+      _$apply$(element, key, run, adopting) {
+        element.removeAttribute(name);
+        applies._$apply$(element, key, run, adopting);
+      },
+    } satisfies Applies;
+  }
   later(COMMIT, into.template, into.bindings, i, kind, into.values);
 };
 
@@ -728,7 +738,6 @@ const run = (from: number, to: number) => {
     if (op === COMMIT) H[HANDOFF_COMMIT](q[k + 1] as Template, q[k + 2] as unknown[], q[k + 3] as number, q[k + 4] as number, q[k + 5] as unknown[]);
     else if (op === APPLY) {
       H[HANDOFF_REMOVAL_WORK]();
-      if (q[k + 4] !== undefined) for (const name of q[k + 4] as string[]) (q[k + 2] as Element).removeAttribute(name);
       (q[k + 1] as Applies)._$apply$(q[k + 2] as Element, q[k + 3] as Slot, untracked, true);
     } else if (op === HOOK) H[HANDOFF_HOOK_UP](q[k + 1] as Instance, q[k + 2] as Element[], true);
     else if (op === CHILD) {
