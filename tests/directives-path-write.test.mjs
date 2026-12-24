@@ -161,3 +161,9 @@ test('the server pass settles', async () => {
   assert.deepEqual(texts(host), ['2']);
   assert.deepEqual(codes(host), []);
 });
+
+test('a key declared with a dot in its name is said, since nothing reads it', async () => {
+  const host = await mount(`<div data-vd-state="{ 'user.name': 'a', user: { name: 'b' } }"><i data-vd-text="user.name"></i></div>`);
+  assert.deepEqual(texts(host), ['b'], 'a read walks the path');
+  assert.deepEqual(codes(host), process.env.VERA_DIST === 'production' ? [] : ['state-dotted-key']);
+});
