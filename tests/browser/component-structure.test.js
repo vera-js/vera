@@ -30,7 +30,13 @@ import { defineAs as switchAs } from '../../packages/components/switch/dist/deve
 import { defineAs as inputAs } from '../../packages/components/input/dist/development/vera-input-element.js';
 import { defineAs as menuAs } from '../../packages/components/menu/dist/development/vera-menu-element.js';
 import { defineAs as menubarAs } from '../../packages/components/menubar/dist/development/vera-menubar-element.js';
+import { defineAs as radioGroupAs } from '../../packages/components/radio-group/dist/development/vera-radio-group-element.js';
+import { defineAs as checkboxAs } from '../../packages/components/checkbox/dist/development/vera-checkbox-element.js';
+import { defineAs as fieldAs } from '../../packages/components/field/dist/development/vera-field-element.js';
 import '../../packages/components/tabs/dist/development/vera-tabs-structure.js';
+import '../../packages/components/radio-group/dist/development/vera-radio-group-structure.js';
+import '../../packages/components/checkbox/dist/development/vera-checkbox-structure.js';
+import '../../packages/components/field/dist/development/vera-field-structure.js';
 import '../../packages/components/menu/dist/development/vera-menu-structure.js';
 import '../../packages/components/menubar/dist/development/vera-menubar-structure.js';
 import '../../packages/components/button/dist/development/vera-button-structure.js';
@@ -46,9 +52,9 @@ import { ever, until } from './until.js';
 wire([renderer]);
 wirePayloads({ tabchange: { value: (event) => event.detail.value } });
 wireDirectives([motionHost, intersection, expressions, reactivity, interactions]);
-const NAMES = ['tabs', 'dialog', 'combobox', 'carousel', 'lightbox', 'button', 'switch', 'input', 'menu', 'menubar'];
-/** The menus in a bar have a sheet of their own. */
-const LINKS = { menubar: ['menubar', 'menu'] };
+const NAMES = ['tabs', 'dialog', 'combobox', 'carousel', 'lightbox', 'button', 'switch', 'input', 'menu', 'menubar', 'radio-group', 'checkbox', 'field'];
+/** What stands inside another in its demos has a sheet of its own. */
+const LINKS = { menubar: ['menubar', 'menu'], field: ['field', 'input'] };
 tabsAs('whole-tabs');
 dialogAs('whole-dialog');
 comboboxAs('whole-combobox');
@@ -59,6 +65,9 @@ switchAs('whole-switch');
 inputAs('whole-input');
 menuAs('whole-menu');
 menubarAs('whole-menubar');
+radioGroupAs('whole-radio-group');
+checkboxAs('whole-checkbox');
+fieldAs('whole-field');
 const demos = (await (await fetch('/demo-markups')).json()).filter(({ name }) => NAMES.includes(name));
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -78,7 +87,7 @@ const place = async (markup, { whole = false, off = false, css = null } = {}) =>
     await loaded;
   }
   const box = root.appendChild(document.createElement('div'));
-  box.innerHTML = markup.replaceAll(/<(\/?)vera-(tabs|dialog|combobox|carousel|lightbox|button|switch|input|menubar|menu)(?=[\s>])/g, (_, end, name) => `<${end}${whole ? 'whole' : 'vera'}-${name}${off && !end ? ' data-vera-look="none"' : ''}`);
+  box.innerHTML = markup.replaceAll(/<(\/?)vera-(tabs|dialog|combobox|carousel|lightbox|button|switch|input|menubar|menu|radio-group|checkbox|field)(?=[\s>])/g, (_, end, name) => `<${end}${whole ? 'whole' : 'vera'}-${name}${off && !end ? ' data-vera-look="none"' : ''}`);
   await frame();
   await frame();
   /** One dot for each screen of slides comes with the first layout. */
@@ -289,6 +298,47 @@ it('with no look a menu is under its trigger, a submenu beside its item, and an 
   expect(Math.abs(sub.getBoundingClientRect().left - inner.getBoundingClientRect().right - 2), `${ON}: beside its item`).to.be.below(1);
   expect(Math.abs(sub.getBoundingClientRect().top - inner.getBoundingClientRect().top), `${ON}: its top level with it`).to.be.below(1);
   return undefined;
+});
+
+it('a radio group, a checkbox and a field: the same presses and keys give the same events, states and messages', async function () {
+  this.timeout(30000);
+  const run = async (whole) => {
+    const heard = [];
+    const hear = (box, ...types) => types.forEach((type) => box.addEventListener(type, ({ target }) => heard.push(`${type} ${target.value} ${target.checked}`), true));
+    const out = [];
+    const group = await place('<vera-radio-group deselect><fieldset><legend>Size</legend><label><input type="radio" name="s" value="s"> S</label><label><input type="radio" name="s" value="m" checked> M</label><label><input type="radio" name="s" value="l"> L</label></fieldset></vera-radio-group>', { whole });
+    hear(group, 'input', 'change');
+    const chosen = () => group.querySelector(':checked')?.value ?? '';
+    group.querySelector('[value="m"]').focus();
+    for (const [key, to] of [['ArrowRight', 'l'], ['ArrowRight', 's'], ['End', 'l'], ['Space', '']]) {
+      await sendKeys({ press: key });
+      await until(() => chosen() === to, () => `${ON}: ${key}: "${chosen()}", not "${to}"`, 2000);
+      out.push(told(group));
+    }
+    const check = await place('<vera-checkbox indeterminate><label><input type="checkbox" name="all" value="all"> All</label></vera-checkbox>', { whole });
+    hear(check, 'input', 'change');
+    const box = check.querySelector('input');
+    expect(box.indeterminate, `${ON}: mixed at first`).to.equal(true);
+    box.focus();
+    await sendKeys({ press: 'Space' });
+    await until(() => box.checked && !box.indeterminate, `${ON}: checked`, 2000);
+    out.push(told(check), [check.firstElementChild.hasAttribute('indeterminate')]);
+    const field = await place('<form><vera-field><label>Mail</label><input type="email" required><small data-vera-part="hint">For work.</small><small data-vera-part="error" data-when="valueMissing">Write one.</small><small data-vera-part="error" data-when="typeMismatch">Not one.</small></vera-field><button>Send</button></form>', { whole });
+    field.querySelector('form').addEventListener('submit', (event) => event.preventDefault());
+    const shows = () => [...field.querySelectorAll('[data-vera-part="error"]')].filter((node) => node.getClientRects().length > 0).map((node) => node.textContent).join();
+    out.push([shows()]);
+    field.querySelector('button').click();
+    await until(() => shows() === 'Write one.', () => `${ON}: refused, "${shows()}"`, 2000);
+    out.push(told(field));
+    field.querySelector('input').focus();
+    await sendKeys({ type: 'x' });
+    await until(() => shows() === 'Not one.', () => `${ON}: another message, "${shows()}"`, 2000);
+    out.push(told(field));
+    return [out, heard];
+  };
+  const [whole, structure] = [await run(true), await run(false)];
+  expect(structure, ON).to.deep.equal(whole);
+  expect(structure[1].filter((each) => each.startsWith('change')).length, `${ON}: CONTROL, five changes`).to.equal(5);
 });
 
 it('another tab chosen starts no animation with no look; the whole one slides its line', async function () {

@@ -9,7 +9,7 @@
  * bare import of this one, and the look with it. Call `adopt(document)` for the page.
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { CHECKBOX_LOOK, CHECKBOX_SHEET } from './checkbox/sheet.js';
+import { RULES, SHEET } from './checkbox/sheet.js';
 
 /** Adopts the look into `root` (a document or a shadow root), once. */
-export const adopt = (root: Document | ShadowRoot): void => adoptOwnSheet(root, CHECKBOX_SHEET, CHECKBOX_LOOK);
+export const adopt = (root: Document | ShadowRoot): void => adoptOwnSheet(root, SHEET, RULES);

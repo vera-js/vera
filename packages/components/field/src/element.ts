@@ -17,7 +17,7 @@ import type { LabeledWiring } from '@verajs/hooks/labeled';
 import { PROSE } from './diagnostics.js';
 import { choose, VALIDITY_KEYS } from './field/choose.js';
 import type { ErrorPart, Validity } from './field/choose.js';
-import { LOOK, SHEET } from './field/sheet.js';
+import { RULES, SHEET } from './field/sheet.js';
 import { step } from './field/count.js';
 import type { Spoken } from './field/count.js';
 
@@ -402,7 +402,7 @@ export const setup = (host: HTMLElement) => {
      * The look, adopted into the root in the wiring's own effect, not one of its own: every effect and layout effect runs
      * in the same flush before paint, so it is as early, and a second effect per field costs its creation (measured).
      */
-    if (!isServer()) /*@__NOINLINE__*/ adoptOwnSheet(host, SHEET, LOOK);
+    if (!isServer()) /*@__NOINLINE__*/ adoptOwnSheet(host, SHEET, RULES);
     listen(root);
     let wired: Wired | null = null;
     /** The field's own window: one adopted into another document observes there. */

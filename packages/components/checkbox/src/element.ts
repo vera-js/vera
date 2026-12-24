@@ -13,7 +13,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, labelName, markCheckable, trackCheckable, type CheckableServed } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { CHECKBOX_LOOK, CHECKBOX_SHEET } from './checkbox/sheet.js';
+import { RULES, SHEET } from './checkbox/sheet.js';
 
 /** `<vera-checkbox>`'s tag and declared attributes, handed to core's `define` by `register.ts`. */
 export const checkboxOptions = {
@@ -84,7 +84,7 @@ export const checkboxSetup = (host: CheckboxHost) => {
   const served: CheckableServed = { input: null, release: undefined, timer: undefined };
   effect(
     () => {
-      adoptOwnSheet(host, CHECKBOX_SHEET, CHECKBOX_LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       /**
        * The look opt-out, read when the input is served rather than declared: a declared attribute is a reactive prop
        * every element's creation builds, and this one cost about 4 ms per 200 on WebKit (ablation). An opt-out is

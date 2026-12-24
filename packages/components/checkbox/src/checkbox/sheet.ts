@@ -24,7 +24,7 @@
 import { ACCENT, ACCENT_FG, BORDER_CONTROL, CHECKABLE_PRINTED, CHECKABLE_WRONG, checkableOn, checkableRing, DANGER, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
 
 /** The adoption key: the look is adopted once per root, and only where a checkbox is used. */
-export const CHECKBOX_SHEET = '_$veraCheckbox$';
+export const SHEET = '_$veraCheckbox$';
 
 /** A stroke from one corner of its own box to the other: `angle` picks the diagonal, `from`/`to` its thickness. */
 const stroke = (angle: string, from: string, to: string): string =>
@@ -50,7 +50,7 @@ const CHECK_DRAWN = '.3em .3em,.5em .5em';
 const CIRCLE = `:where([shape="circle"]>input[${C}]:not([data-vera-look="none"]),[shape="circle"]>label>input[${C}]:not([data-vera-look="none"]),input[${C}][shape="circle"]:not([data-vera-look="none"]))`;
 const DASH = 'linear-gradient(currentColor,currentColor) center/.625em .125em no-repeat';
 
-export const CHECKBOX_LOOK =
+export const RULES =
   `${on()}{appearance:none;font-size:inherit;box-sizing:content-box;inline-size:${BOX};block-size:${BOX};margin:0;vertical-align:middle;` +
   `border:${RING} solid transparent;border-radius:calc(4px + ${RING});background:${SURFACE} padding-box;` +
   `background-image:${CHECK};background-position:${CHECK_AT};background-size:0 0,0 0;background-repeat:no-repeat;` +

@@ -45,6 +45,8 @@ element rounds the box to a circle (CSS alone reads it, so it is not observed; c
 Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-danger`, `--vera-focus`, `--vera-hover`,
 `--vera-surface`.
 
+**With no look of ours.** `import '@vera-components/checkbox/structure'` in place of `@vera-components/checkbox` registers the same element with the mixed state, and none of the look: the box is the engine's own until a rule of yours draws it (`appearance: none`, then `:checked` and `:indeterminate`). Give it your own CSS, directives and motion, or link ours: `@vera-components/checkbox/checkbox.css`, which dresses a plain marked input too. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a size to press, once you draw it: WCAG asks for 24 × 24 CSS px, or room around it. A mark that holds under forced colors, which take a background image away, and an edge: `border: 1px solid transparent` is enough for that one. The edge of a box that is refused: `:user-invalid` and `[aria-invalid="true"]` on the input.
+
 ## The look alone
 
 The look keys on the input's own mark, so a plain input takes it with no element: write `data-vera-checkbox` on it,
