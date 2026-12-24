@@ -781,6 +781,14 @@
       "fix": "If these values are yours, wire interactions({ allowUrls: true })."
     },
     {
+      "code": "swap-refused-target",
+      "params": [
+        "name"
+      ],
+      "message": "a swap into a <{name}> is refused.",
+      "fix": "Point `into` at the element that shows the answer."
+    },
+    {
       "code": "swipe-bad-direction",
       "params": [
         "name"

@@ -199,6 +199,7 @@ export const PROSE: Record<string, Prose> = {
   'swipe-bad-direction': (name: string) => [`"${name}" is not a direction — use left, right, up or down.`, 'Rename the key to one of the four directions.'],
   'swipe-entry-not-object': (name: string) => [`the value for "${name}" must be a braced assignments object.`, `Write { ${name}: { key: value } }.`],
   'swipe-not-object': () => [`data-vd-swipe takes { left: { … }, right: { … } }.`, `Write data-vd-swipe="{ left: { page: page + 1 } }".`],
+  'swap-refused-target': (name: string) => [`a swap into a <${name}> is refused.`, 'Point `into` at the element that shows the answer.'],
   'text-refused-target': (name: string) => [`data-vd-text on a <${name}> is refused: its text is code or is read raw.`, `Write it in markup, or in a component's template.`],
   'sync-not-a-control': () => [`data-vd-sync needs a form control with a value.`, `Put it on an input, select or textarea.`],
   'teardown-threw': (detail: string) => [`a teardown threw: ${detail}`, 'The element was still released; a teardown should only undo what its directive set up.'],

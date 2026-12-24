@@ -192,6 +192,17 @@ const swapTarget = (el: Element, into: unknown): Element | null => {
   }
 };
 
+/**
+ * A swap never writes into a `<style>` or a `<script>`, in any namespace (`localName`): true, and said, where `into` is
+ * one. Asked at every write, since the page may have changed since the last, and before a request where the directive
+ * names its target: with no `into` the answer may be a state patch, which has none.
+ */
+const isRefused = (into: Element | null, context: Ctx): boolean => {
+  if (into === null || !/^(?:style|script)$/i.test(into.localName)) return false;
+  context.reject('swap-refused-target', [into.localName]);
+  return true;
+};
+
 const fetchDirective: Directive = {
   name: 'fetch',
   value: 'object',
@@ -281,6 +292,8 @@ const fetchDirective: Directive = {
         const run = async (event?: Event, tick?: boolean): Promise<void> => {
           /** A form's own navigation is not what was asked for. */
           if (event && trigger === 'submit') event.preventDefault();
+          const named = read('into');
+          if (named !== undefined && isRefused(swapTarget(element, named), context)) return;
           inflight?.abort();
           const controller = new AbortController();
           inflight = controller;
@@ -403,6 +416,7 @@ const fetchDirective: Directive = {
                 context.reject('fetch-target-missing', [String(read('into'))]);
                 return;
               }
+              if (isRefused(into, context)) return;
               /**
                * No hydration step, and none is missing: the engine's churn activation adopts the
                * new subtree, and delegated handlers inside it were already being matched by
@@ -641,6 +655,7 @@ const deliver = (sub: StreamSub, data: string, refusal: string | null): void => 
     sub.context.reject('stream-target-missing', [String(sub.into)]);
     return;
   }
+  if (isRefused(into, sub.context)) return;
   const current = claimCommit(into);
   const changes: readonly ListChange[] = [{ item: into, kind: 'swap' }];
   commitFlip({
@@ -821,6 +836,12 @@ const streamDirective: Directive = {
           context.reject('stream-unavailable', [target.transport === 'ws' ? 'WebSocket' : 'EventSource']);
           return;
         }
+        const into = read('into');
+        if (into !== undefined && isRefused(swapTarget(element, into), context)) {
+          current?.unsubscribe();
+          current = null;
+          return;
+        }
         const status = typeof read('status') === 'string' ? (read('status') as string) : null;
         const events = typeof read('event') === 'string'
           ? String(read('event')).split(/[\s,]+/).filter(Boolean)
@@ -836,7 +857,7 @@ const streamDirective: Directive = {
 
         if (!current || current.href !== target.href) {
           current?.unsubscribe();
-          const sub: StreamSub = { element, context, into: read('into'), status, animate: read('animate') === true, events };
+          const sub: StreamSub = { element, context, into, status, animate: read('animate') === true, events };
           current = { href: target.href, sub, unsubscribe: subscribeStream(target, sub) };
           /** A pre-seeded outbox is ESTABLISHMENT: recorded, never sent — the page settling
            *  into its markup answers no one, the same law every other surface follows. */
@@ -844,7 +865,7 @@ const streamDirective: Directive = {
           return;
         }
         /** Same connection: reconfigure the subscriber in place, then pump the outbox. */
-        current.sub.into = read('into');
+        current.sub.into = into;
         current.sub.status = status;
         current.sub.animate = read('animate') === true;
         current.sub.events = events;

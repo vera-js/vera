@@ -57,6 +57,9 @@ on or under it activates, server-renders or runs an `on-*` handler, across shado
 before activation), so a page that marks nothing pays nothing; development warns when a marker is met with the pack not
 wired (`untrusted-not-wired`). The kernel (`@verajs/directives/core`, below) has it built in.
 
+Whoever writes a directive is trusted with the state it stands in, with stored keys (`persist`), and with where an answer
+goes (`into`). HTML from anyone else goes under `data-vd-untrusted`.
+
 **A directive moves with its element.** Moved into another tree (from the document into a shadow root, between two
 shadow roots, into another document), each of its directives is torn down and set up again there, once, so it reads
 the scope it now lives in. Moved within its own tree (a reorder, a re-append), it keeps running and nothing restarts.
@@ -186,7 +189,7 @@ designed page.
   else markup swapped into `into`, where it runs with your page's authority. A socket's markup
   is refused (`stream-socket-markup`) unless the page opts in with `remote({ socketMarkup: true })`:
   nothing on a WebSocket names the origin that answered its handshake, so by default its
-  messages patch state only. Connections are
+  messages patch state only. A swap, a fetch's too, never writes into a `<style>` or a `<script>` (`swap-refused-target`). Connections are
   SHARED per URL — five live regions on one
   feed hold one wire. `status` reports `connecting/open/error`; `event: 'score'` names SSE
   events; on a socket, `send: 'outbox'` makes writes to that key transmit (queued until open,
