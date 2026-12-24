@@ -361,6 +361,20 @@ describe('vera-combobox', () => {
     }
   });
 
+  it('it is under the box the author marks around the input, and as wide; CONTROL: with no mark, under the input', async () => {
+    for (const mark of [' data-vera-part="box"', '']) {
+      const c = await mount(`<vera-combobox><div class="around"${mark} style="display:flex;padding:6px 6px 6px 60px;border:2px solid;inline-size:400px;box-sizing:border-box"><input aria-label="City" list="c" style="inline-size:120px"></div><datalist id="c">${CITIES}</datalist></vera-combobox>`);
+      await press(c.input);
+      await until(c.isOpen, `${ON}: open`, 2000);
+      await frame();
+      const by = (mark === '' ? c.input : c.$('.around')).getBoundingClientRect();
+      const list = c.list().getBoundingClientRect();
+      expect(Math.abs(list.left - by.left) < 2 && Math.abs(list.top - by.bottom - 4) < 2, `${ON}, "${mark}": ${list.left},${list.top} under ${by.left},${by.bottom}`).to.equal(true);
+      expect(list.width >= by.width - 1 && (mark !== '' || list.width < 300), `${ON}, "${mark}": ${list.width} for ${by.width}`).to.equal(true);
+      made.pop().remove();
+    }
+  });
+
   it('in a shadow root: the datalist, the active row and a choice', async () => {
     const c = await mount(COMBOBOX(), true);
     c.input.focus();

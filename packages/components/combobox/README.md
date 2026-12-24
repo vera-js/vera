@@ -81,6 +81,19 @@ list with no script. Whether an engine shows the headings there is not measured.
 `<button data-vera-part="trigger" aria-label="Show cities">▾</button>`. It shows every suggestion, whatever the text, and is
 not a tab stop.
 
+**What the list is placed by**: the input, or the whole `<vera-input>` it is in. Where you draw the border around more than the input, an icon or the
+open button, mark that box: the list is then under it, and as wide at least. It is an ancestor of the input, inside the element:
+
+```html
+<vera-combobox>
+  <div data-vera-part="box">
+    <svg aria-hidden="true">…</svg>
+    <input name="city" list="cities" aria-label="City">
+  </div>
+  <datalist id="cities"><option>Oslo</option></datalist>
+</vera-combobox>
+```
+
 **A choice** replaces the whole text as the user's own edit, so one undo brings the typed text back where the engine
 keeps that edit (a value longer than `maxlength` is set by script instead, and then undo has nothing). Events, in order:
 

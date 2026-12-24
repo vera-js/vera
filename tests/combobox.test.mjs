@@ -760,6 +760,31 @@ test('a page that cancels a reset, asks, and resets from inside its listener tak
   assert.deepEqual([input().value, input().validity.customError], ['', false]);
 });
 
+test('it is placed by the part "box" around the input, else by <vera-input>\'s box, else by the input; a box beside the input is none', async () => {
+  const rect = win.Element.prototype.getBoundingClientRect;
+  /** jsdom lays nothing out, so each box says its own place and width, as `data-at`. */
+  win.Element.prototype.getBoundingClientRect = function () {
+    const [left, width] = (this.getAttribute('data-at') ?? '0 0').split(' ').map(Number);
+    return { left, width, x: left, right: left + width, top: 0, y: 0, bottom: 0, height: 0 };
+  };
+  const placed = async (around) => {
+    await fresh(`<div data-vera-part="box" data-at="99 999"><vera-combobox>${around}<datalist id="c">${CITIES}</datalist></vera-combobox></div>`);
+    await click(input());
+    assert.equal(isOpen(), true);
+    const { left, minWidth } = list().style;
+    return [left, minWidth];
+  };
+  const INPUT = '<input list="c" aria-label="City" data-at="40 100">';
+  try {
+    assert.deepEqual(await placed(INPUT), ['40px', '100px'], 'the input; a box outside the element is not its own');
+    assert.deepEqual(await placed(`<div data-vera-input-host data-at="30 200">${INPUT}</div>`), ['30px', '200px'], "vera-input's");
+    assert.deepEqual(await placed(`<div data-vera-part="box" data-at="20 300"><div data-vera-input-host data-at="30 200">${INPUT}</div></div>`), ['20px', '300px'], 'the part, over both');
+    assert.deepEqual(await placed(`<div data-vera-part="box" data-at="20 300"></div>${INPUT}`), ['40px', '100px'], 'CONTROL: beside it');
+  } finally {
+    win.Element.prototype.getBoundingClientRect = rect;
+  }
+});
+
 test('a press outside closes it; one refused in beforetoggle is not taken for open', async () => {
   const host = await fresh(`${COMBOBOX()}<p>outside</p>`);
   await click(input());

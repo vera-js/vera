@@ -33,6 +33,11 @@ export const comboboxDemo = {
         '<vera-combobox><label>Fruit <input name="fruit"></label><ul data-vera-part="list" popover="manual"><li data-value="apple"><b>Apple</b>, in season</li><li data-value="pear"><b>Pear</b>, from October</li></ul></vera-combobox>',
     },
     {
+      title: 'A box of your own around the input',
+      note: 'The list is under the box, and as wide.',
+      markup: `<vera-combobox><div data-vera-part="box" style="display:inline-flex;align-items:center;gap:8px;padding:4px 8px;border:1px solid"><span aria-hidden="true">✈</span><input aria-label="Flight to" list="demo-cities" style="border:0"></div></vera-combobox>`,
+    },
+    {
       title: 'Strict, and the first row active',
       note: 'A text that is no suggestion is kept and is invalid. Enter takes the first match once typing rests.',
       markup: `<form><vera-combobox strict strict-message="Choose a city we fly to." auto-highlight><label>To <input name="to" list="demo-to" required></label><datalist id="demo-to">${CITIES}</datalist></vera-combobox> <button>Send</button></form>`,

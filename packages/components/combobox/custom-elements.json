@@ -102,6 +102,10 @@
               "description": "The last line: that there are more than are drawn, or that more is loading. Hidden from a screen reader, which is told."
             },
             {
+              "name": "box",
+              "description": "Yours, around the input: the list is placed under it and is as wide at least, in place of the input. For a border drawn around the input and what is beside it."
+            },
+            {
               "name": "trigger",
               "description": "The open button, when you write a button with this part, and name it. It shows every suggestion."
             }
