@@ -394,6 +394,30 @@ it('a drawer that a page fades stays at its edge while it does', async () => {
   if (KEEPS) expect(dialog.getBoundingClientRect().left, ON).to.be.closeTo(left, 1);
 });
 
+for (const dir of ['ltr', 'rtl'])
+  it(`the whole dialog with its look off, ${dir}: a drawer that a page fades does not slide, and one with its look does`, async () => {
+    const sheet = document.head.appendChild(document.createElement('style'));
+    made.push(sheet);
+    sheet.textContent = '.out { transition: opacity .3s, display .3s allow-discrete, overlay .3s allow-discrete } .out:not([open]) { opacity: 0 }';
+    const closing = async (host, own) => {
+      const box = await page(DIALOG(`placement="end" placement-narrow="end" dir="${dir}" ${host}`, own).replaceAll('vera-dialog', 'whole-dialog'));
+      const dialog = box.querySelector('dialog');
+      dialog.showModal();
+      await until(() => Number(getComputedStyle(dialog).opacity) === 1 && getComputedStyle(dialog).translate === 'none', `${ON}: open`, 2000);
+      const { left, right } = dialog.getBoundingClientRect();
+      const edge = dir === 'ltr' ? right - document.documentElement.clientWidth : left;
+      expect(Math.abs(edge), `${ON}: CONTROL, at its edge`).to.be.below(1);
+      dialog.close();
+      await frame();
+      const { display, translate } = getComputedStyle(dialog);
+      return { display, translate, moved: dialog.getBoundingClientRect().left - left };
+    };
+    const off = await closing('data-vera-look="none"', 'class="out"');
+    expect([off.display, off.translate], `${ON}: as it closes`).to.deep.equal([KEEPS ? 'block' : 'none', 'none']);
+    if (KEEPS) expect(off.moved, ON).to.be.closeTo(0, 1);
+    expect((await closing('', '')).translate, `${ON}: CONTROL, with its look it goes off its edge`).not.to.equal('none');
+  });
+
 it("a page's own sheet can keep a closing dialog on the screen while it fades, where the engine can move display", async () => {
   const sheet = document.head.appendChild(document.createElement('style'));
   made.push(sheet);
