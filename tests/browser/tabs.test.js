@@ -223,8 +223,11 @@ for (const [name, attributes] of [['in a row', ''], ['right to left', 'dir="rtl"
     const [one, two, three] = tabs(el);
     const box = one.getBoundingClientRect();
     const first = drawn(el);
-    if (attributes.includes('vertical')) expect([first.height, first.width], ON).to.deep.equal([box.height, 2]);
-    else near(first, { left: box.left, top: box.bottom - 2, width: box.width, height: 2 }, 'at rest');
+    if (attributes.includes('vertical')) {
+      /** A computed length is text, rounded by the engine: Firefox says 35.2px of a box of 35.19999694824219. */
+      expect(first.height, ON).to.be.closeTo(box.height, 0.01);
+      expect(first.width, ON).to.equal(2);
+    } else near(first, { left: box.left, top: box.bottom - 2, width: box.width, height: 2 }, 'at rest');
     expect(moving().length, `${ON}: nothing moves as it comes`).to.equal(0);
 
     two.click();
