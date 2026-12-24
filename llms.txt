@@ -1466,6 +1466,8 @@ NOT work without `wire(collections)`):
 
 ---
 
+**A `:has()` of the page's own on the body should name few elements** (`body:has(dialog:modal) .page-header`, not `body:has(dialog:modal) *`), or put a class on the body and key the rule on that. Several component sheets ask for `:checked`, `:disabled` or `:user-invalid` inside a `:has()`; with both on one page, Chrome restyles everything the page's rule names each time any element takes one of those states.
+
 ## Components, by the words people use for them
 
 Each is `@vera-components/<name>`. Find the word here, then read that package's README (generated from the packages' `keywords`: do not hand-edit):

@@ -76,6 +76,14 @@ This is not a bug to be fixed. It is the direct consequence of being buildless: 
 fine-grained updates and no-build-step are mutually exclusive.** Say so first, rather than being
 benchmarked against Solid and judged to have lost something you never claimed.
 
+## A `:has()` of your own on the body
+
+Several of our components' sheets ask for `:checked`, `:disabled` or `:user-invalid` inside a `:has()`, so that a chosen row or a switched-off field looks right before any script runs. On a page
+that also has a rule of its own such as `body:has(dialog:modal) span`, Chrome then restyles every element that rule names each time any element of the page takes or leaves one of those states, whether the
+rule applies or not. Counted in Chrome 159 on a page of 6,000 elements, for one checkbox: 61 elements restyled where the page's rule named 60 of them, 6,001 where it named all, 1 with no such rule.
+
+So let a `:has()` on the body name few elements, or put a class on the body and write the rule on the class.
+
 ## Measuring this honestly
 
 **Report the typical case, across many sessions, in the browsers people use.** Each framework runs in its own fresh
