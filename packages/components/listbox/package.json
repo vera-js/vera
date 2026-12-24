@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-listbox-element.d.ts",
       "development": "./dist/development/vera-listbox-element.js",
       "default": "./dist/vera-listbox-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-listbox-structure.d.ts",
+      "development": "./dist/development/vera-listbox-structure.js",
+      "default": "./dist/vera-listbox-structure.min.js"
+    },
+    "./listbox.css": "./dist/vera-listbox.css"
   },
   "sideEffects": [
     "./dist/development/vera-listbox.js",
-    "./dist/vera-listbox.min.js"
+    "./dist/vera-listbox.min.js",
+    "./dist/development/vera-listbox-structure.js",
+    "./dist/vera-listbox-structure.min.js",
+    "./dist/vera-listbox.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -64,7 +78,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -130,6 +145,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/listbox",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

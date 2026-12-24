@@ -33,7 +33,15 @@ import { defineAs as menubarAs } from '../../packages/components/menubar/dist/de
 import { defineAs as radioGroupAs } from '../../packages/components/radio-group/dist/development/vera-radio-group-element.js';
 import { defineAs as checkboxAs } from '../../packages/components/checkbox/dist/development/vera-checkbox-element.js';
 import { defineAs as fieldAs } from '../../packages/components/field/dist/development/vera-field-element.js';
+import { defineAs as listboxAs } from '../../packages/components/listbox/dist/development/vera-listbox-element.js';
+import { defineAs as toastAs } from '../../packages/components/toast/dist/development/vera-toast-element.js';
+import { defineAs as calendarAs } from '../../packages/components/calendar/dist/development/vera-calendar-element.js';
+import { defineAs as datePickerAs } from '../../packages/components/date-picker/dist/development/vera-date-picker-element.js';
 import '../../packages/components/tabs/dist/development/vera-tabs-structure.js';
+import '../../packages/components/listbox/dist/development/vera-listbox-structure.js';
+import '../../packages/components/toast/dist/development/vera-toast-structure.js';
+import '../../packages/components/calendar/dist/development/vera-calendar-structure.js';
+import '../../packages/components/date-picker/dist/development/vera-date-picker-structure.js';
 import '../../packages/components/radio-group/dist/development/vera-radio-group-structure.js';
 import '../../packages/components/checkbox/dist/development/vera-checkbox-structure.js';
 import '../../packages/components/field/dist/development/vera-field-structure.js';
@@ -52,7 +60,7 @@ import { ever, until } from './until.js';
 wire([renderer]);
 wirePayloads({ tabchange: { value: (event) => event.detail.value } });
 wireDirectives([motionHost, intersection, expressions, reactivity, interactions]);
-const NAMES = ['tabs', 'dialog', 'combobox', 'carousel', 'lightbox', 'button', 'switch', 'input', 'menu', 'menubar', 'radio-group', 'checkbox', 'field'];
+const NAMES = ['tabs', 'dialog', 'combobox', 'carousel', 'lightbox', 'button', 'switch', 'input', 'menu', 'menubar', 'radio-group', 'checkbox', 'field', 'listbox', 'toast', 'calendar', 'date-picker'];
 /** What stands inside another in its demos has a sheet of its own. */
 const LINKS = { menubar: ['menubar', 'menu'], field: ['field', 'input'] };
 tabsAs('whole-tabs');
@@ -68,6 +76,10 @@ menubarAs('whole-menubar');
 radioGroupAs('whole-radio-group');
 checkboxAs('whole-checkbox');
 fieldAs('whole-field');
+listboxAs('whole-listbox');
+toastAs('whole-toast');
+calendarAs('whole-calendar');
+datePickerAs('whole-date-picker');
 const demos = (await (await fetch('/demo-markups')).json()).filter(({ name }) => NAMES.includes(name));
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -87,14 +99,16 @@ const place = async (markup, { whole = false, off = false, css = null } = {}) =>
     await loaded;
   }
   const box = root.appendChild(document.createElement('div'));
-  box.innerHTML = markup.replaceAll(/<(\/?)vera-(tabs|dialog|combobox|carousel|lightbox|button|switch|input|menubar|menu|radio-group|checkbox|field)(?=[\s>])/g, (_, end, name) => `<${end}${whole ? 'whole' : 'vera'}-${name}${off && !end ? ' data-vera-look="none"' : ''}`);
+  /** A date picker makes its calendar by the registered tag, whichever kind it is itself: one that is written in it stays that one too. */
+  const own = NAMES.filter((name) => name !== 'calendar' || !markup.includes('<vera-date-picker')).join('|');
+  box.innerHTML = markup.replaceAll(new RegExp(`<(/?)vera-(${own})(?=[\\s>])`, 'g'), (_, end, name) => `<${end}${whole ? 'whole' : 'vera'}-${name}${off && !end ? ' data-vera-look="none"' : ''}`);
   await frame();
   await frame();
   /** One dot for each screen of slides comes with the first layout. */
   for (const pages of box.querySelectorAll('[data-vera-part="pages"]')) await until(() => pages.childElementCount > 0, `${ON}: the page dots`, 2000);
   return box;
 };
-const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover], [data-vera-part="menu"][popover]');
+const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover], [data-vera-part="menu"][popover], [data-vera-date-picker="popup"]');
 /** Every computed value of every element and of what it draws, moves left out: they are read in their own rows. */
 const read = (box) =>
   [...box.querySelectorAll('*')].map((node) => [null, '::before', '::after'].map((pseudo) => {
@@ -339,6 +353,82 @@ it('a radio group, a checkbox and a field: the same presses and keys give the sa
   const [whole, structure] = [await run(true), await run(false)];
   expect(structure, ON).to.deep.equal(whole);
   expect(structure[1].filter((each) => each.startsWith('change')).length, `${ON}: CONTROL, five changes`).to.equal(5);
+});
+
+it('a listbox, a calendar, a date picker and a toast: the same presses and keys give the same events, states and focus', async function () {
+  this.timeout(30000);
+  const run = async (whole) => {
+    const heard = [];
+    const hear = (box, ...types) => types.forEach((type) => box.addEventListener(type, ({ target, detail }) => heard.push(`${type} ${target.value ?? detail?.reason ?? ''}`), true));
+    const out = [];
+    const list = await place('<vera-listbox aria-label="To"><ul><li><label><input type="checkbox" value="Ann" checked> Ann</label></li><li><label><input type="checkbox" value="Ben"> Ben</label></li></ul></vera-listbox>', { whole });
+    hear(list, 'input', 'change');
+    list.querySelector('[role="option"]').focus();
+    await sendKeys({ press: 'ArrowDown' });
+    await until(() => focused(list).trim() === 'Ben', () => `${ON}: on "${focused(list)}"`, 2000);
+    await sendKeys({ press: 'Space' });
+    await until(() => list.querySelector('[value="Ben"]').checked, `${ON}: Ben is chosen`, 2000);
+    out.push(told(list));
+    const calendar = await place('<vera-calendar aria-label="Day" value="2026-12-16"></vera-calendar>', { whole });
+    hear(calendar, 'beforecalendarselect', 'input', 'change');
+    calendar.querySelector('[data-date="2026-12-16"]').focus();
+    await sendKeys({ press: 'ArrowRight' });
+    await until(() => focused(calendar) === '17', () => `${ON}: on "${focused(calendar)}"`, 2000);
+    await sendKeys({ press: 'Enter' });
+    await until(() => calendar.firstElementChild.value === '2026-12-17', `${ON}: the 17th is chosen`, 2000);
+    await frame();
+    out.push(told(calendar));
+    const picker = await place('<vera-date-picker><label>Day <input type="date" value="2026-12-16"></label></vera-date-picker>', { whole });
+    hear(picker, 'input', 'change');
+    const popup = () => picker.querySelector('[data-vera-date-picker="popup"]');
+    picker.querySelector('[data-vera-date-picker="trigger"]').click();
+    await until(() => popup().matches(':popover-open') && focused(picker) === '16', () => `${ON}: open, on "${focused(picker)}"`, 3000);
+    out.push(told(picker));
+    await sendKeys({ press: 'ArrowRight' });
+    await until(() => focused(picker) === '17', () => `${ON}: on "${focused(picker)}"`, 2000);
+    await sendKeys({ press: 'Enter' });
+    await until(() => !popup().matches(':popover-open') && picker.querySelector('input').value === '2026-12-17', `${ON}: chosen, and closed`, 3000);
+    await frame();
+    out.push(told(picker));
+    const toast = await place('<vera-toast duration="none"><div><span data-vera-part="message">Saved</span><button type="button" data-vera-part="close" aria-label="Close">x</button></div></vera-toast>', { whole });
+    hear(toast, 'beforetoastclose', 'toastclose');
+    out.push(told(toast));
+    const message = toast.querySelector('[data-vera-part="message"]');
+    expect(message.getClientRects().length, `${ON}: CONTROL, the toast is shown`).to.equal(1);
+    toast.querySelector('[data-vera-part="close"]').click();
+    await until(() => message.getClientRects().length === 0 && heard.some((each) => each.startsWith('toastclose')), () => `${ON}: closed, heard ${heard}`, 3000);
+    return [out, heard];
+  };
+  const [whole, structure] = [await run(true), await run(false)];
+  expect(structure, ON).to.deep.equal(whole);
+  expect(structure[1].filter((each) => each.startsWith('change')), `${ON}: CONTROL, what was chosen`).to.deep.equal(['change Ben', 'change 2026-12-17', 'change 2026-12-17']);
+});
+
+it('with no look a calendar opens under its input, a toast stands in its corner, a note is under its day, and a row keeps its control hidden', async () => {
+  const picker = await place('<vera-date-picker><label>Day <input type="date" value="2026-12-16"></label></vera-date-picker>');
+  const popup = picker.querySelector('[data-vera-date-picker="popup"]');
+  picker.querySelector('[data-vera-date-picker="trigger"]').click();
+  await until(() => popup.matches(':popover-open') && popup.querySelector('td[data-date]') !== null, `${ON}: open`, 3000);
+  if (CSS.supports('position-anchor', '--one')) {
+    const [under, input] = [popup.getBoundingClientRect(), picker.querySelector('input').getBoundingClientRect()];
+    expect(Math.abs(under.top - input.bottom - 4), `${ON}: 4 px under it, from ${input.bottom} to ${under.top}`).to.be.below(1);
+    expect(Math.abs(under.left - input.left), `${ON}: at its start`).to.be.below(1);
+  }
+  expect(getComputedStyle(popup).paddingTop, `${ON}: CONTROL, not our look`).not.to.equal('12px');
+  popup.hidePopover();
+  const toast = (await place('<vera-toast duration="none"><div>Saved</div></vera-toast>')).firstElementChild;
+  await until(() => toast.matches(':popover-open'), `${ON}: the stack is shown`, 2000);
+  const corner = toast.getBoundingClientRect();
+  const { clientWidth, clientHeight } = document.documentElement;
+  expect([Math.round(clientWidth - corner.right), Math.round(clientHeight - corner.bottom)], `${ON}: 1rem from both edges`).to.deep.equal([16, 16]);
+  const calendar = (await place('<vera-calendar aria-label="Day" value="2026-12-16"></vera-calendar>')).firstElementChild;
+  calendar.note = (date) => (date === '2026-12-16' ? { text: '2', label: '2 posts' } : null);
+  const day = () => calendar.querySelector('[data-date="2026-12-16"]');
+  await until(() => day().getAttribute('data-note') === '2', `${ON}: the note`, 2000);
+  const note = getComputedStyle(day(), '::after');
+  expect([note.content, note.display], `${ON}: its text on a line of its own`).to.deep.equal(['"2"', 'block']);
+  const list = await place('<style>input { display: block }</style><vera-listbox aria-label="To"><ul><li><label><input type="checkbox" value="Ann"> Ann</label></li></ul></vera-listbox>');
+  expect(list.querySelector('[role="option"] input').getClientRects().length, `${ON}: hidden, over a rule of the page`).to.equal(0);
 });
 
 it('another tab chosen starts no animation with no look; the whole one slides its line', async function () {

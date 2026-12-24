@@ -15,7 +15,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { gridNext, rovingFocus, type RovingNext } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from './diagnostics.js';
-import { IMPORTANT, LOOK, SHEET } from './listbox/sheet.js';
+import { IMPORTANT, RULES, SHEET } from './listbox/sheet.js';
 import { written } from './listbox/written.js';
 import type { ListboxHost, ListboxReason, ListboxSelectDetail } from './types.js';
 
@@ -539,7 +539,7 @@ export const setup = (host: ListboxHost) => {
   let served: Served | undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK, IMPORTANT);
+      adoptOwnSheet(host, SHEET, RULES, IMPORTANT);
       served = untrack(() => serve(host));
       return () => {
         served?.release();

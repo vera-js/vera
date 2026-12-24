@@ -22,7 +22,7 @@ const load = async (file) => {
   return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 };
 /** Each package's sheet module beside its twin. */
-const pairs = await Promise.all(dirs.flatMap((dir) => globSync(`${dir}/src/**/*.structure.ts`, { cwd: ROOT }).map(posix).map(async (twin) => {
+const pairs = await Promise.all(dirs.flatMap((dir) => globSync(`${dir}/src/**/*.structure.ts`, { cwd: ROOT }).map(posix).filter((twin) => /^export const RULES\b/m.test(readFileSync(`${ROOT}${twin}`, 'utf8'))).map(async (twin) => {
   const full = twin.replace(/\.structure\.ts$/, '.ts');
   return { dir, twin, full, works: await load(twin), all: await load(full) };
 })));
@@ -30,7 +30,7 @@ const pairs = await Promise.all(dirs.flatMap((dir) => globSync(`${dir}/src/**/*.
 const rulesOf = (css) => blocksOf(css).filter(({ head }) => !head.startsWith('@')).map(({ head, body, under }) => `${under.join(' ')} ${head}{${body}}`);
 
 test('the packages were found, and each has one pair of sheets', () => {
-  assert.deepEqual(dirs.map((dir) => dir.split('/').at(-1)).sort(), ['button', 'carousel', 'checkbox', 'combobox', 'dialog', 'field', 'input', 'lightbox', 'menu', 'menubar', 'radio-group', 'switch', 'tabs']);
+  assert.deepEqual(dirs.map((dir) => dir.split('/').at(-1)).sort(), ['button', 'calendar', 'carousel', 'checkbox', 'combobox', 'date-picker', 'dialog', 'field', 'input', 'lightbox', 'listbox', 'menu', 'menubar', 'radio-group', 'switch', 'tabs', 'toast']);
   assert.deepEqual(pairs.map(({ dir }) => dir).sort(), [...dirs].sort());
 });
 
@@ -51,7 +51,7 @@ test('the rules left out are the look and nothing else, and those kept stand las
     left += out.length;
   }
   /** Exact, so that a rule it stops seeing is seen. */
-  assert.equal(left, 223);
+  assert.equal(left, 310);
 });
 
 test('the built files: no look in the structure, and the file is the sheet', { skip: !existsSync(`${ROOT}packages/core/dist`) && 'nothing is built' }, async () => {
