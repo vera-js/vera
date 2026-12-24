@@ -210,6 +210,17 @@
     text-underline-offset: 4px;
   }
 
+  /* Opened where it was narrow, then given room, as by a phone turned on its side: its button is gone, so it stands across the window */
+  @container (min-width: 48.01rem) {
+    .vp-header-menu nav > [popover]:popover-open {
+      position-area: none;
+      inset: 72px 0 auto;
+      inline-size: auto;
+      max-block-size: calc(100% - 72px);
+      margin: 0;
+    }
+  }
+
   @container (max-width: 48rem) {
     .vp-header-menu nav > a {
       flex: 1 1 0;

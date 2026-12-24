@@ -297,6 +297,21 @@ if (versions.includes('header-menu/1'))
       await until(() => links.filter(shown).length === 0, `${ON}: Escape`, 2000);
     });
 
+    it('opened where it is narrow and then given room, as by a phone turned on its side, it stands across the window until it is closed', async () => {
+      const { doc, win } = await open('header-menu/1', { width: 320 });
+      const { menu, all, links } = parts(doc);
+      menu.click();
+      expect(isOpen(all), `${ON}: CONTROL`).to.equal(true);
+      frame.style.width = '1000px';
+      await until(() => win.innerWidth === 1000 && !shown(menu), `${ON}: the room`, 2000);
+      const box = all.getBoundingClientRect();
+      expect([isOpen(all), links.every(shown), box.left, box.right <= 1000 && box.right > 900, box.top, box.bottom <= 800], `${ON}: ${JSON.stringify(box)}`).to.deep.equal([true, true, 0, true, 72, true]);
+      doc.querySelector('nav > a').focus();
+      await sendKeys({ press: 'Escape' });
+      await until(() => !isOpen(all), `${ON}: Escape`, 2000);
+      expect([shown(all), all.getBoundingClientRect().top < 72], `${ON}: back in the header`).to.deep.equal([true, true]);
+    });
+
     for (const width of [320, 1000])
       it(`open at ${width} px, axe finds nothing in light or in dark`, async () => {
         const page = await open('header-menu/1', { width });
@@ -308,6 +323,38 @@ if (versions.includes('header-menu/1'))
           expect(await axeIn(page), `${ON}, ${scheme}`).to.deep.equal([]);
         }
       });
+  });
+
+/** What goes in its <div> is an editor's, not ours: all that Vera's own two write, and what a person puts in beside it. */
+if (versions.includes('entry/1'))
+  describe("entry/1, with all that an editor writes", () => {
+    const LINE = 'const answer = everything.that.stands.on(one).very.long.line();';
+    const row = (tag, words) => `<tr>${words.map((word) => `<${tag}>${word}</${tag}>`).join('')}</tr>`;
+    const table = `<table><thead>${row('th', ['Material', 'Price', 'Delivery', 'Guarantee'])}</thead><tbody>${row('td', ['Weatherproof larch', '$1,240', 'Two weeks', 'Ten years'])}${row('td', [WORD, '$9', WORD, 'None'])}</tbody></table>`;
+    const all = `<h2>Two</h2><h3>Three</h3><h4>Four</h4><p>Words with <code>${LINE}</code>, <strong>strong</strong>, <em>soft</em>, <s>gone</s>, <mark>marked</mark> and <kbd>Ctrl</kbd>.</p><hr>
+      <ul><li>One<ul><li>Inside</li></ul></li><li><input type="checkbox" checked disabled aria-label="Done"> A task</li></ul><ol><li>First</li></ol><blockquote><p>Said</p></blockquote><pre><code>${LINE}</code></pre>
+      <figure><img src="images/garden.svg" width="720" height="480" alt="A garden"><figcaption>A caption</figcaption></figure><video width="1280" height="720" controls></video>${table}`;
+
+    it('at 320 px the page does not go sideways, and a table is still a table; only code is moved, and a table in a box of its own', async () => {
+      const { doc, win } = await open('entry/1', { width: 320 });
+      const body = doc.querySelector('.vp-entry > div');
+      body.innerHTML = `${all}<div tabindex="0" role="region" aria-label="Prices">${table}</div>`;
+      await until(() => body.querySelector('img').complete, `${ON}: the picture`, 5000);
+      const [plain, boxed] = body.querySelectorAll('table');
+      const wide = [...body.querySelectorAll('*')].filter((node) => node.closest('pre, [role="region"]') === null && node.getBoundingClientRect().right > 320.5).map((node) => node.localName);
+      expect([wide, doc.documentElement.scrollWidth <= 320], ON).to.deep.equal([[], true]);
+      expect([plain, plain.rows[1], plain.rows[1].cells[0]].map((node) => win.getComputedStyle(node).display), `${ON}: a table`).to.deep.equal(['table', 'table-row', 'table-cell']);
+      for (const [name, node] of [['code', body.querySelector('pre')], ['the boxed table', boxed.parentElement]]) expect(node.scrollWidth > node.clientWidth, `${ON}: ${name} is moved`).to.equal(true);
+    });
+
+    it('axe finds nothing in it, in light or in dark', async () => {
+      const page = await open('entry/1', { width: 1000 });
+      page.doc.querySelector('.vp-entry > div').innerHTML = all.replace(/<video.*<\/video>/, '');
+      for (const scheme of ['light', 'dark']) {
+        page.doc.documentElement.style.colorScheme = scheme;
+        expect(await axeIn(page), `${ON}, ${scheme}`).to.deep.equal([]);
+      }
+    });
   });
 
 /** One entry goes in for each of a page's own, so nothing may lean on how many there are. */

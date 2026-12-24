@@ -1,6 +1,7 @@
 /* Vera pattern: entry, version 1
    Yours to change. Plain CSS, no component and no script. The words go in the <div>, as an editor writes them: headings, lists,
-   quotes, pictures and links need no class.
+   quotes, tables, code, pictures and links need no class. A table's words break to fit a phone; one of many columns reads better
+   in a <div tabindex="0" role="region" aria-label="What it shows">, which is moved sideways.
    Colors and corners follow the page's --vera-* properties; the value after each is Vera's own, light and dark.
    All of it is in @layer vera, so a rule of yours in no layer wins, and so does a Tailwind class once your CSS says
    @layer theme, base, vera, components, utilities; */
@@ -25,11 +26,16 @@
     color: var(--vera-fg-muted, light-dark(#5f5f6b, #a1a1aa));
   }
 
-  .vp-entry img {
+  .vp-entry :is(img, video) {
     display: block;
     max-inline-size: 100%;
     block-size: auto;
     border-radius: var(--vera-radius, 8px);
+  }
+
+  .vp-entry iframe {
+    max-inline-size: 100%;
+    border: 0;
   }
 
   .vp-entry > img {
@@ -43,11 +49,11 @@
     line-height: 1.7;
   }
 
-  .vp-entry > div :is(p, ul, ol, figure, blockquote, pre) {
+  .vp-entry > div :is(p, ul, ol, dl, figure, blockquote, pre, table) {
     margin: 0 0 1.25em;
   }
 
-  .vp-entry > div :is(h2, h3) {
+  .vp-entry > div :is(h2, h3, h4) {
     margin: 1.75em 0 0.5em;
     line-height: 1.3;
   }
@@ -58,6 +64,16 @@
 
   .vp-entry > div h3 {
     font-size: 1.25rem;
+  }
+
+  .vp-entry > div h4 {
+    font-size: 1.125rem;
+  }
+
+  .vp-entry hr {
+    margin: 2.5em 0;
+    border: 0;
+    border-block-start: 1px solid var(--vera-border, light-dark(#e4e4ea, #2e2e37));
   }
 
   .vp-entry > div :is(ul, ol) {
@@ -79,12 +95,56 @@
     font-size: 0.9375rem;
   }
 
+  .vp-entry code {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--vera-hover, light-dark(#f2f2f6, #202028));
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+
   /* Code keeps its lines, and is moved sideways where they are long */
   .vp-entry pre {
     padding: 16px;
     border: 1px solid var(--vera-border, light-dark(#e4e4ea, #2e2e37));
     border-radius: var(--vera-radius, 8px);
     overflow-x: auto;
+  }
+
+  .vp-entry pre code {
+    padding: 0;
+    background: none;
+    overflow-wrap: normal;
+  }
+
+  /* It stays a table, and its words break, so it is never wider than the text */
+  .vp-entry table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .vp-entry :is(th, td) {
+    padding: 8px;
+    border-block-end: 1px solid var(--vera-border, light-dark(#e4e4ea, #2e2e37));
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .vp-entry > div > div:has(> table) {
+    margin: 0 0 1.25em;
+    overflow-x: auto;
+  }
+
+  .vp-entry > div > div > table {
+    margin: 0;
+  }
+
+  .vp-entry > div > div > table :is(th, td) {
+    min-inline-size: 7em;
+    overflow-wrap: break-word;
   }
 
   .vp-entry a {
@@ -104,7 +164,7 @@
     padding-block: 10px;
   }
 
-  .vp-entry a:focus-visible {
+  .vp-entry :is(a, pre, div):focus-visible {
     outline: 2px solid var(--vera-focus, var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280))));
     outline-offset: 2px;
     border-radius: 2px;

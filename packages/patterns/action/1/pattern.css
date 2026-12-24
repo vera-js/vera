@@ -34,7 +34,10 @@
   .vp-action a {
     display: block;
     box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: 100%;
     min-block-size: 48px;
+    margin-inline: auto;
     padding: 10px 24px;
     border: 1px solid var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
     border-radius: var(--vera-radius, 8px);
@@ -49,12 +52,6 @@
   .vp-action a:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
-  }
-
-  .vp-action a {
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    margin-inline: auto;
   }
 
   .vp-action a:focus-visible {
