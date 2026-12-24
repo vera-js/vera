@@ -5,6 +5,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { adopt } from '../../packages/components/resizer/dist/development/vera-resizer.js';
+import '../../packages/components/steps/dist/development/vera-steps.js';
 import { until } from './until.js';
 import { ON } from './engine.js';
 
@@ -245,4 +246,29 @@ it('in a shadow root: nothing before adopt, then a key and a drag act once each'
   }
   expect(sizes.length, `${ON}: ${sizes}; the bar heard ${heard.join(' ') || 'nothing'}; the aside ${root.querySelector('aside').getBoundingClientRect().width}; before the drag ${before}; the page heard ${page.join('; ') || 'no press'}`).to.equal(2);
   near(sizes[1], 270, 'the drag');
+});
+
+it('its step sizes on a wrapper, or a list of steps around it: the wrapper gets no look of the list, and in the list an arrow moves it by 10 (CONTROL: by the sizes in the wrapper)', async () => {
+  const { bar, aside } = mount(ROW);
+  const around = document.createElement('div');
+  around.setAttribute('data-vera-step-sizes', '16 64');
+  const list = document.createElement('ol');
+  list.setAttribute('data-vera-steps', '');
+  holder.replaceWith(around);
+  around.append(holder);
+  try {
+    expect(getComputedStyle(around).display, `${ON}: the list is laid out in a row`).to.equal('block');
+    bar.focus();
+    await sendKeys({ press: 'ArrowRight' });
+    expect(Math.round(aside.getBoundingClientRect().width), `${ON}: CONTROL`).to.equal(216);
+    around.replaceWith(list);
+    list.append(holder);
+    expect(getComputedStyle(list).display, `${ON}: CONTROL, the list has its look`).to.not.equal('block');
+    bar.focus();
+    await sendKeys({ press: 'ArrowRight' });
+    expect(Math.round(aside.getBoundingClientRect().width), ON).to.equal(226);
+  } finally {
+    around.remove();
+    list.remove();
+  }
 });

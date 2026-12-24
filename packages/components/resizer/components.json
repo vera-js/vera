@@ -34,7 +34,7 @@
           "description": "Present: a drag past half the minimum collapses the element too. Enter collapses it with or without this."
         },
         {
-          "name": "data-vera-steps",
+          "name": "data-vera-step-sizes",
           "on": "the bar, or anything around it",
           "description": "Two whole numbers, \"16 64\": the pixels an arrow moves the bar, and with Shift. Default 10 and 50."
         },

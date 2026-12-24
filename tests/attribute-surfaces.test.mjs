@@ -26,13 +26,14 @@ const manifestOf = (dir) => JSON.parse(readFileSync(`${ROOT}${dir}/package.json`
 const components = packageDirs().filter((dir) => dir.startsWith('packages/components/'));
 const packages = components.filter((dir) => manifestOf(dir).vera?.kind === 'attribute').map((dir) => dir.slice('packages/components/'.length));
 
-/** Names in a package's code that no page writes or reads, each with whose it is. Refused when no package has it any more. */
+/** Names in a package's code that no page writes or reads, or should write any more, each with whose it is. Refused when no package has it any more. */
 const NOT_THEIRS = {
   'data-vera-announce': "the announce hook's own live region",
   'data-vera-crossed': 'the mark of a popup that runs the other way than its page, for its own sheet',
   'data-vera-placed': 'the mark of a popup its sheet places by its anchor, from before it shows until it has closed',
   'data-vera-pane': "split-view's mark, which the resizer's sheet leaves alone",
   'data-vera-speaks': 'the mark of an element that says its own wait, which the announce hook reads around what it is asked to say',
+  'data-vera-steps': "the list of steps' own mark, and until the next minor version what the resizer's step sizes were called",
   'data-vera-scrolls': 'the list the table keeps, on its wrapper, of what it wrote there',
 };
 
