@@ -424,7 +424,8 @@ const serve = (host: PaletteHost) => {
   const onToggle = (event: Event): void => {
     closing = (event as ToggleEvent).newState === 'closed';
     if (closing) shown = false;
-    else from = null;
+    /** Either way: `show()` writes it after this, and a closed box holds no node the page may have dropped. */
+    from = null;
     win.cancelAnimationFrame(frame);
     frame = win.requestAnimationFrame(refresh);
   };
