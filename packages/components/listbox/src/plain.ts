@@ -2,7 +2,7 @@
  * **The `./plain` entry: your own `<ul data-vera-listbox>` or `<ol>` of checkboxes or radios as a listbox, with no element of ours and no core.** The look is `listbox.css`, which the page
  * links. Importing this serves the document (its one side effect); `adopt(root)` a shadow root.
  */
-import { adoptMarked, type Marked, type Refused, refused, serveMarked } from '@verajs/components-utils';
+import { adoptMarked, type Marked, observerFor, type Refused, refused, serveMarked } from '@verajs/components-utils';
 import { type Served, serve } from './listbox/serve.js';
 
 type Own = HTMLElement & { _$veraListboxServed$?: (Served & Pick<Refused, 'report'>) | undefined };
@@ -26,11 +26,11 @@ const LIST: Marked = {
       gone,
     });
     list._$veraListboxServed$ = { ...served, report: said.report };
-    /** One around it is turned off and on with no word to the list. */
-    const around = new MutationObserver(() => (list.isConnected ? served.disable(offAround(list)) : gone()));
-    for (let set = list.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) around.observe(set, { attributeFilter: ['disabled'] });
+    /** One around it is turned off and on with no word to the list. Those it is in now: a list that is moved into another keeps to these. */
+    const around = observerFor(list, MutationObserver, () => (list.isConnected ? served.disable(offAround(list)) : gone()));
+    for (let set = list.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) around.observer.observe(set, { attributeFilter: ['disabled'] });
     return () => {
-      around.disconnect();
+      around.end();
       served.release();
       said.release();
       list._$veraListboxServed$ = undefined;
@@ -53,7 +53,7 @@ export const checkValidity = (list: HTMLElement): boolean => {
 /** The same, and what is missing is shown and has the focus. */
 export const reportValidity = (list: HTMLElement): boolean => readOf(list)?.report(() => controlsOf(list).every((control) => control.checkValidity())) ?? true;
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(root, LIST);
 
 if (typeof document !== 'undefined') adopt(document);

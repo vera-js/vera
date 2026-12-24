@@ -26,6 +26,7 @@ export * from './moment.js';
 export * from './mono.js';
 export * from './on-reset.js';
 export * from './outline-list.js';
+export * from './outlives.js';
 export * from './own-nodes.js';
 export * from './own-sheet.js';
 export * from './own-validity.js';

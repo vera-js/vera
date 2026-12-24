@@ -4,7 +4,7 @@
  *
  * Importing this serves the document (its one side effect); `adopt(root)` a shadow root.
  */
-import { adoptMarked, type Marked, onReset, refused } from '@verajs/components-utils';
+import { adoptMarked, beside, listenFor, type Marked, observerFor, onReset, refused } from '@verajs/components-utils';
 import { chooseValues, markOf, valuesIn, warnText, warnTwice } from './tree/values.js';
 
 const TREE: Marked = {
@@ -25,10 +25,11 @@ const TREE: Marked = {
     /** What the form's reset goes back to: the choice as it is once the tree has read its items. */
     let defaults = '[]';
     let control: HTMLInputElement | null = null;
+    let takeOut = (): void => {};
     let said: ReturnType<typeof refused> | null = null;
     const drop = (): void => {
       said?.release();
-      control?.remove();
+      takeOut();
       said = control = null;
     };
     const read = (): void => {
@@ -38,7 +39,8 @@ const TREE: Marked = {
         control.type = 'checkbox';
         control.hidden = true;
         control.setAttribute('data-vera-tree-required', '');
-        list.after(control);
+        /** A list taken out alone leaves none of it: the form would be refused for what is not there. */
+        takeOut = beside(list, control, gone);
         said = refused(list, 'data-vera-tree-error', control);
       }
       const empty = valuesIn(list, mark()).length === 0;
@@ -72,19 +74,21 @@ const TREE: Marked = {
     };
     const observer = new win.MutationObserver(change);
     observer.observe(list, { subtree: true, childList: true, attributeFilter: ['aria-selected', 'aria-checked', 'data-value', 'data-vera-name', 'data-vera-required', 'data-vera-required-message', 'data-vera-selection'] });
-    for (let set = list.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) observer.observe(set, { attributeFilter: ['disabled'] });
-    root.addEventListener('formdata', onFormData);
+    const around = observerFor(list, win.MutationObserver, change);
+    for (let set = list.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) around.observer.observe(set, { attributeFilter: ['disabled'] });
+    const endData = listenFor(list, root, 'formdata', onFormData);
     list.addEventListener('beforetreeselect', onBefore);
     list.addEventListener('treeselect', read);
     const stopReset = onReset(list, formOf, () => {
       if (list.isConnected && chooseValues(list, option('selection'), defaults)) read();
-    });
+    }, listenFor);
     change();
     const settled = win.setTimeout(() => (defaults = JSON.stringify(valuesIn(list, mark()))), 0);
     return () => {
       win.clearTimeout(settled);
       observer.disconnect();
-      root.removeEventListener('formdata', onFormData);
+      around.end();
+      endData();
       list.removeEventListener('beforetreeselect', onBefore);
       list.removeEventListener('treeselect', read);
       stopReset();
@@ -94,7 +98,7 @@ const TREE: Marked = {
   },
 };
 
-/** Serves `root` (a document or a shadow root), once. */
+/** Serves `root` (a document or a shadow root); asked again, what was added since. */
 export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(root, TREE);
 
 if (typeof document !== 'undefined') adopt(document);

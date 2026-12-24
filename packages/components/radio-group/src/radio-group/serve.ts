@@ -1,5 +1,5 @@
 /** **One group of radios served**: the tag's, around the author's `<fieldset>`, or the `<fieldset>` itself (`./plain`). */
-import { labelName, nextId } from '@verajs/components-utils';
+import { labelName, listenFor, nextId } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
@@ -196,7 +196,7 @@ export const serve = (host: HTMLElement, subject: string, has: (name: string) =>
   host.addEventListener('change', onChange);
   /** `invalid` does not bubble. */
   host.addEventListener('invalid', onInvalid, true);
-  root.addEventListener('reset', onReset);
+  const endReset = listenFor(host, root, 'reset', onReset);
   return () => {
     observer.disconnect();
     win.clearTimeout(resetting);
@@ -208,6 +208,6 @@ export const serve = (host: HTMLElement, subject: string, has: (name: string) =>
     host.removeEventListener('input', onInput);
     host.removeEventListener('change', onChange);
     host.removeEventListener('invalid', onInvalid, true);
-    root.removeEventListener('reset', onReset);
+    endReset();
   };
 };

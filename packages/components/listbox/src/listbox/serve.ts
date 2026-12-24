@@ -1,5 +1,5 @@
 /** **One list served as a listbox**: the tag's, or the page's own `<ul>` or `<ol>` (`./plain`), whose controls stay the value. */
-import { createRanging, flatText, type Missing, nextId } from '@verajs/components-utils';
+import { createRanging, flatText, listenFor, type Missing, nextId } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { gridNext, rovingFocus, type RovingNext } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
@@ -480,10 +480,10 @@ export const serve = (host: HTMLElement, way: Way): Served => {
   host.addEventListener('focus', onFocus, true);
   host.addEventListener('focusin', onFocusIn);
   host.addEventListener('focusout', onFocusOut);
-  root.addEventListener('reset', onReset);
+  const endReset = listenFor(host, root, 'reset', onReset);
   /** The browser put the controls' values back on the way here. */
   const onPageShow = (): void => (host.isConnected ? sync() : way.gone());
-  win.addEventListener('pageshow', onPageShow);
+  const endShow = listenFor(host, win, 'pageshow', onPageShow);
 
   return {
     read: sync,
@@ -500,8 +500,8 @@ export const serve = (host: HTMLElement, way: Way): Served => {
       host.removeEventListener('focus', onFocus, true);
       host.removeEventListener('focusin', onFocusIn);
       host.removeEventListener('focusout', onFocusOut);
-      root.removeEventListener('reset', onReset);
-      win.removeEventListener('pageshow', onPageShow);
+      endReset();
+      endShow();
       drop();
       way.hold(null);
       /** With no control the attribute is the only record of the choice, so a move in the page keeps it. */

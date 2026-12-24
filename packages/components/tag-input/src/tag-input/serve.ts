@@ -1,5 +1,5 @@
 /** **One tag field served**, the tag's or the page's own (`./plain`): its checkboxes as tags, its keys, its events and the field's validity. */
-import { labelName, ownNodes, ownValidity, words } from '@verajs/components-utils';
+import { labelName, listenFor, ownNodes, ownValidity, words } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { announce } from '@verajs/hooks/announce';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
@@ -434,9 +434,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
   host.addEventListener('compositionend', onCompositionEnd);
   host.addEventListener('paste', onPaste);
   host.addEventListener('click', onClick);
-  root.addEventListener('reset', onReset);
-  root.addEventListener('formdata', onFormData);
-  win.addEventListener('pageshow', onPageShow);
+  const ends = [listenFor(host, root, 'reset', onReset), listenFor(host, root, 'formdata', onFormData), listenFor(host, win, 'pageshow', onPageShow)];
   return () => {
     live = false;
     observer.disconnect();
@@ -447,9 +445,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
     host.removeEventListener('compositionend', onCompositionEnd);
     host.removeEventListener('paste', onPaste);
     host.removeEventListener('click', onClick);
-    root.removeEventListener('reset', onReset);
-    root.removeEventListener('formdata', onFormData);
-    win.removeEventListener('pageshow', onPageShow);
+    for (const end of ends) end();
     roving.release();
     /** Back to a list of checkboxes, added tags included: they are the user's, and still the form's. */
     for (const { box, row, button } of served.values()) {

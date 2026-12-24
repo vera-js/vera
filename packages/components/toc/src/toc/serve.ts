@@ -1,5 +1,5 @@
 /** **One list of links served**, the tag's or the page's own (`./plain`): which of them is current. */
-import { scrollWhole } from '@verajs/components-utils';
+import { listenFor, observerFor, scrollWhole } from '@verajs/components-utils';
 import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
@@ -49,6 +49,7 @@ export const serve = (host: HTMLElement, subject: string, gone?: () => void): ((
   let scroller = page;
   /** What the scroll is heard on: the page's is heard on the document. */
   let heard: EventTarget | null = null;
+  let endScroll = (): void => {};
   /** The link just followed: current although its heading may not reach the line, until a later scroll. */
   let held: HTMLAnchorElement | null = null;
   /** Held because of the address alone, so only if the page is really there: a reload may have put it back elsewhere. */
@@ -87,9 +88,9 @@ export const serve = (host: HTMLElement, subject: string, gone?: () => void): ((
     scroller = next;
     const target = next === page ? doc : next;
     if (target === heard) return;
-    heard?.removeEventListener('scroll', onScroll);
+    endScroll();
     heard = target;
-    heard.addEventListener('scroll', onScroll, { passive: true });
+    endScroll = listenFor(host, heard, 'scroll', onScroll, { passive: true });
   };
 
   const read = (): void => {
@@ -186,12 +187,9 @@ export const serve = (host: HTMLElement, subject: string, gone?: () => void): ((
   const observer = new win.MutationObserver(gather);
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['href'] });
   /** An image or a font that arrives moves the headings with no scroll. */
-  const sizes = win.ResizeObserver === undefined ? null : new win.ResizeObserver(soon);
-  sizes?.observe(doc.body);
-  win.addEventListener('resize', soon);
-  win.addEventListener('hashchange', onHash);
-  win.addEventListener('wheel', onHand, { passive: true });
-  win.addEventListener('touchmove', onHand, { passive: true });
+  const sizes = win.ResizeObserver === undefined ? null : observerFor(host, win.ResizeObserver, soon);
+  sizes?.observer.observe(doc.body);
+  const ends = [listenFor(host, win, 'resize', soon), listenFor(host, win, 'hashchange', onHash), ...['wheel', 'touchmove'].map((type) => listenFor(host, win, type, onHand, { passive: true }))];
   host.addEventListener('click', onClick);
   let timer = 0;
   if (__DEV__)
@@ -206,15 +204,12 @@ export const serve = (host: HTMLElement, subject: string, gone?: () => void): ((
     }, 0);
   return () => {
     observer.disconnect();
-    sizes?.disconnect();
+    sizes?.end();
     win.cancelAnimationFrame(frame);
     win.clearTimeout(stillTimer);
     if (__DEV__) win.clearTimeout(timer);
-    heard?.removeEventListener('scroll', onScroll);
-    win.removeEventListener('resize', soon);
-    win.removeEventListener('hashchange', onHash);
-    win.removeEventListener('wheel', onHand);
-    win.removeEventListener('touchmove', onHand);
+    endScroll();
+    for (const end of ends) end();
     host.removeEventListener('click', onClick);
     mark(null);
   };

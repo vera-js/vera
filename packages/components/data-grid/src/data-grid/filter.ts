@@ -4,7 +4,7 @@
  * already, so the tab stop, the focus and an open edit go on from it as from a row the page hides.
  */
 import { announce } from '@verajs/hooks/announce';
-import { borrow, composing, fold, languageOf, matching, onReset, words } from '@verajs/components-utils';
+import { borrow, composing, fold, languageOf, listenFor, matching, onReset, words } from '@verajs/components-utils';
 import { cellOf, shown } from './cells.js';
 import type { Way } from './serve.js';
 
@@ -119,17 +119,17 @@ export const filtering = (host: HTMLElement, table: HTMLTableElement, { prefix, 
   };
 
   again();
-  const stopReset = onReset(host, () => host.querySelector<HTMLInputElement>(FIELD)?.form, again);
+  const stopReset = onReset(host, () => host.querySelector<HTMLInputElement>(FIELD)?.form, again, listenFor);
   host.addEventListener('input', onInput);
   host.addEventListener('keydown', onKeyDown);
-  win.addEventListener('pageshow', again);
+  const endShow = listenFor(host, win, 'pageshow', again);
   return () => {
     watch.disconnect();
     win.clearTimeout(saying);
     stopReset();
     host.removeEventListener('input', onInput);
     host.removeEventListener('keydown', onKeyDown);
-    win.removeEventListener('pageshow', again);
+    endShow();
     lent.giveBack();
   };
 };

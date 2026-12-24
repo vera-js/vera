@@ -8,6 +8,7 @@
  */
 import { nextId } from './next-id.js';
 import { onReset } from './on-reset.js';
+import { beside, listenFor } from './outlives.js';
 import { ownValidity } from './own-validity.js';
 
 /** What a press submits a form with. Enter in a field presses the form's button too, where it has one. */
@@ -27,6 +28,7 @@ export const refused = (list: HTMLElement, mark: string, heard: Element = list):
   /** The control our words are on, and how they are set: a message of the page's on it is left. */
   let on: { control: HTMLInputElement; say: (message: string) => void } | null = null;
   let line: HTMLElement | null = null;
+  let takeOut = (): void => {};
   /** Whether `aria-invalid` is ours. */
   let marked = false;
   let focusing = 0;
@@ -36,8 +38,8 @@ export const refused = (list: HTMLElement, mark: string, heard: Element = list):
   const drop = (): void => {
     if (line === null) return;
     const { id } = line;
-    line.remove();
     line = null;
+    takeOut();
     /** Our id alone, whatever the page has written beside it since. */
     const left = (list.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((each) => each !== '' && each !== id);
     if (left.length === 0) list.removeAttribute('aria-describedby');
@@ -62,7 +64,7 @@ export const refused = (list: HTMLElement, mark: string, heard: Element = list):
       line.setAttribute('data-vera-part', 'error');
       line.setAttribute(mark, '');
       line.setAttribute('role', 'alert');
-      list.after(line);
+      takeOut = beside(list, line, drop);
       const others = list.getAttribute('aria-describedby');
       list.setAttribute('aria-describedby', others ? `${others} ${line.id}` : line.id);
       if (!list.hasAttribute('aria-invalid')) {
@@ -93,9 +95,8 @@ export const refused = (list: HTMLElement, mark: string, heard: Element = list):
     win.clearTimeout(focusing);
     focusing = win.setTimeout(() => missing?.row?.focus(), 0);
   };
-  const stopReset = onReset(list, () => missing?.control.form, drop);
-  root.addEventListener('click', submits, true);
-  root.addEventListener('keydown', submits, true);
+  const stopReset = onReset(list, () => missing?.control.form, drop, listenFor);
+  const ends = ['click', 'keydown'].map((type) => listenFor(list, root, type, submits, { capture: true }));
   /** It does not bubble. */
   heard.addEventListener('invalid', onInvalid, true);
   return {
@@ -112,8 +113,7 @@ export const refused = (list: HTMLElement, mark: string, heard: Element = list):
       hold(null);
       win.clearTimeout(focusing);
       stopReset();
-      root.removeEventListener('click', submits, true);
-      root.removeEventListener('keydown', submits, true);
+      for (const end of ends) end();
       heard.removeEventListener('invalid', onInvalid, true);
     },
   };

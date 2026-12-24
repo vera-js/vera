@@ -13,7 +13,7 @@ export const listboxPlainSurface = {
     { name: 'data-vera-look', on: 'the list', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [
-    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document, once. The document is served by the import." },
+    { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },
     { name: 'checkValidity', entry: './plain', description: 'Whether it holds a valid choice; shows nothing.' },
     { name: 'reportValidity', entry: './plain', description: 'The same, and shows what is wrong.' },
   ],
