@@ -63,6 +63,8 @@ describe(`lightDismiss: Escape (${WATCHES ? 'CloseWatcher' : 'its own listener'}
     const c = mount();
     c.in.focus();
     c.dismiss.activate();
+    /** As a user's press opens it: two that open with no gesture between them share one Escape, and both close. */
+    await sendKeys({ press: 'a' });
     c.inner.showPopover();
     await escape();
     expect(c.heard.includes('page'), `${ON}: ${c.heard}`).to.equal(false);
