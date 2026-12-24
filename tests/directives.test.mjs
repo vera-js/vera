@@ -174,6 +174,8 @@ test('cloak strips at activation; describeDirectives answers the vocabulary', as
   const names = describeDirectives().map((d) => d.name);
   for (const n of ['state', 'show', 'class']) assert.ok(names.includes(n), `${n} is introspectable`);
   assert.ok(describeDirectives().every((d) => d.summary), 'every shipped directive carries docs');
+  const families = describeDirectives().filter((d) => d.kind === 'family').map((d) => d.name);
+  assert.deepEqual(families.sort(), ['bind-*', 'on-*'], 'each family shows the attributes it takes');
   host.remove();
 });
 

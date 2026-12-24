@@ -240,6 +240,7 @@ const allowDevices: Directive = {
 const bind: Directive = {
   name: {
     match: (suffix: string) => (suffix.startsWith('bind-') ? { target: suffix.slice(5) } : null),
+    pattern: 'bind-*',
   },
   value: 'expression',
   docs: { summary: 'Binds one attribute (or form property) to an expression.', example: 'data-vd-bind-aria-expanded="open"' },
@@ -942,6 +943,7 @@ const SPECIAL = new Set(['outside-click', 'load', 'escape', 'submit', 'submit-na
  * subtlety, kept as a constraint).
  */
 const onFamilyFull = {
+  pattern: 'on-*',
   match: (suffix: string): unknown | null => {
     if (!suffix.startsWith('on-')) return null;
     const rest = suffix.slice(3);

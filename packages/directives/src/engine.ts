@@ -353,7 +353,7 @@ export const describeDirectives = () => [
   })),
   ...families.map(({ directive }) => ({
     kind: 'family' as const,
-    name: (directive.name as { pattern?: string }).pattern ?? '(unnamed family)',
+    name: (directive.name as Exclude<AnyDirective['name'], string>).pattern ?? '(unnamed family)',
     value: directive.value,
     ...(directive.docs ?? {}),
   })),

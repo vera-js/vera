@@ -85,8 +85,9 @@ export type ValueOf<K extends ValueClass> =
   : unknown;
 
 type DirectiveOf<K extends ValueClass> = {
-  /** The suffix after `data-vd-`, or a family matcher returning parsed selection args or null. */
-  name: string | { match: (suffix: string) => unknown | null };
+  /** The suffix after `data-vd-`, or a family: a matcher returning parsed selection args or null, and the name
+   *  `describeDirectives()` shows for it, such as `'on-*'`. */
+  name: string | { match: (suffix: string) => unknown | null; pattern?: string };
   /** How the engine parses the attribute text BEFORE the directive sees it. */
   value: K;
   /**
