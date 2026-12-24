@@ -156,22 +156,17 @@ export const jsxName = (key: string): string => NAMES[key] ?? key;
  * renames first (`className` → `class`, `htmlFor` → `for`), `ref` its binding, a sigil or `on…` passed through, and any
  * other name that could be a JS property becomes `.name` — the HTML-control guesses (`?disabled`, `.value`) never reach
  * a component, whose `disabled` is its own prop. A name that cannot be a property (`data-x`, `aria-label`) and HTML's
- * global attributes with no property of that spelling (`class`, `tabindex`) stay attributes: `ATTRIBUTE`, the compiler's
- * `GLOBAL_ATTRIBUTES` again (`tests/jsx-global-attributes.test.mjs` holds the two together).
+ * global attributes with no property of that spelling (`class`, `tabindex`) stay attributes.
+ *
+ * The renames and those attributes are one table with no prototype, as `NAMES` is, so a prop costs one lookup. One
+ * pattern decides the rest: a sigil begins no identifier. The attributes are the compiler's `GLOBAL_ATTRIBUTES` again,
+ * and `tests/jsx-global-attributes.test.mjs` holds the two together.
  */
-const ATTRIBUTE =
-  /^(?:class|for|accesskey|contenteditable|customelementregistry|elementtiming|enterkeyhint|exportparts|heading(?:offset|reset)|inputmode|item(?:id|prop|ref|scope|type)|tabindex|virtualkeyboardpolicy|writingsuggestions)$/;
+const COMPONENT_NAMES = { __proto__: null, className: 'class', htmlFor: 'for', ref: '&ref' } as unknown as Record<string, string>;
+for (const name of 'class for accesskey contenteditable customelementregistry elementtiming enterkeyhint exportparts headingoffset headingreset inputmode itemid itemprop itemref itemscope itemtype tabindex virtualkeyboardpolicy writingsuggestions'.split(' '))
+  COMPONENT_NAMES[name] = name;
 const componentName = (key: string): string =>
-  key === 'className'
-    ? 'class'
-    : key === 'htmlFor'
-      ? 'for'
-      : key === 'ref'
-        ? '&ref'
-        : /^[.?@&!]|^on[A-Z]/.test(key) || !/^[A-Za-z_$][\w$]*$/.test(key) || ATTRIBUTE.test(key)
-          ? key
-          : `.${key}`;
-
+  COMPONENT_NAMES[key] ?? (/^(?!on[A-Z])[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : key);
 
 /**
  * Declares a tag name.

@@ -176,7 +176,8 @@ test('a void tag renders one element, with no end tag and no stray child', () =>
 test('a custom-element tag maps props as compiled JSX does', () => {
   const T = tag`my-tag-el`;
   const container = into();
-  const fn = () => {};
+  const heard = [];
+  const fn = (event) => heard.push(event.type);
   renderInto(T({ foo: { deep: 1 }, disabled: false, className: 'c', htmlFor: 'f', 'data-x': 'd', 'aria-label': 'a', onPick: fn }), container);
   const el = container.querySelector('my-tag-el');
   assert.deepEqual(el.foo, { deep: 1 }, 'an identifier prop arrives as a PROPERTY, by identity');
@@ -187,6 +188,8 @@ test('a custom-element tag maps props as compiled JSX does', () => {
   assert.equal(el.getAttribute('data-x'), 'd');
   assert.equal(el.getAttribute('aria-label'), 'a');
   assert.equal(el.hasAttribute('foo'), false, 'no attribute for a prop');
+  el.dispatchEvent(new dom.window.Event('pick'));
+  assert.deepEqual([heard, 'onPick' in el, el.hasAttribute('onpick')], [['pick'], false, false], '`onPick` is a listener, no prop');
   const H = tag`button`;
   const plain = into();
   renderInto(H({ disabled: false }), plain);
