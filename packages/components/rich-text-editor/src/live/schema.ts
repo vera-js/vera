@@ -116,7 +116,7 @@ const checked = <Spec extends NodeSpec | MarkSpec>({ check, styleOf, drawings, p
     parseDOM: keeps.pageOnly === true ? undefined : spec.parseDOM,
     toDOM: (of: ProseNode | Mark, inline?: boolean): DOMOutputSpec => {
       const own = ownOf(of.attrs);
-      return own === null ? plain(of, inline) : dressed(plain(of, inline), own, keeps, styleOf);
+      return own === null ? plain(of, inline) : /*@__NOINLINE__*/ dressed(plain(of, inline), own, keeps, styleOf);
     },
   };
 };

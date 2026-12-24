@@ -65,12 +65,22 @@ if (SCENARIO === 'ssr') {
     element.innerHTML = MARKUP;
     document.body.append(element);
     /** The parts each state renders. `flush()` drains the scheduler synchronously, so each read sees that state's render. */
-    const parts = () => [...new Set([...element.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
+    const parts = (of = element) => [...new Set([...of.querySelectorAll('[data-vera-part]')].map((node) => node.getAttribute('data-vera-part')))].sort();
     flush();
     await Promise.resolve();
     out.states = { 'at rest': parts() };
     await element.ready();
     out.states['with the live editor'] = parts();
+    const { marks, setMarks } = await load('vera-components/markdown-editor/marks');
+    const { propose, suggestions } = await load('vera-components/markdown-editor/suggestions');
+    const planned = document.createElement(TAG);
+    planned.innerHTML = '<textarea aria-label="Text">one two</textarea>';
+    planned.plugins = [{ name: 'marks', extensions: () => Promise.resolve(marks()) }, { name: 'suggestions', extensions: () => Promise.resolve(suggestions()) }];
+    element.replaceWith(planned);
+    flush();
+    await planned.ready();
+    out.drew = [setMarks(planned, 'comments', [{ id: '1', from: 0, to: 3, kind: 'comment' }]), propose(planned, 'one ten')];
+    out.states['with marks and suggestions'] = parts(planned);
     out.observed = [...(Class.observedAttributes ?? [])].sort();
   }
   process.stdout.write(JSON.stringify(out));
@@ -125,7 +135,8 @@ if (SCENARIO === 'ssr') {
    */
   test('every part the element renders is declared and every declared part renders; no attribute it observes is undeclared', async () => {
     const { markdownEditorSurface } = await import('../packages/components/markdown-editor/src/markdown-editor/surface.ts');
-    const { states, observed, said } = run('surface');
+    const { states, observed, said, drew } = run('surface');
+    assert.deepEqual(drew, [true, true], 'CONTROL: the plugins are in the editor');
     const parts = markdownEditorSurface.parts.map((part) => part.name);
     const rendered = [...new Set(Object.values(states).flat())].sort();
     assert.ok(rendered.length > 0, 'CONTROL: the element rendered a part');

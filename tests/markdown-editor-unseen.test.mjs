@@ -26,7 +26,7 @@ win.Range.prototype.getClientRects = () => [];
 win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
 
 const { EditorState } = await import('@codemirror/state');
-const { ensureSyntaxTree, indentUnit } = await import('@codemirror/language');
+const { forceParsing, indentUnit } = await import('@codemirror/language');
 const { runScopeHandlers } = await import('@codemirror/view');
 const { deleteCharBackward, deleteCharForward, insertNewline, undo } = await import('@codemirror/commands');
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
@@ -37,6 +37,11 @@ const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
 /** Backspace takes one space at a line's start too, where a heading's sign stands before it or does not. */
 const BY_ONE = indentUnit.of(' ');
 let live;
+/**
+ * The whole text parsed, and the editor told. CodeMirror gives an edit 20 ms and the rest to a moment when the page is idle, so on a busy machine a key would be read
+ * beside signs that are not hidden yet; `ensureSyntaxTree` finishes the parse and leaves the state with the unfinished one.
+ */
+const parsed = (view) => assert.equal(forceParsing(view, view.state.doc.length, 60000), true, 'CONTROL: the whole text is parsed');
 /** `a|b`, or `a‹b›c`: the selection from one to the other. */
 const open = (marked, symbols = 'never', maxLength = -1) => {
   live?.release();
@@ -50,7 +55,7 @@ const open = (marked, symbols = 'never', maxLength = -1) => {
   live = createLive({ field, label: 'Text', symbols, rules: symbols === 'never' ? unseen : null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: BY_ONE });
   document.querySelector('div').replaceChildren(live.view.dom);
   const { view } = live;
-  ensureSyntaxTree(view.state, view.state.doc.length, 1000);
+  parsed(view);
   view.dispatch({ selection: { anchor: from, head: to } });
   return view;
 };
@@ -309,7 +314,7 @@ test('seeded keys: what is seen loses and gains what the key says and nothing el
       else if (key === 2) type(view, 'x');
       else if (key === 3) type(view, ' ');
       else right(view);
-      ensureSyntaxTree(view.state, view.state.doc.length, 1000);
+      parsed(view);
       const now = seen(view);
       const message = said.replace('{now}', JSON.stringify(show(view)));
       edits++;

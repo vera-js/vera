@@ -144,7 +144,7 @@ const PINS = {
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggestions.min.js': 6, // 0 → 6 (2026-12-23): its state field, and the difference of two texts: a script's write or an answer, never a key
   'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 18, // 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23): the same two
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 9,
-  'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 17, // 14 → 17 (2026-12-23): what a load reads (the page's pieces, its schema, an untrusted text around it) and what a paste drops; none runs at a letter
+  'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 18, // 17 → 18 (2026-12-24): what a spec keeps, asked once for each node and mark of the schema; 14 → 17 (2026-12-23): what a load reads (the page's pieces, its schema, an untrusted text around it) and what a paste drops; none runs at a letter
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-list-view.min.js': 4,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-outline.min.js': 3, // 0 → 3 (2026-12-23): the list, drawn when a heading changed
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-shortcuts.min.js': 0,
@@ -184,8 +184,8 @@ const PINS = {
   'packages/components/date-picker/dist/vera-date-picker.min.js': 11, // 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
   'packages/components/disclosure/dist/vera-disclosure.min.js': 0,
   'packages/components/error-summary/dist/vera-error-summary.min.js': 6,
-  'packages/components/file-input/dist/vera-file-input-element.min.js': 6,
-  'packages/components/file-input/dist/vera-file-input.min.js': 6,
+  'packages/components/file-input/dist/vera-file-input-element.min.js': 7, // 6 → 7 (2026-12-24): the sheet's lookedUnder, once at load
+  'packages/components/file-input/dist/vera-file-input.min.js': 7, // 6 → 7 (2026-12-24): the sheet's lookedUnder, once at load
   'packages/components/format-number/dist/vera-format-number-element.min.js': 10,
   'packages/components/format-number/dist/vera-format-number.min.js': 10,
   'packages/components/listbox/dist/vera-listbox-element.min.js': 6,
@@ -231,8 +231,8 @@ const PINS = {
   'packages/components/scheduler/dist/vera-scheduler.min.js': 21,
   'packages/components/kanban/dist/vera-kanban-element.min.js': 3,
   'packages/components/kanban/dist/vera-kanban.min.js': 3,
-  'packages/components/mention-input/dist/vera-mention-input-element.min.js': 17,
-  'packages/components/mention-input/dist/vera-mention-input.min.js': 17,
+  'packages/components/mention-input/dist/vera-mention-input-element.min.js': 18, // 17 → 18 (2026-12-24): the sheet's lookedUnder, once at load
+  'packages/components/mention-input/dist/vera-mention-input.min.js': 18, // 17 → 18 (2026-12-24): the sheet's lookedUnder, once at load
   'packages/components/virtual-list/dist/vera-virtual-list-element.min.js': 8,
   'packages/components/virtual-list/dist/vera-virtual-list.min.js': 8,
   'packages/hooks/dist/vera-hooks-sortable.min.js': 7,
