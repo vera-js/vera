@@ -203,7 +203,7 @@ the inputs of a form finds it too.
 
 ## The focus after a choice
 
-It goes back to the trigger, from the list or from nowhere. A `change` listener of yours that moves it, to the next field for one, keeps it there.
+It goes back to the trigger, from the list, from nowhere, or from where it stood as the list opened. A `change` listener of yours that moves it, to the next field for one, keeps it there.
 With `multi` the list stays open and the focus with it.
 
 ## The select's surface

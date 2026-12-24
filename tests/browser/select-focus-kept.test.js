@@ -72,3 +72,43 @@ for (const mode of ['', 'light'])
       await choose(1);
       expect(document.activeElement, ON).to.equal(title);
     });
+
+for (const by of ['press', 'Enter'])
+  it(`a button of the page as the trigger, in a box that takes the focus, opened by a press and chosen by ${by}: the focus is on the button, and a change listener's own stays`, async () => {
+    form = document.body.appendChild(document.createElement('form'));
+    form.innerHTML = '<div tabindex="-1" id="box"><vera-select name="tone" aria-label="Tone"><button type="button" slot="trigger">Tone</button><option value="a">Alpha</option><option value="b">Beta</option></vera-select><input name="title" aria-label="Title"></div>';
+    await frames(3);
+    const box = form.firstElementChild;
+    const [element, title] = box.children;
+    const button = element.querySelector('button');
+    const part = (name) => element.shadowRoot.querySelector(`[part="${name}"]`);
+    const choose = async (index, onBox) => {
+      await sendMouse({ type: 'click', position: middle(button) });
+      await until(() => part('menu').getAttribute('data-state') === 'open', `${ON}: open`, 2000);
+      await frames(3);
+      /** Where WebKit on macOS leaves the focus of a pressed button: elsewhere the button has it, so it is put there before the opening, by a script. */
+      if (onBox) {
+        element.close();
+        await frames(3);
+        box.focus();
+        element.open();
+        await frames(3);
+        expect(document.activeElement, `${ON}: CONTROL, on the box`).to.equal(box);
+      }
+      if (by === 'press') await sendMouse({ type: 'click', position: middle(element.shadowRoot.querySelectorAll('[part="option"]')[index]) });
+      else {
+        if (!onBox) button.focus();
+        const on = onBox ? part('menu') : button;
+        for (const key of [index === 0 ? 'Home' : 'End', 'Enter']) on.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true }));
+      }
+      await until(() => element.value === ['a', 'b'][index], `${ON}: chosen`, 2000);
+      await frames(3);
+    };
+    await choose(0, false);
+    expect(document.activeElement, `${ON}: as the engine leaves it`).to.equal(button);
+    await choose(1, true);
+    expect(document.activeElement, `${ON}: from the box`).to.equal(button);
+    element.addEventListener('change', () => title.focus(), { once: true });
+    await choose(0, true);
+    expect(document.activeElement, `${ON}: the listener's`).to.equal(title);
+  });
