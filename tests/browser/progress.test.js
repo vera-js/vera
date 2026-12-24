@@ -279,18 +279,25 @@ describe('the look', () => {
 });
 
 describe('before the script runs', () => {
+  /** The bundle this page itself has loaded: the runner's names are not known in a frame, and each pass has its own. */
+  const loaded = (name) => {
+    const found = performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname).find((path) => new RegExp(`/${name}(?:\\.min)?\\.js$`).test(path));
+    expect(found, `${ON}: CONTROL, ${name} is loaded`).to.be.a('string');
+    return found;
+  };
   /** The same markup and module in a frame with scripts blocked, and one without the sandbox, where they run. */
   const framed = async (sandbox) => {
+    const [core, renderers, element] = ['vera', 'vera-renderer', 'vera-progress'].map(loaded);
     const frame = document.createElement('iframe');
     if (sandbox !== null) frame.setAttribute('sandbox', sandbox);
     frame.srcdoc =
       '<vera-progress><label for="p">Upload</label> <span data-vera-part="value">40%</span> <progress id="p" value="40" max="100"></progress></vera-progress>' +
-      "<script type=\"module\">import { wire } from '/packages/core/dist/development/vera.js';" +
-      "import { renderer } from '/packages/renderer/dist/development/vera-renderer.js';" +
-      "wire([renderer]); await import('/packages/components/progress/dist/development/vera-progress.js'); document.body.dataset.ran = '';</script>";
-    const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+      `<script type="module">import { wire } from '${core}';` +
+      `import { renderer } from '${renderers}';` +
+      `wire([renderer]); await import('${element}'); document.body.dataset.ran = '';</script>`;
+    const ready = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
     document.body.append(frame);
-    await loaded;
+    await ready;
     return frame;
   };
 

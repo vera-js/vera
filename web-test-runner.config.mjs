@@ -79,7 +79,10 @@ const fuzzSeeds = async (ctx, next) => {
 const demos = async (ctx, next) => {
   if (ctx.path !== '/demo-markups') return next();
   ctx.type = 'application/json';
-  ctx.body = JSON.stringify(await demoMarkups(`${ROOT}/`));
+  const all = await demoMarkups(`${ROOT}/`);
+  /** A page imports these by a path it reads here, which `resolveImport` never sees: each pass is given its own bundles. */
+  const served = (path) => minified(path, 'a demo');
+  ctx.body = JSON.stringify(production ? all.map((demo) => ({ ...demo, modules: demo.modules.map(served), wires: demo.wires.map((wire) => ({ ...wire, from: served(wire.from) })) })) : all);
   return undefined;
 };
 
@@ -213,9 +216,15 @@ const productionSkips = async (ctx, next) => {
   return undefined;
 };
 /** The components whose rows run in it too: the `.min` bundles are what people install. All of a component's files, none left out. */
-export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'kbd', 'listbox', 'look-layer-app-css', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
+export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'base', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'kbd', 'listbox', 'look-layer-app-css', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'progress', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
 export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js', 'tests/browser/check-draws.test.js', ...PRODUCTION_COMPONENTS.flatMap((name) => [`tests/browser/${name}.test.js`, `tests/browser/${name}-*.test.js`])];
 const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
+/** The `.min` bundle of a development one. */
+const minified = (path, asker) => {
+  const min = path.replace('/dist/development/', '/dist/').replace(/\.js$/, '.min.js');
+  if (!existsSync(join(ROOT, decodeURIComponent(min)))) throw new Error(`[vera] production pass: ${asker} has no minified bundle at ${min}`);
+  return min;
+};
 /**
  * Rewritten where the import is resolved, not where the file is served, so a page that reaches one bundle both by its
  * bare specifier and by its `dist/development/` path still loads one module: two URLs would be two copies, and a
@@ -227,10 +236,8 @@ const minifiedImports = {
     if (!production || !source.includes('/dist/development/')) return undefined;
     const { pathname: path, search } = new URL(source, `http://pass${context.path}`);
     if (!path.endsWith('.js')) return undefined;
-    const min = path.replace('/dist/development/', '/dist/').replace(/\.js$/, '.min.js');
-    if (!existsSync(join(ROOT, decodeURIComponent(min)))) throw new Error(`[vera] production pass: ${source} has no minified bundle at ${min}`);
     /** With its query, by which a test asks for a second copy. */
-    return min + search;
+    return minified(path, source) + search;
   },
 };
 /**

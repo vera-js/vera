@@ -14,7 +14,8 @@ import { opened } from './structure-rows.js';
 import { until } from './until.js';
 
 wire([renderer]);
-for (const path of ['sortable-list/dist/development/vera-sortable-list', 'tree/dist/development/vera-tree', 'kanban/dist/development/vera-kanban', 'table/dist/development/vera-table', 'table/dist/development/vera-table-move']) await import(`/packages/components/${path}.js`);
+/** After the wiring, and by name, so that the runner gives each pass its own bundle. */
+for (const load of [() => import('@vera-components/sortable-list'), () => import('@vera-components/tree'), () => import('@vera-components/kanban'), () => import('@vera-components/table'), () => import('@vera-components/table/move')]) await load();
 /** Those with a look of their own that a page may take off: the ones that have a `./structure`, and the tree. */
 const NAMES = ['button', 'calendar', 'carousel', 'checkbox', 'combobox', 'date-picker', 'dialog', 'field', 'input', 'kanban', 'lightbox', 'listbox', 'menu', 'menubar', 'radio-group', 'sortable-list', 'switch', 'tabs', 'toast', 'tree'];
 const demos = (await (await fetch('/demo-markups')).json()).filter(({ name }) => NAMES.includes(name));
