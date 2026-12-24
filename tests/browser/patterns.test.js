@@ -5,9 +5,9 @@
  * words, what axe finds in light and in dark, and which of a page's own rules win over it.
  */
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia } from '@web/test-runner-commands';
+import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { ENGINE, ON } from './engine.js';
-import { LONG_WORDS } from './pattern-faults.js';
+import { LONG_WORDS, ONCE } from './pattern-faults.js';
 import { until } from './until.js';
 
 const versions = await (await fetch('/pattern-versions')).json();
@@ -123,7 +123,8 @@ for (const id of versions)
       expect((await axeIn(page)).join(), `${ON}: CONTROL`).to.contain('color-contrast');
     });
 
-    it('stands twice on a page, each with names of its own', async () => {
+    it('stands twice on a page, each with names of its own', async function () {
+      if (Object.hasOwn(ONCE, id)) return this.skip();
       const { doc, win } = await open(id, { twice: true });
       const [one, two] = doc.querySelectorAll('main > *');
       expect(two?.className, `${ON}: CONTROL, it is there twice`).to.equal(one.className);
@@ -134,6 +135,7 @@ for (const id of versions)
           for (const node of part.querySelectorAll(`[${attribute}]`))
             for (const name of node.getAttribute(attribute).split(/\s+/)) expect(part.contains(doc.getElementById(name)), `${ON}: ${attribute}="${name}" points out of its own copy`).to.equal(true);
       expect(win.said, ON).to.deep.equal([]);
+      return undefined;
     });
 
     it('stands with no script: what is hidden is, the rest is there', async () => {
@@ -141,7 +143,12 @@ for (const id of versions)
       const root = doc.querySelector('[class^="vp-"]');
       expect(root.getBoundingClientRect().height, ON).to.be.above(40);
       for (const node of root.querySelectorAll('[hidden]')) expect(shown(node), `${ON}: a hidden <${node.localName}>`).to.equal(false);
-      for (const node of root.querySelectorAll('button, a, h1, h2')) expect(shown(node) || node.closest('[hidden]') !== null, `${ON}: <${node.localName}> ${node.textContent}`).to.equal(true);
+      /** In a closed popover, a button that is there opens it; and a button whose popover shows without it has nothing to open. */
+      const popover = (node) => {
+        const own = node.closest('[popover]');
+        return (own !== null && !shown(own) && [...root.querySelectorAll('[popovertarget]')].some((one) => shown(one) && one.popoverTargetElement === own)) || (node.localName === 'button' && node.popoverTargetElement !== null && shown(node.popoverTargetElement));
+      };
+      for (const node of root.querySelectorAll('button, a, h1, h2')) expect(shown(node) || node.closest('[hidden]') !== null || popover(node), `${ON}: <${node.localName}> ${node.textContent}`).to.equal(true);
     });
 
     for (const [name, font] of Object.entries(FONTS))
@@ -235,6 +242,93 @@ if (versions.includes('header/1'))
       const { doc } = await framed((one) => (one.srcdoc = `<!doctype html><html lang="en"><style>body{margin:0}${css.replace('@container (', '@unknown (')}</style><body>${html}`), 320);
       expect(read(doc), ON).to.deep.equal({ menu: false, links: all });
       expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
+    });
+  });
+
+/** Its lists are the browser's own popovers. The keys and presses are the engine's own, since a popover closes on nothing a page can say. */
+if (versions.includes('header-menu/1'))
+  describe('header-menu/1, its groups and its whole list', () => {
+    const parts = (doc) => {
+      const [menu, all] = [doc.querySelector('nav > button'), doc.querySelector('nav > [popover]')];
+      return { menu, all, groups: [...all.querySelectorAll('li > button')], lists: [...all.querySelectorAll('li > [popover]')], links: [...all.querySelectorAll('a')] };
+    };
+    const isOpen = (list) => list.matches(':popover-open');
+    /** A press where no control is, in the page's own coordinates. */
+    const pressAt = async (x, y) => {
+      const { left, top } = frame.getBoundingClientRect();
+      await sendMouse({ type: 'click', position: [Math.round(left + x), Math.round(top + y)] });
+    };
+
+    it('with room, a group opens under its own button and closes the one before; Escape and a press outside close it, and Escape leaves the focus on the button', async () => {
+      const { doc } = await open('header-menu/1', { width: 1000 });
+      const { menu, groups, lists, links } = parts(doc);
+      expect([shown(menu), groups.map(shown), lists.map(shown)], `${ON}: as it comes`).to.deep.equal([false, [true, true], [false, false]]);
+      for (const [i, button] of groups.entries()) {
+        button.click();
+        expect(lists.map(isOpen), `${ON}: ${button.textContent}`).to.deep.equal([i === 0, i === 1]);
+        const [from, to] = [button, lists[i]].map((node) => node.getBoundingClientRect());
+        if (CSS.supports('position-area: block-end')) expect([Math.abs(to.left - from.left) < 2, to.top >= from.bottom && to.top < from.bottom + 12], `${ON}: at its button, ${JSON.stringify([from, to])}`).to.deep.equal([true, true]);
+        expect(shown(lists[i].querySelector('p')), `${ON}: the name is not said twice`).to.equal(false);
+      }
+      groups[1].focus();
+      await sendKeys({ press: 'Escape' });
+      await until(() => !lists.some(isOpen), `${ON}: Escape`, 2000);
+      expect(doc.activeElement === groups[1], `${ON}: the focus`).to.equal(true);
+      groups[0].click();
+      expect(isOpen(lists[0]), `${ON}: CONTROL, open again`).to.equal(true);
+      await pressAt(500, 600);
+      await until(() => !lists.some(isOpen), `${ON}: a press outside`, 2000);
+      groups[0].click();
+      lists[0].querySelector('a').click();
+      expect([isOpen(lists[0]), links.length], `${ON}: a press on a link leaves it open, as the CSS says`).to.deep.equal([true, 8]);
+    });
+
+    it('where it is narrow one button opens the whole list, every group open in it under its name, inside the window', async () => {
+      const { doc } = await open('header-menu/1', { width: 320 });
+      const { menu, all, groups, lists, links } = parts(doc);
+      expect([shown(menu), links.filter(shown).length, shown(all)], `${ON}: as it comes`).to.deep.equal([true, 0, false]);
+      menu.click();
+      expect([links.filter(shown).length, groups.filter(shown).length, lists.map((list) => shown(list.querySelector('p')))], `${ON}: open`).to.deep.equal([links.length, 0, [true, true]]);
+      const box = all.getBoundingClientRect();
+      expect([box.left >= 0, box.right <= 320, box.bottom <= 800, box.top >= menu.getBoundingClientRect().bottom || !CSS.supports('position-area: block-end')], `${ON}: ${JSON.stringify(box)}`).to.deep.equal([true, true, true, true]);
+      expect(all.scrollWidth, ON).to.be.at.most(all.clientWidth);
+      menu.focus();
+      await sendKeys({ press: 'Escape' });
+      await until(() => links.filter(shown).length === 0, `${ON}: Escape`, 2000);
+    });
+
+    for (const width of [320, 1000])
+      it(`open at ${width} px, axe finds nothing in light or in dark`, async () => {
+        const page = await open('header-menu/1', { width });
+        const { menu, groups } = parts(page.doc);
+        (width === 320 ? menu : groups[0]).click();
+        expect(page.doc.querySelectorAll(':popover-open').length, `${ON}: CONTROL`).to.equal(1);
+        for (const scheme of ['light', 'dark']) {
+          page.doc.documentElement.style.colorScheme = scheme;
+          expect(await axeIn(page), `${ON}, ${scheme}`).to.deep.equal([]);
+        }
+      });
+  });
+
+/** One entry goes in for each of a page's own, so nothing may lean on how many there are. */
+if (versions.includes('entries/1'))
+  describe('entries/1, as many cards as there are', () => {
+    it('one card is as wide as one of three and stands where the first did, none leaves the heading alone, and a card is pressed anywhere', async () => {
+      const { doc } = await open('entries/1', { width: 1000 });
+      const cards = [...doc.querySelectorAll('li')];
+      const box = (node) => {
+        const { left, top, width } = node.getBoundingClientRect();
+        return [left, top, width].map(Math.round);
+      };
+      const was = box(cards[0]);
+      expect([cards.length, was[2] < 400], `${ON}: CONTROL`).to.deep.equal([3, true]);
+      const { left, bottom } = cards[0].getBoundingClientRect();
+      expect(doc.elementFromPoint(left + 8, bottom - 8), `${ON}: the link reaches over its card`).to.equal(cards[0].querySelector('a'));
+      cards[1].remove();
+      cards[2].remove();
+      expect(box(cards[0]), `${ON}: one`).to.deep.equal(was);
+      cards[0].remove();
+      expect([doc.querySelector('ul').getBoundingClientRect().height, shown(doc.querySelector('h2'))], `${ON}: none`).to.deep.equal([0, true]);
     });
   });
 
