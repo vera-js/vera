@@ -122,7 +122,7 @@ export const readNames = (files) => {
     for (const [, list] of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(?:@verajs\/components-utils|\.\/tokens\.js)'/g))
       for (const item of list.split(',').map((s) => s.trim())) if (constants.has(item)) names.add(constants.get(item));
     /** One that ends in a hyphen is the start of a name made at runtime (popover's anchor names), which no page sets. */
-    for (const [name] of text.matchAll(/--vera-[a-z][a-z0-9-]*/g)) if (!name.endsWith('-')) names.add(name);
+    for (const [name] of text.matchAll(/--vera-[a-z][a-z0-9-]*/g)) if (!name.endsWith('-') && !COMMANDS.includes(name.slice('--vera-'.length))) names.add(name);
   }
   return [...names].sort();
 };
