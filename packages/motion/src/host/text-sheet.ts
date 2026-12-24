@@ -36,10 +36,14 @@ type TextStyle = {
   readonly cssText: string;
 };
 
+/** A text that can't be written, as the server pass's report names it. */
+type Refused = { readonly code: string; readonly args: readonly string[] };
+
 /** What one sheet asks of a text before it is written, what it does of one that can't be, and the rules written since `whole` began. */
 type Asks = {
   readonly stays: (text: string) => boolean;
   readonly refuse: (code: string, args: readonly string[]) => void;
+  readonly told: Refused[];
   readonly whole: (write: () => unknown) => boolean;
   readonly added: (rules: TextRule[], rule: TextRule) => void;
 };
@@ -56,10 +60,15 @@ const PLAIN_URL = /url\([ \t]*[\w./:?&=%#~+@,-]+[ \t]*\)/gi;
 /**
  * This sheet's questions, each distinct text asked once: a motion's values stand in several of its rules, and an ease in
  * every motion of a page.
+ *
+ * **It takes no callback of the server pass's**: every rule holds these questions, and a callback holds the page. Handed one that
+ * reported a refusal, each page's document outlived V8's young collections: a page of 8 motions took 19% more instructions to
+ * serve, for the collections (Node 24.24, 2026-12-24). It keeps what it refused as strings, for the pass to take (`told`).
  */
-const asking = (report: Asks['refuse']): Asks => {
+const asking = (): Asks => {
   const answers = new Map<string, boolean>();
   const said = new Set<string>();
+  const told: Refused[] = [];
   let since: (readonly [rules: TextRule[], rule: TextRule])[] = [];
   let refused = false;
   return {
@@ -74,8 +83,9 @@ const asking = (report: Asks['refuse']): Asks => {
       const line = JSON.stringify([code, args]);
       if (said.has(line)) return;
       said.add(line);
-      report(code, args);
+      told.push({ code, args });
     },
+    told,
     added(rules, rule) {
       since.push([rules, rule]);
     },
@@ -169,9 +179,9 @@ const parse = (text: string, asks: Asks): TextRule => {
 
 /**
  * A new, empty text sheet; its `cssText` is the whole sheet's text. `whole(write)` keeps every rule `write` inserts, or, where
- * one of their texts can't be written, none, and answers which. `report` hears, in development and once a sheet, of each such text.
+ * one of their texts can't be written, none, and answers which. `told` is, in development and once a sheet, each such text.
  */
-export const textSheet = (report: Asks['refuse']) => {
-  const asks = asking(report);
-  return Object.assign(group(null, asks), { whole: asks.whole });
+export const textSheet = () => {
+  const asks = asking();
+  return Object.assign(group(null, asks), { whole: asks.whole, told: asks.told });
 };

@@ -125,7 +125,9 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
   const writes = (delivery: MotionDelivery, name: string, write: () => unknown): boolean => {
     if (left.has(name)) return false;
     const { noJs, reduced } = delivery;
-    if ((delivery.sheet as unknown as ReturnType<typeof textSheet>).whole(write)) return true;
+    const sheet = delivery.sheet as unknown as ReturnType<typeof textSheet>;
+    if (sheet.whole(write)) return true;
+    problems.push(...sheet.told.splice(0));
     Object.assign(delivery, { noJs, reduced });
     left.add(name);
     return false;
@@ -148,7 +150,7 @@ export const serveWith = (kineticsPass?: KineticsPass) => (doc: MotionServerPage
       }
       /** On one kept from an earlier run too: a nonce is one response's. */
       if (options.nonce !== undefined) element.setAttribute('nonce', options.nonce);
-      const sheet = textSheet((code, args) => problems.push({ code, args }));
+      const sheet = textSheet();
       const delivery = { element, sheet, written: new Set<string>(), reduced: null, noJs: null } as unknown as MotionDelivery;
       sheets.set(root, (held = { delivery, sheet }));
     }

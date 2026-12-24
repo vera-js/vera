@@ -1859,6 +1859,13 @@ from another machine, or after that is undone, has a variable changed.
   reads the names instead of searched for in the markup, +0.3 to +0.4%. A process that collects less often pays less.
   Consequence: a hot function of the server render does not read a field of a component made for one render; a function
   over the inlining limit does, called once (`coveredIn`), and `tests/ssr-inlining-budget.test.mjs` holds both.
+- **A callback kept by many small objects keeps its whole scope, and a server's page with it, past the young collections.**
+  Node 24.24.0 (V8 13.6), `--single-threaded --trace-gc-nvp`, 2026-12-24. Each rule of a sheet written on the server reached one
+  function made in the page's scope, which reached the document. Memory promoted a scavenge: 2.7 MB without that function, 10.9 with
+  it, 2.9 with the same function made outside that scope; one such reference added to the code before it gave 10.7. Nothing leaked: a
+  full collection took it all. A page of 8 motions took 19% more instructions to serve. Which old object held the rules was not
+  looked for. Consequence: what a render makes many of holds strings and its own kind, never a function made in the render's scope;
+  the render reads what it needs from them instead.
 
 ## Test environments
 
