@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { POINTER } from './private-pointers.mjs';
-import { faults, FOLDER, patternOf, published, OWED, tokenDefaults, versions } from './pattern-rules.mjs';
+import { faults, FOLDER, hashOf, patternOf, published, OWED, tokenDefaults, versions } from './pattern-rules.mjs';
 import { packageDirs, ROOT } from '../scripts/packages.mjs';
 
 const known = { ...published(), tokens: tokenDefaults(readFileSync(`${ROOT}packages/components-utils/src/tokens.ts`, 'utf8')) };
@@ -34,6 +34,13 @@ test('no file here points at private material', () => {
   const texts = readdirSync(`${ROOT}${FOLDER}`, { recursive: true }).filter((file) => /\.(?:html|css|md)$/.test(file));
   assert.ok(texts.length >= 4, 'CONTROL: the files were found');
   for (const file of texts) assert.deepEqual(readFileSync(`${ROOT}${FOLDER}/${file}`, 'utf8').match(POINTER) ?? [], [], file);
+});
+
+/** With no network and no `origin/main`: a version that is changed or taken away is another hash, or an entry with no folder. */
+test('every version is the one versions.json has the hash of', () => {
+  const listed = JSON.parse(readFileSync(`${ROOT}${FOLDER}/versions.json`, 'utf8'));
+  assert.deepEqual(Object.fromEntries(all.map((id) => [id, hashOf(id)])), listed, 'a version that is out does not change and does not go: a mend is the next version, with an entry of its own');
+  assert.notEqual(Object.values(listed).length, 0, 'CONTROL');
 });
 
 /** The full gate's half of the rule `scripts/patterns-scope.mjs` holds: a commit that touches a component too does not pass by it. */
@@ -62,7 +69,7 @@ test('PLANTS: each rule catches its fault, by its own words', () => {
   const last = /\}\s*$/;
   const inside = (rule) => css(last, `${rule}}\n`);
   const plants = [
-    [html('version 1', 'version 2'), /the markup's first line/],
+    [html('version 1', 'version 2'), /does not begin with <!--/],
     [css('version 1', 'version 2'), /the CSS's first line/],
     [html('class="vp-features"', 'class="features"'), /is not one element with class="vp-features"/],
     [html('<h2>', '<h2 id="title">'), /an id \("title"\)/],

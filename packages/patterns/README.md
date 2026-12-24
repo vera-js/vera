@@ -13,8 +13,10 @@ To see one, build, run `node examples/components/serve.js`, and open `/packages/
 
 ## What a pattern is held to
 
-- **A folder a version**: `<name>/<version>/pattern.html`, `pattern.css`, `images/`. A version does not change once it is out; a mend is the next version.
-- **It names itself** on the first line of both files: `Vera pattern: features, version 1`.
+- **A folder a version**: `<name>/<version>/pattern.html`, `pattern.css`, `images/`. **A version does not change once it is out, and stays
+  here**; a mend is the next version. `versions.json` has the hash of each, which the tests compare.
+- **It names itself**, `Vera pattern: features, version 1`: in a comment that its outer element begins with, so that it goes along with a copy of that, and on the first
+  line of the CSS.
 - **It can be put in a page twice**: no `id`, and one class, `vp-<name>`, with every rule beneath it.
 - **All of its CSS is in `@layer vera`**, so a rule of yours in no layer wins. A Tailwind 4 class wins once your CSS says, before the framework's
   import, `@layer theme, base, vera, components, utilities;`.

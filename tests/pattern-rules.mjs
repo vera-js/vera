@@ -4,6 +4,7 @@
  * be mended of. `patterns.test.mjs` runs them over every version of every pattern, with a planted fault for each;
  * `scripts/patterns-gate.mjs` runs that file.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, globSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { blocksOf, split } from './css-rules.mjs';
@@ -75,13 +76,15 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
   const [name, version] = id.split('/');
   const line = `Vera pattern: ${name}, version ${version}`;
   const root = `vp-${name}`;
-  if (html.split('\n')[0].trim() !== `<!-- ${line} -->`) fault(`the markup's first line is not <!-- ${line} -->`);
   if (css.split('\n')[0].trim() !== `/* ${line}`) fault(`the CSS's first line is not /* ${line}`);
 
   /** The markup. */
   const { document } = new JSDOM(`<!doctype html><body>${html}`).window;
   const tops = [...document.body.children];
   if (tops.length !== 1 || tops[0].getAttribute('class') !== root) fault(`the markup is not one element with class="${root}"`);
+  /** Inside the element, so that it goes along when somebody moves or copies that. */
+  const first = [...(tops[0]?.childNodes ?? [])].find((node) => node.nodeType !== 3 || node.data.trim() !== '');
+  if (first?.nodeType !== 8 || first.data.trim() !== line) fault(`the element does not begin with <!-- ${line} -->`);
   const used = new Set();
   const inMarkup = new Set();
   const own = (path, where) => {
@@ -165,6 +168,16 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
   }
   if (/#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab|lab|lch|color)a?\(/i.test(calls(sheet, 'var').reduce((rest, read) => rest.replace(read, ''), sheet))) fault('a color that is not a shared property');
   return [...new Set(said)];
+};
+
+/** A version as one hash: each file's name and its bytes, a text's line ends as git keeps them. */
+export const hashOf = (id) => {
+  const hash = createHash('sha256');
+  for (const file of patternOf(id).files.toSorted()) {
+    const bytes = readFileSync(`${ROOT}${FOLDER}/${id}/${file}`);
+    hash.update(`${file}\0`).update(bytes.includes(0) ? bytes : bytes.toString('utf8').replaceAll('\r\n', '\n')).update('\0');
+  }
+  return hash.digest('hex');
 };
 
 /** One version's files as `faults` takes them; a symbolic link in it throws. */
