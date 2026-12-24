@@ -15,6 +15,7 @@ This folder is not a package. Nothing in it is published to npm.
 | Questions: answers that open | [`questions/1`](questions/1) | none |
 | Quotes: what customers say, three beside each other | [`quotes/1`](quotes/1) | none |
 | Gallery: pictures that open full screen, with a swipe and a zoom | [`gallery/1`](gallery/1) | lightbox |
+| Branches: places in regions, of which one can be chosen | [`branches/1`](branches/1) | none |
 | Contact: a form of the browser's own fields; needs an address to send to | [`contact/1`](contact/1) | none |
 | Footer: links in groups and the small print | [`footer/2`](footer/2) | none |
 

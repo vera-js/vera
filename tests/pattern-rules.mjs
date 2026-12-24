@@ -151,7 +151,7 @@ export const faults = ({ id, html, css, files }, { tokens, manifests, elements, 
         if (attribute === 'data-vera-part' && value && !isNamed(value)) fault(`${selector} reads a part that is in none of its components' published data`);
       }
       /** A `display` on what can be hidden has to say so: the engine's own rule for `hidden` loses to any of ours. */
-      if (/(?<![\w-])display\s*:\s*(?!none)/.test(body) && !selector.includes(':not([hidden])')) {
+      if (/(?<![\w-])display\s*:(?!\s*none)/.test(body) && !selector.includes(':not([hidden])')) {
         let hits = [];
         try {
           hits = [...document.querySelectorAll(selector.replace(/::?(?:before|after|hover|focus|focus-visible|active|marker)\b/g, ''))];

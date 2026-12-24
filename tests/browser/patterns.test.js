@@ -158,7 +158,7 @@ for (const id of versions)
         expect(outside(), ON).to.deep.equal([]);
         expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
         /** Each text of its own, so a label's too, beside the field it holds. */
-        const texts = [...doc.querySelectorAll('main :is(button, a, figcaption, h1, h2, h3, h4, em, label, small, summary)')].flatMap((node) => [...node.childNodes].filter((one) => one.nodeType === 3 && one.data.trim() !== ''));
+        const texts = [...doc.querySelectorAll('main :is(button, a, figcaption, h1, h2, h3, h4, em, label, legend, small, summary)')].flatMap((node) => [...node.childNodes].filter((one) => one.nodeType === 3 && one.data.trim() !== ''));
         expect(texts.length, `${ON}: CONTROL, it has words`).to.be.above(0);
         for (const text of texts) text.data = WORD;
         await arrived(page);
@@ -233,6 +233,40 @@ if (versions.includes('header/1'))
       const { doc } = await framed((one) => (one.srcdoc = `<!doctype html><html lang="en"><style>body{margin:0}${css.replace('@container (', '@unknown (')}</style><body>${html}`), 320);
       expect(read(doc), ON).to.deep.equal({ menu: false, links: all });
       expect(doc.documentElement.scrollWidth, ON).to.be.at.most(320);
+    });
+  });
+
+/** A choice is the browser's own radio button, and the sections follow it in CSS alone. */
+if (versions.includes('branches/1'))
+  describe('branches/1, a region chosen', () => {
+    const regions = (part) => [...part.querySelectorAll('h3')].filter(shown).map((node) => node.textContent);
+    const all = ['North', 'Center', 'South'];
+
+    it('shows that region alone, and all of them again, with no script on the page', async () => {
+      const { doc } = await still('branches/1');
+      const choices = [...doc.querySelectorAll('input')];
+      expect(choices.length, `${ON}: CONTROL`).to.equal(all.length + 1);
+      expect(regions(doc), `${ON}: as it comes`).to.deep.equal(all);
+      for (const [i, name] of all.entries()) {
+        choices[i + 1].click();
+        expect(regions(doc), `${ON}: ${name}`).to.deep.equal([name]);
+      }
+      choices[0].click();
+      expect(regions(doc), `${ON}: all`).to.deep.equal(all);
+    });
+
+    it('twice on a page, each has a choice of its own, and what Enter does sends nothing', async () => {
+      const { doc, win } = await open('branches/1', { twice: true });
+      const [one, two] = doc.querySelectorAll('main > *');
+      one.querySelectorAll('input')[1].click();
+      expect([regions(one), regions(two)], ON).to.deep.equal([['North'], all]);
+      const address = win.location.href;
+      let sent = 0;
+      doc.addEventListener('submit', () => sent++);
+      one.querySelector('form').requestSubmit();
+      await new Promise((resolve) => win.requestAnimationFrame(() => win.setTimeout(resolve)));
+      expect(sent, `${ON}: CONTROL, it was asked to`).to.equal(1);
+      expect([win.location.href, regions(one)], ON).to.deep.equal([address, ['North']]);
     });
   });
 
