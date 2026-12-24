@@ -7,7 +7,8 @@
  * initial focus (`autofocus` decides it), and focus back to the opener. Opened by the platform's own invokers (`<button
  * commandfor command="show-modal">`, anywhere on the page, no script), by a direct child `slot="trigger"` button the
  * element wires the same way, or by the host's `open` attribute, which binds both ways: a user close removes it, so a
- * framework's bound state stays in step. Every user close goes through the platform's cancelable `cancel`.
+ * framework's bound state stays in step. Every user close goes through the platform's cancelable `cancel`, which holds one Escape and not
+ * the next: `dismiss="ask"`, with the `./ask` entry, asks each time. `dismiss="outside"` closes on a press outside, `"none"` on nothing of the user's but a button.
  *
  * **`nonmodal`** on the host opens it by `show()`: no top layer, nothing inert, no lock, and the page beside it in use. A `popover` would
  * have the top layer, but a `<form method="dialog">` does not close one (Chromium, Firefox and WebKit, 2026-12-03).

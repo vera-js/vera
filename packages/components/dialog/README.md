@@ -51,7 +51,8 @@ Escape always closes, whatever `cancel` did, but with `dismiss="ask"` (below).
 **A press outside** closes it only with `dismiss="outside"` (read when the element connects), and only when both the press and its release land outside
 the dialog: dragging out of a text field, or using the dialog's own scrollbar, does not close it. Where the engine has
 the platform's `closedby`, the element sets `closedby="any"`; elsewhere it applies the same rule itself. An
-`role="alertdialog"` never closes on a press outside.
+`role="alertdialog"` never closes on a press outside. To be asked at every press outside and every Escape before it closes, as for
+unsaved changes, use `dismiss="ask"` with `@vera-components/dialog/ask`, below, in place of listeners of your own.
 
 **One that stays** until the page or a button ends it, such as a first step with nothing behind it: `dismiss="none"`, read at each opening, so take it off once the dialog may be left. Escape does not close it, however often, nor does a phone's back, which may leave the page instead: the browser finds nothing here to close.
 Canceling `cancel` is not enough for that, by the rule above. Your script's `close()`, a form in it, the host's `open` taken off, and an invoker with `command="close"` or `"request-close"` do (the last fires `cancel` first,
