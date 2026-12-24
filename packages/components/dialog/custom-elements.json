@@ -70,11 +70,11 @@
             },
             {
               "name": "cancel",
-              "description": "With confirm() from @vera-components/dialog/confirm: the button that answers false, first focused when the question is dangerous."
+              "description": "With confirm() from @vera-components/dialog/confirm: the button that answers false, first focused when the question is dangerous or has a wait."
             },
             {
               "name": "confirm",
-              "description": "With confirm() from @vera-components/dialog/confirm: the button that answers true."
+              "description": "With confirm() from @vera-components/dialog/confirm: the button that answers true. It is aria-disabled=\"true\" for as long as its wait lasts."
             }
           ],
           "cssProperties": [

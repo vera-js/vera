@@ -167,6 +167,9 @@ document.querySelector('#delete').addEventListener('click', async () => {
   both in the page's language.
 - **`danger: true`** is for what cannot be undone: an alert dialog, its confirm button in `--vera-danger`, the first focus on cancel, and a
   press outside leaves it open. Give it a `body`; development asks for one. Without it the first focus is on the confirm button.
+- **`wait: 800`** keeps the confirm button from being pressed for that many milliseconds, for a question that may come up under a press meant for something else. The first focus is on cancel, and cancel,
+  Escape and the `signal` answer at once. The time runs while the question is on the screen: from the first frame that draws it, and not in a tab in the background. Until then the button is `aria-disabled="true"`, so it can be
+  reached and read, and a key pressed on it too early and held does not press it later. Anything but a number over 0 is no wait.
 - **The Enter or Space that asked is no answer:** held down, it presses nothing in the dialog until it is let go and pressed again.
 - **Focus** goes back to where it was at the call.
 - **Two calls at once** are two dialogs, the later one over the first. Each has its own answer, and the later one is answered first.

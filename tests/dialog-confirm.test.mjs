@@ -178,3 +178,55 @@ test('the Space that asked presses nothing while it is held; one pressed anew do
   button.click();
   assert.equal(await answer, true);
 });
+
+test('wait: the confirm button cannot be pressed until the frames that draw it add up to it; cancel can (CONTROL: with no wait it is pressed at once)', async () => {
+  const win = dom.window;
+  const { requestAnimationFrame: real } = win;
+  let frames = [];
+  win.requestAnimationFrame = (run) => frames.push(run);
+  const frame = (now) => {
+    const due = frames;
+    frames = [];
+    for (const run of due) run(now);
+  };
+  const state = () => ['cancel', 'confirm'].map((name) => part(name).hasAttribute('autofocus')).concat(part('confirm').getAttribute('aria-disabled'));
+  const press = (type, more = {}) => !part('confirm').dispatchEvent(new win.KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true, ...more }));
+  try {
+    let answer = confirm({ title: 'x', body: 'y', wait: 250 });
+    await settle();
+    assert.deepEqual([state(), part('confirm').disabled], [[true, false, 'true'], false]);
+    /** The first frame draws it; the long one is a tab that came back, and counts for 100. */
+    for (const now of [5000, 5016, 65000, 65100]) frame(now);
+    part('confirm').click();
+    assert.deepEqual([press('keydown'), press('keypress'), press('keydown', { repeat: true })], [true, true, true], 'a key on it is taken');
+    assert.deepEqual([state()[2], hosts()[0].firstElementChild.open], ['true', true]);
+    frame(65140);
+    assert.equal(state()[2], null);
+    assert.deepEqual([press('keydown', { repeat: true }), press('keypress')], [true, true], 'the key held from before presses nothing after it');
+    assert.deepEqual([press('keydown'), press('keypress')], [false, false], 'CONTROL: pressed anew');
+    part('confirm').click();
+    assert.equal(await answer, true);
+    await settle();
+
+    answer = confirm({ title: 'x', body: 'y', wait: 250 });
+    await settle();
+    const enter = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    assert.equal(part('cancel').dispatchEvent(enter), true, 'cancel takes its keys');
+    part('cancel').click();
+    assert.equal(await answer, false);
+    frame(70000);
+    frame(70016);
+    assert.deepEqual(frames, [], 'closed, it counts no more');
+
+    for (const none of [undefined, 0, -5, NaN, '800', null, true]) {
+      answer = confirm({ title: 'x', body: 'y', wait: none });
+      await settle();
+      assert.deepEqual([state(), frames.length], [[false, true, null], 0], String(none));
+      part('confirm').click();
+      assert.equal(await answer, true);
+      await settle();
+    }
+  } finally {
+    win.requestAnimationFrame = real;
+  }
+});

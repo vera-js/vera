@@ -115,6 +115,30 @@ it('asked at the keydown of an Enter that is held, it is not answered by it (CON
   await gone();
 });
 
+it('with a wait the focus is on cancel, and a click and an Enter held on confirm answer nothing until it is over (CONTROL: after it a click does)', async () => {
+  ask({ wait: 1500 });
+  const from = performance.now();
+  expect(document.activeElement === part('cancel'), `${ON}: the first focus`).to.equal(true);
+  expect(getComputedStyle(part('confirm')).opacity, ON).to.equal('0.55');
+  await sendMouse({ type: 'click', position: middle(part('confirm')) });
+  part('confirm').focus();
+  expect(document.activeElement === part('confirm'), `${ON}: it can be reached`).to.equal(true);
+  await sendKeys({ down: 'Enter' });
+  await sendKeys({ down: 'Enter' });
+  /** Slower than the wait, this machine's presses would say nothing. */
+  expect(performance.now() - from, `${ON}: CONTROL, still waiting`).to.be.below(1500);
+  expect([part('confirm').getAttribute('aria-disabled'), hosts()[0].firstElementChild.open], ON).to.deep.equal(['true', true]);
+  await until(() => !part('confirm').hasAttribute('aria-disabled'), `${ON}: the wait to be over`, 20000);
+  expect(performance.now() - from, ON).to.be.at.least(1400);
+  await sendKeys({ down: 'Enter' });
+  await sendKeys({ up: 'Enter' });
+  expect(hosts()[0].firstElementChild.open, `${ON}: the Enter held from before`).to.equal(true);
+  await sendMouse({ type: 'click', position: middle(part('confirm')) });
+  await answered();
+  expect(answers[0], `${ON}: CONTROL`).to.equal(true);
+  await gone();
+});
+
 it('a signal closes it, and an opening the page cancels is false', async () => {
   const off = new AbortController();
   ask({ signal: off.signal });

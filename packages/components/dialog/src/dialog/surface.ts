@@ -31,8 +31,8 @@ export const dialogSurface = {
     { name: 'handle', description: 'Optional, in a placed dialog: a direct child of the <dialog> that drags it out over its own edge, which closes it.' },
     { name: 'title', description: 'Optional, the dialog\'s name when it has no heading: an element marked data-vera-part="title".' },
     { name: 'description', description: 'Optional, the dialog\'s description (aria-describedby): an element marked data-vera-part="description".' },
-    { name: 'cancel', description: 'With confirm() from @vera-components/dialog/confirm: the button that answers false, first focused when the question is dangerous.' },
-    { name: 'confirm', description: 'With confirm() from @vera-components/dialog/confirm: the button that answers true.' },
+    { name: 'cancel', description: 'With confirm() from @vera-components/dialog/confirm: the button that answers false, first focused when the question is dangerous or has a wait.' },
+    { name: 'confirm', description: 'With confirm() from @vera-components/dialog/confirm: the button that answers true. It is aria-disabled="true" for as long as its wait lasts.' },
   ],
   states: [
     { on: 'dialog', attribute: 'open', values: [''] },
