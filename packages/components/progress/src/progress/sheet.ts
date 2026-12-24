@@ -52,7 +52,7 @@ const SEGMENT = `${FILL} 50% 0/40% 100% no-repeat ${TRACK}`;
 /** A ring's paint: the cuts over `image`. */
 const ring = (image: string): string => `background:var(--_vera-progress-notch),${image}`;
 
-export const LOOK =
+export const RULES =
   `${on()}{--_vera-progress-tone:${ACCENT};--_vera-progress-gap:${SURFACE};--_vera-progress-track:${BORDER};` +
   `--_vera-progress-fill:linear-gradient(${TONE},${TONE});--_vera-progress-notch:linear-gradient(transparent,transparent);--_vera-progress-scale:.5em;` +
   `appearance:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;inline-size:100%;block-size:${SIZE};margin:0;border:0;vertical-align:middle;` +

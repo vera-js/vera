@@ -1,6 +1,6 @@
 /**
  * **A component's `./structure` against the whole one, over every state of its demos**: the rows of `component-structure.test.js` and
- * `component-structure-controls.test.js`, two files so that neither nears the runner's limit for one.
+ * `component-structure-controls.test.js` and `component-structure-plain.test.js`, apart so that none nears the runner's limit for one.
  */
 import { expect } from '@esm-bundle/chai';
 import { ON } from './engine.js';
