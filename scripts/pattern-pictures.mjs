@@ -38,6 +38,11 @@ try {
           const page = await browser.newPage({ viewport, colorScheme: look === 'dark' ? 'dark' : 'light' });
           await page.goto(`http://127.0.0.1:${PORT}/packages/patterns/?${id}`);
           await page.waitForSelector('html[data-ready]', { state: 'attached', timeout: 10000 });
+          /** An entrance begins some frames after the page is ready, so that it has begun is waited for too. */
+          await page.waitForFunction(() => [...document.querySelectorAll('[data-vd-motion]')].every((node) => !node.checkVisibility() || node.hasAttribute('data-vm-armed')), null, { timeout: 5000 });
+          await page.evaluate(async () => {
+            for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          });
           await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity), null, { timeout: 5000 });
           const path = join(out, `${id.replace('/', '-')}-${engine.name()}-${look}.png`);
           await page.screenshot({ path, fullPage: true });

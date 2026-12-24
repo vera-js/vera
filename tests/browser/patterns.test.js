@@ -32,8 +32,15 @@ const open = async (id, { twice = false, width } = {}) => {
   await rested(page.doc);
   return page;
 };
-/** Everything that was moving is done; what never ends (a loop) is not waited for. */
-const rested = (doc) => until(() => doc.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity), 'the motion to end', 5000);
+/**
+ * Everything that moves as the page comes has begun, and is done; what never ends (a loop) is not waited for. An entrance begins some frames after the page is
+ * ready: motion marks each element once its observer has answered, in the window or not, and turns those in it on by then or in a frame.
+ */
+const rested = async (doc) => {
+  await until(() => [...doc.querySelectorAll('[data-vd-motion]')].every((node) => !node.checkVisibility() || node.hasAttribute('data-vm-armed')), 'the motion to be ready', 5000);
+  for (let i = 0; i < 3; i++) await new Promise((resolve) => doc.defaultView.requestAnimationFrame(resolve));
+  await until(() => doc.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity), 'the motion to end', 5000);
+};
 /** The pattern on a page with no script, with `more` CSS before its own. */
 const still = async (id, more = '', mark = '') => {
   const html = await (await fetch(`${HOME}${id}/pattern.html`)).text();
