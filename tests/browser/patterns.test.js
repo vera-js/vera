@@ -282,14 +282,38 @@ if (versions.includes('gallery/1'))
     };
     const part = (doc, name) => doc.querySelector(`[data-vera-part="${name}"]`);
 
-    it('axe finds nothing in it, on a light page and on a dark one, and it is dark on both', async () => {
+    /**
+     * The one finding is the viewer's list: it scrolls sideways and nothing in it takes the focus, which axe reads as out of a keyboard's reach.
+     * The arrow keys turn the pictures from any button of the viewer, and so do two of the buttons: the row after this one.
+     */
+    it('axe finds the list of pictures alone, on a light page and on a dark one, and the viewer is dark on both', async () => {
       const page = await opened(1000);
       for (const scheme of ['light', 'dark']) {
         page.doc.documentElement.style.colorScheme = scheme;
         expect(page.win.getComputedStyle(part(page.doc, 'viewer')).colorScheme, `${ON}, ${scheme}`).to.equal('dark');
-        expect(await axeIn(page), `${ON}, ${scheme}`).to.deep.equal([]);
+        const found = await axeIn(page);
+        expect(found.length, `${ON}, ${scheme}: ${found.join(' | ')}`).to.equal(1);
+        expect(found[0], `${ON}, ${scheme}`).to.match(/^scrollable-region-focusable: [^,]*data-vera-lightbox-slides[^,]*$/);
       }
       expect(page.win.said, ON).to.deep.equal([]);
+    });
+
+    it('a keyboard reaches every picture: the arrow keys from the button that has the focus, and the buttons', async () => {
+      const { doc, win } = await opened(1000);
+      const count = () => part(doc, 'count').textContent;
+      const all = doc.querySelectorAll('figure a').length;
+      const at = (n) => until(() => count() === `${n} of ${all}`, () => `${ON}: picture ${n}, at "${count()}"`, 4000);
+      expect(all, `${ON}: CONTROL`).to.be.above(2);
+      expect(part(doc, 'viewer').contains(doc.activeElement) && doc.activeElement.localName, `${ON}: a button of the viewer has the focus`).to.equal('button');
+      await at(1);
+      for (let n = 2; n <= all; n++) {
+        doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        await at(n);
+      }
+      part(doc, 'previous').click();
+      await at(all - 1);
+      part(doc, 'next').click();
+      await at(all);
     });
 
     for (const width of [320, 1000])
