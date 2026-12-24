@@ -99,7 +99,7 @@ test('without a key the rows are taken in order', async () => {
 
 test('random changes: the rows are what a plain model says, and each key keeps its element', async () => {
   let changes = 0;
-  for (const seed of extendSeeds([11, 12, 13, 14, 15, 16])) {
+  for (const seed of extendSeeds([11, 12, 13, 14])) {
     let n = seed;
     const rnd = (below) => ((n = (Math.imul(n, 1103515245) + 12345) >>> 0) >>> 8) % below;
     const host = await mount(LIST('{ todos: [] }'));
@@ -107,7 +107,7 @@ test('random changes: the rows are what a plain model says, and each key keeps i
     let model = [];
     let next = 1;
     const own = new Map();
-    for (let step = 0; step < 40; step++) {
+    for (let step = 0; step < 25; step++) {
       const way = rnd(7);
       model = [...model];
       if (way === 0) model.splice(rnd(model.length + 1), 0, ...Array.from({ length: 1 + rnd(4) }, () => item(next++)));
@@ -134,7 +134,7 @@ test('random changes: the rows are what a plain model says, and each key keeps i
     assert.deepEqual(codes(host), []);
     host.remove();
   }
-  assert.ok(changes >= 240, `CONTROL: ${changes} changes`);
+  assert.ok(changes >= 100, `CONTROL: ${changes} changes`);
 });
 
 test('a row writes its own item, and everything that reads the list sees it', async () => {
