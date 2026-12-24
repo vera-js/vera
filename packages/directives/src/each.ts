@@ -1,0 +1,227 @@
+/**
+ * **`@verajs/directives/each`: an element for every item of a list.** An entry of its own, so a page without a list pays
+ * nothing for it.
+ *
+ * ```js
+ * wireDirectives([expressions, interactions, each]);
+ * ```
+ * ```html
+ * <ul data-vd-state="{ todos: [] }">
+ *   <template data-vd-each="todos as todo" data-vd-each-key="todo.id" data-vd-each-index="i">
+ *     <li><b data-vd-text="todo.title"></b><button data-vd-on-click="{ todo.done: !todo.done }">Done</button></li>
+ *   </template>
+ * </ul>
+ * ```
+ *
+ * - **The template stays, and the rows stand after it.** Its content is inert, so nothing flashes and no picture loads
+ *   before there is an item; and a row's item is there before the walk reaches the row.
+ * - **With a key** a row goes where its item goes, with its focus and what was typed in it. Without one, rows are taken in
+ *   order. The rows that already stand in order are not touched, and as many as can be are left so.
+ * - **Rows the page was served with are taken over** by their key (`data-vera-each`), not drawn again.
+ * - **`[]` takes the rows away; `null` waits**, and leaves what is there.
+ * - **A row may write its own item**: the list is copied with the new item in it and written where it was read, so every
+ *   other reader of the list sees the change, and saving it does.
+ */
+import { bridge } from './bridge.js';
+import type { Ctx, Directive, EngineConnector, EngineSeams, ProvidedWrite } from './types.js';
+
+/** `todos`, `group.todos as todo`, `@todos as todo`: where the list is read, and an item's name in a row. */
+const VALUE = /^\s*(@?[A-Za-z_][\w.-]*)(?:\s+as\s+([A-Za-z_][\w-]*))?\s*$/;
+const ATTRIBUTE = 'data-vd-each';
+/** A row's key, on the row: how a served page's rows are found again. No directive's name, so nothing asks who claims it. */
+const ROW = 'data-vera-each';
+
+type Row = { readonly _el: Element; readonly _write: ProvidedWrite; _at: number; _item: unknown };
+
+/**
+ * The places, in rising order, that make the longest run already in order: those rows stay, the others move. `was` holds
+ * each row's place before, or -1 for a new one.
+ */
+const settledPlaces = (was: readonly number[]): Set<number> => {
+  /** `ends[n]`: the place whose old place is the lowest a run of n + 1 can end with; `before[place]`: the one ahead of it. */
+  const ends: number[] = [];
+  const before: number[] = [];
+  for (let at = 0; at < was.length; at++) {
+    if (was[at]! < 0) continue;
+    let low = 0;
+    let high = ends.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (was[ends[middle]!]! < was[at]!) low = middle + 1;
+      else high = middle;
+    }
+    before[at] = low > 0 ? ends[low - 1]! : -1;
+    ends[low] = at;
+  }
+  const stay = new Set<number>();
+  for (let at = ends.length > 0 ? ends[ends.length - 1]! : -1; at >= 0; at = before[at]!) stay.add(at);
+  return stay;
+};
+
+/** `moveBefore` keeps the focus, an iframe's page and a running animation where the engine has it; it moves only what is on the page. */
+const place = (parent: ParentNode & Node, el: Element, next: Node | null): void => {
+  const mover = parent as { moveBefore?: (node: Node, next: Node | null) => void };
+  if (mover.moveBefore !== undefined && el.isConnected && parent.isConnected) mover.moveBefore(el, next);
+  else parent.insertBefore(el, next);
+};
+
+/** What draws the list under one template, or nothing where the markup is refused. */
+const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw: () => void; end: () => void } | undefined => {
+  const found = VALUE.exec(el.getAttribute(ATTRIBUTE)!);
+  const [, source = '', name = 'item'] = found ?? [];
+  const [head, ...keyPath] = (el.getAttribute(`${ATTRIBUTE}-key`) ?? '').trim().split('.');
+  if (found === null || (head !== '' && head !== name)) {
+    ctx.reject('each-bad-value', [name]);
+    return;
+  }
+  const pattern = el.localName === 'template' ? (el as HTMLTemplateElement).content : null;
+  const first = pattern?.firstElementChild;
+  if (!first || first.nextElementSibling !== null || first.localName === 'template') {
+    ctx.reject('each-pattern');
+    return;
+  }
+  /** Both would order and hide the same elements, and `list` counts the template among its items. */
+  if (el.parentElement?.hasAttribute('data-vd-list')) {
+    ctx.reject('each-with-list');
+    return;
+  }
+  const index = el.getAttribute(`${ATTRIBUTE}-index`)?.trim();
+
+  let rows: Map<string, Row> | null = null;
+
+  /** An item's key as text, since that is what a served row carries: 42 and "42" are one key. */
+  const keyOf = (item: unknown, at: number, taken: ReadonlyMap<string, Row>): string => {
+    if (head === '') return String(at);
+    let key = item;
+    for (const part of keyPath) key = key !== null && typeof key === 'object' && Object.hasOwn(key, part) ? (key as Record<string, unknown>)[part] : undefined;
+    const text = String(key);
+    if (key !== null && key !== undefined && typeof key !== 'object' && !taken.has(text)) return text;
+    ctx.reject('each-key', [text]);
+    return `${text} #${at}`;
+  };
+
+  const row = (element: Element): Row => {
+    const made: Row = {
+      _el: element,
+      _at: 0,
+      _item: undefined,
+      _write: (key, value) => {
+        if (key === index) {
+          ctx.reject('key-not-writable', [key]);
+          return true;
+        }
+        if (key !== name) return false;
+        const list = ctx.get(source);
+        /** The row's place, unless the list has changed and not been drawn again yet. */
+        const at = Array.isArray(list) ? (list[made._at] === made._item ? made._at : list.indexOf(made._item)) : -1;
+        if (at < 0) return true;
+        const copy = [...(list as unknown[])];
+        copy[at] = value;
+        /** The row's own copy next, so a second write in the same handler starts from this one. */
+        made._item = value;
+        ctx.set(source, copy);
+        return false;
+      },
+    };
+    return made;
+  };
+
+  /** The rows already on the page: the elements after the template that carry a key. */
+  const served = (): Map<string, Row> => {
+    const there = new Map<string, Row>();
+    let at = 0;
+    for (let one = el.nextElementSibling; one !== null && one.hasAttribute(ROW); one = one.nextElementSibling) {
+      const made = row(one);
+      made._at = at++;
+      const key = one.getAttribute(ROW)!;
+      there.set(there.has(key) ? `${key} #${at} twice` : key, made);
+    }
+    return there;
+  };
+
+  return {
+    draw: () => {
+      const list = ctx.get(source);
+      const parent = el.parentNode;
+      if (list === null || list === undefined || parent === null) return;
+      if (!Array.isArray(list)) {
+        ctx.reject('each-not-list', [source]);
+        return;
+      }
+      const old = rows ?? served();
+      const next = new Map<string, Row>();
+      const was: number[] = [];
+      for (let at = 0; at < list.length; at++) {
+        const item: unknown = list[at];
+        const key = keyOf(item, at, next);
+        const values: Record<string, unknown> = { [name]: item };
+        if (index) values[index] = at;
+        let one = old.get(key);
+        let from = one?._at ?? -1;
+        if (one !== undefined) {
+          one._at = at;
+          one._item = item;
+          /** It started before its item was there: a new element takes its place, and the old one goes with the leftovers. */
+          if (!provide(one._el, values, one._write)) one = undefined;
+          else old.delete(key);
+        }
+        if (one === undefined) {
+          from = -1;
+          one = row(el.ownerDocument.importNode(first, true));
+          one._at = at;
+          one._item = item;
+          one._el.setAttribute(ROW, key);
+          provide(one._el, values, one._write);
+        }
+        was.push(from);
+        next.set(key, one);
+      }
+      rows = next;
+      for (const gone of old.values()) gone._el.remove();
+      const stay = settledPlaces(was);
+      let last: Element = el;
+      let at = 0;
+      for (const { _el } of next.values()) {
+        if (!stay.has(at++)) place(parent, _el, last.nextSibling);
+        last = _el;
+      }
+    },
+    /** The rows stay beside a template that is only leaving with its parent, or starting again: the next start takes them over. */
+    end: () => {
+      if (rows === null || (el.hasAttribute(ATTRIBUTE) && el.nextElementSibling?.hasAttribute(ROW))) return;
+      for (const gone of rows.values()) gone._el.remove();
+    },
+  };
+};
+
+const connectEach: EngineConnector = ({ directive, provide }) => {
+  const list: Directive = {
+    name: 'each',
+    value: 'literal',
+    /** Before anything else on the page that comes after it is walked, and after nothing: a template carries no other directive. */
+    priority: 5,
+    docs: {
+      summary: 'Draws the element in the template once for every item of a list.',
+      example: '<template data-vd-each="todos as todo" data-vd-each-key="todo.id">',
+    },
+    setup: (el, ctx) => {
+      const drawn = listOf(el, ctx, provide);
+      return drawn && { apply: drawn.draw, teardown: drawn.end };
+    },
+    ssr: (el, _value, ctx) => listOf(el, ctx, provide)?.draw(),
+  };
+  directive(list);
+  /** They say how, and do nothing themselves; registered so that each is a known name. */
+  directive({
+    name: 'each-key',
+    value: 'literal',
+    docs: { summary: "What tells one item of data-vd-each from another: its row goes where it goes.", example: 'data-vd-each-key="todo.id"' },
+  });
+  directive({
+    name: 'each-index',
+    value: 'literal',
+    docs: { summary: "The name a row of data-vd-each reads its place under, from 0.", example: 'data-vd-each-index="i"' },
+  });
+};
+
+export const each = bridge('each', connectEach);

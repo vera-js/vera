@@ -17,7 +17,7 @@ import type { Hook, HookCallback } from '@verajs/core';
 import { parseValue, parseLiteral, isPath, isObject, sameValue } from './parse.js';
 import type { ValueError } from './parse.js';
 import type { Parsed, ParsedObject, Path } from './parse.js';
-import type { AnyDirective, Ctx, Directive, Rejection, EngineSeams, EngineConnector, KernelDirective, KernelSeams } from './types.js';
+import type { AnyDirective, Ctx, Directive, Rejection, EngineSeams, EngineConnector, KernelDirective, KernelSeams, ProvidedWrite } from './types.js';
 import type { BridgeItem, BridgeRegistrar } from './bridge.js';
 import type { Prose } from '@verajs/shared-utils';
 /**
@@ -205,6 +205,8 @@ const discover = (el: Element, attr: string, suffix: string): void => {
 
 const PREFIX = 'data-vd-';
 const CLOAK = 'data-vd-cloak';
+/** The one attribute a `<template>` is started for: a list's pattern (the `each` pack). */
+const EACH = PREFIX + 'each';
 /**
  * **Nothing activates on or under this marker, and no handler under it runs — once the `untrusted` pack is wired**
  * (ruled 2026-09-14 for the kernel, where it is built in). A page puts it around HTML its users wrote, and wires
@@ -308,6 +310,7 @@ const seams = (): EngineSeams => {
       tierEval = evalExpr;
     },
     directive: register,
+    provide,
     reject,
     action: callAction,
     setRefuse: (fn) => {
@@ -478,8 +481,12 @@ export const rejections = (element?: Element): readonly Rejection[] =>
  * read, so a write made inside a hook (a `watch` setting `page`) subscribed that hook to the key it wrote, and every
  * outside change to it re-ran the hook once for nothing. A read still asks the store, so it follows a key a nearer carrier
  * gains later.
+ *
+ * A carrier a pack gave (`provide`) also holds what writes the pack's own keys, and whether `data-vd-state` on the same
+ * element has added keys to it.
  */
-const carriers = new WeakMap<Element, readonly [store: Record<string, unknown>, raw: Record<string, unknown>]>();
+type Carrier = [store: Record<string, unknown>, raw: Record<string, unknown>, write?: ProvidedWrite, seeded?: boolean];
+const carriers = new WeakMap<Element, Carrier>();
 /** The page-global store and the object it wraps, as `carriers` holds a pair; lazily created — `@key` addresses it. */
 let pageStore: readonly [store: Record<string, unknown>, raw: Record<string, unknown>] | null = null;
 /** The `location` the server's page store was created under — see below. */
@@ -528,8 +535,8 @@ const ownerOf = (el: Element, key: string): Record<string, unknown> | null => {
 };
 
 /** The carrier a write lands in, asked of the plain objects: untracked by construction (see `carriers`). */
-const writeOwner = (el: Element, key: string): readonly [store: Record<string, unknown>, raw: Record<string, unknown>] | null => {
-  let nearest: readonly [Record<string, unknown>, Record<string, unknown>] | null = null;
+const writeOwner = (el: Element, key: string): Carrier | null => {
+  let nearest: Carrier | null = null;
   for (let n: Element | null = el; n !== null; n = flatParent(n)) {
     const carrier = carriers.get(n);
     if (carrier === undefined) continue;
@@ -566,6 +573,31 @@ const readPath = (el: Element, path: Path): unknown => {
     else value = undefined;
   }
   return path.negate ? !value : value;
+};
+
+/** Whether anything started on the element or in it. */
+const live = (el: Element): boolean => {
+  if (instances.get(el)?.size) return true;
+  for (let child = el.firstElementChild; child; child = child.nextElementSibling) if (live(child)) return true;
+  return false;
+};
+
+/**
+ * The `provide` seam (`EngineSeams`): keys an element's subtree reads as it reads `data-vd-state`, given and changed by a
+ * pack. `false` where the element is on the page and already started without them: what looked a key up before it was
+ * there is not told of it, so the caller puts a new element in its place.
+ */
+const provide = (el: Element, values: Readonly<Record<string, unknown>>, write: ProvidedWrite): boolean => {
+  const held = carriers.get(el);
+  if (held !== undefined) {
+    held[2] = write;
+    for (const key of Object.keys(values)) held[0][key] = values[key];
+    return true;
+  }
+  if (el.isConnected && live(el)) return false;
+  const raw: Record<string, unknown> = Object.assign(Object.create(null), values);
+  carriers.set(el, [onServer() ? raw : core().createStore(raw), raw, write]);
+  return true;
 };
 
 /** `from` with `value` at `path`: a copy of each object and list on the way, `from` itself where nothing differs, or `REFUSED`. */
@@ -623,6 +655,9 @@ const writeKey = (el: Element, key: string, value: unknown) => {
   }
   const owner = carrier[0];
   const raw = carrier[1];
+  /** Untracked: the pack reads its list to write it, and the hook this may run in did not ask for that. */
+  const write = carrier[2];
+  if (write !== undefined && (core().untrack ?? bakedUntrack)(() => write(key, value))) return;
   if (__DEV__ && !(key in raw))
     reject(el, 'context', 'undeclared-write', [key]);
   if (onServer() && !sameValue(raw[key], value)) serverWrites++;
@@ -1112,6 +1147,9 @@ const deactivateInstance = (el: Element, attr: string, map: Map<string, Instance
 
 /* ── the built-in `state` carrier (priority 10, before anything reads it) ─────────────────── */
 
+/** A carrier a pack gave, to which `data-vd-state` on the same element has yet to add its keys. */
+const unseeded = (carrier: Carrier): boolean => carrier[2] !== undefined && carrier[3] !== true;
+
 const stateDirective: AnyDirective = {
   name: 'state',
   value: 'object',
@@ -1130,7 +1168,8 @@ const stateDirective: AnyDirective = {
       ctx.reject('state-not-object');
       return;
     }
-    if (carriers.has(el)) {
+    const given = carriers.get(el);
+    if (given !== undefined && !unseeded(given)) {
       /** The declaration was the SEED; live state is data (design §16). */
       ctx.reject('state-reseed-ignored');
       return;
@@ -1173,8 +1212,22 @@ const stateDirective: AnyDirective = {
      * construction, and the ordering reactivity used to provide is supplied explicitly by the
      * fixed-point walk in `renderDirectives`.
      */
-    carriers.set(el, [onServer() ? initial : core().createStore(initial), initial]);
-    return () => carriers.delete(el);
+    if (given === undefined) {
+      carriers.set(el, [onServer() ? initial : core().createStore(initial), initial]);
+      return () => carriers.delete(el);
+    }
+    /** A list's row with state of its own: both are read from the one element. The pack's own keys are not the author's to declare. */
+    const keys = Object.keys(initial).filter((key) => {
+      if (!(key in given[1])) return true;
+      ctx.reject('state-key-given', [key]);
+      return false;
+    });
+    given[3] = true;
+    for (const key of keys) given[0][key] = initial[key];
+    return () => {
+      given[3] = false;
+      for (const key of keys) delete given[0][key];
+    };
   },
 };
 
@@ -1378,8 +1431,11 @@ const deactivateElement = (el: Element) => {
 const walk = (node: Node, root: Node, home: Node = node.getRootNode()) => {
   if (node.nodeType !== 1) return;
   const el = node as Element;
-  /** `<template>` content is inert by platform rule; a marked subtree is refused (`UNTRUSTED`). */
-  if (el.localName === 'template' || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
+  /**
+   * `<template>` content is inert by platform rule, and only one that holds a list's pattern starts at all; a marked
+   * subtree is refused (`UNTRUSTED`).
+   */
+  if ((el.localName === 'template' && !el.hasAttribute(EACH)) || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
   activateElement(el, root, home);
   for (let child = el.firstElementChild; child; child = child.nextElementSibling) walk(child, root, home);
 };
@@ -1636,7 +1692,8 @@ const renderElement = (el: Element): void => {
         /** The walk may run more than once (below); a carrier is seeded on the first pass only,
          *  or the second would refuse itself with `state-reseed-ignored` and discard the writes
          *  the first pass had just made. */
-        if (!carriers.has(el)) stateDirective.setup?.(el, ctx);
+        const held = carriers.get(el);
+        if (held === undefined || unseeded(held)) stateDirective.setup?.(el, ctx);
         continue;
       }
       const mode = f.directive.ssr;
@@ -1674,7 +1731,7 @@ const renderElement = (el: Element): void => {
 const serverWalk = (node: Node): void => {
   if (node.nodeType !== 1) return;
   const el = node as Element;
-  if (el.localName === 'template' || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
+  if ((el.localName === 'template' && !el.hasAttribute(EACH)) || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
   renderElement(el);
   for (let child = el.firstElementChild; child; child = child.nextElementSibling) serverWalk(child);
 };

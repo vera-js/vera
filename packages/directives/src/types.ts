@@ -179,6 +179,9 @@ export type Rejection = {
   fix?: string;
 };
 
+/** What writes a key a pack gave through `provide`: `true` when it dealt with the write, `false` to have it land there. */
+export type ProvidedWrite = (key: string, value: unknown) => boolean;
+
 /**
  * The seams an engine CONNECTOR receives — the pack-authoring contract.
  *
@@ -201,6 +204,12 @@ export type EngineSeams = {
   setParse: (parse: (source: string) => Parsed) => void;
   setEvalExpr: (evalExpr: (node: unknown, read: (segments: string[], global: boolean) => unknown, el: Element) => unknown) => void;
   directive: (d: Directive) => void;
+  /**
+   * Give an element's subtree keys to read, as `data-vd-state` on it would, or change the ones given. Call it before the
+   * element is on the page, or before its directives start: `false` where they already did, and nothing is given then.
+   * `write` is asked first when one of the subtree's directives writes a key found here: `true` when it dealt with it.
+   */
+  provide: (element: Element, values: Readonly<Record<string, unknown>>, write: ProvidedWrite) => boolean;
   reject: (element: Element | null, directive: string, code: string, messageOrArgs?: string | readonly unknown[], fix?: string, cause?: unknown) => void;
   /**
    * Invoke a registered ACTION — the value tier's door to `wireActions`.
