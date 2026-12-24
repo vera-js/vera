@@ -9,12 +9,13 @@
  * mark) are its own, written beside the input after render, so a render never owns the user's children.
  */
 import { effect, html, inserts, isServer, signal, untrack } from '@verajs/core';
-import { adoptOwnSheet, beginsAlone, borrow, labelName, writeField } from '@verajs/components-utils';
-import { diagnostic, quoted } from '@verajs/shared-utils';
+import { adoptOwnSheet, beginsAlone, borrow, labelName, plainStart } from '@verajs/components-utils';
+import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { clearShown, escapeClears, FOLLOWED, warnings } from './input/decide.js';
-import type { ClearState } from './input/decide.js';
 import { capsHint } from './input/caps.js';
+import { warnBorder } from './input/checks.js';
+import { clear, stateOf } from './input/clear.js';
 import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
 import { inputOf, isOurs, put, typeOf } from './input/served.js';
@@ -37,41 +38,6 @@ export const options = {
   /** Its children are the author's (an input, a label): a page wiring light-DOM slots must not park them. */
   ownsChildren: true,
 } as const;
-
-/** The clear decision's view of the input, read now. `:disabled` covers a disabled `<fieldset>` around it. */
-const stateOf = (input: HTMLInputElement): ClearState => ({
-  /** Text that is no number reads as '' from a number input, and is still there to clear. */
-  value: input.value === '' && input.validity.badInput ? '?' : input.value,
-  disabled: input.matches(':disabled'),
-  readOnly: input.readOnly,
-  expanded: input.getAttribute('aria-expanded'),
-});
-
-/**
- * **Clears through the platform's own editing**, so the input's undo history keeps the text: `select()` then
- * `execCommand('delete')` fires a trusted `input` (`deleteContentBackward`) that frameworks see as typing, and Ctrl/Cmd+Z
- * restores it (measured on Chromium 151, Firefox 153 and WebKit 26.5; the value setter dropped the undo stack on all
- * three). It undoes as the user's own deletion does, no better: Playwright's WebKit 27.2 on macOS usually folds a
- * delete that follows typing into the typing's undo step, Backspace's too, and no selection change made here opens a
- * new step (measured 2026-11-22). Only where `execCommand` refuses does the setter run, with an `input` and a
- * `change` built from the input's own window, so a framework's `instanceof` checks see their realm's classes.
- *
- * The two paths differ on `change`, on purpose: the platform's editing fires it at blur, as for typing, while the
- * setter fires it at once, since a value set by script leaves the input clean and no `change` would ever come.
- */
-const clear = (input: HTMLInputElement): void => {
-  input.focus();
-  input.select();
-  const doc = input.ownerDocument;
-  /** jsdom and some embedded engines have no execCommand at all: a missing one is a refusal, never a throw. */
-  if (typeof doc.execCommand === 'function' && doc.execCommand('delete')) return;
-  const win = doc.defaultView;
-  if (win === null) return;
-  /** The prototype's setter, not the instance's: React 19 tracks a controlled value through an own-property setter. */
-  writeField(input, '');
-  input.dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
-  input.dispatchEvent(new win.Event('change', { bubbles: true }));
-};
 
 /**
  * A press on the clear button never takes focus from the input: an engine focuses a pressed button even at
@@ -111,18 +77,14 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
       console.warn(diagnostic('input', subject, 'input-reveal-not-password', __DEV__ && PROSE['input-reveal-not-password'](quoted(input.type))));
     else if (code === 'input-size-on-host') console.warn(diagnostic('input', subject, 'input-size-on-host', __DEV__ && PROSE['input-size-on-host']()));
     else code satisfies never;
+  warnOnce('input', subject, 'input-tag-goes', __DEV__ && PROSE['input-tag-goes'](plainStart(host, input, 'data-vera-input', [['shortcut', 'data-vera-shortcut']])));
   /**
    * A box inside the box: the look resets the inner input's border, so a border still computed there comes from a
    * rule of the page that wins over it: in a document any in no layer, in a shadow root a stronger one. Read once, here, in development only, and
    * only where the look is in force: the box itself draws a border (where the sheet could not be adopted, jsdom
    * among them, the input keeps the UA's border and nothing is wrong).
    */
-  if (BOXED && host.hasAttribute('data-vera-input-host') && !host.contains(input.closest('[data-vera-look="none"]'))) {
-    const view = host.ownerDocument.defaultView;
-    const width = (node: Element) => parseFloat(view!.getComputedStyle(node).borderTopWidth) || 0;
-    if (view !== null && width(host) > 0 && width(input) > 0)
-      console.warn(diagnostic('input', subject, 'input-inner-border', __DEV__ && PROSE['input-inner-border']()));
-  }
+  if (BOXED && host.hasAttribute('data-vera-input-host') && !host.contains(input.closest('[data-vera-look="none"]'))) warnBorder(subject, host, input);
 };
 
 /**

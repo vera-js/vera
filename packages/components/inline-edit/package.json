@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-inline-edit-structure.js",
       "default": "./dist/vera-inline-edit-structure.min.js"
     },
-    "./inline-edit.css": "./dist/vera-inline-edit.css"
+    "./inline-edit.css": "./dist/vera-inline-edit.css",
+    "./plain": {
+      "types": "./dist/development/vera-inline-edit-plain.d.ts",
+      "development": "./dist/development/vera-inline-edit-plain.js",
+      "default": "./dist/vera-inline-edit-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-inline-edit.js",
     "./dist/vera-inline-edit.min.js",
     "./dist/development/vera-inline-edit-structure.js",
     "./dist/vera-inline-edit-structure.min.js",
-    "./dist/vera-inline-edit.css"
+    "./dist/vera-inline-edit.css",
+    "./dist/development/vera-inline-edit-plain.js",
+    "./dist/vera-inline-edit-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {

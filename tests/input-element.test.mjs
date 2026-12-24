@@ -13,7 +13,9 @@ const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.exampl
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = dom.window[key];
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(input-tag-goes)') ? goes : said).push(String(args[0]));
 const { flush, html, wire } = await load('core');
 const { renderer, renderInto } = await load('renderer');
 wire([renderer]);
@@ -765,4 +767,9 @@ test("reveal goes and comes with the host's type, and leaves the input at that t
     await settle();
     assert.deepEqual([input.type, part(element, 'reveal') !== null], ['password', true], `shown: ${shown}`);
   }
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /data-vera-input/);
 });

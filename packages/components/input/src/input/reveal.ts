@@ -7,24 +7,9 @@ const KEPT = [
   ['autocorrect', 'off'],
 ] as const;
 
-/**
- * **Reveal, while `reveal` is set on a password input**: a real button after the input, in the tab order, named by
- * `reveal-label` (default "Show password") with `aria-pressed` for its state, that switches the input between
- * `password` and `text`. The input is a password field again before anything could keep its text: on the form's
- * `submit` (before the browser builds what it saves, so form history and the save-password prompt see a password),
- * on `pagehide` (so the back-forward cache keeps a hidden one), and when reveal ends. The form is matched at the event,
- * on the input's root: an input may be placed in its form after this ran. `form.submit()` fires no `submit`, and
- * `formdata` is not used: a page that reads `new FormData(form)` at each key fires it too. Returns the release.
- */
-export const revealing = (input: HTMLInputElement, label: string): (() => void) => {
-  const doc = input.ownerDocument;
-  const win = doc.defaultView;
-  const button = doc.createElement('button');
-  button.type = 'button';
-  button.setAttribute('data-vera-part', 'reveal');
-  button.setAttribute('data-vera-input', '');
-  button.setAttribute('aria-label', label);
-  button.setAttribute('aria-pressed', 'false');
+/** Switches a password input to text and back, and says which on `button`. `hide` does nothing to a hidden one. */
+export type Revealer = { set: (shown: boolean) => void; hide: () => void };
+export const revealer = (input: HTMLInputElement, button: Element): Revealer => {
   let before: (string | null)[] | null = null;
   const set = (shown: boolean): void => {
     if (shown && before === null) {
@@ -44,9 +29,28 @@ export const revealing = (input: HTMLInputElement, label: string): (() => void) 
     }
     button.setAttribute('aria-pressed', String(shown));
   };
-  const hide = (): void => {
-    if (input.type !== 'password') set(false);
-  };
+  return { set, hide: () => void (input.type !== 'password' && set(false)) };
+};
+
+/**
+ * **Reveal, while `reveal` is set on a password input**: a real button after the input, in the tab order, named by
+ * `reveal-label` (default "Show password") with `aria-pressed` for its state, that switches the input between
+ * `password` and `text`. The input is a password field again before anything could keep its text: on the form's
+ * `submit` (before the browser builds what it saves, so form history and the save-password prompt see a password),
+ * on `pagehide` (so the back-forward cache keeps a hidden one), and when reveal ends. The form is matched at the event,
+ * on the input's root: an input may be placed in its form after this ran. `form.submit()` fires no `submit`, and
+ * `formdata` is not used: a page that reads `new FormData(form)` at each key fires it too. Returns the release.
+ */
+export const revealing = (input: HTMLInputElement, label: string): (() => void) => {
+  const doc = input.ownerDocument;
+  const win = doc.defaultView;
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.setAttribute('data-vera-part', 'reveal');
+  button.setAttribute('data-vera-input', '');
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', 'false');
+  const { set, hide } = revealer(input, button);
   const onClick = (): void => {
     set(input.type === 'password');
     /** The caret stays where the user left it: a type switch keeps the selection on every engine, focus only moves. */

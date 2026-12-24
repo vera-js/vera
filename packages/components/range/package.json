@@ -37,12 +37,26 @@
       "types": "./dist/development/vera-range-element.d.ts",
       "development": "./dist/development/vera-range-element.js",
       "default": "./dist/vera-range-element.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-range-plain.d.ts",
+      "development": "./dist/development/vera-range-plain.js",
+      "default": "./dist/vera-range-plain.min.js"
+    },
+    "./range.css": "./dist/vera-range.css"
   },
   "sideEffects": [
     "./dist/development/vera-range.js",
-    "./dist/vera-range.min.js"
+    "./dist/vera-range.min.js",
+    "./dist/development/vera-range-plain.js",
+    "./dist/vera-range-plain.min.js",
+    "./dist/vera-range.css"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -60,7 +74,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -123,6 +138,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/range",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

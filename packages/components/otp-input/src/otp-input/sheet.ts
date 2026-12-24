@@ -22,7 +22,8 @@
  *   invalid one has a thicker line, since no system color says it.
  */
 import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, lookedUnder, MONO, SURFACE } from '@verajs/components-utils';
-import { LENGTH, LIT, RULES as WORKS } from './sheet.structure.js';
+import { LENGTH, LIT } from './mark.js';
+import { RULES as WORKS } from './sheet.structure.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraOtpInputLook$';
@@ -47,6 +48,9 @@ const boxes = (line: string, edge: string, at: string, width: string): string =>
 
 const BOXES = boxes('line', 'var(--_vera-otp-edge)', '0', ALL);
 
+/** The box the caret is in, over the others. */
+export const LIT_BOX = `{background:${boxes('ring', '2px', AT, STEP)},${BOXES};outline:0}`;
+
 export const RULES =
   `:where([data-vera-otp-input-host]${LOOKED}){display:inline-block}` +
   `${input()}{--_vera-otp-step:calc(1ch + ${SPACING});--_vera-otp-edge:1px;--_vera-otp-line:${BORDER_CONTROL};--_vera-otp-fill:${SURFACE};--_vera-otp-ring:${FOCUS};` +
@@ -59,12 +63,10 @@ export const RULES =
   `${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-line:${DANGER}}` +
   `${input(':disabled')}{opacity:.5;cursor:not-allowed}` +
   `${input(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
-  `${lit()}{background:${boxes('ring', '2px', AT, STEP)},${BOXES};outline:0}` +
+  `${lit()}${LIT_BOX}` +
   /** An engine may replace an autofilled input's background with its own, the boxes with it: one frame around the characters is left. */
   `${input(':autofill')}{box-shadow:0 0 0 1px ${BORDER_CONTROL}}` +
   `@media (forced-colors:active){${input()}{forced-color-adjust:none;--_vera-otp-line:CanvasText;--_vera-otp-fill:Canvas;--_vera-otp-ring:Highlight;color:CanvasText}` +
   `${input()}::placeholder{color:GrayText}${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-edge:2px}${input(':focus-visible')}{outline-color:Highlight}${input(':disabled')}{--_vera-otp-line:GrayText;color:GrayText;opacity:1}}` +
   /** Last: what holds with the look off too, so that a rule that hides wins over a display of the look. */
   WORKS;
-
-export { LENGTH, LIT, SHOWN } from './sheet.structure.js';

@@ -1,23 +1,41 @@
 # @vera-components/otp-input
 
-`<vera-otp-input>`: one native input of yours for a one-time code, with a box drawn behind each character.
+One native input of yours for a one-time code, by a mark on it: a box behind each character, a pasted code cleaned before `maxlength` cuts it, and an event once the code is complete. The
+tag, `<vera-otp-input>`, does the same around it. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** phones (autofill from a message on iOS and Android, touch keyboards)
 and screen readers.
 
 <!-- recipe -->
 ```js
-import '@vera-components/otp-input';
+import '@vera-components/otp-input/plain';
 
 document.body.innerHTML = `
   <form>
     <label>Code from the text message
-      <vera-otp-input>
-        <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
-      </vera-otp-input>
+      <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required data-vera-otp-input data-vera-autosubmit>
     </label>
   </form>`;
+
+document.addEventListener('otpcomplete', (event) => console.log(event.detail.value));
 ```
+
+## On your own input
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/otp-input/dist/vera-otp-input.css" />`, or import `@vera-components/otp-input/otp-input.css` with a bundler.
+It draws the boxes from `maxlength`, 1 to 12 of them, **with no script**. The import does the rest, with no core, and an input has nothing written on it until somebody is in it.
+
+| `<vera-otp-input>` | On your own input |
+| --- | --- |
+| `autosubmit` | `data-vera-autosubmit` |
+| `masked` | `data-vera-masked` |
+| the button with `data-vera-part="reveal"` | the same, anywhere on the page, with the input's id: `<button type="button" data-vera-part="reveal" aria-controls="code" aria-pressed="false">Show code</button>`. Not written `hidden`: with no script `otp-input.css` does not show it |
+| `otpcomplete` at the element | at the input |
+| `data-vera-look="none"` | the same |
+| what is missing named in development | the same, and a mark on another element, or a code of more than 12 |
+| works in any shadow root | link `otp-input.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows holds for both: the paste, when it is complete, what a submit waits for, what masking is worth, and the look.
 
 **It is one input, and it is yours.** It is never moved, copied or split, so autofill, paste, undo, the caret, reset, `required` and
 the label are the browser's, and with no script it is a working field. Write `maxlength` (the number of boxes), `autocomplete="one-time-code"`,
@@ -38,14 +56,22 @@ not follow it.
 element.addEventListener('otpcomplete', (event) => verify(event.detail.value));
 ```
 
-**`autosubmit`** then submits the form with `form.requestSubmit()`, so it is validated and `submit` fires. It does so a task later, once the `input` event
+**`data-vera-autosubmit`**, `autosubmit` on the tag, then submits the form with `form.requestSubmit()`, so it is validated and `submit` fires. It does so a task later, once the `input` event
 has reached your form, once per completion, and not when you cancel `otpcomplete`. Nor while the form is busy: `aria-busy="true"` on it, or its first
 submit button `disabled` or `aria-disabled="true"` (as a pending `<vera-button>` is). Mark it busy in your `submit` handler, or Enter sends it again. The
 first submit button is the submitter, so its `name` and `value` are sent as with Enter. It is off by default: a page that moves on by itself can surprise its reader.
 
-**Hiding the code.** `masked` shows a dot for each character. A `<button type="button" data-vera-part="reveal" hidden>Show code</button>` of yours inside the
-element shows the code and hides it again; its state is `aria-pressed`, so its words stay the same. Label the input with `<label for>` then: a `<label>` around both would
+**Hiding the code.** `data-vera-masked`, `masked` on the tag, shows a dot for each character. A `<button type="button" data-vera-part="reveal" hidden>Show code</button>` of yours inside the
+tag shows the code and hides it again; its state is `aria-pressed`, so its words stay the same. Label the input with `<label for>` then: a `<label>` around both would
 take the button's words into the input's name.
+
+```html
+<label for="code">Code</label>
+<input id="code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" data-vera-otp-input data-vera-masked>
+<button type="button" data-vera-part="reveal" aria-controls="code" aria-pressed="false">Show code</button>
+```
+
+The tag:
 
 ```html
 <label for="code">Code</label>
@@ -65,6 +91,19 @@ right-to-left page too. In a document a rule of yours in no layer wins, a `:wher
 letter-spacing moves the digits off their boxes: leave those out, or drop the look. Letters need a monospace font. A browser may paint an
 autofilled input with its own background, over the boxes: a frame around the code is drawn then.
 
-**With no look of ours.** `import '@vera-components/otp-input/structure'` in place of `@vera-components/otp-input` registers the same element with the cleaning of what is typed and pasted, `otpcomplete` and the dots of a masked code, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/otp-input/otp-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the whole field: it is one text input and shows as the browser's own until you style it. For boxes, `--_vera-otp-length` and `--_vera-otp-lit` are the look's own and may change: draw them on the input with the length you know. Keep `direction: ltr`, since a code reads left to right on every page, and a mark for `[aria-invalid="true"]`.
+**The tag with no look of ours.** `import '@vera-components/otp-input/structure'` in place of `@vera-components/otp-input` registers the same element with the cleaning of what is typed and pasted, `otpcomplete` and the dots of a masked code, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/otp-input/otp-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** the whole field: it is one text input and shows as the browser's own until you style it. For boxes, `--_vera-otp-length` and `--_vera-otp-lit` are the look's own and may change: draw them on the input with the length you know. Keep `direction: ltr`, since a code reads left to right on every page, and a mark for `[aria-invalid="true"]`.
 
 **Not in this version:** wider gaps between groups, and reading it from a message by script (WebOTP).
+
+## The tag, `<vera-otp-input>`, until the next minor version
+
+```js
+import '@vera-components/otp-input';
+
+document.body.innerHTML = `
+  <label>Code from the text message
+    <vera-otp-input autosubmit>
+      <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
+    </vera-otp-input>
+  </label>`;
+```

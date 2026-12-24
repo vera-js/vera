@@ -393,7 +393,7 @@ const serve = (host: HTMLElement, { input, rich, trigger }: Parts): Served => {
     if (!isOpen(list)) return;
     /** Measured, so it is right under a transform too; and it follows `visualViewport`, so a phone's keyboard does not cover it. */
     const box = [...host.querySelectorAll('[data-vera-part="box"]')].find((node) => node.contains(input));
-    placed = anchor(list, box ?? input.closest('[data-vera-input-host]') ?? input, { placement: 'bottom-start', size: 'match', squeeze: true });
+    placed = anchor(list, box ?? input.closest('[data-vera-input-host],[data-vera-input-box]') ?? input, { placement: 'bottom-start', size: 'match', squeeze: true });
     placed.open();
     list.scrollTop = 0;
     /**

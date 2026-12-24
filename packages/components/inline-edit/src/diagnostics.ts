@@ -2,12 +2,17 @@
 import type { Prose } from '@verajs/shared-utils';
 
 export const PROSE: Record<string, Prose> = {
+  'inline-edit-tag-goes': (markup) => [
+    'does nothing that marks on your own <input> or <textarea> do not, and goes away in the next minor version.',
+    `Import '@vera-components/inline-edit/plain', link inline-edit.css, and write ${markup}. A save and a cancel button stand where you like, with the field's id: <button type="button" data-vera-part="save" aria-controls="title">Save</button>.`,
+  ],
+  'inline-edit-wrong-element': (what) => [`is on a <${what}>, which is no text field.`, 'Write the mark on an <input> of a text type or a <textarea>.'],
   'inline-edit-no-field': () => [
     'holds no text field, so there is nothing to edit.',
     'Write an <input> of a text type or a <textarea> inside it. A select, a checkbox, a radio and a date are not served.',
   ],
   'inline-edit-no-name': () => [
-    'holds a field with no name, so a screen reader says only its value.',
+    'has a field with no name, so a screen reader says only its value.',
     'Wrap it in a <label>, or give it aria-label.',
   ],
   'inline-edit-submits': () => [

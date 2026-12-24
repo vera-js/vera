@@ -15,7 +15,8 @@ const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.exampl
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = dom.window[key];
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** But for the line that the tag goes away, which `input-element.test.mjs` holds. */
+console.warn = (...args) => String(args[0]).trim().endsWith('(input-tag-goes)') || said.push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/input');

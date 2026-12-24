@@ -1,12 +1,59 @@
 # @vera-components/input
 
-`<vera-input>` wraps your own `<input>` and adds what a text field usually needs around it: your prefix and suffix, a
-clear button that keeps the input's undo history, a password reveal, a caps-lock hint, a loading state and a key that
-goes to the field. Your input stays the form participant, so
-autofill, password managers, validity, form reset, `<fieldset disabled>` and the back-forward cache are all the
-browser's.
+A text field on your own `<input>`, by a mark on it: a border and a size, and where you want them a clear button that keeps the input's undo history, a password reveal, a caps-lock hint, a
+busy mark and a key that goes to the field. Your input stays the form participant, so autofill, password managers, validity, form reset, `<fieldset disabled>` and the back-forward cache are
+all the browser's. The tag, `<vera-input>`, does the same around it. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
+```js
+import '@vera-components/input/plain';
+
+document.body.innerHTML = `
+  <label>Name <input name="name" data-vera-input></label>
+  <label>Search
+    <span data-vera-input-box>
+      <input type="search" name="q" placeholder=" " data-vera-input data-vera-shortcut="/">
+      <button type="button" data-vera-part="clear" aria-label="Clear" tabindex="-1"></button>
+    </span>
+  </label>`;
+```
+
+## On your own input
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/input/dist/vera-input.css" />`, or import `@vera-components/input/input.css` with a bundler. **An input
+alone** needs nothing else. **Where something stands beside it**, put both in an element of yours with `data-vera-input-box`: the border is then around the two. What stands there is yours to
+write, straight in the box and after the input, and the import works it, with no core:
+
+| Write | What it does |
+| --- | --- |
+| `<button type="button" data-vera-part="clear" aria-label="Clear" tabindex="-1"></button>` | Clears, and Escape does in a `type="search"`. Shown while there is something to clear, which `input.css` asks of the placeholder: write `placeholder=" "` where there is no other |
+| `<button type="button" data-vera-part="reveal" aria-label="Show password" aria-pressed="false"></button>` | Shows and hides the password of a `type="password"` |
+| `<span data-vera-part="caps-lock" hidden>Caps Lock is on</span>` | Shown while Caps Lock is on, and said once each time the input is focused |
+| `<kbd data-vera-part="shortcut" hidden>/</kbd>` | Shown once the key works |
+| `aria-busy="true"` on the input | A turning mark at the end of the box, by `input.css` alone |
+| Text, an icon, a `<select>` | A prefix or a suffix, by where you write it |
+
+A button you leave empty has a glyph from `input.css`; write an `<svg aria-hidden="true">` in it for your own.
+
+| `<vera-input>` | On your own input |
+| --- | --- |
+| `scale` | the value of the box's mark, or of the input's where it stands alone: `data-vera-input-box="sm"`, `data-vera-input="lg"` |
+| `clearable`, `reveal`, `caps-lock-hint` and their labels | the parts above, in your own words |
+| `loading` | `aria-busy="true"` on the input |
+| `shortcut` | `data-vera-shortcut` on the input |
+| `data-vera-look="none"` | the same, on the box or the input |
+| `value`, and an input it writes for you | yours has both |
+| `./stepper` | `@vera-components/input/plain-stepper`, and in the box, after a `type="number"`: `<span data-vera-part="stepper" aria-hidden="true"><span data-vera-part="step-down"></span><span data-vera-part="step-up"></span></span>`. Without it the browser's own spinner stays |
+| what is missing named in development | the same, and a clear button with no placeholder to go by, or one with no name |
+| works in any shadow root | link `input.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+With no script the clear and reveal buttons are not shown, nor the stepper, and the browser's spinner is. A date or a time has no placeholder, so its clear button is always there. The key is told to a screen reader, and its hint shown, a
+frame after the input is added, by the start of an animation of nothing on it.
+
+## The tag, `<vera-input>`, until the next minor version
+
+What follows is of the tag. What it says of clearing, of revealing, of Caps Lock, of the key and of the look holds for a marked input too.
+
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
@@ -23,7 +70,7 @@ of its own and import that file first: imports run before the lines under them.
 `<vera-input>` never labels: put it in a `<label>`, point a `<label for>` at the input, or wrap it in `<vera-field>`.
 Development warns when the input has no accessible name.
 
-## Your input, or a default one
+### Your input, or a default one
 
 The input is yours, read where it is and never moved; `[data-vera-part="prefix"]` and `[data-vera-part="suffix"]` are
 your own content around it. With no `<input>` inside, the element renders one, `[data-vera-part="input"]`, from its own
@@ -40,7 +87,7 @@ another custom element is that element's, not the field's (a component in your p
 wrapper element of your own, so write your input outside it). An input that arrives after the element connected (a renderer that appends a parent before its
 children, or a page parsed after the definition ran) takes over from the default one, which is dropped.
 
-## The value
+### The value
 
 `value` is what it is on a plain `<input>`:
 
@@ -56,7 +103,7 @@ server's HTML whose value came by property, the first write of that same value i
 element has when it is taken out of the page is there when it is put back, one written while it is out too. The browser takes the write as
 it does on a plain input: with `type="file"` any text but `''` throws.
 
-## Options
+### Options
 
 | Attribute | What it does |
 | --- | --- |
@@ -73,7 +120,7 @@ it does on a plain input: with `type="file"` any text but `''` throws.
 Each option adds its part when it is set and removes it, with its listeners, when it is removed. With no option set,
 the element adds nothing and listens to nothing.
 
-## Clearing
+### Clearing
 
 The clear button is out of the tab order: from the keyboard, select all and press Delete, or press Escape in a
 `type="search"` input (except while a composite's list is open: Escape closes the list then). Clearing goes through the
@@ -88,13 +135,13 @@ input type that shows no placeholder, such as `date` in Chromium and Firefox, is
 when the page comes back from the back/forward cache; write its value in code through the element (`el.value`), or
 dispatch an `input` event after it.
 
-## Loading
+### Loading
 
 `aria-busy` goes on the input, never on `<vera-input>`: a busy ancestor of a focused field lets a screen reader hold
 back the field's own content. A `<vera-spinner>` you put inside speaks for itself, once; the input says nothing of its
 own, so the two never both speak.
 
-## Reveal
+### Reveal
 
 The input is a password field again before anything could keep its text: when its form submits (before the browser
 reads it, so form history and the save-password prompt see a password), when the page is hidden (so the back-forward
@@ -103,13 +150,13 @@ calls `form.requestSubmit()`. While the password is shown, `spellcheck`, `autoca
 the input, so no service is sent its text to check. On any other input type `reveal` does nothing, and development
 says so.
 
-## Caps Lock
+### Caps Lock
 
 The hint reads Caps Lock from the input's own key events, the only reliable source, so it appears at the first key
 pressed with Caps Lock on, not at focus. It is announced once per focus, through `@verajs/hooks/announce`, and is never
 only visual.
 
-## A key that goes to the field
+### A key that goes to the field
 
 `shortcut="/"` moves focus to the input when `/` is pressed anywhere on the page, and `shortcut="Mod+K"` with Command+K on
 Apple systems and Control+K elsewhere. The hint is your own `<kbd>`, written `hidden` so that a page with no script promises no
@@ -138,7 +185,7 @@ For `Mod+K` a `<vera-kbd keys="Mod+K" data-vera-part="shortcut" hidden></vera-kb
 - Write one key, alone or after modifiers joined by `+`; a named key is spelled as ARIA spells it (`F2`, `ArrowDown`). Development says so
   when it cannot read one, and then no key is heard.
 
-## A new password: how strong it is
+### A new password: how strong it is
 
 The element says nothing of a password's strength, and guesses none: a rule of thumb calls `Password1!` strong, and the user
 believes it. Where your page has a real answer (a check such as zxcvbn, or your server's), show it with your own `<meter>` and
@@ -173,7 +220,7 @@ The text is written once typing rests, and only when it changes, so a screen rea
 `<meter>` repeats it for the eye alone. The words are yours, in the page's language, and the color is never the only sign.
 `@vera-components/meter` gives the `<meter>` the shared look.
 
-## Number inputs
+### Number inputs
 
 A `type="number"` input keeps the browser's own spinner. Three choices, by what the page wants:
 
@@ -216,7 +263,7 @@ edits, use a text input with `inputmode="decimal"` (the phone shows a number pad
 `Intl.NumberFormat`, and parse it back yourself; the stepper serves `type="number"` only. A figure that is only read is
 `<vera-format-number>`'s.
 
-## Look
+### Look
 
 - **The box is the element**: a hairline border, rounded corners, the surface and text colors, 2.25em tall (36px on a
   16px page), with your input borderless inside it and the clear, reveal and loading parts beside it, inside the
@@ -243,7 +290,7 @@ edits, use a text input with `inputmode="decimal"` (the phone shows a number pad
 - `data-vera-look="none"` on the host or on a part drops our look; the parts stay.
 - **With no look of ours.** `import '@vera-components/input/structure'` in place of `@vera-components/input` registers the same element with clearing, revealing and what is said, and none of the look: the clear and reveal buttons and the loading mark are empty until you give them a glyph. `./stepper` keeps its own look; `data-vera-look="none"` on the element drops that. Give it your own CSS, directives and motion, or link ours: `@vera-components/input/input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. A `display` of your own on something the element hides shows it: add `:not([hidden])`. **What is yours then:** a size to press: with a reset and no padding of yours a button is as small as its text, and WCAG asks for 24 × 24 CSS px, or room around it. An edge under forced colors, which draw a border and not a background: `border: 1px solid transparent` is enough. And the edge of a value that is refused: `:user-invalid` and `[aria-invalid="true"]` on the input.
 
-## Before the script runs
+### Before the script runs
 
 Your input is already a working input with your prefix and suffix text around it: it can be focused, typed in and
 submitted before `<vera-input>` is defined, and with no script at all. A default input (when you wrote none) exists

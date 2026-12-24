@@ -18,6 +18,20 @@ export const listenIn = (root: Document | ShadowRoot, key: string, types: readon
 };
 
 /**
+ * Hears `type` on the window, for as long as `root` lives: the window outlives a shadow root, and holds it weakly. `on` is given the root, and must not close over it.
+ */
+export const listenAbove = <T extends Event>(root: Document | ShadowRoot, type: string, on: (root: Document | ShadowRoot, event: T) => void): void => {
+  const win = (root.ownerDocument ?? (root as Document)).defaultView;
+  const held = new WeakRef(root);
+  const heard = (event: Event): void => {
+    const at = held.deref();
+    if (at === undefined) win!.removeEventListener(type, heard);
+    else on(at, event as T);
+  };
+  win?.addEventListener(type, heard);
+};
+
+/**
  * **Development: `look` at each `subject` in `root`**, now and a task after the page changes one of `names`, its text or what is in it, so a framework that
  * fills an element in its own effect has run. A page that is built has none of this, and no observer.
  */

@@ -27,7 +27,8 @@
  *   two system colors, so it is still seen to move.
  */
 
-import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, lookedUnder, RADIUS, SURFACE } from '@verajs/components-utils';
+import { lookedUnder } from '@verajs/components-utils';
+import { lookOf, type Names, turning } from './look.js';
 import { box, inner, part } from './selectors.js';
 import { RULES as WORKS } from './sheet.structure.js';
 
@@ -41,71 +42,13 @@ export const SHEET = '_$veraInputLook$';
 const served = (value: string, more = ''): string =>
   `:where(input[data-vera-input${value}]${lookedUnder('[data-vera-input-host]')}${more})`;
 
-/** The box while the input in it matches `state` (`:focus-visible`, `:disabled`, …): the box holds only the served input. */
-const boxWhen = (state: string): string => box(`:has(${state})`);
-
-const BUTTON =
-  'display:inline-grid;place-items:center;box-sizing:border-box;inline-size:1.5em;block-size:1.5em;margin:0;padding:0;' +
-  `border:0;border-radius:calc(${RADIUS} * .5);background:transparent;color:inherit;font:inherit;line-height:1;cursor:pointer`;
-
-/**
- * The box's rules. Its font size is the scale (`md` the page's, `sm` and `lg` around it), and the input inherits it, so
- * the text, the box and the parts (sized in `em`) move together. The ring is the shared focus ring on the box while
- * focus is anywhere in it (`:focus-within`: the input, and the clear and reveal buttons too, chosen: the focus is in the
- * control), and the input's own outline goes. Not `:has(input:focus-visible)`: the box's focus and outline rules asked
- * through `:has()` cost creation 5-14% over the look-less input (headed Chromium, 200 inputs, four runs), and with
- * `:focus-within` the look reads within noise of it (+0.3%, -2.5%). The two state rules below keep `:has()`: they
- * measured within noise.
- * The border turns `--vera-danger` on a control marked `aria-invalid="true"` or one the user has left invalid
- * (`:user-invalid`, which matches only once the user has committed a change); one rule, the two inside `:is()`, which
- * forgives a selector it does not know (`:has()` does not), so an engine without `:user-invalid` keeps the other. Inside `<vera-field>` the field marks the control
- * `aria-invalid` while it shows an error, so this rule is the one owner of the box's edge.
- *
- * **The box's height is its own** (`min-block-size: 2.25em`): the inner input has no block padding and stretches to the box's
- * content height, centering its text as an input does. With `padding: .5em 0` the input's line height set the height
- * instead, and Firefox on macOS, whose `normal` line height is taller, drew the box 37.2px at a 16px page, not 36.
- *
- * **The inner input's resets are not zero specificity**: its border, background, padding, margin, font and outline must
- * hold for the box to be a box, and a page's ordinary rules (`input {…}`, `.x :where(input)`, Bootstrap's
- * `.form-control`) drew a box inside the box and kept the page's font size, so `sm` and `lg` read alike. So that one rule
- * is keyed `input[data-vera-input]:not(…)` (0,2,1), above those: a rule styling the input inside the box is that
- * mistake. That is a shadow root's cascade: in a document the sheet is in `@layer vera`, and a page's rule in no layer wins
- * over this one too. Everything else stays at zero specificity, the parts included (a page's own class on a part is deliberate
- * and wins), and `data-vera-look="none"` still drops all of it.
- */
-const BOX =
-  `${box(':not([hidden])')}{display:inline-flex;align-items:center;gap:.25em;vertical-align:middle;box-sizing:border-box;` +
-  'min-block-size:2.25em;padding-block:0;padding-inline:.75em .5em;' +
-  `border-style:solid;border-width:max(.0625em,1px);border-color:${BORDER_CONTROL};border-radius:${RADIUS};` +
-  `background:${SURFACE};color:${FG};transition:border-color .15s,outline-color .15s}` +
-  `${box('[data-vera-input-host="sm"]')}{font-size:.875em}` +
-  `${box('[data-vera-input-host="lg"]')}{font-size:1.125em}` +
-  `${inner}{flex:1;align-self:stretch;min-inline-size:0;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;outline:0}` +
-  `${box()} ${served('')}::placeholder{color:${FG_MUTED};opacity:1}` +
-  `${box(':focus-within')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
-  `${boxWhen(':is(input[aria-invalid="true"],input:user-invalid)')}{border-color:${DANGER}}` +
-  `${boxWhen('input:disabled')}{opacity:.5;cursor:not-allowed}` +
-  `@media (prefers-reduced-motion:reduce){${box()}{transition:none}}` +
-  `@media (forced-colors:active){${box(':focus-within')}{outline-color:Highlight}}`;
+/** The marks the element writes, on its host and on each part of its own. */
+const NAMES: Names = { box, inner, part, served, size: 'data-vera-input-host', mark: '[data-vera-input]', glyph: '' };
 
 export const BOXED: boolean = true;
 
 export const RULES =
-  BOX +
-  `${part('clear', ':not([hidden])')},${part('reveal', ':not([hidden])')}{${BUTTON}}` +
-  `${part('clear')}::before{content:"\\00d7" / ""}` +
-  `${part('reveal')}::before{content:"\\25cf" / ""}` +
-  `${part('reveal', '[aria-pressed="true"]')}::before{content:"\\25cb" / ""}` +
-  `${part('clear')}:focus-visible,${part('reveal')}:focus-visible{outline:2px solid ${FOCUS};outline-offset:1px}` +
-  `${part('loading', ':not([hidden])')}{display:inline-block;box-sizing:border-box;inline-size:1em;block-size:1em;` +
-  'border:.125em solid color-mix(in srgb,currentColor 25%,transparent);border-block-start-color:currentColor;' +
-  'border-radius:50%;animation:vera-input-turn .8s linear infinite}' +
-  `${part('caps-lock', ':not([hidden])')}{display:inline-block;font-size:.875em}` +
-  `${served('', ':has(~[data-vera-part="reveal"][data-vera-input])')}::-ms-reveal{display:none}` +
-  `${served('', ':has(~[data-vera-part="clear"][data-vera-input])')}::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}` +
-  '@keyframes vera-input-turn{to{transform:rotate(1turn)}}' +
-  '@keyframes vera-input-pulse{50%{opacity:.35}}' +
-  `@media (prefers-reduced-motion:reduce){${part('loading')}{animation:vera-input-pulse 2s ease-in-out infinite}}` +
-  `@media (forced-colors:active){${part('loading')}{forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}` +
+  lookOf(NAMES) +
+  turning(part('loading', ':not([hidden])'), part('loading')) +
   /** Last, so that a rule that hides wins over a display of the look. */
   WORKS;
