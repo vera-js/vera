@@ -284,8 +284,8 @@ if (versions.includes('gallery/1'))
     const part = (doc, name) => doc.querySelector(`[data-vera-part="${name}"]`);
 
     /**
-     * The one finding is the viewer's list: it scrolls sideways and nothing in it takes the focus, which axe reads as out of a keyboard's reach.
-     * The arrow keys turn the pictures from any button of the viewer, and so do two of the buttons: the row after this one.
+     * The one finding is the viewer's list: it scrolls sideways, and neither it nor anything in it is marked as taking the focus, which axe reads as out of a
+     * keyboard's reach. The arrow keys turn the pictures from wherever the focus is in the viewer, and two of the buttons do too: the row after this one.
      */
     it('axe finds the list of pictures alone, on a light page and on a dark one, and the viewer is dark on both', async () => {
       const page = await opened(1000);
@@ -299,17 +299,34 @@ if (versions.includes('gallery/1'))
       expect(page.win.said, ON).to.deep.equal([]);
     });
 
-    it('a keyboard reaches every picture: the arrow keys from the button that has the focus, and the buttons', async () => {
+    it('a keyboard reaches every picture: the arrow keys from what has the focus at the opening and from each button, and the buttons', async () => {
       const { doc, win } = await opened(1000);
       const count = () => part(doc, 'count').textContent;
       const all = doc.querySelectorAll('figure a').length;
-      const at = (n) => until(() => count() === `${n} of ${all}`, () => `${ON}: picture ${n}, at "${count()}"`, 4000);
+      let told = 0;
+      doc.addEventListener('lightboxchange', (event) => (told = event.detail.index));
+      /**
+       * At rest, by the viewer's own event: the count turns halfway, and a key pressed in the second half of a slide goes to the picture that is
+       * coming already, so one step of two is lost. This row does not cover that.
+       */
+      const at = (n) => until(() => count() === `${n} of ${all}` && told === n - 1, () => `${ON}: picture ${n}, at "${count()}", told ${told + 1}`, 4000);
       expect(all, `${ON}: CONTROL`).to.be.above(2);
-      expect(part(doc, 'viewer').contains(doc.activeElement) && doc.activeElement.localName, `${ON}: a button of the viewer has the focus`).to.equal('button');
+      /** Taken by the viewer, so the browser does not scroll the list by the same key. */
+      const press = (key) => expect(doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), `${ON}: ${key} is taken`).to.equal(false);
+      /** A button, or the list itself: Chromium gives a scrolling box with nothing to focus in it the focus by itself. */
+      expect(part(doc, 'viewer').contains(doc.activeElement), `${ON}: the focus is in the viewer, on <${doc.activeElement?.localName}>`).to.equal(true);
       await at(1);
       for (let n = 2; n <= all; n++) {
-        doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        press('ArrowRight');
         await at(n);
+      }
+      for (const name of ['close', 'zoom', 'previous']) {
+        part(doc, name).focus();
+        expect(doc.activeElement === part(doc, name), `${ON}: CONTROL, ${name} has the focus`).to.equal(true);
+        press('ArrowLeft');
+        await at(all - 1);
+        press('ArrowRight');
+        await at(all);
       }
       part(doc, 'previous').click();
       await at(all - 1);
