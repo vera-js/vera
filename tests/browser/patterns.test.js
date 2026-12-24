@@ -108,7 +108,7 @@ for (const id of versions)
 
     it('tells the chosen one apart in forced colors', async function () {
       /** Playwright's WebKit has no forced colors to turn on. */
-      if (ENGINE === 'webkit') return this.skip();
+      if (ENGINE?.name === 'WebKit') return this.skip();
       const { doc, win } = await open(id);
       const chosen = [...doc.querySelectorAll('main :is([aria-selected="true"], [aria-current]:not([aria-current="false"]), [aria-pressed="true"], [aria-checked="true"])')].filter(shown);
       const seen = (node) => ['backgroundColor', 'color', 'borderTopColor', 'borderTopWidth', 'outlineStyle', 'fontWeight', 'textDecorationLine'].map((name) => win.getComputedStyle(node)[name]).join();
