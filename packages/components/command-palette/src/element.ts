@@ -48,8 +48,6 @@ const SAY_MS = 1000;
 /** What the element says, by attribute; `count-label-one`, `-few` and the rest where a language counts in forms. */
 const WORDS = { 'count-label': 'Results: {total}', 'empty-label': 'No results', 'loading-label': 'Loading' } as const;
 
-const TOGGLES = ['beforetoggle', 'toggle'];
-
 const roleOf = (node: Element): string => node.getAttribute('role') ?? '';
 const isNested = (node: Element): boolean => node.localName === 'ul' || node.localName === 'ol';
 /** What stands just before a list in its row: the group's name. */
@@ -400,11 +398,10 @@ const serve = (host: PaletteHost) => {
     refresh();
   };
   /**
-   * A popover's state is no attribute, so its events tell. `toggle` may come after it is painted: `beforetoggle` asks for the frame
-   * that paints it. Closed and opened again in one task, `toggle` says nothing of it, and `beforetoggle` does.
+   * A popover's state is no attribute, so its event tells, and what follows is done in the frame that paints it. Not at `toggle`, which
+   * may come after that frame, and says nothing of one closed and opened again in one task.
    */
   const onToggle = (event: Event): void => {
-    if (event.type === 'toggle') return refresh();
     if ((event as ToggleEvent).newState === 'closed') shown = false;
     win.requestAnimationFrame(refresh);
   };
@@ -550,7 +547,7 @@ const serve = (host: PaletteHost) => {
   const outer = around(host);
   if (outer !== null) {
     watch.observe(outer, { attributes: true, attributeFilter: ['open'] });
-    if (!isDialog(outer)) for (const type of TOGGLES) outer.addEventListener(type, onToggle);
+    if (!isDialog(outer)) outer.addEventListener('beforetoggle', onToggle);
   }
   host._$paletteShow$ = show;
   refresh();
@@ -558,7 +555,7 @@ const serve = (host: PaletteHost) => {
   return () => {
     host._$paletteShow$ = undefined;
     watch.disconnect();
-    for (const type of TOGGLES) outer?.removeEventListener(type, onToggle);
+    outer?.removeEventListener('beforetoggle', onToggle);
     win.clearTimeout(saying);
     doc.removeEventListener('keydown', onShortcut);
     host.removeEventListener('keydown', onKeyDown);

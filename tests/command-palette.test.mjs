@@ -41,7 +41,7 @@ win.HTMLDialogElement.prototype.close = function () {
   modal.delete(this);
   this._back?.focus();
 };
-/** jsdom has no popovers: open or closed by its own events, `beforetoggle` at once and one `toggle` a task later, and focus goes back. */
+/** jsdom has no popovers: `beforetoggle`, then open or closed, and focus goes back. */
 const toggle = (node, newState) => {
   const before = Object.assign(new win.Event('beforetoggle', { cancelable: newState === 'open' }), { newState });
   if (!node.dispatchEvent(before)) return;
@@ -52,8 +52,6 @@ const toggle = (node, newState) => {
     popped.delete(node);
     node._back?.focus();
   }
-  win.clearTimeout(node._told);
-  node._told = win.setTimeout(() => node.dispatchEvent(Object.assign(new win.Event('toggle'), { newState })), 0);
 };
 win.HTMLElement.prototype.showPopover = function () {
   if (popped.has(this)) throw new Error('already open');
