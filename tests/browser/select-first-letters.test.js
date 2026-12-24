@@ -94,6 +94,44 @@ it('Backspace and Delete before the frame take no value away (CONTROL: on the cl
   }
 });
 
+it('opened, closed and opened again before the first frame: every letter is in the search, as each frame comes', async () => {
+  await mount('searchable');
+  await openHeld();
+  await sendKeys({ press: 'Escape' });
+  await until(() => !isOpen() && focused(part('trigger')), `${ON}: closed`, 2000);
+  await sendKeys({ press: 'Enter' });
+  await until(isOpen, `${ON}: open again`, 2000);
+  expect([held.length > 1, focused(part('trigger'))], `${ON}: CONTROL, a frame of each opening is held back`).to.deep.equal([true, true]);
+  /** The first opening's frame alone, then a letter, then the rest. */
+  held.shift()(performance.now());
+  await sendKeys({ type: 'l' });
+  expect([part('search').value, focused(part('search'))], `${ON}: after the first`).to.deep.equal(['l', true]);
+  await sendKeys({ type: 'is' });
+  await release();
+  expect([part('search').value, focused(part('search'))], `${ON}: after the last`).to.deep.equal(['lis', true]);
+});
+
+it('a paste before the frame lands in the search, and takes no value away', async () => {
+  const from = document.body.appendChild(Object.assign(document.createElement('input'), { value: 'lis' }));
+  try {
+    from.focus();
+    await sendKeys({ press: 'ControlOrMeta+a' });
+    await sendKeys({ press: 'ControlOrMeta+c' });
+    from.value = '';
+    await sendKeys({ press: 'ControlOrMeta+v' });
+    expect(from.value, `${ON}: CONTROL, the engine copies and pastes here`).to.equal('lis');
+    await mount('searchable multi clearable');
+    element.value = ['oslo', 'paris'];
+    await frames();
+    await openHeld();
+    await sendKeys({ press: 'ControlOrMeta+v' });
+    await until(() => part('search').value === 'lis', () => `${ON}: the paste, "${part('search').value}"`, 2000);
+    expect(element.value, ON).to.deep.equal(['oslo', 'paris']);
+  } finally {
+    from.remove();
+  }
+});
+
 it('Space before the frame is a character of the search, and chooses nothing', async () => {
   await mount('searchable');
   await openHeld();
