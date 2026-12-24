@@ -125,11 +125,13 @@ export const setup = (host: TabsHost) => {
 
   /**
    * **The line under the chosen tab, played from the tab before**: what it is short of its place, and how far it has come. A change in the middle of a move goes on
-   * from where the line is drawn. Read before anything is written, while the page is still laid out, so it asks for no layout of its own.
+   * from where the line is drawn. Its place is the sheet's (an anchored `::after` of the list); a transition of that place does not move in every
+   * engine, a transform does. Only our own line is played: under another look, or none, or without anchors, the name is not on it.
    */
   let line: { by: readonly [x: number, y: number, size: number]; move: Animation } | null = null;
-  const slide = (from: Element, to: Element): void => {
-    if (typeof to.animate !== 'function' || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const slide = (from: Element, to: Element, list: Element): void => {
+    if (typeof list.animate !== 'function' || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if ((win.getComputedStyle(list, '::after') as CSSStyleDeclaration & { positionAnchor?: string }).positionAnchor !== '--_vera-tabs') return;
     const down = host.orientation === 'vertical';
     /** In the list's own pixels: a box in the window has a transform around the tabs in it. */
     const [a, b] = [from, to] as HTMLElement[];
@@ -140,7 +142,7 @@ export const setup = (host: TabsHost) => {
     const by = [a.offsetLeft - b.offsetLeft + x * left, a.offsetTop - b.offsetTop + (down ? 0 : a.offsetHeight - b.offsetHeight) + y * left, was - is + size * left] as const;
     const scale = (is + by[2]) / is;
     line?.move.cancel();
-    const move = to.animate([{ transform: `translate(${by[0]}px,${by[1]}px) scale(${down ? 1 : scale},${down ? scale : 1})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 160, easing: 'ease', pseudoElement: '::after' });
+    const move = list.animate([{ transform: `translate(${by[0]}px,${by[1]}px) scale(${down ? 1 : scale},${down ? scale : 1})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 160, easing: 'ease', pseudoElement: '::after' });
     line = { by, move };
   };
 
@@ -204,7 +206,7 @@ export const setup = (host: TabsHost) => {
     current = index < 0 ? null : keyOf(all[index], index);
     selected = all[index] ?? null;
     const before = all.find((tab, i) => i !== index && tab.getAttribute('aria-selected') === 'true');
-    if (before !== undefined && selected !== null) slide(before, selected);
+    if (before !== undefined && selected !== null) slide(before, selected, list);
     for (let i = 0; i < all.length; i++) {
       const tab = all[i];
       if (__DEV__ && tab.localName !== 'button' && first('tabs-not-button'))

@@ -1,7 +1,7 @@
 /**
  * **<vera-tabs> in real engines**: the keys a user presses, how inactive panels are hidden where find-in-page can
  * reach them, a `beforematch` choosing its tab, and the indicator landing under the selected tab. jsdom has none of
- * hidden="until-found", layout or real focus, so these are the engines' rows.
+ * hidden="until-found", anchor positioning or real focus, so these are the engines' rows.
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
@@ -20,6 +20,8 @@ const MARKUP =
   '<div slot="tabs"><button type="button" value="a">Alpha</button><button type="button" value="b">Beta</button><button type="button" value="c">Gamma</button></div>' +
   '<section data-value="a"><span>Panel A</span></section><section data-value="b"><span>Panel B</span></section><section data-value="c"><span>Panel C findme</span></section>';
 const UNTIL_FOUND = 'onbeforematch' in HTMLElement.prototype && CSS.supports('content-visibility', 'hidden');
+/** The sheet's gate for the sliding indicator: anchor positioning and anchor-scope both. */
+const ANCHORED = CSS.supports('anchor-scope: --a') && CSS.supports('top: anchor(bottom)');
 
 let made = [];
 afterEach(() => {
@@ -176,14 +178,20 @@ it('a beforematch in a hidden panel chooses its tab, with reason "find" and not 
   expect(selected(el)).to.equal('c');
 });
 
-/** Where the line under a tab is drawn, in the window (a move is in whole pixels, so to about one): its tab's box, and what a move has it short of that. */
-const drawn = (tab) => {
-  const after = getComputedStyle(tab, '::after');
+/** Where the line of a list is drawn, in the window: its place in the list (what it scrolls with), and what a move has it short of that. */
+const drawn = (el) => {
+  const list = el.querySelector('[slot="tabs"]');
+  const after = getComputedStyle(list, '::after');
   if (after.content === 'none') return null;
-  const box = tab.getBoundingClientRect();
+  const box = list.getBoundingClientRect();
   const { a, d, e, f } = new DOMMatrix(after.transform);
   const [width, height] = [parseFloat(after.width), parseFloat(after.height)];
-  return { left: box.left + tab.clientLeft + parseFloat(after.left) + e, top: box.top + tab.clientTop + parseFloat(after.top) + f, width: width * a, height: height * d };
+  return {
+    left: box.left + list.clientLeft - list.scrollLeft + parseFloat(after.left) + e,
+    top: box.top + list.clientTop - list.scrollTop + parseFloat(after.top) + f,
+    width: width * a,
+    height: height * d,
+  };
 };
 const moving = () => document.getAnimations().filter((one) => one.effect?.pseudoElement === '::after');
 const near = (one, other, what) => {
@@ -191,12 +199,12 @@ const near = (one, other, what) => {
 };
 
 for (const [name, attributes] of [['in a row', ''], ['right to left', 'dir="rtl"'], ['one under the other', 'orientation="vertical"']])
-  it(`${name}: the line is under the chosen tab, and moves there from the last one, from where it is drawn in the middle of a move too`, async () => {
+  it(`${name}: the line is under the chosen tab, and moves there from the last one, from where it is drawn in the middle of a move too`, async function () {
+    if (!ANCHORED) return this.skip();
     const el = await mount(attributes, MARKUP.replace('Beta', 'A much longer name'));
     const [one, two, three] = tabs(el);
     const box = one.getBoundingClientRect();
-    const first = drawn(one);
-    expect(drawn(two), 'CONTROL: none under another').to.equal(null);
+    const first = drawn(el);
     if (attributes.includes('vertical')) expect([first.height, first.width], ON).to.deep.equal([box.height, 2]);
     else near(first, { left: box.left, top: box.bottom - 2, width: box.width, height: 2 }, 'at rest');
     expect(moving().length, `${ON}: nothing moves as it comes`).to.equal(0);
@@ -206,9 +214,9 @@ for (const [name, attributes] of [['in a row', ''], ['right to left', 'dir="rtl"
     const [move] = moving();
     move.pause();
     move.currentTime = 0;
-    near(drawn(two), first, 'it begins at the last one');
+    near(drawn(el), first, 'it begins at the last one');
     move.currentTime = 60;
-    const middle = drawn(two);
+    const middle = drawn(el);
     const across = attributes.includes('vertical') ? 'top' : 'left';
     expect(Math.abs(middle[across] - first[across]), `${ON}: CONTROL, on its way`).to.be.above(3);
     three.click();
@@ -216,15 +224,16 @@ for (const [name, attributes] of [['in a row', ''], ['right to left', 'dir="rtl"
     const [next] = moving();
     next.pause();
     next.currentTime = 0;
-    near(drawn(three), middle, 'the next begins where it was');
+    near(drawn(el), middle, 'the next begins where it was');
     expect(moving().length, ON).to.equal(1);
     next.finish();
     const end = three.getBoundingClientRect();
-    if (across === 'left') near(drawn(three), { left: end.left, top: end.bottom - 2, width: end.width, height: 2 }, 'at its end');
-    else expect(drawn(three).top, ON).to.be.closeTo(end.top, 0.6);
+    if (across === 'left') near(drawn(el), { left: end.left, top: end.bottom - 2, width: end.width, height: 2 }, 'at its end');
+    else expect(drawn(el).top, ON).to.be.closeTo(end.top, 0.6);
   });
 
-it('the line does not move under reduced motion, nor where a page draws none (CONTROL: it does otherwise)', async () => {
+it('the line does not move under reduced motion (CONTROL: it does otherwise)', async function () {
+  if (!ANCHORED) return this.skip();
   const el = await mount();
   tabs(el)[1].click();
   await frame();
@@ -234,14 +243,83 @@ it('the line does not move under reduced motion, nor where a page draws none (CO
   try {
     tabs(el)[2].click();
     await frame();
-    expect([moving().length, drawn(tabs(el)[2]) !== null], ON).to.deep.equal([0, true]);
+    expect(moving().length, ON).to.equal(0);
+    const [line, tab] = [drawn(el), tabs(el)[2].getBoundingClientRect()];
+    near(line, { left: tab.left, top: tab.bottom - 2, width: tab.width, height: 2 }, 'it is there at once');
   } finally {
     await emulateMedia({ reducedMotion: 'no-preference' });
   }
-  const bare = await mount('data-vera-look="none"');
-  tabs(bare)[1].click();
+});
+
+/** A page's own `::after`: on the list where the look is off, and on its tabs (a badge) where it is on. */
+const page = (css) => {
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.append(style);
+  made.push(style);
+};
+
+it("without the look a page's own ::after on the list is not moved (CONTROL: it is drawn, and the choice changed)", async () => {
+  page('.own [slot="tabs"]::after{content:"";display:block;width:30px;height:4px;background:red}');
+  const el = await mount('class="own" data-vera-look="none"');
+  tabs(el)[1].click();
   await frame();
-  expect(drawn(tabs(bare)[1]), `${ON}: no line without the look`).to.equal(null);
+  expect([selected(el), getComputedStyle(el.querySelector('[slot="tabs"]'), '::after').width], `${ON}: CONTROL`).to.deep.equal(['b', '30px']);
+  expect(moving().length, ON).to.equal(0);
+});
+
+it("a page's badge, an ::after on its tabs, is the same on the chosen tab as on another, and does not move", async () => {
+  page('.badge [role="tab"]::after{content:"3";margin-left:4px}');
+  const el = await mount('class="badge"');
+  tabs(el)[1].click();
+  await frame();
+  const read = (tab) => {
+    const { content, position, marginLeft, backgroundColor, transform, height } = getComputedStyle(tab, '::after');
+    return { content, position, marginLeft, backgroundColor, transform, height };
+  };
+  expect(read(tabs(el)[1]), ON).to.deep.equal(read(tabs(el)[0]));
+  expect([read(tabs(el)[1]).content, read(tabs(el)[1]).position], `${ON}: CONTROL`).to.deep.equal(['"3"', 'static']);
+  expect(moving().filter((one) => one.effect.target.getAttribute('role') === 'tab').length, ON).to.equal(0);
+});
+
+it('in a list that scrolls sideways the line comes from the last tab, and ends under the chosen one (CONTROL: the list scrolled)', async function () {
+  if (!ANCHORED) return this.skip();
+  const el = await mount('style="display:block;width:150px"');
+  const list = el.querySelector('[slot="tabs"]');
+  const [one, , three] = tabs(el);
+  three.click();
+  await until(() => moving().length === 1, `${ON}: it moves`, 1000);
+  await until(() => list.scrollLeft > 0, `${ON}: CONTROL, scrolled`, 1000);
+  const [move] = moving();
+  move.pause();
+  move.currentTime = 0;
+  const under = (tab) => {
+    const box = tab.getBoundingClientRect();
+    return { left: box.left, top: box.bottom - 2, width: box.width, height: 2 };
+  };
+  near(drawn(el), under(one), 'it begins at the last one');
+  move.finish();
+  near(drawn(el), under(three), 'at its end');
+});
+
+it("two tab sets' indicators each sit under their own selected tab, also with the page's position: static on the lists (CONTROL: the two selected tabs are at different places)", async function () {
+  if (!ANCHORED) return this.skip();
+  /** The lists unpositioned by the page: the indicators' containing block is then the holder, shared by both sets. */
+  const holder = document.createElement('div');
+  holder.style.position = 'relative';
+  holder.innerHTML = `<style>.static-lists [data-vera-part="tablist"]{position:static}</style><div class="static-lists"><vera-tabs>${MARKUP}</vera-tabs><vera-tabs value="c">${MARKUP}</vera-tabs></div>`;
+  document.body.append(holder);
+  made.push(holder);
+  await frame();
+  const sets = [...holder.querySelectorAll('vera-tabs')];
+  const left = (node) => node.getBoundingClientRect().left - holder.getBoundingClientRect().left;
+  const own = sets.map((set) => tabs(set).find((tab) => tab.getAttribute('aria-selected') === 'true'));
+  expect(Math.abs(left(own[0]) - left(own[1])), 'CONTROL: the selected tabs are apart').to.be.greaterThan(20);
+  const under = (set, tab) => Math.abs(parseFloat(getComputedStyle(set.querySelector('[data-vera-part="tablist"]'), '::after').left) - left(tab)) < 1;
+  /** Read once the slides end: mid-slide an indicator can pass its own tab on the way to another set's. */
+  await until(() => document.getAnimations().length === 0, 'no slide running', 2000);
+  expect(under(sets[0], own[0]), "the first set's indicator under its own tab").to.equal(true);
+  expect(under(sets[1], own[1]), "the second set's indicator under its own tab").to.equal(true);
 });
 
 it('a page reset hiding [hidden] with display: none blocks find-in-page, and development says so once (tabs-until-found-blocked; CONTROL: without the reset, nothing)', async function () {

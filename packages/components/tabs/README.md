@@ -48,8 +48,10 @@ with `tabindex="-1"` does not count), so a keyboard user reaches its text. Once 
 panel is no Tab stop any more; while it has the focus itself, that waits until the focus leaves it. The other way is not watched: a shown panel whose
 last control you take out becomes a Tab stop when it is next shown. Give one that loses its controls while it shows a `tabindex="0"` of your own.
 
-**The indicator** is the selected tab's own `::after`, so it follows a tab's resize by itself; at a change it moves there from the tab before, in every
-engine, and not under reduced motion. An `::after` of your own on the selected tab wins, and is what moves then. `orientation="vertical"` makes the tablist a column and
+**The indicator** under the selected tab is the tablist's own `::after`, anchored to that tab with CSS anchor
+positioning: it follows a tab's resize with no measurement, and slides from tab to tab in every engine
+(not under reduced motion). Without anchor positioning and `anchor-scope` both, the selected tab draws its own
+underline and nothing slides. Your own rules for that `::after` restyle it, and it still slides; `content: none` takes it away. `orientation="vertical"` makes the tablist a column and
 runs the rule and the indicator down its inline-start side, the labels aligned to it. `data-vera-look="none"` on the host drops the look.
 
 **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
