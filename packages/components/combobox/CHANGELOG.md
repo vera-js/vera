@@ -1,5 +1,14 @@
 # @vera-components/combobox
 
+## 0.2.2
+
+### Patch Changes
+
+- e0f3103: The first press after something on the page was dragged is a press in Safari too. Safari sends no `pointerdown` for it, so it did nothing: a bar or a handle did not move, a stroke was not drawn, a row was not lifted, and an open list stayed open at a press outside.
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.1
 
 ### Patch Changes

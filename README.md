@@ -33,7 +33,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/namespaces` | 1.09 KB | 672 B |
 | `@verajs/renderer/elements` | 1.51 KB | 800 B |
 | `@verajs/renderer/portal` | 1.24 KB | 699 B |
-| `@verajs/renderer/hydration` | 8.69 KB | 3.65 KB |
+| `@verajs/renderer/hydration` | 8.71 KB | 3.65 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
 | `@verajs/directives/reactivity` | 18.90 KB | 7.29 KB |

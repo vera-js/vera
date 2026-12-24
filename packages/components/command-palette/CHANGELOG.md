@@ -1,5 +1,18 @@
 # @vera-components/command-palette
 
+## 0.2.1
+
+### Patch Changes
+
+- ecc135f: Enter while the list is `aria-busy="true"` waits for the answer and runs its first command. It ran the first one found for the text before. More typing, another key or closing forgets it; a command reached by the arrows runs at once.
+- 06400ef: A `<vera-command-palette>` in a `popover` works as it does in a `<dialog>`: a menu with a text field at a button. It serves the nearest of the two around it. Its button, `showPopover()`, `show()` or the `shortcut` opens it with an empty text and focus in the field, and a command closes it before its click.
+  
+  One in a `popover` that is itself in a `<dialog>` served that dialog before, and serves the popover now.
+- f69d97d: A command pressed in the same task the page wrote the list in runs as any other: the dialog closes first. It stayed open, and Enter ran the command that stood there before.
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.0
 
 ### Minor Changes

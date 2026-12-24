@@ -1,5 +1,16 @@
 # @vera-components/tabs
 
+## 0.2.2
+
+### Patch Changes
+
+- f4f27fb: A screen reader finds the shown panel alone. A closed panel kept `role="tabpanel"` and its tab's name while find-in-page could reach it, so it was an empty tab panel. A rule of yours on `[role="tabpanel"]` now matches the shown panel only; `[data-value]` matches each.
+- 27d18da: The line under the selected tab slides to the next one in every engine. In Firefox it went straight there. It is still the tab list's own `::after`, so nothing changes for a page that styles it.
+- 33a3073: Tabs whose `aria-controls` name panels elsewhere on the page no longer warn of a mismatch in development. An id that names nothing still does.
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.1
 
 ### Patch Changes

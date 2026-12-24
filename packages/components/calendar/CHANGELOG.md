@@ -1,5 +1,12 @@
 # @vera-components/calendar
 
+## 0.2.1
+
+### Patch Changes
+
+- b709d59: The month and year menus are 24px high or more in Safari on macOS too, where the engine put its own least height in place of ours.
+- 8f69d9e: A day can carry a note: `calendar.note = (date) => ({ text: '••', label: '2 posts' })`, or null for none. The text is drawn under the number, a dot where there is none, and the label is added to the day's spoken name.
+
 ## 0.2.0
 
 ### Minor Changes

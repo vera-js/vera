@@ -1,5 +1,18 @@
 # @vera-components/scheduler
 
+## 0.2.1
+
+### Patch Changes
+
+- e0f3103: The first press after something on the page was dragged is a press in Safari too. Safari sends no `pointerdown` for it, so it did nothing: a bar or a handle did not move, a stroke was not drawn, a row was not lifted, and an open list stayed open at a press outside.
+- ad07fcd: `month-only` shows a month without the days of its neighbors: the first day stands under its weekday, and the places before it and after the last are empty.
+  
+  Home and End stay in the days on show, in a view of your own too: where its rows are no whole weeks they could turn the page.
+- a33a37a: `data-vera-picked` on a picked event says where it stands among picked ones next to each other in its day: `start`, `middle`, `end`, or `start end` for one alone. A rule for `[data-vera-picked]` goes on matching.
+- Updated dependencies [2a03ee9]
+- Updated dependencies [e0f3103]
+  - @verajs/hooks@0.2.3
+
 ## 0.2.0
 
 ### Minor Changes

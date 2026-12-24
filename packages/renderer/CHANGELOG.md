@@ -1,5 +1,18 @@
 # @verajs/renderer
 
+## 0.3.9
+
+### Patch Changes
+
+- 6641792: A binding written after a spread in the same tag keeps its value when server markup is adopted. `<p ${spread({ id: null })} id=${x}>` lost its `id` at hydration, since the spread was applied over a value already taken as committed; it now commits after the spread, as in a client render.
+- a685729: On a component's tag, HTML's global attributes with no property of that spelling stay attributes: `<x-a tabindex="-1">`
+  takes focus now, where it set a property `tabindex` that nothing reads. The same goes for `accesskey`, `contenteditable`,
+  `customelementregistry`, `elementtiming`, `enterkeyhint`, `exportparts`, `headingoffset`, `headingreset`, `inputmode`,
+  `virtualkeyboardpolicy`, `writingsuggestions`, and microdata's `itemid`, `itemprop`, `itemref`, `itemscope` and
+  `itemtype`, in JSX and in `@verajs/renderer/tag`. `tabIndex` works as before. A component with a prop of its own under
+  one of these names now receives a string attribute: rename the prop, or pass it as `.itemid={value}`.
+- d343c99: Development says when two values stand in a tag with nothing between them (`<p ${a}${b}>`): the second has no place in the parsed tag, so the browser ignores it, where a server writes a spread there. Put a space between them.
+
 ## 0.3.8
 
 ### Patch Changes

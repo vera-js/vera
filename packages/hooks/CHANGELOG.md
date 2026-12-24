@@ -1,5 +1,12 @@
 # @verajs/hooks
 
+## 0.2.3
+
+### Patch Changes
+
+- 2a03ee9: light-dismiss: the Escape that closes an open region no longer goes on to the page in an engine with `CloseWatcher`. A form that closes on Escape closed together with a `<vera-select>`'s list open in it. The key stops at the element, on its way up: what is inside still hears it.
+- e0f3103: The first press after something on the page was dragged is a press in Safari too. Safari sends no `pointerdown` for it, so it did nothing: a bar or a handle did not move, a stroke was not drawn, a row was not lifted, and an open list stayed open at a press outside.
+
 ## 0.2.2
 
 ### Patch Changes
