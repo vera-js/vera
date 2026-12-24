@@ -20,7 +20,7 @@ import { adoptOwnSheet, nextId, scrollWhole, TABBABLE } from '@verajs/components
 import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './tabs/styles.js';
+import { RULES, SHEET } from './tabs/styles.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-tabs', attributes: ['value', 'activation', 'orientation', 'findable'], ownsChildren: true } as const;
@@ -61,7 +61,7 @@ export const setup = (host: TabsHost) => {
    * Read again by the wiring effect, which core runs again on a move; the setup itself is kept.
    */
   let win = host.ownerDocument.defaultView ?? globalThis;
-  effect(() => adoptOwnSheet(host, SHEET, LOOK), { timing: 'layout' });
+  effect(() => adoptOwnSheet(host, SHEET, RULES), { timing: 'layout' });
 
   /** The list in the host now: one a renderer appends after the host, or puts in another's place, is taken when it comes. */
   let list: Element | null = null;

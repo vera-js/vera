@@ -205,6 +205,8 @@ page's digits.
 **What is written on your markup** is taken off again when the element leaves: the input's role and ARIA, `autocomplete="off"`
 (unless you wrote one; browsers do not all obey it), the button's, and your own rows'.
 
+**With no look of ours.** `import '@vera-components/combobox/structure'` in place of `@vera-components/combobox` registers the same element with the keys, the roles, the list's place and its own scrolling, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/combobox/combobox.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. It styles the list, which the element makes, once the element has run and marked its parts. The row that Enter takes is `[role="option"][aria-selected="true"]`: give it a look, since nothing else shows it. Import one of the two: the first to register the tag is the one the page has. A `display` of your own on something the element hides shows it: add `:not([hidden])`.
+
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the element drops them all. The input has
 your own look, or put it in a `<vera-input>`.
 

@@ -41,6 +41,7 @@ With no script each link opens its picture, a new tab works, and the page prints
   numerals), `close-text`, `previous-text`, `next-text`, `zoom-text`, `failed-text`, `failed-link-text`, `retry-text`.
 - **The look** is dark whatever the page's scheme: `--vera-lightbox-bg` and `--vera-lightbox-fg`. `data-vera-look="none"` drops the
   colors and the bar's look; the viewer still fills the screen, swipes and zooms, and the bar stands at its foot.
+- **With no look of ours.** `import '@vera-components/lightbox/structure'` in place of `@vera-components/lightbox` registers the same element with the full screen, the swipe, the zoom and the keys, and none of the look: the background, the caption's shade and the buttons are yours. Give it your own CSS, directives and motion, or link ours: `@vera-components/lightbox/lightbox.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. A `display` of your own on something the element hides shows it: add `:not([hidden])`.
 - **Not yet:** an event before a change that a page can cancel: a swipe is the browser's own scroll.
 
 **Measured by hand** on a Galaxy S25 Ultra, in an Android WebView (Chromium 158). Chrome for Android itself, Safari on iOS and iPadOS,

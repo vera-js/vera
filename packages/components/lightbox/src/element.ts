@@ -20,7 +20,7 @@ import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, nextId, wheelPixels, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { LOOK, SHEET } from './lightbox/sheet.js';
+import { RULES, SHEET } from './lightbox/sheet.js';
 import { PROSE } from './diagnostics.js';
 
 /** `lightboxchange`'s detail: the picture now shown, from 0, of how many, once the list is still. */
@@ -535,7 +535,7 @@ export const setup = (host: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       const lent = borrow();
       lent.write(host, MARK, '');
       if (__DEV__ && linksOf(host).length === 0) console.warn(diagnostic('lightbox', `<${host.localName}>`, 'lightbox-no-links', __DEV__ && PROSE['lightbox-no-links']()));

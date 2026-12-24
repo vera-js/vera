@@ -4,13 +4,13 @@
  * `data-vera-look="none"`: the host is a positioned block, which the caret's place is written against, and the list scrolls inside itself. The field keeps
  * the page's own look.
  */
-import { ACCENT, suggestionLook } from '@verajs/components-utils';
+import { ACCENT, suggestionKept, suggestionLook } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraMentionInput$';
 export const MARK = 'data-vera-mention';
 
-const { kept, look, fade, forced } = suggestionLook(MARK);
+const { look, fade, forced } = suggestionLook(MARK);
 const HIDDEN = '[hidden]:not([hidden="until-found"])';
 
 export const LOOK =
@@ -19,7 +19,7 @@ export const LOOK =
   `@media (forced-colors:active){${forced}}` +
   /* From here on, what holds with the look off too. */
   `:where([${MARK}-host]){display:block;position:relative}` +
-  kept +
+  suggestionKept(MARK) +
   /** The marks: over the field, taking no pointer, its text transparent; a mention tinted with the accent, its corners round on each line. */
   `:where([${MARK}="marks"]){position:absolute;box-sizing:border-box;margin:0;border-style:solid;border-color:transparent;overflow:hidden;pointer-events:none;color:transparent}` +
   `:where([${MARK}="marks"] mark){color:transparent;background:color-mix(in srgb,${ACCENT} 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}` +

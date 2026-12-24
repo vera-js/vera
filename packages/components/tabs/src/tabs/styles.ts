@@ -26,7 +26,7 @@ const look = (selector: string): string => `:where([data-vera-tabs]:not([data-ve
 const LIST = ':where([data-vera-part="tablist"][data-vera-tabs])';
 const TAB = `${LIST} > :where([role="tab"])`;
 
-export const LOOK =
+export const RULES =
   `${look(`:where([data-vera-part="tablist"][data-vera-tabs]${SHOWN})`)}{position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;border-block-end:1px solid ${BORDER}}` +
   `${look(`${LIST}[aria-orientation="vertical"]`)}{flex-direction:column;overflow-x:visible;border-block-end:0;border-inline-start:1px solid ${BORDER}}` +
   `${look(TAB)}{flex:none;padding:8px 14px;border:0;background:none;color:${FG_MUTED};font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}` +

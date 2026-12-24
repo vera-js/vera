@@ -18,7 +18,7 @@ import { capsHint } from './input/caps.js';
 import { place } from './input/place.js';
 import { revealing } from './input/reveal.js';
 import { inputOf, isOurs, put, typeOf } from './input/served.js';
-import { LOOK, SHEET } from './input/sheet.js';
+import { BOXED, RULES, SHEET } from './input/sheet.js';
 import { firstText, followDefault, giveWaiting, handOver, takeOver, textBefore } from './input/value.js';
 import type { InputHost } from './types.js';
 import { hearing } from './input/shortcut.js';
@@ -117,7 +117,7 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
    * only where the look is in force: the box itself draws a border (where the sheet could not be adopted, jsdom
    * among them, the input keeps the UA's border and nothing is wrong).
    */
-  if (host.hasAttribute('data-vera-input-host') && !host.contains(input.closest('[data-vera-look="none"]'))) {
+  if (BOXED && host.hasAttribute('data-vera-input-host') && !host.contains(input.closest('[data-vera-look="none"]'))) {
     const view = host.ownerDocument.defaultView;
     const width = (node: Element) => parseFloat(view!.getComputedStyle(node).borderTopWidth) || 0;
     if (view !== null && width(host) > 0 && width(input) > 0)
@@ -131,7 +131,7 @@ const warn = (host: InputHost, input: HTMLInputElement): void => {
  * without an `input` event; a `pageshow` restoring the page from bfcache is read the same way. Nothing at all without
  * the option. Returns the release.
  *
- * **Where the sheet is adopted it decides** (`CLEAR_GONE`), since a value a script writes fires no event: empty is `:placeholder-shown`,
+ * **Where the sheet is adopted it decides** (its last rule), since a value a script writes fires no event: empty is `:placeholder-shown`,
  * for which an input with no placeholder is lent one space. The listeners are for what it cannot say: an input type that shows no
  * placeholder (a date), and a root that took no sheet. A text written through the host's `value` is read at once, for those.
  *
@@ -311,7 +311,7 @@ export const setup = (host: InputHost) => {
      */
     effect(
       () => {
-        adoptOwnSheet(host, SHEET, LOOK);
+        adoptOwnSheet(host, SHEET, RULES);
         if (late && inputOf(host) === null) own.value = true;
         late = false;
       },

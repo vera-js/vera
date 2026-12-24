@@ -14,4 +14,6 @@ export default [
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
   /** `./stepper`: the number stepper, wired by the page (`wire([stepper])`); it imports nothing from the element. */
   defaultRollupConfig(`${pkg.filename}-stepper`, external, mangle, { input: 'src/stepper.ts', alwaysExternal: external }),
+  /** `./structure`: `.` with no look (`src/register-structure.ts`). */
+  defaultRollupConfig(`${pkg.filename}-structure`, external, mangle, { input: 'src/register-structure.ts', alwaysExternal: external, structure: true }),
 ];

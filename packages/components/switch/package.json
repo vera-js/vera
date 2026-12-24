@@ -34,12 +34,26 @@
       "types": "./dist/development/vera-switch-look.d.ts",
       "development": "./dist/development/vera-switch-look.js",
       "default": "./dist/vera-switch-look.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-switch-structure.d.ts",
+      "development": "./dist/development/vera-switch-structure.js",
+      "default": "./dist/vera-switch-structure.min.js"
+    },
+    "./switch.css": "./dist/vera-switch.css"
   },
   "sideEffects": [
     "./dist/development/vera-switch.js",
-    "./dist/vera-switch.min.js"
+    "./dist/vera-switch.min.js",
+    "./dist/development/vera-switch-structure.js",
+    "./dist/vera-switch-structure.min.js",
+    "./dist/vera-switch.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -56,7 +70,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -119,6 +134,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/switch",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

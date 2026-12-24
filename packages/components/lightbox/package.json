@@ -29,12 +29,26 @@
       "types": "./dist/development/vera-lightbox-element.d.ts",
       "development": "./dist/development/vera-lightbox-element.js",
       "default": "./dist/vera-lightbox-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-lightbox-structure.d.ts",
+      "development": "./dist/development/vera-lightbox-structure.js",
+      "default": "./dist/vera-lightbox-structure.min.js"
+    },
+    "./lightbox.css": "./dist/vera-lightbox.css"
   },
   "sideEffects": [
     "./dist/development/vera-lightbox.js",
-    "./dist/vera-lightbox.min.js"
+    "./dist/vera-lightbox.min.js",
+    "./dist/development/vera-lightbox-structure.js",
+    "./dist/vera-lightbox-structure.min.js",
+    "./dist/vera-lightbox.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -54,7 +68,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -117,6 +132,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/lightbox",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

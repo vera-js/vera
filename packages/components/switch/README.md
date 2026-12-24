@@ -44,6 +44,8 @@ under `dir="rtl"`, and jumps instead of sliding under reduced motion. In forced 
 `data-vera-look="none"` on the element (or the input) leaves the engine's own control; the element's is read when the
 input is served, so to change it later, set it on the input.
 
+**With no look of ours.** `import '@vera-components/switch/structure'` in place of `@vera-components/switch` registers the same element with the switch's semantics, and none of the look: until you style it the input is the engine's checkbox, with `role="switch"`, so a rule of yours may draw it (`appearance: none`). Give it your own CSS, directives and motion, or link ours: `@vera-components/switch/switch.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has.
+
 Tokens: `--vera-accent`, `--vera-accent-fg`, `--vera-border-control`, `--vera-danger`, `--vera-focus`, `--vera-surface`.
 
 ## The look alone

@@ -29,12 +29,26 @@
       "types": "./dist/development/vera-carousel-element.d.ts",
       "development": "./dist/development/vera-carousel-element.js",
       "default": "./dist/vera-carousel-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-carousel-structure.d.ts",
+      "development": "./dist/development/vera-carousel-structure.js",
+      "default": "./dist/vera-carousel-structure.min.js"
+    },
+    "./carousel.css": "./dist/vera-carousel.css"
   },
   "sideEffects": [
     "./dist/development/vera-carousel.js",
-    "./dist/vera-carousel.min.js"
+    "./dist/vera-carousel.min.js",
+    "./dist/development/vera-carousel-structure.js",
+    "./dist/vera-carousel-structure.min.js",
+    "./dist/vera-carousel.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -54,7 +68,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -117,6 +132,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/carousel",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

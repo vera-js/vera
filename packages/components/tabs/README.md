@@ -57,6 +57,10 @@ runs the rule and the indicator down its inline-start side, the labels aligned t
 
 Every name is in `custom-elements.json`.
 
+**With no look of ours.** `import '@vera-components/tabs/structure'` in place of `@vera-components/tabs` registers the same element with the keys, the roles and the panels, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/tabs/tabs.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. It styles the tabs once the element has run and marked its parts. Import one of the two: the first to register the tag is the one the page has. A `display` of your own on something the element hides shows it: add `:not([hidden])`.
+
+**With directives**, bind `value` (`data-vd-bind-value="tab"`), and none of what the element writes itself: `aria-selected`, `hidden`, `tabindex`. Two writers of one attribute take turns, and the element's is right again at the next choice.
+
 **Theming.** `<vera-tabs>`'s look reads the same `--vera-*` tokens every Vera component reads (`--vera-accent`,
 `--vera-radius`, `--vera-surface`, `--vera-fg` and the rest its `custom-elements.json` lists), so one `:root` block
 restyles every component on the page. Dark mode follows the page: with `color-scheme: light dark` on `:root` the

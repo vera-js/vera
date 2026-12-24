@@ -240,6 +240,7 @@ edits, use a text input with `inputmode="decimal"` (the phone shows a number pad
   style the input yourself. In a shadow root ours stays above an ordinary `input` rule. Development warns when a rule of the page
   draws a border on the input inside the box.
 - `data-vera-look="none"` on the host or on a part drops our look; the parts stay.
+- **With no look of ours.** `import '@vera-components/input/structure'` in place of `@vera-components/input` registers the same element with clearing, revealing and what is said, and none of the look: the clear and reveal buttons and the loading mark are empty until you give them a glyph. `./stepper` keeps its own look; `data-vera-look="none"` on the element drops that. Give it your own CSS, directives and motion, or link ours: `@vera-components/input/input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. A `display` of your own on something the element hides shows it: add `:not([hidden])`.
 
 ## Before the script runs
 

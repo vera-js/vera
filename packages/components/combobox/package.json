@@ -29,12 +29,26 @@
       "types": "./dist/development/vera-combobox-element.d.ts",
       "development": "./dist/development/vera-combobox-element.js",
       "default": "./dist/vera-combobox-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-combobox-structure.d.ts",
+      "development": "./dist/development/vera-combobox-structure.js",
+      "default": "./dist/vera-combobox-structure.min.js"
+    },
+    "./combobox.css": "./dist/vera-combobox.css"
   },
   "sideEffects": [
     "./dist/development/vera-combobox.js",
-    "./dist/vera-combobox.min.js"
+    "./dist/vera-combobox.min.js",
+    "./dist/development/vera-combobox-structure.js",
+    "./dist/vera-combobox-structure.min.js",
+    "./dist/vera-combobox.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -54,7 +68,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -117,6 +132,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/combobox",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

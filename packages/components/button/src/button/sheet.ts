@@ -20,6 +20,7 @@
  */
 
 import { ACCENT, ACCENT_FG, DANGER, FG, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
+import { RULES as WORKS } from './sheet.structure.js';
 
 /** The root's key for the button's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraButtonLook$';
@@ -34,7 +35,7 @@ const on = (more = ''): string => `:where(${LOOK_ON}${more})`;
  */
 const corners = ['start-start', 'start-end', 'end-start', 'end-end'].map((at) => `border-${at}-radius:var(--_vera-group-${at},${RADIUS});`).join('');
 
-export const LOOK =
+export const RULES =
   /** The box: intent and fill resolve to three private properties the appearance rules read. */
   `${on(':not([hidden])')}{display:inline-flex;align-items:center;justify-content:center;gap:.5em;box-sizing:border-box;` +
   'min-inline-size:max(24px,2.25em);min-block-size:max(24px,2.25em);margin:0;margin-block-start:var(--_vera-group-above,0);margin-inline-start:var(--_vera-group-before,0);padding:0 .875em;position:relative;' +
@@ -60,15 +61,4 @@ export const LOOK =
   `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
   `@media (forced-colors:active){${on()}{border-color:ButtonText}}` +
-  /* From here on, what holds with the look off too. */
-  ':where([data-vera-button-host]:not([hidden])){display:contents}' +
-  /** Pending: the mark is placed by the control, with no look too. The label stays in place (never swapped for a word a translator never sees), unseen, under the mark. Not `visibility: hidden`, which would take a label in an element of its own out of the name. */
-  ':where([data-vera-button][data-vera-pending=""]){position:relative;-webkit-text-fill-color:transparent}' +
-  ':where([data-vera-button][data-vera-pending=""]) > :where(:not([data-vera-part="pending"])){opacity:0}' +
-  ':where([data-vera-part="pending"][data-vera-button-mark]:not([hidden])){position:absolute;inset:0;margin:auto;' +
-  'inline-size:1em;block-size:1em;box-sizing:border-box;border:.125em solid color-mix(in srgb,currentColor 25%,transparent);' +
-  'border-block-start-color:currentColor;border-radius:50%;animation:vera-button-turn .8s linear infinite}' +
-  '@keyframes vera-button-turn{to{transform:rotate(1turn)}}' +
-  '@keyframes vera-button-pulse{50%{opacity:.35}}' +
-  '@media (prefers-reduced-motion:reduce){:where([data-vera-part="pending"][data-vera-button-mark]){animation:vera-button-pulse 2s ease-in-out infinite}}' +
-  '@media (forced-colors:active){:where([data-vera-part="pending"][data-vera-button-mark]){forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}';
+  WORKS;

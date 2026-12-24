@@ -13,7 +13,7 @@ import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet, labelName, markCheckable, trackCheckable, type CheckableServed } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { SWITCH_LOOK, SWITCH_SHEET } from './switch/sheet.js';
+import { RULES, SHEET } from './switch/sheet.js';
 
 /** `<vera-switch>`'s tag, handed to core's `define` by `register.ts`. A switch is on or off, so it declares no attribute. */
 export const switchOptions = {
@@ -58,7 +58,7 @@ export const switchSetup = (host: HTMLElement) => {
   const served: CheckableServed = { input: null, release: undefined, timer: undefined };
   effect(
     () => {
-      adoptOwnSheet(host, SWITCH_SHEET, SWITCH_LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       /**
        * The look opt-out, read when the input is served rather than declared: a declared attribute is a reactive prop
        * every element's creation builds, and this one cost about 4 ms per 200 on WebKit (ablation). An opt-out is

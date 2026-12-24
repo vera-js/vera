@@ -29,12 +29,26 @@
       "types": "./dist/development/vera-tabs-element.d.ts",
       "development": "./dist/development/vera-tabs-element.js",
       "default": "./dist/vera-tabs-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-tabs-structure.d.ts",
+      "development": "./dist/development/vera-tabs-structure.js",
+      "default": "./dist/vera-tabs-structure.min.js"
+    },
+    "./tabs.css": "./dist/vera-tabs.css"
   },
   "sideEffects": [
     "./dist/development/vera-tabs.js",
-    "./dist/vera-tabs.min.js"
+    "./dist/vera-tabs.min.js",
+    "./dist/development/vera-tabs-structure.js",
+    "./dist/vera-tabs-structure.min.js",
+    "./dist/vera-tabs.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -54,7 +68,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -120,6 +135,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/tabs",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

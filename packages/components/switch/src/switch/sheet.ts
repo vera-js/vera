@@ -14,7 +14,7 @@
 import { ACCENT, ACCENT_FG, BORDER_CONTROL, CHECKABLE_PRINTED, CHECKABLE_WRONG, checkableOn, checkableRing, DANGER, FOCUS, SURFACE } from '@verajs/components-utils';
 
 /** The adoption key: the look is adopted once per root, and only where a switch is used. */
-export const SWITCH_SHEET = '_$veraSwitch$';
+export const SHEET = '_$veraSwitch$';
 
 const TRACK_W = '2.25em';
 const TRACK_H = '1.25em';
@@ -27,7 +27,7 @@ const DISC = `radial-gradient(circle closest-side,currentColor 92%,transparent) 
 const START = `.1875em center/${THUMB} ${THUMB}`;
 const END = `calc(100% - .1875em) center/${THUMB} ${THUMB}`;
 
-export const SWITCH_LOOK =
+export const RULES =
   `${on()}{appearance:none;font-size:inherit;box-sizing:content-box;inline-size:${TRACK_W};block-size:${TRACK_H};margin:0;vertical-align:middle;` +
   `border:${RING} solid transparent;border-radius:999px;background:${DISC} ${START},${BORDER_CONTROL} padding-box;` +
   `color:${SURFACE};transition:background-position .15s,background-color .15s;flex:none;${CHECKABLE_PRINTED}}` +

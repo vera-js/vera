@@ -247,13 +247,19 @@ export const problemsOf = ({ dir, manifest, files }, regs) => {
    * by `scripts/attribute-css.mjs`), for a `<link>` that styles the first paint; a bundler drops a CSS import that
    * `sideEffects` does not list, so the file is a side effect too.
    */
-  const sheetFile = attribute && typeof dot === 'object' && typeof dot?.default === 'string' ? dot.default.replace(/\.min\.js$/, '.css') : undefined;
+  /** An element with `./<name>.css` ships its sheet the same way, written by `scripts/component-css.mjs` from its `src/css.ts`. */
+  const linked = element && manifest.exports?.[`./${name}.css`] !== undefined;
+  const sheetFile = (attribute || linked) && typeof dot === 'object' && typeof dot?.default === 'string' ? dot.default.replace(/\.min\.js$/, '.css') : undefined;
   const builds =
     dot && typeof dot === 'object'
       ? [dot.development, dot.default, ...(sheetFile ? [sheetFile] : []), ...[...new Set([...registers, ...installs])].flatMap((entry) => [manifest.exports?.[entry]?.development, manifest.exports?.[entry]?.default])]
       : [];
   if (!Array.isArray(manifest.sideEffects) || JSON.stringify([...manifest.sideEffects].sort()) !== JSON.stringify([...builds].sort()))
-    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute ? "each installing entry's two builds and the sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
+    say('side-effects', `sideEffects is ${JSON.stringify(manifest.sideEffects)}, not exactly ${attribute || linked ? "each installing entry's two builds and the sheet file" : "each registering entry's two builds"} ${JSON.stringify(builds)} (false drops the ${attribute ? 'look' : 'registration'} in production)`);
+  if (linked && (manifest.exports[`./${name}.css`] !== sheetFile || typeof files['src/css.ts'] !== 'string'))
+    say('element-css', `exports['./${name}.css'] is ${JSON.stringify(manifest.exports[`./${name}.css`])}, not ${JSON.stringify(sheetFile)} written from a src/css.ts`);
+  /** With no look a page has to be able to get ours, so the two come together. */
+  if (element && registers.includes('./structure') !== linked) say('structure-css', `./structure and ./${name}.css come together: one is there without the other`);
   if (!(manifest.files ?? []).includes('dist')) say('files', "files does not ship dist");
   if (element && typeof manifest.customElements !== 'string') say('custom-elements', 'no customElements manifest named');
   if (attribute) {

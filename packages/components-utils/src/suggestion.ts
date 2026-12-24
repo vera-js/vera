@@ -69,16 +69,19 @@ export const optionNode = (doc: Document, mark: string, id: string, { value, lab
 /** The part of a selector that drops the look: `data-vera-look="none"` on the node itself, on the component's own host, or on anything between them. What is around the host, a dialog, takes nothing. */
 export const lookedUnder = (host: string): string => `:not([data-vera-look="none"],${host}[data-vera-look="none"] *,${host} [data-vera-look="none"] *)`;
 
+/** What the list works by, with no look too: it scrolls in itself. */
+export const suggestionKept = (mark: string): string =>
+  `:where([${mark}="list"]){box-sizing:border-box;max-block-size:20em;max-inline-size:calc(100vi - 16px);overflow:auto;overscroll-behavior:contain}`;
+
 /**
- * The list's rules: the one kept under `data-vera-look="none"`, the look, and the look in forced colors, for its place in a
+ * The list's look, and the look in forced colors, for its place in a
  * `@media (forced-colors:active)`. The active row is told by its fill and by an edge at its start, and in forced colors, which drop
  * fills, by the system's own pair.
  */
-export const suggestionLook = (mark: string, host = `[${mark}-host]`): { kept: string; look: string; fade: string; forced: string } => {
+export const suggestionLook = (mark: string, host = `[${mark}-host]`): { look: string; fade: string; forced: string } => {
   const looked = lookedUnder(host);
   const part = (name: string, more = ''): string => `:where([${mark}="${name}"]${looked}${more})`;
   return {
-    kept: `:where([${mark}="list"]){box-sizing:border-box;max-block-size:20em;max-inline-size:calc(100vi - 16px);overflow:auto;overscroll-behavior:contain}`,
     look:
       `${part('list')}{padding:4px;border:1px solid ${BORDER};border-radius:${RADIUS};background:${SURFACE};color:${FG};box-shadow:${SHADOW};font:inherit;text-align:start;list-style:none}` +
       `${part('option')}{box-sizing:border-box;min-block-size:24px;padding:6px 8px;border-inline-start:3px solid transparent;border-radius:calc(${RADIUS} - 4px);cursor:default;user-select:none;overflow-wrap:anywhere}` +

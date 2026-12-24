@@ -56,6 +56,8 @@ export const pluginFloorError = (version, at) => {
  * @param options.input Entry file (default `src/index.ts`) — secondary entries like the
  * renderer's `hydrate` build pass their own.
  * @param options.alwaysExternal Specifiers kept external in **every** mode, production included.
+ * @param options.structure Builds the component with no look, for its `./structure` entry: an import of `./x.js` is answered by
+ * `x.structure.ts` where that file stands beside `x.ts`. It exports the same names, and `x.ts` is made from it, so there is one source.
  * @param options.mangle `false` for an oracle build only: names left as written (never in a shipped build)
  * @param options.preamble A line terser writes FIRST in the production bundle — through terser, so the source map is
  * offset with it (a string prepended afterwards would put every mapped position one line off).
@@ -128,6 +130,15 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
     };
   };
 
+  const withoutLook = () => ({
+    name: 'without-look',
+    resolveId(source, importer) {
+      if (importer === undefined || !/^\..*(?<!\.structure)\.js$/.test(source)) return null;
+      const file = resolve(dirname(importer), source.replace(/\.js$/, '.structure.ts'));
+      return existsSync(file) ? this.resolve(source.replace(/\.js$/, '.structure.js'), importer) : null;
+    },
+  });
+
   const removeEslintComments = () => {
     return {
       name: 'remove-eslint-comments',
@@ -196,6 +207,7 @@ export const defaultRollupConfig = (fileName, dependencies, manglePropsRegex, op
     external: !minified ? (dependencies ?? []) : (options.alwaysExternal ?? []),
     plugins: [
       defineDev(),
+      options.structure && withoutLook(),
       typescript({
         outDir: isProduction ? 'dist/' : isNode ? 'dist/node/' : 'dist/development/',
         compilerOptions: {

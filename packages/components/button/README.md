@@ -78,6 +78,7 @@ Production builds carry none of this.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 - `data-vera-look="none"` on the host or on the control drops the look. Pending still draws its mark and hides the label under it;
   `pending-mark="none"` turns both off.
+- **With no look of ours.** `import '@vera-components/button/structure'` in place of `@vera-components/button` registers the same element with the pending state, its mark and what is said, and none of the look. The variant, the appearance, the scale and the shape are still written on your control, for rules of your own (`custom-elements.json` lists them). Give it your own CSS, directives and motion, or link ours: `@vera-components/button/button.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. A `display` of your own on something the element hides shows it: add `:not([hidden])`.
 
 ## Before the script runs
 

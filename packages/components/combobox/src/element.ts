@@ -19,7 +19,7 @@ import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { groupNode } from './combobox/groups.js';
 import { completionOf, isSuggestion } from './combobox/rows.js';
-import { LOOK, SHEET } from './combobox/sheet.js';
+import { RULES, SHEET } from './combobox/sheet.js';
 import { createRefusal } from './combobox/validity.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
@@ -797,7 +797,7 @@ export const setup = (host: HTMLElement) => {
   if (isServer() || typeof host.showPopover !== 'function') return undefined;
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       const win = host.ownerDocument.defaultView as Window & typeof globalThis;
       host.setAttribute(`${MARK}-host`, '');
       let served: Served | null = null;

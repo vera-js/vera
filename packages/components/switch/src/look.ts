@@ -9,7 +9,7 @@
  * bare import of this one, and the look with it. Call `adopt(document)` for the page.
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { SWITCH_LOOK, SWITCH_SHEET } from './switch/sheet.js';
+import { RULES, SHEET } from './switch/sheet.js';
 
 /** Adopts the look into `root` (a document or a shadow root), once. */
-export const adopt = (root: Document | ShadowRoot): void => adoptOwnSheet(root, SWITCH_SHEET, SWITCH_LOOK);
+export const adopt = (root: Document | ShadowRoot): void => adoptOwnSheet(root, SHEET, RULES);
