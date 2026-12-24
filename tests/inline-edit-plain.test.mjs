@@ -161,6 +161,20 @@ test('whatever of the page\'s names the field by aria-controls belongs to it: fo
   assert.deepEqual(log.splice(0), [['t', 'one', 'two']], 'CONTROL');
 });
 
+test('a button that names its own menu, in a toolbar that names the field, belongs to the field (CONTROL: with no toolbar around it, not)', () => {
+  const document = page(`${FIELD}<div role="toolbar" aria-controls="t"><button type="button" id="in" aria-controls="m" aria-haspopup="menu">Size</button></div><button type="button" id="out" aria-controls="m">Size</button><div id="m"></div>`);
+  const field = document.querySelector('input');
+  const log = saves(document);
+  type(field, 'one');
+  document.getElementById('in').focus();
+  assert.deepEqual(log, []);
+  document.getElementById('out').focus();
+  assert.deepEqual(log.splice(0), [['t', 'old', 'one']]);
+  type(field, 'two');
+  document.getElementById('out').focus();
+  assert.deepEqual(log, [['t', 'one', 'two']], 'CONTROL');
+});
+
 test('a reset makes its value the saved one, unless the page cancels it; a mark taken off is the end of it', async () => {
   const document = page(`<form>${FIELD}</form>`);
   const form = document.querySelector('form'), field = document.querySelector('input');

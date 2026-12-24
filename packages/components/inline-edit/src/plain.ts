@@ -29,12 +29,16 @@ const serve = (field: Served): Edit => {
   return (field[KEY] = edit);
 };
 
-/** The field that `target` is for: in a button that saves it, or in anything of the page's that names it. */
+/** The field that `target` is for: in a button that saves it, or in anything of the page's that names it. A button that names its own menu may stand in a toolbar that names the field. */
 const fieldBy = (target: Element, by = INSIDE): Served | null => {
-  const inside = target.closest?.(by);
-  if (!inside) return null;
-  const root = inside.getRootNode() as Document | ShadowRoot;
-  return (inside.getAttribute('aria-controls')!.split(/\s+/).map((id) => root.getElementById(id)).find((each) => each !== null && isServed(each)) as Served | undefined) ?? null;
+  for (let at = target.closest?.(by); at; at = at.parentElement?.closest(by) ?? null) {
+    const root = at.getRootNode() as Document | ShadowRoot;
+    for (const id of at.getAttribute('aria-controls')!.split(/\s+/)) {
+      const field = root.getElementById(id);
+      if (field !== null && isServed(field)) return field;
+    }
+  }
+  return null;
 };
 
 /** Heard in capture, so a field is served before the event is at it. */

@@ -25,7 +25,7 @@ bundler. It needs no script. The import saves, with no core, and a field has not
 | `save-on-blur="false"` | `data-vera-save-on-blur="false"` |
 | `saving-label`, `saved-label`, `failed-label` | `data-vera-saving-label`, `data-vera-saved-label`, `data-vera-failed-label` |
 | a button with `data-vera-part="save"` or `"cancel"` inside | the same, anywhere on the page, with the field's id: `<button type="button" data-vera-part="save" aria-controls="title">Save</button>` |
-| anything else inside, as a button that inserts a date | the same, anywhere, with `aria-controls` and the field's id: focus going to it does not save, and leaving it for the rest of the page does. A button that changes the text gives the focus back (`field.focus()`): Safari puts it on no pressed button, and a field that nothing of has the focus is left, and saves |
+| anything else inside, as a button that inserts a date | the same, anywhere, with `aria-controls` and the field's id, on it or on a toolbar around it: focus going to it does not save, and leaving it for the rest of the page does. A button that changes the text gives the focus back (`field.focus()`): Safari puts it on no pressed button, and a field that nothing of has the focus is left, and saves. A menu that one of these opens belongs to the field if it names the field too |
 | `inlineeditsave` from the element | from the field |
 | `data-vera-saving` and `data-vera-failed` on the element | on the field |
 | `data-vera-look="none"` | the same |
