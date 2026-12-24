@@ -53,7 +53,7 @@ test('a press and a submit of a waiting button are refused before the page hears
   button.click();
   button.removeAttribute('data-vera-wait');
   await task();
-  assert.deepEqual([heard, button.getAttribute('aria-disabled')], [2, 'true'], "the page's");
+  assert.deepEqual([heard, button.getAttribute('aria-disabled')], [2, 'true'], "the page's, written after its first wait");
   button.remove();
 });
 

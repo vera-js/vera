@@ -2,6 +2,7 @@
  * **Development: each marked button is looked at once it is in the page, and again as its marks or its words change**: its accessible name, and a word of the
  * look that is none of its own. A page that is built has none of this, and no observer.
  */
+import { isNews, watchMarked } from '@verajs/components-utils';
 import { diagnostic, quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { APPEARANCES, nameWarnings, SCALES, SHAPES, VARIANTS } from './decide.js';
@@ -27,7 +28,7 @@ export const warnName = (control: Element, subject: string): void => {
     else code satisfies never;
 };
 
-/** On a button: what was said of it, so a second look says only what is new. */
+/** On a button: the name it was last looked at with. */
 const SAID = '_$veraButtonSaid$';
 
 /** A second into a wait, when a `<link>` in a shadow root has come too. An engine with no animations (jsdom) is not asked. */
@@ -47,27 +48,8 @@ const look = (button: Element): void => {
     warnOnce('button', SUBJECT, 'button-unknown-word', __DEV__ && PROSE['button-unknown-word'](name, quoted(value), words.filter((word) => word !== '').join(', ')), `${name} ${value}`);
   }
   if (button.matches(WAITS)) button.ownerDocument.defaultView?.setTimeout(drawn, DRAWN_BY, button);
-  const held = button as unknown as Record<string, string | undefined>;
   const { name, visible, explicit } = readName(button);
-  const now = JSON.stringify([name, explicit ? visible : '']);
-  if (held[SAID] === now) return;
-  held[SAID] = now;
-  warnName(button, SUBJECT);
+  if (isNews(button, SAID, JSON.stringify([name, explicit ? visible : '']))) warnName(button, SUBJECT);
 };
 
-/** A task after each change, so a framework that fills a button's words in its own effect has run. */
-export const watchMarks = (root: Document | ShadowRoot): void => {
-  const doc = root.ownerDocument ?? (root as Document);
-  const win = doc.defaultView as (Window & typeof globalThis) | null;
-  if (win === null || typeof win.MutationObserver !== 'function') return;
-  let timer = 0;
-  const later = (): void => {
-    if (timer !== 0) return;
-    timer = win.setTimeout(() => {
-      timer = 0;
-      for (const button of root.querySelectorAll(SUBJECT)) look(button);
-    }, 0);
-  };
-  new win.MutationObserver(later).observe(root, { childList: true, characterData: true, subtree: true, attributeFilter: [...Object.keys(WORDS), 'data-vera-wait', 'aria-label', 'aria-labelledby', 'title'] });
-  later();
-};
+export const watchMarks = (root: Document | ShadowRoot): void => watchMarked(root, SUBJECT, [...Object.keys(WORDS), 'data-vera-wait', 'aria-label', 'aria-labelledby', 'title'], look);

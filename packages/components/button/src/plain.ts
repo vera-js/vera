@@ -11,6 +11,7 @@
  */
 import { want } from '@verajs/hooks/announce';
 import type { Wanted } from '@verajs/hooks/announce';
+import { listenIn } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { watchMarks } from './button/checks.js';
 import { PROSE } from './diagnostics.js';
@@ -33,10 +34,12 @@ const labelOf = (button: Element): string => {
 
 /**
  * **Tells `button` how it stands**: whether it waits now, and in which words, asked anew at each sign, so no order of them matters.
- * `sent` is a wait that stood in the page before this file did: its `aria-disabled` came with it, and goes with it. Any other `aria-disabled` that is there
- * already is the page's, and stays.
+ *
+ * **An `aria-disabled` that stands there at its first wait came with the wait, and goes with it**: a server wrote it, or a clone or an `innerHTML` copy of a waiting
+ * button carried ours. Ours is off after each wait, so one that stands there at a later wait is the page's, and stays. Taken for the page's the first time, it
+ * would leave a button that works called unavailable for good.
  */
-const tell = (button: Element, sent = false): void => {
+const tell = (button: Element): void => {
   const marked = button as Marked;
   const waits = button.isConnected && button.matches(WAITS);
   const label = labelOf(button);
@@ -46,7 +49,7 @@ const tell = (button: Element, sent = false): void => {
     /** Its own words say more than a labeled spinner in it would, and the default says less: announce lets the button speak for what is inside. */
     button.toggleAttribute('data-vera-speaks', label === button.getAttribute(NAME));
     if (!waiting) {
-      const ours = sent || !button.hasAttribute('aria-disabled');
+      const ours = waiting === undefined || !button.hasAttribute('aria-disabled');
       if (ours) button.setAttribute('aria-disabled', 'true');
       /**
        * Of this button alone, from its first wait on: it hears an end out of the page, and a wait taken off and put on again before the next frame, for which
@@ -100,13 +103,10 @@ const onEvent = (event: Event): void => {
 
 /** Listens in `root` (a document or a shadow root), once. `button.css` is yours to link in it. */
 export const adopt = (root: Document | ShadowRoot): void => {
-  const marked = root as Marked;
-  if (marked[LISTENING]) return;
-  marked[LISTENING] = true;
-  /** Captured, so a press is refused before a listener of the page on the button or around it. */
-  for (const type of ['click', 'auxclick', 'submit', 'animationstart']) root.addEventListener(type, onEvent, true);
+  /** A press is refused before a listener of the page on the button or around it. */
+  if (!listenIn(root, LISTENING, ['click', 'auxclick', 'submit', 'animationstart'], onEvent)) return;
   /** Sent by a server, or added before this file came: their marks may be turning already. */
-  for (const button of root.querySelectorAll(WAITS)) tell(button, true);
+  for (const button of root.querySelectorAll(WAITS)) tell(button);
   if (__DEV__) watchMarks(root);
 };
 

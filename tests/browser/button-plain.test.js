@@ -138,10 +138,17 @@ for (const { form: name, html, wait, done } of FORMS)
       expect(document.activeElement === button, `${ON}: focus, after`).to.equal(true);
     });
 
-    it('an aria-disabled of the page stays', async () => {
-      const wrap = await mount(html('<button type="button" aria-disabled="true">Save</button>', true));
+    it('an aria-disabled the page writes between two waits stays (CONTROL: that of the first wait went)', async () => {
+      const wrap = await mount(html('<button type="button">Save</button>', true));
       const button = wrap.querySelector('button');
-      await until(() => said().length > 0, `${ON}: CONTROL, the wait began`, 4000);
+      await busy(button);
+      wait(button, false);
+      await settle();
+      await rested(button);
+      button.setAttribute('aria-disabled', 'true');
+      wait(button, true, 'Saving more');
+      await settle();
+      await until(() => said().includes('Saving more'), `${ON}: CONTROL, the wait began`, 4000);
       wait(button, false);
       await settle();
       await task();
@@ -342,6 +349,21 @@ describe('the plain form', () => {
     await until(() => said(doc).includes('Saving it'), `${ON}: said there`, 4000);
     button.removeAttribute('data-vera-wait');
     await rested(button);
+  });
+
+  it('an aria-disabled that comes with a wait goes with it: in a fragment swapped in later, in a clone and in a copy by innerHTML', async () => {
+    const wrap = await mount('<button data-vera-button data-vera-wait type="button">Save</button><p></p><p></p>');
+    const [button, cloned, copied] = wrap.children;
+    await busy(button);
+    cloned.append(button.cloneNode(true));
+    copied.innerHTML = button.outerHTML;
+    wrap.insertAdjacentHTML('beforeend', '<button data-vera-button data-vera-wait="Saving it" aria-disabled="true" type="button">Save</button>');
+    const later = [cloned.firstElementChild, copied.firstElementChild, wrap.lastElementChild];
+    expect(later.map((each) => each.getAttribute('aria-disabled')), `${ON}: CONTROL`).to.deep.equal(['true', 'true', 'true']);
+    await until(() => said().includes('Saving it'), `${ON}: heard`, 4000);
+    for (const each of later) each.removeAttribute('data-vera-wait');
+    for (const each of later) await rested(each);
+    expect(later.map((each) => each.hasAttribute('data-vera-speaks')), ON).to.deep.equal([false, false, false]);
   });
 
   it('a press that sets the wait is the only one: a double click and a repeated Enter submit once', async () => {

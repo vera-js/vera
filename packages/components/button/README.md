@@ -46,6 +46,7 @@ button, those added later too. It needs no core, and nothing is put in your butt
 - The start of that mark's animation is how the wait is heard. A page that takes every animation off with `animation: none !important` still has its presses
   refused, but `aria-disabled` comes at the first refused press, and so do the words. For less motion leave that to us: under `prefers-reduced-motion: reduce` the mark pulses.
 - The mark is in `button.css` too, so a button a server sends waiting turns before any script runs. Add `aria-disabled="true"` to it, which goes when the wait ends.
+- An `aria-disabled` of your own that is there before a button's first wait goes with that wait: write it again after. One written later stays.
 - For a look of your own, link the file all the same and write `data-vera-look="none"` on the button: the look goes, and the mark of a wait stays.
 
 ## Your control, required
