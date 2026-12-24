@@ -22,6 +22,7 @@ const INSIDE = {
   'gradient-editor': { 'data-away': 'on the bar while a stop is dragged off it', 'data-empty': 'on the dial while the angle is a word' },
   'image-cropper': { 'data-handle': 'which corner or side a handle of the frame is', 'data-whole': 'on the frame while it is the whole picture' },
   rating: { 'data-fill': 'how much of one star is drawn, in tenths' },
+  select: { 'data-longest': 'the labels its value is as wide as, with sizing="options"' },
   scheduler: {
     'data-vera-days': "the list the element took for the days",
     'data-vera-bar': 'an event drawn over days, in the month',

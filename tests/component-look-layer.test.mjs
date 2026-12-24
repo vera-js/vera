@@ -205,4 +205,4 @@ test('a document gets the sheet in the layer and its !important after it, a shad
 });
 
 /** What is read: the calls, the components they are of, the rules in the layer, those of them the look's guard is on, and the `!important` rules. */
-const COUNTS = { sheets: 89, components: 78, rules: 1428, looks: 1109, important: 20 };
+const COUNTS = { sheets: 89, components: 78, rules: 1429, looks: 1109, important: 20 };

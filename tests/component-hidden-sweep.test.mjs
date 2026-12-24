@@ -39,6 +39,7 @@ const OWN = [
   ['table', '>tbody>tr[data-vera-part="detail"][hidden]', 'shown only where scripting is off, and nothing there could open it'],
   ['toast', ':popover-open', 'shown and hidden as a popover by the element'],
   ...['trigger', 'value', 'pill', 'pill-icon', 'pill-remove', 'clear', 'menu', 'option', 'option-icon', 'option-label', 'group-label'].map((part) => ['select', `[part='${part}']`, 'in the shadow root, drawn by select/element.ts']),
+  ['select', '[data-longest]', 'on the value, in the shadow root, drawn by select/element.ts'],
 ];
 
 /** Files that write `display:` and hold no sheet, with what it is. */
