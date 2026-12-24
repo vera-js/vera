@@ -1,0 +1,58 @@
+import { adoptOwnSheet } from './own-sheet.js';
+import { isNews, listenIn, watchMarked } from './plain-form.js';
+import { holdsMarkup } from './served-text.js';
+
+/**
+ * **The plain form of a component that keeps a text** (local-time, format-number, relative-time): the page's own marked element, its text written now and after each
+ * change to it. There is no look to link, so the rule it is heard by, an animation of nothing, is adopted here. Our own writes are taken back out of the observer.
+ */
+export type PlainText<T extends HTMLElement> = {
+  /** `_$…$` names on the root and on each element: whichever copy of the package came first serves it. */
+  key: string;
+  sheet: string;
+  /** The name of the animation. */
+  heard: string;
+  selector: string;
+  /** The tag that serves such an element itself. */
+  tag: string;
+  names: readonly string[];
+  write: (element: T) => void;
+};
+
+/**
+ * Development: `look` at each element with the attribute `mark` as it comes and as an attribute of it changes, and not as its text does, which is ours. One on another
+ * kind of element is `wrong`. The tag says what is wrong with its own.
+ */
+export const watchText = <T extends HTMLElement>(root: Document | ShadowRoot, mark: string, { key, selector, tag, names }: PlainText<T>, look: (element: T) => void, wrong: (element: Element) => void): void =>
+  watchMarked(root, `[${mark}]`, [mark, 'datetime', 'value', ...names], (element) => {
+    if (element.closest(tag) !== null) return;
+    const now = [holdsMarkup(element), ...[...element.attributes].map(({ name, value }) => (name === 'title' ? '' : `${name}=${value}`))].join('|');
+    if (!isNews(element, `${key}Said`, now)) return;
+    if (element.matches(selector)) look(element as T);
+    else wrong(element);
+  });
+
+/** Serves `root` (a document or a shadow root), once: true the first time. */
+export const adoptText = <T extends HTMLElement>(root: Document | ShadowRoot, { key, sheet, heard, selector, tag, names, write }: PlainText<T>): boolean => {
+  const serve = (element: T): void => {
+    const held = element as unknown as Record<string, (() => void) | undefined>;
+    if (held[key] === undefined) {
+      if (element.closest(tag) !== null) return;
+      const observer = new MutationObserver(() => held[key]!());
+      held[key] = () => {
+        write(element);
+        observer.takeRecords();
+      };
+      observer.observe(element, { childList: true, characterData: true, subtree: true, attributeFilter: ['lang', ...names] });
+    }
+    held[key]!();
+  };
+  const onStart = (event: Event): void => {
+    if ((event as AnimationEvent).animationName === heard) serve(event.target as T);
+  };
+  if (!listenIn(root, key, ['animationstart'], onStart)) return false;
+  adoptOwnSheet(root, sheet, `:where(${selector}){animation:${heard} 1ms}@keyframes ${heard}{}`);
+  /** Sent by a server, or added before this file came. */
+  for (const element of root.querySelectorAll<T>(selector)) serve(element);
+  return true;
+};

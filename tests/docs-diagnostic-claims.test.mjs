@@ -354,6 +354,9 @@ const CLAIMS = new Map([
   ['packages/components/icon/README.md#fe276a1ee1', 'pinned by tests/icon.test.mjs: the decorative default and the label mode switch, both ways'], // naming: aria-hidden by default, role=img + aria-label with label
   ['packages/components/spinner/README.md#883ead8029', 'pinned by tests/spinner-element.test.mjs: a busy owner keeps the spinner silent, read when the window closes; in a pending button with no pending-label both are said'], // the owner speaks; one that does not leaves the load unspoken
   ['packages/components/checkbox/README.md#a764b2c6f6', 'pinned by tests/checkbox-element.test.mjs: a host with no input warns checkbox-no-control, an input whose labels give no text checkbox-no-name, every labeled one nothing, production silent'], // In development, a host with no checkbox input warns …
+  ['packages/components/format-number/README.md#6dd4cac429', 'format-number-wrong-element'], // what is written wrong is named in development | the same, and a mark on another element is named
+  ['packages/components/local-time/README.md#6dd4cac429', 'local-time-wrong-element'],
+  ['packages/components/relative-time/README.md#6dd4cac429', 'relative-time-wrong-element'],
   ['packages/components/progress/README.md#2b2708c419', 'progress-no-value'], // the name and the value text checked in development | the same, and …
   ['packages/components/spinner/README.md#db7ee8f3fd', 'spinner-silent'], // one with no words and no busy owner is named in development
   ['packages/components/switch/README.md#8ccb43e1a0', 'switch-no-role'], // the name checked in development | the same, and a missing role or a mark on something that is no checkbox is named

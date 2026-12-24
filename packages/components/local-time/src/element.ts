@@ -7,10 +7,10 @@
  * have written its own by then, and an old one put back would be wrong.
  */
 import { effect, isServer } from '@verajs/core';
-import { holdsMarkup, languageOf, momentOf, optionsOf, servingText, standing, writeText } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
-import type { IntlOptions, Moment } from '@verajs/components-utils';
+import { momentOf, optionsOf, plainStart, servingText } from '@verajs/components-utils';
+import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { createWriter, NAMES, warnOptions, warnTime } from './local-time/text.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute: the one observer hears the host's too. */
 export const options = {
@@ -19,82 +19,26 @@ export const options = {
   ownsChildren: true,
 } as const;
 
-/** The attributes that say which parts of the date show, and those of the time of day. */
-const DATE = ['date-style', 'weekday', 'year', 'month', 'day'];
-const TIME = ['time-style', 'hour', 'minute', 'second', 'time-zone-name'];
-/** Those that say how, whatever shows. */
-const HOW = ['time-zone', 'hour-cycle'];
-
 /** What the observer hears, on the host and on the `<time>`. */
-const HEARD = ['datetime', 'lang', ...DATE, ...TIME, ...HOW];
-
-const formatter = (language: string | undefined, given: IntlOptions): Intl.DateTimeFormat => new Intl.DateTimeFormat(language, given as Intl.DateTimeFormatOptions);
-
-/** A whole day has no time of day to show, so those attributes are not asked of it. */
-const given = (host: Element, moment: Moment): IntlOptions => optionsOf(host, moment.timed ? [...DATE, ...TIME, ...HOW] : DATE);
-
-/** The date, and the time of day if there is one, when no attribute says which parts show. */
-const DAY: IntlOptions = { year: 'numeric', month: 'short', day: 'numeric' };
-const CLOCK: IntlOptions = { hour: 'numeric', minute: '2-digit' };
-
-/** The formatter for what stands of the host's attributes, in the zone the moment calls for. */
-const formatFor = (language: string | undefined, moment: Moment, options: IntlOptions): Intl.DateTimeFormat => {
-  const kept = { ...standing((each) => formatter(language, each), options) };
-  if (!Object.keys(kept).some((name) => !/^(?:timeZone|timeZoneName|hourCycle)$/.test(name))) Object.assign(kept, DAY, moment.timed ? CLOCK : {});
-  /**
-   * Read as UTC, so written as UTC: a whole day, and a time that names no zone, are never moved by one. And no zone is named,
-   * which the long and full time styles do too.
-   */
-  if (!moment.zoned) {
-    kept.timeZone = 'UTC';
-    delete kept.timeZoneName;
-    if (kept.timeStyle === 'long' || kept.timeStyle === 'full') kept.timeStyle = 'medium';
-  }
-  return formatter(language, kept);
-};
+const HEARD = ['datetime', 'lang', ...NAMES];
 
 /** The moment written while connected. Returns the release. */
 const telling = (host: Element): (() => void) | undefined => {
-  /** The last formatter, and what it was made for; and what development last warned about the attributes for. */
-  let format: Intl.DateTimeFormat | undefined;
-  let key = '';
-  let warned = '';
-
-  /** Development: the warnings this host calls for. Each code is named literally at its call. */
-  const warn = (time: HTMLTimeElement | null): void => {
+  const write = createWriter();
+  /** What development last checked the attributes for. */
+  let warned: string | undefined;
+  /** Development: the warnings this host calls for, and once for a page that the tag goes. */
+  const look = (time: HTMLTimeElement | null): void => {
     const subject = `<${host.localName}>`;
-    const value = time?.getAttribute('datetime') ?? null;
-    const moment = momentOf(value ?? '');
-    if (time === null || value === null) console.warn(diagnostic('local-time', subject, 'local-time-no-time', __DEV__ && PROSE['local-time-no-time']()));
-    else if (moment === null) console.warn(diagnostic('local-time', subject, 'local-time-bad-datetime', __DEV__ && PROSE['local-time-bad-datetime'](value)));
-    else if (moment.timed && !moment.zoned) console.warn(diagnostic('local-time', subject, 'local-time-no-offset', __DEV__ && PROSE['local-time-no-offset'](value)));
-    if (time !== null && holdsMarkup(time)) console.warn(diagnostic('local-time', subject, 'local-time-markup', __DEV__ && PROSE['local-time-markup']()));
-    if (moment === null || warned === key) return;
-    warned = key;
-    standing((each) => formatter(undefined, each), given(host, moment), (name, refused) =>
-      console.warn(diagnostic('local-time', subject, 'local-time-bad-option', __DEV__ && PROSE['local-time-bad-option'](name, refused))),
-    );
+    warnTime(subject, time);
+    if (time === null) return;
+    warnOnce('local-time', subject, 'local-time-tag-goes', __DEV__ && PROSE['local-time-tag-goes'](plainStart(host, time, 'data-vera-local-time', NAMES.map((name) => [name, `data-vera-${name}`]))));
+    const now = JSON.stringify([momentOf(time.getAttribute('datetime') ?? '')?.timed, optionsOf(host, NAMES)]);
+    if (warned === now) return;
+    warned = now;
+    warnOptions(subject, host, time);
   };
-
-  const served = servingText<HTMLTimeElement>(
-    host,
-    'time',
-    HEARD,
-    (time) => {
-      const moment = momentOf(time?.getAttribute('datetime') ?? '');
-      if (time === null || moment === null) return;
-      const language = languageOf(time);
-      const asked = given(host, moment);
-      const now = JSON.stringify([language, moment.zoned, moment.timed, asked]);
-      if (format === undefined || key !== now) {
-        format = formatFor(language, moment, asked);
-        key = now;
-      }
-      writeText(time, format.format(moment.at));
-    },
-    __DEV__ ? warn : undefined,
-  );
-  return served?.release;
+  return servingText<HTMLTimeElement>(host, 'time', HEARD, (time) => time !== null && write(host, time), __DEV__ ? look : undefined)?.release;
 };
 
 /**

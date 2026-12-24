@@ -1,17 +1,35 @@
 # @vera-components/format-number
 
-`<vera-format-number>`: your own `<data value>`, written as a number, a currency, a unit or a percentage in the page's
-language.
+Your own `<data value>`, written as a number, a currency, a unit or a percentage in the page's language, by a mark on it, with no element around it. The tag, `<vera-format-number>`, does the same around it. **It goes away in the next
+minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/format-number';
+import '@vera-components/format-number/plain';
 
-document.body.innerHTML = `
-  <vera-format-number currency="EUR"><data value="1234.5">1234.50 EUR</data></vera-format-number>`;
+document.body.innerHTML = '<data value="1234.5" data-vera-format-number data-vera-currency="EUR">1234.50 EUR</data>';
 ```
 
-## When you need it
+## On your own `<data>`
+
+There is no look and no sheet to link, and it needs no core.
+
+| `<vera-format-number>` | On your own `<data>` |
+| --- | --- |
+| around it | `data-vera-format-number` on it |
+| `currency`, `unit`, `notation` and every other option | the same with `data-vera-` before it: `data-vera-currency="EUR"` |
+| `percent` | `data-vera-percent`. `"false"` is not one, as a framework writes it |
+| what is written wrong is named in development | the same, and a mark on another element is named |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+One that stands in the page at the import is written at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it, so your text shows for that
+frame; an `animation` of your own on it, or `animation: none !important`, takes that away. From then on each change of it is followed as below.
+
+## The tag, `<vera-format-number>`, until the next minor version
+
+What follows is of the tag. What it says of your text, of what shows and of the language holds for a marked `<data>` too.
+
+### When you need it
 
 For a `value` a script changes after the page is served, and for hand-written pages. A number that does not change needs only
 the page's language, which a server or a template knows as well as the browser does: call `Intl.NumberFormat` there and send

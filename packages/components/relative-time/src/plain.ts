@@ -1,0 +1,69 @@
+/**
+ * **The `./plain` entry: your own `<time data-vera-relative-time>` kept as "3 hours ago", with no element of ours around it and no core.**
+ * What the tag has as attributes is on the element itself, each with `data-vera-` before it. Importing this serves the document (its one side effect); `adopt(root)` a shadow
+ * root. One that is added later is heard by the start of an animation of nothing, a frame after it is in the page, so nothing watches the page for it.
+ */
+import { adoptText, watchText, type PlainText } from '@verajs/components-utils';
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from './diagnostics.js';
+import { createWords, NAMES, update, warn, type Asking } from './relative-time/words.js';
+import { unfollow } from './relative-time/clock.js';
+
+export { update };
+
+const MARK = 'data-vera-relative-time';
+const PREFIX = 'data-vera-';
+const SUBJECT = `[${MARK}]`;
+
+/** On a `<time>`: what writes its words, and the document whose clock it follows. */
+const WORDS = '_$veraRelativeTimeWords$';
+type Kept = HTMLTimeElement & Asking & { [WORDS]?: ReturnType<typeof createWords> & { doc: Document } };
+/**
+ * The clock keeps this until the words are next due, a day from now for an old date, and the `<time>` may have left the page long before: so it holds it weakly, and
+ * is made apart from what holds it. One put back is heard again.
+ */
+const tickOf = (doc: Document, held: WeakRef<Kept>): (() => void) => {
+  const tick = (): void => {
+    const time = held.deref();
+    if (time?.isConnected) time._$relativeTimeUpdate$?.();
+    else unfollow(doc, tick);
+  };
+  return tick;
+};
+const write = (time: Kept): void => {
+  const doc = time.ownerDocument;
+  if (time[WORDS]?.doc !== doc) {
+    time[WORDS]?.stop();
+    time[WORDS] = { doc, ...createWords(time, tickOf(doc, new WeakRef(time)), PREFIX) };
+  }
+  time[WORDS]!.pass(time);
+};
+
+const textOf = (): PlainText<Kept> => {
+  return {
+    key: '_$relativeTimeUpdate$',
+    sheet: '_$veraRelativeTimeHeard$',
+    heard: 'vera-relative-time-heard',
+    selector: `time${SUBJECT}`,
+    tag: 'vera-relative-time',
+    names: ['datetime', ...NAMES.map((name) => `${PREFIX}${name}`)],
+    write,
+  };
+};
+
+/** Serves `root` (a document or a shadow root), once. */
+export const adopt = (root: Document | ShadowRoot): void => {
+  const text = textOf();
+  if (!adoptText(root, text) || !__DEV__) return;
+  watchText(
+    root,
+    MARK,
+    text,
+    (time) => {
+      warn(SUBJECT, time, time, PREFIX);
+    },
+    (element) => console.warn(diagnostic('relative-time', SUBJECT, 'relative-time-wrong-element', __DEV__ && PROSE['relative-time-wrong-element'](element.localName))),
+  );
+};
+
+if (typeof document !== 'undefined') adopt(document);

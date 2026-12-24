@@ -39,7 +39,7 @@ describe('vera-local-time', () => {
   it('an option the engine refuses costs that option alone, and development names it', async () => {
     const said = [];
     const { warn } = console;
-    console.warn = (line) => said.push(String(line));
+    console.warn = (line) => String(line).trim().endsWith('(local-time-tag-goes)') || said.push(String(line));
     try {
       const wrap = document.createElement('div');
       wrap.lang = 'en';

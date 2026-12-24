@@ -1,17 +1,35 @@
 # @vera-components/relative-time
 
-`<vera-relative-time>`: your own `<time>`, kept as "3 hours ago" or "in 3 hours" in the page's language, and as the date
-once that says more.
+Your own `<time>`, kept as "3 hours ago" or "in 3 hours" in the page's language, and as the date once that says more, by a mark on it, with no element around it. The tag, `<vera-relative-time>`, does the same around it. **It goes away in the next
+minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/relative-time';
+import '@vera-components/relative-time/plain';
 
-document.body.innerHTML = `
-  <p>Posted <vera-relative-time><time datetime="2026-12-02T10:00:00Z">December 2, 2026</time></vera-relative-time></p>`;
+document.body.innerHTML = '<p>Posted <time datetime="2026-12-02T10:00:00Z" data-vera-relative-time>December 2, 2026</time></p>';
 ```
 
-## Your date, required
+## On your own `<time>`
+
+There is no look and no sheet to link, and it needs no core.
+
+| `<vera-relative-time>` | On your own `<time>` |
+| --- | --- |
+| around it | `data-vera-relative-time` on it |
+| `threshold`, `with-title` | `data-vera-threshold`, `data-vera-with-title` |
+| `clock="manual"`, and `element.update(now)` | `data-vera-clock="manual"`, and `update(time, now)` from the same import |
+| what is written wrong is named in development | the same, and a mark on another element is named |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+One that stands in the page at the import is written at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it, so your text shows for that
+frame; an `animation` of your own on it, or `animation: none !important`, takes that away. From then on each change of it is followed as below.
+
+## The tag, `<vera-relative-time>`, until the next minor version
+
+What follows is of the tag. What it says of your text, of what shows and of the language holds for a marked `<time>` too.
+
+### Your date, required
 
 Write the `<time>` with its `datetime` and the date as its text. That text is what shows with no script and from a
 server. The element rewrites it and nothing else, in the text node already there, and leaves the last words when it
