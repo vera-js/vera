@@ -41,7 +41,7 @@
   .vp-pricing > ul {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-    gap: 32px 24px;
+    gap: 40px 24px;
   }
 
   .vp-pricing > ul > li {
@@ -79,10 +79,13 @@
     box-shadow: inset 0 0 0 1px var(--vera-accent, light-dark(oklch(0.56 0.22 280), oklch(0.72 0.16 280)));
   }
 
+  /* Half over the edge; a second line grows up, away from the name */
   .vp-pricing em {
     position: absolute;
-    inset-block-start: -15px;
+    inset-block-end: calc(100% - 15px);
     inset-inline-start: 24px;
+    box-sizing: border-box;
+    max-inline-size: calc(100% - 48px);
     padding: 2px 12px;
     border: 1px solid transparent;
     border-radius: 999px;
@@ -92,6 +95,7 @@
     font-style: normal;
     font-weight: 600;
     line-height: 1.6;
+    overflow-wrap: anywhere;
   }
 
   /* What is in it. The mark is drawn, so nothing is read out for it */
