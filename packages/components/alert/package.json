@@ -39,12 +39,26 @@
       "types": "./dist/development/vera-alert-element.d.ts",
       "development": "./dist/development/vera-alert-element.js",
       "default": "./dist/vera-alert-element.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-alert-plain.d.ts",
+      "development": "./dist/development/vera-alert-plain.js",
+      "default": "./dist/vera-alert-plain.min.js"
+    },
+    "./alert.css": "./dist/vera-alert.css"
   },
   "sideEffects": [
     "./dist/development/vera-alert.js",
-    "./dist/vera-alert.min.js"
+    "./dist/vera-alert.min.js",
+    "./dist/development/vera-alert-plain.js",
+    "./dist/vera-alert-plain.min.js",
+    "./dist/vera-alert.css"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -65,7 +79,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -128,6 +143,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/alert",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

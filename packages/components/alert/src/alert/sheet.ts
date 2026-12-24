@@ -9,13 +9,11 @@
  * - **Color is never the only sign**: the edge is colored, the word is said, and the author's own text says what happened.
  */
 import { ACCENT, BORDER, DANGER, FG, FG_MUTED, FOCUS, HOVER, RADIUS, SUCCESS, SURFACE, WARNING } from '@verajs/components-utils';
+import { MOVES, ON } from './mark.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraAlertLook$';
 
-const ON = '[data-vera-alert]:not([data-vera-look="none"])';
-/** Where the motion runs: the look on, and no `data-vera-motion="none"` on it or around it (the look stays, the motion goes). */
-const MOVES = `${ON}:not([data-vera-motion="none"],[data-vera-motion="none"] *)`;
 /** The motion's time and curve, each a public property: `--vera-alert-duration`, `--vera-alert-easing`. */
 const TIME = 'var(--vera-alert-duration,.2s)';
 const MOTION = `${TIME} var(--vera-alert-easing,ease)`;

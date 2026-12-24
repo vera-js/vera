@@ -12,7 +12,9 @@ const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.exampl
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = dom.window[key];
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(icon-tag-goes)') ? goes : said).push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/icon');
@@ -146,4 +148,9 @@ test('hostile strings through src and label create nothing beyond <svg><use>', a
     for (const el of icon.querySelectorAll('*')) for (const { name } of el.attributes) assert.ok(!/^on/i.test(name), `${name} on ${el.localName}`);
     assert.equal(icon.getAttribute('aria-label'), value, 'label is text, set as an attribute value');
   }
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<svg data-vera-icon aria-hidden="true">/);
 });

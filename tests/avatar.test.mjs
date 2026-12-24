@@ -15,7 +15,9 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   globalThis[key] = dom.window[key];
 after(() => dom.window.close());
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(avatar-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
@@ -242,4 +244,9 @@ test('development says: no name and no picture, an <img> with no alt, a status w
   assert.deepEqual(codes(), []);
   await mount('<vera-avatar><img src="/a.png" alt=""><span data-vera-part="status">Online</span></vera-avatar>');
   assert.deepEqual(codes(), [], 'CONTROL: the correct markup says nothing');
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<span data-vera-avatar/);
 });

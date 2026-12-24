@@ -1,8 +1,34 @@
 # @vera-components/rating
 
-`<vera-rating>`: a rating shown as stars, beside your own words.
+A rating shown as stars, beside your own words, by a mark on their element. The tag, `<vera-rating>`, does the same around them. **It goes away in the next minor version**, and in development it prints
+the markup to write in its place.
 
 <!-- recipe -->
+```js
+import '@vera-components/rating/plain';
+
+document.body.innerHTML = '<span data-vera-rating data-vera-value="3.7">3.7 out of 5</span>';
+```
+
+## On your own element
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/rating/dist/vera-rating.css" />`, or import `@vera-components/rating/rating.css` with a bundler. The
+import adds the stars, and needs no core.
+
+| `<vera-rating>` | On your own element |
+| --- | --- |
+| `value`, `max` | `data-vera-rating data-vera-value="3.7"`, `data-vera-max` |
+| `data-vera-look="none"` | the same: only your words show |
+| a missing word or value named in development | the same |
+| works in any shadow root | link `rating.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+One that stands in the page at the import has its stars at once. One that is added later has them a frame after it, by the start of an animation of nothing on it; an `animation` of your own
+on it, or `animation: none !important`, takes that away. From then on a change of its value is followed, and words you write over ours leave the stars there.
+
+## The tag, `<vera-rating>`, until the next minor version
+
+What follows is of the tag. What it says of the words, of the value and of the look holds for a marked element too.
+
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';

@@ -48,7 +48,7 @@ export const gaps = (surface, demo, seen) => {
 };
 
 /** A warning every use of an attribute has with the plain entry, which is what this loads, so a demo that shows the attribute has it: by component, its one code. */
-const BY_DESIGN = { button: 'button-tag-goes', checkbox: 'checkbox-tag-goes', spinner: 'spinner-tag-goes', progress: 'progress-tag-goes', 'relative-time': 'relative-time-tag-goes', 'format-number': 'format-number-tag-goes', 'local-time': 'local-time-tag-goes', switch: 'switch-tag-goes', dialog: 'dialog-tag-goes', 'signature-pad': 'signature-pad-required-drawing', 'color-picker': 'color-picker-no-oklch', 'data-grid': 'data-grid-no-filter' };
+const BY_DESIGN = { avatar: 'avatar-tag-goes', icon: 'icon-tag-goes', rating: 'rating-tag-goes', button: 'button-tag-goes', checkbox: 'checkbox-tag-goes', spinner: 'spinner-tag-goes', progress: 'progress-tag-goes', alert: 'alert-tag-goes', kbd: 'kbd-tag-goes', 'relative-time': 'relative-time-tag-goes', 'format-number': 'format-number-tag-goes', 'local-time': 'local-time-tag-goes', switch: 'switch-tag-goes', dialog: 'dialog-tag-goes', 'signature-pad': 'signature-pad-required-drawing', 'color-picker': 'color-picker-no-oklch', 'data-grid': 'data-grid-no-filter' };
 
 const COMPONENT = process.env.VERA_DEMO_COMPONENT;
 if (COMPONENT) {

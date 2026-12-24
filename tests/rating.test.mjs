@@ -9,7 +9,9 @@ import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(rating-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle'])
@@ -91,4 +93,9 @@ test('development warns once: no words, no value; production says nothing (CONTR
     el.parentNode.remove();
   }
   said.length = 0;
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<span data-vera-rating data-vera-value="/);
 });

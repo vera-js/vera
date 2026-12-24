@@ -16,7 +16,9 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
 let reported = 'Linux x86_64';
 Object.defineProperty(dom.window.navigator, 'platform', { configurable: true, get: () => reported });
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(kbd-tag-goes)') ? goes : said).push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/kbd');
@@ -115,4 +117,9 @@ test('development warns for no keys and for an unknown platform (quoted); produc
   assert.equal(combo(element).textContent, 'Ctrl+K', 'an unknown platform follows the reader');
   await mount('<vera-kbd keys="Mod+K" platform="other"></vera-kbd>');
   assert.deepEqual(said, [], 'CONTROL: a valid kbd says nothing');
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<kbd data-vera-kbd data-vera-keys="/);
 });
