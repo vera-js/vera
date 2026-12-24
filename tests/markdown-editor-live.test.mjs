@@ -31,7 +31,7 @@ win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, 
 
 const { EditorState, EditorSelection } = await import('@codemirror/state');
 const { undo } = await import('@codemirror/commands');
-const { ensureSyntaxTree } = await import('@codemirror/language');
+const { ensureSyntaxTree, forceParsing } = await import('@codemirror/language');
 const { markdown, markdownLanguage } = await import('@codemirror/lang-markdown');
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
 const { hiddenSigns, marksOf } = await import(new URL('live/styling.ts', SRC).href);
@@ -40,10 +40,15 @@ const { EditorView } = await import('@codemirror/view');
 const { autoCloseTags } = await import('@codemirror/lang-html');
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 
+/** The text's state with the whole of it parsed: the state that was parsed keeps the tree it was made with, which on a busy machine is unfinished, and the next one has it all. */
+const parsed = (text) => {
+  const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
+  assert.notEqual(ensureSyntaxTree(state, text.length, 60000), null, 'CONTROL: the whole text is parsed');
+  return state.update({}).state;
+};
 /** What a reader sees of a text, with the caret at `at` or nowhere. */
 const seen = (text, at) => {
-  const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
-  ensureSyntaxTree(state, text.length, 5000);
+  const state = parsed(text);
   const { signs } = marksOf(state, 0, text.length);
   const hidden = hiddenSigns(signs, at === undefined ? [] : EditorSelection.single(at).ranges);
   let out = text;
@@ -72,16 +77,14 @@ test('the signs are out of sight, and in sight where the caret is in what they b
 
 test('no sign that goes out of sight holds a line break (CONTROL: on one line the same link\'s tail goes)', () => {
   for (const text of ['[a](u\n"title")', '[a](u "ti\ntle")', '**a\nb**', '[a\nb](u)', '> **a\n> b**']) {
-    const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
-    ensureSyntaxTree(state, text.length, 5000);
+    const state = parsed(text);
     for (const { from, to } of marksOf(state, 0, text.length).signs) assert.equal(text.slice(from, to).includes('\n'), false, JSON.stringify([text, text.slice(from, to)]));
   }
   assert.equal(seen('[a](u "title")'), 'a', 'CONTROL');
 });
 
 const tables = (text) => {
-  const state = EditorState.create({ doc: text, extensions: [markdown({ base: markdownLanguage })] });
-  ensureSyntaxTree(state, text.length, 5000);
+  const state = parsed(text);
   return tablesOf(state).map((table) => ({ ...table, ...contentOf(state, table) }));
 };
 /** Each row's cells, as they are seen. */
@@ -114,9 +117,12 @@ const open = (text = '', attributes = {}, prepare = () => {}, extensions = []) =
   const no = () => false;
   live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: () => moves++, extensions });
   document.querySelector('div').append(live.view.dom);
+  whole();
   return live;
 };
 const doc = () => live.view.state.doc.toString();
+/** The rest of a parse that CodeMirror leaves for later on a busy machine: an edit gives it 20 ms. */
+const whole = (view = live.view) => assert.equal(forceParsing(view, view.state.doc.length, 60000), true, 'CONTROL: the whole text is parsed');
 
 test('a table is drawn while the caret is not in it, its place is the cell\'s after an edit above, and the text is never changed', () => {
   const text = 'x\n\n| a | b |\n| - | - |\n| 1 | **2** |\n\ny';
@@ -125,6 +131,7 @@ test('a table is drawn while the caret is not in it, its place is the cell\'s af
   assert.deepEqual([...drawn().querySelectorAll('th,td')].map((cell) => cell.textContent), ['a', 'b', '1', '2']);
   assert.equal(drawn().querySelector('td [data-vera-part="bold"]').textContent, '2');
   live.view.dispatch({ changes: { from: 0, insert: 'more ' } });
+  whole();
   drawn().querySelectorAll('td')[1].dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
   /** Without the focus this DOM has no word of, the caret draws nothing back: the browser suite has that. */
   assert.equal(live.state.from, doc().indexOf('**2**'));
@@ -162,6 +169,7 @@ test("a task's box is a checkbox over its [ ], named by its words; a press ticks
   assert.deepEqual(boxes().map((box) => [box.type, box.checked, box.getAttribute('aria-label'), box.tabIndex, box.disabled]), [['checkbox', false, 'milk *and* tea', -1, false], ['checkbox', true, 'bread', -1, false]]);
   assert.equal(field.form.elements.length, 1, 'the form has the textarea alone');
   live.view.dispatch({ changes: { from: 0, insert: 'more ' } });
+  whole();
   heard.length = 0;
   const first = boxes()[0];
   first.click();
@@ -283,6 +291,7 @@ test('a tag is not closed for the writer, and a page that wants it, or another r
     const { from, to } = view.state.selection.main;
     const insert = () => view.state.update({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: 'input.type' });
     if (!view.state.facet(EditorView.inputHandler).some((handler) => handler(view, from, to, text, insert))) view.dispatch(insert());
+    whole(view);
   };
   const typed = (text, extensions) => {
     open('', {}, undefined, extensions);
