@@ -399,7 +399,10 @@
               "on": "event",
               "attribute": "data-vera-picked",
               "values": [
-                "(present while it is picked, on its later parts too)"
+                "start",
+                "middle",
+                "end",
+                "start end"
               ]
             }
           ],

@@ -79,6 +79,7 @@ With `multiple`, Ctrl or Cmd and a press picks an event, Shift and a press all f
 - **A press that picks opens no tab**: with `multiple` that is the middle button or the context menu.
 - **For a finger, write a Select mode or checkboxes**: `scheduler.pick(items)` picks exactly those. `schedulerpick` says what is picked after each change of the user's.
 - **The picks are your nodes.** An event rendered anew, hidden, or no longer on show is not picked any more, and `schedulerpick` says so with the reason `script`; pick the new node.
+- **Picked events next to each other** can be drawn as one: `data-vera-picked` says `start`, `middle` or `end` of such a row, and `start end` for one alone. Next to each other is in a day's list of yours, hidden ones passed over; an event's later parts each say `start end`. Ask for `[data-vera-picked~="start"]`.
 - **To take some and refuse others**, cancel the event and write the ones you allow: `event.preventDefault(); move(event.detail.items.filter(mayGo))`. What is said is then yours.
 - **`to` is one place for all**: five picked and dropped on Friday are all on Friday. To keep the days between them, shift each by what the held one went:
   ```js

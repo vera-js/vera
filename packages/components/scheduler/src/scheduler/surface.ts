@@ -100,7 +100,7 @@ export const schedulerSurface = {
     { on: 'day', attribute: 'data-vera-drop', values: ['(present while a drag is over it and it takes it)'] },
     { on: 'event', attribute: 'data-vera-cut', values: ['(present after Ctrl+X)'] },
     { on: 'event', attribute: 'data-vera-ends', values: ['(present on the part of it that it ends in, where a view draws parts)'] },
-    { on: 'event', attribute: 'data-vera-picked', values: ['(present while it is picked, on its later parts too)'] },
+    { on: 'event', attribute: 'data-vera-picked', values: ['start', 'middle', 'end', 'start end'] },
   ],
   markup: [
     { on: 'a day, an <li>', name: 'data-day', description: 'Its date, YYYY-MM-DD.' },

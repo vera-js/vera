@@ -5,7 +5,7 @@
  */
 import type { SchedulerReason } from '../types.js';
 import { serveBox } from './box.js';
-import { FIELD } from './days.js';
+import { FIELD, isOwn } from './days.js';
 import { eventOf } from './later.js';
 import { wordsOn } from './words-on.js';
 
@@ -38,6 +38,13 @@ export type Picking = {
   release: () => void;
 };
 
+/** The event before or after one in its day's list. A hidden one is passed over, and so is a box of ours. */
+const beside = (item: Element, way: 'previousElementSibling' | 'nextElementSibling'): Element | null => {
+  let node = item[way];
+  while (node !== null && ((node as HTMLElement).hidden || isOwn(node))) node = node[way];
+  return node;
+};
+
 /** A control that is none of an event's own links and buttons: a press on it is its own, such as the page's checkbox. */
 const OWN = `${FIELD},label,summary`;
 
@@ -47,9 +54,21 @@ export const servePick = ({ host, list, eventAt, isDay, events, pickedText, chan
   let anchor: HTMLElement | null = null;
 
   const laters = (): Element[] => [...list.querySelectorAll('[data-vera-own="later"]')];
-  /** Our boxes are drawn anew by the view: they follow their event. */
+  /**
+   * What the mark says: where the event stands among picked ones next to each other in its day, so a page can draw them as one. Our boxes are drawn anew by the
+   * view and follow their event, each by itself.
+   */
   const follow = (): void => {
-    for (const box of laters()) box.toggleAttribute('data-vera-picked', picked.has(eventOf(box) as HTMLElement));
+    const mark = (node: Element, value: string): void => {
+      if (node.getAttribute('data-vera-picked') !== value) node.setAttribute('data-vera-picked', value);
+    };
+    for (const item of picked) {
+      const [before, after] = [picked.has(beside(item, 'previousElementSibling') as HTMLElement), picked.has(beside(item, 'nextElementSibling') as HTMLElement)];
+      mark(item, before && after ? 'middle' : before ? 'end' : after ? 'start' : 'start end');
+    }
+    for (const box of laters())
+      if (picked.has(eventOf(box) as HTMLElement)) mark(box, 'start end');
+      else box.removeAttribute('data-vera-picked');
   };
   /** The marks alone. Answers whether they are others. */
   const write = (next: Set<HTMLElement>): boolean => {

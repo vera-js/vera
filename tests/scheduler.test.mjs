@@ -437,6 +437,27 @@ test('picked by keys: Space on a link, Shift and Down, Ctrl+A, Escape; Ctrl+X ta
   assert.equal(at(), '2026-12-03');
 });
 
+test('picked events next to each other say where they stand, a hidden one passed over, and again when the list changes', async () => {
+  await mount(day('2026-12-03', ['a', 'b', 'c', 'd'].map((name) => event(name)).join('')) + day('2026-12-04', event('e')), ALL);
+  const own = (name) => link(name).parentElement;
+  const said = () => ['a', 'b', 'c', 'd', 'e'].filter((name) => host.contains(link(name))).map((name) => own(name).getAttribute('data-vera-picked'));
+  host.pick([own('a'), own('b'), own('c'), own('e')]);
+  assert.deepEqual(said(), ['start', 'middle', 'end', null, 'start end']);
+  host.pick([own('a'), own('c'), own('e')]);
+  assert.deepEqual(said(), ['start end', null, 'start end', null, 'start end']);
+  own('b').hidden = true;
+  await settle();
+  assert.deepEqual(said(), ['start', null, 'end', null, 'start end'], 'a hidden one between them');
+  own('b').hidden = false;
+  await settle();
+  assert.deepEqual(said(), ['start end', null, 'start end', null, 'start end']);
+  own('b').remove();
+  await settle();
+  assert.deepEqual([own('a'), own('c')].map((item) => item.getAttribute('data-vera-picked')), ['start', 'end'], 'one gone from between');
+  host.pick([]);
+  assert.equal(host.querySelector('[data-vera-picked]'), null);
+});
+
 test('picked by the page: pick() tells nobody; one that goes, is hidden or is not on show is let go, and that is told once', async () => {
   await mount(day('2026-12-03', event('long', 'data-end="2026-12-08"') + event('b')) + day('2026-12-08', event('c')) + day('2027-01-20', event('far')), ALL);
   const items = ['long', 'b', 'c', 'far'].map((name) => link(name).parentElement);
