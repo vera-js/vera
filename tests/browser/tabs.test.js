@@ -285,6 +285,28 @@ it("a page's badge, an ::after on its tabs, is the same on the chosen tab as on 
   expect(moving().filter((one) => one.effect.target.getAttribute('role') === 'tab').length, ON).to.equal(0);
 });
 
+it("a page's own transform on the line, a short one, is what a move begins and ends with (CONTROL: the line is short at rest)", async function () {
+  if (!ANCHORED) return this.skip();
+  page('.short [slot="tabs"]::after{transform:scaleX(.6)}');
+  const el = await mount('class="short"');
+  const [one, two] = tabs(el);
+  const short = (tab) => {
+    const box = tab.getBoundingClientRect();
+    return { left: box.left, top: box.bottom - 2, width: box.width * 0.6, height: 2 };
+  };
+  near(drawn(el), short(one), 'CONTROL, at rest');
+  two.click();
+  await until(() => moving().length === 1, `${ON}: it moves`, 1000);
+  const [move] = moving();
+  move.pause();
+  move.currentTime = 0;
+  near(drawn(el), short(one), 'it begins as it was');
+  move.currentTime = 159.9;
+  near(drawn(el), short(two), 'a moment before its end');
+  move.finish();
+  near(drawn(el), short(two), 'and after it, with no jump');
+});
+
 it('in a list that scrolls sideways the line comes from the last tab, and ends under the chosen one (CONTROL: the list scrolled)', async function () {
   if (!ANCHORED) return this.skip();
   const el = await mount('style="display:block;width:150px"');

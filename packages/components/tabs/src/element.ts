@@ -141,7 +141,8 @@ export const setup = (host: TabsHost) => {
     const { a: across, d: along, e: x, f: y } = new win.DOMMatrix(drawn.transform);
     const [wide, high] = down ? [1, (along * a.offsetHeight) / b.offsetHeight] : [(across * a.offsetWidth) / b.offsetWidth, 1];
     const [left, top] = [a.offsetLeft - b.offsetLeft + x, a.offsetTop - b.offsetTop + (down ? 0 : a.offsetHeight - b.offsetHeight) + y];
-    list.animate({ transform: [`matrix(${wide},0,0,${high},${left},${top})`, 'none'] }, { duration: 160, easing: 'ease', pseudoElement: '::after' });
+    /** No end is written: it is what the sheet or the page has there, a transform of the page's own too. */
+    list.animate([{ transform: `matrix(${wide},0,0,${high},${left},${top})`, offset: 0 }], { duration: 160, easing: 'ease', pseudoElement: '::after' });
   };
 
   let current: string | null = null;
