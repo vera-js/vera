@@ -306,13 +306,18 @@ const declarations = (text: string): string[] => (SIGNS.test(text) ? readStyle(t
  */
 const refusedValue = (value: string): boolean => (SIGNS.test(value) ? !readStyle(value).whole : value.includes(';') || value.includes('!'));
 
+/** Whether a `\` stands before `at` that no `\` before it escapes. */
+const escapes = (text: string, at: number): boolean => {
+  let from = at;
+  while (text[from - 1] === '\\') from--;
+  return (at - from) % 2 === 1;
+};
 /** A value without the white space around it; one that a `\` escapes at its end is a character of a name, and stays. */
 const trimmed = (value: string): string => {
   const text = value.trim();
-  if (!text.endsWith('\\')) return text;
-  return /\\*$/.exec(text)![0].length % 2 ? text + (value.trimStart()[text.length] ?? '') : text;
+  return escapes(text, text.length) ? text + (value.trimStart()[text.length] ?? '') : text;
 };
-const IMPORTANT = /(?<=(?:^|[^\\])(?:\\\\)*)!\s*important$/i;
+const IMPORTANT = /!\s*important$/i;
 
 /**
  * **A property name that can be written into the attribute**: a custom property (`--` then name characters) or a
@@ -346,7 +351,7 @@ export const styleView = (element: ElementShim): StyleView => {
       let value = trimmed(rule.slice(at + 1));
       let priority = '';
       const important = value.includes('!') ? IMPORTANT.exec(value) : null;
-      if (important) {
+      if (important && !escapes(value, important.index)) {
         value = trimmed(value.slice(0, important.index));
         priority = 'important';
       }

@@ -76,6 +76,7 @@ test('an attribute, or a cssText, that is read and written back keeps its sound 
     [`color: red /* " */; ${MORE}`, `color: red /* " */; ${MORE}; gap: 1px;`],
     [`--x: a\\ ; ${MORE}`, `--x: a\\ ; ${MORE}; gap: 1px;`],
     [`--x: a\\ !important; ${MORE}`, `--x: a\\  !important; ${MORE}; gap: 1px;`],
+    [`--x: a\\!important; ${MORE}`, `--x: a\\!important; ${MORE}; gap: 1px;`],
     [`--x: {a;b}; ${MORE}`, `--x: {a;b}; ${MORE}; gap: 1px;`],
     [`${MORE}; background: url(a`, `${MORE}; gap: 1px;`],
     [`content: "\\a\n;"; ${MORE}`, `content: "\\a\n;"; ${MORE}; gap: 1px;`],
@@ -111,15 +112,32 @@ test('seeded pieces: a value is written exactly when it is one declaration', () 
   assert.ok(seen.taken > 1000 && seen.refused > 1000, JSON.stringify(seen));
 });
 
-test('a long value is read once, whatever it holds', () => {
-  for (const piece of ['"', '/*', '/* ', 'url(', '(', '\\', '\\111111', 'a\\a ', '"a\n', '!', 'a: b;', "url(a' "]) {
-    const el = element();
-    const value = piece.repeat(Math.ceil(100_000 / piece.length));
-    const from = performance.now();
-    el.style.setProperty('--v', value);
-    el.setAttribute('style', `--v: ${value}`);
-    el.style.gap = '1px';
-    const took = performance.now() - from;
-    assert.ok(took < 1000, `${JSON.stringify(piece)}: ${took.toFixed(0)} ms`);
+test('a value twice as long takes no more than about twice as long, whatever it holds', () => {
+  const rows = [
+    ...['"', '/*', '/* ', 'url(', '(', '\\', '\\111111', 'a\\a ', '"a\n', '!', 'a: b;', "url(a' "].map((piece) => ['', piece, '']),
+    ['', '\\\\', 'a\\ '],
+    ['', '\\\\', 'a !important'],
+    ['', '\\\\', '\\!important'],
+    ['', '! ', 'important'],
+    ['url(', '\\11111 ', '"'],
+    ['url(', '\\111111', ' a)'],
+  ];
+  for (const [before, piece, after] of rows) {
+    const time = (length) => {
+      const value = before + piece.repeat(Math.ceil(length / piece.length)) + after;
+      let least = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const el = element();
+        const from = performance.now();
+        el.style.setProperty('--v', value);
+        el.setAttribute('style', `--v: ${value}; top: 0`);
+        el.style.gap = '1px';
+        least = Math.min(least, performance.now() - from);
+      }
+      return least;
+    };
+    const once = time(100_000);
+    const twice = time(200_000);
+    assert.ok(twice < once * 4 + 50, `${JSON.stringify([before, piece, after])}: ${once.toFixed(0)} ms, then ${twice.toFixed(0)} ms`);
   }
 });
