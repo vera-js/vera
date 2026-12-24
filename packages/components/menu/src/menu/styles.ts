@@ -38,7 +38,7 @@ export const RULES =
   /** The way in: a corner of the item's own color, turned toward the submenu. */
   `${look(`${OPENER}::after`)}{content:"";flex:none;box-sizing:border-box;inline-size:.45em;block-size:.45em;margin-inline-start:auto;border:solid currentColor;border-width:1.5px 1.5px 0 0;rotate:45deg}` +
   `${look(`${OPENER}:dir(rtl)::after`)}{rotate:225deg}` +
-  `${look(`${MENU} :where([data-vera-menu]:has(> [slot="menu"]:popover-open) > [slot="trigger"])`)}{background:${HOVER}}` +
+  `${look(`${MENU} :where([data-vera-menu] > [slot="trigger"][data-vera-expanded])`)}{background:${HOVER}}` +
   `${look(`${MENU} :where([data-vera-menu]:not([data-vera-part],[hidden]))`)}{display:block}` +
   `${look(`${MENU} :where(hr)`)}{margin:4px 0;border:0;border-block-start:1px solid ${BORDER}}` +
   '@media (prefers-reduced-motion:no-preference){' +

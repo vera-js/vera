@@ -40,8 +40,9 @@ the trigger too, unless your handler moved it elsewhere.
 What the element writes (roles, ids, `popover`, `popovertarget`, labels, the anchor) goes only where it differs, and is
 given back when the element is removed: the trigger and menu are as you wrote them.
 
-**Open state is the platform's.** A menu's being open is a moment, not app state, so the host reflects nothing: style an
-open menu with `vera-menu:has(> [slot="menu"]:popover-open)` and listen to the container's `toggle` event.
+**Open state is the platform's.** A menu's being open is a moment, not app state, so the host reflects nothing. The trigger has
+`data-vera-expanded` while its menu is open: style it with `[slot="trigger"][data-vera-expanded]`, the menu itself with `:popover-open`, and
+listen to the container's `toggle` event. Keep `:popover-open` out of a `:has()`: with a `body:has(…)` rule on the page too, Chrome can restyle the whole page for each popover.
 
 **From a script,** `menu.show(focus)` opens it as its trigger does, in context mode at the target. `focus` is `'first'` (the
 default), `'last'`, `'menu'` (the menu itself) or `'none'` (focus stays where it is). On an open menu it moves focus only.

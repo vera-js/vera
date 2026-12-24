@@ -91,6 +91,13 @@
           ],
           "vera-states": [
             {
+              "on": "trigger",
+              "attribute": "data-vera-expanded",
+              "values": [
+                ""
+              ]
+            },
+            {
               "on": "an item with role=\"menuitemcheckbox\" or \"menuitemradio\"",
               "attribute": "aria-checked",
               "values": [
