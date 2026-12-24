@@ -638,6 +638,13 @@ from another machine, or after that is undone, has a variable changed.
   rule off `[hidden]` other than until-found (`tests/browser/select.test.js`, red on the unkeyed rules on all three
   engines). On 2026-12-19 select's
   were the only `:host` or `:scope` rules that set one, and 13 components' look sheets gave their root one unkeyed.
+- **Firefox holds a CSS transition inside a closed `hidden="until-found"` element at 0 until it is opened; Chromium and
+  WebKit run it to its end.** A 450 ms opacity transition on a child, read 1.5 s after it began: Playwright Firefox 159
+  `playState: 'running'`, `pending: true`, `currentTime: 0`; Chromium 159.0.8154.6 and Playwright WebKit 27.2 `finished`.
+  The same whether the element was closed before the transition began or just after. Opened again, it had ended at its
+  end value within a second in all three; under a plain `hidden` none of them lists an animation. Windows 11, headless.
+  Consequence: a wait for `document.getAnimations()` to finish never ends in Firefox where a closed panel holds one, so a
+  test waits only for animations whose target answers `checkVisibility()` (`tests/browser/patterns.test.js`). (2026-12-24)
 - **A layer-order statement a script prepends to `<head>` orders layers the page's sheets already declared, and adopted
   sheets join that order.** Playwright Chromium 151, Firefox 153 and WebKit 26.5 (headless; computed style, not timing),
   2026-11-19, two independent probes. A page whose sheet declares `@layer theme, base, components, utilities` (Tailwind

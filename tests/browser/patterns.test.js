@@ -35,11 +35,12 @@ const open = async (id, { twice = false, width } = {}) => {
 /**
  * Everything that moves as the page comes has begun, and is done; what never ends (a loop) is not waited for. An entrance begins some frames after the page is
  * ready: motion marks each element once its observer has answered, in the window or not, and turns those in it on by then or in a frame.
+ * Only what is shown is waited for: Firefox holds a transition in a closed panel (`hidden="until-found"`) at 0 until the panel opens.
  */
 const rested = async (doc) => {
   await until(() => [...doc.querySelectorAll('[data-vd-motion]')].every((node) => !node.checkVisibility() || node.hasAttribute('data-vm-armed')), 'the motion to be ready', 5000);
   for (let i = 0; i < 3; i++) await new Promise((resolve) => doc.defaultView.requestAnimationFrame(resolve));
-  await until(() => doc.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity), 'the motion to end', 5000);
+  await until(() => doc.getAnimations().every((one) => !one.effect?.target?.checkVisibility() || one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity), 'the motion to end', 5000);
 };
 /** The pattern on a page with no script, with `more` CSS before its own. */
 const still = async (id, more = '', mark = '') => {
@@ -66,7 +67,10 @@ const shown = (node) => node.checkVisibility();
 it('has patterns to run', () => expect(versions.length, ON).to.be.above(0));
 
 for (const id of versions)
-  describe(id, () => {
+  describe(id, function () {
+    /** Above the sum of a row's waits, so the wait that runs out names itself before mocha ends the row. */
+    this.timeout(40000);
+
     it('reports nothing, and axe finds nothing in light or in dark', async () => {
       const page = await open(id);
       expect(page.win.said, ON).to.deep.equal([]);
