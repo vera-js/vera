@@ -889,6 +889,14 @@ from another machine, or after that is undone, has a variable changed.
   Firefox and WebKit have no view timelines here, so that row skips. *(Marked 2026-12-19: wrong for these builds; Firefox
   159 and WebKit 27 scrub `view()` timelines, entry below.)* Consequence: motion's reduced-motion rest is this one tail for every seek element, with no
   group count and no variable names; `tests/browser/motion-reduced-rest.test.js` pins it. (2026-12-14.)
+- **An animation moved from a `view()` timeline to time, and paused, keeps some of where it was: a delay alone does not
+  place it.** Chromium 159, Firefox 159 and WebKit 27.2 (Playwright, headless, macOS), plain CSS: an element scrubbed to
+  0.203 or 0.797 of `cover`, then a media rule that keeps its `animation-name` and sets `animation-timeline: auto`,
+  `animation-duration: 1s`, `animation-play-state: paused` and `animation-delay: -0.5s`. For 0.5 it painted 0.60 and 0.90 in
+  Chromium and Firefox and 0.52 to 0.53 in WebKit, the same 3, 30 and 60 frames later; under the rule from the start, 0.5 on
+  each. With another `animation-name` in the media rule, the same keyframes under it, 0.5 on each both ways. Consequence:
+  `./scroll` writes its keyframes twice, once for its rest, so a page open as reduced motion is turned on rests where one
+  opened under it does. (2026-12-24.)
 - **A `view()` timeline scrubs an animation by the element's place in the window in all three engines.** Chromium 159,
   Firefox 159 and WebKit 27 (Playwright 1.65.1, headless, macOS): an element with `animation: <opacity 0 → 1> linear
   both; animation-duration: auto; animation-timeline: view(); animation-range: cover` answers `CSS.supports('animation-

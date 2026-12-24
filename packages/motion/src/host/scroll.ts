@@ -116,12 +116,15 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
   write(sheet, self, compiled.on);
   const timing = eases(compiled.ease);
   const names: string[] = [];
+  /** `rest` is the same keyframes under a name of their own, for the reduced rule below. */
+  const rest: string[] = [];
   compiled.on.forEach(([property, value]: MotionDeclaration, i) => {
     const from = compiled.base.find(([p]) => p === property);
     if (!from) return;
-    const frames = `${name}-${i}`;
-    writeKeyframes(sheet, frames, [['from', [from]], ['to', [[property, value]]]], allowUrls);
-    names.push(frames);
+    for (const [list, frames] of [[names, `${name}-${i}`], [rest, `${name}-${i}r`]] as const) {
+      writeKeyframes(sheet, frames, [['from', [from]], ['to', [[property, value]]]], allowUrls);
+      list.push(frames);
+    }
   });
   /** Both features as written: an engine with `view()` but no insets, or no crossing ranges, skips the block. */
   const [timeline, range] = rangeOf(compiled.range);
@@ -144,10 +147,13 @@ const rules = (delivery: MotionDelivery, name: string, compiled: MotionCompiled,
    * viewport) at every size), else the end. The same keyframes, on time instead of scroll, paused at a negative delay: a 1 s
    * paused animation with fill `both` paints its keyframes at that progress in all three engines (browser ledger,
    * 2026-12-14). Doubled to outrank the rule above.
+   *
+   * **Under a name of its own**: with the scrub's, an engine keeps the scrub's animation and carries its progress into the
+   * pause, so a page open as the visitor asked for less motion rested at 0.60 or 0.90 for 0.5 (browser ledger, 2026-12-24).
    */
   delivery.reduced ??= mediaBlock(sheet, '(prefers-reduced-motion: reduce)');
   write(delivery.reduced, unforced(`${self}${self}`), [
-    ['animation-name', names.join(', ')],
+    ['animation-name', rest.join(', ')],
     ['animation-duration', '1s'],
     ['animation-timing-function', timing.slice(0, names.length).join(', ')],
     ['animation-fill-mode', 'both'],
@@ -180,7 +186,7 @@ const compiles = (parsed: Record<string, string>, problem: (code: string, args: 
 };
 
 /** `shape`: bump it whenever the rules `rules` writes change form (see `MotionDriver`). */
-const driver: MotionDriver = { kind: 'scroll', shape: 'l1', rules, accepts, needs, compiles, start: idle, stop: idle };
+const driver: MotionDriver = { kind: 'scroll', shape: 'l2', rules, accepts, needs, compiles, start: idle, stop: idle };
 
 /** **`scroll` — wire it with the host: `wireDirectives([motionHost, scroll])`.** */
 export const scroll = (seams: MotionKernelSeams): void => {

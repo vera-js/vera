@@ -62,6 +62,11 @@ test('the server serves a lean scrub with the name the client gives it, and kine
   assert.match(sheet, new RegExp(`\\[data-vm-motion="${served.scrub}"\\][^{]*\\{[^}]*animation-timeline: view\\(\\)`), 'on the scrub');
   assert.match(sheet, new RegExp(`\\[data-vm-motion="${served.held}"\\]\\[data-vm-motion="${served.held}"\\][^{]*\\{[^}]*animation-delay: -0\\.3s`),
     'the held scrub rests at 0.3 under reduced motion');
+  /** The scrub's own name there would keep its animation, and its progress, on a page open as the setting is turned on. */
+  assert.match(sheet, new RegExp(`\\[data-vm-motion="${served.scrub}"\\]\\[data-vm-motion="${served.scrub}"\\][^{]*\\{[^}]*animation-name: ${served.scrub}-0r;`), 'at rest it runs keyframes of another name');
+  const stops = (name) => new RegExp(`@keyframes ${name} (\\{[^}]*\\}[^}]*\\}\\s*\\})`).exec(sheet)?.[1];
+  assert.match(stops(`${served.scrub}-0`) ?? '', /opacity\(0\).*opacity\(1\)/, 'CONTROL: the scrub\'s keyframes are read from the sheet');
+  assert.equal(stops(`${served.scrub}-0r`), stops(`${served.scrub}-0`), 'and the rest\'s are the same');
 
   const client = page(true);
   const c = await bundles(client);

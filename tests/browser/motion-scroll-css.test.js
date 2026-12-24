@@ -10,6 +10,7 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
+import { emulateMedia } from '@web/test-runner-commands';
 import { wireDirectives } from '../../packages/directives/dist/development/vera-directives-core.js';
 import { motionHost } from '../../packages/motion/dist/development/vera-motion-host.js';
 import { scroll } from '../../packages/motion/dist/development/vera-motion-scroll.js';
@@ -323,10 +324,33 @@ for (const [label, value, delay, painted] of RESTS) {
     expect(style.getPropertyValue('animation-timeline'), `${ON}: on time, not on the scroll`).to.equal('auto');
     expect(style.getPropertyValue('animation-play-state'), `${ON}: paused`).to.equal('paused');
     expect(style.getPropertyValue('animation-delay'), `${ON}: at the rest (${style.cssText})`).to.equal(delay);
-    expect(style.getPropertyValue('animation-name'), `${ON}: the element's own keyframes`).to.match(/^vm[0-9a-z]+-0$/);
+    expect(style.getPropertyValue('animation-name'), `${ON}: the element's own keyframes, under the rest's name`).to.match(/^vm[0-9a-z]+-0r$/);
     expect(await restPaint(el, style), `${ON}: it paints the rest`).to.be.closeTo(painted, 0.02);
   });
 }
+
+it('reduced motion turned on in the middle of a scrub rests it where a page opened under it does, and it scrubs again after', async () => {
+  if (!NATIVE) return;
+  const el = await scrub(SCRUB);
+  const opacity = () => filterOpacity(getComputedStyle(el).filter);
+  const { top } = el.getBoundingClientRect();
+  try {
+    /** Its top at the window's, so near the end of its passage and far from its rest. */
+    window.scrollTo(0, scrollY + top);
+    await until(() => opacity() > 0.65 && opacity() < 0.95, () => `${ON}: CONTROL: it scrubs, near its end: ${opacity()}`, 3000);
+    const before = opacity();
+    await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => getComputedStyle(el).animationPlayState === 'paused', `${ON}: the setting to reach it`, 3000);
+    await frame();
+    await frame();
+    expect(opacity(), `${ON}: at its rest, from ${before}`).to.be.closeTo(0.5, 0.005);
+    await emulateMedia({ reducedMotion: 'no-preference' });
+    await until(() => Math.abs(opacity() - before) < 0.01, () => `${ON}: back at ${before}: ${opacity()}`, 3000);
+  } finally {
+    await emulateMedia({ reducedMotion: 'no-preference' });
+    window.scrollTo(0, 0);
+  }
+});
 
 it('the inset form is what the @supports gate tests: view() with insets and the crossing ranges parse on every engine that scrubs', async () => {
   if (!NATIVE) return;
