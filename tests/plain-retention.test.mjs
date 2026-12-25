@@ -11,11 +11,41 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { isProduction } from './dist.mjs';
 
-const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction ? [] : ['--conditions', 'development']), '--expose-gc', '--no-warnings', '--input-type=module', '-e', `
-  import { CONTAINERS, containersPage, task } from './tests/plain-containers.mjs';
+/** `again`: with each file of ours through a minifier once more, as an app's own build does. */
+const child = (again = false) => JSON.parse(execFileSync(process.execPath, [...(isProduction ? [] : ['--conditions', 'development']), '--expose-gc', '--no-warnings', '--input-type=module', '-e', `
+  import { readFileSync } from 'node:fs';
+  import { registerHooks } from 'node:module';
+  import { fileURLToPath } from 'node:url';
+  import { minify_sync } from 'terser';
+  const minified = [];
+  if (${again}) registerHooks({
+    load: (url, context, next) => {
+      if (!/[/]packages[/].*[/]dist[/].*[.]min[.]js$/.test(url)) return next(url, context);
+      const given = readFileSync(fileURLToPath(url), 'utf8');
+      const source = minify_sync(given, { module: true, toplevel: true, compress: { passes: 2 } }).code;
+      minified.push([url.slice(url.lastIndexOf('/') + 1), source !== given]);
+      return { format: 'module', source, shortCircuit: true };
+    },
+  });
+  const { CONTAINERS, containersPage, task } = await import('./tests/plain-containers.mjs');
   console.warn = () => {};
   console.error = () => {};
-  const { document, entries, serve } = await containersPage();
+  /** What holds an element weakly in another way: the clock of the relative times, and the window for a shadow root. */
+  const OTHERS = [
+    { entry: 'relative-time/plain', markup: '<time datetime="' + new Date(Date.now() - 3e6).toISOString() + '" data-vera-relative-time>then</time>', list: 'time', use: (time, { adopt }) => (adopt(time.ownerDocument), /50/.test(time.textContent)) },
+    {
+      entry: 'range/plain',
+      markup: '<p></p>',
+      list: 'p',
+      use: (host, { adopt }) => {
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<input type="range" data-vera-range data-vera-unit="percent" value="40" aria-label="R">';
+        adopt(root);
+        return root.firstChild.hasAttribute('aria-valuetext');
+      },
+    },
+  ];
+  const { document, entries, serve } = await containersPage([...CONTAINERS, ...OTHERS]);
   const sectionOf = (markup) => {
     const section = document.createElement('section');
     section.innerHTML = markup;
@@ -25,6 +55,7 @@ const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction 
   /** A refused form too: a line of ours stands beside its list. */
   const all = [
     ...CONTAINERS,
+    ...OTHERS,
     {
       entry: 'refused',
       markup: '<form><ul data-vera-listbox aria-label="L"><li><label><input type="radio" name="x" required> a</label></li></ul></form>',
@@ -82,15 +113,23 @@ const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction 
   const again = {};
   for (const { entry, use } of CONTAINERS) again[entry] = await use(kept[entry].ref.deref(), entries.get(entry));
   const works = (made) => Object.keys(made).filter((name) => made[name].works === true);
-  process.stdout.write(JSON.stringify({ cached, used: [works(dropped), works(kept)], dropped: lived, kept: alive(kept), again: Object.keys(again).filter((name) => again[name] === true) }));
+  process.stdout.write(JSON.stringify({ minified, cached, used: [works(dropped), works(kept)], dropped: lived, kept: alive(kept), again: Object.keys(again).filter((name) => again[name] === true) }));
   process.exit(0);
 `], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }));
 
-test('every container the page dropped is collected; the ones that stay work on', () => {
-  const { cached, used, dropped, kept, again } = child();
+const holds = ({ cached, used, dropped, kept, again }) => {
   assert.equal(cached, true, "CONTROL: jsdom's selector engine is where the test empties it");
-  assert.deepEqual(used.map(({ length }) => length), [23, 23], `CONTROL: each was served, and used: ${used}`);
-  assert.equal(kept.length, 23, `CONTROL: what is in the page lives: ${kept}`);
+  assert.deepEqual(used.map(({ length }) => length), [25, 25], `CONTROL: each was served, and used: ${used}`);
+  assert.equal(kept.length, 25, `CONTROL: what is in the page lives: ${kept}`);
   assert.deepEqual(dropped, ['planted'], 'alive of the dropped: the planted one alone');
   assert.equal(again.length, 19, `what stays still works after the collection: ${again}`);
+};
+
+test('every container the page dropped is collected; the ones that stay work on', () => holds(child()));
+
+/** What keeps a listener apart from what it is weak about has to be in the code: a comment to our own minifier is gone from the file an app gets. */
+test("and with our files minified again by an app's own build", { skip: !isProduction }, () => {
+  const seen = child(true);
+  assert.ok(seen.minified.filter(([name, changed]) => changed && /-plain/.test(name)).length >= 15, `CONTROL: they were: ${seen.minified.map(([name, changed]) => `${name} ${changed}`).join(', ')}`);
+  holds(seen);
 });

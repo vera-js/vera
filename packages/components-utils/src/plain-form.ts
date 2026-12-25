@@ -6,6 +6,7 @@
  * told when it is shown. (docs/BROWSER-LEDGER.md, "A `::after` with an animation".)
  */
 import { quoted } from '@verajs/shared-utils';
+import { listenFor } from './outlives.js';
 
 /** Listens in `root` for `types`, captured, so ahead of the page's own listeners. Once, whichever copy of the package asks (`key`, a `_$…$` name on the root): true the first time. */
 export const listenIn = (root: Document | ShadowRoot, key: string, types: readonly string[], on: (event: Event) => void): boolean => {
@@ -16,18 +17,10 @@ export const listenIn = (root: Document | ShadowRoot, key: string, types: readon
   return true;
 };
 
-/**
- * Hears `type` on the window, for as long as `root` lives: the window outlives a shadow root, and holds it weakly. `on` is given the root, and must not close over it.
- */
+/** Hears `type` on the window, for as long as `root` lives: the window outlives a shadow root. */
 export const listenAbove = <T extends Event>(root: Document | ShadowRoot, type: string, on: (root: Document | ShadowRoot, event: T) => void): void => {
   const win = (root.ownerDocument ?? (root as Document)).defaultView;
-  const held = new WeakRef(root);
-  const heard = (event: Event): void => {
-    const at = held.deref();
-    if (at === undefined) win!.removeEventListener(type, heard);
-    else on(at, event as T);
-  };
-  win?.addEventListener(type, heard);
+  if (win !== null) listenFor<T>(root, win, type, (event) => on(root, event));
 };
 
 /**

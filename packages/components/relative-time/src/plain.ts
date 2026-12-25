@@ -18,23 +18,27 @@ const SUBJECT = `[${MARK}]`;
 /** On a `<time>`: what writes its words, and the document whose clock it follows. */
 const WORDS = '_$veraRelativeTimeWords$';
 type Kept = HTMLTimeElement & Asking & { [WORDS]?: ReturnType<typeof createWords> & { doc: Document } };
+/** What the clock is given to call, and what it is bound to. */
+type Tick = { doc: Document; held: WeakRef<Kept>; heard: () => void };
 /**
  * The clock keeps this until the words are next due, a day from now for an old date, and the `<time>` may have left the page long before: so it holds it weakly, and
- * is made apart from what holds it. One put back, or marked again, is heard again.
+ * is bound and not made in a scope that holds it (`outlives.ts` in components-utils has why). One put back, or marked again, is heard again.
  */
-const tickOf = (doc: Document, held: WeakRef<Kept>): (() => void) => {
-  const tick = (): void => {
-    const time = held.deref();
-    if (time?.isConnected && time.hasAttribute(MARK)) time._$relativeTimeUpdate$?.();
-    else unfollow(doc, tick);
-  };
-  return tick;
+function onDue(this: Tick): void {
+  const time = this.held.deref();
+  if (time?.isConnected && time.hasAttribute(MARK)) time._$relativeTimeUpdate$?.();
+  else unfollow(this.doc, this.heard);
+}
+const tickOf = (time: Kept): (() => void) => {
+  const tick: Tick = { doc: time.ownerDocument, held: new WeakRef(time), heard: () => {} };
+  tick.heard = onDue.bind(tick);
+  return tick.heard;
 };
 const write = (time: Kept): void => {
   const doc = time.ownerDocument;
   if (time[WORDS]?.doc !== doc) {
     time[WORDS]?.stop();
-    time[WORDS] = { doc, ...createWords(time, /*@__NOINLINE__*/ tickOf(doc, new WeakRef(time)), PREFIX) };
+    time[WORDS] = { doc, ...createWords(time, tickOf(time), PREFIX) };
   }
   time[WORDS]!.pass(time);
 };
