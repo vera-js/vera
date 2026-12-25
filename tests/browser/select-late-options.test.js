@@ -3,6 +3,7 @@
  * same markup in the same form. Written into a frame by `document.write`, which is the engine's own parser, cut where the row says.
  */
 import { expect } from '@esm-bundle/chai';
+import { frameSays } from './frame-says.js';
 import { frames, until } from './until.js';
 
 const SCRIPT = `<script type="module" async src="${new URL('./fixtures/select-late.js', import.meta.url)}"></script>`;
@@ -24,23 +25,6 @@ after(() => {
   for (const frame of document.querySelectorAll('iframe')) frame.remove();
 });
 
-/**
- * What a frame says of its scripts, read when time runs out: each error and rejection there, a module that did not load among them, and what it
- * has fetched. Called after `document.open`, which takes every listener off the window. A fetch that has not ended is not in the list.
- */
-const said = (frame, page) => {
-  const win = frame.contentWindow;
-  const heard = [];
-  /** `contentWindow` is the same proxy whatever window is behind it, so a mark tells: a window put in its place has none. */
-  win.marked = true;
-  win.addEventListener('error', (event) => heard.push(event.target === win ? `threw ${event.message}` : `did not load ${event.target.src ?? event.target.localName}`), true);
-  win.addEventListener('unhandledrejection', (event) => heard.push(`rejected ${event.reason?.message ?? event.reason}`));
-  return () => {
-    const now = frame.contentWindow;
-    const fetched = now.performance.getEntriesByType('resource').map((entry) => `${entry.name.split('/').slice(-2).join('/')} ${entry.responseStatus ?? '?'} at ${Math.round(entry.responseEnd)} ms`);
-    return `the select is defined in the frame; it said: ${heard.join('; ') || 'nothing'}; fetched: ${fetched.join(', ') || 'nothing'}; ${page.readyState}, ${page.scripts.length} script(s), ${frame.contentDocument === page ? 'the same document' : 'ANOTHER DOCUMENT'}, ${now.marked ? 'the same window' : 'ANOTHER WINDOW'}, ${Math.round(now.performance.now())} ms old`;
-  };
-};
 const read = (form, name) => {
   const element = form.querySelector(`[name="${name}"]`);
   return {
@@ -57,8 +41,8 @@ for (const [name, [first, rest]] of Object.entries(LISTS))
       const frame = opened();
       const page = frame.contentDocument;
       page.open();
-      const why = said(frame, page);
-      const defined = () => until(() => frame.contentWindow.customElements.get('vera-select'), why, 15000);
+      const says = frameSays(frame);
+      const defined = () => until(() => frame.contentWindow.customElements.get('vera-select'), () => `the select is defined in the frame; ${says()}`, 15000);
       page.write('<!doctype html><title>late</title><body>');
       if (when === 'before the element') {
         page.write(SCRIPT);

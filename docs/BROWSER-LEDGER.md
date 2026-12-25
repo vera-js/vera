@@ -1249,6 +1249,9 @@ from another machine, or after that is undone, has a variable changed.
   until it goes live, makes one effect at connect and its wiring two frames on, and `ready()` or `format()` before then wire
   it at once: 0.27 ms over the empty element on WebKit (32 pages an arm; setup returning at once read 0.08 in the same run).
   (2026-12-10)
+- **WebKit's computed style can read close to the start value for one frame at the end of a transition.** At 599 of 600 ms, `opacity` through `filter` read 0.08 and `translateY` 18.4 px, and 17 ms later the transition ended; on
+  5 of 40 pages with a plain attribute and a style sheet, no library. In recordings of the pages it did not show: 0 of 7, against 18 of 40 for one such frame set by hand. Consequence: a test that reads the computed style each frame
+  asks for two frames running before it calls it a flicker (WebKit 27.2 by Playwright, headless, macOS on M1; not seen on 68 pages on Windows; 2026-12-25).
 
 ## Process and garbage
 
@@ -2382,7 +2385,8 @@ from another machine, or after that is undone, has a variable changed.
 - **WebKit can fetch a module for a new frame and never run it, when another frame was removed right before.** A page written with `document.open` and `document.write`, its `<script type="module" async>` in it: the module and
   its three imports were in the frame's resource entries within 35 ms, and 15 s later nothing had run, with no `error` and no `unhandledrejection`, in the same document and the same window. 11 of 97 runs of the file, and 9 of 408
   frames where the frame before it, which had held working components, was removed in the same turn; none of 408 with that frame left in the page, and none of 408 with 200 ms between them. Holding the script element changed nothing
-  (6 of 408), nor did a busy machine. Frames that held nothing but such a script lost none of 402, so what in the removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
+  (6 of 408), nor did a busy machine. Without Vera: a bare page that wrote such frames lost 3 of 150 once, then none of 1,000 and none of 240; inside the test runner none of 402. So it seems to need no code of ours, and what in the
+  removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
   Consequence: a test that writes frame after frame takes them away when its last row has ended (`tests/browser/select-late-options.test.js`).
 
 ## Competitors, as their own benchmark entries write them

@@ -1,4 +1,5 @@
 import { expect } from '@esm-bundle/chai';
+import { frameSays } from './frame-says.js';
 import { until } from './until.js';
 
 /**
@@ -145,7 +146,7 @@ it('components: every plate\'s component upgrades (the page load, then up to 10 
   /** Dead-page detector: one plate per component, and every one of them defined from its bundle. */
   const names = platesOf(doc);
   expect(names.length >= 9, `the page has its plates (${names.length})`).to.equal(true);
-  await until(() => names.every((name) => win.customElements.get(name)), `every component defined within ${PAGE_MS} ms of the load (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, PAGE_MS);
+  await until(() => names.every((name) => win.customElements.get(name)), () => `every component defined within ${PAGE_MS} ms of the load (${names.filter((n) => !win.customElements.get(n)).join(', ')} missing)`, PAGE_MS);
 });
 
 it('components: a state\'s script runs once the components are there: the file browser has files, and a press makes a toast (the page load, then up to 10 s)', async function () {
@@ -243,12 +244,13 @@ it('components: at the last plate the side nav is still in view, scrolls on its 
 it('components: the editors are live, CodeMirror loaded by the page\'s import map (the page load, then up to 10 s for both)', async function () {
   this.timeout(15000);
   const { doc } = await openPage(COMPONENTS);
+  const says = frameSays(frame, /codemirror|editor/);
   /** The editors load CodeMirror by the page's import map: one name missing in it, and their textareas stay. */
   const editors = ['vera-code-editor', 'vera-markdown-editor'].map((tag) => [tag, doc.querySelector(`${tag}[load="eager"]`)]);
   for (const [tag, editor] of editors) expect(editor !== null, `CONTROL: the page has a ${tag} that loads at once`).to.equal(true);
   await until(
     () => editors.every(([, editor]) => editor.querySelector('.cm-content') !== null),
-    `the live editors within ${PAGE_MS} ms of the load (${editors.filter(([, editor]) => editor.querySelector('.cm-content') === null).map(([tag]) => tag).join(', ')} not yet)`,
+    () => `the live editors within ${PAGE_MS} ms of the load (${editors.filter(([, editor]) => editor.querySelector('.cm-content') === null).map(([tag]) => tag).join(', ')} not yet; ${says()})`,
     PAGE_MS,
   );
 });
