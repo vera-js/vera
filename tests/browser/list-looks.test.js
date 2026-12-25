@@ -54,7 +54,7 @@ it('steps: a row and a column, the states told apart by their signs, and a line 
   const column = [...down.children];
   expect(column.every((item, i) => i === 0 || rect(item).top >= rect(column[i - 1]).bottom - 0.5), `${ON}: a column`).to.equal(true);
   const sign = (item) => style(item, '::before').content;
-  expect(sign(items[0]), `${ON}: complete`).to.contain('✓');
+  expect([sign(items[0]), style(items[0], '::before').backgroundImage.split('linear-gradient').length - 1], `${ON}: complete, two lines`).to.deep.equal(['""', 2]);
   expect(sign(items[2]), `${ON}: error`).to.contain('!');
   expect(sign(items[3]), `${ON}: CONTROL, a number`).to.contain('counter');
   expect(style(items[1], '::before').backgroundColor, `${ON}: the current one is filled`).to.not.equal(style(items[3], '::before').backgroundColor);

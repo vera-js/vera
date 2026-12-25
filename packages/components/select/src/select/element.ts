@@ -1305,9 +1305,7 @@ export class VeraSelect extends HTMLElement {
                         type="button"
                         aria-label=${(words(this, 'remove-message', 'Remove {label}', { label: option.label }))}
                         @click=${(event: Event) => /*@__NOINLINE__*/ removePill(event, option)}
-                      >
-                        ✕
-                      </button>`}
+                      >×</button>`}
                 </span>
               `)
               )
@@ -1333,9 +1331,7 @@ export class VeraSelect extends HTMLElement {
                 event.stopPropagation();
                 select.clear();
               }}
-            >
-              ✕
-            </button>`
+            >×</button>`
             : null;
         const loading = attrs()['loading'] != null;
         const overflow = attrs()['overflow-message'] ?? null;

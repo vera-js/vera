@@ -89,6 +89,8 @@ export const fileBrowserSurface = {
     { name: 'layout', description: 'The button between list and grid.' },
     { name: 'upload', description: 'The button that picks files to upload.' },
     { name: 'rows', description: 'The <vera-listbox> of what is in the folder; its list is a <ul>.' },
+    { name: 'folder', description: 'The sign before a folder, or what holds its thumbnail.' },
+    { name: 'file', description: 'The sign before a file, or what holds its thumbnail.' },
     { name: 'thumbnail', description: "An item's picture, where it has one." },
     { name: 'description', description: "An item's size and date." },
     { name: 'empty', description: 'Says that there is nothing.' },

@@ -14,7 +14,7 @@
  * - **A word for a screen reader alone** (`data-vera-part="said"`), "done" on a complete step: not shown, whatever the look.
  * - `data-vera-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
  */
-import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, either, FG, FG_MUTED, FOCUS, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, either, FG, FG_MUTED, FOCUS, RADIUS, SHOWN, SURFACE, TICK } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraStepsLook$';
@@ -45,7 +45,7 @@ export const LOOK =
   `border:2px solid ${BORDER_CONTROL};border-radius:50%;background:${SURFACE};color:${FG};font-size:.875em;font-weight:600;line-height:1}` +
   /** The line from the marker before: from its middle to this one's, under both. */
   `${at('', LATER)}::after{content:"";position:absolute;inset-block-start:calc(${SIZE} * .4375 - 1px);inset-inline:-50% 50%;block-size:2px;background:${BORDER_CONTROL}}` +
-  `${at('', COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};color:${ACCENT}}` +
+  `${at('', COMPLETE)}::before{content:"";border-color:${ACCENT};background:${TICK},${SURFACE};color:${ACCENT}}` +
   `${at('', AFTER_DONE)}::after{background:${ACCENT}}` +
   `${at('', CURRENT)}{color:${FG};font-weight:600}` +
   `${at('', `>li>[data-vera-part="note"]${SHOWN}`)}{display:block;font-size:.8125em;font-weight:400;color:${FG_MUTED}}` +
@@ -69,7 +69,7 @@ export const LOOK =
   `${at(DOWN, EARLIER)}::after{content:"";position:absolute;inset-block:calc(${SIZE} * .875) 0;inset-inline:calc(${SIZE} * .4375 - 1px) auto;inline-size:2px;block-size:auto;background:${BORDER_CONTROL}}` +
   `${at(DOWN, COMPLETE)}::after{background:${ACCENT}}` +
   /** Backgrounds go: the current one's border is thick instead, and the lines are system colors. */
-  `@media (forced-colors:active){${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
+  `@media (forced-colors:active){${at('', COMPLETE)}::before{forced-color-adjust:none;border-color:CanvasText;background-color:Canvas;color:CanvasText}${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
   `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}` +
   /* From here on, what holds with the look off too. */
   /** A word for a screen reader alone. */

@@ -62,7 +62,7 @@ it('the headers that sort stay in one line and sort; the one that does not is cl
   expect([rect(note).width, style(note).display === 'none', style(note).visibility], ON).to.deep.equal([1, false, 'visible']);
   total.querySelector('button').click();
   expect([...at.tBodies[0].rows].map((row) => row.cells[0].textContent), ON).to.deep.equal(['Grace', 'Ada']);
-  expect(style(total.querySelector('button'), '::after').content, ON).to.contain('▲');
+  expect(style(total.querySelector('button'), '::after').backgroundImage, `${ON}: one triangle, up`).to.match(/^linear-gradient\(rgb.* 50%, rgba?\(0, 0, 0, 0\)/);
   expect(at.tBodies[0].rows[0].cells[2].getAttribute('data-vera-cell-label'), ON).to.equal('Total');
 });
 

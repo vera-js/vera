@@ -204,15 +204,19 @@ it('an author rule wins over the look, a :where() one too; an author layer wins 
 it('the sign is both triangles where a column can be sorted and one where it is, as wide, so nothing moves; a hidden button is hidden', async () => {
   const box = place(table());
   const [name, total] = box.querySelectorAll('button');
-  const sign = (button) => style(button, '::after').content;
-  expect([sign(name).includes('▲'), sign(name).includes('▼')], `${ON}: ascending`).to.deep.equal([true, false]);
-  expect([sign(total).includes('▲'), sign(total).includes('▼')], `${ON}: can be sorted`).to.deep.equal([true, true]);
+  /** The upper half of the two, the lower, or both, by which is filled. */
+  const sign = (button) => {
+    const { backgroundImage: fill } = style(button, '::after');
+    return fill === 'none' ? 'both' : fill.startsWith('linear-gradient(rgba(0, 0, 0, 0)') ? 'down' : 'up';
+  };
+  expect(sign(name), `${ON}: ascending`).to.equal('up');
+  expect(sign(total), `${ON}: can be sorted`).to.equal('both');
   const width = rect(total).width;
   await press(total);
   await until(() => total.parentElement.getAttribute('aria-sort') === 'ascending', `${ON}: sorted`, 2000);
   expect(rect(total).width, ON).to.be.closeTo(width, 0.5);
   await press(total);
-  await until(() => sign(total).includes('▼') && !sign(total).includes('▲'), `${ON}: descending`, 2000);
+  await until(() => sign(total) === 'down', `${ON}: descending`, 2000);
   expect(rect(name).width, `${ON}: CONTROL, it is shown`).to.be.above(0);
   name.hidden = true;
   expect(rect(name).width, ON).to.equal(0);

@@ -377,7 +377,7 @@ const CLAIMS = new Map([
   ['packages/components/input/README.md#66aa381822', 'input-no-name'], // Development warns when the input has no accessible name.
   ['packages/components/input/README.md#0d3725c949', 'input-size-on-host'], // not size (development warns on a host size)
   ['packages/components/input/README.md#a94af9870c', 'input-reveal-not-password'], // reveal on another type does nothing, and development says so
-  ['packages/components/input/README.md#dbceab3fc5', 'pinned by tests/browser/input.test.js: the glyph is shown, hides with the part, and another component of the same part name gets none'], // glyphs as generated content with empty alt text; named by the label
+  ['packages/components/input/README.md#45934f79f9', 'pinned by tests/browser/input.test.js: the glyph is shown, hides with the part, and another component of the same part name gets none'], // glyphs as generated content with empty alt text; named by the label
   ['packages/components/input/README.md#e45ec267c2', 'input-inner-border'], // Development warns when a rule of the page draws a border on the input inside the box.
   ['packages/components/input/README.md#3618adbe74', 'not a promise: what Chrome restyles, not a message'], // A `:has()` of your own on the body …
   ['packages/components/button/README.md#9fc16c6466', 'button-no-control'], // development warns when there is no control inside

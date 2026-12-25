@@ -285,8 +285,8 @@ edits, use a text input with `inputmode="decimal"` (the phone shows a number pad
   border. Focus anywhere in the box (the input, or the clear and reveal buttons, by mouse too) draws one ring around
   it; the border turns to the danger color on an input marked
   `aria-invalid="true"` or one the user has left invalid. A disabled input dims the box.
-- The clear and reveal buttons draw their glyphs (× and ● / ○) as generated content with empty alt text: each button
-  is named by its label, never by its glyph. The loading mark is a small turning ring in
+- The clear and reveal buttons draw their glyphs (× and a dot, or a ring while the value shows) as generated content with empty alt
+  text: each button is named by its label, never by its glyph. The loading mark is a small turning ring in
   `currentColor`; under `prefers-reduced-motion: reduce` it pulses slowly instead, so "busy" stays visible, and in
   forced colors it keeps two system colors.
 - On a clearable search input, the browser's own cancel button is hidden, so there is one clear glyph, not two.

@@ -9,7 +9,7 @@
  * transparent, not `visibility: hidden`, which would take it out of the name. An engine without alt text for `content` drops
  * that declaration, so the plain one is before it.
  */
-import { DANGER, SUCCESS } from '@verajs/components-utils';
+import { corner, DANGER, SUCCESS } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraCopyButtonLook$';
@@ -19,6 +19,6 @@ const ON = '[data-vera-copy-button]:not([data-vera-look="none"])[data-copied]';
 export const LOOK =
   `:where(${ON}){position:relative;-webkit-text-fill-color:transparent}` +
   `:where(${ON})>:where(*){opacity:0}` +
-  `:where(${ON})::after{content:"\\2713";content:"\\2713" / "";position:absolute;inset:0;display:grid;place-items:center;-webkit-text-fill-color:${SUCCESS}}` +
-  `:where(${ON}[data-copied="false"])::after{content:"!";content:"!" / "";-webkit-text-fill-color:${DANGER}}` +
+  `:where(${ON})::after{position:absolute;inset:0;margin:auto;${corner(SUCCESS)}}` +
+  `:where(${ON}[data-copied="false"])::after{content:"!";content:"!" / "";inline-size:auto;block-size:auto;display:grid;place-items:center;border:0;rotate:none;-webkit-text-fill-color:${DANGER}}` +
   `@media (forced-colors:active){:where(${ON})::after{-webkit-text-fill-color:ButtonText}}`;

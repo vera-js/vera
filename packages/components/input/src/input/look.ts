@@ -61,8 +61,8 @@ export const lookOf = (names: Names): string => {
   boxOf(names) +
   `${part('clear', ':not([hidden])')},${part('reveal', ':not([hidden])')}{${BUTTON}}` +
   `${part('clear', glyph)}::before{content:"\\00d7" / ""}` +
-  `${part('reveal', glyph)}::before{content:"\\25cf" / ""}` +
-  `${part('reveal', `${glyph}[aria-pressed="true"]`)}::before{content:"\\25cb" / ""}` +
+  `${part('reveal', glyph)}::before{content:"";border:.3em solid;border-radius:50%}` +
+  `${part('reveal', `${glyph}[aria-pressed="true"]`)}::before{border-width:.08em;padding:.22em}` +
   `${part('clear')}:focus-visible,${part('reveal')}:focus-visible{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${part('caps-lock', ':not([hidden])')}{display:inline-block;font-size:.875em}` +
   `${served('', `:has(~[data-vera-part="reveal"]${mark})`)}::-ms-reveal{display:none}` +

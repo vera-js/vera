@@ -19,7 +19,7 @@
  * Selectors target `[part="…"]` directly: the part attribute doubles as the light-DOM styling
  * hook, so there is one name per node, not a part name and a class name to keep in lockstep.
  */
-import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER, BORDER_CONTROL, corner, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 
 /**
  * IN-SHEET COMMENTARY, RELOCATED — a comment inside a template literal is STRING DATA to
@@ -236,7 +236,7 @@ export const SELECT_STYLES = /* css */ `
     padding: 0;
     background: transparent;
     color: inherit;
-    font-size: 10px;
+    font-size: 14px;
     cursor: pointer;
   }
   :where([part='pill-remove']):hover {
@@ -254,7 +254,7 @@ export const SELECT_STYLES = /* css */ `
     padding: 0;
     background: transparent;
     color: ${FG_MUTED};
-    font-size: 10px;
+    font-size: 14px;
     cursor: pointer;
   }
   :where([part='clear']):hover {
@@ -413,15 +413,16 @@ export const SELECT_STYLES = /* css */ `
     cursor: default;
   }
   :where([part='option'])::before {
-    content: '✓';
+    ${corner(ACCENT)};
+    flex: none;
+    align-self: center;
     inline-size: 0;
     margin-inline-end: -7px;
     scale: 0;
-    color: ${ACCENT};
   }
   :where([part='option'][aria-selected='true'])::before {
-    inline-size: 14px;
-    margin-inline-end: 0;
+    inline-size: 0.4em;
+    margin-inline: 3px;
     scale: 1;
   }
   :where([part='option'][data-create])::before {

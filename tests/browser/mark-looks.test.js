@@ -78,7 +78,7 @@ it('timeline: signs by state, a line from each marker but the last, and a nested
   const items = [...list.children];
   const sign = (item) => style(item, '::before').content;
   expect(sign(plain.children[0]), `${ON}: CONTROL, unmarked`).to.equal('none');
-  expect(sign(items[0]), `${ON}: complete`).to.contain('✓');
+  expect([sign(items[0]), style(items[0], '::before').backgroundImage.split('linear-gradient').length - 1], `${ON}: complete, two lines`).to.deep.equal(['""', 2]);
   expect(sign(items[2]), `${ON}: error`).to.contain('!');
   expect(sign(items[3]), `${ON}: to come`).to.equal('""');
   expect(style(items[1], '::before').backgroundColor, `${ON}: the current one is filled`).to.not.equal(style(items[3], '::before').backgroundColor);

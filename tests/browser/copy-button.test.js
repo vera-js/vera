@@ -77,7 +77,7 @@ describe('copy-button', () => {
     await until(() => button.hasAttribute('data-copied'), 'the feedback', 3000);
     expect(button.getBoundingClientRect().width).to.equal(before);
     expect(button.textContent).to.equal('Copy this');
-    expect(getComputedStyle(button, '::after').content, 'CONTROL: a mark is drawn').to.contain('✓');
+    expect(getComputedStyle(button, '::after').rotate, 'CONTROL: a mark is drawn').to.equal('45deg');
     await until(() => !button.hasAttribute('data-copied'), 'the feedback to end', 3000);
   });
 

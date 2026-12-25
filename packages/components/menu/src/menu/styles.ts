@@ -8,7 +8,7 @@
  * instant where `display` cannot transition). The item under the pointer and the focused item fill with the hover token, the
  * fill fading in over 120ms under the same media query. Forced colors: the focused item is `Highlight`.
  */
-import { BORDER, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
+import { BORDER, corner, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 import { MENU, RULES as WORKS, SUB } from './styles.structure.js';
 
 export const SHEET = '_$veraMenu$';
@@ -33,8 +33,8 @@ export const RULES =
   `${look(`${ITEM}:hover:not(:disabled,[aria-disabled="true"])`)}{background:${HOVER}}` +
   `${look(`${ITEM}:is(:disabled,[aria-disabled="true"])`)}{opacity:.5}` +
   `${look(`${ITEM} :where(kbd,vera-kbd,[data-vera-keys])`)}{margin-inline-start:auto;color:${FG_MUTED};font-size:.85em}` +
-  `${look(`${ITEM}[aria-checked]::before`)}{content:"";inline-size:1em;text-align:center}` +
-  `${look(`${ITEM}[aria-checked="true"]::before`)}{content:"\\2713";content:"\\2713" / ""}` +
+  `${look(`${ITEM}[aria-checked]::before`)}{content:"";flex:none;inline-size:1em;text-align:center}` +
+  `${look(`${ITEM}[aria-checked="true"]:not([role="menuitemradio"])::before`)}{margin-inline:.2em .4em;translate:0 -.1em;${corner()}}` +
   `${look(`${ITEM}[role="menuitemradio"][aria-checked="true"]::before`)}{content:"\\2022";content:"\\2022" / ""}` +
   /** The way in: a corner of the item's own color, turned toward the submenu. */
   `${look(`${OPENER}::after`)}{content:"";flex:none;box-sizing:border-box;inline-size:.45em;block-size:.45em;margin-inline-start:auto;border:solid currentColor;border-width:1.5px 1.5px 0 0;rotate:45deg}` +

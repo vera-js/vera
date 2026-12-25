@@ -76,6 +76,9 @@ script runs.
 A symbol is shown as `aria-hidden` text, and its word is spoken from CSS: the element adopts its one sheet into the root it
 renders in, so this works whether or not the app wired `@verajs/styles`. Copying ⇧⌘K copies exactly "⇧⌘K".
 
+The Apple signs (⇧ ⌘ ⌥ ⌃ ⌫ and the arrows) are characters, which Apple's own fonts have. Shown elsewhere (`platform` set to
+Apple's), a page font that lacks them makes the browser look for one that has them, once for each size and weight.
+
 A page whose own styles remove that rule (`content: none` on `[data-vera-word]::before`, or a stylesheet that drops
 component styles) leaves every symbol silent: Apple's modifiers and named keys, the arrows, and punctuation (`/` is
 "Slash", `,` "Comma") on every platform. A key already shown as a word needs no rule.

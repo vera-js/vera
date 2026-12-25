@@ -18,7 +18,7 @@
  * - **The sign of a row's expand button** is a plus or a minus, which reads the same right to left, with no alternative text:
  *   `aria-expanded` says it.
  */
-import { ACCENT, BORDER, either, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER, drawn, either, FG, FG_MUTED, FOCUS, HOVER, SURFACE, UP_DOWN } from '@verajs/components-utils';
 import { at, NARROW, OFF, STACKED } from './selectors.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
@@ -40,7 +40,6 @@ const LABEL = `${CELL}:is([data-vera-cell-label],[data-label])`;
 /** A row's first cell that shows: the page may hide a column. */
 const FIRST = `${CELL}:nth-child(1 of :not([hidden]))`;
 /** CSS's escape for a new line, inside a string. */
-const LINE = '\\a ';
 
 const RULES =
   `:where([data-vera-table-scroll]){position:relative;overflow:auto;max-inline-size:100%}` +
@@ -71,11 +70,11 @@ const RULES =
   `${buttons(':hover')}{text-decoration:underline;text-underline-offset:.2em}` +
   `${buttons(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${buttons(DISABLED)}{color:${FG_MUTED};text-decoration:none;cursor:default}` +
-  `${at(SORT)}::after{content:"▲${LINE}▼";content:"▲${LINE}▼" / "";flex:none;color:${FG_MUTED};font-size:.5em;line-height:1;white-space:pre}` +
-  `${at(sorted('ascending'))}::after{content:"▲";content:"▲" / "";color:inherit}` +
-  `${at(sorted('descending'))}::after{content:"▼";content:"▼" / "";color:inherit}` +
+  `${at(SORT)}::after{flex:none;${drawn(UP_DOWN, '1em')};inline-size:.5em;opacity:.6}` +
+  `${at(sorted('ascending'))}::after{background:linear-gradient(currentColor 50%,#0000 0);opacity:1}` +
+  `${at(sorted('descending'))}::after{background:linear-gradient(#0000 50%,currentColor 0);opacity:1}` +
   `${at(EXPAND)}::before{content:"+";content:"+" / "";flex:none;inline-size:1em;text-align:center}` +
-  `${at(`${EXPAND}[aria-expanded="true"]`)}::before{content:"\u2212";content:"\u2212" / ""}` +
+  `${at(`${EXPAND}[aria-expanded="true"]`)}::before{content:"";inline-size:.5em;margin-inline:.25em;border-block-start:.09em solid}` +
   /** Stripes and a row's tint go with every other background, so each row keeps a line; the checked box says which is selected. */
   `@media (forced-colors:active){${at(CELL)}{border-color:CanvasText;border-block-end-width:1px}${buttons(DISABLED)}{color:GrayText}}` +
   /**

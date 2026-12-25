@@ -10,7 +10,7 @@
  *   the size container and its items ask it. A size container takes no width from its content, so only that value makes it one.
  * - A line runs from one marker's end to its own item's end, under no marker, so nothing here needs a `z-index`.
  */
-import { ACCENT, BORDER_CONTROL, DANGER, either, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER_CONTROL, DANGER, either, SURFACE, TICK } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTimelineLook$';
@@ -37,7 +37,7 @@ export const LOOK =
   `border:2px solid ${BORDER_CONTROL};border-radius:50%;background:${SURFACE};font-weight:700;line-height:1}` +
   `${at(`>li${EARLIER}`)}::after{content:"";position:absolute;inset-block:${SIZE} 0;inset-inline:calc(${SIZE} / 2 - 1px) auto;inline-size:2px;background:${BORDER_CONTROL}}` +
   `${at(CURRENT)}::before{border-color:${ACCENT};background:${ACCENT}}` +
-  `${at(COMPLETE)}::before{content:"✓";content:"✓" / "";border-color:${ACCENT};background:${SURFACE};color:${ACCENT}}` +
+  `${at(COMPLETE)}::before{content:"";border-color:${ACCENT};background:${TICK},${SURFACE};color:${ACCENT}}` +
   `${at(`${COMPLETE}${EARLIER}`)}::after{background:${ACCENT}}` +
   `${at(ERROR)}::before{content:"!";content:"!" / "";border-color:${DANGER};background:${SURFACE};color:${DANGER}}` +
   `${at('', ALTERNATE)}{container:vera-timeline/inline-size}` +
@@ -52,5 +52,5 @@ export const LOOK =
   `${side('even')}::before{inset-inline:calc(${SIZE} / -2) auto}` +
   `${side('even')}::after{inset-inline:-1px auto}}` +
   /** Backgrounds go: the current one's border fills its marker instead, and the line keeps a system color. */
-  `@media (forced-colors:active){${at(`${CURRENT}:not(${either('data-vera-status')})`)}::before{border:.5em double Highlight}` +
+  `@media (forced-colors:active){${at(COMPLETE)}::before{forced-color-adjust:none;border-color:CanvasText;background-color:Canvas;color:CanvasText}${at(`${CURRENT}:not(${either('data-vera-status')})`)}::before{border:.5em double Highlight}` +
   `${at('>li')}::after{forced-color-adjust:none;background:CanvasText}}`;

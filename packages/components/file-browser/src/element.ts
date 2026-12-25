@@ -283,7 +283,9 @@ const serve = (host: FileBrowserHost): Served => {
     if (name.textContent !== item.name) name.textContent = item.name;
     const said = about(item, language);
     if (text.textContent !== said) text.textContent = said;
-    if (item.thumbnail === undefined) picture.textContent = item.folder ? '📁' : '📄';
+    /** Drawn by the sheet while it holds no thumbnail. */
+    picture.setAttribute('data-vera-part', item.folder ? 'folder' : 'file');
+    if (item.thumbnail === undefined) picture.replaceChildren();
     else if (picture.querySelector('img')?.getAttribute('src') !== item.thumbnail) picture.replaceChildren(make('img', { ...part('thumbnail'), loading: 'lazy', alt: '', draggable: 'false', src: item.thumbnail }));
     node.toggleAttribute('data-vera-cut', cut.has(item.path));
     return node;

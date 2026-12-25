@@ -46,7 +46,7 @@ if (SCENARIO === 'ssr') {
   } else if (SCENARIO === 'surface') {
     const { element: Class } = await load('vera-components/file-browser');
     const element = document.createElement(TAG);
-    element.source = { list: async () => [{ path: 'a.jpg', name: 'a.jpg', folder: false, thumbnail: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }] };
+    element.source = { list: async () => [{ path: 'b/', name: 'b', folder: true }, { path: 'a.jpg', name: 'a.jpg', folder: false, thumbnail: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }] };
     document.body.append(element);
     /** Without what the elements it is made of put on their own nodes. */
     const THEIRS = ['tree', 'label', 'list', 'menu'];

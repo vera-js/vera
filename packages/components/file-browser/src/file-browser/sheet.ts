@@ -1,6 +1,6 @@
 /** **The sheet of `<vera-file-browser>`**, zero specificity, so a page's rule wins: in a document any in no layer, in a shadow root any with a weight. The
  * tree, the list and the menus bring their own. */
-import { BORDER, FG_MUTED, FOCUS, RADIUS, SHOWN } from '@verajs/components-utils';
+import { BORDER, drawn, FG_MUTED, FILE, FOCUS, FOLDER, RADIUS, SHOWN } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraFileBrowser$';
@@ -26,6 +26,8 @@ export const LOOK =
   `${part('empty')}:where([hidden]),${part('undo')}:where([hidden]),${part('dismiss')}:where([hidden]){display:none}` +
   `${part('uploads')} :where(ul){list-style:none;margin:0;padding:0}` +
   `${part('uploads')} :where([hidden]),${part('upload')}:where([hidden]){display:none}` +
+  `${part('folder', ':empty')}::before,${part('file', ':empty')}::before{${drawn(FOLDER, '1.1em')};display:inline-block;opacity:.6;vertical-align:-.15em}` +
+  `${part('file', ':empty')}::before{clip-path:${FILE}}` +
   `${part('thumbnail')}{inline-size:2.5rem;block-size:2.5rem;object-fit:cover;vertical-align:middle}` +
   `:where([data-vera-file-browser] [layout="grid"] [data-vera-part="thumbnail"]${SHOWN}){display:block;inline-size:6rem;block-size:6rem}` +
   ':where([data-vera-file-browser] [data-vera-cut]){opacity:.5}' +
