@@ -36,7 +36,7 @@ const GIVEN = Symbol.for('vera.uid.given');
 const WARNED = Symbol.for('vera.labeled.warned');
 
 type Owner = { host: Element; release: () => void };
-type Marked = Element & { [OWNER]?: Owner; [GIVEN]?: string; [WARNED]?: true };
+interface Marked extends Element { [OWNER]?: Owner; [GIVEN]?: string; [WARNED]?: true }
 
 /** The handle a farther caller gets: it owns nothing, so neither call does anything. */
 const INERT: LabeledWiring = Object.freeze({ show: () => {}, release: () => {} });

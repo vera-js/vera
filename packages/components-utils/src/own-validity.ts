@@ -1,5 +1,5 @@
 /** The parts of a control the validity door uses. */
-type Validated = Element & { readonly validity: ValidityState; readonly validationMessage: string; setCustomValidity: (message: string) => void };
+interface Validated extends Element { readonly validity: ValidityState; readonly validationMessage: string; setCustomValidity: (message: string) => void }
 
 /**
  * **A custom validity message that gives way to the page's.** The returned function sets `message` ('' clears ours). A

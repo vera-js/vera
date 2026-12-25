@@ -20,8 +20,8 @@ import { ANIMATION, WAITS } from './button/mark.js';
 const LISTENING = '_$veraButtonPlain$';
 const WAITING = '_$veraButtonWait$';
 const OURS = '_$veraButtonDisabled$';
-type Marked = Element & { [WAITING]?: unknown; [OURS]?: boolean };
-type Listened = Node & { [LISTENING]?: true };
+interface Marked extends Element { [WAITING]?: unknown; [OURS]?: boolean }
+interface Listened extends Node { [LISTENING]?: true }
 
 /**
  * Tells `button` how it stands.

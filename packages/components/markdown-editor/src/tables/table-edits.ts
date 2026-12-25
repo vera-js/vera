@@ -10,7 +10,7 @@ import type { MarkdownChange, MarkdownState, TreeOf } from '../types.js';
 
 /** What is written of a line: `lead`, the cells with a bar between, `tail`. A table with no bars at its sides has '' and spaces there. */
 type Cells = { lead: string; cells: string[]; tail: string };
-type Row = Cells & { from: number; to: number };
+interface Row extends Cells { from: number; to: number }
 /** A place in a table: `at` is how far it is in the cell's words. */
 type Spot = { row: number; column: number; at: number };
 /** A table with the two ends of the selection. The second row is the one of dashes. */

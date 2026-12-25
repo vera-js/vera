@@ -18,7 +18,7 @@ export type { TreeToggleDetail } from './types.js';
 
 /** On a host: its connected tree, for the methods. Private to this copy: one class serves an element. */
 const WIRED = Symbol('tree.wired');
-type Marked = HTMLElement & { [WIRED]?: Wired };
+interface Marked extends HTMLElement { [WIRED]?: Wired }
 
 /** The tag, the element's declared attributes and its methods, handed to core's `define` by `register.ts`. */
 export const options = {

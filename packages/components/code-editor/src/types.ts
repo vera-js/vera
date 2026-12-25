@@ -10,7 +10,7 @@ export type CodePlugin = {
 };
 
 /** The element as a page has it. */
-export type CodeEditor = HTMLElement & {
+export interface CodeEditor extends HTMLElement {
   plugins?: CodePlugin[];
   readonly selection: { from: number; to: number } | null;
   select: (from: number, to?: number) => boolean;
@@ -19,7 +19,7 @@ export type CodeEditor = HTMLElement & {
   receive: (text: string, options?: ReceiveOptions) => Promise<Received>;
   setProblems: (list: readonly CodeProblem[]) => void;
   setPlugins: (list: CodePlugin[]) => void;
-};
+}
 
 /** A problem in the text. A place past its end is the end; a `from` that is no number is the start, a `to` that is none is `from`. */
 export type CodeProblem = {
@@ -37,11 +37,11 @@ export type Shown = {
 };
 
 /** The live editor, once it is loaded. */
-export type Live = FieldEditor & {
+export interface Live extends FieldEditor {
   /** Indents the lines of the selection by one step, or takes one off. False where nothing may be written. */
   indent: (less: boolean) => boolean;
   show: (shown: Shown) => void;
   problems: (list: readonly CodeProblem[]) => void;
   /** The plugins' extensions, in place of those before. */
   plug: (extensions: Extension) => void;
-};
+}

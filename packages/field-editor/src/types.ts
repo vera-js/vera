@@ -35,4 +35,4 @@ export type FieldEditor = {
 export type TextRange = { from: number; to: number };
 
 /** A stretch, and what is put in its place. */
-export type TextEdit = TextRange & { insert: string };
+export interface TextEdit extends TextRange { insert: string }

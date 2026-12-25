@@ -10,7 +10,7 @@ import { HSV } from './color-picker/space.js';
 import { PROSE } from './diagnostics.js';
 import { BOTH, options, setupIn } from './element.js';
 
-type Taken = CustomElementConstructor & { [BOTH]?: boolean };
+interface Taken extends CustomElementConstructor { [BOTH]?: boolean }
 const taken = customElements.get(options.tag) as Taken | undefined;
 if (taken === undefined || (__DEV__ && (taken as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) {
   define(options, setupIn((name) => (name === 'oklch' ? OKLCH : HSV)));

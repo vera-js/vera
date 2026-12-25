@@ -35,7 +35,7 @@ type Unit = { a: Node; z: Node };
 /** One `<slot>` of a light host: while it has content, `rs`/`re` stand in its place and the element is out. */
 type Rec = { slot: Kept; light: Light; rs: Comment | null; re: Comment | null; shown: Node[]; queued: boolean };
 /** `_$region$`: a filled slot's region handed over before it mounts — by hydration, the server's two markers. */
-type Kept = HTMLSlotElement & { $rec?: Rec; _$region$?: [Comment, Comment] };
+interface Kept extends HTMLSlotElement { $rec?: Rec; _$region$?: [Comment, Comment] }
 
 /** A host's light children, by unit, in the order the page wrote them, and its slots. */
 /**
@@ -85,7 +85,7 @@ const unpark = (light: Light) => {
  * WeakMap it replaces, so hydrate-slots, handed it through the protocol, is unchanged.
  */
 const LIGHT = Symbol();
-type Lit = Element & { [LIGHT]?: Light };
+interface Lit extends Element { [LIGHT]?: Light }
 const HOSTS = {
   get: (host: Element) => (host as Lit)[LIGHT],
   has: (host: Element) => (host as Lit)[LIGHT] !== undefined,

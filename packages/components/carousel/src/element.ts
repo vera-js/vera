@@ -19,7 +19,7 @@ import type { Autoplay, CarouselChangeDetail, CarouselReason, Extent } from './t
 /** Where a served host keeps its `goTo`: a `_$…$` name the minifier leaves alone. */
 const GO = '_$veraCarouselGo$';
 /** The element, with what `goTo` finds on it. */
-export type CarouselHost = HTMLElement & { [GO]?: (index: number) => void };
+export interface CarouselHost extends HTMLElement { [GO]?: (index: number) => void }
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {
@@ -52,7 +52,7 @@ const partsOf = (host: HTMLElement) => {
 };
 type Parts = ReturnType<typeof partsOf>;
 /** A slide and its extent along the axis. */
-type Placed = Extent & { readonly slide: HTMLElement };
+interface Placed extends Extent { readonly slide: HTMLElement }
 
 const serve = (host: CarouselHost, list: HTMLElement, { previous, next, picker }: Parts): (() => void) => {
   const doc = host.ownerDocument;

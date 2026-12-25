@@ -6,7 +6,7 @@ import { adoptMarked, type Marked, observerFor, type Refused, refused, serveMark
 import { serve } from './listbox/serve.js';
 import type { Served } from './types.js';
 
-type Own = HTMLElement & { _$veraListboxServed$?: (Served & Pick<Refused, 'report'>) | undefined };
+interface Own extends HTMLElement { _$veraListboxServed$?: (Served & Pick<Refused, 'report'>) | undefined }
 
 const offAround = (list: Element): boolean => list.closest('fieldset:disabled') !== null;
 

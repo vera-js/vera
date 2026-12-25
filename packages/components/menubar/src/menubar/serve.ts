@@ -6,10 +6,10 @@ import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from '../diagnostics.js';
 
 /** What the bar asks of a menu: opening with focus left where it is. `<vera-menu>` has it. */
-type MenuHost = HTMLElement & { show?: (focus: 'none') => void };
+interface MenuHost extends HTMLElement { show?: (focus: 'none') => void }
 
 /** What one of the page's own (`@vera-components/menu/plain`) reads as it opens: where the focus goes. */
-type OwnMenu = HTMLElement & { _$veraMenuFocus$?: 'none' };
+interface OwnMenu extends HTMLElement { _$veraMenuFocus$?: 'none' }
 
 /** An item's menu: the one its button names, or beside it in a `<vera-menu>`. */
 const menuOf = (item: Element): HTMLElement | null => {

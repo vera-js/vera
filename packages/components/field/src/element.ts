@@ -55,16 +55,16 @@ type Wired = {
  * the fields its own copy defined, so two copies on one page never handle one event twice.
  */
 const MARK = Symbol('vera-field');
-type Marked = Element & { [MARK]?: Wired };
+interface Marked extends Element { [MARK]?: Wired }
 /**
  * On a root: how many of this copy's fields are connected in it, so the last one to leave removes the listeners. Its
  * own symbol: under MARK, the walk from a target up to the document would read the count as a field.
  */
 const COUNT = Symbol('vera-field-roots');
-type Root = Node & { [COUNT]?: number };
+interface Root extends Node { [COUNT]?: number }
 /** On an error part: the text the user wrote in it, read once, so a part they left empty can show the browser's. */
 const TEXT = Symbol('vera-field-text');
-type Error_ = Element & { [TEXT]?: string };
+interface Error_ extends Element { [TEXT]?: string }
 
 /** The control: the field's `[data-vera-part="control"]`, else its first labelable descendant. */
 const findControl = (field: Element): Element | null =>

@@ -21,7 +21,7 @@ export type Controls = { start: (index: number) => boolean; end: (reason: TourEn
 /** Where a served host keeps them: a `_$…$` name the minifier leaves alone. */
 const CONTROLS = '_$veraTour$';
 /** The element, with what its methods find on it. */
-export type TourHost = HTMLElement & { [CONTROLS]?: Controls };
+export interface TourHost extends HTMLElement { [CONTROLS]?: Controls }
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {

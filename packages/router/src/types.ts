@@ -138,13 +138,13 @@ export type RouteMeta = Record<string, unknown>;
  * Nesting is recorded by a `parent` pointer rather than by keeping the children array, so a match
  * can walk up and render every ancestor level without re-searching the tree.
  */
-export type Route = {
+export interface Route extends RouteOptions {
   matchFunction?: MatchFunction<ParamData>;
   /** How specific this route's complete pattern is — routes are matched most-specific first. */
   score?: number;
   /** The route this one was declared inside, so a match can render its ancestors. */
   parent?: Route;
-} & RouteOptions;
+}
 
 /**
  * One route, as you declare it. The only required field is `path`; everything else is opt-in, and

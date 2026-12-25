@@ -18,12 +18,12 @@ import { serveUploads } from './file-browser/uploads.js';
 import type { FileAction, FileBrowserActionDetail, FileBrowserErrorDetail, FileBrowserHost, FileBrowserOpenDetail, FileBrowserPathDetail, FileConflict, FileItem, FilePairs, FileSource } from './types.js';
 export type { FileConflict, FileUploadOptions } from './types.js';
 
-type Tree = HTMLElement & { expand?(item: Element, open: boolean): boolean; takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean };
+interface Tree extends HTMLElement { expand?(item: Element, open: boolean): boolean; takeDrag?(event: DragEvent, data: unknown, may: (to: Element | null) => boolean): boolean }
 /** What the page or the user wants on show, as the properties say it: an attribute becomes its property, and never the other way. */
 type Asked = { path: string; layout: string | null; sort: string | null };
 type Served = { refresh: () => Promise<void>; follow: (asked: Asked) => void; release: () => void };
 const SERVED = Symbol('file-browser.served');
-type Marked = HTMLElement & { [SERVED]?: Served };
+interface Marked extends HTMLElement { [SERVED]?: Served }
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {

@@ -9,7 +9,7 @@ import { adopt as adoptPlain } from './plain.js';
 
 /** On a root: it is listened to. On an open dialog: what ends when it closes. */
 const LISTENING = '_$veraDialogPlainAsk$';
-type Asked = HTMLDialogElement & { [LISTENING]?: () => void };
+interface Asked extends HTMLDialogElement { [LISTENING]?: () => void }
 
 const onState = (event: Event): void => {
   const dialog = event.target as Asked;

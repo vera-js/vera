@@ -12,7 +12,7 @@ import { serve } from './tree/serve.js';
 import { undress } from './tree/undress.js';
 import type { TreeMayMove, Wired } from './types.js';
 
-type Own = HTMLElement & { _$veraTreeWired$?: Wired | undefined; _$veraTreeMayMove$?: TreeMayMove | null };
+interface Own extends HTMLElement { _$veraTreeWired$?: Wired | undefined; _$veraTreeMayMove$?: TreeMayMove | null }
 /** One of the served tree's own: run now, and again when an option changes. */
 type Run = { fn: Parameters<Begin>[0]; end: (() => void) | void | undefined };
 

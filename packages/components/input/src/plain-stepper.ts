@@ -9,7 +9,7 @@ import { serveSteps } from './stepper/steps.js';
 
 const STEPPER = '[data-vera-part="stepper"]';
 /** On a holder, by whichever copy of this file served it: the input it steps, and the end of that. */
-type Holder = Element & { _$veraInputSteps$?: readonly [HTMLInputElement, () => void] | undefined };
+interface Holder extends Element { _$veraInputSteps$?: readonly [HTMLInputElement, () => void] | undefined }
 
 /** Heard in capture, so a holder is served before the press is at it, and let go where its input was swapped or has lost its mark. */
 const onEvent = (event: Event): void => {

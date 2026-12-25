@@ -27,7 +27,7 @@ export type Rules = typeof unseen | null;
 export type LiveOptions = Omit<FieldOptions, 'language'> & { symbols: Symbols; rules: Rules };
 
 /** The live editor, once it is loaded. */
-export type Live = FieldEditor & {
+export interface Live extends FieldEditor {
   /** The names of the commands there are. */
   readonly names: readonly string[];
   /** What a command makes of the text, or of another one, or null: also for a name that is none of ours. */
@@ -41,7 +41,7 @@ export type Live = FieldEditor & {
   showSymbols: (when: Symbols, rules: Rules) => void;
   /** Goes to the next cell of the table the caret is in, or the one before. */
   stepCell: (back: boolean) => boolean;
-};
+}
 
 /**
  * A letter of a tag is that letter. The language's own HTML support would put `</div>` after `<div>`, which is more than was typed; it has no

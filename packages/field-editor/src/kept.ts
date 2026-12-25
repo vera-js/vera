@@ -8,4 +8,4 @@ import type { EditorSelection } from '@codemirror/state';
 export const KEPT = '_$veraFieldKept$';
 type Kept = { text: string; undone: unknown; selection?: EditorSelection };
 /** A textarea that remembers what its editor was, from one time on the page to the next. */
-export type KeptField = HTMLTextAreaElement & { [KEPT]?: Kept | undefined };
+export interface KeptField extends HTMLTextAreaElement { [KEPT]?: Kept | undefined }

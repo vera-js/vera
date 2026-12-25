@@ -18,14 +18,14 @@ import type { Pane, SplitViewReason, SplitViewResizeDetail } from './types.js';
 export const options = { tag: 'vera-split-view', attributes: ['orientation', 'sizes', 'disabled'], ownsChildren: true } as const;
 
 /** The element, with its attributes as properties. */
-export type SplitViewHost = HTMLElement & { orientation: string | null; sizes: string | null; disabled: string | null };
+export interface SplitViewHost extends HTMLElement { orientation: string | null; sizes: string | null; disabled: string | null }
 
 const MARK = 'data-vera-split-view';
 /** The page's to write and ours: the pane is collapsed. What it is to be collapsed to is `data-vera-collapsible`'s value. */
 const COLLAPSED = 'data-vera-collapsed';
 /** On the host: the `sizes` it was first connected with. An expando, so that a view moved in the page keeps it. */
 const SERVED = '_$veraSplitServed$';
-type Served = SplitViewHost & { [SERVED]?: string | null };
+interface Served extends SplitViewHost { [SERVED]?: string | null }
 /** Ours alone: the sheet keys on it. */
 const SHUT = 'data-vera-shut';
 const REACH = 12;

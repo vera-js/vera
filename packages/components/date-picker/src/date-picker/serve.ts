@@ -6,7 +6,7 @@ import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
 /** What is used of a `<vera-calendar>`. */
-type Calendar = HTMLElement & { value: string | null; min: string | null; max: string | null; month: string | null; selection: string | null };
+interface Calendar extends HTMLElement { value: string | null; min: string | null; max: string | null; month: string | null; selection: string | null }
 
 /** The mark on the host, the author's own on their box, and the one on each part. */
 const MARK = 'data-vera-date-picker';
@@ -64,7 +64,7 @@ const give = (node: Element, name: string, value: string): (() => void) => {
 };
 
 /** What one serving has: the author's parts it was made with, and the nodes that are ours. */
-type Served = Parts & { made: readonly Element[]; refresh: () => void; release: () => void };
+interface Served extends Parts { made: readonly Element[]; refresh: () => void; release: () => void }
 
 /** The button, the popover and the keys around one input, or a range's two. `refresh` is for a changed attribute. */
 const serveInputs = (host: HTMLElement, inputs: readonly HTMLInputElement[], { trigger: own, popup: theirs }: Parts, subject: string, prefix: Prefix): Served => {

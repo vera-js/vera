@@ -31,7 +31,7 @@ const triggerOf = (node: Element): Element | undefined => {
 /** On a tip whose `aria-hidden`, or `role`, is ours: `_$…$` names the minifier leaves alone. */
 const HID = '_$veraTooltipHid$';
 const ROLED = '_$veraTooltipRole$';
-type Tip = HTMLElement & { [HID]?: boolean; [ROLED]?: boolean };
+interface Tip extends HTMLElement { [HID]?: boolean; [ROLED]?: boolean }
 
 const show = (tip: Tip, trigger: Element): boolean => {
   if (!tip.hasAttribute('popover')) {

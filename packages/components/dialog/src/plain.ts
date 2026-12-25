@@ -17,7 +17,7 @@ const OPENED = '_$veraDialogOpened$';
 /** On one beside the page: the focus was inside as it began to close. */
 const INSIDE = '_$veraDialogInside$';
 type Opened = { modal: boolean; stop: () => void };
-type Plain = HTMLDialogElement & { [OPENED]?: Opened; [INSIDE]?: boolean };
+interface Plain extends HTMLDialogElement { [OPENED]?: Opened; [INSIDE]?: boolean }
 
 /** While one that asks is open its `closedby` is ours. */
 const staysOf = (dialog: Element): boolean => dialog.getAttribute('closedby') === 'none' && !dialog.matches(ASKS);

@@ -12,7 +12,7 @@ import type { DataGridCancelDetail, DataGridEditDetail, DataGridFilterDetail } f
 
 export type { DataGridCancelDetail, DataGridEditDetail, DataGridFilterDetail } from './types.js';
 
-type Taken = CustomElementConstructor & { [FILTERS]?: boolean };
+interface Taken extends CustomElementConstructor { [FILTERS]?: boolean }
 const taken = customElements.get(options.tag) as Taken | undefined;
 if (taken === undefined || (__DEV__ && (taken as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) {
   define(options, setupWith(filtering));

@@ -17,7 +17,7 @@ const ORIGIN = 'http://vera-check.invalid';
 /** A server fills it in, so its text here is not what the browser gets. */
 const TEMPLATED = /\{\{|\{%|<[%?]|\$\{/;
 
-type Named = Bundle & { label: string; stale?: string };
+interface Named extends Bundle { label: string; stale?: string }
 /** A bundle of ours by its file name, wherever it is served from. `stale`: the address names a version this does not know. */
 const bundleAt = (address: URL, bundles: Map<string, Bundle>): Named | undefined => {
   const file = address.pathname.slice(address.pathname.lastIndexOf('/') + 1);

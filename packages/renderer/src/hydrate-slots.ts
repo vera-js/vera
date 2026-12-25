@@ -19,7 +19,7 @@ import type { CaptureSeam, HydrateSlots, HydrationCursor, HydrationFail, LightCa
 type Registry = { get(name: string): unknown[] | undefined; _$capture$?: CaptureSeam; _$hydrateSlots$?: HydrateSlots };
 /** A served host being adopted: what hydration sees (`ServedHost`), and what this module keeps beside it. */
 /** `_`-named where only this module reads them — the minifier shortens those; `carrier` is hydration's to read too. */
-type Served = ServedHost & { _host: Element; _runs: string; carrier: HTMLElement | null; _pools: Node[][]; _capture: LightCapture };
+interface Served extends ServedHost { _host: Element; _runs: string; carrier: HTMLElement | null; _pools: Node[][]; _capture: LightCapture }
 
 /** What `@verajs/ssr` writes — a deliberate second address of its writer; `slots-ssr-client-parity` holds them together. */
 const FORMAT = '1';

@@ -7,7 +7,7 @@ import { createEditor, TYPES } from './editor.js';
 import type { Cell, Data, Extra, Way } from '../types.js';
 
 /** On a table while a host serves it, whichever copy: the mark is also what the page's own table is found by. */
-type Served = HTMLTableElement & { _$veraDataGridServed$?: boolean | undefined };
+interface Served extends HTMLTableElement { _$veraDataGridServed$?: boolean | undefined }
 
 /** What the browser's Tab would stop on inside a cell. The cells themselves are the grid's. */
 const CONTROLS =

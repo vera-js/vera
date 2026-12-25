@@ -141,7 +141,7 @@ const besideOf = (doc: Text, signs: readonly Sign[], at: number, insert: string)
 };
 
 /** The words of a look go on at `at`, over the signs that end at `to` and the space after them, when the next letter is typed there. */
-type Going = Range & { at: number };
+interface Going extends Range { at: number }
 
 /** The signs that open a look, or close one, where a change left them: those side by side as one. */
 const runsOf = (changes: ChangeSet, signs: readonly Sign[], doc: Text, isCloser: boolean, kind = LOOK): Range[] => {

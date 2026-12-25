@@ -10,7 +10,7 @@ import { AUTOSUBMIT, HOST, INPUT, LIT, MASKED, REVEAL, SHOWN } from './otp-input
 
 const KEY = '_$veraOtpInputPlain$';
 /** On an input, by whichever copy of this file served it: what takes a reset of its form. */
-type Served = HTMLInputElement & { _$veraOtpInputCode$?: (event: Event) => void };
+interface Served extends HTMLInputElement { _$veraOtpInputCode$?: (event: Event) => void }
 
 const isServed = (input: HTMLInputElement): boolean => input.matches(INPUT) && TYPED.test(input.type) && input.closest(HOST) === null;
 

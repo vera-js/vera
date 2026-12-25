@@ -16,7 +16,7 @@ import type { Recent, RichTextInsert, RichTextPlugin } from '../types.js';
 type Opened = { at: number; index: number } | null;
 const key = new PluginKey<Opened>('vera-inserter');
 
-type Item = RichTextInsert & { group: string };
+interface Item extends RichTextInsert { group: string }
 
 /** The first group of a bare `/` list. */
 const RECENT = 'Recently used';

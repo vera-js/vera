@@ -39,7 +39,7 @@ export type ToastHandle = {
 };
 
 /** The options of `toast()`. */
-export type ToastOptions = ToastLook & {
+export interface ToastOptions extends ToastLook {
   /** An action button's text. The toast then stays until it is answered, unless `duration` says otherwise. */
   action?: string;
   /** Called on the action's click, before the toast closes. `event.preventDefault()` keeps it open. */
@@ -52,7 +52,7 @@ export type ToastOptions = ToastLook & {
   politeness?: 'polite' | 'assertive';
   /** The region to use. Default: the one in the topmost modal, else the document's, else one made on `body`. */
   in?: Element;
-};
+}
 
 /** `toast()`'s signature, without `with`: what a preset hands back. */
 export type ToastCall = <T = unknown>(content: ToastContent, options?: ToastOptions & (ToastUntil<T> | { until?: undefined })) => ToastHandle;

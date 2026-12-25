@@ -6,7 +6,7 @@
 
 /** On the element, or on a shadow root: what is to run, alive as long as it is. */
 const KEPT = '_$veraKept$';
-type Keeper = Node & { [KEPT]?: Set<unknown> };
+interface Keeper extends Node { [KEPT]?: Set<unknown> }
 type Run<A> = (given: A) => void;
 
 const keep = (node: Node, on: unknown): (() => void) => {

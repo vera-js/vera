@@ -14,4 +14,4 @@ export const MADE = 'data-vera-toast-made';
 export const STATE = 'data-vera-toast-state';
 
 /** The region, with what a toast in it is closed by. */
-export type ToastRegion = HTMLElement & { [CLOSE]?: (toast: Element, reason: ToastCloseReason) => void };
+export interface ToastRegion extends HTMLElement { [CLOSE]?: (toast: Element, reason: ToastCloseReason) => void }

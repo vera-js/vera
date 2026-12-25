@@ -41,7 +41,7 @@ const sheets = (host: Element): void => {
  * with no opener Chromium has put the focus on the body and Firefox and WebKit left it in the closed dialog.
  */
 const INSIDE = '_$veraDialogInside$';
-type Beside = HTMLDialogElement & { [INSIDE]?: boolean };
+interface Beside extends HTMLDialogElement { [INSIDE]?: boolean }
 /** The host opens it beside the page. An alert dialog asks for an answer, so it is modal all the same. */
 const isBeside = (host: Element, dialog: Element): boolean => host.hasAttribute('nonmodal') && dialog.getAttribute('role') !== 'alertdialog';
 /** `dismiss="none"`: only the page closes it, or a button in it. */

@@ -23,7 +23,7 @@ type Value = {
 };
 
 /** What `read` throws: the textarea stays, and the host says why. */
-type Kept = Error & { kept: string[] };
+interface Kept extends Error { kept: string[] }
 export const isKept = (error: unknown): error is Kept => error instanceof Error && Array.isArray((error as Partial<Kept>).kept);
 
 /** A whole document, or a tag of one: the parser takes these for its own and none of them is in what it makes. A comment has one end here: with a second way to read it on, two dozen of them would hang the page. */

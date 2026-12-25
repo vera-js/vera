@@ -1,5 +1,5 @@
 /** A component's host: the mark says that it was set up before, so what it holds is the render's. `_$`, so no build mangles it. */
-type Drawn = Element & { _$veraDrawn$?: boolean };
+interface Drawn extends Element { _$veraDrawn$?: boolean }
 
 /**
  * **Whether a component that renders `part` beside the author's nodes may render it at once.** Hydration takes what a host holds for the

@@ -42,7 +42,7 @@ interface Row extends Suggestion {
 type Completion = { typed: string; whole: string; row: Row };
 /** What the author wrote that is served. Any of the three can come, go or be replaced later. */
 type Parts = { input: HTMLInputElement; rich: HTMLElement | null; trigger: HTMLButtonElement | null };
-type Served = Parts & {
+interface Served extends Parts {
   /** The list, the author's or ours. */
   list: HTMLElement;
   /** The id the author's `list` attribute named. */
@@ -50,7 +50,7 @@ type Served = Parts & {
   /** What an attribute says has changed. */
   refresh: () => void;
   release: () => void;
-};
+}
 
 type Prefix = '' | 'data-vera-';
 /** `"false"` on the page's own box is off, as a framework writes it. */

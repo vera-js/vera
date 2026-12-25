@@ -48,7 +48,7 @@ const UNTIL_FOUND =
 
 /** On a panel this element gave `tabindex="0"`, so it takes back only its own. On the panel, not in the setup: an element put back later is set up anew. */
 const STOP = '_$veraTabsStop$';
-type Stopped = Element & { [STOP]?: boolean };
+interface Stopped extends Element { [STOP]?: boolean }
 
 /**
  * Development: how many tabs and panels there are now, where they are paired by order and the two differ, else null. A panel elsewhere on the page that the

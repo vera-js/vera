@@ -13,8 +13,8 @@ import type { MenuFocus, Served, StackHost } from './types.js';
 
 type Root = Document | ShadowRoot;
 /** On a menu, by whichever copy of this file served it: what it is served for now, and how that ends. */
-type Held = Served & { trigger: HTMLElement | null; target: HTMLElement | null };
-type Own = StackHost & { _$veraMenuPlain$?: Held | undefined };
+interface Held extends Served { trigger: HTMLElement | null; target: HTMLElement | null }
+interface Own extends StackHost { _$veraMenuPlain$?: Held | undefined }
 
 const rootOf = (node: Node): Root => node.getRootNode() as Root;
 const triggerOf = (menu: Element): HTMLElement | null => [...rootOf(menu).querySelectorAll<HTMLElement>('[popovertarget]')].find((button) => menuBy(button) === menu) ?? null;

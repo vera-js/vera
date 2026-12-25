@@ -37,7 +37,7 @@ export const inside = (dialog: Element, event: PointerEvent): boolean => {
  * would not see one in a shadow root.
  */
 export const OPEN = '_$veraDialogsOpen$';
-type Locked = HTMLElement & { [OPEN]?: Set<HTMLDialogElement> };
+interface Locked extends HTMLElement { [OPEN]?: Set<HTMLDialogElement> }
 
 /** A layer whose own Escape this is, wherever it stands in the dialog's root: a menu opened from in here may be elsewhere. One with `popover="manual"` has none. */
 const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open'];
@@ -46,7 +46,7 @@ export const hasLayer = (dialog: Element): boolean => LAYERS.some((layer) => CSS
 
 /** On a modal that was opened to stay: the `closedby` it had, null for none. */
 const STAYS = '_$veraDialogStays$';
-type Staying = HTMLDialogElement & { [STAYS]?: string | null };
+interface Staying extends HTMLDialogElement { [STAYS]?: string | null }
 /** At each opening, so a page that has something behind its dialog by then may let it go. */
 export const hold = (dialog: Staying, stays: boolean): void => {
   const had = dialog[STAYS];
@@ -87,7 +87,7 @@ export const unlock = (doc: Document): void => {
 
 /** On a dialog whose events are said by hand. */
 const SAYS = '_$veraDialogSays$';
-type Said = HTMLDialogElement & { [SAYS]?: boolean };
+interface Said extends HTMLDialogElement { [SAYS]?: boolean }
 const say = (dialog: HTMLDialogElement, type: 'beforetoggle' | 'toggle', newState: 'open' | 'closed'): void => {
   const { Event } = dialog.ownerDocument.defaultView as Window & typeof globalThis;
   dialog.dispatchEvent(Object.assign(new Event(type), { oldState: newState === 'open' ? 'closed' : 'open', newState }));

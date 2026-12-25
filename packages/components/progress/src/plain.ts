@@ -11,7 +11,7 @@ import type { Seen } from './types.js';
 
 /** On a root: it is listened to. On a bar: what was seen of it. Either by whichever copy of this file came first. */
 const LISTENING = '_$veraProgressPlain$';
-type Bar = HTMLProgressElement & { [LISTENING]?: Seen };
+interface Bar extends HTMLProgressElement { [LISTENING]?: Seen }
 const FOLLOWED = ['value', 'max', 'lang', 'data-vera-shape', 'data-vera-buffer', 'data-vera-unit', VALUE_IN];
 
 const refresh = (bar: Bar): void => {

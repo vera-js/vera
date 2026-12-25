@@ -44,12 +44,12 @@ export type MarkdownMethods = {
 };
 
 /** The element as a page has it. */
-export type MarkdownEditor = HTMLElement & MarkdownMethods & {
+export interface MarkdownEditor extends HTMLElement, MarkdownMethods {
   plugins?: MarkdownPlugin[];
   readonly selection: { from: number; to: number } | null;
   /** Type-only, for a TSX handler. On the element and not global: both editors send `beforeformat`, each with its own detail, and an app may use `beforefiles` itself. */
   readonly '~events'?: { beforeformat: CustomEvent<MarkdownFormatDetail>; beforefiles: CustomEvent<MarkdownFilesDetail> };
-};
+}
 
 /** When the signs are in sight, by the host's `symbols`: where the caret is, always, or never. */
 export type Symbols = 'caret' | 'always' | 'never';

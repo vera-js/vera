@@ -19,7 +19,7 @@ const FIRST_WRITE_MS = 100;
 /** How long a spoken message stays in its region before it is removed (long enough for any reader to have read it). */
 const KEEP_MS = 7000;
 
-type Holder = Document & { [RECORD]?: AnnounceRecord };
+interface Holder extends Document { [RECORD]?: AnnounceRecord }
 
 /** The record's shape this copy writes: 2 added `said`, `doneFor` and `settle`. */
 const V = 2;

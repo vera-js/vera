@@ -27,7 +27,7 @@ import type { LightboxActionDetail, LightboxChangeDetail } from './types.js';
 /** Where a served host keeps its opener: a `_$…$` name the minifier leaves alone. */
 const OPEN = '_$veraLightboxOpen$';
 /** The element, with what `open` finds on it. */
-export type LightboxHost = HTMLElement & { [OPEN]?: (index: number) => void; readonly index?: number };
+export interface LightboxHost extends HTMLElement { [OPEN]?: (index: number) => void; readonly index?: number }
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {
@@ -63,7 +63,7 @@ const PAN_PX = 48;
 
 type Point = { x: number; y: number };
 /** Where a gesture began: the hand's middle from the picture's middle, how far apart the fingers were, and the picture's place then. */
-type Start = Point & { far: number; scale: number; px: number; py: number; two: boolean };
+interface Start extends Point { far: number; scale: number; px: number; py: number; two: boolean }
 
 /**
  * A link's caption, as text: the `<figcaption>` of the figure it is in, inside the host (one around the whole element is

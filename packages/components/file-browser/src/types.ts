@@ -36,7 +36,7 @@ export type FileSource = {
 };
 
 /** The element, with its attributes as properties. */
-export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: string | null; layout: string | null; sort: string | null; refresh(): Promise<void> };
+export interface FileBrowserHost extends HTMLElement { source: FileSource | null; path: string | null; layout: string | null; sort: string | null; refresh(): Promise<void> }
 
 /** `filebrowsererror`: the act that failed (`list` for a folder that would not open) and what it failed with. */
 export type FileBrowserErrorDetail = { action: string; error: unknown };

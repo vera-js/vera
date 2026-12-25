@@ -23,7 +23,7 @@ import type { RovingAxis, RovingFocus, RovingOptions } from './types.js';
  */
 const FOUND = Symbol('roving-focus.found');
 
-type Touched = Element & { [FOUND]?: string | null };
+interface Touched extends Element { [FOUND]?: string | null }
 
 /** In a popover that is closed nobody can reach an item, and its owner asks again as it opens (development only). */
 const isClosed = (container: Element): boolean => {

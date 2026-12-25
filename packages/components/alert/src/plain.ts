@@ -11,7 +11,7 @@ import { ANIMATION, COMES, IN, PLAIN } from './alert/mark.js';
 
 /** On a root: it is listened to. On an alert: it is served. Either by whichever copy of this file came first. */
 const LISTENING = '_$veraAlertPlain$';
-type Served = HTMLElement & { [LISTENING]?: true };
+interface Served extends HTMLElement { [LISTENING]?: true }
 const LABEL = 'data-vera-variant-label';
 
 const wordFor = (box: Element): string => wordOf(box.getAttribute('data-vera-variant'), box.getAttribute(LABEL));

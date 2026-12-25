@@ -11,10 +11,10 @@ const CONTROLS = '_$veraRichText$';
 export const WAKE = '_$veraRichTextWake$';
 const PLUGINS = '_$veraRichTextPlugins$';
 const UPLOAD = '_$veraRichTextUpload$';
-type Controls = RichTextMethods & {
+interface Controls extends RichTextMethods {
   /** The toolbar attribute changed: the toolbar is placed again, at the next frame. */
   moved: () => void;
-};
+}
 /** What is served: the element, or the page's own textarea. */
 export interface RichTextHost extends HTMLElement {
   [CONTROLS]?: Controls | undefined;

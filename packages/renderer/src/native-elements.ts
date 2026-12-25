@@ -21,7 +21,7 @@
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './native-elements-diagnostics.js';
 
-type Host = HTMLElement & { _$x$?: boolean };
+interface Host extends HTMLElement { _$x$?: boolean }
 type Core = { $in(element: Host, options: unknown, setup: unknown): void; $td(element: Host): void; $rh(element: Host): void };
 
 /** The setup each host was given, to set it up again on its return; per module COPY (two copies never share one). */

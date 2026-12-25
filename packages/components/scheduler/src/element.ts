@@ -29,7 +29,7 @@ import type { Length, Moving, Picking, SchedulerDay, SchedulerDropDetail, Schedu
 type Live = { ask: (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason) => boolean; length: Length; moving: Moving; picking: Picking };
 /** Private to this copy: one class serves an element. */
 const LIVE = Symbol('scheduler.live');
-type Marked = HTMLElement & { [LIVE]?: Live };
+interface Marked extends HTMLElement { [LIVE]?: Live }
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. The days in it are the author's. */
 export const options = {

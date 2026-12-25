@@ -1847,7 +1847,7 @@ const commitAs = (root: Node | null, part: ChildPart, value: unknown, home: Node
  * Firefox's cycle collector frees, so a released root's part lets go of its root (`releaseRoot`).
  */
 const PART = Symbol();
-type Rooted = Node & { [PART]?: ChildPart };
+interface Rooted extends Node { [PART]?: ChildPart }
 const rootParts = {
   get: (node: Node) => (node as Rooted)[PART],
   set: (node: Node, part: ChildPart) => {

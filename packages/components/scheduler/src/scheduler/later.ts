@@ -40,7 +40,7 @@ export const linesOf = (parts: readonly Part[]): Map<number, number> => {
 };
 
 /** What our box stands for. On the node, so that the element and a view of another bundle agree; `_$`, so no build mangles it. */
-type Later = HTMLElement & { _$veraEvent$?: HTMLElement };
+interface Later extends HTMLElement { _$veraEvent$?: HTMLElement }
 export const eventOf = (node: Element | null): HTMLElement | null => (node?.closest('[data-vera-own="later"]') as Later | null)?._$veraEvent$ ?? null;
 
 /** What a view writes on events, and gives back on those that it did not write again. `marks` are attributes of ours. */

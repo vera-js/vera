@@ -69,7 +69,7 @@ const childOf = (parent: Element, tag: string): string | null => {
  * answer depends on the tag.
  */
 const ANSWER = Symbol();
-type Cached = Element & { [ANSWER]?: string | null };
+interface Cached extends Element { [ANSWER]?: string | null }
 
 export const namespaces = {
   name: '@verajs/renderer/namespaces',

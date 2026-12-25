@@ -31,7 +31,7 @@ export type Suggestion = {
 /** `beforesuggestion`: these are to be accepted, or refused. Canceled, they stay as they are. */
 export type BeforeSuggestionDetail = { suggestions: readonly Suggestion[]; accept: boolean };
 /** `suggestionschange`: the ids of those accepted, refused, gone with their words and brought back by undo, and how many are left. */
-export type SuggestionsChangeDetail = { left: number } & Told;
+export interface SuggestionsChangeDetail extends Told { left: number }
 /** In the page's language: the two buttons, and what a screen reader is told at a suggestion. */
 export type SuggestionWords = { accept: string; refuse: string; removed: string; added: string; lineBreak: string };
 /** The words of `suggestions()`. */
@@ -39,7 +39,7 @@ export type SuggestionsOptions = { words?: Partial<SuggestionWords> | undefined 
 
 type Told = { accepted: readonly string[]; refused: readonly string[]; gone: readonly string[]; back: readonly string[] };
 type Held = Omit<Suggestion, 'from' | 'to'> & { insert: string };
-type Placed = TextRange & { held: Held };
+interface Placed extends TextRange { held: Held }
 type State = {
   /** In the text's order, none over another. */
   list: readonly Placed[];

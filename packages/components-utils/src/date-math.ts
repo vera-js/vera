@@ -45,7 +45,7 @@ export const dayIn = (month: number, date: number): number => Math.min(monthStar
 export const weekdayOf = (day: number): number => (((day + 4) % 7) + 7) % 7;
 
 type WeekInfo = { firstDay: number; weekend: number[] };
-type WeekLocale = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
+interface WeekLocale extends Intl.Locale { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo }
 
 /**
  * The regions whose week starts on Sunday and on Saturday, for an engine with no week info in `Intl.Locale` (it became

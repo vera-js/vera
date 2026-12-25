@@ -9,7 +9,7 @@ const MOST_MS = 2 ** 31 - 1;
 
 /** On the host once the user has stopped it: kept there, so slides or buttons the page swaps do not start it again. A `_$…$` name the minifier leaves alone. */
 const STOPPED = '_$veraCarouselStopped$';
-type Stoppable = HTMLElement & { [STOPPED]?: boolean };
+interface Stoppable extends HTMLElement { [STOPPED]?: boolean }
 
 /**
  * **The carousel turned by a timer, while `autoplay` is set and the author's pause button is there** (the ARIA Authoring Practices'

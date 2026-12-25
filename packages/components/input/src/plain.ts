@@ -17,7 +17,7 @@ import type { Revealer } from './types.js';
 
 const KEY = '_$veraInputPlain$';
 /** On an input, by whichever copy of this file served it: what shows its password, whether Caps Lock was said in this focus, and the `aria-keyshortcuts` we wrote. */
-type Served = HTMLInputElement & { _$veraInputReveal$?: Revealer; _$veraInputSpoken$?: boolean; _$veraInputKeys$?: string | undefined };
+interface Served extends HTMLInputElement { _$veraInputReveal$?: Revealer; _$veraInputSpoken$?: boolean; _$veraInputKeys$?: string | undefined }
 /** On a root: the shortcut now held down, whose repeats come to the input and are not typed in it. */
 type Root = (Document | ShadowRoot) & { _$veraInputHeld$?: ((event: KeyboardEvent) => boolean) | undefined };
 

@@ -6,7 +6,7 @@ import { adoptMarked, type Marked, serveMarked } from '@verajs/components-utils'
 import type { Served, VirtualListBlock, VirtualListRange } from './types.js';
 import { NONE, serve } from './virtual-list/serve.js';
 
-type Own = HTMLElement & { _$virtualList$?: Served | undefined };
+interface Own extends HTMLElement { _$virtualList$?: Served | undefined }
 
 const LIST: Marked = {
   key: '_$veraVirtualListPlain$',

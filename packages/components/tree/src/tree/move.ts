@@ -31,7 +31,7 @@ type Place = {
   readonly opens?: boolean;
 };
 /** Where a drag would put its items, and the mark that shows it: on which node, and at which of its edges, or on all of it. */
-type Drop = Place & { readonly on: Element; readonly side: '' | 'before' | 'after' };
+interface Drop extends Place { readonly on: Element; readonly side: '' | 'before' | 'after' }
 
 /** Whether one of `items` is around `node`. Up from the node: a thousand items are asked as one is. */
 const within = (items: ReadonlySet<Element>, node: Element | null): boolean => {

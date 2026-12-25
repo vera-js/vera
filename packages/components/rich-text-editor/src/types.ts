@@ -56,7 +56,7 @@ export type RichTextMethods = {
 };
 
 /** The element as a page has it. */
-export type RichTextEditor = HTMLElement & RichTextMethods & {
+export interface RichTextEditor extends HTMLElement, RichTextMethods {
   /** Type-only, for a TSX `onBeforeformat`: both editors send this name, each with its own detail, so it is on the element and not global. */
   readonly '~events'?: { beforeformat: CustomEvent<RichTextFormatDetail> };
   plugins?: RichTextPlugin[];
@@ -69,7 +69,7 @@ export type RichTextEditor = HTMLElement & RichTextMethods & {
   /** An image file pasted or dropped, sent where the page keeps pictures: the address it answers is put in as a figure. */
   upload?: (file: File) => Promise<string>;
   toolbar: string | null;
-};
+}
 
 /** What the schema reads, by tag. */
 export type Tags = { readonly inline: ReadonlySet<string>; readonly blocks: ReadonlySet<string>; readonly texts: ReadonlySet<string>; readonly atoms: ReadonlySet<string> };
@@ -112,7 +112,7 @@ export type Loss = { what: string; at: Element | null };
 export type KeyRow = { name: string; words: string; keys: string[] };
 
 /** The live editor, once it is loaded. */
-export type Live = LiveField & {
+export interface Live extends LiveField {
   /** The engine's own view, for this package's tests: the element never hands it out. */
   prose: EditorView;
   /** Runs a command by its name; false where none has that name, it had nothing to do, the page refused it, or nothing may be written. */
@@ -131,7 +131,7 @@ export type Live = LiveField & {
   selectionBox: () => { left: number; right: number; top: number; bottom: number } | null;
   /** The toolbar that floats on the selection now (`toolbar="floating"`), or null for none: placed again, or given back. */
   float: (toolbar: HTMLElement | null) => void;
-};
+}
 
 /** Kinds of a value: any text, or an address whose scheme is looked at. */
 export type MarkupKind = 'text' | 'url';

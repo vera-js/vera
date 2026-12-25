@@ -14,7 +14,7 @@ const KEY = '_$veraRangePlain$';
 const HEARD = 'vera-range-heard';
 const PREFIX = 'data-vera-';
 const FOLLOWED = ['type', 'value', 'min', 'max', 'step', 'list', 'lang', 'data-vera-range', 'data-vera-range-pair', `${PREFIX}unit`, `${PREFIX}origin`, `${PREFIX}look`, VALUE_IN];
-type Kept = Element & { [KEY]?: readonly [Element, Served] };
+interface Kept extends Element { [KEY]?: readonly [Element, Served] }
 
 const speaksOf = (control: HTMLInputElement | null, unit: boolean): boolean => unit && control !== null && !control.hasAttribute('aria-valuetext');
 const drawn = (control: Element): boolean => control.getAttribute('data-vera-look') !== 'none';

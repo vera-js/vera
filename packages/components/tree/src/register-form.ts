@@ -26,7 +26,7 @@ export interface TreeFieldHost extends TreeHost {
 
 /** Where a host keeps its form side, for the platform's callbacks. */
 const FIELD = Symbol('tree.field');
-type Kept = TreeFieldHost & { [FIELD]?: Field };
+interface Kept extends TreeFieldHost { [FIELD]?: Field }
 
 /** The tree's options with the form's: the two attributes, the disabled state, the platform's form callbacks. */
 const fieldOptions = {

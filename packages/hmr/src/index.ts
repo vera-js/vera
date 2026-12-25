@@ -31,7 +31,7 @@ import { PROSE } from './diagnostics.js';
  *   on a redefine.
  */
 
-type Element$ = HTMLElement & { _$raw$?: unknown; _$v$?: unknown };
+interface Element$ extends HTMLElement { _$raw$?: unknown; _$v$?: unknown }
 type Callback = ((this: HTMLElement, ...args: unknown[]) => unknown) | undefined;
 /** The registry and `wire` as a connector is handed them — typed as native-elements' are. */
 type Registry = { get(name: never): unknown };

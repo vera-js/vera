@@ -147,7 +147,7 @@ export interface TreeHost extends HTMLElement {
 }
 
 /** What the form reads of its element. JSX writes these as properties, and a property is not always on the attribute, so no attribute is read. */
-export type FieldHost = HTMLElement & {
+export interface FieldHost extends HTMLElement {
   readonly selection: string | null;
   /** The field's name in a form; null: the tree submits nothing. */
   readonly name: string | null;
@@ -155,7 +155,7 @@ export type FieldHost = HTMLElement & {
   readonly required: string | boolean | null;
   /** The valueMissing message; null: "Choose an item". */
   readonly requiredMessage: string | null;
-};
+}
 
 /** One tree's form side, kept on the element for its life. `last`: the name, rule and values last written. */
 export type Field = {
