@@ -180,6 +180,47 @@ test('a value set after it is in the page, and before its options, holds once th
   }
 });
 
+test("cleared by '' or null, it stays clear when the markup changes: the `selected` it was drawn with is not chosen again", async () => {
+  for (const none of ['', null]) {
+    const element = make((el) => el.append(...nodes(PLAIN.replace('"c"', '"c" selected'))));
+    dom.window.document.body.append(element);
+    await frame();
+    assert.equal(element.value, 'c', 'CONTROL: drawn with it');
+    element.value = none;
+    element.querySelector('option').setAttribute('label', 'First');
+    await frame();
+    element.append(...nodes('<option value="d">Delta</option>'));
+    await frame();
+    assert.equal(element.options.length, 4, 'CONTROL: the change was read');
+    assert.deepEqual([element.value, element.selectedOptions], ['', []], String(none));
+    element.formResetCallback();
+    assert.equal(element.value, 'c', 'a reset still goes to it');
+    element.remove();
+  }
+});
+
+/** As drawn whole with `''` asked for and no option of that value: `''` claims nothing, so `selected` has its say. */
+test("'' written while it has no options at all waits for its option, and else leaves `selected` its say; null is a choice of nothing", async () => {
+  const SELECTED = PLAIN.replace('"c"', '"c" selected');
+  for (const [written, markup, value, labels] of [
+    ['', SELECTED, 'c', ['Gamma']],
+    ['', SELECTED + '<option value="">None</option>', 'c', ['Gamma']],
+    ['', '<option value="">None</option>' + SELECTED, '', ['None']],
+    [null, SELECTED, '', []],
+  ]) {
+    const element = make();
+    dom.window.document.body.append(element);
+    await frame();
+    element.value = written;
+    for (const node of nodes(markup)) {
+      element.append(node);
+      await frame();
+    }
+    assert.deepEqual([element.value, element.selectedOptions.map(({ label }) => label)], [value, labels], `${written}: ${markup.slice(0, 25)}`);
+    element.remove();
+  }
+});
+
 test('a choice made between two late options is kept, one selected or not', async () => {
   const element = make();
   dom.window.document.body.append(element);

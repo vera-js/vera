@@ -65,3 +65,20 @@ for (const [name, [first, rest]] of Object.entries(LISTS))
       expect(read(form, 'vera').sent).to.deep.equal(ours.sent);
       frame.remove();
     });
+
+it("cleared by '', then its markup changed: a form still sends nothing for it (CONTROL: before, the one `selected`)", async () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const page = frame.contentDocument;
+  page.open();
+  page.write(`<!doctype html><title>cleared</title><body><form><vera-select name="vera"><option value="a">Alpha</option><option value="c" selected>Gamma</option></vera-select></form>${SCRIPT}`);
+  page.close();
+  const vera = page.querySelector('vera-select');
+  const form = page.querySelector('form');
+  await until(() => vera.shadowRoot?.querySelector('[part="trigger"]'), 'it is drawn', 15000);
+  expect(read(form, 'vera').sent, 'CONTROL').to.deep.equal(['c']);
+  vera.value = '';
+  vera.insertAdjacentHTML('beforeend', '<option value="d">Delta</option>');
+  await until(() => vera.options.length === 3, 'the new option is read', 5000);
+  expect([vera.value, read(form, 'vera').sent]).to.deep.equal(['', []]);
+  frame.remove();
+});

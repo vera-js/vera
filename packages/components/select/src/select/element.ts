@@ -632,7 +632,8 @@ export class VeraSelect extends HTMLElement {
     if (entry.select) {
       const resolved = resolveSelection(bounded, entry.select.state.options, entry.select.state.value);
       entry.blank = bounded[0] === '' && resolved.length === 0;
-      entry.seeding &&= entry.blank;
+      /** Any write is a choice, an empty one too, but for a `''` that waits for options there are none of yet. */
+      entry.seeding &&= entry.blank && !entry.select.state.options.length;
       /** The same selection, in the same order, is no change — see `set options`. */
       const current = entry.select.state.value;
       const labels = resolved.map((option) => `${option.value}\u0000${option.label}`);
@@ -1078,7 +1079,11 @@ export class VeraSelect extends HTMLElement {
           if (seeding && entry.defaults.length && !(entry.blank && options.some(isBlank))) {
             this.value = entry.defaults;
             entry.seeding = seeding;
-          } else blankAgain(this);
+          } else {
+            blankAgain(this);
+            /** That one still waits: it was asked again, not chosen. */
+            entry.seeding ||= seeding && entry.blank;
+          }
         };
         /** Put back in the page, still without any: what came while it was out was seen by nobody. */
         if (!created && !select.state.options.length) read();
