@@ -32,7 +32,7 @@ const mount = async (inner) => {
 
 const AT = '--_vera-progress-at';
 const angle = (bar, share) => until(() => bar.style.getPropertyValue(AT) === share, () => `${ON}: the angle ${share}, of "${bar.style.getPropertyValue(AT)}"`, 4000);
-const READ = ['appearance', 'inlineSize', 'blockSize', 'borderRadius', 'backgroundColor', 'backgroundImage', 'boxShadow', 'maskImage', 'animationName', 'animationDuration'];
+const READ = ['appearance', 'inlineSize', 'blockSize', 'borderRadius', 'backgroundColor', 'backgroundImage', 'backgroundSize', 'boxShadow', 'maskImage', 'animationName', 'animationDuration'];
 const look = (bar) => {
   const style = getComputedStyle(bar);
   /** The first of a list: beside its motion the plain one has an animation of nothing, and alone where it has none. */

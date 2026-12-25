@@ -5,7 +5,7 @@
 import { RULES as LOOK } from './sheet.js';
 
 const HOST = 'fieldset[data-vera-radio-group]';
-const renamed = LOOK.replaceAll('[data-vera-radio-group]:not([data-vera-look="none"])', `${HOST}:not([data-vera-look="none"])`)
+const renamed = LOOK.replaceAll('[data-vera-radio-group]:not(fieldset,[data-vera-look="none"])', `${HOST}:not([data-vera-look="none"])`)
   .replaceAll('[appearance=', '[data-vera-appearance=')
   .replaceAll('[orientation=', '[data-vera-orientation=')
   .replaceAll(':not([readonly])', ':not([data-vera-readonly]:not([data-vera-readonly="false"]))')

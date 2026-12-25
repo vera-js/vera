@@ -22,7 +22,7 @@
  *   invalid one has a thicker line, since no system color says it.
  */
 import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, lookedUnder, MONO, SURFACE } from '@verajs/components-utils';
-import { LENGTH, LIT } from './mark.js';
+import { HOST, INPUT, LENGTH, LIT } from './mark.js';
 import { RULES as WORKS } from './sheet.structure.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
@@ -49,7 +49,7 @@ const boxes = (line: string, edge: string, at: string, width: string): string =>
 const BOXES = boxes('line', 'var(--_vera-otp-edge)', '0', ALL);
 
 /** The box the caret is in, over the others. */
-export const LIT_BOX = `{background:${boxes('ring', '2px', AT, STEP)},${BOXES};outline:0}`;
+const LIT_BOX = `{background:${boxes('ring', '2px', AT, STEP)},${BOXES};outline:0}`;
 
 export const RULES =
   `:where([data-vera-otp-input-host]${LOOKED}){display:inline-block}` +
@@ -63,7 +63,8 @@ export const RULES =
   `${input(':is([aria-invalid="true"],:user-invalid)')}{--_vera-otp-line:${DANGER}}` +
   `${input(':disabled')}{opacity:.5;cursor:not-allowed}` +
   `${input(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
-  `${lit()}${LIT_BOX}` +
+  /** The page's own input too, by what the script writes on it: on a page with a tag as well, this sheet comes after `otp-input.css`. Which box is the script's to say, so with none the outline stays. */
+  `${lit()},:where(${INPUT}:not(${HOST} *)${LOOKED}:focus[style*="${LIT}"])${LIT_BOX}` +
   /** An engine may replace an autofilled input's background with its own, the boxes with it: one frame around the characters is left. */
   `${input(':autofill')}{box-shadow:0 0 0 1px ${BORDER_CONTROL}}` +
   `@media (forced-colors:active){${input()}{forced-color-adjust:none;--_vera-otp-line:CanvasText;--_vera-otp-fill:Canvas;--_vera-otp-ring:Highlight;color:CanvasText}` +

@@ -21,7 +21,8 @@ import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraRadioGroup$';
 
-const HOST = ':where([data-vera-radio-group]:not([data-vera-look="none"])';
+/** Not a fieldset with the mark: that one is the page's own, and its rules are `sheet.plain.ts`. On a page with both, these come last. */
+const HOST = ':where([data-vera-radio-group]:not(fieldset,[data-vera-look="none"])';
 /** A host of one appearance, then a rule inside it. */
 const look = (appearance: string, rest: string): string => `${HOST}[appearance="${appearance}"]) ${rest}`;
 /** The looks drawn on the label, as a box. */

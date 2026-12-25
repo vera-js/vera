@@ -12,3 +12,5 @@ export const WORDS = ':where([data-vera-part="key"][data-vera-kbd][data-vera-wor
 
 /** A combination of the page's own: it says its keys. */
 export const COMBO = 'kbd[data-vera-kbd][data-vera-keys]';
+/** What a key may be in, by which its look is off: either, since the two sheets may be on one page. */
+export const AROUND = `:is(vera-kbd,${COMBO})`;

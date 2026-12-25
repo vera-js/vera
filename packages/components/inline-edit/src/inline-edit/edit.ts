@@ -168,7 +168,7 @@ export const editOf = (field: Field, host: HTMLElement, subject: string, option:
     },
     press: () => {
       win.clearTimeout(ending);
-      hear(true);
+      if (!pressing) hear(true);
     },
     left: () => {
       if (!pressing) leave();

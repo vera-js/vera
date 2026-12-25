@@ -28,6 +28,11 @@ export const SHEET = '_$veraProgressLook$';
 /** The served bar, unless it opted out of the look (the host's opt-out is copied onto it). */
 const on = (more = ''): string => `:where(progress[data-vera-progress]:not([data-vera-look="none"])${more})`;
 
+/**
+ * Beside each motion, the animation of nothing by which the script hears a bar of the page's own (`sheet.plain.ts`): an `animation` is one property, and on a page with a tag too this sheet comes last.
+ * None where that sheet is not.
+ */
+const HEARD = 'var(--_vera-progress-heard,none)';
 const RING = '[data-vera-shape="circle"]';
 const TONE = 'var(--_vera-progress-tone)';
 const GAP = 'var(--_vera-progress-gap)';
@@ -63,7 +68,7 @@ export const RULES =
   `${on('[data-vera-variant="neutral"]')}{--_vera-progress-tone:${FG}}` +
   `${on('[data-vera-variant="danger"]')}{--_vera-progress-tone:${DANGER};--_vera-progress-fill:${STRIPES};--_vera-progress-notch:${NOTCHES}}` +
   parts('', FILL) +
-  `${on(':indeterminate')}{background:${SEGMENT};animation:vera-progress-slide 1.6s linear infinite}` +
+  `${on(':indeterminate')}{background:${SEGMENT};animation:vera-progress-slide 1.6s linear infinite,${HEARD}}` +
   `${on(':indeterminate:dir(rtl)')}{animation-direction:reverse}` +
   parts(':indeterminate', 'transparent') +
   /** The ring: the size token is its diameter, and the stroke an eighth of it. */
@@ -73,13 +78,13 @@ export const RULES =
   `${on(`${RING}[data-vera-progress="sm"]`)}{--_vera-progress-scale:1.5em}` +
   `${on(`${RING}[data-vera-progress="lg"]`)}{--_vera-progress-scale:4em}` +
   parts(RING, 'transparent') +
-  `${on(`${RING}:indeterminate`)}{${ring(`conic-gradient(${TONE} 90deg,${TRACK} 0)`)};animation:vera-progress-turn 1s linear infinite}` +
+  `${on(`${RING}:indeterminate`)}{${ring(`conic-gradient(${TONE} 90deg,${TRACK} 0)`)};animation:vera-progress-turn 1s linear infinite,${HEARD}}` +
   '@keyframes vera-progress-slide{from{background-position:-66.67% 0}to{background-position:166.67% 0}}' +
   '@keyframes vera-progress-turn{to{transform:rotate(1turn)}}' +
   '@keyframes vera-progress-pulse{50%{opacity:.35}}' +
   /** The value text's digits keep one width, so it does not shift as it counts. */
   ':where([data-vera-part="value"][data-vera-progress]:not([data-vera-look="none"])){font-variant-numeric:tabular-nums}' +
-  `@media (prefers-reduced-motion:reduce){${on(':indeterminate')}{animation:vera-progress-pulse 2s ease-in-out infinite}` +
+  `@media (prefers-reduced-motion:reduce){${on(':indeterminate')}{animation:vera-progress-pulse 2s ease-in-out infinite,${HEARD}}` +
   `${on(`${RING}:indeterminate`)}{${ring(`repeating-conic-gradient(${TONE} 0 60deg,${TRACK} 0 120deg)`)}}}` +
   `@media (forced-colors:active){${on()}{forced-color-adjust:none;--_vera-progress-tone:Highlight;--_vera-progress-gap:Canvas;` +
   '--_vera-progress-track:Canvas;box-shadow:inset 0 0 0 1px CanvasText}' +

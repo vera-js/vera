@@ -22,7 +22,8 @@ const CHOSEN = ':is(:has(:checked),[aria-selected="true"]:not(:has(input)))';
 const OFF = ':is([aria-disabled="true"],:has(:disabled))';
 
 export const LOOK =
-  `${HOST}{display:block}` +
+  /** Not the page's own list, which may be a grid: on a page with both, this comes last. */
+  ':where([data-vera-listbox]:not([data-vera-look="none"],ul,ol)){display:block}' +
   `${on(LIST)}{box-sizing:border-box;max-block-size:20em;overflow:auto;margin:0;padding:4px;list-style:none;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG}}` +
   `:where([data-vera-listbox][layout="grid"]:not([data-vera-look="none"])) :where(${LIST}){display:grid;grid-template-columns:repeat(auto-fill,minmax(8em,1fr));align-content:start;gap:4px}` +
   /** A group or a line between options is a line of the grid by itself. */

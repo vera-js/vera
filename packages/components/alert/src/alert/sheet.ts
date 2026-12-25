@@ -21,14 +21,20 @@ const MOTION = `${TIME} var(--vera-alert-easing,ease)`;
 const FAR = 'var(--vera-alert-distance,100%)';
 const CLOSE = '[data-vera-part="close"]';
 
+/**
+ * The severity's color, under the name the tag has it by and under the page's own (`./plain`): on a page with both, this sheet comes after `alert.css` and is of its weight, so what it says of the
+ * edge above would take a plain alert's color.
+ */
+const of = (word: string): string => `:where(${ON}:is([variant="${word}"],[data-vera-variant="${word}"]))`;
+
 export const LOOK =
   `:where(${ON}:not([hidden])){--_vera-alert-edge:${BORDER};display:block;position:relative;box-sizing:border-box;` +
   `padding:.75em 1em;border:1px solid ${BORDER};border-inline-start:4px solid var(--vera-alert-accent,var(--_vera-alert-edge));border-radius:${RADIUS};` +
   `background:${SURFACE};color:${FG};overflow-wrap:anywhere}` +
-  `:where(${ON}[variant="info"]){--_vera-alert-edge:${ACCENT}}` +
-  `:where(${ON}[variant="success"]){--_vera-alert-edge:${SUCCESS}}` +
-  `:where(${ON}[variant="warning"]){--_vera-alert-edge:${WARNING}}` +
-  `:where(${ON}[variant="danger"]){--_vera-alert-edge:${DANGER}}` +
+  `${of('info')}{--_vera-alert-edge:${ACCENT}}` +
+  `${of('success')}{--_vera-alert-edge:${SUCCESS}}` +
+  `${of('warning')}{--_vera-alert-edge:${WARNING}}` +
+  `${of('danger')}{--_vera-alert-edge:${DANGER}}` +
   `:where(${ON}:has(>${CLOSE})){padding-inline-end:3em}` +
   `:where(${ON})>:where(h1,h2,h3,h4,h5,h6){margin:0;font-size:1em;line-height:inherit}` +
   `:where(${ON})>:where(p,ul,ol){margin-block:.25em 0}` +

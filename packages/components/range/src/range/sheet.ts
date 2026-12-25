@@ -87,12 +87,13 @@ export const LOOK =
   `${on(':disabled')}{opacity:1;--_vera-range-tone:GrayText;--_vera-range-edge:GrayText}}` +
   /* From here on, what holds with the look off too. */
   /**
+   * Under both names for upright, since on a page with a tag and a pair of the page's own this sheet comes last.
    * The host of two inputs is the block they are placed in, so what clips or scrolls it takes both, and no other slider's anchor
    * is in reach. Upright, its label can stand beside it, as one thumb's can.
    */
   '@supports (anchor-name:--a){' +
   `:where([${PAIR}]${SHOWN}){display:block;position:relative;anchor-scope:--_vera-range}` +
-  `:where([${PAIR}][orientation="vertical"]${SHOWN}){display:inline-block}}`;
+  `:where([${PAIR}]:is([orientation="vertical"],[data-vera-orientation="vertical"])${SHOWN}){display:inline-block}}`;
 
 /** Over the cut the element writes on the input; out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
 export const IMPORTANT = `@supports (anchor-name:--a){${on(`${HIGH}:focus-visible`)}{${CUT}:calc((var(${FROM}) + var(${TO}))/2)!important}}`;

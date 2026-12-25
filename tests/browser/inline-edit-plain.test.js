@@ -45,7 +45,11 @@ describe('the plain inline edit', () => {
     for (const step of ['rest', 'focus', 'busy']) {
       const looks = both.map((input) => {
         if (step === 'focus') input.focus();
-        if (step === 'busy') input.setAttribute('aria-busy', 'true');
+        /** One of the two has the focus at a time. */
+        if (step === 'busy') {
+          input.setAttribute('aria-busy', 'true');
+          input.blur();
+        }
         return look(input);
       });
       expect(looks[1], `${ON}: ${step}`).to.equal(looks[0]);

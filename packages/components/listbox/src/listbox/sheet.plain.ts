@@ -11,5 +11,5 @@ const ON = ':not([data-vera-look="none"])';
 export const RULES =
   LOOK.replaceAll(`:where([data-vera-listbox]${ON}) :where([role="listbox"][data-vera-part="list"]`, `:where(${LIST}${ON}`)
     .replaceAll(`:where([data-vera-listbox][layout="grid"]${ON}) :where([role="listbox"][data-vera-part="list"]`, `:where(${LIST}[data-vera-layout="grid"]${ON}`)
-    .replace(`:where([data-vera-listbox]${ON}){display:block}`, '') + `:where([data-vera-listbox-error]){margin:.5em 0 0;color:${DANGER}}` +
+    .replace(':where([data-vera-listbox]:not([data-vera-look="none"],ul,ol)){display:block}', '') + `:where([data-vera-listbox-error]){margin:.5em 0 0;color:${DANGER}}` +
   WORKS;

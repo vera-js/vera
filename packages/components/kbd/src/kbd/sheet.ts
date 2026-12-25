@@ -1,6 +1,6 @@
 /** **What a shortcut looks like and how its symbols are spoken**, for `<vera-kbd>` and for your own `<kbd data-vera-kbd>`. */
 import { lookedUnder, RADIUS } from '@verajs/components-utils';
-import { WORDS } from './words.js';
+import { AROUND, WORDS } from './words.js';
 
 /**
  * **The look**, in the same sheet as the words, so one root adopts one sheet. Its size and padding are in `em`, so a key
@@ -38,6 +38,6 @@ export const lookOf = (combo: string, key: string): string =>
 
 /** One of kbd's own parts, unless it or its `<vera-kbd>` opted out of the look (the words rule never opts out). */
 const own = (name: string): string =>
-  `:where([data-vera-part="${name}"][data-vera-kbd]${lookedUnder('vera-kbd')})`;
+  `:where([data-vera-part="${name}"][data-vera-kbd]${lookedUnder(AROUND)})`;
 
 export const LOOK = lookOf(own('combo'), own('key')) + WORDS;

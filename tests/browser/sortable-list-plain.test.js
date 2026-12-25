@@ -50,9 +50,12 @@ describe('the page\'s own sortable list', () => {
         ].join('\n');
       expect(read(plain), ON).to.equal(read(tag));
       expect(read(none), `${ON}: CONTROL`).to.not.equal(read(tag));
-      for (const list of [tag, plain]) list.querySelector('button').click();
-      const held = read(plain);
-      expect(held, `${ON}: held`).to.equal(read(tag));
+      /** One is held at a time: the focus leaving it puts it down. */
+      const held = [tag, plain].map((list) => {
+        list.querySelector('button').click();
+        return read(list);
+      });
+      expect(held[1], `${ON}: held`).to.equal(held[0]);
       expect(getComputedStyle(plain.children[0]).outlineStyle, `${ON}: CONTROL, it is held`).to.equal('solid');
     });
 

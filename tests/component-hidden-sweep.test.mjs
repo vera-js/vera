@@ -28,7 +28,7 @@ const OWN = [
   ['carousel', '[data-vera-part="page"]', 'element.ts writes a dot a page'],
   ['error-summary', 'ul>li>a', 'index.ts writes a link an error'],
   ['error-summary', 'ol>li>a', 'index.ts writes a link an error'],
-  ['kbd', '[data-vera-part="key"][data-vera-kbd]:not([data-vera-look="none"],vera-kbd[data-vera-look="none"] *,vera-kbd [data-vera-look="none"] *)', 'element.ts writes a key a name'],
+  ...['vera-kbd', 'kbd[data-vera-kbd][data-vera-keys]'].flatMap((outer, _, both) => both.map((inner) => ['kbd', `[data-vera-part="key"][data-vera-kbd]:not([data-vera-look="none"],${outer}[data-vera-look="none"] *,${inner} [data-vera-look="none"] *)`, 'element.ts writes a key a name'])),
   ['lightbox', '[data-vera-lightbox-slides]', 'element.ts writes the viewer; its sheet ends by hiding any [hidden] inside it'],
   ['lightbox', '[data-vera-lightbox-slides]>li', 'element.ts writes a slide a link'],
   ['lightbox', '[data-vera-lightbox-slides]>li>img', 'element.ts writes the picture'],
@@ -237,4 +237,4 @@ test('the shipped tabs sheet with its key taken out is named', () => {
 
 /** Sheets read, and selectors in them that show something and let `hidden` hide it. */
 const SHEETS = 100;
-const COVERED = 283;
+const COVERED = 285;

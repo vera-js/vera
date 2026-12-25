@@ -2,8 +2,8 @@
 import { ANIMATION, SERVED } from './mark.js';
 import { RULES as LOOK } from './sheet.js';
 
-/** Beside the look's own motion where it has one, by a list: an `animation` is one property. */
+/** Read by the look beside its own motion, where it has one. */
 const HEARD = '--_vera-progress-heard';
 export const RULES =
   `:where(${SERVED}){${HEARD}:${ANIMATION} 1ms;animation:var(${HEARD})}@keyframes ${ANIMATION}{}` +
-  LOOK.replaceAll(/animation:(vera-progress-[^;}]+)/g, `animation:$1,var(${HEARD},none)`);
+  LOOK;
