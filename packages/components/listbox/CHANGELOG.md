@@ -1,5 +1,15 @@
 # @vera-components/listbox
 
+## 0.2.2
+
+### Patch Changes
+
+- 71e3576: A mark on your own list, `<ul data-vera-listbox>` or `<ol>`, does what `<vera-listbox>` does around it: `@vera-components/listbox/plain`, with no core, and `listbox.css`. `checkValidity(list)` and `reportValidity(list)` are functions of that import. A submit that a required list blocks shows its message in a line after the list, since the browser can show none on a hidden checkbox. `<vera-listbox>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.1
 
 ### Patch Changes

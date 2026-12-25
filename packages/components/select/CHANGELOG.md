@@ -1,5 +1,23 @@
 # @vera-components/select
 
+## 0.2.5
+
+### Patch Changes
+
+- 2e2a984: A closed popup no longer makes the page slower to read. In Chromium, one closed tooltip, popover or menu was enough: after some changes of the page, a script that read a computed style made the browser lay the whole page out for that read. Now a popup asks for its place only from just before it opens until it has closed and faded out.
+  
+  While it is placed it has the attribute `data-vera-placed`. A `position-area` of your own still wins.
+- 514f6c2: A press on the words of a `<label>` focuses the select, the calendar or the tree in a form (`@vera-components/tree/form`) it names, as it does a native field: a select's trigger, the calendar's day and the tree's item that Tab goes to. Before, the focus went nowhere. A select does not open for it.
+- c291a5d: A select has a search input only where something is searched: with `searchable`, `creatable` or `remote`. Until now every select had one, hidden, and with `light` it was in your page, so `form.querySelector('input')` could find it before your own. **A page that reached for `[part="search"]` in a select with none of the three finds nothing there now;** it was hidden and did nothing.
+  
+  As the list closes, by a choice or by Escape, the focus goes to the trigger only from in the select, from nowhere, or from a box around the select. A `change` or `toggle` listener that moves it, to the next field for one, keeps it there, and so does a field that had it all along.
+- aaaceb1: A `<vera-select>` that takes one choice, with `selected` on two of its options, has the last one, as a native `<select>` does. It had both, and showed both names. With `multi` it still has all of them.
+- cd1c836: `<vera-select>` reads options that come into it after it is in the page, as those drawn with it: the value, `selected`, groups and what a reset goes back to. A choice made before they came is kept. Setting `.options` still wins, and with `light` it is the way to give later ones: development says so. A `selected` added to the markup later chooses its option while nobody has chosen, as in a native select, and a select given them that way first watches nothing.
+- ce1448d: `<vera-select sizing="options">` is as wide as its longest choice, as a native select is, but not with `multi`. Without it a select is as wide as its place, as before.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.4
 
 ### Patch Changes

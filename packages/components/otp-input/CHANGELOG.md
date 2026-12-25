@@ -1,5 +1,12 @@
 # @vera-components/otp-input
 
+## 0.2.2
+
+### Patch Changes
+
+- fe5d0dc: Marks on your own `<input>` do what `<vera-otp-input>` does around it: `data-vera-otp-input` with `otp-input.css` draws the boxes from its `maxlength` with no script, and `@vera-components/otp-input/plain`, with no core, cleans a pasted code, tells `otpcomplete` at the input, lights the box the caret is in, and serves `data-vera-autosubmit`, `data-vera-masked` and a reveal button that names the input in `aria-controls`. `<vera-otp-input>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+
 ## 0.2.1
 
 ### Patch Changes

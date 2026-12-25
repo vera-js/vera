@@ -1,5 +1,15 @@
 # @vera-components/lightbox
 
+## 0.2.4
+
+### Patch Changes
+
+- 1af655a: In development, `<vera-lightbox>` waits a task before it says that it has no links, so links the page writes right after the element no longer bring the warning.
+- 63b403e: The viewer opens with the focus on its close button in every browser, and Tab goes through its buttons alone. In Chrome and Firefox the list of pictures was a stop too, with nothing to press; the arrow keys, Home and End work from every button.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.3
 
 ### Patch Changes

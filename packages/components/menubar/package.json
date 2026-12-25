@@ -1,6 +1,6 @@
 {
   "name": "@vera-components/menubar",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publishConfig": {
     "access": "public"
   },
@@ -68,7 +68,7 @@
     ]
   },
   "dependencies": {
-    "@verajs/hooks": "^0.2.2"
+    "@verajs/hooks": "^0.2.4"
   },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"

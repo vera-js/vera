@@ -1,5 +1,12 @@
 # @vera-components/range
 
+## 0.2.1
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- fe5d0dc: Marks on your own `<input type="range">` do what `<vera-range>` does around it: `<input type="range" data-vera-range data-vera-unit="percent" data-vera-value-in="shown">` with `@vera-components/range/plain` and `range.css`, and no core. Two in a box of yours with `data-vera-range-pair` are one slider with two thumbs. `<vera-range>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+
 ## 0.2.0
 
 ### Minor Changes

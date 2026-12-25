@@ -1,5 +1,18 @@
 # @vera-components/menubar
 
+## 0.2.2
+
+### Patch Changes
+
+- 651fb67: An open menu no longer makes other popovers slow. With a rule like `body:has(dialog:modal)` on the page, the menu's own rule for the button of an open menu could make Chrome restyle the whole page each time any popover opened or closed, a tooltip too.
+  
+  The button has `data-vera-expanded` while its menu is open. If you style it with `:has(> [slot="menu"]:popover-open)`, use `[slot="trigger"][data-vera-expanded]` instead. `<vera-menubar>` reads the same mark, so take the two versions together: with an older `@vera-components/menu` the open item in the bar has no fill.
+- 647b275: A mark on your own element, `<div data-vera-menubar aria-label="Document">`, does what `<vera-menubar>` does around your menus: `@vera-components/menubar/plain` with no core, over `@vera-components/menu/plain`'s menus, and `menubar.css`. `<vera-menubar>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.1
 
 ### Patch Changes

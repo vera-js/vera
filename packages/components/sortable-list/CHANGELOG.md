@@ -1,5 +1,15 @@
 # @vera-components/sortable-list
 
+## 0.2.3
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 0a0d23c: A mark on your own list, `<ul data-vera-sortable-list>` or `<ol>`, does what `<vera-sortable-list>` does around it: `@vera-components/sortable-list/plain`, with no core, and `sortable-list.css`. With no script a handle is hidden by the sheet. `<vera-sortable-list>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.2
 
 ### Patch Changes

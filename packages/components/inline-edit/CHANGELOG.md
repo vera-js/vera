@@ -1,5 +1,17 @@
 # @vera-components/inline-edit
 
+## 0.2.1
+
+### Patch Changes
+
+- 6072f4e: `data-vera-look="none"` on the element drops the look too. Before, it counted only on the field.
+- fe5d0dc: A mark on your own `<input>` or `<textarea>`, `data-vera-inline-edit`, does what `<vera-inline-edit>` does around it: `inline-edit.css` draws it as text with no script, and `@vera-components/inline-edit/plain`, with no core, saves it on Enter or as it is left, puts it back with Escape, and sends `inlineeditsave` from it. A save and a cancel button name the field in `aria-controls`, and so may any other: the focus in one is still in the field. `<vera-inline-edit>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- abccdd0: `@vera-components/inline-edit/structure` registers `<vera-inline-edit>` with no look, for a page that styles it itself, and `@vera-components/inline-edit/inline-edit.css` is the look as a file, for a `<link>`.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,21 @@
 # @vera-components/tree
 
+## 0.2.3
+
+### Patch Changes
+
+- 514f6c2: A press on the words of a `<label>` focuses the select, the calendar or the tree in a form (`@vera-components/tree/form`) it names, as it does a native field: a select's trigger, the calendar's day and the tree's item that Tab goes to. Before, the focus went nowhere. A select does not open for it.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- fbe4fa0: `tree.isOpen = (item) => boolean` answers whether a folder starts open, such as from what was open the last time. It is asked once for each folder with no `aria-expanded`, before it is first drawn. A lazy folder it opens fires `treeload`.
+- 729de46: A mark on your own nested list, `<ul data-vera-tree>` or `<ol>`, does what `<vera-tree>` does around it: `@vera-components/tree/plain`, with no core, and `tree.css`, new. The methods are functions of that import, with the list first: `filter`, `rename`, `expand`, `moveInto`, `takeDrag`, and `allowMoves` for `mayMove`. `@vera-components/tree/plain-form` beside it makes a list with `data-vera-name` a field of its form. `<vera-tree>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- 9e2bfa4: A closed branch's chevron points to the left in a right-to-left page. Its rule asked for an element between `<vera-tree>` and its list, where there is none, so it pointed to the right.
+- aab0d5b: `beforetreeselect` and `treeselect` say what was asked for: `detail.kind` is `'one'`, `'toggle'`, `'range'` or `'all'`, and `detail.from` the item a range began at. A page that wants a range to replace what was chosen can make its own from it.
+  
+  While items are dragged, each has `data-vera-dragging`.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.2
 
 ### Patch Changes

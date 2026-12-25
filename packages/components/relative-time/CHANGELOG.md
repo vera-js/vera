@@ -1,0 +1,9 @@
+# @vera-components/relative-time
+
+## 0.1.1
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 44e3a58: The first `<vera-relative-time>` of a page was kept in memory after it left the page, for as long as another relative time was still followed: in the production build the page's one listener was made where it held that element. It holds the document alone now.
+- 65f695a: A mark on your own `<time>` does what `<vera-relative-time>` does around it: `<time datetime="2026-12-02T10:00:00Z" data-vera-relative-time>December 2, 2026</time>` with `@vera-components/relative-time/plain`, and no core. `<vera-relative-time>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.

@@ -1,5 +1,15 @@
 # @vera-components/virtual-list
 
+## 0.2.1
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- f577555: A mark on your own scroller, `<div data-vera-virtual-list data-vera-count="10000">`, does what `<vera-virtual-list>` does: `@vera-components/virtual-list/plain`, with no core, and `virtual-list.css`, new. `scrollToIndex(list, index)`, `splice(list, at, removed, added)` and `rangeOf(list)` are functions of that import. `<vera-virtual-list>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.0
 
 ### Minor Changes

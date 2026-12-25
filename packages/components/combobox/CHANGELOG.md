@@ -1,5 +1,18 @@
 # @vera-components/combobox
 
+## 0.2.3
+
+### Patch Changes
+
+- 361e4af: `data-vera-part="box"` on a box of yours around the input: the list is placed under that box and is as wide at least. Before, only the input itself or a `<vera-input>` around it was looked at, so a border drawn around an icon and the input had its list under the input alone.
+- 92622f6: **The first Down or Up in a list goes to the row that is the field's own text**, where there is one: a field that holds "9:30 AM" starts at 9:30 and not at the first time of the day. The next press moves on from it. Before, the list was scrolled to that row and the arrow still went to the first. Once something is typed the arrows start from the input, as before.
+- 76787f5: A mark on your own box around an `<input list>` and its `<datalist>`, `<div data-vera-combobox>`, does what `<vera-combobox>` does: `@vera-components/combobox/plain`, with no core, and `combobox.css`. Its options and words are `data-vera-filter`, `data-vera-strict`, `data-vera-auto-highlight`, `data-vera-complete-inline`, `data-vera-start-at`, `data-vera-count-label` and the rest, and a row of your own has `data-vera-value`. `<vera-combobox>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- 7d71c85: The README shows how to save a value once where a page listens to both `comboboxselect` and the input's own `change`, which each come for a chosen value.
+- d4e29ee: `start-at="9:00 AM"`: where the list of an empty field starts. It opens scrolled to the row of that value and the first arrow goes there. Nothing is chosen by it, and a field with a text starts at its own row.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.2
 
 ### Patch Changes

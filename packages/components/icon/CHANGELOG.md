@@ -1,5 +1,13 @@
 # @vera-components/icon
 
+## 0.1.2
+
+### Patch Changes
+
+- 9ceaa3b: Your own `<svg data-vera-icon aria-hidden="true">` with `icon.css` is all an icon needs, with no script and no element around it. `@vera-components/icon/plain` checks its markup in development and does nothing in production. `<vera-icon>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- 6c03b4a: A server-rendered `<vera-icon src>` draws a later change of `src`, and development no longer says that it has two sources. It took the `<svg>` the server drew for one of the page's own. As with every element, a page that serves icons wires `hydration` (`@verajs/renderer/hydration`): without it the icon now stands there twice, where before the served one stood alone and never changed.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+
 ## 0.1.1
 
 ### Patch Changes

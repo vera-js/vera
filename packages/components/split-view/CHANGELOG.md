@@ -1,5 +1,11 @@
 # @vera-components/split-view
 
+## 0.2.3
+
+### Patch Changes
+
+- d10d601: The dividers between panes that come into `<vera-split-view>` later have their `aria-valuenow`, `aria-valuemin` and `aria-valuemax` from the start, as those drawn with it. They had none until they were focused or moved.
+
 ## 0.2.2
 
 ### Patch Changes

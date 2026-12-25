@@ -1,5 +1,12 @@
 # @vera-components/avatar
 
+## 0.2.1
+
+### Patch Changes
+
+- 9ceaa3b: A mark on your own element does what `<vera-avatar>` does around your `<img>`: `<span data-vera-avatar data-vera-name="Grace Hopper"></span>` with `@vera-components/avatar/plain` and `avatar.css`, and no core. The size is the mark's value, `sm` or `lg`. `<vera-avatar>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+
 ## 0.2.0
 
 ### Minor Changes

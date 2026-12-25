@@ -1,5 +1,16 @@
 # @vera-components/dialog
 
+## 0.2.3
+
+### Patch Changes
+
+- 382a678: An alert dialog does as its `dismiss` says. `dismiss="outside"` on a `<vera-dialog>` with `role="alertdialog"` closes it on a press outside, and `dismiss="ask"` asks at one; both were passed over there. **If you wrote either on an alert dialog and want no press outside to close it, take it off.** With no `dismiss` an alert dialog stays open as before, and so does `confirm({ danger: true })`.
+- 6f183b8: `confirm()` asks with a plain `<dialog data-vera-dialog>` on a page that imports `@vera-components/dialog/plain` and links `dialog.css`, so it needs neither `<vera-dialog>` nor core. A page that has only the tag has its question as before.
+- 8699ccd: `confirm({ …, wait: 800 })`: the confirm button can't be pressed until the question has been on the screen that long, and the first focus is on cancel. Off without it.
+- 5389a8a: An open `<vera-dialog>` that is moved by an `append` of it stays a modal. It was left open as no modal, over a page that stayed locked.
+- 5389a8a: `@vera-components/dialog/plain` gives your own `<dialog data-vera-dialog>` what `<vera-dialog>` does, with no element around it and no core: the platform's `commandfor` and `closedby`, `data-vera-open` to open it by an attribute, drawers by `data-vera-placement`, the page's lock, its name, focus back, a handle to drag. Nothing is set up for a dialog that is closed. `@vera-components/dialog/plain-ask` asks at each try to leave. `<vera-dialog>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the marks to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @vera-components/spinner
 
+## 0.2.1
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 982c5bf: A spinner in a pending `<vera-button>` that has a `pending-label` says nothing: the button does, and both were said. One with no label there is no longer warned about in development (`spinner-silent`).
+  
+  `@verajs/hooks/announce`: `want` says nothing inside an element with `data-vera-speaks`, as inside one with `aria-busy="true"`, and `underBusy` answers true there. Write it on any element that says its wait itself. The button writes it on its control.
+- 0d1f020: A plain `<span data-vera-spinner data-vera-wait="Loading results">` is all a spinner needs: `spinner.css` turns it, before any script too, and `@vera-components/spinner/plain` says its words, with no element of ours and no core. `<vera-spinner>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.0
 
 ### Minor Changes

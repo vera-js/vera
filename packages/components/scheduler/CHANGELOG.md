@@ -1,5 +1,20 @@
 # @vera-components/scheduler
 
+## 0.2.2
+
+### Patch Changes
+
+- 0722fa0: With `movable`, a finger moves an event: hold it for 0.4 seconds, then move it. A finger that moves earlier scrolls the page, as before. `takeDrag` takes a `touchstart` too, for a list outside.
+  
+  - Near an edge of the screen it scrolls the calendar, and where that ends the page.
+  - The held event has `data-vera-lifted`. The browser's own long-press menu, link drag and text selection are stopped while it is held.
+  - If you open a menu of your own on an event's `contextmenu`: on a touch screen it is now called when the finger lets go without a move, and no longer while it is down.
+  - Until now a long press began the browser's own drag, where it has one.
+- 1af655a: `<vera-scheduler>` serves a list that comes after the element, and one that takes another's place. Before, an element that was connected without its list, as where the script is there before the page has been read to the end of the element, stayed without days for good.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.1
 
 ### Patch Changes

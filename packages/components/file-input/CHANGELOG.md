@@ -1,5 +1,15 @@
 # @vera-components/file-input
 
+## 0.2.1
+
+### Patch Changes
+
+- 9e494ec: A mark on your own box around a file input, `<div data-vera-file-input>`, does what `<vera-file-input>` does: `@vera-components/file-input/plain`, with no core, and `file-input.css`. Its options and words are `data-vera-max-size`, `data-vera-max-files`, `data-vera-append`, `data-vera-previews`, `data-vera-remove-label` and the rest, and while files are over it, it has `data-vera-dragging`. `<vera-file-input>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- abccdd0: `@vera-components/file-input/structure` registers `<vera-file-input>` with no look, for a page that styles it itself, and `@vera-components/file-input/file-input.css` is the look as a file, for a `<link>`.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.0
 
 ### Minor Changes

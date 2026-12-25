@@ -1,5 +1,13 @@
 # @vera-components/toc
 
+## 0.2.1
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 20c585d: A mark on your own list of links, `<nav data-vera-toc aria-label="On this page">`, does what `<vera-toc>` does around it: `@vera-components/toc/plain`, with no core, and `toc.css`. `<vera-toc>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- abccdd0: `@vera-components/toc/structure` registers `<vera-toc>` with no look, for a page that styles it itself, and `@vera-components/toc/toc.css` is the look as a file, for a `<link>`.
+
 ## 0.2.0
 
 ### Minor Changes

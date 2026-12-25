@@ -1,5 +1,12 @@
 # @vera-components/switch
 
+## 0.2.2
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 0d1f020: A plain `<input type="checkbox" role="switch" data-vera-switch>` with `switch.css` is all a switch needs, with no script. `@vera-components/switch/plain` checks its markup in development and does nothing in production. `<vera-switch>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the marks to write in its place.
+
 ## 0.2.1
 
 ### Patch Changes

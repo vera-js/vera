@@ -1,5 +1,20 @@
 # @vera-components/button
 
+## 0.2.3
+
+### Patch Changes
+
+- aff3102: The words of a brand button read at 4.5 to 1 or more on a light page while the pointer is on it, too: its hover tint is 8%, before 10%, and a filled one hovers at 94% of its color, before 90%. They were at 4.4 and 4.3 to 1.
+- 79b6b09: `@vera-components/button/plain` gives your own `<button data-vera-button>` or `<a data-vera-button>` what `<vera-button>` does, with no element around it and no core: `data-vera-wait="Saving"` refuses every press and submit, keeps focus and width, turns a mark over the label and is said to a screen reader, and `data-vera-done` is said when it ends. `<vera-button>` now says a `done-label` written in the same step that takes `pending` off.
+- 018a46f: `<vera-button>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the marks to write on your own button in its place, with `@vera-components/button/plain`.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 982c5bf: A spinner in a pending `<vera-button>` that has a `pending-label` says nothing: the button does, and both were said. One with no label there is no longer warned about in development (`spinner-silent`).
+  
+  `@verajs/hooks/announce`: `want` says nothing inside an element with `data-vera-speaks`, as inside one with `aria-busy="true"`, and `underBusy` answers true there. Write it on any element that says its wait itself. The button writes it on its control.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.2
 
 ### Patch Changes

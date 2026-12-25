@@ -1,5 +1,22 @@
 # @vera-components/menu
 
+## 0.2.2
+
+### Patch Changes
+
+- 2e2a984: A closed popup no longer makes the page slower to read. In Chromium, one closed tooltip, popover or menu was enough: after some changes of the page, a script that read a computed style made the browser lay the whole page out for that read. Now a popup asks for its place only from just before it opens until it has closed and faded out.
+  
+  While it is placed it has the attribute `data-vera-placed`. A `position-area` of your own still wins.
+- f0a0305: In a shadow root the focus goes back to the button, or to what had it before, when the popover closes with the focus inside. Chromium gives it back in a document and loses it in a shadow root, at Escape and at every other close.
+- 651fb67: An open menu no longer makes other popovers slow. With a rule like `body:has(dialog:modal)` on the page, the menu's own rule for the button of an open menu could make Chrome restyle the whole page each time any popover opened or closed, a tooltip too.
+  
+  The button has `data-vera-expanded` while its menu is open. If you style it with `:has(> [slot="menu"]:popover-open)`, use `[slot="trigger"][data-vera-expanded]` instead. `<vera-menubar>` reads the same mark, so take the two versions together: with an older `@vera-components/menu` the open item in the bar has no fill.
+- a84b2a0: A mark on your own popover does what `<vera-menu>` does around it: `<button popovertarget="actions" aria-haspopup="menu">` and `<div id="actions" popover data-vera-menu>` with `@vera-components/menu/plain` and `menu.css`, and no core. `data-vera-context-menu="actions"` on any number of elements makes it their context menu: `beforemenuopen`, new, comes before it shows, and it and `menuaction` say in `detail.target` which was pressed. `show(menu, focus, at)` opens it from a script. The tag has the event and the detail too, and in both, items put in while the menu is open are served, and the focus of one that was replaced goes to the menu. `<vera-menu>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @vera-components/kbd
 
+## 0.2.1
+
+### Patch Changes
+
+- 9ceaa3b: A mark on your own `<kbd>` does what `<vera-kbd>` does: `<kbd data-vera-kbd data-vera-keys="Mod+K">Ctrl+K</kbd>` with `@vera-components/kbd/plain` and `kbd.css`, and no core. A single key, `<kbd data-vera-kbd>Esc</kbd>`, needs `kbd.css` alone. `<vera-kbd>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- 651fb67: `<vera-kbd>` asks the browser for the reader's system once, not each time it is drawn.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+
 ## 0.2.0
 
 ### Minor Changes

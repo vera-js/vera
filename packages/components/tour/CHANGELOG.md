@@ -1,5 +1,14 @@
 # @vera-components/tour
 
+## 0.2.1
+
+### Patch Changes
+
+- af0a587: `@vera-components/tour/structure` registers `<vera-tour>` with no look, for a page that styles it itself, and `@vera-components/tour/tour.css` is the look as a file, for a `<link>`.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.0
 
 ### Minor Changes

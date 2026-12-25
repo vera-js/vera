@@ -1,5 +1,16 @@
 # @vera-components/input
 
+## 0.2.3
+
+### Patch Changes
+
+- 372bcb3: `<vera-input shortcut>` shows a `data-vera-part="shortcut"` hint that comes after the input too, as when a parser or a framework adds it later. It stayed hidden.
+- fe5d0dc: Marks on your own `<input>` do what `<vera-input>` does around it: `<input data-vera-input>` with `input.css` has the look and needs no script; the clear and reveal buttons, the caps-lock hint and the busy mark are yours to write beside it in an element with `data-vera-input-box`, and `data-vera-shortcut` is a key that goes to the field. `@vera-components/input/plain` works them, with no core; `@vera-components/input/plain-stepper` works a stepper of yours beside a number input. `<vera-input>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @vera-components/radio-group
 
+## 0.2.2
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- b67a2bf: In Safari's engine, moving the focus anywhere on a page with `<vera-radio-group>`'s look no longer restyles the page: on 6,000 elements a change of focus took about 0.5 ms more than without it.
+- bfec6da: A mark on your own fieldset, `<fieldset data-vera-radio-group>`, does what `<vera-radio-group>` does around it: `radio-group.css` has the looks with no script (`data-vera-appearance`, `data-vera-orientation`), and `@vera-components/radio-group/plain`, with no core, the arrows on every engine, the states, `data-vera-readonly` and `data-vera-deselect`. `<vera-radio-group>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- 3789f2d: A segmented `<vera-radio-group>` that nobody is using no longer makes Chrome lay the page out again when a script writes a custom property on the root and reads a style. There its pill slides while the pointer is over the group or the focus is in it. A choice your code makes while it is not in use moves the pill at once.
+
 ## 0.2.1
 
 ### Patch Changes

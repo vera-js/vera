@@ -1,5 +1,14 @@
 # @vera-components/mention-input
 
+## 0.2.3
+
+### Patch Changes
+
+- 949b8b6: A mark on your own box around a text field and its `<datalist>`, `<div data-vera-mention-input>`, does what `<vera-mention-input>` does: `@vera-components/mention-input/plain`, with no core, and `mention-input.css`. Its options and words are `data-vera-trigger` (on the box, and on a `<datalist>` for one trigger), `data-vera-filter`, `data-vera-count-label` and the rest. `<vera-mention-input>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.2
 
 ### Patch Changes

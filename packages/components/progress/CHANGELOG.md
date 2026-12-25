@@ -1,5 +1,16 @@
 # @vera-components/progress
 
+## 0.2.1
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 026d107: A plain `<progress data-vera-progress>` with `progress.css` is all a bar needs. `@vera-components/progress/plain` adds a ring, a buffer, a value text by its id and one word at the end, by marks on it, with no element around it and no core. `<vera-progress>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the marks to write in its place.
+- abccdd0: `@vera-components/progress/structure` registers `<vera-progress>` with no look, for a page that styles it itself, and `@vera-components/progress/progress.css` is the look as a file, for a `<link>`.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.0
 
 ### Minor Changes

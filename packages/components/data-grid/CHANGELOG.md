@@ -1,5 +1,15 @@
 # @vera-components/data-grid
 
+## 0.2.1
+
+### Patch Changes
+
+- c983bd3: A mark on your own table, `<table data-vera-data-grid>`, does what `<vera-data-grid>` does around it: `@vera-components/data-grid/plain`, and `/plain-filter` with the rows filtered as one types, with no core, and `data-grid.css`, new. With a search field or a "nothing found" beside the table, the mark goes on an element of your own around them. `<vera-data-grid>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.0
 
 ### Minor Changes

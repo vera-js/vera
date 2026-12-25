@@ -1,0 +1,8 @@
+# @vera-components/local-time
+
+## 0.1.1
+
+### Patch Changes
+
+- 65f695a: A mark on your own `<time>` does what `<vera-local-time>` does around it: `<time datetime="2026-12-02T10:00:00Z" data-vera-local-time data-vera-date-style="long" data-vera-time-style="short">December 2, 2026, 10:00 UTC</time>` with `@vera-components/local-time/plain`, and no core. `<vera-local-time>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.

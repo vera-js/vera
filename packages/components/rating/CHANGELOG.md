@@ -1,5 +1,12 @@
 # @vera-components/rating
 
+## 0.2.2
+
+### Patch Changes
+
+- c7e3388: `custom-elements.json` names what the plain form reads and writes too, under `vera-plain` beside `modules`: its entries, and its attributes, functions, events, parts, states and tokens, in the shape of the `components.json` of a component with no element. Each attribute says what holds without it, and what goes in it.
+- 9ceaa3b: A mark on your own element does what `<vera-rating>` does around your words: `<span data-vera-rating data-vera-value="3.7">3.7 out of 5</span>` with `@vera-components/rating/plain` and `rating.css`, and no core. `<vera-rating>` goes away in the next minor version. Until then it works as before, and in development it prints, once for a page, the markup to write in its place.
+
 ## 0.2.1
 
 ### Patch Changes

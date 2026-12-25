@@ -1,5 +1,12 @@
 # @verajs/ssr
 
+## 0.3.18
+
+### Patch Changes
+
+- d945b09: On the server, a quoted value in an attribute selector may hold a hex escape with a line break after it (`[title="\a` and a line break and `b"]`), and an escaped CR LF, as in every browser. The selector was refused.
+- ecb6913: ssr: a component that reads its children on the server finds them where HTML's own rules put them. Options inside an `<optgroup>` (a `<vera-select>` written with groups is now served with its choice and its rows), and a table, a list or a paragraph whose end tags are left out, are read as a browser reads them
+
 ## 0.3.17
 
 ### Patch Changes

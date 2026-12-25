@@ -1,5 +1,15 @@
 # @vera-components/calendar
 
+## 0.2.3
+
+### Patch Changes
+
+- 1201573: `<vera-calendar>` fires `calendarday`, with the day and `pointer` or `keyboard`, after every press on a day that can be chosen, the chosen day again too: a page that shows the calendar in a popup closes it by this. `input` and `change` are as they were.
+- b5831a0: `<vera-calendar>` takes your own icons for its two buttons: `previousIcon` and `nextIcon`, each a node or a template. The buttons keep their names, and a page that is right to left turns the icons.
+- 28b115d: `<vera-calendar weekday-format="narrow">` writes the days over the columns as narrow as the language does. Without it they are short, as they were.
+- 356477e: `<vera-calendar weeks="fit">` draws only the rows a month needs, four to six. Without it every month has six, as before, so nothing under the calendar moves as the month turns.
+- 514f6c2: A press on the words of a `<label>` focuses the select, the calendar or the tree in a form (`@vera-components/tree/form`) it names, as it does a native field: a select's trigger, the calendar's day and the tree's item that Tab goes to. Before, the focus went nowhere. A select does not open for it.
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,5 +1,17 @@
 # @vera-components/notification-center
 
+## 0.2.2
+
+### Patch Changes
+
+- 2e2a984: A closed popup no longer makes the page slower to read. In Chromium, one closed tooltip, popover or menu was enough: after some changes of the page, a script that read a computed style made the browser lay the whole page out for that read. Now a popup asks for its place only from just before it opens until it has closed and faded out.
+  
+  While it is placed it has the attribute `data-vera-placed`. A `position-area` of your own still wins.
+- f0a0305: In a shadow root the focus goes back to the button, or to what had it before, when the popover closes with the focus inside. Chromium gives it back in a document and loses it in a shadow root, at Escape and at every other close.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.1
 
 ### Patch Changes

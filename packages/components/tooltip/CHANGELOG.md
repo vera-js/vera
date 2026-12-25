@@ -1,5 +1,13 @@
 # @vera-components/tooltip
 
+## 0.2.1
+
+### Patch Changes
+
+- 2e2a984: A closed popup no longer makes the page slower to read. In Chromium, one closed tooltip, popover or menu was enough: after some changes of the page, a script that read a computed style made the browser lay the whole page out for that read. Now a popup asks for its place only from just before it opens until it has closed and faded out.
+  
+  While it is placed it has the attribute `data-vera-placed`. A `position-area` of your own still wins.
+
 ## 0.2.0
 
 ### Minor Changes

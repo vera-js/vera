@@ -1,5 +1,13 @@
 # @verajs/directives
 
+## 0.3.4
+
+### Patch Changes
+
+- 80e67e4: A tool can ask which directives do nothing on an element: `directiveRefuses(name, element)` from `@verajs/directives/compile` answers the code of the refusal, or `null` where none is known. No page carries it.
+- ec7f471: `compileExpression` of `@verajs/directives/compile` takes `missing(name, at)`, asked for each value that is `null` or `undefined` where arithmetic or a function of the language is about to work on it. What it answers stands in for the value, and it may throw, so a tool can refuse `'Dear ' + name` in place of writing "Dear null". Without it every expression answers as before.
+- d9cf284: `data-vd-each`: the template says how many rows stand after it, in `data-vera-each`, written by the server and kept by the browser, and that many are taken over. A page that writes its rows itself writes the number on the template too.
+
 ## 0.3.3
 
 ### Patch Changes

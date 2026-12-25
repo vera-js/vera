@@ -1,5 +1,14 @@
 # @vera-components/toolbar
 
+## 0.2.2
+
+### Patch Changes
+
+- 4c20d7a: `@vera-components/toolbar/structure` registers `<vera-toolbar>` with no look, for a page that styles it itself, and `@vera-components/toolbar/toolbar.css` is the look as a file, for a `<link>`.
+- Updated dependencies [debc3a5]
+- Updated dependencies [982c5bf]
+  - @verajs/hooks@0.2.4
+
 ## 0.2.1
 
 ### Patch Changes
