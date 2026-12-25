@@ -54,6 +54,14 @@
               "description": "Observed. The first day of the week: sun, mon, tue, wed, thu, fri or sat. Absent: the language's."
             },
             {
+              "name": "weekday-format",
+              "description": "Observed. \"narrow\": the narrow names of the days over the columns, one letter in most languages. Absent: the short ones."
+            },
+            {
+              "name": "weeks",
+              "description": "Observed. \"fit\": only the rows a month needs, four to six. Absent: always six, so nothing under the calendar moves as the month turns."
+            },
+            {
               "name": "previous-label",
               "description": "Observed. The name of the button that shows the month before. Default \"Previous month\"."
             },
@@ -129,6 +137,22 @@
             },
             {
               "kind": "field",
+              "name": "weekdayFormat",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The weekday-format attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "weeks",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The weeks attribute's value."
+            },
+            {
+              "kind": "field",
               "name": "previousLabel",
               "type": {
                 "text": "string | null"
@@ -201,6 +225,22 @@
             },
             {
               "kind": "field",
+              "name": "previousIcon",
+              "type": {
+                "text": "Node | TemplateResult | null"
+              },
+              "description": "In the button that shows the month before, in place of the character. Draw it pointing left: right to left it is turned. The button keeps its name."
+            },
+            {
+              "kind": "field",
+              "name": "nextIcon",
+              "type": {
+                "text": "Node | TemplateResult | null"
+              },
+              "description": "In the button that shows the month after, in place of the character. Draw it pointing right."
+            },
+            {
+              "kind": "field",
               "name": "isDisabled",
               "type": {
                 "text": "boolean"
@@ -231,6 +271,13 @@
               "description": "After the user's choice, bubbling."
             },
             {
+              "name": "calendarday",
+              "type": {
+                "text": "CustomEvent<{ date: string, reason: 'pointer' | 'keyboard' }>"
+              },
+              "description": "After each press of the user's on a day that can be chosen, YYYY-MM-DD, bubbling: the chosen day again too, and each of a range's two presses. After change where there is one. Not where beforecalendarselect was canceled."
+            },
+            {
               "name": "calendarmonth",
               "type": {
                 "text": "CustomEvent<{ month: string }>"
@@ -251,6 +298,10 @@
             {
               "name": "next",
               "description": "The button that shows the month after."
+            },
+            {
+              "name": "icon",
+              "description": "Around your previousIcon or nextIcon, not read out. Turned in a page that is right to left."
             },
             {
               "name": "heading",
@@ -282,7 +333,7 @@
             },
             {
               "name": "weekday",
-              "description": "A day's short name over its column. Not read out: each day's own name says it."
+              "description": "A day's short name over its column, or its narrow one with weekday-format. Not read out: each day's own name says it."
             },
             {
               "name": "week",

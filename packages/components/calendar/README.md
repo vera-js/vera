@@ -40,6 +40,9 @@ A press on the words of a `<label for>` its id goes to the day that Tab goes to.
 first of them. The buttons move them all by one; the keys walk from one month into the next, and the months follow only when
 the day leaves them. It is still one tab stop.
 
+**Rows.** Every month has six, so nothing under the calendar moves as the month turns. `weeks="fit"` draws only those a month needs,
+four to six, and with several months each has its own number.
+
 **Month and year menus.** `month-menus` puts two native `<select>`s in place of the title, for a date far away, as a birthday.
 Their names and their order are the language's own. The years run from `min` to `max` (with several months, to the last year
 the first of them can be in), so give both; without one the list goes a hundred years back or ten on. Their own `input` and `change` stay inside: a listener on the calendar hears of days only, and of
@@ -82,7 +85,8 @@ should only look up, and a new function has it asked again.
 | Escape | gives up a range that has only its first day |
 
 **Events**, all bubbling, for the user's own moves only. `beforecalendarselect` comes first and can be canceled; its detail
-is `{ value, previous, reason }`. Then `input` and `change`, as on a native control. Pressing the chosen day again fires nothing.
+is `{ value, previous, reason }`. Then `input` and `change`, as on a native control. Pressing the chosen day again changes nothing, so it fires neither.
+`calendarday`, `{ date, reason }`, follows every press on a day that can be chosen, the chosen one again too: close a popup of yours by it. In a range it is each of the two presses.
 `calendarmonth`, `{ month: '2026-12' }`, is for loading what you show on a month's days.
 
 **In a form** it submits `value` under `name`, given as an attribute or a property, resets (a range that has only its first day is given up), and follows `disabled` and a disabled `<fieldset>` (a day that had focus loses it then, as a native control does). There is no
@@ -92,7 +96,21 @@ is `{ value, previous, reason }`. Then `input` and `change`, as on a native cont
 business that runs on one zone's day.
 
 **Words.** Everything but two names comes from the engine: `previous-label` and `next-label` are English by default. The
-language is the nearest `lang`, read at each render. `first-day="mon"` overrides the language's first day.
+language is the nearest `lang`, read at each render: with none, the names are in the browser's.
+For the reader's own language in a page of another, write `calendar.lang = navigator.language` before you put it in the page. `first-day="mon"` overrides the language's first day,
+and `weekday-format="narrow"` writes the days over the columns as narrow as the language does, `M` for Monday.
+
+**The two buttons' icons.** `previousIcon` and `nextIcon` take a node or a template of yours in place of `‹` and `›`:
+
+```js
+calendar.previousIcon = html`<svg viewBox="0 0 8 8" width="12" height="12" fill="none" stroke="currentColor"><path d="M5 1 2 4l3 3"/></svg>`;
+```
+
+Draw them pointing left and right: in a page that is right to left we turn them. Where yours is turned already, undo ours:
+`vera-calendar [data-vera-part="icon"] { scale: none }`. The buttons keep their names, and a text in the icon is not read.
+
+In a page rendered on a server, import the component that gives the icon before `@vera-components/calendar`, and don't import the calendar in it: then
+the served month is kept. The other way round it is drawn again as the page wakes, and the console says so.
 
 **A date, typed or chosen.** Start from the platform's own `<input type="date">`, and let the page put a text field with a calendar before it. The text is
 the reader's, in the page's language; the date input goes on under it as a hidden field, with its name and the `YYYY-MM-DD` that is sent:

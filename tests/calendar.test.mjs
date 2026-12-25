@@ -803,3 +803,145 @@ test('an emptied calendar keeps an empty state, so a restore empties it again; o
   }
   for (const attributes of [{}, { value: '' }, { value: 'nonsense' }]) assert.deepEqual((await written(attributes)).calls, [[null]], JSON.stringify(attributes));
 });
+
+test('calendarday: each press on a day that can be chosen, after `change` where there is one, the chosen day again too', async () => {
+  const el = await fresh('<vera-calendar value="2026-12-10" max="2026-12-20"></vera-calendar>');
+  const log = [];
+  for (const type of ['input', 'change', 'calendarday'])
+    el.addEventListener(type, (event) => log.push(type === 'calendarday' ? [type, event.detail, el.value, event.bubbles] : type));
+  click(cell('2026-12-11'));
+  assert.deepEqual(log.splice(0), ['input', 'change', ['calendarday', { date: '2026-12-11', reason: 'pointer' }, '2026-12-11', true]]);
+  click(cell('2026-12-11'));
+  assert.deepEqual(log.splice(0), [['calendarday', { date: '2026-12-11', reason: 'pointer' }, '2026-12-11', true]], 'the chosen one again: no change');
+  cell('2026-12-11').focus();
+  press('Enter');
+  assert.deepEqual(log.splice(0), [['calendarday', { date: '2026-12-11', reason: 'keyboard' }, '2026-12-11', true]]);
+  press('ArrowRight');
+  click(cell('2026-12-21'));
+  click($('[data-vera-part="heading"]'));
+  assert.deepEqual(log.splice(0), [], 'not a move, a refused day or a press beside the days');
+  const refuse = (event) => event.preventDefault();
+  el.addEventListener('beforecalendarselect', refuse);
+  click(cell('2026-12-14'));
+  assert.deepEqual([log.splice(0), el.value], [[], '2026-12-11'], 'not a prevented one');
+  el.removeEventListener('beforecalendarselect', refuse);
+  el.isDisabled = true;
+  flush();
+  click(cell('2026-12-14'));
+  assert.deepEqual(log.splice(0), [], 'not one of a disabled calendar');
+  el.isDisabled = false;
+  flush();
+  click($('[data-vera-part="previous"]'));
+  assert.equal(el.month, '2026-11', 'CONTROL: the button turned the month');
+  assert.deepEqual(log.splice(0), [], 'and is no day');
+});
+
+test('calendarday in a range is each of its two presses, and in several dates each one added or taken out', async () => {
+  for (const [selection, pressed, expected] of [
+    ['range', ['09', '07', '07', '07'], [['09', null], ['07', '2026-12-07/2026-12-09'], ['07', '2026-12-07/2026-12-09'], ['07', '2026-12-07/2026-12-07']]],
+    ['multiple', ['09', '07', '09'], [['09', '2026-12-09'], ['07', '2026-12-07 2026-12-09'], ['09', '2026-12-07']]],
+  ]) {
+    const el = await fresh(`<vera-calendar selection="${selection}" month="2026-12"></vera-calendar>`);
+    const log = [];
+    el.addEventListener('calendarday', ({ detail }) => log.push([detail.date.slice(-2), el.value]));
+    for (const day of pressed) click(cell(`2026-12-${day}`));
+    assert.deepEqual(log, expected, selection);
+  }
+});
+
+test('weekday-format="narrow" writes the narrow names of the language and follows a change; an unknown one is short, and development says so', async () => {
+  const el = await fresh('<vera-calendar month="2026-12"></vera-calendar>');
+  const names = () => $$('[data-vera-part="weekday"]').map((node) => node.textContent).join(' ');
+  const engine = (weekday) => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat('en-US', { weekday, timeZone: 'UTC' }).format((3 + i) * 864e5)).join(' ');
+  assert.notEqual(engine('short'), engine('narrow'), 'CONTROL');
+  assert.equal(names(), engine('short'), 'CONTROL: short without it');
+  for (const [format, drawn] of [['narrow', 'narrow'], ['short', 'short'], ['narrow', 'narrow'], ['tiny', 'short'], ['narrow', 'narrow'], [null, 'short']]) {
+    if (format === null) el.removeAttribute('weekday-format');
+    else el.setAttribute('weekday-format', format);
+    await settle();
+    assert.equal(names(), engine(drawn), String(format));
+  }
+  assert.equal(cell('2026-12-10').getAttribute('aria-label'), 'Thursday, December 10, 2026', 'a day says its whole name');
+  for (const [format, drawn, said] of [['narrow', 'narrow', []], ['short', 'short', []], ['tiny', 'short', ['calendar-bad-weekday-format']]]) {
+    await fresh(`<vera-calendar month="2026-12" weekday-format="${format}"></vera-calendar>`);
+    assert.equal(names(), engine(drawn), `drawn with ${format}`);
+    assert.deepEqual(codes(), isProduction ? [] : said, `drawn with ${format}`);
+  }
+});
+
+/** In `en-US`, whose week begins on Sunday: February 2026 needs four rows, April five, May six. */
+const rows = () => $$('table').map((table) => table.querySelectorAll('tbody tr').length);
+
+test('weeks="fit" draws the rows a month needs, four to six, each of several months its own; without it, or with an unknown one, six', async () => {
+  for (const [month, needed] of [['2026-02', 4], ['2026-04', 5], ['2026-05', 6]]) {
+    const el = await fresh(`<vera-calendar month="${month}"></vera-calendar>`);
+    assert.deepEqual(rows(), [6], `CONTROL: ${month}`);
+    const shown = days().map((node) => node.getAttribute('data-date'));
+    el.setAttribute('weeks', 'fit');
+    await settle();
+    assert.deepEqual(rows(), [needed], month);
+    assert.deepEqual(days().map((node) => node.getAttribute('data-date')), shown, 'every day of the month is there');
+    assert.equal($$('tr[aria-hidden="true"]').length, 0, 'and no empty row');
+    el.removeAttribute('weeks');
+    await settle();
+    assert.deepEqual(rows(), [6], `${month}, taken away`);
+  }
+  await fresh('<vera-calendar month="2026-04" months="2" weeks="fit"></vera-calendar>');
+  assert.deepEqual(rows(), [5, 6]);
+  click($('[data-vera-part="next"]'));
+  assert.deepEqual(rows(), [6, 5], 'May and June');
+  await fresh('<vera-calendar month="2026-02" weeks="fit" week-numbers first-day="mon"></vera-calendar>');
+  assert.deepEqual([rows(), $$('[data-vera-part="week"]').length], [[5], 5], 'from Monday the same month needs five');
+  await fresh('<vera-calendar month="2026-02" weeks="4"></vera-calendar>');
+  assert.deepEqual([rows(), codes()], [[6], isProduction ? [] : ['calendar-bad-weeks']]);
+});
+
+test('weeks="fit": focus in a row the next month does not have follows the date, by key and by a script; from outside the grid it is not taken', async () => {
+  assert.equal(await from('2026-05-31', 'PageUp', {}, ' weeks="fit"'), '2026-04-30');
+  assert.deepEqual(rows(), [5], 'CONTROL: the row it stood in is gone');
+  assert.equal(await from('2026-05-31', 'PageDown', {}, ' weeks="fit"'), '2026-06-30');
+  let el = await fresh('<vera-calendar value="2026-05-31" weeks="fit"></vera-calendar>');
+  cell('2026-05-31').focus();
+  el.value = '2026-02-10';
+  await settle();
+  assert.deepEqual([rows(), document.activeElement.getAttribute('data-date')], [[4], '2026-02-10'], 'a script turned the month');
+  el = await fresh('<vera-calendar weeks="fit"></vera-calendar><button id="out">Out</button>');
+  for (const outside of [$('#out'), document.body]) {
+    el.value = '2026-05-31';
+    await settle();
+    cell('2026-05-31').focus();
+    if (outside === document.body) document.activeElement.blur();
+    else outside.focus();
+    el.value = '2026-02-10';
+    await settle();
+    assert.equal(document.activeElement, outside, 'not taken');
+  }
+});
+
+test('previousIcon and nextIcon stand in the two buttons, one month or two, and the buttons keep their names; null puts the characters back', async () => {
+  const icon = (id) => {
+    const holder = document.createElement('div');
+    holder.innerHTML = `<svg id="${id}" viewBox="0 0 8 8"><title>Read twice</title><path d="M5 1 2 4l3 3"/></svg>`;
+    return holder.firstElementChild;
+  };
+  const buttons = () => ['previous', 'next'].map((name) => $(`[data-vera-part="${name}"]`));
+  for (const months of ['', ' months="2"', ' month-menus']) {
+    const el = await fresh(`<vera-calendar month="2026-12"${months}></vera-calendar>`);
+    assert.deepEqual(buttons().map((button) => button.innerHTML.replace(/<!--.*?-->/g, '')), ['‹', '›'], 'CONTROL: ours, with nothing around them');
+    const [back, on] = [icon('back'), icon('on')];
+    [el.previousIcon, el.nextIcon] = [back, on];
+    await settle();
+    for (const [button, given, name] of [[buttons()[0], back, 'Previous month'], [buttons()[1], on, 'Next month']]) {
+      assert.equal(button.querySelector('svg'), given, months);
+      assert.equal(button.textContent.trim(), 'Read twice', 'no character beside it');
+      assert.equal(button.getAttribute('aria-label'), name);
+      assert.equal(given.closest('[aria-hidden="true"]').getAttribute('data-vera-part'), 'icon', 'its own text is not read');
+    }
+    click(on);
+    assert.equal(el.month, '2027-01', 'a press on the icon is one on the button');
+    assert.equal(buttons()[1].querySelector('svg'), on, 'kept as the month turns');
+    [el.previousIcon, el.nextIcon] = [null, undefined];
+    await settle();
+    assert.deepEqual(buttons().map((button) => button.textContent), ['‹', '›']);
+  }
+});

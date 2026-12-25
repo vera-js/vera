@@ -43,6 +43,22 @@
       "fix": "Write range or multiple, or leave it out."
     },
     {
+      "code": "calendar-bad-weekday-format",
+      "params": [
+        "value"
+      ],
+      "message": "has a weekday-format that is none ({value}), so the short names are shown.",
+      "fix": "Write narrow, or leave it out."
+    },
+    {
+      "code": "calendar-bad-weeks",
+      "params": [
+        "value"
+      ],
+      "message": "has a weeks that is none ({value}), so six rows are drawn.",
+      "fix": "Write fit, or leave it out."
+    },
+    {
       "code": "calendar-empty-range",
       "params": [
         "min",
