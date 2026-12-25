@@ -17,7 +17,8 @@
  *   before there is an item; and a row's item is there before the walk reaches the row.
  * - **With a key** a row goes where its item goes, with its focus and what was typed in it. Without one, rows are taken in
  *   order. The rows that already stand in order are not touched, and as many as can be are left so.
- * - **Rows the page was served with are taken over** by their key (`data-vera-each`), not drawn again.
+ * - **Rows the page was served with are taken over** by their key (`data-vera-each`), not drawn again. The template says how
+ *   many there are, so what stands after them is never one.
  * - **`[]` takes the rows away; `null` waits**, and leaves what is there.
  * - **A row may write its own item**: the list is copied with the new item in it and written where it was read, so every
  *   other reader of the list sees the change, and saving it does.
@@ -29,7 +30,7 @@ import type { Ctx, Directive, EngineConnector, EngineSeams, ProvidedWrite } from
 const VALUE = /^\s*(@?[A-Za-z_][\w.-]*)(?:\s+as\s+([A-Za-z_][\w-]*))?\s*$/;
 const NAME = /^[A-Za-z_][\w-]*$/;
 const ATTRIBUTE = 'data-vd-each';
-/** A row's key, on the row: how a served page's rows are found again. No directive's name, so nothing asks who claims it. */
+/** A row's key, on the row, and how many rows there are, on the template: how a served page's rows are found again. No directive's name, so nothing asks who claims it. */
 const ROW = 'data-vera-each';
 
 type Row = { readonly _el: Element; readonly _write: ProvidedWrite; _at: number; _item: unknown };
@@ -137,11 +138,12 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     return made;
   };
 
-  /** The rows already on the page: the elements after the template that carry a key. */
+  /** The rows already on the page: as many elements after the template as it says, each with its key. An element that only looks like one is the page's own. */
   const served = (): Map<string, Row> => {
     const there = new Map<string, Row>();
+    const count = Number(el.getAttribute(ROW));
     let at = 0;
-    for (let one = el.nextElementSibling; one !== null && one.hasAttribute(ROW); one = one.nextElementSibling) {
+    for (let one = el.nextElementSibling; at < count && one !== null && one.hasAttribute(ROW); one = one.nextElementSibling) {
       const made = row(one);
       made._at = at++;
       const key = one.getAttribute(ROW)!;
@@ -188,6 +190,8 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     }
     rows = next;
     for (const gone of old.values()) gone._el.remove();
+    /** On the page at every length, for a server, a start after this one and a copy of the page alike. */
+    if (el.getAttribute(ROW) !== String(next.size)) el.setAttribute(ROW, String(next.size));
     /** The child of the list's parent that has the focus in it: a row, or something else. */
     let focused: Node | null = (el.getRootNode() as Partial<DocumentOrShadowRoot>).activeElement ?? null;
     while (focused !== null && focused.parentNode !== parent) focused = focused.parentNode;
@@ -226,6 +230,7 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     end: () => {
       if (rows === null || (el.hasAttribute(ATTRIBUTE) && el.nextElementSibling?.hasAttribute(ROW))) return;
       for (const gone of rows.values()) gone._el.remove();
+      el.removeAttribute(ROW);
     },
   };
 };

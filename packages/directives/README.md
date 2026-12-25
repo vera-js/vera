@@ -344,8 +344,10 @@ if (rows.length !== 2 || !rows[1].classList.contains('done')) throw new Error('t
   `{ todo: other }`. The list is copied with the new item in it and written, so `persist` saves it and `watch` hears it.
 - **A row may have state of its own** (`data-vd-state="{ editing: false }"` on its element), which goes where the row goes.
 - **Lists in lists** work: an inner template reads `group.items`, and its rows read `group` too.
-- **On a server** the rows are written into the page, each with its key in `data-vera-each`, and the browser takes them over
-  as they stand. A page that writes such rows itself carries the items in its state as well: they are what the rows read.
+- **On a server** the rows are written into the page, each with its key in `data-vera-each`, and the same attribute on the
+  template says how many they are. The browser takes over that many as they stand, and leaves what comes after them alone. A
+  page that writes such rows itself writes the number too, `<template data-vd-each="todos as todo" data-vera-each="3">`, and
+  carries the items in its state as well: they are what the rows read.
 
 The list is read where a key is: `todos`, `group.todos` or `@todos`. It takes no calculation; filter or sort the list
 itself. It is refused beside `data-vd-list`, which orders elements that are already written out (`each-with-list`). For

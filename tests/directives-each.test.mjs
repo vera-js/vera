@@ -352,6 +352,40 @@ test('served: the rows are written, and the page takes them over as they stand',
   assert.deepEqual(codes(parsed), []);
 });
 
+test('what stands after the rows is the page\'s own, also where it looks like a row', async () => {
+  const LIKE = '<p data-vera-each="1">like the first</p><p data-vera-each="zz">like none</p>';
+  const others = (host) => [...host.querySelectorAll('p')].map((p) => p.textContent);
+  const both = ['like the first', 'like none'];
+  const drawn = await mount(LIST(THREE).replace('</ul>', `${LIKE}</ul>`));
+  assert.deepEqual([texts(drawn), others(drawn)], [['a', 'b', 'c'], both], 'drawn here');
+
+  const parsed = doc.createElement('div');
+  parsed.innerHTML = serve(LIST(THREE).replace('</ul>', `${LIKE}</ul>`));
+  assert.deepEqual([texts(parsed), others(parsed)], [['a', 'b', 'c'], both], 'served');
+  const before = rows(parsed);
+  doc.body.append(parsed);
+  await settled();
+  assert.deepEqual([rows(parsed), others(parsed)], [before, both], 'CONTROL: the rows themselves were taken over');
+
+  const state = stateOf(parsed.firstElementChild);
+  state.todos = [item(1), item(2), item(3), item(4)];
+  await settled();
+  const copied = doc.createElement('div');
+  copied.innerHTML = parsed.innerHTML;
+  assert.deepEqual([rows(copied).length, copied.querySelector('template').getAttribute('data-vera-each')], [4, '4'], 'a copy of the page knows its rows');
+  state.todos = [];
+  await settled();
+  assert.deepEqual([rows(parsed), others(parsed)], [[], both], 'all rows gone');
+
+  const template = drawn.querySelector('template');
+  template.removeAttribute('data-vd-each');
+  await settled();
+  assert.deepEqual([rows(drawn), others(drawn)], [[], both], 'the list taken off');
+  template.setAttribute('data-vd-each', 'todos as todo');
+  await settled();
+  assert.deepEqual([texts(drawn), others(drawn)], [['a', 'b', 'c'], both], 'and on again');
+});
+
 test('served: a row with state of its own', () => {
   const parsed = doc.createElement('div');
   parsed.innerHTML = serve(`<ul data-vd-state="${THREE}"><template data-vd-each="todos as todo"><li data-vd-state="{ loud: todo.title + '!' }"><b data-vd-text="loud"></b></li></template></ul>`);

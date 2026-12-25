@@ -27,7 +27,7 @@ const settle = () => new Promise((done) => setTimeout(done, 60));
 const texts = (body) => [...body.querySelectorAll('li')].map((li) => li.textContent);
 console.warn = () => {};
 
-const LIST = (rows = '') => `<ul data-vd-state="{ words: ['x', 'y'] }"><template data-vd-each="words as word" data-vd-each-index="i"><li><b data-vd-text="word"></b><i data-vd-text="i"></i></li></template>${rows}</ul><p data-vd-text="after"></p>`;
+const LIST = (rows = '') => `<ul data-vd-state="{ words: ['x', 'y'] }"><template data-vd-each="words as word" data-vd-each-index="i"${rows && ' data-vera-each="2"'}><li><b data-vd-text="word"></b><i data-vd-text="i"></i></li></template>${rows}</ul><p data-vd-text="after"></p>`;
 
 test('in every wiring order the rows are drawn, follow the list, and what stands after them starts', async () => {
   for (const order of [['reactivity', 'interactions', 'each'], ['each', 'interactions', 'reactivity'], ['interactions', 'reactivity', 'each']]) {

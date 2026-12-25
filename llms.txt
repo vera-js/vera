@@ -1690,7 +1690,8 @@ calculation; without `as` the item is `item`. With a key a row moves with its it
 one, rows are taken in order. `[]` removes the rows, `null` waits and leaves what is there. A row writes its item
 (`{ todo.done: !todo.done }`, `data-vd-sync="todo.title"`, `{ todo: other }`): the list is copied and written, so `persist` and
 `watch` see it. `data-vd-state` on the row's own element is that row's. A server writes the rows with their key in
-`data-vera-each` and the browser takes them over; a page that writes them itself carries the items in its state too.
+`data-vera-each`, and their number in the same attribute on the template; the browser takes over that many. A page that writes
+them itself writes the number too, and carries the items in its state.
 Refused beside `data-vd-list` (`each-with-list`).
 
 **expressions pack** — optional tier, CSP-safe (no `eval`, no `Function`). Comparisons (`==` is
