@@ -23,11 +23,11 @@ With npm, a development server such as Vite's loads the development build. The `
 
 The code is `no-renderer`. A component was defined before the renderer was wired.
 
-A static `import` runs before the rest of its file, so load components after `wire` with a dynamic one.
+A static `import` runs before the rest of its file, so a `wire` below it comes too late. Put the wiring in a file of its own, `wire.js`, and import that first.
 
 ```js
-wire([renderer]);
-await import('./components/app.js');
+import './wire.js';
+import './components/app.js';
 ```
 
 If there is no message, check that the setup returns something to draw.

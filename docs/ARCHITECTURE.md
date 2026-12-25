@@ -69,9 +69,12 @@ import './components/app.js';   // WRONG - evaluated BEFORE the line above
 ```
 
 ```js
-wire([renderer]);
-await import('./components/app.js');   // correct - evaluated after
+import './wire.js';             // correct - its own file, holding wire([renderer]), imported first
+import './components/app.js';
 ```
+
+Static imports are evaluated in the order they are written, and a bundler keeps them in one file. `await import()` after `wire`
+is correct too, and makes a file of its own of each component, fetched after the first.
 
 (Core's own `html` produces the shape `@verajs/renderer` accepts. A different renderer is wired on
 `'render'` and its templates are written with its own tag — the seam is asserted by
