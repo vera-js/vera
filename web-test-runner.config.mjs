@@ -199,6 +199,8 @@ export const PRODUCTION_SKIPS = [
   { file: 'tests/browser/motion-scroll-css.test.js', title: 'development names the key kinetics would play, once, and the plain scrub beside it says nothing', why: 'motion-needs-kinetics is said only under __DEV__ (motion/src/diagnostics.ts): in production the element scrubs without the key unsaid, which the row before it reads in both builds' },
   { file: 'tests/browser/alert.test.js', title: 'an English severity in a page of another language is warned about, inside a shadow root too', why: 'the warning is said only under __DEV__ (alert/src/element.ts): in production nothing is said' },
   { file: 'tests/browser/alert.test.js', title: 'development names a close button nobody can name, read as every component reads a name (CONTROL: a named one is not)', why: 'the warning is said only under __DEV__ (alert/src/element.ts): in production nothing is said' },
+  { file: 'tests/browser/copy-button.test.js', title: 'warns for a submit button in a form, and not for a plain one', why: 'copy-button-submits is said only under __DEV__ (copy-button/src): in production nothing is' },
+  { file: 'tests/browser/copy-button.test.js', title: 'with nothing to copy it fails and warns', why: 'copy-button-nothing is said only under __DEV__ (copy-button/src): in production nothing is' },
   { file: 'tests/browser/dialog.test.js', title: 'dismiss="none" with no button in it: development says so once it opens (CONTROL: not with one)', why: 'dialog-stays-no-button is said only under __DEV__ (dialog/src/element.ts): in production nothing is said' },
   { file: 'tests/browser/inline-edit.test.js', title: 'says that a save button would submit the form, and nothing about one that does not', why: 'inline-edit-submits is said only under __DEV__ (inline-edit/src): in production nothing is said' },
   { file: 'tests/browser/markdown-editor.test.js', title: 'development says it once where there is no textarea, and for a command there is none of (CONTROL: both named by code)', why: 'both are said only under __DEV__ (markdown-editor/src/element.ts): in production nothing is said' },
@@ -217,7 +219,7 @@ const productionSkips = async (ctx, next) => {
   return undefined;
 };
 /** The components whose rows run in it too: the `.min` bundles are what people install. All of a component's files, none left out. */
-export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'inline-edit', 'kbd', 'listbox', 'look-layer-app-css', 'look-layer-demos', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'plain-memory', 'progress', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
+export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'base', 'chip-group', 'combobox', 'copy-button', 'dialog', 'disclosure', 'field', 'hidden-parts', 'inline-edit', 'kbd', 'listbox', 'look-layer-app-css', 'look-layer-demos', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'plain-memory', 'progress', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
 export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js', 'tests/browser/check-draws.test.js', ...PRODUCTION_COMPONENTS.flatMap((name) => [`tests/browser/${name}.test.js`, `tests/browser/${name}-*.test.js`])];
 const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
 /** The `.min` bundle of a development one. */

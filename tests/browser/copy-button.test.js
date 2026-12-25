@@ -2,6 +2,7 @@
  * **@vera-components/copy-button in the engines.** The clipboard is a stand-in (a real one needs a permission no engine
  * here grants alike); the refused rows make it reject, beside rows where it does not.
  */
+import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { adopt } from '../../packages/components/copy-button/dist/development/vera-copy-button.js';
 import { until } from './until.js';
