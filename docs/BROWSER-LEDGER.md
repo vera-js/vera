@@ -137,7 +137,8 @@ from another machine, or after that is undone, has a variable changed.
   </math><table></table>`. No engine throws on `innerHTML`, so a jsdom suite sees an uncoded crash that is jsdom's.
   Consequence: the small tiers' placement fuzz counts an error thrown inside parse5 apart from the tier's (held under 1%
   of the corpus), with a control that fails once jsdom parses the shape. Found by a rotated CI seed through
-  `@verajs/static` (2026-11-19).
+  `@verajs/static` (2026-11-19). No longer so in parse5 8 (seen in 8.1.1, 2026-12-25), which our jsdom 25.0.1 takes by an override: it gives the engines' tree, and the
+  fuzz's allowance and its control are gone.
 - **jsdom fosters text out of a table to the WRONG side: after the table, where every engine puts it before.** Text
   written directly inside `<table>` is foster-parented. Chromium 151, Firefox 153 and WebKit 26.5 (Playwright, headless,
   a parse only) insert it immediately BEFORE the table, in a `<template>` and in a `<div>` alike: `<!--m--><table>c</table>`

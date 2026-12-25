@@ -139,17 +139,7 @@ const render = ({ define, html }, strings, child) => {
 };
 
 /**
- * **An error thrown INSIDE jsdom's HTML parser is the environment's, not the tier's** (2026-11-19, a rotated-seed find):
- * parse5 7.2.0 (jsdom 25.0.1) throws "Cannot read properties of undefined (reading 'namespaceURI')" on
- * `<table><math><td><annotation-xml encoding="text/html"><select></table>`, in a `<template>`, a `<div>` and a whole
- * document, where Chromium 151, Firefox 153 and WebKit 26.5 all parse it (BROWSER-LEDGER, Test environments). No engine
- * throws on `innerHTML`, so such a case cannot judge a tier: it is counted apart (`envCrash`), held under 1% of the corpus,
- * and pinned by a control that fails once jsdom parses the shape — then this allowance goes.
- */
-const MINIMAL_PARSER_CRASH = '<table><math><td><annotation-xml encoding="text/html"><select></table>';
-const inJsdomParser = (error) => /[\\/]parse5[\\/]/.test(String(error?.stack ?? ''));
-/**
- * **An attribute name jsdom refuses and every engine takes is the environment's too** (2026-12-20, a rotated-seed find):
+ * **An attribute name jsdom refuses and every engine takes is the environment's, not the tier's** (2026-12-20, a rotated-seed find):
  * tag soup makes names like `"` or `1a`, which a value's attribute meets when written back by name. Chromium 159,
  * Firefox 159 and WebKit 27.2 refuse only names starting with `=` (a tier refuses those, coded); jsdom 25.0.1 applies
  * XML's Name rule and throws on far more. Counted apart (`envName`), held under 1%, pinned by a control.
@@ -164,7 +154,6 @@ const jsdomOnlyName = (error) => error?.name === 'InvalidCharacterError' && (JSD
 const fuzz = (tier, { anyErrorRefuses = false, compose = false, spoil = false, seeds = SEEDS } = {}) => {
   let rendered = 0;
   let refused = 0;
-  let envCrash = 0;
   let envName = 0;
   for (const seed of seeds) {
     const pick = random(seed);
@@ -181,10 +170,6 @@ const fuzz = (tier, { anyErrorRefuses = false, compose = false, spoil = false, s
         return { problem: `seed ${seed} #${n}: TIMED OUT after ${CASE_LIMIT_MS} ms (a hang) from ${JSON.stringify(parent)}${child ? ` with child ${JSON.stringify(child)}` : ''}` };
       const { root, error } = run.value;
       if (error !== undefined) {
-        if (!anyErrorRefuses && inJsdomParser(error)) {
-          envCrash++;
-          continue;
-        }
         if (!anyErrorRefuses && jsdomOnlyName(error)) {
           envName++;
           continue;
@@ -199,7 +184,7 @@ const fuzz = (tier, { anyErrorRefuses = false, compose = false, spoil = false, s
       if (found !== null) return { problem: `seed ${seed} #${n}: ${found} from ${JSON.stringify(parent)}${child ? ` with child ${JSON.stringify(child)}` : ''}` };
     }
   }
-  return { rendered, refused, envCrash, envName };
+  return { rendered, refused, envName };
 };
 
 /**
@@ -268,10 +253,8 @@ for (const [name, tier] of [['lite', lite], ['static', staticTier]])
     const kind = compose ? 'composed' : 'plain';
     test(`${name} ${kind}: no value is ever written as markup, and every refusal is coded, over ${SEEDS.length} seeds × ${PER_SEED} templates`, () => {
       unexpected.length = 0;
-      const { problem, rendered, refused, envCrash, envName } = fuzz(tier, { compose });
+      const { problem, rendered, refused, envName } = fuzz(tier, { compose });
       assert.equal(problem, undefined, problem);
-      assert.ok(envCrash * 100 < rendered + refused + envCrash, `${envCrash} cases crashed jsdom's own parser — 1% or more of the corpus: the allowance is hiding something`);
-      if (envCrash > 0) console.log(`${name} ${kind}: ${envCrash} case(s) set aside — jsdom's parser threw (see MINIMAL_PARSER_CRASH)`);
       assert.ok(envName * 100 < rendered + refused + envName, `${envName} cases met an attribute name only jsdom refuses — 1% or more of the corpus: the allowance is hiding something`);
       if (envName > 0) console.log(`${name} ${kind}: ${envName} case(s) set aside — an attribute name only jsdom refuses (see JSDOM_NAME)`);
       assert.deepEqual(unexpected, [], 'jsdom reported an error the fuzz did not expect');
@@ -288,20 +271,6 @@ test("CONTROL: jsdom still refuses a name every engine takes (remove the envName
   assert.equal(jsdomOnlyName(new TypeError('"a" did not match the Name production')), false, 'the same MESSAGE in another error is not excused');
   const { error } = render(staticTier, ['<p =x=', '>y</p>']);
   assert.equal(codeOf(error), 'static-hole', `static refuses a value under a leading \`=\` name, coded: ${error?.message}`);
-});
-
-test("CONTROL: jsdom's parser still throws on the minimal shape (remove the allowance when it does not), and a tier's case that hits it is classified as the environment's", () => {
-  let bare;
-  try {
-    document.createElement('template').innerHTML = MINIMAL_PARSER_CRASH;
-  } catch (error) {
-    bare = error;
-  }
-  assert.ok(bare !== undefined, 'jsdom parses the minimal shape now: remove the envCrash allowance and MINIMAL_PARSER_CRASH');
-  assert.ok(inJsdomParser(bare), `the bare parser's error is recognized by its stack: ${bare.stack}`);
-  const { error } = render(staticTier, [MINIMAL_PARSER_CRASH]);
-  assert.ok(error !== undefined && inJsdomParser(error), `static's case is the environment's: ${error?.stack ?? 'no error'}`);
-  assert.equal(inJsdomParser(new TypeError("Cannot read properties of undefined (reading 'namespaceURI')")), false, 'the same MESSAGE thrown elsewhere is not excused');
 });
 
 test("CONTROL: a spoiled corpus (every template ending in an unfinished tag) falls under lite's floors, so the floors can fire", () => {
