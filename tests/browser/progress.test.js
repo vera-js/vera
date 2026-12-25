@@ -29,6 +29,8 @@ const mount = async (inner, parent = document.body) => {
   return wrap;
 };
 const style = (el) => getComputedStyle(el);
+/** The motion itself: beside it stands the animation of nothing by which the script hears a bar of the page's own. */
+const moving = (el) => style(el).animationName.split(', ')[0];
 const bar = (more = ' value="0.5"') => `<progress aria-label="Upload"${more}></progress>`;
 const VALUE = '<span data-vera-part="value"></span>';
 const rules = () => {
@@ -144,8 +146,8 @@ describe('the look', () => {
     const wrap = await mount(`<vera-progress>${bar('')}</vera-progress><vera-progress shape="circle">${bar('')}</vera-progress><vera-progress>${bar()}</vera-progress><div dir="rtl"><vera-progress>${bar('')}</vera-progress></div>`);
     const [line, ring, done, rtl] = wrap.querySelectorAll('progress');
     await emulateMedia({ reducedMotion: 'no-preference' });
-    expect([line, ring, done].map((el) => style(el).animationName), ON).to.deep.equal(['vera-progress-slide', 'vera-progress-turn', 'none']);
-    expect([line, rtl].map((el) => style(el).animationDirection), `${ON}: the slide is mirrored`).to.deep.equal(['normal', 'reverse']);
+    expect([line, ring, done].map(moving), ON).to.deep.equal(['vera-progress-slide', 'vera-progress-turn', 'none']);
+    expect([line, rtl].map((el) => style(el).animationDirection.split(', ')[0]), `${ON}: the slide is mirrored`).to.deep.equal(['normal', 'reverse']);
     const at = style(line).backgroundPositionX;
     const turned = style(ring).transform;
     await until(() => style(line).backgroundPositionX !== at && style(ring).transform !== turned, 'both to move', 3000);
@@ -158,13 +160,13 @@ describe('the look', () => {
     try {
       await emulateMedia({ reducedMotion: 'reduce' });
       expect(matchMedia('(prefers-reduced-motion: reduce)').matches, `${ON}: CONTROL: emulated`).to.equal(true);
-      expect([line, ring].map((el) => style(el).animationName), ON).to.deep.equal(['vera-progress-pulse', 'vera-progress-pulse']);
+      expect([line, ring].map(moving), ON).to.deep.equal(['vera-progress-pulse', 'vera-progress-pulse']);
       expect(style(line).backgroundPositionX, `${ON}: the segment stands in the middle`).to.equal('50%');
       expect(style(ring).backgroundImage, `${ON}: the ring in parts`).to.include('repeating-conic-gradient');
     } finally {
       await emulateMedia({ reducedMotion: 'no-preference' });
     }
-    expect(style(ring).animationName, `${ON}: CONTROL: it turns again`).to.equal('vera-progress-turn');
+    expect(moving(ring), `${ON}: CONTROL: it turns again`).to.equal('vera-progress-turn');
     wrap.remove();
   });
 

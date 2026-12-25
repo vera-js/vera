@@ -47,7 +47,7 @@ describe('the page\'s own data grid', () => {
       holder.remove();
       return out;
     };
-    const tag = await read(`<vera-data-grid>${TABLE('')}</vera-data-grid>`);
+    const tag = await read(`<vera-data-grid>${TABLE('').replaceAll('data-vera-', 'data-')}</vera-data-grid>`);
     expect(tag[1], `${ON}: CONTROL, over its cell`).to.equal('0,0,0,0');
     expect(tag[0], `${ON}: CONTROL, a ring`).to.match(/outlineStyle:solid/);
     expect(await read(TABLE('data-vera-data-grid')), ON).to.deep.equal(tag);

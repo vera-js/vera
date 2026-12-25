@@ -23,6 +23,16 @@ const mount = (inner) => {
 const editorIn = (host) => host.querySelector('[data-vera-part="editor"]');
 const typedIn = (host) => editorIn(host).querySelector('[contenteditable="true"]') ?? editorIn(host);
 const live = (host) => until(() => editorIn(host) !== null, `${ON}: the live editor`, 8000);
+/**
+ * Focused, and its editor told: a key in the 10 ms before that has CodeMirror tell itself in a microtask, which under Playwright's Firefox runs after the letter is in and
+ * takes it out again (docs/BROWSER-LEDGER.md, "Focus moved in a `keydown` listener").
+ */
+const focused = async (host) => {
+  const at = typedIn(host);
+  at.focus();
+  const editor = at.closest('.cm-editor');
+  if (editor !== null) await until(() => editor.classList.contains('cm-focused'), `${ON}: the editor knows of its focus`, 3000);
+};
 const press = async (node) => {
   const { left, top, width, height } = node.getBoundingClientRect();
   await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
@@ -39,7 +49,7 @@ for (const { name, adopt, typed, wants } of EDITORS)
     it('one added later loads as it is seen, a real key writes the textarea, and the form sends it', async () => {
       const host = mount(`<div data-vera-${name}>${field()}</div>`);
       await live(host);
-      typedIn(host).focus();
+      await focused(host);
       await sendKeys({ type: typed });
       await until(() => new FormData(form).get('t') === wants, () => `${ON}: ${JSON.stringify(new FormData(form).get('t'))}`, 3000);
       expect(getComputedStyle(host.querySelector('textarea')).opacity, `${ON}: the textarea is not seen`).to.equal('0');
@@ -64,7 +74,7 @@ for (const { name, adopt, typed, wants } of EDITORS)
       root.innerHTML = `<div data-vera-${name}>${field()}</div>`;
       adopt(root);
       await live(root.firstElementChild);
-      typedIn(root.firstElementChild).focus();
+      await focused(root.firstElementChild);
       await sendKeys({ type: typed });
       await until(() => root.querySelector('textarea').value === wants, () => `${ON}: ${JSON.stringify(root.querySelector('textarea').value)}`, 3000);
     });
@@ -75,7 +85,7 @@ describe("the page's own buttons", () => {
     it(`${name}: a real press runs its data-vera-command on the selection, which keeps the focus, and the button says it is on`, async () => {
       const host = mount(`<div data-vera-${name}><button type="button" data-vera-command="bold" aria-pressed="false">Bold</button>${field(text)}</div>`);
       await live(host);
-      typedIn(host).focus();
+      await focused(host);
       await sendKeys({ press: `${/Mac/.test(navigator.platform) ? 'Meta' : 'Control'}+a` });
       const button = host.querySelector('button');
       await press(button);
@@ -88,7 +98,7 @@ describe("the page's own buttons", () => {
     const host = mount(`<div data-vera-markdown-editor data-vera-suggest-label="Blocks here">${field()}</div>`);
     setPlugins(host, [suggest({ triggers: [{ open: '/', items: [{ label: 'Quote', command: 'quote' }] }] })]);
     expect(await readyMarkdown(host), ON).to.equal(true);
-    typedIn(host).focus();
+    await focused(host);
     await sendKeys({ type: '/' });
     const list = await until(() => host.querySelector('[role="listbox"]'), `${ON}: the menu`, 3000);
     expect((list ?? host.querySelector('[role="listbox"]')).getAttribute('aria-label'), ON).to.equal('Blocks here');

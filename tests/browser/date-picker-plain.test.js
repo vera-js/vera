@@ -3,7 +3,7 @@
  * keys, and the focus after it; a press outside; and one moved in the page and one taken out while it is open. The rest is the tag's rows (`date-picker.test.js`), over the same `serve.ts`.
  */
 import { expect } from '@esm-bundle/chai';
-import { sendKeys, sendMouse } from '@web/test-runner-commands';
+import { resetMouse, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/date-picker';
@@ -47,6 +47,9 @@ describe("the page's own box around a date input", () => {
     for (const markup of [`<vera-date-picker>${INNER}</vera-date-picker>`, PLAIN(), PLAIN('data-vera-look="none"')]) {
       const host = mount(markup);
       await served(host);
+      /** Where the last one's button was pressed is where this one's is. */
+      await resetMouse();
+      await until(() => !part(host, 'trigger').matches(':hover'), `${ON}: the pointer is off it`, 3000);
       const button = look(part(host, 'trigger'), ['width', 'height', 'borderTopWidth', 'borderTopLeftRadius', 'backgroundColor', 'color']);
       await opened(host);
       const [field, popup] = [host.querySelector('input').getBoundingClientRect(), part(host, 'popup').getBoundingClientRect()];

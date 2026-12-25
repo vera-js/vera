@@ -54,6 +54,7 @@ describe('the plain menu bar', () => {
       const rest = [getComputedStyle(bar).display, getComputedStyle(bar).columnGap, ...items.map(look)];
       items[0].click();
       await until(() => items[0].parentElement.querySelector(':popover-open') !== null, `${ON}: open`, 3000);
+      await until(() => items[0].hasAttribute('data-vera-expanded'), `${ON}: the button is told`, 3000);
       return [rest, look(items[0])];
     };
     await place('<vera-menubar aria-label="D"><vera-menu><button type="button" slot="trigger">File</button><div slot="menu" popover><button type="button">New</button></div></vera-menu><button type="button">Help</button></vera-menubar>');

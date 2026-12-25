@@ -991,7 +991,10 @@ from another machine, or after that is undone, has a variable changed.
   listener itself the input has the letter on all three; in a `queueMicrotask` it has it in Chromium 159 and Playwright
   WebKit 27.2, and in Playwright Firefox 159 the `keypress` goes to the button and the letter nowhere; in a `setTimeout` it
   is too late on all three. Windows 11, headless, keys by Playwright's keyboard. Whether a person's key in Firefox does the
-  same is not measured: Playwright may send it with script on the stack, where a microtask waits. Consequence: a component
+  same is not measured, but Playwright does send it with script on the stack, where a microtask waits: on a page with one
+  `<input>`, a promise made in its `keydown` listener runs after the `input` event there, and before it in the other two.
+  So CodeMirror's note of a new focus, queued by a key in the 10 ms after it, takes the letter out again, in up to 11 of 12 tries;
+  a row that types waits for `.cm-focused`. Consequence: a component
   that hands a key to another field focuses it inside the listener, drawing first with `flush()` where the field is not
   shown yet (`tests/browser/select-first-letters.test.js`). (2026-12-24)
 
