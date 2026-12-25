@@ -59,13 +59,23 @@ const run = (doc: Document, clock: Clock, all: boolean): void => {
   }
 };
 
+/**
+ * The document is shown again or hidden, or its window has the focus again. Bound to the document, and not made in `follow`: that has one caller, so a minifier pastes it in there, where a
+ * function made for the document would hold the element that was the first to follow (`tests/plain-retention.test.mjs`).
+ */
+function onSeen(this: Document): void {
+  const clock = clockOf(this);
+  if (this.hidden) set(this, clock, clock.at);
+  else run(this, clock, true);
+}
+
 /** Follows `refresh`, due in `delay` milliseconds; called again, it moves that. */
 export const follow = (doc: Document, refresh: () => void, delay: number): void => {
   const clock = clockOf(doc);
   const at = Date.now() + delay;
   clock.due.set(refresh, at);
   if (clock.seen === undefined) {
-    clock.seen = () => (doc.hidden ? set(doc, clock, clock.at) : run(doc, clock, true));
+    clock.seen = onSeen.bind(doc);
     doc.addEventListener('visibilitychange', clock.seen);
     /** A machine that slept with the page in view may say nothing else, and a timer may not count the sleep (not measured). */
     doc.defaultView?.addEventListener('focus', clock.seen);
