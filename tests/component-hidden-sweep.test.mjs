@@ -23,6 +23,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const OWN = [
   ['avatar', '[data-vera-avatar-fallback]:not([data-vera-look="none"])', 'element.ts writes the initials'],
   ['calendar', '[data-vera-part="header"]', 'element.ts writes the header'],
+  ['calendar', '[data-vera-part="icon"]', "element.ts writes the box around a page's own icon; the icon in it is the page's and hides as it likes"],
   ['calendar', '[data-vera-part="menus"]', 'element.ts writes the two menus'],
   ['calendar', '[data-vera-part="months"]', 'element.ts writes the months side by side'],
   ['carousel', '[data-vera-part="page"]', 'element.ts writes a dot a page'],
