@@ -8,7 +8,7 @@ minor version**, and in development it prints the markup to write in its place.
 import '@vera-components/icon/plain';
 
 document.body.innerHTML = `
-  <button type="button"><svg data-vera-icon aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10l4 4 8-8"/></svg> Save</button>
+  <button type="button"><svg data-vera-icon aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M4 10l4 4 8-8"/></svg> Save</button>
   <button type="button"><svg data-vera-icon role="img" aria-label="Close"><use href="/icons.svg#close"></use></svg></button>`;
 ```
 
@@ -41,7 +41,7 @@ import '@vera-components/icon';
 
 wire([renderer]);
 document.body.innerHTML = `
-  <vera-icon><svg viewBox="0 0 20 20"><path d="M4 10l4 4 8-8"/></svg></vera-icon>
+  <vera-icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M4 10l4 4 8-8"/></svg></vera-icon>
   <vera-icon src="#check" label="Saved"></vera-icon>`;
 ```
 
