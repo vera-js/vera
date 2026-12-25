@@ -158,8 +158,8 @@ describing the bytes honestly.)*
 | `@verajs/directives/expressions` | 2 594 B | the expression tier — arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | 5 486 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/poll` | 982 B | `poll` for `remote({ poll })`: a fetch that asks again on a rhythm |
-| `@verajs/directives/compile` | 2 484 B | for tools: the expression compiler with a `call`, and which directives an element refuses |
-| `@verajs/directives/each` | 1 912 B | `data-vd-each`: an element for every item of a list |
+| `@verajs/directives/compile` | 2 708 B | for tools: the expression compiler with a `call`, and which directives an element refuses |
+| `@verajs/directives/each` | 1 912 B | `data-vd-each`: an element for every item of a list |
 | `@verajs/directives/query` | 3 325 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 254 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 4 611 B | the remote pack — server-driven interactions |
