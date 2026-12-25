@@ -8,7 +8,7 @@
  *
  * **The segmented pill is one box placed by CSS anchor positioning**, never measured: the checked segment is the anchor, and
  * `anchor-scope` keeps each group to its own (without it the last group on the page wins). Where an engine lacks
- * either, the checked segment fills itself. Firefox places the pill and does not animate it (bug 1924226). Forced
+ * either, the checked segment fills itself. Firefox (bug 1924226) and WebKit place the pill and do not animate it. Forced
  * colors drop every fill, so there the checked one has a border in `Highlight`.
  *
  * **`rating`** turns each label into a glyph, filled up to the choice by `:has()` on the author's own order, its text cut
