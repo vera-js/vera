@@ -14,6 +14,33 @@ const LISTS = {
   ],
   'nothing selected': ['<option value="a">Alpha</option>', '<option value="b">Beta</option>'],
 };
+/**
+ * Every frame stays until the last row has ended. With a row's frame removed right before the next was opened, WebKit (27.2, Windows) now
+ * and then fetched the next one's module and never ran it, with no error: 9 of 408 rows. With the frame left in the page none of 408, nor with
+ * 200 ms between the two.
+ */
+const opened = () => document.body.appendChild(document.createElement('iframe'));
+after(() => {
+  for (const frame of document.querySelectorAll('iframe')) frame.remove();
+});
+
+/**
+ * What a frame says of its scripts, read when time runs out: each error and rejection there, a module that did not load among them, and what it
+ * has fetched. Called after `document.open`, which takes every listener off the window. A fetch that has not ended is not in the list.
+ */
+const said = (frame, page) => {
+  const win = frame.contentWindow;
+  const heard = [];
+  /** `contentWindow` is the same proxy whatever window is behind it, so a mark tells: a window put in its place has none. */
+  win.marked = true;
+  win.addEventListener('error', (event) => heard.push(event.target === win ? `threw ${event.message}` : `did not load ${event.target.src ?? event.target.localName}`), true);
+  win.addEventListener('unhandledrejection', (event) => heard.push(`rejected ${event.reason?.message ?? event.reason}`));
+  return () => {
+    const now = frame.contentWindow;
+    const fetched = now.performance.getEntriesByType('resource').map((entry) => `${entry.name.split('/').slice(-2).join('/')} ${entry.responseStatus ?? '?'} at ${Math.round(entry.responseEnd)} ms`);
+    return `the select is defined in the frame; it said: ${heard.join('; ') || 'nothing'}; fetched: ${fetched.join(', ') || 'nothing'}; ${page.readyState}, ${page.scripts.length} script(s), ${frame.contentDocument === page ? 'the same document' : 'ANOTHER DOCUMENT'}, ${now.marked ? 'the same window' : 'ANOTHER WINDOW'}, ${Math.round(now.performance.now())} ms old`;
+  };
+};
 const read = (form, name) => {
   const element = form.querySelector(`[name="${name}"]`);
   return {
@@ -27,10 +54,11 @@ for (const [name, [first, rest]] of Object.entries(LISTS))
   for (const when of ['before the element', 'half way in its list'])
     it(`${name}, the script landing ${when}: listed, chosen, sent and reset as a native select's`, async function () {
       this.timeout(30000);
-      const frame = document.body.appendChild(document.createElement('iframe'));
+      const frame = opened();
       const page = frame.contentDocument;
-      const defined = () => until(() => frame.contentWindow.customElements.get('vera-select'), 'the select is defined in the frame', 15000);
       page.open();
+      const why = said(frame, page);
+      const defined = () => until(() => frame.contentWindow.customElements.get('vera-select'), why, 15000);
       page.write('<!doctype html><title>late</title><body>');
       if (when === 'before the element') {
         page.write(SCRIPT);
@@ -64,12 +92,11 @@ for (const [name, [first, rest]] of Object.entries(LISTS))
       form.reset();
       await until(() => vera.value === ours.value, 'the reset takes it back', 2000);
       expect(read(form, 'vera').sent).to.deep.equal(ours.sent);
-      frame.remove();
     });
 
 it("cleared by '', then its markup changed: a form still sends nothing for it (CONTROL: before, the one `selected`)", async function () {
   this.timeout(30000);
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = opened();
   const page = frame.contentDocument;
   page.open();
   page.write(`<!doctype html><title>cleared</title><body><form><vera-select name="vera"><option value="a">Alpha</option><option value="c" selected>Gamma</option></vera-select></form>${SCRIPT}`);
@@ -82,7 +109,6 @@ it("cleared by '', then its markup changed: a form still sends nothing for it (C
   vera.insertAdjacentHTML('beforeend', '<option value="d">Delta</option>');
   await until(() => vera.options.length === 3, 'the new option is read', 5000);
   expect([vera.value, read(form, 'vera').sent]).to.deep.equal(['', []]);
-  frame.remove();
 });
 
 /** Each read of the markup asks the element for its children: past the limit it throws, so a loop fails the row and does not hang the page. */

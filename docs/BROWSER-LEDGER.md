@@ -2379,6 +2379,11 @@ from another machine, or after that is undone, has a variable changed.
   for no rule at all. `:where([data-x]:is(:hover,:focus-within)) :where(fieldset)::after` 30 ms, against 0 for `:where([data-x]) :where(fieldset:is(:hover,:focus-within))::after`. A `:hover` or
   `:checked` in the same places costs nothing (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25, two passes, the order turned). Consequence: `<vera-radio-group>`'s look names the
   element whose focus it asks; read one by one, no other component's sheet costs there.
+- **WebKit can fetch a module for a new frame and never run it, when another frame was removed right before.** A page written with `document.open` and `document.write`, its `<script type="module" async>` in it: the module and
+  its three imports were in the frame's resource entries within 35 ms, and 15 s later nothing had run, with no `error` and no `unhandledrejection`, in the same document and the same window. 11 of 97 runs of the file, and 9 of 408
+  frames where the frame before it, which had held working components, was removed in the same turn; none of 408 with that frame left in the page, and none of 408 with 200 ms between them. Holding the script element changed nothing
+  (6 of 408), nor did a busy machine. Frames that held nothing but such a script lost none of 402, so what in the removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
+  Consequence: a test that writes frame after frame takes them away when its last row has ended (`tests/browser/select-late-options.test.js`).
 
 ## Competitors, as their own benchmark entries write them
 
