@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-time-picker-structure.js",
       "default": "./dist/vera-time-picker-structure.min.js"
     },
-    "./time-picker.css": "./dist/vera-time-picker.css"
+    "./time-picker.css": "./dist/vera-time-picker.css",
+    "./plain": {
+      "types": "./dist/development/vera-time-picker-plain.d.ts",
+      "development": "./dist/development/vera-time-picker-plain.js",
+      "default": "./dist/vera-time-picker-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-time-picker.js",
     "./dist/vera-time-picker.min.js",
     "./dist/development/vera-time-picker-structure.js",
     "./dist/vera-time-picker-structure.min.js",
-    "./dist/vera-time-picker.css"
+    "./dist/vera-time-picker.css",
+    "./dist/development/vera-time-picker-plain.js",
+    "./dist/vera-time-picker-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {

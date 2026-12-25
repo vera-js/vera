@@ -1,17 +1,32 @@
 # @vera-components/time-picker
 
-`<vera-time-picker>`: a list of times for your own `<input type="time">`. A button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.
+A list of times for your own `<input type="time">`, by a mark on the box around it. A button opens it under the input, a chosen time is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. The tag, `<vera-time-picker>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/time-picker';
+import '@vera-components/time-picker/plain';
+// and <link rel="stylesheet" href="…/time-picker.css">
 
 document.body.innerHTML = `
-  <vera-time-picker interval="15">
+  <div data-vera-time-picker data-vera-interval="15">
     <label>Start <input type="time" name="start" min="08:00" max="18:00" required></label>
-  </vera-time-picker>`;
+  </div>`;
 document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
 ```
+
+## On your own box
+
+The import needs no core, and serves a box a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), a box is served only as the focus or a press comes to it: call `adopt(document)`, from the same import, after you add one. Link `time-picker.css`: without it the list has no place and no look. A `<link>` in the document does not reach into a shadow root: put one in the root, and call `adopt(root)`.
+
+| `<vera-time-picker>` | On your own box |
+| --- | --- |
+| `<vera-time-picker>` around the input | `data-vera-time-picker` on your own element around it |
+| `interval`, `hour-cycle` | `data-vera-interval`, `data-vera-hour-cycle` |
+| `now-label`, `clear-label`, `trigger-label` | `data-vera-now-label`, `data-vera-clear-label`, `data-vera-trigger-label` |
+| the look, adopted by the element | `time-picker.css`, which you link |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 With no script the input is there and works. An exact minute that is not in the list is typed in the input.
 
@@ -87,3 +102,15 @@ keeps it, beside ours. A tap on the input is left to the engine, and our button 
 
 **Not in this version:** seconds, columns, a clock face, durations, a range, time zones. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
+
+## The tag, `<vera-time-picker>`, until the next minor version
+
+```js
+import '@vera-components/time-picker';
+
+document.body.innerHTML = `
+  <vera-time-picker interval="15">
+    <label>Start <input type="time" name="start" min="08:00" max="18:00" required></label>
+  </vera-time-picker>`;
+document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
+```
