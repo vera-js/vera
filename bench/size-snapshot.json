@@ -151,8 +151,8 @@
       "gzip": 2484
     },
     "directives-each": {
-      "raw": 3800,
-      "gzip": 1862
+      "raw": 3945,
+      "gzip": 1912
     },
     "directives-query": {
       "raw": 7915,

@@ -159,7 +159,7 @@ describing the bytes honestly.)*
 | `@verajs/directives/interactions` | 5 486 B | the interaction pack — events, reflections, state |
 | `@verajs/directives/poll` | 982 B | `poll` for `remote({ poll })`: a fetch that asks again on a rhythm |
 | `@verajs/directives/compile` | 2 484 B | the expression compiler for tools, with a `call` for the names the language does not hold |
-| `@verajs/directives/each` | 1 862 B | `data-vd-each`: an element for every item of a list |
+| `@verajs/directives/each` | 1 912 B | `data-vd-each`: an element for every item of a list |
 | `@verajs/directives/query` | 3 325 B | the query pack — route, query, list |
 | `@verajs/directives/sensors` | 3 254 B | the sensors pack — environment to state |
 | `@verajs/directives/remote` | 4 611 B | the remote pack — server-driven interactions |
