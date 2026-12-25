@@ -414,10 +414,11 @@ export const SELECT_STYLES = /* css */ `
   }
   :where([part='option'])::before {
     ${corner(ACCENT)};
+    border-width: 0 2px 2px 0;
     flex: none;
     align-self: center;
     inline-size: 0;
-    margin-inline-end: -7px;
+    margin-inline-end: -9px;
     scale: 0;
   }
   :where([part='option'][aria-selected='true'])::before {

@@ -22,4 +22,4 @@ export const corner = (color = ''): string =>
  * of its background. Forced colors take a gradient away, so the sheet takes the box out of forcing there.
  */
 export const TICK =
-  'linear-gradient(45deg,#0000 38%,currentColor 0 62%,#0000 0) 28% 60%/20% 20% no-repeat,linear-gradient(-45deg,#0000 42%,currentColor 0 58%,#0000 0) 66% 48%/36% 36% no-repeat';
+  'linear-gradient(45deg,#0000 34%,currentColor 0 66%,#0000 0) 29% 64%/20% 20% no-repeat,linear-gradient(-45deg,#0000 42%,currentColor 0 58%,#0000 0) 65% 53%/39% 39% no-repeat';

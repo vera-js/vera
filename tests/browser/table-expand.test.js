@@ -60,11 +60,11 @@ it('opening a row moves no stripe', () => {
 
 it('the sign is a plus, then a minus as wide; a hidden button is hidden', () => {
   const { button } = place(table());
-  const sign = () => [style(button, '::before').content.includes('+'), style(button, '::before').borderTopStyle];
-  expect(sign(), ON).to.deep.equal([true, 'none']);
+  const sign = () => style(button, '::before').content;
+  expect(sign(), ON).to.contain('+');
   const { width } = button.getBoundingClientRect();
   button.click();
-  expect(sign(), ON).to.deep.equal([false, 'solid']);
+  expect(sign(), ON).to.contain('\u2013');
   expect(button.getBoundingClientRect().width, ON).to.be.closeTo(width, 0.5);
   button.hidden = true;
   expect(style(button).display, ON).to.equal('none');

@@ -220,14 +220,14 @@ it('the selected checkmark is one ::part pseudo rule away from replaced or gone'
    * a transitioning value at an instant is the exact lie the animation-recipes lesson pins.
    */
   expect(getComputedStyle(unselected, '::before').scale).to.equal('0');
-  expect(getComputedStyle(unselected, '::before').width).to.equal('0px', 'collapsed rows sit flush');
+  const start = unselected.querySelector('[part="option-label"]').getBoundingClientRect().left - unselected.getBoundingClientRect().left;
+  expect(start).to.be.closeTo(parseFloat(getComputedStyle(unselected).paddingLeft), 0.1, 'collapsed rows sit flush');
   const settled = () =>
     getComputedStyle(selected, '::before').scale === '1' &&
     parseFloat(getComputedStyle(selected, '::before').width) > 5;
   for (let i = 0; i < 120 && !settled(); i++) await new Promise((resolve) => setTimeout(resolve, 5));
   expect(getComputedStyle(selected, '::before').scale).to.equal('1', 'the mark grew to full size');
-  /** WebKit reports the settled width with subpixel quantization (13.984…), so approximately. */
-  expect(parseFloat(getComputedStyle(selected, '::before').width)).to.be.greaterThan(13.9);
+  expect(selected.querySelector('[part="option-label"]').getBoundingClientRect().left - selected.getBoundingClientRect().left).to.be.above(start + 10, 'and the label made room');
 
   await withStyle('vera-select::part(option)::before { content: "→"; }', async () => {
     expect(getComputedStyle(selected, '::before').content).to.equal('"→"', 'replaced from the page');

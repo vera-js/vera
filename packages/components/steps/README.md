@@ -34,7 +34,7 @@ the number would be read, since the drawn numbers are silent. This was not teste
 
 `data-vera-orientation="vertical"` puts one under the other.
 
-**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A marker (`li::before`) weighs one pseudo-element.
+**Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A marker (`li::before`) weighs one pseudo-element; the check of a complete one is its `background`, so a sign of your own there sets that too.
 `data-vera-look="none"` on the list drops it.
 
 **The look as a file.** `@vera-components/steps/steps.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a

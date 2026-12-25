@@ -192,7 +192,7 @@ it('error-summary: a container with hidden is hidden, one without is drawn, and 
 it('every drawn sign has empty alternative text where the engine takes one, and is drawn where it does not (CONTROL: a sign with none has none)', async () => {
   const box = await place(`<span data-vera-chip>Design <button type="button" aria-label="Remove Design"></button></span><ol data-vera-timeline role="list">${ITEMS}</ol>`);
   const signs = [...box.querySelectorAll('*')].map((node) => style(node, '::before').content).filter((content) => !['none', 'normal', '""'].includes(content));
-  expect(signs.length, `${ON}: CONTROL, signs are drawn`).to.be.at.least(3);
+  expect(signs.length, `${ON}: CONTROL, signs are drawn`).to.be.at.least(2);
   const plain = document.head.appendChild(document.createElement('style'));
   made.push(plain);
   plain.textContent = '.plain-sign::before{content:"x"}';

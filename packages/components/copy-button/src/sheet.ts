@@ -21,4 +21,5 @@ export const LOOK =
   `:where(${ON})>:where(*){opacity:0}` +
   `:where(${ON})::after{position:absolute;inset:0;margin:auto;${corner(SUCCESS)}}` +
   `:where(${ON}[data-copied="false"])::after{content:"!";content:"!" / "";inline-size:auto;block-size:auto;display:grid;place-items:center;border:0;rotate:none;-webkit-text-fill-color:${DANGER}}` +
-  `@media (forced-colors:active){:where(${ON})::after{-webkit-text-fill-color:ButtonText}}`;
+  /** Out of forcing, which would show the label under the mark; a color of ours on the button would take its native look away. */
+  `@media (forced-colors:active){:where(${ON}){forced-color-adjust:none}:where(${ON})::after{border-color:currentColor;-webkit-text-fill-color:currentColor}}`;

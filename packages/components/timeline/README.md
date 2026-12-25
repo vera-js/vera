@@ -30,7 +30,8 @@ content: in a flex row or anything else that shrinks to fit, give it a width.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A marker (`li::before`) and a line (`li::after`) weigh one pseudo-element.
 `data-vera-look="none"` on the list drops it. A list inside an event is yours and is not touched. A marker of your own
-(an icon, a number) is one rule of yours on the `li::before`, which wins over ours.
+(an icon, a number) is one rule of yours on the `li::before`, which wins over ours; on a complete one give it a `background` too, since
+the check is drawn there.
 
 **The look as a file.** `@vera-components/timeline/timeline.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
