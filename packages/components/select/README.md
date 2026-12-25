@@ -24,7 +24,7 @@ value and the form-reset default. HTML seeds, the `.options` property wins. Wher
 back to the value the select was first drawn with: `value="a"` in HTML or JSX, or `select.value = 'a'` before you append it. A value written later is not a default.
 
 Options may come into a select already in the page, all at once or one by one: they are read as those drawn with it are, `selected` too, unless
-the user or the page has chosen by then. With `light` they are read when put directly in the element, and taken out of it.
+the user or the page has chosen by then. With `light` the markup is read once, as the element comes into the page: give later ones by `.options`.
 
 An option may have an empty value, as "None" often does, and `select.value = ''` chooses it. Where no option has it, `''` chooses
 nothing until one that has it comes; `null` always chooses nothing. As in a native select, `required` asks for another where the

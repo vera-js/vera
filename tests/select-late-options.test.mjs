@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { load } from './dist.mjs';
+import { isProduction, load } from './dist.mjs';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 /** Counted: which selects make an observer is the promise the last rows hold. */
@@ -74,13 +74,28 @@ const WAYS = {
       element.append(node);
     }
   },
+  /** A script that defines it lands while the parser is in the list: for groups, inside one. */
+  'the first there, the rest later': async (element, markup) => {
+    const all = nodes(markup);
+    const first = all.shift();
+    const rest = first.localName === 'optgroup' ? [...first.children].slice(1) : [];
+    for (const node of rest) node.remove();
+    element.append(first);
+    dom.window.document.body.append(element);
+    await frame();
+    first.append(...rest);
+    for (const node of all) {
+      await frame();
+      element.append(node);
+    }
+  },
 };
 /** All a page can see of it: the options, what is chosen, what the trigger shows, and where a reset takes it. */
 const said = async (element) => {
   await frame();
   await frame();
   const chosen = () => [[element.value].flat(), element.selectedOptions.map(({ label }) => label)];
-  const text = () => (element.shadowRoot ?? element).querySelector('[part="trigger"]').textContent.replace(/\s+/g, ' ').trim();
+  const text = () => element.shadowRoot.querySelector('[part="trigger"]').textContent.replace(/\s+/g, ' ').trim();
   const now = { options: element.options.map(({ value, label, group = null, disabled = false }) => [value, label, group, disabled]), chosen: chosen(), shows: text(), heard: [...element.heard] };
   element.value = 'b';
   element.formResetCallback();
@@ -92,9 +107,9 @@ const said = async (element) => {
 const PLAIN = '<option value="a">Alpha</option><option value="b">Beta</option><option value="c">Gamma</option>';
 const GROUPS = '<optgroup label="First"><option value="a">Alpha</option><option value="b" disabled>Beta</option></optgroup><optgroup label="Second"><vera-option value="c" selected>Gamma</vera-option></optgroup>';
 const CASES = {
-  'nothing asked': [PLAIN],
-  'groups, one selected': [GROUPS],
-  'selected': [PLAIN.replace('"c"', '"c" selected')],
+  'nothing asked': [PLAIN, () => {}],
+  'groups, one selected': [GROUPS, () => {}],
+  'selected': [PLAIN.replace('"c"', '"c" selected'), () => {}],
   'two selected in a multi': [PLAIN.replace('"a"', '"a" selected').replace('"c"', '"c" selected'), (el) => el.setAttribute('multi', '')],
   'the value attribute': [PLAIN, (el) => el.setAttribute('value', 'a')],
   'the value attribute, and another selected': [PLAIN.replace('"c"', '"c" selected'), (el) => el.setAttribute('value', 'a')],
@@ -105,23 +120,48 @@ const CASES = {
   "the value property '', its option, and another selected": ['<option value="">None</option>' + PLAIN.replace('"c"', '"c" selected'), (el) => (el.value = '')],
 };
 
-for (const mode of ['shadow', 'light'])
-  for (const [name, [markup, setup = () => {}]] of Object.entries(CASES))
-    test(`${mode}: ${name}: late options read as those drawn with it`, async () => {
-      const read = {};
-      for (const [way, bring] of Object.entries(WAYS)) {
-        const element = make((el) => (mode === 'light' && el.setAttribute('light', ''), setup(el)));
-        await bring(element, markup);
-        if (mode === 'light') {
-          await frame();
-          assert.equal(element.querySelectorAll('option, optgroup, vera-option').length, 0, `${way}: the ones read are taken out`);
-        }
-        read[way] = await said(element);
-      }
-      assert.ok(read.whole.options.length >= 3, 'CONTROL: drawn whole it has its options');
-      assert.deepEqual(read.whole.heard, [], 'CONTROL: and says nothing of them');
-      for (const way of Object.keys(WAYS)) assert.deepEqual(read[way], read.whole, way);
-    });
+for (const [name, [markup, setup]] of Object.entries(CASES))
+  test(`${name}: late options read as those drawn with it`, async () => {
+    const read = {};
+    for (const [way, bring] of Object.entries(WAYS)) {
+      const element = make(setup);
+      await bring(element, markup);
+      read[way] = await said(element);
+    }
+    assert.ok(read.whole.options.length >= 3, 'CONTROL: drawn whole it has its options');
+    assert.deepEqual(read.whole.heard, [], 'CONTROL: and says nothing of them');
+    for (const way of Object.keys(WAYS)) assert.deepEqual(read[way], read.whole, way);
+  });
+
+test('light reads its markup once: options that come later are not read, stay where they are, and development says so once', async () => {
+  const { warn } = console;
+  const heard = [];
+  console.warn = (...args) => heard.push(args.join(' '));
+  try {
+    for (const [way, bring] of Object.entries(WAYS)) {
+      heard.length = 0;
+      const element = make((el) => el.setAttribute('light', ''));
+      await bring(element, PLAIN);
+      await frame();
+      const left = element.querySelectorAll('option').length;
+      assert.equal(element.options.length + left, 3, way);
+      assert.equal(left > 0, way !== 'whole', way);
+      assert.equal(heard.filter((text) => text.includes('select-light-late')).length, isProduction || way === 'whole' ? 0 : 1, way);
+      element.remove();
+    }
+    heard.length = 0;
+    const given = make((el) => el.setAttribute('light', ''));
+    dom.window.document.body.append(given);
+    given.options = [{ label: 'Alpha', value: 'a' }];
+    await frame();
+    given.open();
+    await frame();
+    assert.deepEqual([given.options.length, heard], [1, []], 'CONTROL: given by the property, nothing is said');
+    given.remove();
+  } finally {
+    console.warn = warn;
+  }
+});
 
 test('a value set after it is in the page, and before its options, holds once they are there', async () => {
   for (const selected of [false, true]) {
@@ -187,7 +227,8 @@ test('taken out of the page and put back while it waits: options given meanwhile
 
 test('the watch: none where `.options` came first; one while it waits, let go at once by `.options` and by leaving the page', async () => {
   const A = { label: 'Alpha', value: 'a' };
-  for (const light of [false, true]) {
+  /** Production makes none for light, which reads its markup once; development makes one, to warn. */
+  for (const light of isProduction ? [false] : [false, true]) {
     const bare = (el) => light && el.setAttribute('light', '');
     const count = () => ({ ...watches });
     let before = count();
@@ -211,6 +252,7 @@ test('the watch: none where `.options` came first; one while it waits, let go at
     assert.deepEqual(waits.options.map(({ value }) => value), ['a'], 'the property wins');
     assert.equal(waits.value, '');
     waits.remove();
+
 
     const leaves = make(bare);
     dom.window.document.body.append(leaves);

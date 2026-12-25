@@ -136,7 +136,7 @@ type Internal = {
   htmlSourced: boolean;
   /** That observer, while it watches: `options` lets it go. */
   watch: MutationObserver | undefined;
-  /** It was drawn with no options, and nobody has chosen since: a `selected` that comes with one still chooses it. */
+  /** Nobody has chosen, and no value was asked by property: a `selected` that comes into the markup still chooses its option, as in a native select. */
   seeding: boolean;
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
@@ -876,13 +876,14 @@ export class VeraSelect extends HTMLElement {
      */
     if (!entry0.select && !entry0.pending.options.length) {
       const parsed = parseLightOptions(this);
-      /** With none yet they may still come, as a parser or a framework adds them. Light mode reads its markup once. */
-      entry0.htmlSourced = !parsed || !light;
+      /** With none yet they may still come, as a parser or a framework adds them. */
+      entry0.htmlSourced = true;
+      /** A `''` with no option of its own claims nothing here. */
+      entry0.seeding = !resolveSelection(entry0.pending.value, parsed?.options ?? [], []).length;
       if (parsed) {
         entry0.pending.options = parsed.options;
         entry0.defaults = parsed.selected;
-        /** A `''` with no option of its own claims nothing here. */
-        if (parsed.selected.length && !resolveSelection(entry0.pending.value, parsed.options, []).length) entry0.pending.value = [...parsed.selected];
+        if (parsed.selected.length && entry0.seeding) entry0.pending.value = [...parsed.selected];
         warnDuplicates(parsed.options);
         /**
          * Light mode renders into the element but does not clear it — the authored options would
@@ -1041,8 +1042,6 @@ export class VeraSelect extends HTMLElement {
       if (created) {
         this.addEventListener('click', onLabelPress);
         select.setOptions(entry.pending.options);
-        /** Asked by the property, a value holds against a `selected` that comes later; the attribute's does not. */
-        entry.seeding = !entry.pending.options.length && !resolveSelection(entry.pending.value, [], []).length;
         entry.pending.options = [];
         /**
          * The value attribute is single-mode initial value, native-input style: it applies only
@@ -1064,16 +1063,16 @@ export class VeraSelect extends HTMLElement {
        * that has none yet: one given them by property first (the common JS path) pays zero observer. A later
        * property assignment lets it go, and so does a disconnect, through the _$c$ contract.
        *
-       * Light mode takes out the options it reads, so what it finds is what is new, and joins those it has.
+       * Light mode reads its markup once: it takes out the options it reads, and one taken out while the parser is still in
+       * it (a group half read) loses the rest. Development says so when options come later.
        */
-      if (entry.htmlSourced && typeof view.MutationObserver !== 'undefined') {
+      if (entry.htmlSourced && typeof view.MutationObserver !== 'undefined' && !light) {
         const read = () => {
           const parsed = parseLightOptions(this);
           if (!parsed) return;
           const { seeding } = entry;
-          const options = light ? [...select.state.options, ...parsed.options] : parsed.options;
-          entry.defaults = light ? [...entry.defaults, ...parsed.selected] : parsed.selected;
-          if (light) for (const node of parsed.consumed) node.remove();
+          const { options } = parsed;
+          entry.defaults = parsed.selected;
           warnDuplicates(options);
           select.setOptions(options);
           if (seeding && entry.defaults.length && !(entry.blank && options.some(isBlank))) {
@@ -1099,13 +1098,21 @@ export class VeraSelect extends HTMLElement {
          * an equality check on the result, because the loop should not start: nothing the component
          * writes to its own assigned nodes is a reason to re-read the author's options.
          */
-        /** Light mode draws in the same tree, so there only what is put directly in it is looked at. */
-        observer.observe(this, light ? { childList: true } : {
+        observer.observe(this, {
           childList: true,
           subtree: true,
           attributes: true,
           attributeFilter: ['selected', 'value', 'label', 'disabled', 'data-group', 'data-description', 'slot'],
         });
+        ((this as { _$c$?: Set<() => void> })._$c$ ??= new Set()).add(() => observer.disconnect());
+      }
+      if (__DEV__ && light && entry.htmlSourced && typeof view.MutationObserver !== 'undefined') {
+        const observer = (entry.watch = new view.MutationObserver(() => {
+          if (![...this.children].some(({ localName }) => /^(option|optgroup|vera-option)$/.test(localName))) return;
+          observer.disconnect();
+          console.warn(diagnostic('select', `<${this.localName}>`, 'select-light-late', __DEV__ && PROSE['select-light-late']()));
+        }));
+        observer.observe(this, { childList: true });
         ((this as { _$c$?: Set<() => void> })._$c$ ??= new Set()).add(() => observer.disconnect());
       }
       /** Core's cleanup set exists once anything registers a cleanup — added to through `??=`. */
