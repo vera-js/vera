@@ -523,3 +523,19 @@ test('a key tells the end event alone', async (t) => {
   frame();
   assert.deepEqual(names(), ['splitviewresize']);
 });
+
+test('panes that come later: their dividers have values too, as those drawn with the view', async () => {
+  const values = () => bars().map((bar) => ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map((name) => bar.getAttribute(name)));
+  await mount(THREE);
+  const drawn = values();
+  assert.ok(drawn.length === 2 && drawn.flat().every((value) => value !== null), 'CONTROL: drawn with it they have');
+  await mount('');
+  await settle();
+  assert.equal(bars().length, 0, 'CONTROL: none yet');
+  for (const markup of THREE.match(/<(\w+)[^]*?<\/\1>/g)) {
+    host.insertAdjacentHTML('beforeend', markup);
+    await settle();
+    await settle();
+  }
+  assert.deepEqual(values(), drawn);
+});
