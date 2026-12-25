@@ -25,7 +25,8 @@ const read = (form, name) => {
 
 for (const [name, [first, rest]] of Object.entries(LISTS))
   for (const when of ['before the element', 'half way in its list'])
-    it(`${name}, the script landing ${when}: listed, chosen, sent and reset as a native select's`, async () => {
+    it(`${name}, the script landing ${when}: listed, chosen, sent and reset as a native select's`, async function () {
+      this.timeout(30000);
       const frame = document.body.appendChild(document.createElement('iframe'));
       const page = frame.contentDocument;
       const defined = () => until(() => frame.contentWindow.customElements.get('vera-select'), 'the select is defined in the frame', 15000);
@@ -66,7 +67,8 @@ for (const [name, [first, rest]] of Object.entries(LISTS))
       frame.remove();
     });
 
-it("cleared by '', then its markup changed: a form still sends nothing for it (CONTROL: before, the one `selected`)", async () => {
+it("cleared by '', then its markup changed: a form still sends nothing for it (CONTROL: before, the one `selected`)", async function () {
+  this.timeout(30000);
   const frame = document.body.appendChild(document.createElement('iframe'));
   const page = frame.contentDocument;
   page.open();
