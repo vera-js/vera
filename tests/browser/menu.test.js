@@ -126,6 +126,40 @@ it('keyboard: ArrowUp on the trigger opens with the last item focused; ArrowDown
   await until(() => isOpen(el) && focused() === 'rename', () => `${ON}: first item (focus: ${focused()})`, 2000);
 });
 
+/** A key as the page hears it, in this task: what `sendKeys` sends comes tasks later, after the menu's `toggle`. */
+const keyNow = (key) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+const toggled = (menu) => new Promise((resolve) => menu.addEventListener('toggle', () => setTimeout(resolve, 0), { once: true }));
+
+it('a menu we open has the focus at once: an ArrowDown in the same task is its own, and its toggle takes nothing back', async () => {
+  const el = await mount();
+  const ways = {
+    'show()': () => el.show(),
+    'ArrowDown on the trigger': () => (triggerOf(el).focus(), keyNow('ArrowDown')),
+  };
+  const context = await mount(`<div slot="target" tabindex="0">Row</div><div slot="menu" aria-label="Acts">${ITEMS}</div>`, 'opener="context"');
+  const row = context.querySelector('[slot="target"]');
+  ways['the context menu key'] = () => (row.focus(), row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: -1 })));
+  for (const [way, open] of Object.entries(ways)) {
+    const own = way === 'the context menu key' ? context : el;
+    const done = toggled(menuOf(own));
+    document.querySelector('.before').focus();
+    open();
+    expect([isOpen(own), focused()], `${ON}, ${way}: open, on its first item`).to.deep.equal([true, 'rename']);
+    keyNow('ArrowDown');
+    expect(focused(), `${ON}, ${way}: the second it can reach`).to.equal('edit');
+    await done;
+    expect(focused(), `${ON}, ${way}: and still, after the toggle`).to.equal('edit');
+    const closed = toggled(menuOf(own));
+    menuOf(own).hidePopover();
+    await closed;
+  }
+  const kept = toggled(menuOf(el));
+  menuOf(el).showPopover();
+  expect(focused() === 'rename', `${ON}, CONTROL: an opening that is not ours is not entered yet`).to.equal(false);
+  await kept;
+  expect(document.activeElement, `${ON}: and is at its toggle`).to.equal(menuOf(el));
+});
+
 it('pointer: a click opens with the menu itself focused, and the first ArrowDown reaches the first item, ArrowUp the last', async () => {
   const el = await mount();
   await sendMouse({ type: 'click', position: center(triggerOf(el)) });

@@ -103,8 +103,10 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
   if (__DEV__ && isNew && menu.querySelector('a:not([href])') !== null)
     console.warn(diagnostic('menu', subject, 'menu-link-no-href', __DEV__ && PROSE['menu-link-no-href']()));
 
-  /** Where focus goes when the menu opens: set by the gesture that opens it, read at the popover's `toggle`. */
+  /** Where focus goes when the menu opens: set by the gesture that opens it, read as we open it, or at the `toggle` of an opening that is not ours. */
   let focusOnOpen: MenuFocus = 'menu';
+  /** Whether this opening has taken the focus: its `toggle` leaves it where a fast key has moved it since. */
+  let entered = false;
   /** The key that is about to click an item (Enter or Space), read by the click it causes. */
   let pressed: string | null = null;
   const typeahead = createTypeahead();
@@ -130,8 +132,28 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
     };
     /** Read from the popover itself: its `toggle` comes a task later. */
     const open = () => isPopoverOpen(menu);
-    /** With its trigger as the source, so the platform ties the two as it does for a press. */
-    const reveal = () => menu.showPopover(trigger === null ? undefined : { source: trigger });
+    /** On a menu that another component shows itself: where its next `toggle` puts the focus. */
+    const asked = menu as { _$veraMenuFocus$?: MenuFocus | undefined };
+    /** Open, with its items as they are now and the focus in it. */
+    const enter = (where: MenuFocus) => {
+      entered = true;
+      dress();
+      /** Asked again, for its word on a menu that opens with no item to reach. */
+      if (__DEV__ && reachable().length === 0) roving.refresh();
+      focusAt(where);
+      asked._$veraMenuFocus$ = undefined;
+      changes.observe(menu, { childList: true, subtree: true });
+    };
+    /**
+     * Our own opening, with its trigger as the source, so the platform ties the two as it does for a press. Entered at once: the `toggle` comes a task
+     * later, and a key pressed before it would go to what had the focus.
+     */
+    const reveal = (where: MenuFocus) => {
+      focusOnOpen = where;
+      menu.showPopover(trigger === null ? undefined : { source: trigger });
+      /** The page may have kept it closed. */
+      if (open()) enter(where);
+    };
     /** The arrow that goes into a submenu, and the one that comes back out of it. */
     const inward = () => (menu.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight');
     const outward = () => (menu.matches(':dir(rtl)') ? 'ArrowRight' : 'ArrowLeft');
@@ -170,21 +192,21 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
       if (!open()) standIn.over();
     };
 
-    /** Placed at the pointer, or for a key at the focused element's block end, and focused by how it opened. */
-    const at = (keyed: Element | null, x: number, y: number) => {
+    /** Placed at the pointer, or for a key at the focused element's block end, and focused by how it opened, or where asked. */
+    const at = (keyed: Element | null, x: number, y: number, where: MenuFocus = keyed === null ? 'menu' : 'first') => {
       const box = keyed?.getBoundingClientRect();
       /** The line's start: its right edge, right to left. */
       const start = box === undefined ? 0 : keyed !== null && win.getComputedStyle(keyed).direction === 'rtl' ? box.right : box.left;
-      focusOnOpen = box ? 'first' : 'menu';
       if (open()) menu.hidePopover();
       if (box) standIn.at(start, box.bottom);
       else standIn.at(x, y);
-      reveal();
+      reveal(where);
     };
 
     const onBeforeToggle = (event: Event) => {
       const inside = outer() !== null;
       if ((event as ToggleEvent).newState === 'open') {
+        entered = false;
         /** The page may set the items for what was pressed, or keep the menu closed. */
         const detail: BeforeMenuOpenDetail = { target };
         if (!host.dispatchEvent(new win.CustomEvent('beforemenuopen', { detail, bubbles: true, cancelable: true }))) {
@@ -214,13 +236,7 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
       const opened = (event as ToggleEvent).newState === 'open';
       tell();
       if (opened) {
-        dress();
-        /** Asked again, for its word on a menu that opens with no item to reach. */
-        if (__DEV__ && reachable().length === 0) roving.refresh();
-        const asked = menu as { _$veraMenuFocus$?: MenuFocus | undefined };
-        focusAt(asked._$veraMenuFocus$ ?? focusOnOpen);
-        asked._$veraMenuFocus$ = undefined;
-        changes.observe(menu, { childList: true, subtree: true });
+        if (!entered) enter(asked._$veraMenuFocus$ ?? focusOnOpen);
       } else {
         changes.disconnect();
         pressed = null;
@@ -312,19 +328,14 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
     /** The menu list around this one, whoever serves it. */
     const list = trigger === null ? null : listOf(menu.parentElement);
     const show = (where: MenuFocus): void => {
-      /** Kept for an opening whose `toggle` has not come yet: the last call says where focus goes. */
-      focusOnOpen = where;
-      if (open()) return focusAt(where);
-      if (target !== null) {
-        at(target, 0, 0);
-        focusOnOpen = where;
-        return;
-      }
+      /** Its `toggle` may not have come yet: this call says where focus goes. */
+      if (open()) return enter(where);
+      if (target !== null) return at(target, 0, 0, where);
       /** A submenu is shown in an open menu. */
       const around = outer();
       if (around !== null && !isPopoverOpen(list as HTMLElement)) around._$menuShow$?.('none');
       standIn.over();
-      reveal();
+      reveal(where);
     };
     host._$menuShow$ = show;
     host._$menuClose$ = close;
@@ -336,9 +347,8 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
             isOpen: open,
             opens: () => trigger !== null && !skip(trigger) && !inert(trigger) && outer() !== null,
             open: () => {
-              focusOnOpen = 'none';
               standIn.over();
-              reveal();
+              reveal('none');
             },
             close,
           });

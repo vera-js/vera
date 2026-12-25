@@ -8,7 +8,7 @@ import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/menu/dist/development/vera-menu.js';
 import '../../packages/components/toolbar/dist/development/vera-toolbar.js';
-import { adopt } from '../../packages/components/menu/dist/development/vera-menu-plain.js';
+import { adopt, show } from '../../packages/components/menu/dist/development/vera-menu-plain.js';
 import { ON } from './engine.js';
 import { until } from './until.js';
 
@@ -79,6 +79,18 @@ describe('the plain menu', () => {
     await sendKeys({ press: 'ArrowDown' });
     await sendKeys({ press: 'ArrowDown' });
     expect(focused(), `${ON}: past the disabled one`).to.equal('wrap');
+  });
+
+  it('one we open has the focus at once: an ArrowDown in the same task is its own, and its toggle takes nothing back', async () => {
+    await mount(PLAIN('<button type="button" value="last">Last</button>'));
+    const done = new Promise((resolve) => byId('p-menu').addEventListener('toggle', () => setTimeout(resolve, 0), { once: true }));
+    show(byId('p-menu'));
+    const first = focused();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    const second = focused();
+    expect([first, second !== first && second !== ''], `${ON}: the first, then another (${second})`).to.deep.equal(['new', true]);
+    await done;
+    expect(focused(), `${ON}: and still, after the toggle`).to.equal(second);
   });
 
   it('in our toolbar ArrowRight is the toolbar\'s and ArrowDown the menu\'s; a key the page took opens nothing', async () => {
