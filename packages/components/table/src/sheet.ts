@@ -39,7 +39,6 @@ const SHOWS = ':not([hidden])';
 const LABEL = `${CELL}:is([data-vera-cell-label],[data-label])`;
 /** A row's first cell that shows: the page may hide a column. */
 const FIRST = `${CELL}:nth-child(1 of :not([hidden]))`;
-/** CSS's escape for a new line, inside a string. */
 
 const RULES =
   `:where([data-vera-table-scroll]){position:relative;overflow:auto;max-inline-size:100%}` +
