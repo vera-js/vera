@@ -22,6 +22,7 @@ export type LiveField = {
   release: () => void;
 };
 
+/** An editor that takes a textarea's place once it is wanted. */
 export type Swap<L extends LiveField> = {
   /** The editor, once it is in the textarea's place. */
   readonly live: L | null;
@@ -30,6 +31,7 @@ export type Swap<L extends LiveField> = {
   release: () => void;
 };
 
+/** How a `Swap` makes its editor, and what it tells. */
 export type SwapOptions<L extends LiveField> = {
   /** Loads what is needed, and answers how the editor is made, by its accessible name. */
   create: () => Promise<(label: string) => L>;

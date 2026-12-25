@@ -9,9 +9,9 @@ const HOLD = 400;
 /** How far a finger that holds still still moves. */
 const SLOP = 10;
 
-export type HoldCalls = { lift: () => void; over: (x: number, y: number) => void; drop: (x: number, y: number) => void; off: () => void };
+type HoldCalls = { lift: () => void; over: (x: number, y: number) => void; drop: (x: number, y: number) => void; off: () => void };
 /** `stop` ends one and calls nothing. */
-export type Hold = { begin: (event: TouchEvent, calls: HoldCalls) => void; stop: () => void };
+type Hold = { begin: (event: TouchEvent, calls: HoldCalls) => void; stop: () => void };
 
 export const serveHold = (doc: Document): Hold => {
   let stop = (): void => {};

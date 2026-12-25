@@ -37,6 +37,7 @@ interface ToolbarHost extends HTMLElement {
 
 /** Why a control toggled. */
 export type ToolbarReason = 'pointer' | 'keyboard';
+/** The detail of the toggle events: the item, whether it is on, and what did it. */
 export type ToolbarToggleDetail = { item: Element; on: boolean; reason: ToolbarReason };
 
 /** The roles a control can have; by role alone (no NATIVE match) the browser does not focus it. */

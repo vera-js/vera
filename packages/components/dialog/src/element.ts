@@ -48,6 +48,7 @@ const isBeside = (host: Element, dialog: Element): boolean => host.hasAttribute(
 const staysOf = (host: Element): boolean => host.getAttribute('dismiss') === 'none';
 /** On the class that the `./ask` entry registered: what development reads of it. */
 export const ASKS = '_$veraDialogAsks$';
+/** The class of an element that asks before each close, as the `./ask` entry marks it. */
 export type Asks = { [ASKS]?: boolean };
 const dialogOf = (host: Element): HTMLDialogElement | null => host.querySelector<HTMLDialogElement>(':scope > dialog');
 

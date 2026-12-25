@@ -2,7 +2,7 @@
  * **`strict`'s one message on the input**, set and taken back by its own text: a message the page set with
  * `setCustomValidity` is never replaced, and never cleared.
  */
-export type Refusal = { set: (message: string) => void; clear: () => void };
+type Refusal = { set: (message: string) => void; clear: () => void };
 
 export const createRefusal = (input: HTMLInputElement): Refusal => {
   /** What we last wrote; '' when nothing on the input is ours. */

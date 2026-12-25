@@ -12,6 +12,7 @@
 const KEEP = 3;
 const PREFIX = 'vera-rich-text-editor:';
 
+/** The blocks used last, for the inserter. */
 export type Recent = {
   /** The blocks used last, newest first, by their keys. */
   keys: () => readonly string[];

@@ -13,9 +13,9 @@ import { NEVER, isPictureData, isSafeAddress } from './markup-check.js';
  * What a value is held to: `refused` whatever it is, `any` at all, an `address` a link may have, a `picture`'s (that, or one written in the address), `candidates`
  * (a `srcset`) and `addresses` (words), each one of them held to it, a `style` and a `rel` by their own checks, and `other`: any that is no script's address.
  */
-export type Held = 'refused' | 'any' | 'address' | 'picture' | 'candidates' | 'addresses' | 'style' | 'rel' | 'other';
+type Held = 'refused' | 'any' | 'address' | 'picture' | 'candidates' | 'addresses' | 'style' | 'rel' | 'other';
 /** Whether the editor shows it: on every element, on a list and its items alone, or some of its declarations. */
-export type Shown = 'yes' | 'lists' | 'some';
+type Shown = 'yes' | 'lists' | 'some';
 
 /** An attribute as the page wrote it. */
 export type Pair = readonly [name: string, value: string];

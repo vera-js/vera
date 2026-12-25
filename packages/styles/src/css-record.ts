@@ -8,14 +8,14 @@
  * ever added, so every copy counts the same users and delivers each rule once. Nothing is kept at module level.
  */
 
-export type Tree = Document | ShadowRoot;
+type Tree = Document | ShadowRoot;
 /**
  * One hash's rules in one tree: their source (a collision check; empty when the server wrote them, until a client text
  * reaches them), how many elements use them, and where they landed.
  */
-export type Entry = { text: string; css: string; users: number; sheet: CSSStyleSheet | null; node: Element | null };
+type Entry = { text: string; css: string; users: number; sheet: CSSStyleSheet | null; node: Element | null };
 /** One text's pipeline result, and the query tokens it was read with. */
-export type Scoped = { hash: string; css: string; refused: string[] };
+type Scoped = { hash: string; css: string; refused: string[] };
 /**
  * The tree's record. `v` grows when a field is added; a copy reads only the fields of its own version or lower. `texts`
  * remembers each delivered text's result, so the pipeline runs once per text, not once per element (200 elements of

@@ -17,6 +17,7 @@ type Controls = RichTextMethods & {
   /** The toolbar attribute changed: the toolbar is placed again, at the next frame. */
   moved: () => void;
 };
+/** What is served: the element, or the page's own textarea. */
 export interface RichTextHost extends HTMLElement {
   [CONTROLS]?: Controls | undefined;
   [WAKE]?: (() => void) | undefined;

@@ -48,6 +48,7 @@ export type RichTextPlugin = {
 /** `beforeformat`'s detail. */
 export type RichTextFormatDetail = { name: string; value: string | undefined };
 
+/** The methods of the element, and of a textarea that `./plain` serves. */
 export type RichTextMethods = {
   format: (name: string, value?: string) => boolean;
   ready: () => Promise<boolean>;

@@ -26,8 +26,8 @@ import type { Writer } from './writer.js';
 /** Nodes side by side that are read as one: an element that is a block, or a run of words; and what stood before them. */
 type Part = { nodes: Node[]; isRun: boolean; before: string };
 /** What was read of one, the page's nodes it is of, and what the writer made of it: an element to be read once, or HTML that is held. */
-export type ReadPart = { blocks: readonly ProseNode[]; nodes: readonly Node[]; isRun: boolean; before: string; made: Element | string };
-export type Reader = {
+type ReadPart = { blocks: readonly ProseNode[]; nodes: readonly Node[]; isRun: boolean; before: string; made: Element | string };
+type Reader = {
   /** `isLoose`: the first run of words is told by its holder that it had no tag around it. */
   read: (nodes: Iterable<Node>, isLoose?: boolean) => { parts: ReadPart[]; after: string };
 };

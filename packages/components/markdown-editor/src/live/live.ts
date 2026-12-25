@@ -27,6 +27,7 @@ export type Rules = typeof unseen | null;
 /** What the element hands over. */
 export type LiveOptions = Omit<FieldOptions, 'language'> & { symbols: Symbols; rules: Rules };
 
+/** The live editor, once it is loaded. */
 export type Live = FieldEditor & {
   /** The names of the commands there are. */
   readonly names: readonly string[];

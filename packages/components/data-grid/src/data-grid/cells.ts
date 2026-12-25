@@ -4,6 +4,7 @@
  */
 import { flatText } from '@verajs/components-utils';
 
+/** A cell of the page's own table. */
 export type Cell = HTMLTableCellElement;
 
 /** The table's own cell around `node`, never one of a table inside a cell. */

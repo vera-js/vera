@@ -6,7 +6,7 @@ import { createStandIn, focusBack, keepPlaced, markPlaced, nextId, unmarkPlaced 
 
 const ANCHOR = '--_vera-notification-center-anchor';
 
-export type Layer = {
+type Layer = {
   /** What it serves: where a render has swapped either, another is made. */
   readonly popup: HTMLElement;
   readonly trigger: HTMLElement | null;

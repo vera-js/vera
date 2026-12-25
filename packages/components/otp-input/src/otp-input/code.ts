@@ -20,6 +20,7 @@ const busy = (form: HTMLFormElement, button: HTMLElement | undefined): boolean =
 
 /** The events of the input that `on` takes. A `reset` of its form is the fifth. */
 export const EDITS = ['beforeinput', 'input', 'compositionstart', 'compositionend'] as const;
+/** A code's field, served. */
 export type Code = { on: (event: Event) => void; stop: () => void };
 
 /**

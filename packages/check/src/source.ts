@@ -1,5 +1,6 @@
 /** A module's own imports, and the calls it makes to what it imported. `open`: an `import()` of a computed name, which may load anything. `tags`: the elements it defines, by a name written out. */
 export type Source = { imports: Import[]; calls: Call[]; open: boolean; tags: string[] };
+/** One `import`, `import()` or re-export of a module. */
 export type Import = {
   from: string;
   /** Where the statement or the `import()` starts. */

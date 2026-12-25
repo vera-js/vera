@@ -39,6 +39,7 @@ export type FieldOptions = {
   extensions?: Extension;
 };
 
+/** A CodeMirror view in a textarea's place, and what its host asks of it. */
 export type FieldEditor = {
   readonly view: EditorView;
   readonly state: TextState;

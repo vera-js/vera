@@ -80,6 +80,7 @@ export type Reading = {
    */
   careful?: { inside: (holder: Element, kind: 'blocks' | 'item') => Fragment; count: () => number };
 };
+/** How the content of one node or mark is read, so that nothing of it is lost. */
 export type Bagging = {
   reading: Reading;
   keeps: Keeps;

@@ -10,7 +10,7 @@ import { misuse } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 
 /** Kinds of a value: any text, or an address whose scheme is looked at. */
-export type MarkupKind = 'text' | 'url';
+type MarkupKind = 'text' | 'url';
 /** An element that a plugin allows beside ours: a name, or one with attributes of its own. */
 export type MarkupElement = string | { readonly tag: string; readonly attributes: Readonly<Record<string, MarkupKind>> };
 type Names = Readonly<Record<string, MarkupKind>>;
@@ -83,6 +83,7 @@ const isStyle = (text: string, passed: (value: string) => boolean): boolean =>
 
 export const isPlain = (value: unknown): value is string | number | boolean | null => value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 
+/** What keeps a plugin's drawing and a pasted text from running anything. */
 export type MarkupCheck = {
   /** What is wrong with a drawing, or null: words for the plugin's author, in production an empty text. `passed` answers for a value that the node's own `validate` let through. */
   refused: (answer: unknown, passed?: (value: string) => boolean) => string | null;

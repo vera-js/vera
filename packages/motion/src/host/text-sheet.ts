@@ -22,7 +22,7 @@ import { contained } from '../schema.js';
 declare const __DEV__: boolean;
 
 /** A rule as the writers read it back: its text, and a style block or child rules where it has them. */
-export type TextRule = {
+type TextRule = {
   readonly cssText: string;
   readonly style?: TextStyle;
   readonly cssRules?: TextRule[];

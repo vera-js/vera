@@ -11,7 +11,7 @@
 type Entry = [theirs: string | null, ours: string | null];
 
 /** What `written` hands back. */
-export type Written = {
+type Written = {
   /** Writes `value` (null takes the attribute off); undefined gives the author's back. */
   put: (element: Element, name: string, value: string | null | undefined) => void;
   /** The attribute as the author has it, under ours. */

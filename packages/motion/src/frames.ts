@@ -21,7 +21,7 @@
  * end to end would hold on to gigabytes.
  */
 
-export type SequenceOptions = {
+type SequenceOptions = {
   /** Base url; the frame index and extension are appended. Already origin-checked. */
   readonly url: string;
   /** How many frames the sequence has. */

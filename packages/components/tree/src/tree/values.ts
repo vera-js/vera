@@ -4,7 +4,7 @@ import { PROSE } from '../diagnostics.js';
 import { holdsItems, labelOf } from './items.js';
 
 /** The attribute an item's value is in: under the tag, and under a list of the page's own. */
-export type ValueName = 'data-value' | 'data-vera-value';
+type ValueName = 'data-value' | 'data-vera-value';
 /** What an item submits: that attribute's value, else its label's text. */
 const valueOf = (item: Element, by: ValueName): string => item.getAttribute(by) ?? (labelOf(item)?.textContent ?? '').trim();
 

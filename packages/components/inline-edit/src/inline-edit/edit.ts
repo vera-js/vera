@@ -7,6 +7,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { InlineEditSaveDetail } from '../types.js';
 
+/** The page's own field. */
 export type Field = HTMLInputElement | HTMLTextAreaElement;
 
 /** The input types a value typed as text belongs to. A date, a checkbox or a select is "left" in another sense, and is not served. */
@@ -34,6 +35,7 @@ const put = (field: Field, value: string): void => {
 
 /** The events of the field that `on` takes. */
 export const EDITS = ['focusin', 'input', 'keydown'] as const;
+/** A field served as one that is edited in place. */
 export type Edit = {
   on: (event: Event) => void;
   /** A press on the page's save or cancel button, or on what else belongs to the field, is down: focus leaving the field for it is not "leaving". */

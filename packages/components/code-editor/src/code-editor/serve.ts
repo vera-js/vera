@@ -13,6 +13,7 @@ const WAKE = '_$veraCodeWake$';
 const PROBLEMS = '_$veraCodeProblems$';
 const PLUGINS = '_$veraCodePlugins$';
 type Controls = { ready: () => Promise<boolean>; live: () => Live | null; replug: () => void; receive: (text: string, options?: ReceiveOptions) => Promise<Received> };
+/** What is served: the element, or the page's own textarea. */
 export interface CodeHost extends HTMLElement {
   /** The tag's own property. */
   plugins?: CodePlugin[];

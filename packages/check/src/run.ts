@@ -9,6 +9,7 @@ import { importMaps, type Page } from './pages.js';
 import { grouped, type Report } from './report.js';
 import type { Read } from './source.js';
 
+/** What a run is given, beside the folder it checks. */
 export type Setup = {
   version: string;
   known: Known;

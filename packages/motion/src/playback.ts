@@ -20,6 +20,7 @@
 import { WAIT } from './events.js';
 import type { MotionWaitDetail } from './types.js';
 
+/** A play in the page's hands. Each call but `seek` goes on from where it is. */
 export type Playback = {
   /** Play to the end, from where it is; from the start when it is at its end. */
   play(): Playback;

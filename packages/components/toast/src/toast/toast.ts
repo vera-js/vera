@@ -15,12 +15,14 @@ export type ToastVariant = 'neutral' | 'success' | 'warning' | 'danger' | (strin
 /** What a toast says: text, or a node of the caller's own. */
 export type ToastContent = string | Node;
 
+/** How a toast looks, and how long it stays. */
 export type ToastLook = {
   variant?: ToastVariant;
   /** Milliseconds, or `Infinity` to stay. Default: until answered with an action, else the region's, else by the text's length. */
   duration?: number;
 };
 
+/** The options of `toast()`. */
 export type ToastOptions = ToastLook & {
   /** An action button's text. The toast then stays until it is answered, unless `duration` says otherwise. */
   action?: string;
@@ -45,6 +47,7 @@ export type ToastUntil<T> = {
   failed?: string | ((error: unknown) => ToastContent);
 };
 
+/** A toast in the page's hands. */
 export type ToastHandle = {
   /** New content, look and time. Does nothing once the toast is closing. */
   update: (content: ToastContent, look?: ToastLook) => void;

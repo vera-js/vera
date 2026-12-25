@@ -1,5 +1,5 @@
 /** One installed copy of a package, by its folder. */
-export type Copy = { path: string; version: string };
+type Copy = { path: string; version: string };
 
 type Entry = { name?: string; version?: string; link?: boolean };
 

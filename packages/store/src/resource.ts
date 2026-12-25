@@ -33,7 +33,9 @@ type State<T> =
   | { readonly loading: false; readonly refreshing: boolean; readonly value: T | undefined; readonly error: NonNullable<unknown> };
 type Writable<T> = { loading: boolean; refreshing: boolean; value: T | undefined; error: unknown };
 
+/** What `resource()` answers: the store's own state of it. */
 export type Resource<T> = State<T>;
+/** The options of `resource()`. */
 export type ResourceOptions = {
   /**
    * **Reserved**: accepted and not read yet, so passing it changes nothing today. It will name this resource for the

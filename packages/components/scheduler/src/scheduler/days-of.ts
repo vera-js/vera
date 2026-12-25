@@ -8,6 +8,7 @@ import { isoOf, parseDay } from '@verajs/components-utils';
 export type SchedulerEvent = { start: string; end?: string };
 /** What `data-start` and `data-end` hold: null where there is none, and a day before the time where the end is on a later day. An end at midnight is `24:00` of the day before. */
 export type SchedulerEntry<T> = { event: T; start: string | null; end: string | null };
+/** One day, with the events on it. */
 export type SchedulerDayOf<T> = { day: string; events: SchedulerEntry<T>[] };
 /** The first and the last day wanted. The zone is the runtime's where none is given. */
 export type DaysOfOptions = { from: string; to: string; timeZone?: string };

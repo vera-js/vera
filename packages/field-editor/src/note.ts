@@ -9,12 +9,12 @@ import type { Tooltip } from '@codemirror/view';
 import { BORDER, BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
 import type { TextRange } from './merge.js';
 
-export type NoteButton = { label: string; press: (view: EditorView) => void };
+type NoteButton = { label: string; press: (view: EditorView) => void };
 /** What is said of one thing at a place. Text, never markup. */
-export type NoteRow = { kind?: string; lines: readonly string[]; buttons: readonly NoteButton[] };
+type NoteRow = { kind?: string; lines: readonly string[]; buttons: readonly NoteButton[] };
 /** The note of a place, and where it is drawn. */
-export type NoteContent = { from: number; rows: readonly NoteRow[] };
-export type Note = {
+type NoteContent = { from: number; rows: readonly NoteRow[] };
+type Note = {
   /** Opens it at a place, or closes it. A change of the text or the selection closes it too. */
   show: StateEffectType<number | null>;
   /** The next range after the selection, or the one before it, and around the end. None only where there are none. */

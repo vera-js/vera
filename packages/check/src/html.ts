@@ -1,5 +1,5 @@
 /** One start tag of a page, as the browser's parser reads it. */
-export type Tag = {
+type Tag = {
   /** Lower case. */
   name: string;
   /** The first of a repeated name, as the parser keeps it; names in lower case, values with their references read. */

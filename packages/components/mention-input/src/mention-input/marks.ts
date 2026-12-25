@@ -7,9 +7,9 @@
 import { COPIED } from './caret.js';
 
 /** A mention's place in the value: from its trigger to the end of its name. */
-export type Span = { start: number; end: number };
+type Span = { start: number; end: number };
 
-export type Marks = {
+type Marks = {
   layer: HTMLElement;
   /** The value with these mentions, drawn where it differs from the last drawing, and laid over the field. */
   draw: (spans: readonly Span[]) => void;

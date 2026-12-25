@@ -52,6 +52,7 @@ export interface SuggestTrigger extends SuggestSign {
   /** The menu's name for a screen reader. Default: the element's `suggest-label`. */
   label?: string | undefined;
 }
+/** What `suggest()` answers to: a list for each trigger. */
 export type SuggestOptions = { triggers: readonly SuggestTrigger[] };
 /** `beforesuggest`: the item that was chosen, and the change it makes. */
 export type SuggestDetail = { open: string; query: string; item: SuggestItem; change: MarkdownChange };

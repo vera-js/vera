@@ -9,6 +9,7 @@
  */
 import { isBetween } from './own.js';
 
+/** Where each top-level node of the page's own HTML begins and ends in its text. */
 export type Places = ReadonlyMap<Node, readonly [from: number, to: number]>;
 
 const NONE: Places = new Map();

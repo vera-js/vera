@@ -17,14 +17,14 @@ import { placesOf } from './source.js';
 import type { Places } from './source.js';
 import { htmlOf, writerOf } from './writer.js';
 
-export type Value = {
+type Value = {
   /** The text as a document. Throws `kept` where something in it could run, and it may not be left out. */
   read: (html: string) => ProseNode;
   write: (doc: ProseNode) => string;
 };
 
 /** What `read` throws: the textarea stays, and the host says why. */
-export type Kept = Error & { kept: string[] };
+type Kept = Error & { kept: string[] };
 export const isKept = (error: unknown): error is Kept => error instanceof Error && Array.isArray((error as Partial<Kept>).kept);
 
 /** A block of the page's: the editor's HTML for it, the page's characters, and the editor's HTML for the block before it, where the page had nothing between the two. */

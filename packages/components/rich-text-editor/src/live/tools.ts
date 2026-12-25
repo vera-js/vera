@@ -33,7 +33,7 @@ const isElement = (node: Node | null | undefined): node is HTMLElement => node?.
 /** How near the seen edge, in pixels, a dragged block scrolls the page. */
 const EDGE = 56;
 
-export type ToolsOptions = {
+type ToolsOptions = {
   /** Where the pointer is let go: the host, which it leaves only when it leaves both the text and the gutter. */
   host: HTMLElement;
   /** A command by its name, as a button's press runs it. */

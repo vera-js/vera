@@ -14,7 +14,7 @@ type Row = Cells & { from: number; to: number };
 /** A place in a table: `at` is how far it is in the cell's words. */
 type Spot = { row: number; column: number; at: number };
 /** A table with the two ends of the selection. The second row is the one of dashes. */
-export type TableAt = { rows: Row[]; first: Spot; last: Spot };
+type TableAt = { rows: Row[]; first: Spot; last: Spot };
 /** The rows a command makes, and where the selection's ends are in them. */
 type Made = [rows: Cells[], first: Spot, last?: Spot];
 
@@ -214,6 +214,7 @@ const COMMANDS = {
   'table-delete': () => [[], { row: 0, column: 0, at: 0 }],
 } satisfies Record<string, (table: TableAt) => Made | null>;
 
+/** A command on the table the caret is in, by its name. */
 export type TableCommand = keyof typeof COMMANDS;
 export const TABLE_COMMANDS = Object.keys(COMMANDS) as TableCommand[];
 

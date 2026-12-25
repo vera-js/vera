@@ -7,6 +7,7 @@ export type VirtualListBlock = 'start' | 'center' | 'end';
 /** The element as its page has it. */
 export type VirtualListElement = VirtualListHost & { readonly range: VirtualListRange };
 
+/** The element, with its methods and its attributes as properties. */
 export type VirtualListHost = HTMLElement & {
   count: string | null;
   estimate: string | null;

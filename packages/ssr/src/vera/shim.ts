@@ -322,7 +322,7 @@ export const LOCATION_PARTS = [
 ] as const;
 
 /** What a render may change on the shared document and must not hand the next one: the title, the cookie, and the attributes of `<html>` and `<body>` (an empty map is kept as `undefined`, so a render that touched neither copies nothing). */
-export type DocumentState = readonly [title: string, cookie: string | undefined, html: ElementShim, body: ElementShim, htmlAttributes: Map<string, string> | undefined, bodyAttributes: Map<string, string> | undefined];
+type DocumentState = readonly [title: string, cookie: string | undefined, html: ElementShim, body: ElementShim, htmlAttributes: Map<string, string> | undefined, bodyAttributes: Map<string, string> | undefined];
 type SharedDocument = { _title: string; _cookie: string | undefined; _documentElement: ElementShim; _body: ElementShim };
 
 const copied = (attributes: Map<string, string>): Map<string, string> | undefined => (attributes.size === 0 ? undefined : new Map(attributes));

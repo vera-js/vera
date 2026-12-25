@@ -1,6 +1,7 @@
 /** `aria-live`'s two speaking values: `polite` waits for the user to pause, `assertive` interrupts. */
 export type Politeness = 'polite' | 'assertive';
 
+/** How `announce()` says it. */
 export type AnnounceOptions = {
   /** Default `polite`. `assertive` interrupts the user: for errors that block them, never for progress. */
   politeness?: Politeness;
@@ -11,6 +12,7 @@ export type AnnounceOptions = {
   key?: string;
 };
 
+/** What is said when a wait that was announced ends. */
 export type WantOptions = {
   /** Said once when the label ends (a settle window after its last holder is released or gone), if it was said at all. */
   done?: string;

@@ -19,6 +19,7 @@ import type { Point } from './signature-pad/stroke.js';
 export type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void; forget?: () => void };
 /** A `_$…$` name the minifier leaves alone. */
 const KEPT = '_$veraSignaturePad$';
+/** The element, with what it keeps while it is out of the page. */
 export type SignatureHost = HTMLElement & { value: string; name: string | null; [KEPT]?: Kept };
 const kept = (host: SignatureHost): Kept => (host[KEPT] ??= { disabled: false, touched: false });
 

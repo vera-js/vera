@@ -18,4 +18,5 @@ export const MADE = 'data-vera-toast-made';
 /** On each toast, the region's word for where it is: `waiting`, `shown`, `leaving` or `closed`. */
 export const STATE = 'data-vera-toast-state';
 
+/** The region, with what a toast in it is closed by. */
 export type ToastRegion = HTMLElement & { [CLOSE]?: (toast: Element, reason: ToastCloseReason) => void };

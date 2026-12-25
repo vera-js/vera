@@ -10,6 +10,7 @@ import { CONFIRM_LOOK, CONFIRM_SHEET } from './dialog/confirm-styles.js';
 import { showModal } from './dialog/open.js';
 import { ADOPTED } from './dialog/plain-names.js';
 
+/** What `confirm()` asks, and how. */
 export type ConfirmOptions = {
   /** The question: the dialog's heading and its name. Text, never markup, as every option here. */
   title: string;

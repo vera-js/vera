@@ -8,6 +8,7 @@
  */
 import { composing } from './composing.js';
 
+/** What a document knows of its hovered layers: one is open at a time. */
 export type HoverState = {
   /** The open layer and its trigger, or neither. */
   tip?: HTMLElement | undefined;
@@ -24,6 +25,7 @@ export type HoverState = {
   win: Window & typeof globalThis;
 };
 
+/** One kind of layer that a hover or a focus opens: its times, how it is found, and how it is shown. */
 export type HoverLayer = {
   /** The document's key for the state, and a root's key for "listening": `_$…$` names the minifier leaves alone. */
   state: string;

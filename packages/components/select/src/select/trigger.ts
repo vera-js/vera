@@ -19,7 +19,7 @@ import type { SelectController } from '@verajs/hooks/selectable';
  * user slotted in arrives here. `fallbackTrigger` is the exception: select's own trigger, handed over so a close that
  * refocuses has somewhere to land when nothing is slotted; it is never stamped here (the template does that).
  */
-export type AssignedParts = {
+type AssignedParts = {
   trigger?: Element | undefined;
   value?: Element | undefined;
   /**
@@ -32,7 +32,7 @@ export type AssignedParts = {
 };
 
 /** What the trigger reads from its host: functions, so attribute changes stay live. */
-export type TriggerHost = {
+type TriggerHost = {
   /**
    * The host's id prefix for the ARIA stamped onto markup it does not render. `aria-controls` is an ID reference, and
    * a light-DOM host's ids share the page document with every other component's: two hosts both stamping

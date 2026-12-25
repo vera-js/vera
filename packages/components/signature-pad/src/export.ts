@@ -6,6 +6,7 @@ import { misuse } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { HEIGHT, strokesIn, WIDTH } from './signature-pad/stroke.js';
 
+/** The file that `toFile()` makes of the drawing. */
 export type ToFileOptions = {
   /** The file's type; default `image/png`. An engine that cannot write it refuses, and so does this. */
   type?: string;

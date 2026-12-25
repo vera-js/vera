@@ -33,10 +33,10 @@ export const escapeClears = (type: string, state: ClearState): boolean =>
 export const FOLLOWED = ['name', 'type', 'placeholder', 'autocomplete'] as const;
 
 /** The development warnings a host and its input call for, by code, each decided from values alone. */
-export type Warning = 'input-no-name' | 'input-reveal-not-password' | 'input-size-on-host';
+type Warning = 'input-no-name' | 'input-reveal-not-password' | 'input-size-on-host';
 
 /** What the warnings decision reads of the host and its input. */
-export type WarnState = {
+type WarnState = {
   /** The input has an accessible name (a label, `aria-label`, `aria-labelledby`, or a `title`). */
   readonly named: boolean;
   /** The host asks for `reveal`. */

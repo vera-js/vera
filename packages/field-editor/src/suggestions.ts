@@ -15,6 +15,7 @@ import type { TextEdit, TextRange } from './merge.js';
 import { createNote, tell } from './note.js';
 import { placesIn, viewIn } from './view-in.js';
 
+/** A change somebody proposes: other words for a stretch of the text, or none. */
 export type Suggestion = {
   /** Its own in its list. */
   id: string;
@@ -33,6 +34,7 @@ export type BeforeSuggestionDetail = { suggestions: readonly Suggestion[]; accep
 export type SuggestionsChangeDetail = { left: number } & Told;
 /** In the page's language: the two buttons, and what a screen reader is told at a suggestion. */
 export type SuggestionWords = { accept: string; refuse: string; removed: string; added: string; lineBreak: string };
+/** The words of `suggestions()`. */
 export type SuggestionsOptions = { words?: Partial<SuggestionWords> | undefined };
 
 type Told = { accepted: readonly string[]; refused: readonly string[]; gone: readonly string[]; back: readonly string[] };

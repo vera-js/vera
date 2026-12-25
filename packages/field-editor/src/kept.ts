@@ -6,5 +6,6 @@ import type { EditorSelection } from '@codemirror/state';
  * brought back. So a text its writer emptied is not brought back after a move. The minifier leaves the name alone, and `./place` is a bundle of its own.
  */
 export const KEPT = '_$veraFieldKept$';
-export type Kept = { text: string; undone: unknown; selection?: EditorSelection };
+type Kept = { text: string; undone: unknown; selection?: EditorSelection };
+/** A textarea that remembers what its editor was, from one time on the page to the next. */
 export type KeptField = HTMLTextAreaElement & { [KEPT]?: Kept | undefined };

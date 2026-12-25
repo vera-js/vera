@@ -26,7 +26,9 @@ import type { Parsed, ParsedObject } from './parse.js';
 import { startsCustomProperty, FORBIDDEN_KEYS } from './parse.js';
 import type { EngineConnector, EngineSeams } from './types.js';
 
+/** Answers a state path by its segments; `global` for one written with `@`. */
 export type Read = (segments: string[], global: boolean) => unknown;
+/** A compiled expression, run with what reads its paths. */
 export type Thunk = (read: Read) => unknown;
 /** `./compile.ts`'s part: what stands at a call the language has no function for, from its name to where reading goes on. */
 export type AtCall = (name: string, at: number, args: readonly Thunk[], source: string, from: number) => { thunk: Thunk; end: number };

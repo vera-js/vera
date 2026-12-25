@@ -31,6 +31,7 @@ export type SchedulerServed = {
   release(): void;
 };
 
+/** A way to show days: which are on show, how to go on from them, and what draws them. */
 export type SchedulerView = {
   /** A list, with no places beside each other: the arrows lead a cut event nowhere, and stay the page's. */
   flat?: boolean;

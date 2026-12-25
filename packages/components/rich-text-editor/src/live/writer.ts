@@ -13,6 +13,7 @@ import { PROSE } from '../diagnostics.js';
 import { WORDS, isBetween, isKeepable, joined, keepsOf, ownOf, refusedIn } from './own.js';
 import type { Pair } from './own.js';
 
+/** Writes the document back as HTML. */
 export type Writer = {
   /** One block, as HTML; its tags too where it is words the page had none around. */
   html: (node: ProseNode) => string;

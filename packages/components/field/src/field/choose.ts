@@ -20,7 +20,7 @@ export const VALIDITY_KEYS = [
   'valueMissing',
 ] as const;
 
-export type ValidityKey = (typeof VALIDITY_KEYS)[number];
+type ValidityKey = (typeof VALIDITY_KEYS)[number];
 
 /** What the chooser reads of the control: its validity flags and the browser's message. */
 export type Validity = { readonly valid: boolean; readonly validationMessage: string } & Readonly<Partial<Record<ValidityKey, boolean>>>;
@@ -29,7 +29,7 @@ export type Validity = { readonly valid: boolean; readonly validationMessage: st
 export type ErrorPart = { readonly when: string | null; readonly text: string };
 
 /** The part to show (its index in the parts given) and the text to show in it; null when nothing shows. */
-export type Choice = { readonly index: number; readonly text: string } | null;
+type Choice = { readonly index: number; readonly text: string } | null;
 
 /** A `data-when` value names a key the chooser can test. Anything else never matches (development warns). */
 export const isValidityKey = (when: string): when is ValidityKey => (VALIDITY_KEYS as readonly string[]).includes(when);

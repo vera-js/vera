@@ -28,8 +28,10 @@ export type Shown = {
   wrap: boolean;
 };
 
+/** What the live editor is made with. */
 export type LiveOptions = Omit<FieldOptions, 'language' | 'code'> & { shown: Shown };
 
+/** The live editor, once it is loaded. */
 export type Live = FieldEditor & {
   /** Indents the lines of the selection by one step, or takes one off. False where nothing may be written. */
   indent: (less: boolean) => boolean;

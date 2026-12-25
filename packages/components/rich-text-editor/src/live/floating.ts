@@ -75,7 +75,7 @@ const floatingOf = (host: HTMLElement, toolbar: HTMLElement, lend: Lend): Floati
   };
 };
 
-export type Floater = {
+type Floater = {
   /** The toolbar that floats now, or null for none: placed on the selection, or hidden. Another toolbar, or null, gives the last one back. */
   set: (toolbar: HTMLElement | null) => void;
   release: () => void;

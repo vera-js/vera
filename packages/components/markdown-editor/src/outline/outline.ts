@@ -11,6 +11,7 @@ import { outlineList } from '@verajs/components-utils';
 import type { MarkdownPlugin } from '../types.js';
 import { headingsOf, movedSection } from './headings.js';
 
+/** The words of `outline()`. */
 export type OutlineOptions = {
   /** The words an empty heading's item says, so its row is not blank. */
   empty?: string;

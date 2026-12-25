@@ -132,6 +132,7 @@ const blank = (draw: (attrs: Attrs | null) => DOMOutputSpec) => (attrs: Attrs | 
 /** The engine's own, which its types leave out: the rules of these specs in the order it asks them. */
 const { schemaRules } = ProseParser as unknown as { schemaRules: (of: Record<'nodes' | 'marks', object>) => ParseRule[] };
 
+/** A schema made of ours and the plugins', with all that reads and draws by it. */
 export type Made = {
   schema: Schema;
   check: MarkupCheck;

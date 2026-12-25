@@ -13,6 +13,7 @@ import type { MarkdownFilesDetail, MarkdownPlugin } from '../types.js';
 import { shownAs, written } from '../markdown-editor/address.js';
 import { controlsOf, hostOf, liveIn } from '../markdown-editor/host-of.js';
 
+/** How `uploads()` sends a file and writes it down. */
 export type UploadOptions = {
   /** Sends a file, and answers its address. `signal` says that it is not wanted any more; `onprogress` takes a share from 0 to 1. */
   upload: (file: File, options: { signal: AbortSignal; onprogress: (share: number) => void }) => Promise<string>;

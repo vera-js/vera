@@ -50,7 +50,7 @@ const isEmptyText = (state: EditorState): boolean => {
   return only !== null && only.isTextblock && only.content.size === 0;
 };
 
-export type MarksOptions = {
+type MarksOptions = {
   /** The textarea's placeholder, read at each draw. */
   placeholder: () => string;
   /** The prompt on an empty block, read at each draw. */

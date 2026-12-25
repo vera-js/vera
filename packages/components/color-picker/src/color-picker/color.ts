@@ -7,6 +7,7 @@
 export type Hsva = { h: number; s: number; v: number; a: number };
 /** sRGB, each 0 to 1. */
 export type Rgba = { r: number; g: number; b: number; a: number };
+/** How a color is written. */
 export type Format = 'hex' | 'rgb' | 'oklch';
 
 export const toRgba = ({ h, s, v, a }: Hsva): Rgba => {

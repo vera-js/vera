@@ -17,6 +17,7 @@ import { IMPORTANT, RULES, SHEET } from './split-view/sheet.js';
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-split-view', attributes: ['orientation', 'sizes', 'disabled'], ownsChildren: true } as const;
 
+/** The element, with its attributes as properties. */
 export type SplitViewHost = HTMLElement & { orientation: string | null; sizes: string | null; disabled: string | null };
 
 /** What changed it: a drag or a double click, a key, or find-in-page. */

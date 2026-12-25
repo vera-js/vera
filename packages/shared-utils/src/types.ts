@@ -83,6 +83,7 @@ export type HandlerHolder = {
  */
 export type PropertyHost = Element & Record<string, unknown>;
 
+/** Core's `untracked`, with up to three arguments handed on, so a call needs no closure. */
 export type Untracked = <A, B, C, R>(fn: (a: A, b: B, c: C) => R, a?: A, b?: B, c?: C) => R;
 
 /**

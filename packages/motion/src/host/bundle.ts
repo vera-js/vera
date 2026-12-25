@@ -11,6 +11,7 @@
  */
 import type { MotionHostOptions, MotionKernelSeams } from '../types.js';
 
+/** A set of motion modules as one: wired as it is, or called with options first. */
 export type MotionBundle = {
   (options?: MotionHostOptions): (seams: MotionKernelSeams) => void;
   (seams: MotionKernelSeams): void;

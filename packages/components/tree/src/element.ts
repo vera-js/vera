@@ -16,6 +16,7 @@ import type { TreeIsOpen, TreeMayMove, Way, Wired } from './types.js';
 
 export type { TreeToggleDetail } from './types.js';
 
+/** The element, with its methods and its properties. */
 export interface TreeHost extends HTMLElement {
   selection: string | null;
   /** Shows the items whose label holds `text` and the branches around them; answers how many match. Empty: no filter. */

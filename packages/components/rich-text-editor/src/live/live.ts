@@ -34,6 +34,7 @@ export { dropAt, moved } from './features.js';
 /** The keys by command, for the shortcuts panel, by the same name. */
 export { keysOf, type KeyRow } from './key-table.js';
 
+/** What the live editor is made with. */
 export type LiveOptions = {
   field: HTMLTextAreaElement;
   /** The element: the gutter's tools let the pointer go only when it leaves it. */
@@ -58,6 +59,7 @@ export type LiveOptions = {
   remember?: () => string | null;
 };
 
+/** The live editor, once it is loaded. */
 export type Live = LiveField & {
   /** The engine's own view, for this package's tests: the element never hands it out. */
   prose: EditorView;

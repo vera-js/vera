@@ -2,6 +2,7 @@
 import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
 
 type Select = (more?: string) => string;
+/** How the look's selectors are written for one form: the element's, or the page's own input's. */
 export type Names = {
   box: Select;
   /** The input in the box, above a page's ordinary input rules. */

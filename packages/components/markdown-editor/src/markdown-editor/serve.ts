@@ -16,7 +16,7 @@ export type ControlsKey = typeof CONTROLS;
 const WAKE = '_$veraMarkdownWake$';
 const PLUGINS = '_$veraMarkdownPlugins$';
 /** How a host is served: by the tag, or by a mark on the page's own box. */
-export type Way = {
+type Way = {
   /** How development names the host. */
   subject: string;
   /** What the names of its options and words start with. */
@@ -28,6 +28,7 @@ export type Way = {
   plugins: () => MarkdownPlugin[];
 };
 type Controls = Way & Pick<MarkdownMethods, 'format' | 'insert' | 'receive' | 'ready' | 'commands'> & { live: () => Live | null };
+/** What is served: the element, or the page's own textarea. */
 export interface MarkdownHost extends HTMLElement {
   /** The tag's own property. */
   plugins?: MarkdownPlugin[];

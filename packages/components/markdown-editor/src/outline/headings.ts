@@ -7,7 +7,7 @@ import { endOf, fencesOf, frontOf, lineAt } from '../markdown-editor/lines.js';
 import type { Line } from '../markdown-editor/lines.js';
 import type { MarkdownChange, MarkdownState } from '../markdown-editor/commands.js';
 
-export type MarkdownHeading = {
+type MarkdownHeading = {
   /** Where its line begins. */
   at: number;
   level: number;

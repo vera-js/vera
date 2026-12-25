@@ -19,11 +19,14 @@ import { EDGE, GAP, isSide, sideFor } from './tour/side.js';
 export type TourStepDetail = { index: number; step: HTMLElement };
 /** Why it ended: the last step's button, the close button, Escape, or a call or the element's removal. */
 export type TourEndReason = 'done' | 'close' | 'escape' | 'script';
+/** The detail of `tourend`: why it ended, and at which step. */
 export type TourEndDetail = { reason: TourEndReason; index: number };
 
+/** What the element's methods call, while it is served. */
 export type Controls = { start: (index: number) => boolean; end: (reason: TourEndReason) => void };
 /** Where a served host keeps them: a `_$…$` name the minifier leaves alone. */
 const CONTROLS = '_$veraTour$';
+/** The element, with what its methods find on it. */
 export type TourHost = HTMLElement & { [CONTROLS]?: Controls };
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */

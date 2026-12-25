@@ -19,7 +19,7 @@ export type Page = {
   /** It also holds what this did not follow: a script that is no module and may load one, or a module that could not be read. */
   open: boolean;
 };
-export type Site = {
+type Site = {
   /** The folder a site's `/` is, as a path from the one checked, with its slash: `''` or `'public/'`. */
   root: string;
   /** The module at a path from the folder checked; undefined when there is none, or it could not be read. */

@@ -27,7 +27,7 @@ const wordsOf = (node: Node): string => {
 };
 
 /** How a host is served. */
-export type Way = {
+type Way = {
   /** How development names the host. */
   subject: string;
   /** What the names of its options start with. */

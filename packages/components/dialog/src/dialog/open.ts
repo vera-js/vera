@@ -37,7 +37,7 @@ export const inside = (dialog: Element, event: PointerEvent): boolean => {
  * would not see one in a shadow root.
  */
 export const OPEN = '_$veraDialogsOpen$';
-export type Locked = HTMLElement & { [OPEN]?: Set<HTMLDialogElement> };
+type Locked = HTMLElement & { [OPEN]?: Set<HTMLDialogElement> };
 
 /** A layer whose own Escape this is, wherever it stands in the dialog's root: a menu opened from in here may be elsewhere. One with `popover="manual"` has none. */
 const LAYERS = ['[popover]:not([popover="manual"]):popover-open', 'select:open'];

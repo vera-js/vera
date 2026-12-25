@@ -29,6 +29,7 @@ declare const __DEV__: boolean;
 /** The marker the client's delivery looks for (`deliver.ts`); the host's own, never classic's `"motion"`. */
 const MARK = 'host';
 
+/** What `renderHostMotion()` is told of the page. */
 export type RenderHostMotionOptions = {
   /** The array the page hands `wireDirectives`. */
   readonly wire?: readonly unknown[];
@@ -39,6 +40,7 @@ export type RenderHostMotionOptions = {
   readonly nonce?: string;
 };
 
+/** What `renderHostMotion()` did, and what it could not. */
 export type RenderHostMotionReport = {
   /** Elements marked and given rules. */
   readonly rendered: number;
@@ -79,7 +81,7 @@ const seamsFor = (wire: readonly unknown[], problems: { code: string; args: read
  * **Kinetics' server pass, as `@verajs/motion/ssr` hands it to `serveWith`**: it serves exactly the elements `only`
  * names, with kinetics' parser and generator, and reports as this pass does.
  */
-export type KineticsPass = (doc: MotionServerPage, options: { readonly wire: readonly unknown[]; readonly only: (element: Element) => boolean; readonly nonce?: string }) =>
+type KineticsPass = (doc: MotionServerPage, options: { readonly wire: readonly unknown[]; readonly only: (element: Element) => boolean; readonly nonce?: string }) =>
   { readonly rendered: number; readonly skipped: number; readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[] };
 
 /**

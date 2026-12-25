@@ -16,6 +16,7 @@ import { placesIn, viewIn } from './view-in.js';
 
 /** What the page can do about a mark, by a button beside its note. */
 export type MarkAction = { name: string; label: string };
+/** A place in the text that is marked, with what is said of it and what may be done. */
 export type Mark = {
   /** Its own in its source. */
   id: string;
@@ -35,6 +36,7 @@ export type MarkActionDetail = { source: string; mark: Mark; action: string };
 export type MarksChangeDetail = { gone: readonly MarkName[]; back: readonly MarkName[] };
 /** `markcurrent`: those the caret is in now. */
 export type MarkCurrentDetail = { marks: readonly MarkName[] };
+/** The words of `marks()`. */
 export type MarksOptions = {
   /** What a screen reader is told where a mark has no note. Default: Marked. */
   label?: string | undefined;

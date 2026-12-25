@@ -11,7 +11,7 @@ import { LEAST, minutesOf, timeOf } from './hours.js';
 import { eventOf } from './later.js';
 import type { SchedulerServed } from './views.js';
 
-export type LengthCalls = {
+type LengthCalls = {
   host: HTMLElement;
   list: HTMLElement;
   eventAt: (node: EventTarget | null) => HTMLElement | null;
@@ -25,6 +25,7 @@ export type LengthCalls = {
   ask: (item: HTMLElement, end: SchedulerPlace, was: SchedulerPlace, reason: SchedulerReason) => boolean;
 };
 
+/** Makes an event longer or shorter, by its edge, by keys or by the page's own form. */
 export type Length = {
   /** A key: true where it was this one's. */
   key: (event: KeyboardEvent, item: HTMLElement) => boolean;

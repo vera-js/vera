@@ -3,6 +3,7 @@ import { writeField } from './field-value.js';
 
 /** Where the person changed the same lines meanwhile, `clashes` are those in `now`, the text as it is, and nothing is written. */
 export type Received = { taken: true } | { taken: false; now: string; clashes: readonly { from: number; to: number }[] };
+/** How a text from outside is put in the field. */
 export type ReceiveOptions = {
   /** The text it was made from. Left out, the text as it is now. */
   from?: string | undefined;

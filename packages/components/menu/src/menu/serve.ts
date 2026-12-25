@@ -13,7 +13,7 @@ import { hoverOpens, listOf, opensMenu, outerOf, type StackHost, topOf } from '.
 const ITEM = 'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
 const inert = (item: Element): boolean => item.getAttribute('aria-disabled') === 'true';
 
-export type Seat = {
+type Seat = {
   /** What sends the events, and what a stack finds the menu by: the tag, or the page's own menu itself. */
   host: StackHost;
   menu: HTMLElement;
@@ -27,6 +27,7 @@ export type Seat = {
   /** The items, each time they are read anew. */
   dressed?: (items: readonly HTMLElement[]) => void;
 };
+/** A menu that is served: shown from its trigger, or at a point. */
 export type Served = { show: (focus: MenuFocus) => void; at: (keyed: Element | null, x: number, y: number) => void; release: () => void };
 
 /** One menu with its trigger or its target. Everything written on the author's nodes is given back at the release. */

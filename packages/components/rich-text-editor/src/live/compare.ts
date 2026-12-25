@@ -5,7 +5,7 @@
 import { WORDS } from './own.js';
 import type { Tags } from './bag.js';
 
-export type Alike = {
+type Alike = {
   tags: Tags;
   /** What a plugin says may go: these elements' own tags, and what its rules say is nothing. */
   harmless: ReadonlySet<string>;

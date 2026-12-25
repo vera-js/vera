@@ -9,7 +9,7 @@ const NEAR = 32;
 const MOST = 0.7;
 
 /** `finger`: what is around the list scrolls too. */
-export type Edge = { at: (x: number, y: number, finger?: boolean) => void; stop: () => void };
+type Edge = { at: (x: number, y: number, finger?: boolean) => void; stop: () => void };
 
 type Box = { left: number; right: number; top: number; bottom: number };
 export const within = ({ left, right, top, bottom }: Box, x: number, y: number): boolean => x >= left && x <= right && y >= top && y <= bottom;

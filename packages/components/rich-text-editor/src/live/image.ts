@@ -103,7 +103,7 @@ export const image: RichTextPlugin = {
   active: { image: (state) => figureAt(state) !== null },
 };
 
-export type UploadingOptions = {
+type UploadingOptions = {
   /** The page's upload, read when a file comes: null where it has none. */
   upload: (file: File) => Promise<string> | null;
   /** A command by its name, as a button's press runs it: the page is asked first. */

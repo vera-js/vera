@@ -20,6 +20,7 @@ import type { FileConflict, FileUploadOptions } from './file-browser/uploads.js'
 
 /** A folder's path ends in `/`. `date` is an ISO date or instant, `thumbnail` an address. */
 export type FileItem = { path: string; name: string; folder: boolean; size?: number; date?: string; thumbnail?: string };
+/** What a person may do with files, by the name its source has for it. */
 export type FileAction = 'open' | 'create' | 'rename' | 'move' | 'copy' | 'remove' | 'upload';
 export type { FileConflict, FileUploadOptions } from './file-browser/uploads.js';
 /** The pairs of what has another path, or those with what failed. Nothing where no path changed. */
@@ -40,6 +41,7 @@ export type FileSource = {
   /** Whether an act may be done on these now; asked as the menu opens and at a key. */
   can?(action: FileAction, items: FileItem[]): boolean;
 };
+/** The element, with its attributes as properties. */
 export type FileBrowserHost = HTMLElement & { source: FileSource | null; path: string | null; layout: string | null; sort: string | null; refresh(): Promise<void> };
 /** `filebrowsererror`: the act that failed (`list` for a folder that would not open) and what it failed with. */
 export type FileBrowserErrorDetail = { action: string; error: unknown };

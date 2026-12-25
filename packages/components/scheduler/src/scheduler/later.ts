@@ -10,7 +10,7 @@ import type { SchedulerDay } from './views.js';
 import { ownName } from './words-on.js';
 
 /** A part over `span` days from the day `at`, in a line that no other part of its row has. `first`: the page's own node; `last`: the event ends in it. */
-export type Part = { event: HTMLElement; at: number; span: number; line: number; first: boolean; last: boolean };
+type Part = { event: HTMLElement; at: number; span: number; line: number; first: boolean; last: boolean };
 
 /** The parts in a range cut into rows of `every` days, the first of them from the day `begin`, of the events that `takes` answers true for. */
 export const partsOf = (days: readonly SchedulerDay[], [from, to]: readonly [number, number], every: number, takes: (event: HTMLElement, until: number, day: number) => boolean, begin = from): Part[] => {
@@ -44,7 +44,7 @@ type Later = HTMLElement & { _$veraEvent$?: HTMLElement };
 export const eventOf = (node: Element | null): HTMLElement | null => (node?.closest('[data-vera-own="later"]') as Later | null)?._$veraEvent$ ?? null;
 
 /** What a view writes on events, and gives back on those that it did not write again. `marks` are attributes of ours. */
-export type Painter = {
+type Painter = {
   begin: () => void;
   /** `ends`: the event ends in this part, and has its edge there. */
   write: (node: HTMLElement, values: Readonly<Record<string, number>>, mark?: string, ends?: boolean) => void;

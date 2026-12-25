@@ -90,7 +90,7 @@ const after = (item: Element): Element | null => {
 };
 
 /** What one reading found: the days of the range in order, the page's earlier ones, and those of its days that are not on show. */
-export type Read = { days: SchedulerDay[]; before: SchedulerDay[]; out: HTMLElement[] };
+type Read = { days: SchedulerDay[]; before: SchedulerDay[]; out: HTMLElement[] };
 
 /** Reads the list, and fills the range. `title` is what the heading of a day of ours says. */
 export const readDays = (list: HTMLElement, [first, last]: readonly [number, number], title: (day: number) => string): Read => {

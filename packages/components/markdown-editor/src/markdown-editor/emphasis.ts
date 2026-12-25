@@ -9,8 +9,9 @@
 import type { SyntaxNode, Tree } from '@lezer/common';
 import type { MarkdownChange } from './commands.js';
 
+/** The emphases a command puts on or takes off. */
 export type EmphasisKind = 'bold' | 'italic' | 'strike';
-export type Parse = (text: string) => Tree;
+type Parse = (text: string) => Tree;
 
 const BIT: Record<EmphasisKind, number> = { bold: 1, italic: 2, strike: 4 };
 const KINDS = Object.keys(BIT) as EmphasisKind[];

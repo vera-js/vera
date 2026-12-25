@@ -26,7 +26,7 @@ export type NameReading = {
   explicit: boolean;
 };
 
-export type NameWarning = 'button-no-name' | 'button-empty-name' | 'button-name-mismatch';
+type NameWarning = 'button-no-name' | 'button-empty-name' | 'button-name-mismatch';
 
 /**
  * **The accessible-name warnings for one control.**

@@ -18,6 +18,7 @@ import { spring } from './host/springs.js';
 
 declare const __DEV__: boolean;
 
+/** How a number goes to its end, and who is told on the way. */
 export type TweenOptions = {
   /** Seconds, as `play` is. Default 0.6. */
   readonly duration?: number;

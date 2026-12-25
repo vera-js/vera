@@ -9,7 +9,7 @@ import { FIELD, isOwn } from './days.js';
 import { eventOf } from './later.js';
 import { wordsOn } from './words-on.js';
 
-export type PickCalls = {
+type PickCalls = {
   host: HTMLElement;
   list: HTMLElement;
   /** The event that a node is in, by a later part of it too. */
@@ -23,6 +23,7 @@ export type PickCalls = {
   changed: (items: HTMLElement[], reason: SchedulerReason) => void;
 };
 
+/** Which events are picked. */
 export type Picking = {
   picked: () => HTMLElement[];
   /** The events that go with `item`: those picked where it is one of them, itself first. */

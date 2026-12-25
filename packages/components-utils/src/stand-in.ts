@@ -25,6 +25,7 @@ export const isPopoverOpen = (node: Element): boolean => {
   }
 };
 
+/** A node that a popup is anchored to in place of its trigger. */
 export type StandIn = {
   /** What it serves: a caller whose render replaced either makes a new one. */
   readonly popup: HTMLElement;
@@ -39,6 +40,7 @@ export type StandIn = {
   release(): void;
 };
 
+/** What a `StandIn` is made for. */
 export type StandInOptions = {
   /** The popup, a popover. */
   popup: HTMLElement;

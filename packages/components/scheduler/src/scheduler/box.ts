@@ -4,7 +4,7 @@
  */
 import { eatClick, eatRelease } from './eat.js';
 
-export type BoxCalls = {
+type BoxCalls = {
   host: HTMLElement;
   list: HTMLElement;
   /** Whether a press there may begin one. */

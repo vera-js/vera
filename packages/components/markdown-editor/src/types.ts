@@ -32,6 +32,7 @@ export type MarkdownCommandState = {
   value?: string | undefined;
 };
 
+/** The methods of the element, and of a textarea that `./plain` serves. */
 export type MarkdownMethods = {
   format: (name: string, value?: string) => boolean;
   insert: (text: string, at?: number) => boolean;

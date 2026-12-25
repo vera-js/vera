@@ -14,6 +14,7 @@ import { Plugin, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { RichTextPlugin } from '../types.js';
 
+/** The words of `outline()`. */
 export type OutlineOptions = {
   /** The words an empty heading's item says, so its row is not blank. */
   empty?: string;

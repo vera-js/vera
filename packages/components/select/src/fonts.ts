@@ -6,6 +6,7 @@
  */
 import type { SelectOption } from '@verajs/hooks/selectable';
 
+/** What `fontOptions()` makes of a list of fonts. */
 export type FontOptions = {
   /** The preview's text. The font's name where there is none. */
   sample?: string;

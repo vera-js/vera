@@ -7,6 +7,7 @@ import { PROSE } from './diagnostics.js';
 import { partsIn, quartersOf, read } from './image-cropper/parts.js';
 import { fit, pixels, turned } from './image-cropper/rect.js';
 
+/** The file that `toFile()` makes of the crop. */
 export type ToFileOptions = {
   /** The file's type; default `image/png`. An engine that cannot write it refuses, and so does this. */
   type?: string;

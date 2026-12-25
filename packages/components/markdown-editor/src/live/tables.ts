@@ -17,16 +17,16 @@ type Piece = {
   text: string;
   parts: readonly string[];
 };
-export type Cell = {
+type Cell = {
   at: number;
   to: number;
   pieces: Piece[];
 };
-export type Content = {
+type Content = {
   aligned: string[];
   rows: Cell[][];
 };
-export type Table = {
+type Table = {
   from: number;
   to: number;
   /** Its own text: two tables with the same one are drawn alike. */

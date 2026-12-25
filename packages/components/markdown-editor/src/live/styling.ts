@@ -60,7 +60,7 @@ export type Sign = {
   /** The `## ` a heading's line begins with. */
   opens?: boolean;
 };
-export type Marks = {
+type Marks = {
   looks: Range<Decoration>[];
   signs: Sign[];
 };

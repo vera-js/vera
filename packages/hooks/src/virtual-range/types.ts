@@ -7,6 +7,7 @@ export type VirtualRangeOptions = { count: number; estimate: number; overscan?: 
 /** What is seen: `top` is how far the rows are scrolled, `height` how much of them shows, and `travel` which way they were last scrolled. */
 export type View = { top: number; height: number; travel?: -1 | 0 | 1 };
 
+/** The sizes and places of a long list's rows, and which of them are in view. */
 export type VirtualRange = {
   readonly count: number;
   /** The height of all rows. */

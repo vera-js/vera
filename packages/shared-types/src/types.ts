@@ -19,7 +19,7 @@ export type Autoloader = (element: HTMLElement) => void;
 export type CSSResultGroup = { styleSheet: CSSStyleSheet; cssText: string };
 
 /** A component's render: run on its first pass and again when what it read changes */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the wired renderer decides what a template is and what else it takes
 export type Renderer = (template: any, container: HTMLElement | ShadowRoot, ...args: any[]) => any;
 
 /* ── Spoken by @verajs/core and @verajs/lite (moved from core's types, 2026-11-17); each re-exports what it uses ── */

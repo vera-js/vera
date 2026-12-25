@@ -13,6 +13,7 @@ import type { MarkdownPlugin } from '../types.js';
 import { readAddress, unescaped } from '../markdown-editor/address.js';
 import { hostOf, symbolsOf } from '../markdown-editor/host-of.js';
 
+/** Which pictures `pictures()` draws. */
 export type PictureOptions = {
   /** The address to load for the one in the text; null draws none, and the text stays. Default: the same. */
   address?: ((written: string) => string | null) | undefined;

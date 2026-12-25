@@ -30,6 +30,7 @@ export type LightboxActionDetail = { value: string; index: number; item: HTMLAnc
 
 /** Where a served host keeps its opener: a `_$…$` name the minifier leaves alone. */
 const OPEN = '_$veraLightboxOpen$';
+/** The element, with what `open` finds on it. */
 export type LightboxHost = HTMLElement & { [OPEN]?: (index: number) => void; readonly index?: number };
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */

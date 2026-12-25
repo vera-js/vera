@@ -21,7 +21,7 @@ import { floater, type Lend } from './floating.js';
 /** One address and nothing else, with a scheme: a relative path pasted as text is text. */
 const ADDRESS = /^(?:https?:\/\/|mailto:|tel:)\S+$/i;
 
-export type LinkingOptions = {
+type LinkingOptions = {
   /** The element: where the page's card is, and what the floater listens on. */
   host: HTMLElement;
   /** A command by its name, as a button's press runs it: the page is asked first. */

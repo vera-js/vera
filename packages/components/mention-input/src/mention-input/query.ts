@@ -1,6 +1,7 @@
 /** **What is being typed at the caret**: a trigger and the text after it, or nothing. No state and no DOM. */
 import { BEFORE_TRIGGER } from '@verajs/components-utils';
 
+/** A mention being typed: its trigger, and the text after it. */
 export type Query = {
   trigger: string;
   /** The text between the trigger and the caret. */

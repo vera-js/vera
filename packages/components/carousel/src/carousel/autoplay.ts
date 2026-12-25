@@ -10,6 +10,7 @@ const MOST_MS = 2 ** 31 - 1;
 const STOPPED = '_$veraCarouselStopped$';
 type Stoppable = HTMLElement & { [STOPPED]?: boolean };
 
+/** The clock that turns a carousel's pages. */
 export type Autoplay = {
   /** The list is at rest, or something it depends on changed: the page shown has its whole time again. */
   rest: () => void;

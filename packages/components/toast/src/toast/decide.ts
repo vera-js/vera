@@ -27,7 +27,7 @@ export const durationOf = (given: number | null, region: number | null, asks: bo
   given ?? (asks ? Infinity : (region ?? Math.max(LEAST_MS, length * MS_PER_CHARACTER)));
 
 /** What the region knows when it asks whether time may run. */
-export type Attention = { hovered: boolean; focused: boolean; hidden: boolean; behindModal: boolean };
+type Attention = { hovered: boolean; focused: boolean; hidden: boolean; behindModal: boolean };
 
 /**
  * **Time runs only while a toast can be read, and reached if it has something to reach.** Behind a modal the region is

@@ -9,6 +9,7 @@ import { EditorView, keymap, ViewPlugin } from '@codemirror/view';
 import { ACCENT, BORDER, BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SURFACE, WARNING } from '@verajs/components-utils';
 import { viewIn } from './view-in.js';
 
+/** Where the search panel is, and its words. */
 export type SearchOptions = {
   /** The panel is over the text. Default true. */
   top?: boolean;

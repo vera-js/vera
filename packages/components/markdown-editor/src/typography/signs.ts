@@ -6,6 +6,7 @@ import { lineAt } from '../markdown-editor/lines.js';
 
 /** The quotes around words, and those of a quote in a quote. A space in one is written with it. */
 export type TypographyQuotes = readonly [open: string, close: string, innerOpen: string, innerClose: string];
+/** Which signs `typography()` puts for what is typed. */
 export type TypographyOptions = {
   /** In place of the language's own; false leaves `"` and `'` as they are, but for an apostrophe inside a word. */
   quotes?: TypographyQuotes | false | undefined;
@@ -19,9 +20,9 @@ export type TypographyOptions = {
   replace?: Readonly<Record<string, string>> | undefined;
 };
 /** A sign that was written for others, while nothing but typing came after it: its place in the line, and what was typed for it. */
-export type Made = { at: number; to: number; typed: string };
+type Made = { at: number; to: number; typed: string };
 /** From `at` in the line to the caret stands `insert`, for the characters `typed`. The two are one where they are to stay. */
-export type Sign = { at: number; typed: string; insert: string };
+type Sign = { at: number; typed: string; insert: string };
 
 /** U+202F, a narrow space no line breaks at. */
 const THIN = '\u202F';

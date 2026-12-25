@@ -11,7 +11,7 @@ import { serveEdge, within } from './edge.js';
 import { serveHold } from './hold.js';
 import { ownName, wordsOn } from './words-on.js';
 
-export type MoveCalls = {
+type MoveCalls = {
   host: HTMLElement;
   list: HTMLElement;
   /** The event a node is in, or null. */
@@ -32,6 +32,7 @@ export type MoveCalls = {
   cutText: () => string;
 };
 
+/** Moves events, by a drag or by cut and paste. */
 export type Moving = {
   /** What Ctrl+X marked and the page still has. */
   cut: () => HTMLElement[];

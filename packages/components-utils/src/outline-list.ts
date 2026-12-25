@@ -3,6 +3,7 @@
  * under marked `aria-current="location"`. It is written only where the headings' levels or words changed, and the mark only where it moves.
  */
 export type OutlineHeading = { at: number; level: number; text: string };
+/** A nav that lists a text's headings, kept in step with it. */
 export type OutlineList = {
   /** The headings as they are now, in order, and where the caret is. */
   set: (headings: OutlineHeading[], from: number) => void;

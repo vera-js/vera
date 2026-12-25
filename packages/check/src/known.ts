@@ -4,6 +4,7 @@
  * component puts nothing on a page without a renderer. `known.json`.
  */
 export type Known = Record<string, { version: string; files: Record<string, string[]>; draws?: { tag: string; files: string[] }; calls?: Record<string, { argument: number; options: string[] }> }>;
+/** A file of a package's `dist`, as the release has it: what it needs, and the element it draws, if any. */
 export type Bundle = { package: string; version: string; needs: string[]; draws?: string | undefined };
 
 /** Every bundle we publish, by its file name. No two packages share one (`scripts/build-known.mjs` refuses it). */

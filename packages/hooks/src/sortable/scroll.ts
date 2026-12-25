@@ -1,6 +1,6 @@
 /** **Scrolling while a row is held near an edge.** The scrollers are found once per drag; each frame reads, and the caller writes. */
 
-export type Axis = 'x' | 'y';
+type Axis = 'x' | 'y';
 
 /** How near an edge scrolls, in pixels, or a quarter of a small scroller. */
 const EDGE = 48;

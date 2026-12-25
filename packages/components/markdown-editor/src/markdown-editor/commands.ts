@@ -21,6 +21,7 @@ export type MarkdownChange = {
   insert: string;
   select: [from: number, to: number];
 };
+/** One replacement in the text. */
 export type Edit = {
   from: number;
   to: number;

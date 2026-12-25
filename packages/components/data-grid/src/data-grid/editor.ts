@@ -10,7 +10,7 @@ import type { DataGridEditDetail } from '../types.js';
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-export type Editor = {
+type Editor = {
   /** The open cell, or null. */
   cell: () => Cell | null;
   field: () => Field | null;

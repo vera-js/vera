@@ -17,6 +17,7 @@ const SUBMITS = 'button:not([type="button" i],[type="reset" i]),input:is([type="
 /** What a required control left empty asks. `own` is false where the browser asks it too, of a control that is still `required`. `row` has the focus at a blocked submit. */
 export type Missing = { message: string; own: boolean; control: HTMLInputElement; row: HTMLElement | null };
 
+/** A host's validity, held and said for it: `hold` sets what is missing or clears it, `report` runs a `reportValidity`. */
 export type Refused = { hold: (missing: Missing | null) => void; report: (ask: () => boolean) => boolean; release: () => void };
 
 /** `mark` is written on the line, for the look; `heard` is what the controls are in, or the one control. */

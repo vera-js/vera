@@ -13,7 +13,7 @@
 export type Spoken = 0 | 1 | 2;
 
 /** The count's next state, and what to say now (null: say nothing). */
-export type Step = { readonly spoken: Spoken; readonly say: { readonly left: number } | null };
+type Step = { readonly spoken: Spoken; readonly say: { readonly left: number } | null };
 
 /**
  * The lines, in whole characters: the warning is due from ceil(80%) of the limit; it is re-armed at or below

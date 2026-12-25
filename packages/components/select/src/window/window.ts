@@ -21,6 +21,7 @@ export type Run = { gap: number; start: number; end: number };
 /** What to draw: one or two runs, then `tail` pixels of empty list. */
 export type Span = { runs: Run[]; tail: number };
 
+/** Which rows of a long list are drawn, by what is seen of it. */
 export type SelectWindow = {
   /** The rows to draw for `count` rows; `keep` (the active row, or -1) is among them. */
   span: (count: number, keep: number) => Span;
