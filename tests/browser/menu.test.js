@@ -138,7 +138,7 @@ it('a menu we open has the focus at once: an ArrowDown in the same task is its o
   };
   const context = await mount(`<div slot="target" tabindex="0">Row</div><div slot="menu" aria-label="Acts">${ITEMS}</div>`, 'opener="context"');
   const row = context.querySelector('[slot="target"]');
-  ways['the context menu key'] = () => (row.focus(), row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: -1 })));
+  ways['the context menu key'] = () => (row.focus(), row.dispatchEvent(new PointerEvent('contextmenu', { bubbles: true, cancelable: true, button: -1 })));
   for (const [way, open] of Object.entries(ways)) {
     const own = way === 'the context menu key' ? context : el;
     const done = toggled(menuOf(own));
@@ -475,11 +475,18 @@ it('two show() calls in one task: the last says where focus goes, the menu opens
   expect(opens, ON).to.equal(1);
   const other = await mount();
   other.parentElement.querySelector('.before').focus();
-  other.show('menu');
   other.show('none');
+  other.show('menu');
   await until(() => isOpen(other), `${ON}: the other is open`, 2000);
   await frame();
-  expect(focused(), `${ON}: the last call says`).to.equal('before');
+  expect(document.activeElement === menuOf(other), `${ON}: the last call says (focus: ${focused()})`).to.equal(true);
+  /** Each call moves the focus at once, and 'none' moves nothing: it stays where the call before it put it. */
+  const third = await mount();
+  third.parentElement.querySelector('.before').focus();
+  third.show('first');
+  third.show('none');
+  await frame();
+  expect([isOpen(third), focused()], `${ON}: 'none' leaves it there`).to.deep.equal([true, 'rename']);
   expect(el.querySelectorAll('[data-vera-part="point"]').length <= 1, `${ON}: stand-ins`).to.equal(true);
 });
 

@@ -293,6 +293,14 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
       }
     };
 
+    /**
+     * An Enter that went down elsewhere, where the page opened this menu, and is pressed on: its keypress comes to the item that has the focus now, and would
+     * choose it.
+     */
+    const onMenuPress = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' && pressed === null && own(event.target as Element)) event.preventDefault();
+    };
+
     /** An item chosen: its own click has run (it is this event); then `menuaction`, then close unless kept open. */
     const onMenuClick = (event: MouseEvent) => {
       const item = (event.target as Element).closest?.(ITEM);
@@ -361,6 +369,7 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
       menu[method]('beforetoggle', onBeforeToggle);
       menu[method]('toggle', onToggle);
       menu[method]('keydown', onMenuKey);
+      menu[method]('keypress', onMenuPress);
       menu[method]('click', onMenuClick);
       menu[method]('focusin', onFocus);
       menu[method]('focusout', onFocus);
