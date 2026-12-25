@@ -195,6 +195,10 @@ The element may be any `HTMLElement`; `LifecycleElement` is the type of one core
 
 An Escape pressed while text is being composed (an IME) is left to the input method.
 
+**One region at a time.** With two open at once, one inside the other or side by side, a single Escape closes both in a browser
+that has no `CloseWatcher`. For a layer inside a layer use the platform's `popover` or `<dialog>`: a region of this hook inside
+one of those closes first, and the next Escape closes the layer.
+
 An Escape that closes the region goes no further than the element, so a form around it that closes on Escape stays open. Where
 the engine has `CloseWatcher`, a page's listener still hears it in the capture phase, or with the focus outside the element.
 
