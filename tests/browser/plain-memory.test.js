@@ -3,8 +3,8 @@
  * made and taken out by the `innerHTML` around them, of which nothing tells them. Chromium alone, started with `--expose-gc`; the other engines skip. Every container and an app's own second
  * minification are `tests/plain-retention.test.mjs`'s, in Node.
  *
- * It runs in the production pass as well (`web-test-runner.config.mjs`): the fault it is for was in the minified files alone. Fewer than five of the forty may live, as in `memory.test.js`: a
- * collector may be late with the last one, and a fault holds all.
+ * It runs in the production pass as well (`web-test-runner.config.mjs`): the fault it is for was in the minified files alone. Two shapes of it: a listener for each holds all forty, of which fewer
+ * than five may live (a collector may be late with the last, as in `memory.test.js`); and the one listener a page has, made as the first is served, holds that first one, which must be gone.
  */
 import { expect } from '@esm-bundle/chai';
 import { wire } from '@verajs/core';
@@ -29,10 +29,11 @@ const FORMS = [
   {
     name: 'menu',
     markup: (i) => `<div popover data-vera-menu aria-label="M" id="m${i}"><button type="button">One</button><button type="button">Two</button></div><button type="button" popovertarget="m${i}">Go</button>`,
-    served: (menu) => menu.firstElementChild.getAttribute('role') === 'menuitem',
+    /** A closed menu is written on as it opens. */
+    served: (menu) => menu.isConnected,
     use: async (menu) => {
       menu.nextElementSibling.click();
-      await until(() => menu.matches(':popover-open'), `${ON}: open`, 3000);
+      await until(() => menu.matches(':popover-open') && menu.firstElementChild.getAttribute('role') === 'menuitem', `${ON}: open, and served`, 3000);
     },
   },
   {
@@ -60,8 +61,11 @@ const collect = async () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
   }
 };
-/** Forty, one after another, each served and used, and what is left of them once each was dropped. What it answers holds none. */
-const cycle = async ({ markup, served, use }, hold = () => {}) => {
+/**
+ * Forty, one after another, each served and used, and what is left of them once each was dropped: how many, and whether the first is among them. What it answers holds none. `next` runs after the
+ * first, while it is still in the page.
+ */
+const cycle = async ({ markup, served, use }, { hold = () => {}, next = () => {} } = {}) => {
   const refs = [];
   const one = async (i) => {
     holder.innerHTML = markup(i);
@@ -69,12 +73,13 @@ const cycle = async ({ markup, served, use }, hold = () => {}) => {
     await until(() => served(element), `${ON}: served`, 4000);
     await use?.(element);
     hold(element);
+    if (i === 0) await next();
     refs.push(new WeakRef(element));
     holder.innerHTML = '';
   };
   for (let i = 0; i < TIMES; i++) await one(i);
   await collect();
-  return refs.filter((ref) => ref.deref() !== undefined).length;
+  return { lived: refs.filter((ref) => ref.deref() !== undefined).length, first: refs[0].deref() !== undefined };
 };
 
 for (const form of FORMS)
@@ -84,13 +89,18 @@ for (const form of FORMS)
     const stays = document.body.appendChild(document.createElement('div'));
     const ends = new AbortController();
     try {
-      stays.innerHTML = form.markup('stays');
-      await until(() => form.served(stays.firstElementChild), `${ON}: the one that stays is served`, 4000);
       holder = document.body.appendChild(document.createElement('div'));
-      const lived = await cycle(form);
+      /** It comes second, so the first of the page is one that is dropped, and what the page has for all of them goes on. */
+      const next = async () => {
+        stays.innerHTML = form.markup('stays');
+        await until(() => form.served(stays.firstElementChild), `${ON}: the one that stays is served`, 4000);
+      };
+      const { lived, first } = await cycle(form, { next });
       expect(lived, `${ON}: ${lived} of ${TIMES} live`).to.be.below(5);
-      const held = await cycle(form, (element) => document.addEventListener('planted', () => element.isConnected, { signal: ends.signal }));
-      expect(held, `${ON}: CONTROL`).to.equal(TIMES);
+      expect(first, `${ON}: the first of the page lives`).to.equal(false);
+      expect(form.served(stays.firstElementChild), `${ON}: CONTROL, the one that stays`).to.equal(true);
+      const held = await cycle(form, { hold: (element) => document.addEventListener('planted', () => element.isConnected, { signal: ends.signal }) });
+      expect(held, `${ON}: CONTROL`).to.deep.equal({ lived: TIMES, first: true });
     } finally {
       ends.abort();
       stays.remove();
