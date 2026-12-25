@@ -5,6 +5,7 @@ import { wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/button/dist/development/vera-button.js';
 import { adopt } from '../../packages/components/button-group/dist/development/vera-button-group.js';
+import { legible } from './legible.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -76,14 +77,22 @@ describe('button-group: look', () => {
     expect(corners(place(group('data-vera-orientation="vertical"'))[0])).to.deep.equal([true, true, false, false]);
   });
 
-  it('a pressed button of the page has the accent, and a <vera-button> its own look, whichever sheet came first (CONTROL: outside a group the page\'s has none)', async () => {
-    const vera = (on) => `<vera-button appearance="filled"><button aria-pressed="${on}">v</button></vera-button>`;
-    const [off, on, inside, out, outside] = place(`<div role="group" aria-label="g" data-vera-button-group><button aria-pressed="false">a</button><button aria-pressed="true">b</button>${vera(true)}</div><button aria-pressed="true">c</button>${vera(true)}<i style="color:var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)))">x</i>`);
+  it('a pressed button of the page has a tint and an edge, and a <vera-button> its own look (CONTROL: outside a group the page\'s has none)', async () => {
+    const vera = '<vera-button appearance="filled"><button aria-pressed="true">v</button></vera-button>';
+    const [off, on, inside, out, outside] = place(`<div role="group" aria-label="g" data-vera-button-group><button aria-pressed="false">a</button><button aria-pressed="true">b</button>${vera}</div><button aria-pressed="true">c</button>${vera}`);
     await until(() => outside.hasAttribute('data-vera-button') && inside.hasAttribute('data-vera-button'), 'both are drawn', 2000);
-    const fill = (node) => getComputedStyle(node).backgroundColor;
-    expect(fill(on), 'the accent').to.equal(getComputedStyle(box.querySelector('i')).color);
-    expect(fill(off), 'CONTROL: off, and outside').to.equal(fill(out));
-    expect([fill(inside) === fill(outside), fill(inside) === fill(on)], 'its own look').to.deep.equal([true, false]);
+    const look = (node) => [getComputedStyle(node).backgroundColor, getComputedStyle(node).boxShadow];
+    expect(look(off), 'CONTROL: off, and outside').to.deep.equal(look(out));
+    expect(look(on)[0], 'a tint').to.not.equal(look(off)[0]);
+    expect([legible(on), legible(off)[1], getComputedStyle(on).color === getComputedStyle(off).color], 'the edge, and its words').to.deep.equal([[true, true], false, true]);
+    expect(look(inside), 'its own look').to.deep.equal(look(outside));
+  });
+
+  it('on a background of the page\'s a pressed button keeps words that can be read, and shows the edge', () => {
+    box.look.textContent += 'button{background:#fff}';
+    const [, on] = place('<div role="group" aria-label="g" data-vera-button-group style="color-scheme:light"><button aria-pressed="false">a</button><button aria-pressed="true">b</button></div>');
+    expect(getComputedStyle(on).backgroundColor, 'CONTROL: the page\'s').to.equal('rgb(255, 255, 255)');
+    expect(legible(on)).to.deep.equal([true, true]);
   });
 
   it('a hovered button stays under a header outside the group', async () => {

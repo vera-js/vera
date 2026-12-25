@@ -11,6 +11,7 @@ import { styles } from '@verajs/styles';
 import '@vera-components/toolbar';
 import { defineAs } from '@vera-components/toolbar/element';
 import { ON } from './engine.js';
+import { legible } from './legible.js';
 
 wire([renderer, styles]);
 
@@ -135,7 +136,16 @@ it('with toggles: Space on a pressed toggle flips it once, and toolbartoggle say
   expect(reasons, `${ON}`).to.deep.equal(['keyboard']);
 });
 
-it('the look: a row with a vertical separator line; a pressed toggle filled; forced colors fill it with Highlight', async () => {
+it('on a background of the page\'s a pressed toggle keeps words that can be read, and shows the edge; a <vera-button> that is a radio is left to its own sheet', async () => {
+  const el = await mount(`<style>button{background:#fff}</style>${FORMAT}<button type="button" role="radio" aria-checked="true" data-vera-button id="own">Own</button>`, 'aria-label="Formatting" toggles style="color-scheme:light"');
+  const bold = el.querySelector('#bold');
+  bold.click();
+  expect(getComputedStyle(bold).backgroundColor, `${ON}: CONTROL, the page's`).to.equal('rgb(255, 255, 255)');
+  expect(legible(bold), ON).to.deep.equal([true, true]);
+  expect(getComputedStyle(el.querySelector('#own')).boxShadow, `${ON}: not ours to draw`).to.equal('none');
+});
+
+it('the look: a row with a vertical separator line; a pressed toggle has a tint and an edge; forced colors outline it in Highlight', async () => {
   const el = await mount(FORMAT, 'aria-label="Formatting" toggles');
   expect(getComputedStyle(el).display, `${ON}`).to.equal('flex');
   const rule = el.querySelector('#rule');
@@ -144,10 +154,8 @@ it('the look: a row with a vertical separator line; a pressed toggle filled; for
   const bold = el.querySelector('#bold');
   const before = getComputedStyle(bold).backgroundColor;
   bold.click();
-  expect(getComputedStyle(bold).backgroundColor, `${ON}: pressed is filled`).to.not.equal(before);
-  const accent = el.parentElement.appendChild(document.createElement('i'));
-  accent.style.color = 'var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)))';
-  expect(getComputedStyle(bold).backgroundColor, `${ON}: with the accent`).to.equal(getComputedStyle(accent).color);
+  expect(getComputedStyle(bold).backgroundColor, `${ON}: pressed has a tint`).to.not.equal(before);
+  expect(legible(bold), `${ON}: its words, and the edge`).to.deep.equal([true, true]);
   await emulateMedia({ forcedColors: 'active' });
   try {
     if (matchMedia('(forced-colors: active)').matches) {
@@ -156,9 +164,9 @@ it('the look: a row with a vertical separator line; a pressed toggle filled; for
       document.body.append(probe);
       const highlight = getComputedStyle(probe).color;
       probe.remove();
-      expect(getComputedStyle(bold).backgroundColor, `${ON}: Highlight`).to.equal(highlight);
-      /** WebKit has the mode and paints no plate: it does not know the property. */
-      if (CSS.supports('forced-color-adjust', 'none')) expect([bold, el.querySelector('#rule')].map((node) => getComputedStyle(node).forcedColorAdjust), `${ON}: no plate behind its text, and CONTROL`).to.deep.equal(['none', 'auto']);
+      const { outlineStyle, outlineColor } = getComputedStyle(bold);
+      expect([outlineStyle, outlineColor], `${ON}: an outline in Highlight`).to.deep.equal(['solid', highlight]);
+      expect(getComputedStyle(el.querySelector('#italic')).outlineStyle, `${ON}: CONTROL, one that is off`).to.equal('none');
     }
   } finally {
     await emulateMedia({ forcedColors: 'none' });

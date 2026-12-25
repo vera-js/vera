@@ -424,6 +424,8 @@ describe('vera-button', () => {
       expect(no.look, `${ON}: CONTROL, off is as with no aria-pressed`).to.deep.equal(none.look);
       expect([yes.fill === no.fill, yes.edge === yes.words], `${ON}: on`).to.deep.equal([false, true]);
     }
+    const radios = await mount([false, true].map((is) => `<vera-button variant="brand" appearance="filled"><button type="button" role="radio" aria-checked="${is}">Mute</button></vera-button>`).join(''));
+    expect([...radios.querySelectorAll('button')].map((button) => getComputedStyle(button).backgroundColor), `${ON}: a radio, by aria-checked`).to.deep.equal([off.fill, on.fill]);
     for (const one of [off, on, lineOff, lineOn, plainOff, plainOn]) expect(one.size, `${ON}: its size`).to.deep.equal(full.size);
   });
 

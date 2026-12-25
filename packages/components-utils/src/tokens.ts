@@ -44,12 +44,16 @@ export const ACCENT_FG = 'var(--vera-accent-fg,light-dark(#fff,#0c0c10))';
  */
 export const FOCUS = `var(--vera-focus,${ACCENT})`;
 /**
- * A pressed toggle that is the page's own button, in a group or a toolbar of ours: the full accent, as a chosen day has it. `<vera-button>` draws its own, by its
- * variant and fill, so a rule with this leaves `[data-vera-button]` out: the two weigh the same, and the sheet adopted later would win.
+ * What is on, for a button of the page's own in a group or a toolbar of ours: a tint of the accent and an edge inside the box, so one with no border shows it and
+ * nothing moves. No `color`: our rules weigh nothing, so a page that sets a button's background alone would keep that under words of ours. There the edge still shows.
+ * `<vera-button>` draws its own, by its variant and fill: a rule with this leaves `[data-vera-button]` out, or the sheet adopted later won.
  */
-export const PRESSED = `background:${ACCENT};color:${ACCENT_FG};border-color:${ACCENT};-webkit-print-color-adjust:exact;print-color-adjust:exact`;
-/** Any pressed toggle under forced colors. Out of forcing, or the engine paints a plate of Canvas behind the words, and HighlightText is not for Canvas; so the ring's color is said too. */
-export const PRESSED_FORCED = 'forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;outline-color:CanvasText';
+export const CHOSEN = `background:light-dark(color-mix(in srgb,${ACCENT} 8%,transparent),color-mix(in srgb,${ACCENT} 14%,transparent));box-shadow:inset 0 0 0 1px ${ACCENT}`;
+/**
+ * The same under forced colors, which draw no shadow: a rule for `:not(:focus-visible)`, since the ring is an outline too. Words and background stay the system's
+ * own pair.
+ */
+export const CHOSEN_FORCED = 'outline:2px solid Highlight;outline-offset:-2px';
 /** Errors. */
 export const DANGER = 'var(--vera-danger,light-dark(#c4321c,#ff7a66))';
 /** It worked. Text or an edge on SURFACE and BG: 5.08 on #fff, 7.84 on #17171c, 8.57 on #0c0c10. */

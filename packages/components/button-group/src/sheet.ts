@@ -8,7 +8,7 @@
  * `overflow: hidden` would cut the focus ring; the button in use is raised so its ring and border are whole.
  */
 
-import { either, PRESSED, PRESSED_FORCED } from '@verajs/components-utils';
+import { CHOSEN, CHOSEN_FORCED, either } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraButtonGroupLook$';
@@ -45,7 +45,7 @@ export const LOOK =
   `${buttons('', '*', ':hover')}{z-index:1}` +
   `${buttons('', '*', '[aria-pressed="true"]')}{z-index:2}` +
   `${buttons('', '*', ':focus-visible')}{z-index:3}` +
-  `${buttons('', '*', ON)}{${PRESSED}}` +
-  `@media (forced-colors:active){${buttons('', '*', ON)}{${PRESSED_FORCED}}}` +
+  `${buttons('', '*', ON)}{${CHOSEN}}` +
+  `@media (forced-colors:active){${buttons('', '*', `${ON}:not(:focus-visible)`)}{${CHOSEN_FORCED}}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   `:where(${GROUP}${GONE}){display:none}`;
