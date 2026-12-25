@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { isProduction } from './dist.mjs';
 
-/** `again`: with each file of ours through a minifier once more, as an app's own build does. */
+/** `again`: with each file of ours through a minifier once more, its comments gone first, as an app's bundler writes it: a mark in a comment is honored by a minifier that reads our file itself, and never reaches one after a bundler. */
 const child = (again = false) => JSON.parse(execFileSync(process.execPath, [...(isProduction ? [] : ['--conditions', 'development']), '--expose-gc', '--no-warnings', '--input-type=module', '-e', `
   import { readFileSync } from 'node:fs';
   import { registerHooks } from 'node:module';
@@ -22,8 +22,9 @@ const child = (again = false) => JSON.parse(execFileSync(process.execPath, [...(
     load: (url, context, next) => {
       if (!/[/]packages[/].*[/]dist[/].*[.]min[.]js$/.test(url)) return next(url, context);
       const given = readFileSync(fileURLToPath(url), 'utf8');
-      const source = minify_sync(given, { module: true, toplevel: true, compress: { passes: 2 } }).code;
-      minified.push([url.slice(url.lastIndexOf('/') + 1), source !== given]);
+      const bare = minify_sync(given, { module: true, compress: false, mangle: false, format: { comments: false, preserve_annotations: false } }).code;
+      const source = minify_sync(bare, { module: true }).code;
+      minified.push([url.slice(url.lastIndexOf('/') + 1), source !== given && !/__NOINLINE__/.test(bare)]);
       return { format: 'module', source, shortCircuit: true };
     },
   });
