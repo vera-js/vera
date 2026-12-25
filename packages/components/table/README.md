@@ -54,7 +54,7 @@ its focus ring, its only sign of focus. The look needs cascade layers (Chrome 99
 ancestor also needs container style queries on custom properties (Chrome 111, Firefox 151, Safari 18), and an engine without
 them keeps the look and the switch on the table itself. Turning the look off from an ancestor restyles every table under it
 once. No
-rule changes the `display` of a table, a row or a cell unless you write `data-stacked`: without it a wide table scrolls in its wrapper. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these rows is chosen: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md)).
+rule changes the `display` of a table, a row or a cell unless you write `data-stacked`: without it a wide table scrolls in its wrapper. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these rows is chosen: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md#a-has-of-your-own-on-the-body)).
 
 **The look as a file.** `@vera-components/table/table.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.

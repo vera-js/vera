@@ -52,7 +52,7 @@ no `:has()` does not fade a disabled one.
 **In a list**, write `<ul role="list">` if you take its markers away: Safari is said to stop announcing such a list (not tested).
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A drawn sign weighs one pseudo-element. `data-vera-look="none"` on the chip
-drops it. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these chips is disabled: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md)).
+drops it. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these chips is disabled: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md#a-has-of-your-own-on-the-body)).
 
 **The look as a file.** `@vera-components/chip/chip.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
