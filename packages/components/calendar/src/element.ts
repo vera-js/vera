@@ -27,6 +27,8 @@ export interface CalendarHost extends HTMLElement {
   firstDay: string | null;
   /** `narrow`; anything else is short. */
   weekdayFormat: string | null;
+  /** `fit`: only the rows a month needs; anything else is six. */
+  weeks: string | null;
   previousLabel: string | null;
   nextLabel: string | null;
   name: string | null;
@@ -58,7 +60,7 @@ const giveUp = ({ _$calendarFrom$: from }: CalendarHost): void => {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'weekday-format', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'weekday-format', 'weeks', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
   props: { unavailable: null, note: null, previousIcon: null, nextIcon: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
@@ -175,6 +177,7 @@ const warn = (host: CalendarHost): void => {
     console.warn(diagnostic('calendar', subject, 'calendar-bad-first-day', __DEV__ && PROSE['calendar-bad-first-day'](String(host.firstDay))));
   if (host.weekdayFormat !== null && host.weekdayFormat !== 'narrow' && host.weekdayFormat !== 'short')
     console.warn(diagnostic('calendar', subject, 'calendar-bad-weekday-format', __DEV__ && PROSE['calendar-bad-weekday-format'](host.weekdayFormat)));
+  if (host.weeks !== null && host.weeks !== 'fit') console.warn(diagnostic('calendar', subject, 'calendar-bad-weeks', __DEV__ && PROSE['calendar-bad-weeks'](String(host.weeks))));
   if (host.months !== null && host.months !== '1' && countOf(host) === 1) console.warn(diagnostic('calendar', subject, 'calendar-bad-months', __DEV__ && PROSE['calendar-bad-months'](String(host.months))));
   const low = parseDay(host.min);
   const high = parseDay(host.max);
@@ -499,13 +502,16 @@ export const setup = (host: CalendarHost) => {
     /** Day 3, 1970-01-04, was a Sunday. */
     for (let i = 0; i < 7; i++) names.push(html`<th scope="col" data-vera-part="weekday">${weekday.format((3 + start + i) * MS)}</th>`);
 
+    const fit = host.weeks === 'fit';
+    /** The row that holds the focus may go, with no word from the engine: the day the tab stop is on takes it. */
+    if (fit && !server) taken = host.querySelector('td:focus') !== null;
     const rowsOf = (month: number): unknown[] => {
       const first = monthStart(month);
       const last = dayIn(month, 31);
-      /** Six rows whatever the month, so turning a page never moves what is under the calendar. */
+      /** Six rows whatever the month, so turning a page never moves what is under the calendar, unless the page asks for those the month needs. */
       const rows: unknown[] = [];
       let day = first - ((weekdayOf(first) - start + 7) % 7);
-      for (let row = 0; row < 6; row++) {
+      for (let row = 0; row < 6 && !(fit && day > last); row++) {
         const empty = day > last;
         const cells: unknown[] = [];
         if (weekName !== null) {

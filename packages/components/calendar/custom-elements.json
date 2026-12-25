@@ -58,6 +58,10 @@
               "description": "Observed. \"narrow\": the narrow names of the days over the columns, one letter in most languages. Absent: the short ones."
             },
             {
+              "name": "weeks",
+              "description": "Observed. \"fit\": only the rows a month needs, four to six. Absent: always six, so nothing under the calendar moves as the month turns."
+            },
+            {
               "name": "previous-label",
               "description": "Observed. The name of the button that shows the month before. Default \"Previous month\"."
             },
@@ -138,6 +142,14 @@
                 "text": "string | null"
               },
               "description": "The weekday-format attribute's value."
+            },
+            {
+              "kind": "field",
+              "name": "weeks",
+              "type": {
+                "text": "string | null"
+              },
+              "description": "The weeks attribute's value."
             },
             {
               "kind": "field",

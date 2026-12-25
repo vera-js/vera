@@ -17,11 +17,13 @@ if (SCENARIO === 'ssr') {
   const { html } = await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { value: '2026-12-02', lang: 'en-US' } });
   const { html: unknown } = await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { lang: 'en-US' } });
   const { html: wordless } = await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { value: '2026-12-02' } });
+  const fitted = [];
+  for (const weeks of [{}, { weeks: 'fit' }]) fitted.push((await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { month: '2026-02', lang: 'en-US', ...weeks } })).html);
   const { html: iconed } = await renderToString(distUrl('vera-components/calendar'), { tag: TAG, attributes: { value: '2026-12-02', lang: 'en-US' }, props: { previousIcon: (await load('core')).html`<svg class="mine"></svg>` } });
   const named = [];
   for (const more of [{ props: { name: 'when' } }, { attributes: { name: 'when' } }, {}, { props: { name: undefined } }])
     named.push(/<vera-calendar[^>]*>/.exec((await renderToString(distUrl('vera-components/calendar'), { tag: TAG, ...more })).html)[0]);
-  process.stdout.write(JSON.stringify({ html, unknown, wordless, iconed, named }));
+  process.stdout.write(JSON.stringify({ html, unknown, wordless, iconed, named, fitted }));
 } else if (SCENARIO) {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -137,6 +139,12 @@ if (SCENARIO === 'ssr') {
       assert.ok(empty.includes(`<${TAG}`), empty);
       assert.ok(!empty.includes('<table'), empty);
     }
+  });
+
+  test('a server draws only the rows the month needs with weeks="fit" (CONTROL: six without)', () => {
+    const { fitted } = run('ssr');
+    /** One more, over the columns. */
+    assert.deepEqual(fitted.map((html) => html.match(/<tr[ >]/g).length - 1), [6, 4]);
   });
 
   test('a server draws an icon it was given as a property, in place of the character (CONTROL: the other button has ours)', () => {

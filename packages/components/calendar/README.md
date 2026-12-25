@@ -40,6 +40,9 @@ A press on the words of a `<label for>` its id goes to the day that Tab goes to.
 first of them. The buttons move them all by one; the keys walk from one month into the next, and the months follow only when
 the day leaves them. It is still one tab stop.
 
+**Rows.** Every month has six, so nothing under the calendar moves as the month turns. `weeks="fit"` draws only those a month needs,
+four to six, and with several months each has its own number.
+
 **Month and year menus.** `month-menus` puts two native `<select>`s in place of the title, for a date far away, as a birthday.
 Their names and their order are the language's own. The years run from `min` to `max` (with several months, to the last year
 the first of them can be in), so give both; without one the list goes a hundred years back or ten on. Their own `input` and `change` stay inside: a listener on the calendar hears of days only, and of
