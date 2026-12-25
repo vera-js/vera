@@ -340,6 +340,50 @@ describe('no larger than its flex row has room for', () => {
     near(aside.getBoundingClientRect().width, 580, 'by the hand');
   });
 
+  it('a neighbor that is scrolled stays where it is, though it is at its least for the question', async () => {
+    const { aside, bar } = row(ROW, { rest: '<div style="flex:1;min-width:200px;height:200px;overflow:auto;container-type:inline-size"><style>@container (width < 300px){.row{display:none}}</style></div>' });
+    const list = bar.nextElementSibling;
+    list.insertAdjacentHTML('beforeend', '<div class="row" style="height:50px">Row</div>'.repeat(40));
+    list.scrollTop = 400;
+    await frame();
+    expect([list.scrollTop, aside.offsetWidth], `${ON}: CONTROL: scrolled`).to.deep.equal([400, 200]);
+    await grab(bar, 0, 0);
+    await sendMouse({ type: 'up' });
+    await frame();
+    expect([list.scrollTop, bar.getAttribute('aria-valuemax')], `${ON}: still, and it was asked`).to.deep.equal([400, String(800 - BAR - 200)]);
+  });
+
+  it('a key held down asks for the room once, and the next press asks again', async () => {
+    const { around, aside, bar } = row(ROW);
+    bar.focus();
+    let asked = 0;
+    const watch = new MutationObserver((list) => (asked += list.filter(({ oldValue }) => /margin-right: 100000px/.test(oldValue ?? '')).length));
+    watch.observe(aside, { attributes: true, attributeFilter: ['style'], attributeOldValue: true });
+    const key = async (repeat) => {
+      asked = 0;
+      bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true, repeat }));
+      await Promise.resolve();
+      return asked;
+    };
+    expect((await key(false)) > 0, `${ON}: CONTROL: the first asks`).to.equal(true);
+    for (let i = 0; i < 8; i++) expect(await key(true), `${ON}: repeat ${i}`).to.equal(0);
+    near(aside.getBoundingClientRect().width, 800 - BAR - 320, 'and stops at the room');
+    around.style.width = '900px';
+    expect((await key(false)) > 0, `${ON}: a new press asks`).to.equal(true);
+    await key(true);
+    near(aside.getBoundingClientRect().width, 800 - BAR - 320 + 100, 'and has the room there is now');
+    watch.disconnect();
+  });
+
+  it('opened by a drag from collapsed, it stops at the room it has with its own margin and padding', async () => {
+    holder = document.body.appendChild(document.createElement('div'));
+    holder.innerHTML = `<div style="${ROW}"><aside data-vera-collapsed hidden style="box-sizing:border-box;width:200px;min-width:100px;margin:0 12px;padding:0 10px">needle</aside>${line('vertical', 'data-vera-collapsible')}<div style="flex:1;min-width:320px">Rest</div></div>`;
+    const aside = holder.querySelector('aside');
+    expect(aside.offsetWidth, `${ON}: CONTROL: closed`).to.equal(0);
+    await drag(holder.querySelector('[data-vera-resizer]'), 700, 0);
+    near(aside.getBoundingClientRect().width, 800 - BAR - 320 - 24, 'opened, and at the room');
+  });
+
   it('asking leaves no trace: the style is as written, the pane is still scrolled, no size is heard and nothing moves', async () => {
     const written = 'flex:0 0 var(--w);--w:200px;margin:0 4px;overflow:auto;height:100px;transition:all 1s';
     const { aside, bar } = row(ROW, { pane: written });

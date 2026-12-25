@@ -14,7 +14,9 @@ import type { ResizerReason, ResizerResizeDetail } from './types.js';
 const BAR = '[data-vera-resizer]';
 /** On a bar: its drag is listened for. On a root: it is. */
 const WIRED = '_$veraResizer$';
-type Wired = { [WIRED]?: true };
+/** On a bar: the room its last key found. A key that is held down asks once. */
+const ROOM = '_$veraResizerRoom$';
+type Wired = { [WIRED]?: true; [ROOM]?: number };
 
 /** The target as it was when a hand came to the bar. */
 type Held = {
@@ -29,6 +31,8 @@ type Held = {
   from: number;
   min: number;
   max: number;
+  /** The part of `max` that is its row's. */
+  room: number;
   /** 1 where the target is left of the bar or above it, else -1. */
   side: 1 | -1;
   /** What of the size is no part of the property: the padding and border of a content box. */
@@ -97,7 +101,8 @@ const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, pa
   return over > 0.5 ? Math.floor(from + FAR - own - over) : Infinity;
 };
 
-const hold = (bar: HTMLElement, target: HTMLElement): Held => {
+/** `kept`: the room as it was found a moment ago. */
+const hold = (bar: HTMLElement, target: HTMLElement, kept?: number): Held => {
   const win = bar.ownerDocument.defaultView!;
   const tall = isTall(bar);
   const style = win.getComputedStyle(target);
@@ -112,8 +117,7 @@ const hold = (bar: HTMLElement, target: HTMLElement): Held => {
   const bound = (value: string, none: number): number => (value.endsWith('px') ? parseFloat(value) + frame : none);
   const name = along ? 'flex' : tall ? 'height' : 'width';
   const min = bound(tall ? style.minHeight : style.minWidth, frame);
-  /** One that is too large already stays as it is until it is made smaller: the first move does not jump. */
-  const room = along ? Math.max(from, min, roomOf(win, target, style, parent!, around!, tall, from, frame)) : Infinity;
+  const room = kept ?? (along ? roomOf(win, target, style, parent!, around!, tall, from, frame) : Infinity);
   return {
     target,
     tall,
@@ -122,7 +126,9 @@ const hold = (bar: HTMLElement, target: HTMLElement): Held => {
     stood: around?.display.endsWith('grid') === true ? (tall ? line.top : line.left) : null,
     from,
     min,
-    max: Math.min(room, bound(tall ? style.maxHeight : style.maxWidth, Infinity)),
+    room,
+    /** One that is too large already stays as it is until it is made smaller: the first move does not jump. */
+    max: Math.min(Math.max(from, min, room), bound(tall ? style.maxHeight : style.maxWidth, Infinity)),
     side: (tall ? box.top + box.bottom > line.top + line.bottom : box.left + box.right > line.left + line.right) ? -1 : 1,
     frame,
   };
@@ -234,7 +240,11 @@ const onPress = (event: Event): void => {
       /** The rule split-view's panes follow: shut past half the way to the minimum, and open again dragged back. */
       if (folds) {
         const shut = shutsAt(want, held.min);
-        if (shut !== isCollapsed(held.target)) collapse(held.target, shut);
+        if (shut !== isCollapsed(held.target)) {
+          collapse(held.target, shut);
+          /** Closed, it had no margin and no padding to reckon with. */
+          if (!shut) held.max = hold(bar, held.target).max;
+        }
         if (shut) return true;
       }
       write(held, want);
@@ -301,7 +311,9 @@ const onKey = (event: KeyboardEvent): void => {
   if (step === 0 && key !== 'Home' && key !== 'End') return;
   event.preventDefault();
   if (isCollapsed(target)) return;
-  const held = hold(bar, target);
+  const marked = bar as Wired;
+  const held = hold(bar, target, event.repeat ? marked[ROOM] : undefined);
+  marked[ROOM] = held.room;
   const size = key === 'Home' ? held.min : key === 'End' ? held.max : held.from + step * held.side * /*@__NOINLINE__*/ stepOf(bar, event.shiftKey);
   if (size === Infinity) return;
   write(held, size);
