@@ -12,7 +12,7 @@ import { NodeSelection, Selection, TextSelection } from 'prosemirror-state';
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import { dropPoint, liftTarget } from 'prosemirror-transform';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 import { inserting } from './inserter.js';
 import { misuse } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';

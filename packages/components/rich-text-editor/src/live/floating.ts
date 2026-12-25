@@ -18,7 +18,8 @@ export type Lend = { borrow: typeof borrow; borrowStyle: typeof borrowStyle };
 const floatingOf = (host: HTMLElement, toolbar: HTMLElement, lend: Lend): Floating | null => {
   if (typeof toolbar.showPopover !== 'function') return null;
   if (toolbar.hasAttribute('popover')) {
-    if (__DEV__) console.warn(diagnostic('rich-text-editor', `<${host.localName}>`, 'rich-text-editor-own-popover', __DEV__ && PROSE['rich-text-editor-own-popover']()));
+    const isTag = host.localName.includes('-');
+    if (__DEV__) console.warn(diagnostic('rich-text-editor', isTag ? `<${host.localName}>` : '[data-vera-rich-text-editor]', 'rich-text-editor-own-popover', __DEV__ && PROSE['rich-text-editor-own-popover'](isTag ? 'toolbar' : 'data-vera-toolbar')));
     return null;
   }
   const lent = lend.borrow();

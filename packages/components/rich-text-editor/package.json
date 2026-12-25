@@ -64,12 +64,24 @@
       "types": "./dist/development/vera-rich-text-editor-typing.d.ts",
       "development": "./dist/development/vera-rich-text-editor-typing.js",
       "default": "./dist/vera-rich-text-editor-typing.min.js"
+    },
+    "./plain": {
+      "types": "./dist/development/vera-rich-text-editor-plain.d.ts",
+      "development": "./dist/development/vera-rich-text-editor-plain.js",
+      "default": "./dist/vera-rich-text-editor-plain.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-rich-text-editor.js",
-    "./dist/vera-rich-text-editor.min.js"
+    "./dist/vera-rich-text-editor.min.js",
+    "./dist/development/vera-rich-text-editor-plain.js",
+    "./dist/vera-rich-text-editor-plain.min.js"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
     "prosemirror-commands": "^1.7.2",

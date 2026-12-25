@@ -10,7 +10,7 @@ import type { Command, Plugin, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { scrollerOf, shownOf, tellField, writeField } from '@verajs/components-utils';
 import type { LiveField } from '@verajs/components-utils';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 import { clipboard } from './clipboard.js';
 import { fromPage, once } from './doubled.js';
 import { BASE_KEYS, FEATURES, undoing } from './features.js';

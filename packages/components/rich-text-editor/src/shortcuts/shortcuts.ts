@@ -11,7 +11,7 @@
 import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { keysOf } from '@vera-components/rich-text-editor/live';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 
 /** `shortcuts`' options. */
 export type ShortcutsOptions = {

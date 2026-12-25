@@ -12,7 +12,7 @@ import { InputRule, inputRules, undoInputRule } from 'prosemirror-inputrules';
 import type { Attrs } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { canJoin, findWrapping } from 'prosemirror-transform';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 
 /** At the start of a textblock, the block becomes `name`'s kind, where its parent can hold one, with what is the page's own on it (`own`). */
 const block = (pattern: RegExp, name: string, attrs?: (match: RegExpMatchArray) => Attrs): InputRule =>

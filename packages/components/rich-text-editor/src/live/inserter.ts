@@ -10,7 +10,7 @@ import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { nextId, revealIn } from '@verajs/components-utils';
-import type { RichTextInsert, RichTextPlugin } from '../element.js';
+import type { RichTextInsert, RichTextPlugin } from '../types.js';
 import type { Recent } from './recent.js';
 
 /** Open: where the slash is, and which row is chosen. */

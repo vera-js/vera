@@ -1,24 +1,45 @@
 # @vera-components/rich-text-editor
 
-`<vera-rich-text-editor>`: a rich text editor over the `<textarea>` you write, whose HTML stays the form's.
+A rich text editor over the `<textarea>` you write, whose HTML stays the form's, by a mark on the box around it and your toolbar. The tag, `<vera-rich-text-editor>`, does the same in the box's place.
+**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/rich-text-editor';
+import '@vera-components/rich-text-editor/plain';
 
 document.body.innerHTML = `
   <form>
     <label for="body">Text</label>
-    <vera-rich-text-editor>
+    <div data-vera-rich-text-editor>
       <div role="toolbar" aria-label="Formatting">
-        <button type="button" data-format="bold" aria-pressed="false">Bold</button>
-        <button type="button" data-format="heading" value="2" aria-pressed="false">Heading</button>
-        <button type="button" data-format="bullets" aria-pressed="false">List</button>
+        <button type="button" data-vera-command="bold" aria-pressed="false">Bold</button>
+        <button type="button" data-vera-command="heading" value="2" aria-pressed="false">Heading</button>
+        <button type="button" data-vera-command="bullets" aria-pressed="false">List</button>
       </div>
       <textarea id="body" name="body" rows="8"><p>Hello</p></textarea>
-    </vera-rich-text-editor>
+    </div>
   </form>`;
 ```
+
+## On your own box
+
+The look is yours, as the tag's is. The import needs no core, and serves a box a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), a box is served only as the focus or a press comes to it: call `adopt(document)`, from the same import, after you add one, or `ready(box)`. A box that is taken out of the page gives its textarea back.
+
+| `<vera-rich-text-editor>` | On your own box |
+| --- | --- |
+| `<vera-rich-text-editor>` around the `<textarea>` and the toolbar | `data-vera-rich-text-editor` on your own element around them |
+| `data-format` on a button | `data-vera-command` |
+| `toolbar`, `load`, `remember`, `lossy` | `data-vera-toolbar`, `data-vera-load`, `data-vera-remember`, `data-vera-lossy` |
+| the `prompt`, `keptNote` and `failedNote` properties | `data-vera-prompt`, `data-vera-kept-note`, `data-vera-failed-note` on the box |
+| `data-kept-note`, `data-failed-note`, which the element writes | the same two attributes: yours where you wrote them, ours while the text is kept or the editor did not load |
+| `data-vera-state` | the same, on the box, from two frames after it is served |
+| `editor.plugins = list`, `editor.upload = send` | `setPlugins(box, list)`, `setUpload(box, send)`, from the same import, before the live editor loads |
+| `editor.ready()`, `editor.format(name, value)` | `ready(box)`, `format(box, name, value)` |
+| `beforeformat`, from the element | the same, from the box |
+| the other entries (`typing`, `shortcuts`, `list-view`, `outline`) | the same: they are plugins |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 - **The textarea stays the form's.** Its text is HTML, and the form, the label, validation, reset and restore are its own. With no script it is
   a textarea, and the buttons do nothing.
@@ -290,3 +311,22 @@ editor.plugins = [outline(document.querySelector('#outline'))];
 - **A press** puts the caret at the start of that heading, in view, with focus in the editor. Items are buttons, not links: there is no
   address to go to.
 - **Typing writes nothing** in the nav unless a heading's words or level changed; the current mark is written only when it moves.
+
+## The tag, `<vera-rich-text-editor>`, until the next minor version
+
+```js
+import '@vera-components/rich-text-editor';
+
+document.body.innerHTML = `
+  <form>
+    <label for="body">Text</label>
+    <vera-rich-text-editor>
+      <div role="toolbar" aria-label="Formatting">
+        <button type="button" data-format="bold" aria-pressed="false">Bold</button>
+        <button type="button" data-format="heading" value="2" aria-pressed="false">Heading</button>
+        <button type="button" data-format="bullets" aria-pressed="false">List</button>
+      </div>
+      <textarea id="body" name="body" rows="8"><p>Hello</p></textarea>
+    </vera-rich-text-editor>
+  </form>`;
+```

@@ -8,7 +8,7 @@
  * its first words, so nothing of it is live in the editor. It can be moved and taken out, and is written back as it was.
  */
 import type { Node as ProseNode, NodeSpec, NodeType } from 'prosemirror-model';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 
 const INLINE = 'small sub sup u mark abbr cite kbd q time var samp dfn ins'.split(' ');
 const HOLDERS = 'section article aside header footer main nav address'.split(' ');

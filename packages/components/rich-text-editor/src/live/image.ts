@@ -15,7 +15,7 @@ import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { Node as ProseNode } from 'prosemirror-model';
 import { misuse } from '@verajs/shared-utils';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 import { PROSE } from '../diagnostics.js';
 import { isPictureData, isSafeAddress } from './markup-check.js';
 
