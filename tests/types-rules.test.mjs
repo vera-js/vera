@@ -58,7 +58,7 @@ const KNOWN = {
   undocumented: ['packages/core/src/store/store.ts Mine'],
 };
 
-const NONE = { undocumented: [], outside: [], alone: [], unused: [], and: [], enums: [], declarations: [], any: [], bare: [], inside: [], open: [] };
+const NONE = { undocumented: [], outside: [], alone: [], hidden: [], unused: [], and: [], enums: [], declarations: [], any: [], bare: [], inside: [], open: [] };
 
 test('every package keeps the rules for types', () => {
   const { faults, types } = typeFaults(new Map(files.map((file) => [file, textOf(file)])), isEntry);
@@ -88,6 +88,7 @@ test('each rule finds its fault (planted)', () => {
     undocumented: [TYPES, (text) => text.replace(DOC, ''), 'packages/x/src/types.ts Given'],
     outside: [RUN, (text) => text.replace('[KEY]?: Held', 'held?: Held'), 'packages/x/src/run.ts Marked'],
     alone: [RUN, (text) => text.replace('type Own', `${DOC}export type Own`), 'packages/x/src/run.ts Own'],
+    hidden: [RUN, (text) => `${text}export const options = { go(this: Own) {} };\n`, 'packages/x/src/run.ts Own'],
     unused: [TYPES, (text) => `${text}${DOC}export type Left = 1;\n`, 'packages/x/src/types.ts Left'],
     and: [RUN, (text) => text.replace('interface More extends Own { b: 2 }', 'type More = Own & { b: 2 };'), 'packages/x/src/run.ts More'],
     enums: [RUN, (text) => `${text}enum Kind { A }\n`, 'packages/x/src/run.ts Kind'],
@@ -99,6 +100,10 @@ test('each rule finds its fault (planted)', () => {
   };
   assert.deepEqual(Object.keys(plants).sort(), Object.keys(NONE).sort(), 'every rule has its plant');
   for (const [rule, [file, change, ...at]] of Object.entries(plants)) assert.deepEqual(found(file, change), { ...NONE, [rule]: at }, rule);
+});
+
+test('a type an exported method has as its `this` is exported, though no file imports it', () => {
+  assert.deepEqual(found(RUN, (text) => `${text.replace('type Own', `${DOC}export type Own`)}export const options = { go(this: Own) {} };\n`), NONE);
 });
 
 test('`any` with its line and its reason is allowed', () => {

@@ -20,7 +20,7 @@ type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw
 /** A `_$…$` name the minifier leaves alone. */
 const KEPT = '_$veraSignaturePad$';
 /** The element, with what it keeps while it is out of the page. */
-interface SignatureHost extends HTMLElement { value: string; name: string | null; [KEPT]?: Kept }
+export interface SignatureHost extends HTMLElement { value: string; name: string | null; [KEPT]?: Kept }
 const kept = (host: SignatureHost): Kept => (host[KEPT] ??= { disabled: false, touched: false });
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Attributes but `value` and `name` are read at use. */

@@ -19,7 +19,7 @@ import type { CalendarDayDetail, CalendarMonthDetail, CalendarReason, CalendarSe
 type CalendarNote = { text?: string; label: string };
 
 /** What `define` hands the setup: the element, with its declared attributes and properties. */
-interface CalendarHost extends HTMLElement {
+export interface CalendarHost extends HTMLElement {
   value: string | null;
   min: string | null;
   max: string | null;

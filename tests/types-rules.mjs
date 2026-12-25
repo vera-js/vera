@@ -53,6 +53,18 @@ const wordsOf = (node) => {
   return { names, isOfValue };
 };
 
+/** The types a file's exported values name as their methods' `this`: the declarations of whatever is made from those values say them. What a body says stays in it. */
+const thisTypesOf = (sf) => {
+  const names = new Set();
+  const visit = (node) => {
+    if (ts.isBlock(node)) return;
+    if (ts.isParameter(node) && ts.isIdentifier(node.name) && node.name.text === 'this' && node.type && ts.isTypeReferenceNode(node.type) && ts.isIdentifier(node.type.typeName)) names.add(node.type.typeName.text);
+    ts.forEachChild(node, visit);
+  };
+  for (const node of sf.statements) if (ts.isVariableStatement(node) && isExported(node)) visit(node);
+  return names;
+};
+
 /**
  * What breaks a rule, by rule, each as `file Name`.
  *
@@ -77,7 +89,7 @@ export const typeFaults = (sources, isEntry) => {
   };
   const users = new Map();
   const use = (at, by) => { const id = at.join(' '); (users.get(id) ?? users.set(id, new Set()).get(id)).add(by); };
-  const faults = { undocumented: [], outside: [], alone: [], unused: [], and: [], enums: [], declarations: [], any: [], bare: [], inside: [], open: [] };
+  const faults = { undocumented: [], outside: [], alone: [], hidden: [], unused: [], and: [], enums: [], declarations: [], any: [], bare: [], inside: [], open: [] };
 
   for (const { file, sf, links } of all.values()) {
     for (const { to, isType, isAll, names } of links) {
@@ -120,11 +132,15 @@ export const typeFaults = (sources, isEntry) => {
 
   for (const { file, text, sf, types } of all.values()) {
     const isShared = /^packages\/shared-/.test(file);
+    const thisTypes = thisTypesOf(sf);
     for (const [name, node] of types) {
       const at = `${file} ${name}`;
       if (ts.isInterfaceDeclaration(node) && !node.heritageClauses && !text.slice(node.getFullStart(), node.getStart()).includes('eslint-disable')) faults.open.push(at);
       if (ts.isTypeAliasDeclaration(node) && !node.typeParameters && ts.isIntersectionTypeNode(node.type) && node.type.types.some(ts.isTypeReferenceNode) && node.type.types.some(ts.isTypeLiteralNode)) faults.and.push(at);
-      if (!isExported(node)) continue;
+      if (!isExported(node)) {
+        if (thisTypes.has(name)) faults.hidden.push(at);
+        continue;
+      }
       if (!isDocumented(node)) faults.undocumented.push(at);
       if (isShared) continue;
       const by = users.get(at)?.size ?? 0;
@@ -133,7 +149,7 @@ export const typeFaults = (sources, isEntry) => {
         const count = (one) => { if (ts.isIdentifier(one) && one.text === name) said++; ts.forEachChild(one, count); };
         count(sf);
         if (said === 1) faults.unused.push(at);
-        else if (!isTypesFile(file)) faults.alone.push(at);
+        else if (!isTypesFile(file) && !thisTypes.has(name)) faults.alone.push(at);
       }
       if (by > 0 && !isTypesFile(file) && !name.endsWith('Options') && !isBesideValue(file, node)) faults.outside.push(at);
     }

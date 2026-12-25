@@ -41,7 +41,7 @@ export const options = {
 } as const;
 
 /** What `define` hands the setup: the element, with its declared attribute as a prop. */
-interface MenuHost extends StackHost {
+export interface MenuHost extends StackHost {
   opener: string | null;
   show(focus?: MenuFocus): void;
 }
