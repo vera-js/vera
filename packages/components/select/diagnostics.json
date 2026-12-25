@@ -19,6 +19,12 @@
       "fix": "Give every option a value of its own."
     },
     {
+      "code": "select-light-late",
+      "params": [],
+      "message": "has light, so it reads the options in its markup once, as it comes into the page: the ones that came later are not read.",
+      "fix": "Give later ones by .options, or leave light out."
+    },
+    {
       "code": "select-window-failed",
       "params": [
         "error"

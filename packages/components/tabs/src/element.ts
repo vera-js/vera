@@ -54,6 +54,23 @@ const UNTIL_FOUND =
 const STOP = '_$veraTabsStop$';
 type Stopped = Element & { [STOP]?: boolean };
 
+/**
+ * Development: how many tabs and panels there are now, where they are paired by order and the two differ, else null. A panel elsewhere on the page that the
+ * author's `aria-controls` names is one too: the page shows it. `written` holds the ids the element wrote itself.
+ */
+const miscount = (host: Element, list: Element, written: WeakMap<Element, string>): [string, string] | null => {
+  const all = [...list.children];
+  const others = [...host.children].filter((child) => child !== list);
+  const named = all.map((tab) => {
+    const id = tab.getAttribute('aria-controls');
+    return id === written.get(tab) ? null : id;
+  });
+  if (all.some((tab, index) => others.some((child) => child.getAttribute('data-value') === keyOf(tab, index) || (child.id !== '' && child.id === named[index])))) return null;
+  const root = host.getRootNode() as Document | ShadowRoot;
+  const count = others.filter((child) => !isHeading(child)).length + named.filter((id) => id !== null && root.getElementById?.(id)).length;
+  return count === all.length ? null : [String(all.length), String(count)];
+};
+
 export const setup = (host: TabsHost) => {
   host.setAttribute('data-vera-tabs', '');
   /**
@@ -109,16 +126,13 @@ export const setup = (host: TabsHost) => {
       keyed.push(panel);
     }
     if (found) return keyed;
-    if (__DEV__) {
-      /** A panel elsewhere on the page, which the author's `aria-controls` names, is one too: the page shows it. */
-      const root = host.getRootNode() as Document | ShadowRoot;
-      const count = ordered.length + all.filter((tab) => {
-        const named = tab.getAttribute('aria-controls');
-        return named !== null && named !== controls.get(tab) && root.getElementById?.(named);
-      }).length;
-      if (count !== all.length && first('tabs-count-mismatch'))
-        console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-count-mismatch', __DEV__ && PROSE['tabs-count-mismatch'](String(all.length), String(count))));
-    }
+    /** Development: a task later, once the page has drawn the panels it draws after their tabs, inside the host or elsewhere. */
+    if (__DEV__ && !said.has('tabs-count-mismatch'))
+      win.setTimeout(() => {
+        const found = list === null || !host.isConnected ? null : miscount(host, list, controls);
+        if (found !== null && first('tabs-count-mismatch'))
+          console.warn(diagnostic('tabs', '<vera-tabs>', 'tabs-count-mismatch', __DEV__ && PROSE['tabs-count-mismatch'](...found)));
+      }, 0);
     const left = ordered.filter((panel) => !keyed.includes(panel));
     return keyed.map((panel) => panel ?? left.shift() ?? null);
   };

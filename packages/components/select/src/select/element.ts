@@ -132,8 +132,12 @@ type Internal = {
   saidDebounce: boolean;
   /** The debounce timer for the `filter` event. */
   timer: number | undefined;
-  /** True while the option list came from light-DOM markup — the mutation observer's gate. */
+  /** True while the option list comes from light-DOM markup, or none has come yet — the mutation observer's gate. */
   htmlSourced: boolean;
+  /** That observer, while it watches: `options` lets it go. */
+  watch: MutationObserver | undefined;
+  /** Nobody has chosen, and no value was asked by property: a `selected` that comes into the markup still chooses its option, as in a native select. */
+  seeding: boolean;
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
@@ -260,6 +264,8 @@ const internal = (element: VeraSelect): Internal => {
       host: createStore({ attrs: {} as Record<string, string | null>, formDisabled: false }),
       timer: undefined,
       htmlSourced: false,
+      watch: undefined,
+      seeding: false,
       slottedTrigger: false,
       awaiting: false,
       hideTimer: undefined,
@@ -578,6 +584,7 @@ export class VeraSelect extends HTMLElement {
   set options(next: SelectOption[]) {
     const entry = internal(this);
     entry.htmlSourced = false; // property wins; the markup stops being the source
+    entry.watch?.disconnect();
     const options = Array.isArray(next) ? [...next] : [];
     const snapshot = options.map(shown);
     /**
@@ -625,6 +632,8 @@ export class VeraSelect extends HTMLElement {
     if (entry.select) {
       const resolved = resolveSelection(bounded, entry.select.state.options, entry.select.state.value);
       entry.blank = bounded[0] === '' && resolved.length === 0;
+      /** Any write is a choice, an empty one too, but for a `''` that waits for options there are none of yet. */
+      entry.seeding &&= entry.blank && !entry.select.state.options.length;
       /** The same selection, in the same order, is no change — see `set options`. */
       const current = entry.select.state.value;
       const labels = resolved.map((option) => `${option.value}\u0000${option.label}`);
@@ -683,8 +692,10 @@ export class VeraSelect extends HTMLElement {
 
   formResetCallback() {
     /** Reset means DEFAULTS — what `selected` attributes declared, or the first value given — not emptiness. */
-    const { defaults, given } = internal(this);
+    const entry = internal(this);
+    const { defaults, given, seeding } = entry;
     this.value = (defaults.length ? defaults : given) as SelectOption[];
+    entry.seeding = seeding;
   }
 
   /** Fieldset-inherited and form-level disabling arrives here, not as an attribute. */
@@ -866,12 +877,14 @@ export class VeraSelect extends HTMLElement {
      */
     if (!entry0.select && !entry0.pending.options.length) {
       const parsed = parseLightOptions(this);
+      /** With none yet they may still come, as a parser or a framework adds them. */
+      entry0.htmlSourced = true;
+      /** A `''` with no option of its own claims nothing here. */
+      entry0.seeding = !resolveSelection(entry0.pending.value, parsed?.options ?? [], []).length;
       if (parsed) {
         entry0.pending.options = parsed.options;
-        entry0.htmlSourced = true;
         entry0.defaults = parsed.selected;
-        /** A `''` with no option of its own claims nothing here. */
-        if (parsed.selected.length && !resolveSelection(entry0.pending.value, parsed.options, []).length) entry0.pending.value = [...parsed.selected];
+        if (parsed.selected.length && entry0.seeding) entry0.pending.value = [...parsed.selected];
         warnDuplicates(parsed.options);
         /**
          * Light mode renders into the element but does not clear it — the authored options would
@@ -992,7 +1005,7 @@ export class VeraSelect extends HTMLElement {
           this.dispatchEvent(toggleEvent('toggle', next === 'open' ? 'closed' : 'open', next, false));
         },
         onChange: (selectedOptions) => {
-          entry.blank = false;
+          entry.blank = entry.seeding = false;
           reflectForm(this, selectedOptions);
           syncStates(this);
           /** input then change, the platform's order; input carries no detail and is composed, change is not, exactly like native. */
@@ -1047,21 +1060,34 @@ export class VeraSelect extends HTMLElement {
       syncStates(this);
 
       /**
-       * Markup stays live in shadow mode — but the observer exists ONLY for markup-sourced selects:
-       * a property-driven one (the common JS path) pays zero observer. htmlSourced also gates the
-       * callback, so a later property assignment retires an existing observer's effect; it is
-       * released for real through the _$c$ contract on disconnect.
+       * Markup stays live in shadow mode — but the observer exists ONLY for a select whose options are in the markup, or
+       * that has none yet: one given them by property first (the common JS path) pays zero observer. A later
+       * property assignment lets it go, and so does a disconnect, through the _$c$ contract.
+       *
+       * Light mode reads its markup once: it takes out the options it reads, and one taken out while the parser is still in
+       * it (a group half read) loses the rest. Development says so when options come later.
        */
-      if (entry.htmlSourced && typeof view.MutationObserver !== 'undefined' && !entry.light) {
-        const observer = new view.MutationObserver(() => {
-          if (!entry.htmlSourced) return;
+      if (entry.htmlSourced && typeof view.MutationObserver !== 'undefined' && !light) {
+        const read = () => {
           const parsed = parseLightOptions(this);
-          if (parsed) {
-            select.setOptions(parsed.options);
-            entry.defaults = parsed.selected;
+          if (!parsed) return;
+          const { seeding } = entry;
+          const { options } = parsed;
+          entry.defaults = parsed.selected;
+          warnDuplicates(options);
+          select.setOptions(options);
+          if (seeding && entry.defaults.length && !(entry.blank && options.some(isBlank))) {
+            this.value = entry.defaults;
+            entry.seeding = seeding;
+          } else {
             blankAgain(this);
+            /** That one still waits: it was asked again, not chosen. */
+            entry.seeding ||= seeding && entry.blank;
           }
-        });
+        };
+        /** Put back in the page, still without any: what came while it was out was seen by nobody. */
+        if (!created && !select.state.options.length) read();
+        const observer = (entry.watch = new view.MutationObserver(read));
         /**
          * **Only the attributes a parse actually reads.** `attributes: true` watched the whole host
          * subtree — which includes the ARIA this component stamps onto a SLOTTED trigger. Stamping
@@ -1083,6 +1109,15 @@ export class VeraSelect extends HTMLElement {
           attributes: true,
           attributeFilter: ['selected', 'value', 'label', 'disabled', 'data-group', 'data-description', 'slot'],
         });
+        ((this as { _$c$?: Set<() => void> })._$c$ ??= new Set()).add(() => observer.disconnect());
+      }
+      if (__DEV__ && light && entry.htmlSourced && typeof view.MutationObserver !== 'undefined') {
+        const observer = (entry.watch = new view.MutationObserver(() => {
+          if (![...this.children].some(({ localName }) => /^(option|optgroup|vera-option)$/.test(localName))) return;
+          observer.disconnect();
+          console.warn(diagnostic('select', `<${this.localName}>`, 'select-light-late', __DEV__ && PROSE['select-light-late']()));
+        }));
+        observer.observe(this, { childList: true });
         ((this as { _$c$?: Set<() => void> })._$c$ ??= new Set()).add(() => observer.disconnect());
       }
       /** Core's cleanup set exists once anything registers a cleanup — added to through `??=`. */

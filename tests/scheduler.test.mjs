@@ -810,13 +810,58 @@ test('taken out, the page has its markup back, an author own tabindex and name t
   assert.equal(shown().length, 35);
 });
 
+test('a list that comes after the element is served as one drawn with it: in the same task, some tasks later, and in place of another', async () => {
+  const own = 'date="2026-12-03" today="2026-12-03" movable selectable';
+  await mount(DAYS, own);
+  const whole = host.outerHTML;
+  const empty = async () => {
+    document.body.innerHTML = '';
+    await settle();
+    warned.length = 0;
+    document.body.innerHTML = `<vera-scheduler ${own}></vera-scheduler>`;
+    host = document.querySelector('vera-scheduler');
+    flush();
+  };
+  await empty();
+  assert.equal(host.children.length, 0, 'CONTROL: connected with no list');
+  host.innerHTML = `<ol>${DAYS}</ol>`;
+  await settle();
+  assert.equal(host.outerHTML, whole, 'in the same task');
+  assert.deepEqual(warned, []);
+
+  await empty();
+  await wait(20);
+  assert.equal(host.children.length, 0);
+  host.innerHTML = `<ol>${DAYS}</ol>`;
+  await settle();
+  assert.equal(host.outerHTML, whole, 'some tasks later');
+  assert.deepEqual([host.moveTo([link('a').parentElement], { day: '2026-12-10' }), stops()], [true, ['2026-12-03']], 'and it works');
+
+  const old = list();
+  host.date = '2026-12-08';
+  await settle();
+  const next = document.createElement('ol');
+  next.innerHTML = day('2026-12-15', event('z'));
+  old.replaceWith(next);
+  await settle();
+  assert.deepEqual([shown().length, stops()], [35, ['2026-12-08']], 'the new one, on the day the old one was on');
+  assert.equal(old.outerHTML, `<ol>${DAYS}</ol>`.replace(/ >/g, '>'), 'the old one is as the page wrote it');
+  assert.equal(host.moveTo([old.querySelector('li li')], { day: '2026-12-10' }), false, "an event of the old one is nobody's");
+  next.remove();
+  await settle();
+  assert.equal(host.hasAttribute('data-vera-view'), false, 'with no list there is no view');
+});
+
 test('development says what is wrong with the markup, once each; a good one says nothing (the rows above)', { skip: isProduction }, async () => {
   await mount(day('2026-12-08', event('x', 'data-start="10:00" data-end="09:00"')) + day('2026-12-03') + day('2026-12-03') + day('2026-02-30'), 'date="soon" first-day="monday" from="9" view="year"');
   const codes = ['scheduler-bad-date', 'scheduler-bad-day', 'scheduler-bad-end', 'scheduler-bad-first-day', 'scheduler-bad-time', 'scheduler-day-twice', 'scheduler-no-view', 'scheduler-order'];
   assert.deepEqual(codes.filter((code) => warned.filter((line) => line.includes(code)).length !== 1), [], warned.join('\n'));
+  document.body.innerHTML = '';
+  await settle();
+  warned.length = 0;
   document.body.innerHTML = '<vera-scheduler></vera-scheduler>';
   await settle();
-  assert.ok(warned.some((line) => line.includes('scheduler-no-list')));
+  assert.deepEqual(warned.map((line) => line.includes('scheduler-no-list')), [true], 'none at all: said once');
 });
 
 test('a press WebKit says as a pointermove, after a drag, makes the event draggable too; a plain move does not, and a tap leaves nothing', async () => {

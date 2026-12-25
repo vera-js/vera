@@ -557,9 +557,15 @@ export const setup = (host: HTMLElement) => {
       adoptOwnSheet(host, SHEET, RULES);
       const lent = borrow();
       lent.write(host, MARK, '');
-      if (__DEV__ && linksOf(host).length === 0) console.warn(diagnostic('lightbox', `<${host.localName}>`, 'lightbox-no-links', __DEV__ && PROSE['lightbox-no-links']()));
+      /** A task later, as the page may write its links right after the element: they are looked for at each press. */
+      const warning = __DEV__
+        ? win.setTimeout(() => {
+            if (linksOf(host).length === 0) console.warn(diagnostic('lightbox', `<${host.localName}>`, 'lightbox-no-links', __DEV__ && PROSE['lightbox-no-links']()));
+          }, 0)
+        : 0;
       const release = serve(host as LightboxHost);
       return () => {
+        if (__DEV__) win.clearTimeout(warning);
         release();
         lent.giveBack();
       };
