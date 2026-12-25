@@ -381,6 +381,20 @@ test("a plain form reads no data- attribute of the page's that has not our name 
   assert.deepEqual(foreign({ attributes: [{ name: 'data-vera-value' }, { name: 'data-value' }, { name: 'title' }] }), ['data-value'], 'PLANT');
 });
 
+/** A plain form's mark is its tag's name with `data-` before it, so a tool that knows one knows the other. Reads `custom-elements.json`: each tag's mark that is not there, first. */
+const unmarked = (manifest) => {
+  const tags = manifest.modules.flatMap(({ declarations = [] }) => declarations.map(({ tagName }) => tagName)).filter(Boolean);
+  const first = manifest['vera-plain']?.components[0].attributes[0].name;
+  return tags.length === 1 && first === `data-${tags[0]}` ? [] : [`${tags.join(', ') || 'no tag'}: ${first}`];
+};
+test("a plain form's mark is data- and its tag's name", () => {
+  const manifest = (name) => JSON.parse(readFileSync(`${ROOT}packages/components/${name}/custom-elements.json`, 'utf8'));
+  assert.deepEqual(plain.flatMap((name) => unmarked(manifest(name))), []);
+  const planted = manifest('dialog');
+  planted['vera-plain'].components[0].attributes[0].name = 'data-vera-window';
+  assert.deepEqual(unmarked(planted), ['vera-dialog: data-vera-window'], 'PLANT: another name is named');
+});
+
 test('every id in the demos of every component is one of a kind: the preview page is one document', async () => {
   const owners = new Map();
   for (const dir of components)
