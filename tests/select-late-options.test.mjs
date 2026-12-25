@@ -306,3 +306,29 @@ test('the watch: none where `.options` came first; one while it waits, let go at
     assert.equal(none, 0, 'none of the select’s own where `.options` came first');
   }
 });
+
+/** Each read of the markup asks the element for its children. Past the limit it throws, so a loop between a read and what it draws fails here and does not hang. */
+test('a trigger of the page’s own, a `selected` and options that come later: a change is read once, and what is drawn wakes no other read', async () => {
+  const element = make((el) => el.append(...nodes('<button type="button" slot="trigger"><span slot="value"></span></button>')));
+  let reads = 0;
+  const { get } = Object.getOwnPropertyDescriptor(dom.window.Element.prototype, 'children');
+  Object.defineProperty(element, 'children', {
+    get() {
+      if (++reads > 50) throw new Error('the markup is read without end');
+      return get.call(this);
+    },
+  });
+  dom.window.document.body.append(element);
+  await frame();
+  const [a, b, c] = nodes(PLAIN.replace('"b"', '"b" selected'));
+  for (const [node, value] of [[a, ''], [b, 'b'], [c, 'b']]) {
+    const before = reads;
+    element.append(node);
+    for (let i = 0; i < 5; i++) await frame();
+    assert.equal(reads - before, 1, `one read for ${node.value}`);
+    assert.equal(element.value, value);
+  }
+  assert.equal(element.querySelector('[slot="trigger"]').getAttribute('role'), 'combobox', 'CONTROL: the trigger is stamped');
+  assert.equal(element.querySelector('[slot="value"]').getAttribute('data-label'), 'Beta', 'CONTROL: with what is chosen');
+  element.remove();
+});

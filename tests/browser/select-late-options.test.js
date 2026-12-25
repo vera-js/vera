@@ -3,7 +3,7 @@
  * same markup in the same form. Written into a frame by `document.write`, which is the engine's own parser, cut where the row says.
  */
 import { expect } from '@esm-bundle/chai';
-import { until } from './until.js';
+import { frames, until } from './until.js';
 
 const SCRIPT = `<script type="module" async src="${new URL('./fixtures/select-late.js', import.meta.url)}"></script>`;
 const LISTS = {
@@ -81,4 +81,30 @@ it("cleared by '', then its markup changed: a form still sends nothing for it (C
   await until(() => vera.options.length === 3, 'the new option is read', 5000);
   expect([vera.value, read(form, 'vera').sent]).to.deep.equal(['', []]);
   frame.remove();
+});
+
+/** Each read of the markup asks the element for its children: past the limit it throws, so a loop fails the row and does not hang the page. */
+it('a trigger of the page’s own, a `selected` and options that come later: a change is read once, and what is drawn wakes no other read', async () => {
+  await import('./fixtures/select-late.js');
+  const element = document.createElement('vera-select');
+  element.innerHTML = '<button type="button" slot="trigger"><span slot="value"></span></button>';
+  let reads = 0;
+  const { get } = Object.getOwnPropertyDescriptor(Element.prototype, 'children');
+  Object.defineProperty(element, 'children', {
+    get() {
+      if (++reads > 50) throw new Error('the markup is read without end');
+      return get.call(this);
+    },
+  });
+  document.body.append(element);
+  await frames(3);
+  for (const [markup, value] of [['<option value="a">Alpha</option>', ''], ['<option value="b" selected>Beta</option>', 'b'], ['<option value="c">Gamma</option>', 'b']]) {
+    const before = reads;
+    element.insertAdjacentHTML('beforeend', markup);
+    await frames(5);
+    expect(reads - before, markup).to.equal(1);
+    expect(element.value).to.equal(value);
+  }
+  expect(element.querySelector('[slot="trigger"]').getAttribute('role'), 'CONTROL: the trigger is stamped').to.equal('combobox');
+  element.remove();
 });
