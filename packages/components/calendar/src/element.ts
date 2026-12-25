@@ -82,6 +82,8 @@ export type CalendarReason = 'pointer' | 'keyboard';
 export type CalendarSelectDetail = { value: string; previous: string | null; reason: CalendarReason };
 /** `calendarmonth`'s detail: the month now shown, `YYYY-MM`. */
 export type CalendarMonthDetail = { month: string };
+/** `calendarday`'s detail: the day pressed, `YYYY-MM-DD`. */
+export type CalendarDayDetail = { date: string; reason: CalendarReason };
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** A day in milliseconds: what `Intl` is given for a day number. */
@@ -280,8 +282,9 @@ export const setup = (host: CalendarHost) => {
     if (typeof unavailable === 'function') for (let day = Math.min(start, other) + 1; day < Math.max(start, other); day++) if (unavailable(isoOf(day))) return false;
     return true;
   };
-  const choose = (day: number, reason: CalendarReason): void => {
-    if (host.isDisabled || !selectable(day, lowest(), highest(), host.unavailable)) return;
+  /** False for a day that is refused, by us or by the page. */
+  const take = (day: number, reason: CalendarReason): boolean => {
+    if (host.isDisabled || !selectable(day, lowest(), highest(), host.unavailable)) return false;
     const previous = host.value;
     let value = isoOf(day);
     if (host.selection === 'range') {
@@ -289,7 +292,7 @@ export const setup = (host: CalendarHost) => {
       /** The first press, or one past a day that cannot be chosen, which starts again there. */
       if (start === null || !clear(start, day)) {
         from.value = day;
-        return;
+        return true;
       }
       value = `${isoOf(Math.min(start, day))}/${isoOf(Math.max(start, day))}`;
     } else if (host.selection === 'multiple') {
@@ -298,15 +301,20 @@ export const setup = (host: CalendarHost) => {
     }
     if (value === previous) {
       from.value = null;
-      return;
+      return true;
     }
     const detail: CalendarSelectDetail = { value, previous, reason };
-    if (!host.dispatchEvent(new (own().CustomEvent)('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return;
+    if (!host.dispatchEvent(new (own().CustomEvent)('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return false;
     from.value = null;
     seen = value;
     host.value = value;
     host.dispatchEvent(new (own().Event)('input', { bubbles: true }));
     host.dispatchEvent(new (own().Event)('change', { bubbles: true }));
+    return true;
+  };
+  /** Each press is said, the chosen day's again too: a page that shows the calendar in a popup closes it by this. */
+  const choose = (day: number, reason: CalendarReason): void => {
+    if (take(day, reason)) host.dispatchEvent(new (own().CustomEvent)('calendarday', { detail: { date: isoOf(day), reason } satisfies CalendarDayDetail, bubbles: true }));
   };
 
   /** The day cell an event happened in. */

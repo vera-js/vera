@@ -803,3 +803,48 @@ test('an emptied calendar keeps an empty state, so a restore empties it again; o
   }
   for (const attributes of [{}, { value: '' }, { value: 'nonsense' }]) assert.deepEqual((await written(attributes)).calls, [[null]], JSON.stringify(attributes));
 });
+
+test('calendarday: each press on a day that can be chosen, after `change` where there is one, the chosen day again too', async () => {
+  const el = await fresh('<vera-calendar value="2026-12-10" max="2026-12-20"></vera-calendar>');
+  const log = [];
+  for (const type of ['input', 'change', 'calendarday'])
+    el.addEventListener(type, (event) => log.push(type === 'calendarday' ? [type, event.detail, el.value, event.bubbles] : type));
+  click(cell('2026-12-11'));
+  assert.deepEqual(log.splice(0), ['input', 'change', ['calendarday', { date: '2026-12-11', reason: 'pointer' }, '2026-12-11', true]]);
+  click(cell('2026-12-11'));
+  assert.deepEqual(log.splice(0), [['calendarday', { date: '2026-12-11', reason: 'pointer' }, '2026-12-11', true]], 'the chosen one again: no change');
+  cell('2026-12-11').focus();
+  press('Enter');
+  assert.deepEqual(log.splice(0), [['calendarday', { date: '2026-12-11', reason: 'keyboard' }, '2026-12-11', true]]);
+  press('ArrowRight');
+  click(cell('2026-12-21'));
+  click($('[data-vera-part="heading"]'));
+  assert.deepEqual(log.splice(0), [], 'not a move, a refused day or a press beside the days');
+  const refuse = (event) => event.preventDefault();
+  el.addEventListener('beforecalendarselect', refuse);
+  click(cell('2026-12-14'));
+  assert.deepEqual([log.splice(0), el.value], [[], '2026-12-11'], 'not a prevented one');
+  el.removeEventListener('beforecalendarselect', refuse);
+  el.isDisabled = true;
+  flush();
+  click(cell('2026-12-14'));
+  assert.deepEqual(log.splice(0), [], 'not one of a disabled calendar');
+  el.isDisabled = false;
+  flush();
+  click($('[data-vera-part="previous"]'));
+  assert.equal(el.month, '2026-11', 'CONTROL: the button turned the month');
+  assert.deepEqual(log.splice(0), [], 'and is no day');
+});
+
+test('calendarday in a range is each of its two presses, and in several dates each one added or taken out', async () => {
+  for (const [selection, pressed, expected] of [
+    ['range', ['09', '07', '07', '07'], [['09', null], ['07', '2026-12-07/2026-12-09'], ['07', '2026-12-07/2026-12-09'], ['07', '2026-12-07/2026-12-07']]],
+    ['multiple', ['09', '07', '09'], [['09', '2026-12-09'], ['07', '2026-12-07 2026-12-09'], ['09', '2026-12-07']]],
+  ]) {
+    const el = await fresh(`<vera-calendar selection="${selection}" month="2026-12"></vera-calendar>`);
+    const log = [];
+    el.addEventListener('calendarday', ({ detail }) => log.push([detail.date.slice(-2), el.value]));
+    for (const day of pressed) click(cell(`2026-12-${day}`));
+    assert.deepEqual(log, expected, selection);
+  }
+});

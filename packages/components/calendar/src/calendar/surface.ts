@@ -57,6 +57,11 @@ export const calendarSurface = {
     { name: 'beforecalendarselect', detail: "{ value: string, previous: string | null, reason: 'pointer' | 'keyboard' }", description: "Before the user's choice, bubbling and cancelable." },
     { name: 'input', detail: '(none: read value, as on a native control)', description: "After the user's choice, before change, bubbling." },
     { name: 'change', detail: '(none: read value, as on a native control)', description: "After the user's choice, bubbling." },
+    {
+      name: 'calendarday',
+      detail: "{ date: string, reason: 'pointer' | 'keyboard' }",
+      description: "After each press of the user's on a day that can be chosen, YYYY-MM-DD, bubbling: the chosen day again too, and each of a range's two presses. After change where there is one. Not where beforecalendarselect was canceled.",
+    },
     { name: 'calendarmonth', detail: '{ month: string }', description: 'After the user moved to another month, YYYY-MM, the first of several, bubbling: load what the app shows there.' },
   ],
   methods: [],

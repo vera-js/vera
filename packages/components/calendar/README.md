@@ -82,7 +82,8 @@ should only look up, and a new function has it asked again.
 | Escape | gives up a range that has only its first day |
 
 **Events**, all bubbling, for the user's own moves only. `beforecalendarselect` comes first and can be canceled; its detail
-is `{ value, previous, reason }`. Then `input` and `change`, as on a native control. Pressing the chosen day again fires nothing.
+is `{ value, previous, reason }`. Then `input` and `change`, as on a native control. Pressing the chosen day again changes nothing, so it fires neither.
+`calendarday`, `{ date, reason }`, follows every press on a day that can be chosen, the chosen one again too: close a popup of yours by it. In a range it is each of the two presses.
 `calendarmonth`, `{ month: '2026-12' }`, is for loading what you show on a month's days.
 
 **In a form** it submits `value` under `name`, given as an attribute or a property, resets (a range that has only its first day is given up), and follows `disabled` and a disabled `<fieldset>` (a day that had focus loses it then, as a native control does). There is no
