@@ -30,6 +30,10 @@ export type Read = (segments: string[], global: boolean) => unknown;
 export type Thunk = (read: Read) => unknown;
 /** `./compile.ts`'s part: what stands at a call the language has no function for, from its name to where reading goes on. */
 export type AtCall = (name: string, at: number, args: readonly Thunk[], source: string, from: number) => { thunk: Thunk; end: number };
+/** `./compile.ts`'s part too: may wrap an operand of `name`, any operator of two sides, the unary `-` or a function, at `at`. No name: the function isn't the language's. */
+export type AtOperand = (name: string | undefined, at: number, operand: Thunk) => Thunk;
+/** Without one an operand is the very closure it was, so evaluating asks nothing more. */
+const asIs: AtOperand = (_name, _at, operand) => operand;
 type ExprNode = { kind: 'expr'; thunk: Thunk; src: string };
 
 export const fail = (code: string, at: number, message: string): never => {
@@ -40,7 +44,7 @@ export const fail = (code: string, at: number, message: string): never => {
  * The deterministic pure set — v1 keeps it small and boring on purpose: same page, same state,
  * same result is an agent-facing promise, so no clock, no randomness, no locale.
  */
-const PURE: Record<string, (...args: unknown[]) => unknown> = {
+const PURE: Record<string, ((...args: unknown[]) => unknown) | undefined> = {
   abs: (n) => Math.abs(Number(n)),
   min: (...ns) => Math.min(...ns.map(Number)),
   max: (...ns) => Math.max(...ns.map(Number)),
@@ -96,7 +100,7 @@ const isIdStart = (c: string) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'
 export const isId = (c: string) => isIdStart(c) || (c >= '0' && c <= '9') || c === '-';
 const isDigit = (c: string) => c >= '0' && c <= '9';
 
-export const compile = (source: string, from = 0, stopAt: string | null = null, atCall?: AtCall): { thunk: Thunk; end: number } => {
+export const compile = (source: string, from = 0, stopAt: string | null = null, atCall?: AtCall, atOperand = asIs): { thunk: Thunk; end: number } => {
   let i = from;
   const done = () => i >= source.length;
   const ws = () => {
@@ -127,8 +131,8 @@ export const compile = (source: string, from = 0, stopAt: string | null = null, 
       return (read) => !operand(read);
     }
     if (c === '-' && !isDigit(source[i + 1])) {
-      i++;
-      const operand = primary(depth + 1);
+      const at = i++;
+      const operand = atOperand('-', at, primary(depth + 1));
       return (read) => -Number(operand(read));
     }
     if (c === "'" || c === '"') {
@@ -234,7 +238,7 @@ export const compile = (source: string, from = 0, stopAt: string | null = null, 
         ws();
         if (!eat(')'))
           for (;;) {
-            args.push(ternary(depth + 1));
+            args.push(atOperand(fn && word, start, ternary(depth + 1)));
             ws();
             if (eat(',')) continue;
             if (eat(')')) break;
@@ -288,8 +292,9 @@ export const compile = (source: string, from = 0, stopAt: string | null = null, 
         if (logical === 3 - kind) fail('nullish-mixed', i - 2, '"??" beside "||" or "&&" needs parentheses, as in JavaScript');
         logical = kind;
       }
-      const right = binary(depth + 1, prec + 1);
-      const l = left;
+      const at = i - op.length;
+      const right = atOperand(op, at, binary(depth + 1, prec + 1));
+      const l = atOperand(op, at, left);
       left =
         op === '||' ? (r) => l(r) || right(r)
         : op === '??' ? (r) => l(r) ?? right(r)
