@@ -22,6 +22,7 @@ import '@verajs/ssr';
 import { wire } from '@verajs/core';
 import { namedReferences } from '@verajs/ssr/named-references';
 import { printed } from './console-args.mjs';
+import { extendSeeds } from './fuzz-seeds.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -260,6 +261,115 @@ const CORPUS = [
   '<p a\0b="1">x</p>',
   '<p\0q id=t>x</p\0q>',
 ];
+
+/**
+ * **An end tag HTML lets an author leave out, and what ends the element then.** Each row parses (none may be declined),
+ * agrees with parse5 and reproduces its input. The rule is asked by the open element's name: asked by the new tag's, an
+ * `<option>` ends the `<optgroup>` around it.
+ */
+const IN_DIV = defaultTreeAdapter.createElement('div', parse5Html.NS.HTML, []);
+const LEFT_OUT = [
+  '<optgroup label="G"><option value="a">A</option><option value="b" selected>B</option></optgroup>',
+  '<optgroup label="G"><option>a<option>b</optgroup><option>c</option>',
+  '<optgroup label="G"><optgroup label="H"><option>a</option></optgroup></optgroup>',
+  '<select><optgroup label="G"><option>a</option></optgroup></select>',
+  '<select><optgroup label="G"><option>a<optgroup label="H"><option>b</select>',
+  '<select><option>a<hr><option>b</select>',
+  '<table><thead><tr><th>a<tbody><tr><td>b<tfoot><tr><td>c</table>',
+  '<table><thead><tr><th>a</th></tr><tbody><tr><td>b</td></tr></table>',
+  '<table><tbody><tr><td>a<tbody><tr><td>b</table>',
+  '<table><caption>c<colgroup><col><thead><tr><th>a</table>',
+  '<table><tbody><tr><td><p>a<td>b<tr><td><p>c</table>',
+  '<table><tbody><tr><td><li>a<td><dt>b<dd>c<th><option>d<tr><td><rt>e</table>',
+  '<table><caption><p>a<colgroup><col><tbody></table>',
+  '<table><tbody><tr><td>a<caption>b</table>',
+  '<ruby>a<rt>b<rp>c<rt>d</ruby>',
+  '<ruby><p>a<rt>b</ruby>',
+  '<ruby><li>a<rt>b</ruby>',
+  '<p>a<hr>b',
+  /** No `<ruby>` around them: nothing ends the first. */
+  '<rt>a<rt>b',
+  '<ul><li><p>a<li><p>b</ul>',
+  '<dl><dt>a<dd><p>b<dt>c<dd>d</dl>',
+];
+
+test('an end tag left out: the open element is ended by the tags HTML names, and by no other', () => {
+  for (const markup of LEFT_OUT) {
+    const parsed = parseFragment(markup, factories);
+    assert.notEqual(parsed, null, `declined ${JSON.stringify(markup)}`);
+    assert.deepEqual(ours(parsed), theirs(parse5Fragment(IN_DIV, markup).childNodes), markup);
+    assert.equal(parsed.map((entry) => (typeof entry === 'string' ? entry : entry.markup())).join(''), markup);
+  }
+});
+
+/** A table's part whose parent the author left out: a browser makes one, and this parser can only decline. */
+test('a table\'s part directly where the part around it is missing is declined', () => {
+  for (const markup of ['<table><tr><td>a</table>', '<table><td>a</table>', '<table><col></table>', '<table><tbody><td>a</table>', '<table><tfoot><th>a</table>', '<table><caption>a<col></table>'])
+    assert.equal(parseFragment(markup, factories), null, markup);
+});
+
+/** A tag's name is the author's, and the parser looks its rules up by it. */
+test('a tag named as a member every object has parses as any other', () => {
+  const markup = '<div><constructor>x<b>y</b></constructor></div>';
+  assert.deepEqual(ours(parseFragment(markup, factories)), theirs(parse5Fragment(markup).childNodes));
+});
+
+/** Mulberry32: the same strings on every machine for a seed. */
+const seeded = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+/**
+ * The same rules over strings nobody chose: start and end tags of one family, in any order. Every tree given is parse5's.
+ * The floors hold that trees are given at all: a parser that declined everything would pass the rest. Every table is given one.
+ */
+test('start and end tags of one family in any order: a tree is the one parse5 builds, or none', () => {
+  const FAMILIES = [
+    { names: ['option', 'optgroup'], around: '', floor: 700 },
+    { names: ['option', 'optgroup'], around: 'select', floor: 700 },
+    { names: ['li', 'ul', 'p'], around: 'ul', floor: 250 },
+    { names: ['dt', 'dd', 'p'], around: 'dl', floor: 550 },
+    { names: ['rt', 'rp'], around: 'ruby', floor: 600 },
+  ];
+  /** A table by its grammar, for in any order nearly every string breaks it: each end tag a page may leave out is, or isn't. */
+  const table = (random) => {
+    const pick = (list) => list[Math.floor(random() * list.length)];
+    const maybe = (text) => (random() < 0.4 ? text : '');
+    const some = (most, each) => Array.from({ length: 1 + Math.floor(random() * most) }, each).join('');
+    const inside = () => pick(['a', '<li>a', '<p>a', '<dt>a<dd>b', '<option>a', '<optgroup><option>a', '<rt>a', '<ruby>a<rt>b<rp>c</ruby>', '<ul><li>a<li><p>b</ul>', '<select><option>a<option>b</select>']);
+    const cell = () => { const name = pick(['td', 'th']); return `<${name}>${inside()}${maybe(`</${name}>`)}`; };
+    const section = () => { const name = pick(['thead', 'tbody', 'tfoot']); return `<${name}>${some(2, () => `<tr>${some(3, cell)}${maybe('</tr>')}`)}${maybe(`</${name}>`)}`; };
+    return `<table>${maybe(`<caption>${inside()}${maybe('</caption>')}`)}${maybe(`<colgroup><col>${maybe('</colgroup>')}`)}${some(2, section)}</table>`;
+  };
+  for (const seed of extendSeeds([7])) {
+    const random = seeded(seed);
+    for (const { names, around, floor } of FAMILIES) {
+      let given = 0;
+      for (let n = 0; n < 2000; n++) {
+        let inside = '';
+        for (let left = 2 + Math.floor(random() * 7); left > 0; left--) {
+          const name = names[Math.floor(random() * names.length)];
+          inside += random() < 0.68 ? `<${name}>${random() < 0.4 ? 'x' : ''}` : `</${name}>`;
+        }
+        const markup = around ? `<${around}>${inside}</${around}>` : inside;
+        const parsed = parseFragment(markup, factories);
+        if (parsed === null) continue;
+        given++;
+        assert.deepEqual(ours(parsed), theirs(parse5Fragment(IN_DIV, markup).childNodes), `seed ${seed}: ${markup}`);
+      }
+      assert.ok(given >= floor, `seed ${seed}, ${names.join('/')}${around && ` in ${around}`}: ${given} trees of 2000`);
+    }
+    for (let n = 0; n < 1000; n++) {
+      const markup = table(random);
+      const parsed = parseFragment(markup, factories);
+      assert.notEqual(parsed, null, `seed ${seed}, declined: ${markup}`);
+      assert.deepEqual(ours(parsed), theirs(parse5Fragment(IN_DIV, markup).childNodes), `seed ${seed}: ${markup}`);
+    }
+  }
+});
 
 /**
  * **Every named reference of the HTML Standard, read by its tokenizer's rules** (2026-11-25; the table was a gap here

@@ -98,42 +98,57 @@ export const decode = (text: string): string => (text.includes('&') ? text.repla
 /** `decode` for an attribute value's text: the HTML tokenizer's attribute exception for a legacy name (`&ampx=1`). */
 export const decodeAttribute = (text: string): string => (text.includes('&') ? text.replace(ENTITY, inAttribute) : text);
 
+/** A table's parts, each list with those that stand inside the one before: a start tag of them ends what a cell or a caption still holds open. */
+const SECTIONS = ['caption', 'colgroup', 'tbody', 'tfoot', 'thead'];
+const ROWS = ['tr', ...SECTIONS];
+const CELLS = ['td', 'th', ...ROWS];
+const PARTS = ['col', ...CELLS];
+const RUBY = ['rt', 'rp'];
+
 /**
- * **Implied end tags.** A start tag in the value set closes an open element of the key's name — the
- * rule that makes `<li>a<li>b` two siblings rather than a nest. This is the part of the spec that
- * well-formed markup actually depends on; everything past it is error recovery.
+ * **Implied end tags**: an open element, and the start tags that end it. It is the rule that makes `<li>a<li>b` two
+ * siblings rather than a nest, and the part of the spec that well-formed markup depends on; everything past it is error
+ * recovery. The keys are also the elements whose end tag may be left out, so one still open where its parent ends, or
+ * where the markup does, is no mistake.
+ *
+ * Asked by the OPEN element's name: by the new tag's, an `<option>` would end the `<optgroup>` around it. A `Map`, because
+ * a tag's name is the author's and may be that of a member every object has.
+ *
+ * A group, a rule and the parts of a ruby text end what they are listed for only where `standsAround` says so. It is asked
+ * after the set has said yes, so markup that writes its end tags never asks it.
  */
-const CLOSED_BY: Partial<Record<string, ReadonlySet<string>>> = {
-  li: new Set(['li']),
-  dt: new Set(['dt', 'dd']),
-  dd: new Set(['dt', 'dd']),
-  option: new Set(['option', 'optgroup']),
-  optgroup: new Set(['optgroup']),
-  td: new Set(['td', 'th']),
-  th: new Set(['td', 'th']),
-  tr: new Set(['tr', 'td', 'th']),
-  thead: new Set(['tbody', 'tfoot']),
-  tbody: new Set(['tbody', 'tfoot']),
-  tfoot: new Set(['tbody']),
-  rt: new Set(['rt', 'rp']),
-  rp: new Set(['rt', 'rp']),
+const CLOSED_BY: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ['li', new Set(['li', ...RUBY, ...PARTS])],
+  ['dt', new Set(['dt', 'dd', ...RUBY, ...PARTS])],
+  ['dd', new Set(['dt', 'dd', ...RUBY, ...PARTS])],
+  ['option', new Set(['option', 'optgroup', 'hr', ...RUBY, ...PARTS])],
+  ['optgroup', new Set(['optgroup', 'hr', ...RUBY, ...PARTS])],
+  ['rt', new Set([...RUBY, ...PARTS])],
+  ['rp', new Set([...RUBY, ...PARTS])],
+  ['td', new Set(PARTS)],
+  ['th', new Set(PARTS)],
+  ['tr', new Set(['col', ...ROWS])],
+  ['thead', new Set(['col', ...SECTIONS])],
+  ['tbody', new Set(['col', ...SECTIONS])],
+  ['tfoot', new Set(['col', ...SECTIONS])],
+  ['caption', new Set(PARTS)],
+  ['colgroup', new Set(CELLS)],
+  ['p', new Set([
+    'address', 'article', 'aside', 'blockquote', 'center', 'dd', 'details', 'dialog', 'dir', 'div', 'dl', 'dt', 'fieldset',
+    'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'li', 'listing',
+    'main', 'menu', 'nav', 'ol', 'p', 'pre', 'search', 'section', 'summary', 'table', 'ul', 'xmp', ...RUBY, ...PARTS,
+  ])],
+]);
+
+/**
+ * Whether the element a listed end tag depends on is open around both. In a `<select>` alone a group or a rule ends the
+ * group before it, and a rule an open option: a `<vera-select>` nests them. In a `<ruby>` alone the two parts of its text
+ * end each other, and what is open in them.
+ */
+const standsAround = (name: string, current: string, stack: ReadonlyArray<{ readonly localName: string }>): boolean => {
+  const around = name === 'rt' || name === 'rp' ? 'ruby' : name === 'hr' ? (current === 'p' ? '' : 'select') : name === 'optgroup' && current === 'optgroup' ? 'select' : '';
+  return around === '' || stack.some((frame) => frame.localName === around);
 };
-
-/**
- * Elements whose end tag the spec makes optional, so finding one still open at the end of a fragment
- * is well-formed markup rather than error recovery. `<ul><li>a<li>b</ul>` and a trailing `<p>text`
- * are both ordinary hand-written HTML and both end with something open.
- */
-const OPTIONAL_END_TAG = new Set([
-  'p', 'li', 'dt', 'dd', 'option', 'optgroup', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'rt', 'rp',
-]);
-
-/** A `<p>` is closed by any of these opening, which is the one implied-end rule with a long list. */
-const CLOSES_P = new Set([
-  'address', 'article', 'aside', 'blockquote', 'details', 'div', 'dl', 'fieldset', 'figcaption',
-  'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'main',
-  'menu', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul',
-]);
 
 /**
  * **`<html>`, `<head>` and `<body>` tags are declined, start and end** (2026-11-27): in a fragment every engine drops
@@ -436,7 +451,7 @@ export const parseFragment = (
       /** Close through anything the spec would have closed implicitly; anything else is recovery. */
       let depth = stack.length - 1;
       while (depth > 0 && stack[depth].localName !== name) {
-        if (!CLOSED_BY[stack[depth].localName] && stack[depth].localName !== 'p') return null;
+        if (!CLOSED_BY.has(stack[depth].localName)) return null;
         depth--;
       }
       if (depth === 0) return null;
@@ -511,20 +526,22 @@ export const parseFragment = (
 
     flushText();
     /** The implied end tags, before this element joins the stack (HTML's rule: foreign content has none). */
-    for (; !foreign; ) {
+    while (!foreign && stack.length > 1) {
       const current = open().localName;
-      const closes = CLOSED_BY[name]?.has(current) || (current === 'p' && CLOSES_P.has(name));
-      if (!closes || stack.length === 1) break;
+      if (!CLOSED_BY.get(current)?.has(name) || !standsAround(name, current, stack)) break;
       stack.pop();
     }
 
     /**
-     * **A row directly inside `<table>` is declined.** The spec inserts an implied `<tbody>` there,
-     * and this parser cannot both reproduce the input byte for byte (which forbids inventing that
-     * tag) and agree with a real parser about the tree (which requires it). Markup that writes the
-     * section itself parses normally, so the common explicit form is unaffected.
+     * **A table's part without the part around it is declined**: a row or a `<col>` directly inside `<table>`, a cell
+     * there or directly inside a section. The spec inserts the missing `<tbody>`, `<colgroup>` or `<tr>`, and this parser
+     * cannot both reproduce the input byte for byte (which forbids inventing that tag) and agree with a real parser about
+     * the tree (which requires it). Markup that writes them itself parses normally.
      */
-    if (!foreign && (name === 'tr' || name === 'td' || name === 'th') && open().localName === 'table') return null;
+    if (!foreign && (name === 'td' || name === 'th' || name === 'tr' || name === 'col')) {
+      const within = open().localName;
+      if (within !== 'tr' && (within === 'table' || ((name === 'td' || name === 'th') && SECTIONS.includes(within)))) return null;
+    }
 
     /**
      * **A name the DOM rejects is a DECLINE, never a throw.** The tag name is deliberately loose
@@ -637,7 +654,7 @@ export const parseFragment = (
    * What is still open at the end is fine if the spec would have closed it implicitly, and is error
    * recovery otherwise — an unclosed `<div>` is a mistake this parser will not guess about.
    */
-  while (!foreign && stack.length > 1 && OPTIONAL_END_TAG.has(open().localName)) stack.pop();
+  while (!foreign && stack.length > 1 && CLOSED_BY.has(open().localName)) stack.pop();
   if (stack.length !== 1) return null;
 
   /** Build the real nodes now that the shape is known to be sound. */
