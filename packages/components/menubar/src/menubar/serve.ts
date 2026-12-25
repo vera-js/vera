@@ -163,7 +163,7 @@ export const serveBar = (host: HTMLElement, subject: string): (() => void) => {
   host.addEventListener('keydown', stop, true);
   host.addEventListener('focusout', onLeave);
   /** Development: a task later, so a framework that appends the menus after the host has run. */
-  const timer = __DEV__ ? win.setTimeout(() => warn(host, subject), 0) : 0;
+  const timer = __DEV__ ? win.setTimeout(() => host.isConnected && warn(host, subject), 0) : 0;
   return () => {
     if (__DEV__) win.clearTimeout(timer);
     observer.disconnect();

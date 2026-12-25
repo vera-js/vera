@@ -195,6 +195,7 @@ export const serve = (host: HTMLElement, subject: string, gone?: () => void): ((
   if (__DEV__)
     /** A task later, so a page that writes its headings after the list has. */
     timer = win.setTimeout(() => {
+      if (!host.isConnected) return;
       if (host.localName.includes('-')) warnOnce('toc', subject, 'toc-tag-goes', __DEV__ && PROSE['toc-tag-goes']());
       if (links.length === 0) console.warn(diagnostic('toc', subject, 'toc-no-links', __DEV__ && PROSE['toc-no-links']()));
       for (const link of links) {

@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { posix } from '../scripts/fs-path.mjs';
 import { load } from './dist.mjs';
 import { CONTAINERS, containersPage, task } from './plain-containers.mjs';
 
@@ -14,19 +15,20 @@ const ROOT = new URL('..', import.meta.url);
 test('the list of containers is every component that serves one by its mark', () => {
   const found = readdirSync(new URL('packages/components/', ROOT)).filter((name) => {
     try {
-      return readdirSync(new URL(`packages/components/${name}/src/`, ROOT), { recursive: true }).some((path) => String(path).endsWith('.ts') && /adoptMarked\(|'_\$veraMenuRoot\$'/.test(readFileSync(new URL(`packages/components/${name}/src/${String(path).replaceAll('\\', '/')}`, ROOT), 'utf8')));
+      return readdirSync(new URL(`packages/components/${name}/src/`, ROOT), { recursive: true }).some((path) => String(path).endsWith('.ts') && /adoptMarked\(|'_\$veraMenuRoot\$'/.test(readFileSync(new URL(`packages/components/${name}/src/${posix(String(path))}`, ROOT), 'utf8')));
     } catch {
       return false;
     }
   });
   assert.deepEqual(found.sort(), CONTAINERS.map(({ entry }) => entry.split('/')[0]).sort());
-  assert.equal(found.length, 16);
+  assert.equal(found.length, 19);
 });
 
 for (const container of CONTAINERS)
   test(`${container.entry}: moved into another section by what is around it, it still works, with one set of our nodes`, async () => {
     const { document, entries, serve } = await containersPage([container]);
-    const count = () => document.body.querySelectorAll('*').length;
+    /** But for what is being said: it comes and goes by its own time. */
+    const count = () => [...document.body.querySelectorAll('*')].filter((node) => node.parentElement.closest('[data-vera-announce]') === null).length;
     document.body.innerHTML = `<section><div>${container.markup}</div></section><section></section>`;
     const [from, to] = document.querySelectorAll('section');
     serve();
@@ -91,7 +93,7 @@ for (const [name, markup] of Object.entries(LEAVES))
 
 test('a required tree taken out alone leaves nothing the form is refused for; one moved alone keeps its control beside it', async () => {
   const { document, serve } = await containersPage(CONTAINERS.filter(({ entry }) => entry === 'tree/plain-form'));
-  document.body.innerHTML = '<form><div id="one"><ul data-vera-tree data-vera-name="t" data-vera-selection="single" data-vera-required aria-label="F"><li data-value="a"><span>a</span></li></ul></div><div id="two"></div><button>Send</button></form>';
+  document.body.innerHTML = '<form><div id="one"><ul data-vera-tree data-vera-name="t" data-vera-selection="single" data-vera-required aria-label="F"><li data-vera-value="a"><span>a</span></li></ul></div><div id="two"></div><button>Send</button></form>';
   serve();
   await task();
   const [form] = document.forms, tree = document.querySelector('ul'), at = (id) => document.getElementById(id);
@@ -144,4 +146,25 @@ test('a context menu whose section is taken out while it is open leaves no node 
   document.querySelector('section').remove();
   await task();
   assert.equal(spans(), 0);
+});
+
+test('one taken out in the task it was served in says nothing and throws nothing: it has no root to be read in', async () => {
+  const { document, serve } = await containersPage();
+  const thrown = [];
+  document.defaultView.addEventListener('error', (event) => (event.preventDefault(), thrown.push(String(event.error))));
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(String(args[0]));
+  try {
+    for (const { markup } of CONTAINERS) {
+      document.body.innerHTML = `<p id="l">L</p>${markup.replace('>', ' aria-labelledby="l">')}`;
+      serve();
+      document.body.replaceChildren();
+    }
+    /** A list of rows is looked at a second after it is served. */
+    await task(1200);
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual([thrown, said], [[], []]);
 });

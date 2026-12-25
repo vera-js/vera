@@ -187,7 +187,7 @@ export const serve = (host: HTMLElement, subject: string, has: (name: string) =>
   };
   let timer = 0;
   /** Development: a task after it settles, so a framework that appends the radios after the host has run. */
-  if (__DEV__) timer = win.setTimeout(() => warn(host, subject), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject), 0);
   host.addEventListener('keydown', onKeyDown);
   host.addEventListener('keyup', onKeyUp);
   host.addEventListener('click', onCapture, true);

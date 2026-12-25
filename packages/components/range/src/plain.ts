@@ -91,7 +91,7 @@ export const adopt = (root: Document | ShadowRoot): void => {
   adoptRules(root, `:where(${RANGE}){animation:${HEARD} 1ms}@keyframes ${HEARD}{}`);
   rereadAll(root);
   /** Every `pageshow`, not only one from the back/forward cache: a reload puts form values back after this ran. */
-  listenAbove(root, 'pageshow', rereadAll);
+  /*@__NOINLINE__*/ listenAbove(root, 'pageshow', rereadAll);
   if (__DEV__) watchRanges(root);
 };
 

@@ -15,7 +15,10 @@ const keep = (element: Element, on: unknown): (() => void) => {
   return () => void kept.delete(on);
 };
 
-/** On its own, and not in `listenFor`: functions made in one scope hold all that any of them holds, and this one is held by `above`. */
+/**
+ * On its own, and not in `listenFor`: functions made in one scope hold all that any of them holds, and this one is held by `above`. So its call is marked too: pasted into its one caller by the
+ * minifier, it was in that scope after all, and seven of the plain forms were kept for the page's life in production alone (`tests/plain-retention.test.mjs`).
+ */
 const listen = (above: EventTarget, type: string, held: WeakRef<Run<Event>>, options?: AddEventListenerOptions): (() => void) => {
   const end = (): void => above.removeEventListener(type, heard, options);
   const heard = (event: Event): void => {
@@ -30,7 +33,7 @@ const listen = (above: EventTarget, type: string, held: WeakRef<Run<Event>>, opt
 /** Hears `type` on `above` for as long as `element` lives. Answers what ends it. */
 export const listenFor = <T extends Event>(element: Element, above: EventTarget, type: string, on: (event: T) => void, options?: AddEventListenerOptions): (() => void) => {
   const drop = keep(element, on);
-  const end = listen(above, type, new WeakRef(on as Run<Event>), options);
+  const end = /*@__NOINLINE__*/ listen(above, type, new WeakRef(on as Run<Event>), options);
   return () => {
     end();
     drop();
@@ -52,7 +55,7 @@ const observe = <O extends Observes, A extends unknown[]>(Observer: new (on: (..
 /** An observer of nodes that outlive `element`, for as long as it lives. `end` takes the place of `disconnect`, after which it is not used again. */
 export const observerFor = <O extends Observes, A extends unknown[]>(element: Element, Observer: new (on: (...given: A) => void) => O, on: (...given: A) => void): { observer: O; end: () => void } => {
   const drop = keep(element, on);
-  const observer = observe(Observer, new WeakRef(on));
+  const observer = /*@__NOINLINE__*/ observe(Observer, new WeakRef(on));
   return {
     observer,
     end: () => {

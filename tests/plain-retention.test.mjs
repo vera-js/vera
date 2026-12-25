@@ -89,8 +89,8 @@ const child = () => JSON.parse(execFileSync(process.execPath, [...(isProduction 
 test('every container the page dropped is collected; the ones that stay work on', () => {
   const { cached, used, dropped, kept, again } = child();
   assert.equal(cached, true, "CONTROL: jsdom's selector engine is where the test empties it");
-  assert.deepEqual(used.map(({ length }) => length), [20, 20], `CONTROL: each was served, and used: ${used}`);
-  assert.equal(kept.length, 20, `CONTROL: what is in the page lives: ${kept}`);
+  assert.deepEqual(used.map(({ length }) => length), [23, 23], `CONTROL: each was served, and used: ${used}`);
+  assert.equal(kept.length, 23, `CONTROL: what is in the page lives: ${kept}`);
   assert.deepEqual(dropped, ['planted'], 'alive of the dropped: the planted one alone');
-  assert.equal(again.length, 16, `what stays still works after the collection: ${again}`);
+  assert.equal(again.length, 19, `what stays still works after the collection: ${again}`);
 });

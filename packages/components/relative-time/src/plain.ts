@@ -34,7 +34,7 @@ const write = (time: Kept): void => {
   const doc = time.ownerDocument;
   if (time[WORDS]?.doc !== doc) {
     time[WORDS]?.stop();
-    time[WORDS] = { doc, ...createWords(time, tickOf(doc, new WeakRef(time)), PREFIX) };
+    time[WORDS] = { doc, ...createWords(time, /*@__NOINLINE__*/ tickOf(doc, new WeakRef(time)), PREFIX) };
   }
   time[WORDS]!.pass(time);
 };

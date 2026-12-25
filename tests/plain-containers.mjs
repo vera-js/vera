@@ -26,6 +26,13 @@ const RADIOS = ['a', 'b', 'c'].map((id) => `<label><input type="radio" name="r" 
 
 /** `list` is what is served. `ours` is how many nodes of ours stand in the page while nothing is open. */
 export const CONTAINERS = [
+  /** Wired now, where it waits for the first paint to pass; the live editor itself is `code-editor-plain`'s and its sisters'. */
+  ...[['code-editor', 'Code'], ['markdown-editor', 'Markdown'], ['rich-text-editor', 'RichText']].map(([name, key]) => ({
+    entry: `${name}/plain`,
+    markup: `<div data-vera-${name}><textarea aria-label="T"></textarea></div>`,
+    list: `[data-vera-${name}]`,
+    use: (box) => (box[`_$vera${key}Wake$`]?.(), box[`_$vera${key}$`] !== undefined),
+  })),
   {
     entry: 'menu/plain',
     markup: '<button type="button" popovertarget="m">Go</button><div id="m" popover data-vera-menu aria-label="M"><button type="button">One</button><button type="button">Two</button></div>',
@@ -182,7 +189,7 @@ export const CONTAINERS = [
   {
     entry: 'tree/plain-form',
     with: 'tree/plain',
-    markup: '<form><fieldset><ul data-vera-tree data-vera-name="t" data-vera-selection="single" data-vera-required aria-label="F"><li data-value="a"><span>a</span></li><li data-value="b"><span>b</span></li></ul></fieldset></form>',
+    markup: '<form><fieldset><ul data-vera-tree data-vera-name="t" data-vera-selection="single" data-vera-required aria-label="F"><li data-vera-value="a"><span>a</span></li><li data-vera-value="b"><span>b</span></li></ul></fieldset></form>',
     list: '[data-vera-tree]',
     use: (tree) => {
       const next = tree.querySelector('li:not([aria-selected="true"])');
@@ -229,6 +236,8 @@ const patch = (window) => {
 export const containersPage = async (of = CONTAINERS) => {
   const { window } = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
   globalThis.MutationObserver = window.MutationObserver;
+  /** A script's own window is the page's, as in a page. */
+  globalThis.window = window;
   patch(window);
   const entries = new Map();
   for (const { entry, with: also } of of) for (const each of [entry, also]) if (each !== undefined) entries.set(each, await load(`vera-components/${each}`));

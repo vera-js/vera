@@ -380,7 +380,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['type', 'disabled', 'multiple', 'accept', 'lang', `${prefix}max-size`, `${prefix}max-files`, `${prefix}previews`] });
   let timer = 0;
   /** Development: a task later, so a framework that appends the input after the host, and a field's label, have run. */
-  if (__DEV__) timer = win.setTimeout(() => warn(host, subject, input, option('max-size')), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject, input, option('max-size')), 0);
   host.addEventListener('input', onPick, true);
   host.addEventListener('change', onPick, true);
   host.addEventListener('click', onClick);

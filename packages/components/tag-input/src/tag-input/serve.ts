@@ -427,7 +427,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
   const root = host.getRootNode();
   let timer = 0;
   /** Development: a task later, so a framework that appends the input after the host, and a field's label, have run. */
-  if (__DEV__) timer = win.setTimeout(() => warn(host, subject, entry, nameOf()), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject, entry, nameOf()), 0);
   host.addEventListener('keydown', onKeyDown);
   host.addEventListener('input', onEdit, true);
   host.addEventListener('input', onInput);

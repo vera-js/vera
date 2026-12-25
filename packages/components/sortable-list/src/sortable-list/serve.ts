@@ -83,7 +83,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: '' | 'data-ver
   });
 
   /** A task after connect, so a framework that fills the list after the element has run. */
-  const warning = __DEV__ ? win.setTimeout(() => warn(host, subject), 0) : 0;
+  const warning = __DEV__ ? win.setTimeout(() => host.isConnected && warn(host, subject), 0) : 0;
 
   return () => {
     win.clearTimeout(warning);

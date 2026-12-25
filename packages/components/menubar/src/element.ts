@@ -29,7 +29,7 @@ export const setup = (host: HTMLElement) => {
       adoptOwnSheet(host, SHEET, RULES);
       host.setAttribute(MARK, '');
       const release = serveBar(host, `<${host.localName}>`);
-      warnOnce('menubar', '<vera-menubar>', 'menubar-tag-goes', __DEV__ && PROSE['menubar-tag-goes']());
+      if (__DEV__) warnOnce('menubar', '<vera-menubar>', 'menubar-tag-goes', __DEV__ && PROSE['menubar-tag-goes']());
       return () => {
         release();
         host.removeAttribute(MARK);

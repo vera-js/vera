@@ -834,7 +834,7 @@ export const serve = (host: HTMLElement, subject: string, prefix: Prefix, gone: 
   observer.observe(host, { childList: true, subtree: true, attributeFilter: ['list', 'type', 'disabled', 'readonly', `${prefix}filter`, `${prefix}strict`, `${prefix}complete-inline`] });
   let timer = 0;
   /** A task later, so a framework that appends the input after the host, and a `<vera-field>` that labels it, have run. */
-  if (__DEV__) timer = win.setTimeout(() => warn(host, subject, prefix, served), 0);
+  if (__DEV__) timer = win.setTimeout(() => host.isConnected && warn(host, subject, prefix, served), 0);
   return () => {
     if (__DEV__) win.clearTimeout(timer);
     observer.disconnect();
