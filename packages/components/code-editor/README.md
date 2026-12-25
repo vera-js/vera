@@ -1,19 +1,39 @@
 # @vera-components/code-editor
 
-`<vera-code-editor>`: a code editor over the `<textarea>` you write.
+A code editor over the `<textarea>` you write, by a mark on the box around it. The tag, `<vera-code-editor>`, does the same in the box's place.
+**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/code-editor';
+import { setPlugins } from '@vera-components/code-editor/plain';
 
 document.body.innerHTML = `
   <form>
     <label for="styles">Styles</label>
-    <vera-code-editor>
+    <div data-vera-code-editor>
       <textarea id="styles" name="styles" rows="10"></textarea>
-    </vera-code-editor>
+    </div>
   </form>`;
+
+const box = document.querySelector('[data-vera-code-editor]');
+setPlugins(box, [{ name: 'css', extensions: async () => (await import('@codemirror/lang-css')).css() }]);
 ```
+
+## On your own box
+
+There is no sheet to link: the look comes with the live editor. The import needs no core, and serves a box a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), a box is served only as the focus or a press comes to it: call `adopt(document)`, from the same import, after you add one, or `ready(box)`. A box that is taken out of the page gives its textarea back.
+
+| `<vera-code-editor>` | On your own box |
+| --- | --- |
+| `<vera-code-editor>` around the `<textarea>` | `data-vera-code-editor` on your own element around it |
+| `tab-indents`, `no-line-numbers`, `folding`, `wrap`, `load` | `data-vera-tab-indents`, `data-vera-no-line-numbers`, `data-vera-folding`, `data-vera-wrap`, `data-vera-load` |
+| `editor.plugins = list`, `editor.setPlugins(list)` | `setPlugins(box, list)`, from the same import, before the live editor is there or later |
+| `editor.ready()`, `setProblems(list)`, `select(from, to)`, `reveal(at)`, `receive(text, options)` | the same, as functions with the box first: `ready(box)` |
+| `editor.selection` | `selectionOf(box)` |
+| the other entries (`marks`, `suggestions`, `search`, `place`) | the same, with the box for the editor |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 - **The textarea stays the form's.** The form, the label, validation, reset and restore are its own, and with no script it is a textarea. It is
   written before the page hears of a change, so read it, and listen to its `input` and `change`, as before. A value your script writes on it is
@@ -92,3 +112,17 @@ document.body.innerHTML = `
   the panel) is a CodeMirror theme, in no cascade layer, as CodeMirror's own is; in one it would lose to that. So a rule of yours in no layer wins by
   specificity, and a class of a layer (a Tailwind utility) does not.
 - **Not tried by hand yet:** a screen reader, a phone, an input method.
+
+## The tag, `<vera-code-editor>`, until the next minor version
+
+```js
+import '@vera-components/code-editor';
+
+document.body.innerHTML = `
+  <form>
+    <label for="styles">Styles</label>
+    <vera-code-editor>
+      <textarea id="styles" name="styles" rows="10"></textarea>
+    </vera-code-editor>
+  </form>`;
+```

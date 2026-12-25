@@ -35,6 +35,10 @@ export type SwapOptions<L extends LiveField> = {
   create: () => Promise<(label: string) => L>;
   /** Once it is in place; answers what ends with it. */
   made?: (live: L) => () => void;
+  /** At once, and not when it is near. */
+  eager: boolean;
+  /** For a host that is told nothing as it leaves the page: called once it has, with a live editor in it. */
+  left?: () => void;
   /** Development says why it did not load. */
   failed: (error: unknown) => void;
 };
@@ -49,7 +53,7 @@ const FOLLOWED = ['disabled', 'readonly', 'required', 'maxlength', 'placeholder'
  */
 const UNSEEN = { position: 'absolute', opacity: '0', 'pointer-events': 'none', resize: 'none', 'content-visibility': 'hidden' };
 
-export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTextAreaElement, { create, made: placed, failed }: SwapOptions<L>): Swap<L> => {
+export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTextAreaElement, { create, made: placed, eager, left, failed }: SwapOptions<L>): Swap<L> => {
   const win = field.ownerDocument.defaultView as Window & typeof globalThis;
   const marks = borrow();
   let look: ReturnType<typeof borrowStyle> | null = null;
@@ -64,6 +68,7 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
   let dropReset: (() => void) | null = null;
   let watched: MutationObserver | null = null;
   let dropMade: (() => void) | undefined;
+  let sized: ResizeObserver | null = null;
   let seen: IntersectionObserver | null = null;
   /** The engine is about to focus the textarea to show its message, or a page only asked whether it is valid. */
   let pointed = false;
@@ -128,6 +133,11 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
     /** One around it turns the textarea off and on with no word to it, and the editor not at all. */
     for (let set = field.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) watched.observe(set, { attributeFilter: ['disabled'] });
     dropMade = placed?.(made);
+    /** What is out of the page has no size, and that is told. An editor listens on the document and the window, which would keep it and its host. */
+    if (left !== undefined && win.ResizeObserver !== undefined) {
+      sized = new win.ResizeObserver(() => host.isConnected || left());
+      sized.observe(made.view.dom);
+    }
   };
   /** Once: after a failed start the textarea is the page's, and the host goes later. */
   const release = (): void => {
@@ -136,6 +146,7 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
     off.abort();
     seen?.disconnect();
     watched?.disconnect();
+    sized?.disconnect();
     dropMade?.();
     dropReset?.();
     typed?.();
@@ -179,7 +190,7 @@ export const swapField = <L extends LiveField>(host: HTMLElement, field: HTMLTex
   );
   /** Before focus in the usual case: what the textarea's own undo knows is lost where the two change places. */
   const ask = (): void => void load();
-  if (host.getAttribute('load') === 'eager') ask();
+  if (eager) ask();
   else {
     host.addEventListener('pointerover', ask, { signal, once: true });
     field.addEventListener('focus', ask, { signal, once: true });
