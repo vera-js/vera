@@ -199,6 +199,10 @@ describing the bytes honestly.)*
 | `@verajs/hooks/virtual-range` | 681 B | which rows of a long list to render, as arithmetic over their sizes |
 <!--/size:table.permodule-->
 
+A component's own file leaves core and the renderer out, since a page with ten components loads them once: a page with one component loads all three. The plain form of a component
+(`./plain`, a mark on your own element) needs neither, so its file is all there is. A few plain forms, the editors and the elements that write a time or a number among them, are larger than
+their tag's file for that reason, and the page that uses one is much smaller than the page with the tag.
+
 You only ship what you use — the modules are independent. See [module-system.md](module-system.md).
 
 ## Reproduce
