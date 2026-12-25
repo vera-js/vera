@@ -37,7 +37,9 @@ as the bar goes toward the other side; right to left needs nothing.
 default, changes the height.
 
 **The bounds are your CSS:** `min-width` and `max-width` (or the heights) of the element. A percentage holds too; outside a flex row the bar does not say it as its limit.
-In a flex row, or a column with a height, the room there is bounds it too: it stops where the others are at their own minimum, so give those a `min-width`. A row
+In a flex row, or a column with a height, the room there is bounds it too: it stops where the others are at their own minimum, so give those a `min-width`. The bar asks for that room at
+a press, a key and the focus, and puts back what is scrolled in the row, a frame's own page with it. It can't see what scrolls in a neighbor's own shadow root, inside a
+frame's page, or in a frame of another origin. A row
 that scrolls, wraps or grows with its content has no such limit, and a grid or a block has none either: give the element a maximum there.
 
 **Keys.** The arrows move it 10 pixels, with Shift 50; `data-vera-step-sizes="16 64"`, on the bar or on anything around it, gives your own two. Home and End go to the bounds; with neither a `max-width` nor a limit from its row, End does nothing. Enter collapses the element to nothing and

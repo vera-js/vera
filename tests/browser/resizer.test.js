@@ -346,11 +346,65 @@ describe('no larger than its flex row has room for', () => {
     list.insertAdjacentHTML('beforeend', '<div class="row" style="height:50px">Row</div>'.repeat(40));
     list.scrollTop = 400;
     await frame();
+    await frame();
+    const heard = [];
+    list.addEventListener('scroll', () => heard.push(list.scrollTop));
     expect([list.scrollTop, aside.offsetWidth], `${ON}: CONTROL: scrolled`).to.deep.equal([400, 200]);
     await grab(bar, 0, 0);
     await sendMouse({ type: 'up' });
     await frame();
+    await frame();
     expect([list.scrollTop, bar.getAttribute('aria-valuemax')], `${ON}: still, and it was asked`).to.deep.equal([400, String(800 - BAR - 200)]);
+    expect(heard.filter((at) => at !== 400), `${ON}: and heard nowhere else (${heard.length} heard)`).to.deep.equal([]);
+  });
+
+  it('sideways too, and the page itself, where the neighbor makes it as tall as it is', async () => {
+    const { bar } = row('display:flex;width:800px', { rest: '<div style="flex:1;min-width:200px;container-type:inline-size"><style>@container (width < 300px){.row{display:none}}</style><div class="row" style="height:3000px"></div><div class="wide" style="overflow:auto"><div class="row" style="width:2000px;height:50px"></div></div></div>' });
+    const wide = holder.querySelector('.wide');
+    wide.scrollLeft = 300;
+    scrollTo(0, 900);
+    await frame();
+    const before = [Math.round(scrollY), wide.scrollLeft];
+    expect(before, `${ON}: CONTROL: scrolled`).to.deep.equal([900, 300]);
+    bar.focus({ preventScroll: true });
+    expect(bar.hasAttribute('aria-valuemax'), `${ON}: CONTROL: it was asked`).to.equal(true);
+    await frame();
+    await frame();
+    expect([Math.round(scrollY), wide.scrollLeft], `${ON}: still`).to.deep.equal(before);
+    scrollTo(0, 0);
+  });
+
+  it('a neighbor that is a frame keeps its place', async () => {
+    const { bar } = row(ROW, { rest: '<iframe title="Canvas" style="flex:1;min-width:200px;height:200px;border:0"></iframe>' });
+    const canvas = bar.nextElementSibling;
+    const loaded = new Promise((resolve) => canvas.addEventListener('load', resolve, { once: true }));
+    canvas.srcdoc = `<!doctype html><style>body{margin:0}div{height:50px}@media (width < 300px){div{display:none}}</style>${'<div>Row</div>'.repeat(40)}`;
+    await loaded;
+    const inside = canvas.contentWindow;
+    await until(() => inside.document.querySelectorAll('div').length === 40, `${ON}: the frame's own page`, 3000);
+    inside.scrollTo(0, 400);
+    await frame();
+    const heard = [];
+    inside.addEventListener('scroll', () => heard.push(Math.round(inside.scrollY)));
+    expect(Math.round(inside.scrollY), `${ON}: CONTROL: scrolled`).to.equal(400);
+    await grab(bar, 0, 0);
+    await sendMouse({ type: 'up' });
+    await frame();
+    await frame();
+    expect([Math.round(inside.scrollY), bar.hasAttribute('aria-valuemax')], `${ON}: still, and it was asked`).to.deep.equal([400, true]);
+    expect(heard.filter((at) => at !== 400), `${ON}: heard`).to.deep.equal([]);
+  });
+
+  it('a frame of another origin is let be: nothing throws, and the room is asked for', async () => {
+    const { bar } = row(ROW, { rest: '<iframe title="Other" sandbox srcdoc="<p>x</p>" style="flex:1;min-width:200px;height:200px;border:0"></iframe>' });
+    const other = bar.nextElementSibling;
+    await until(() => other.contentDocument === null, `${ON}: CONTROL: its page is out of reach`, 3000);
+    const thrown = [];
+    const hear = (event) => thrown.push(event.message);
+    addEventListener('error', hear);
+    bar.focus();
+    removeEventListener('error', hear);
+    expect([thrown, bar.getAttribute('aria-valuemax')], ON).to.deep.equal([[], String(800 - BAR - 200)]);
   });
 
   it('a key held down asks for the room once, and the next press asks again', async () => {

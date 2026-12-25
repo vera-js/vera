@@ -81,6 +81,19 @@ const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, pa
   const had = target.hasAttribute('style') ? target.style.cssText : null;
   const own = px(style, `margin${sideEnd}`);
   const set = (name: string, value: string): void => target.style.setProperty(name, value, 'important');
+  /**
+   * A neighbor whose content hides at a narrow width (a container query) loses the scroll it had, and may take the page's with it; in WebKit a frame's
+   * page does too. Not reached: a scroller in a neighbor's own shadow root or inside a frame's page, and a frame of another origin.
+   */
+  const scrolled: (readonly [Element, number, number])[] = [];
+  const note = (one: Element | null | undefined): void => {
+    if (one && (one.scrollTop || one.scrollLeft)) scrolled.push([one, one.scrollLeft, one.scrollTop]);
+  };
+  for (let one: Element | null = parent; one !== null; one = one.parentElement) note(one);
+  for (const one of parent.querySelectorAll('*')) {
+    note(one);
+    note((one as HTMLIFrameElement).contentDocument?.scrollingElement);
+  }
   if (moves) set('transition', 'none');
   set('flex', `0 0 ${from - frame}px`);
   set(`margin-${end}`, `${FAR}px`);
@@ -102,6 +115,7 @@ const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, pa
     target.style.cssText = had ?? '';
   }
   if (had === null) target.removeAttribute('style');
+  for (const [one, left, top] of scrolled) one.scrollTo({ left, top, behavior: 'instant' });
   return over > 0.5 ? Math.floor(Math.min(share, from + FAR - own - over)) : Infinity;
 };
 
