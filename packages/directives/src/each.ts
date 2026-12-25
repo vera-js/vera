@@ -138,12 +138,12 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     return made;
   };
 
-  /** The rows already on the page: as many elements after the template as it says, each with its key. An element that only looks like one is the page's own. */
+  /** The rows already on the page: as many elements after the template as it says, each with its key. An element that only looks like one is the page's own, and another list's template carries the same mark. */
   const served = (): Map<string, Row> => {
     const there = new Map<string, Row>();
     const count = Number(el.getAttribute(ROW));
     let at = 0;
-    for (let one = el.nextElementSibling; at < count && one !== null && one.hasAttribute(ROW); one = one.nextElementSibling) {
+    for (let one = el.nextElementSibling; at < count && one !== null && one.hasAttribute(ROW) && !one.hasAttribute(ATTRIBUTE); one = one.nextElementSibling) {
       const made = row(one);
       made._at = at++;
       const key = one.getAttribute(ROW)!;

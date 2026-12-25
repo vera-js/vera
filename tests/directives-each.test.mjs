@@ -386,6 +386,21 @@ test('what stands after the rows is the page\'s own, also where it looks like a 
   assert.deepEqual([texts(drawn), others(drawn)], [['a', 'b', 'c'], both], 'and on again');
 });
 
+test('a list straight after another is never taken for one of its rows, also where the page took a row out itself', async () => {
+  const list = (name) => `<template data-vd-each="${name} as one"><li><b data-vd-text="one"></b></li></template>`;
+  const host = await mount(`<ul data-vd-state="{ first: ['a', 'b'], second: ['c', 'd'] }">${list('first')}${list('second')}</ul>`);
+  const [first, second] = host.querySelectorAll('template');
+  assert.deepEqual(texts(host), ['a', 'b', 'c', 'd']);
+  const kept = rows(host).slice(2);
+
+  rows(host)[1].remove();
+  first.setAttribute('data-vd-each', 'first as one');
+  await settled();
+  assert.deepEqual([...host.querySelectorAll('template')], [first, second], 'both patterns stand');
+  assert.deepEqual(texts(host), ['a', 'b', 'c', 'd'], 'the row the page took out is drawn again');
+  assert.deepEqual(rows(host).slice(2), kept, 'and the second list kept its own');
+});
+
 test('served: a row with state of its own', () => {
   const parsed = doc.createElement('div');
   parsed.innerHTML = serve(`<ul data-vd-state="${THREE}"><template data-vd-each="todos as todo"><li data-vd-state="{ loud: todo.title + '!' }"><b data-vd-text="loud"></b></li></template></ul>`);
