@@ -49,7 +49,9 @@ test('a picture has its state as its mark; one that fails has its alt\'s initial
   img.remove();
   await task();
   assert.deepEqual([img.hasAttribute('data-vera-avatar'), told(avatar)?.[0]], [false, '']);
-  codes();
+  /** Said a task later, which on a busy machine is after the row: waited for, so it is not heard in the next. */
+  for (let i = 0; !isProduction && said.length === 0 && i < 400; i++) await task();
+  assert.deepEqual(codes(), isProduction ? [] : ['avatar-no-name'], 'it has neither a picture nor a name');
 });
 
 test('with its mark taken off nothing of ours is left in it, and it is followed no more (CONTROL: before, both were there)', async () => {

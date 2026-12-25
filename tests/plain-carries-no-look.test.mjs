@@ -10,8 +10,8 @@ import { packageDirs, ROOT } from '../scripts/packages.mjs';
 const read = (dir, path) => readFileSync(`${ROOT}${dir}/${path.slice(2)}`, 'utf8');
 const plain = packageDirs().map((dir) => ({ dir, name: dir.split('/').at(-1), manifest: JSON.parse(readFileSync(`${ROOT}${dir}/package.json`, 'utf8')) }))
   .filter(({ name, manifest }) => manifest.exports?.['./plain'] && manifest.exports[`./${name}.css`]);
-/** Each stretch of a rule with nothing of the script's in it: long enough to be no accident. */
-const piecesOf = (css) => [...new Set([...css.matchAll(/\{([^{}]{30,})\}/g)].flatMap(([, body]) => body.split(';')).filter((piece) => piece.length > 24))];
+/** Each rule's whole body, and each stretch of it: long enough to be no accident. */
+const piecesOf = (css) => [...new Set([...css.matchAll(/\{([^{}]{30,})\}/g)].flatMap(([, body]) => [body, ...body.split(';')]).filter((piece) => piece.length > 24))];
 const heldIn = (js, css) => piecesOf(css).filter((piece) => js.includes(piece));
 
 /** Held by both, each for its own reader: a key a server wrote is spoken before the script comes, and one the script writes with no sheet linked. */
