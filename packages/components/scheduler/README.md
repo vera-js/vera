@@ -98,6 +98,8 @@ With `multiple`, Ctrl or Cmd and a press picks an event, Shift and a press all f
 
 In the month the links and buttons in your events get `tabindex="-1"`, also those that come later, and what was there comes back when the view changes or the element goes. The other views write none.
 
+A list may come after the element, or take another's place. One replaced while the focus is in it may lose the focus.
+
 ## Keys in the month
 
 One tab stop, a day. The arrows walk the days, past the end into the next month; Home and End the week; Page Up and Page Down a month. Enter goes into a day's events, Up and Down between them, and Escape comes out. With `selectable`, Enter on an empty day fires `schedulerselect`, as a press on the empty part of any day does, and so does a button in each day ("New event, Thursday, December 3, 2026"), which is how a screen reader's user and a finger get there: open your form.
