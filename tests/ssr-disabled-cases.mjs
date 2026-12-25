@@ -140,18 +140,6 @@ export const ANSWERS = [
  */
 export const SPEC = { 26: '-E', 27: '-E' };
 
-/**
- * **Rows the server cannot parse**, answered `MISSING` there: this DOM declines an `optgroup` inside a `select` or
- * inside another `optgroup` (`ssr-markup-declined`: it parses only markup it can reproduce exactly). A parser limit,
- * not a `:disabled` answer: `tests/ssr-disabled.test.mjs` builds these trees with `createElement` instead and holds
- * the server to the same rows.
- */
-export const SERVER_DECLINES = {
-  24: '<select><optgroup><option>',
-  38: '<optgroup><optgroup><option>',
-  39: '<optgroup><optgroup><option>',
-};
-
 /** The server's expected answer for row `i`: the engines' when they agree, else the spec's (`SPEC`). */
 export const expected = (i) => {
   const [cr, fx, wk] = ANSWERS[i];

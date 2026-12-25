@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { CASES, ANSWERS, JSDOM_DIFFERS, SERVER_DECLINES, SERVER_DIVERGES, answer, expected } from './ssr-disabled-cases.mjs';
+import { CASES, ANSWERS, JSDOM_DIFFERS, SERVER_DIVERGES, answer, expected } from './ssr-disabled-cases.mjs';
 
 await import('@verajs/ssr');
 
@@ -17,7 +17,7 @@ test('every case answers as the engines do, and as the spec does where they spli
   const wrong = [];
   CASES.forEach((c, i) => {
     const got = answer(globalThis, c);
-    const want = i in SERVER_DECLINES ? 'MISSING' : i in SERVER_DIVERGES ? SERVER_DIVERGES[i] : expected(i);
+    const want = i in SERVER_DIVERGES ? SERVER_DIVERGES[i] : expected(i);
     if (got !== want) wrong.push(`row ${i}: server ${got}, expected ${want} (Cr Fx Wk ${ANSWERS[i].join(' ')})  ${c[1]}  ${c[0]}`);
   });
   assert.deepEqual(wrong, [], `the server answers differently:\n  ${wrong.join('\n  ')}`);
@@ -42,7 +42,7 @@ test('a selector naming neither pseudo-class is not changed by them, and a longe
   assert.equal(document.body.querySelector('BUTTON:DISABLED')?.id, 'b', 'pseudo-class names are ASCII case-insensitive');
 });
 
-test('the rows the server cannot parse, built with createElement, answer as the engines do', () => {
+test('nested groups built with createElement answer as the parsed ones do', () => {
   /** `[outer disabled, inner disabled, inside a select]` → the row it mirrors. */
   const build = (outer, inner, select) => {
     const make = (tag, disabled) => {
