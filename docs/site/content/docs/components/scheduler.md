@@ -12,9 +12,11 @@ Write the days that have events, in order, each with its own list.
 
 ```html
 <vera-scheduler date="2026-12-03" movable aria-label="Posts">
-  <button type="button" data-vera-part="previous">Earlier</button>
-  <button type="button" data-vera-part="next">Later</button>
-  <strong data-vera-part="heading"></strong>
+  <p>
+    <button type="button" data-vera-part="previous">Earlier</button>
+    <button type="button" data-vera-part="next">Later</button>
+    <strong data-vera-part="heading"></strong>
+  </p>
   <ol>
     <li data-day="2026-12-03"><h3>3 December</h3>
       <ul>

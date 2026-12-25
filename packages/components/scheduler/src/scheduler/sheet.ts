@@ -72,6 +72,8 @@ export const LOOK =
   `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   /** A host with a height of its own shares it among the weeks. */
   `${on(MONTH + SHOWN)}{display:flex;flex-direction:column}` +
+  /** The page's buttons straight in the host: a column would stretch each to the calendar's width. */
+  `${on(`${MONTH}>:is(button,[data-vera-part="previous"],[data-vera-part="next"],[data-vera-part="today"])`)}{align-self:flex-start}` +
   `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} :is([data-vera-part="cut"],[data-vera-part="picked"])){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
   /**
    * An event over days: the page's own node out of its day's list, over the days to its week's end, in a line that every day under it keeps free. Its box is the

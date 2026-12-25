@@ -195,6 +195,19 @@ describe('vera-scheduler', () => {
     expect(names.every((left, i) => Math.abs(left - boxes[i].left) < 4), `${ON} ${names}`).to.equal(true);
   });
 
+  it('buttons of the page straight in a month are as wide as in an agenda (CONTROL: the list is as wide as the calendar)', async () => {
+    await mount();
+    host.insertAdjacentHTML('afterbegin', '<button data-vera-part="previous">Earlier</button><button data-vera-part="next">Later</button><a href="#today" data-vera-part="today">Today</a><button>Print</button>');
+    await frame();
+    const widths = () => [...host.querySelectorAll(':scope > :is(button, a)')].map((node) => Math.round(node.getBoundingClientRect().width));
+    const month = widths();
+    expect(host.querySelector('ol').getBoundingClientRect().width, `${ON}: the list`).to.be.above(700);
+    host.setAttribute('view', 'agenda');
+    await until(() => getComputedStyle(host).display === 'block', `${ON}: the agenda`, 2000);
+    expect(month.length, ON).to.equal(4);
+    expect(month, ON).to.deep.equal(widths());
+  });
+
   it('Tab stops once, also with a day that scrolls, and goes on after the calendar', async () => {
     await mount(day('2026-12-03', Array.from({ length: 40 }, (_, i) => event(`e${i}`)).join('')));
     holder.querySelector('#before').focus();
