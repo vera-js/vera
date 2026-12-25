@@ -166,9 +166,10 @@ describe('vera-calendar', () => {
     await press('PageDown');
     await press('PageDown');
     expect(focused(), `${ON}: and on, past a month with the row`).to.equal('2026-06-30');
-    host.value = '2026-05-31';
+    host.value = '2026-08-31';
     await settle();
-    expect(focused(), `${ON}: CONTROL, in the sixth row again`).to.equal('2026-05-31');
+    expect(focused(), `${ON}: CONTROL, in the sixth row again`).to.equal('2026-08-31');
+    expect(cell('2026-08-31').parentElement.sectionRowIndex, `${ON}: CONTROL`).to.equal(5);
     host.value = '2026-02-10';
     await settle();
     expect(focused(), `${ON}: a script's write`).to.equal('2026-02-10');
@@ -349,7 +350,8 @@ it("a page's icon in currentColor has the color of a button's text in forced col
     const emulated = matchMedia('(forced-colors: active)').matches;
     /** Firefox and WebKit may emulate none, and then there is nothing to read; Chromium does, or this row reads nothing anywhere. */
     if (ENGINE.name === 'Chromium') expect(emulated, `${ON}: CONTROL`).to.equal(true);
-    if (!emulated) return;
+    /** WebKit says yes to the query and forces no color: it does not know `forced-color-adjust` either. */
+    if (!emulated || !CSS.supports('forced-color-adjust', 'none')) return;
     const probe = fixture.appendChild(document.createElement('i'));
     probe.style.cssText = 'forced-color-adjust:none;color:ButtonText';
     expect(painted(), ON).to.equal(getComputedStyle(probe).color);

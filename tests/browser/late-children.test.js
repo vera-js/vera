@@ -59,8 +59,12 @@ const typed = async (field, text) => {
 /** The live editor stands in for the textarea, and what is typed in it is the textarea's. */
 const editor = async (host) => {
   await until(() => part(host, 'editor')?.querySelector('[contenteditable="true"]'), 'the live editor', 8000);
-  await typed(part(host, 'editor').querySelector('[contenteditable="true"]'), 'abc');
-  await until(() => host.querySelector('textarea').value === 'abc', 'the text is the textarea’s', 3000);
+  const live = part(host, 'editor').querySelector('[contenteditable="true"]');
+  live.focus();
+  /** Firefox loses a key typed before the editor has heard of its focus. */
+  await until(() => live.closest('.cm-editor').classList.contains('cm-focused'), 'the editor knows of its focus', 3000);
+  await sendKeys({ type: 'abc' });
+  await until(() => host.querySelector('textarea').value === 'abc', () => `the text is the textarea’s: ${host.querySelector('textarea').value}`, 3000);
 };
 /** The markup inside the element, what stands beside it, and the use. */
 const USES = {
