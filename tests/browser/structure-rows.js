@@ -46,12 +46,15 @@ export const placer = (names, links = {}) => async (markup, { whole = false, off
 };
 /** What a press opens. */
 const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover], [data-vera-part="menu"][popover], [data-vera-date-picker-part="popup"], [data-vera-time-picker-part="popup"], [data-vera-notification-center="popup"][popover]');
-/** Every computed value of every element and of what it draws, moves left out: they are read in their own rows. */
+/**
+ * Every computed value of every element and of what it draws, moves left out: they are read in their own rows. So is the mark by which a script hears that a
+ * linked sheet is there (`--_vera-…-heard`): engines list a page's own properties too, and this one draws nothing.
+ */
 export const read = (box) =>
   [...box.querySelectorAll('*')].map((node) => [null, '::before', '::after'].map((pseudo) => {
     const style = getComputedStyle(node, pseudo);
     if (pseudo !== null && (style.content === 'none' || style.content === 'normal')) return '';
-    return [...style].filter((property) => !/^(?:-webkit-)?(?:transition|animation)|anchor|^overlay$/.test(property)).map((property) => `${property}: ${style.getPropertyValue(property)}`);
+    return [...style].filter((property) => !/^(?:-webkit-)?(?:transition|animation)|anchor|^overlay$|^--_vera-[a-z-]+-heard$/.test(property)).map((property) => `${property}: ${style.getPropertyValue(property)}`);
   }));
 /** The first five values in which two boxes differ, by element. */
 export const apart = (one, other, box) => {

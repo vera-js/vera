@@ -29,7 +29,7 @@ const LOOK = [
 
 /**
  * What each part's properties are now. Outside the loop over the popups and handed all it reads: made in the loop, two runs of about thirty in WebKit found the
- * date picker's popover read as a dialog, and more parts after a reset than before it. Why is not known.
+ * date picker's popover read as a dialog, and more parts after a reset than before it: there a function made in the loop can be handed a variable of another turn.
  */
 const read = (win, parts, bare, box) =>
   parts.map((el, i) =>
@@ -41,6 +41,10 @@ const read = (win, parts, bare, box) =>
       return /top|bottom/.test(name) ? lies(top, bottom, win.innerHeight) : lies(left, right, win.document.documentElement.clientWidth);
     }),
   );
+
+/** What a reset changed, in words. Outside the loop for the same reason: made in it, it found no `before` for a part, two lines after both were seen to hold as many. */
+const changed = (before, now, names, parts, label, where) =>
+  now.flatMap((values, i) => values.flatMap((value, k) => (value === before[i][k] ? [] : [`${label} ${parts[i]} ${where}: ${names[k]} ${before[i][k]} -> ${value}`])));
 
 /** Whose popups there are to open: the `div` is a popover of an attribute's own; the other components make theirs as they open it. */
 const OPENED = ['div', 'vera-command-palette', 'vera-date-picker', 'vera-dialog', 'vera-file-browser', 'vera-menu', 'vera-notification-center', 'vera-time-picker'];
@@ -106,17 +110,15 @@ it('every dialog and popover of the components page, open, is as it was before a
      */
     win.scrollTo(0, 0);
     const before = read(win, parts, bare, box);
+    const label = popup === plain ? 'plain' : host === popup ? `${host.localName}#${popup.id || popup.closest('section.plate')?.id}` : host.localName;
     for (const [where, css] of Object.entries(RESETS)) {
       const reset = doc.head.insertBefore(doc.createElement('style'), doc.head.firstChild);
       reset.textContent = css;
       const now = read(win, parts, bare, box);
       reset.remove();
       const names = bare ? PLACE : LOOK;
-      now.forEach((values, i) =>
-        values.forEach((value, k) => {
-          if (value !== before[i][k]) changes.push(`${popup === plain ? 'plain' : host === popup ? `${host.localName}#${popup.id || popup.closest('section.plate')?.id}` : host.localName}${bare ? ' (look none)' : ''} ${nameOf(parts[i])} ${where}: ${names[k]} ${before[i][k]} -> ${value}`);
-        }),
-      );
+      expect([before.length, now.length], `${ON}: the parts of ${label}, before and after`).to.deep.equal([parts.length, parts.length]);
+      changes.push(...changed(before, now, names, parts.map(nameOf), `${label}${bare ? ' (look none)' : ''}`, where));
     }
     if (popup.localName === 'dialog') popup.close();
     else if (open()) popup.hidePopover();

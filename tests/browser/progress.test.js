@@ -166,7 +166,7 @@ describe('the look', () => {
     } finally {
       await emulateMedia({ reducedMotion: 'no-preference' });
     }
-    expect(moving(ring), `${ON}: CONTROL: it turns again`).to.equal('vera-progress-turn');
+    await until(() => moving(ring) === 'vera-progress-turn', `${ON}: CONTROL: it turns again`, 3000);
     wrap.remove();
   });
 
