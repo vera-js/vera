@@ -47,6 +47,56 @@ const isCollapsed = (target: Element): boolean => target.hasAttribute('data-vera
 /** The element whose layout the target is in: a slot's, or a shadow root's own host. */
 const aroundOf = (target: HTMLElement): Element | null => target.assignedSlot?.parentElement ?? target.parentElement ?? (target.getRootNode() as ShadowRoot).host ?? null;
 
+/** The items of a flex container: what a slot or a `display: contents` holds stands in its place; one with no box, or out of the flow, is none. */
+const itemsOf = (win: Window, nodes: Iterable<Element>): { box: DOMRect; style: CSSStyleDeclaration }[] =>
+  [...nodes].flatMap((node) => {
+    const style = win.getComputedStyle(node);
+    if (style.display === 'contents') {
+      const given = (node as HTMLSlotElement).assignedElements?.() ?? [];
+      return itemsOf(win, given.length > 0 ? given : node.children);
+    }
+    return style.display === 'none' || /^(absolute|fixed)$/.test(style.position) ? [] : [{ box: node.getBoundingClientRect(), style }];
+  });
+
+/** Far past any row, and small enough that no engine rounds it. */
+const FAR = 1e5;
+
+/**
+ * The largest size of the target that its flex row (or column) has room for, asked of the engine: it stands fixed at the size it has, with a margin far too
+ * large, so the others are at their least, and what then runs over is known. The margin and not the size: the target's own content is not laid
+ * out for it, and keeps where it is scrolled to. All of it is put back before anything is painted. No limit where the container scrolls along or wraps; one that
+ * grows with its content runs over by nothing, and has none either.
+ */
+const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, parent: Element, around: CSSStyleDeclaration, tall: boolean, from: number, frame: number): number => {
+  if (around.flexWrap !== 'nowrap' || /auto|scroll/.test(tall ? around.overflowY : around.overflowX)) return Infinity;
+  const [start, end, sideStart, sideEnd] = tall ? (['top', 'bottom', 'Top', 'Bottom'] as const) : (['left', 'right', 'Left', 'Right'] as const);
+  const px = (of: CSSStyleDeclaration, name: string): number => parseFloat(of[name as 'width']) || 0;
+  /** A transition of the page's would read the old margin, and then run back from the far one. */
+  const moves = /[1-9]/.test(style.transitionDuration);
+  /** Whole, so a shorthand of the page's with a `var()` in it comes back as it was. */
+  const had = target.hasAttribute('style') ? target.style.cssText : null;
+  const own = px(style, `margin${sideEnd}`);
+  const set = (name: string, value: string): void => target.style.setProperty(name, value, 'important');
+  if (moves) set('transition', 'none');
+  set('flex', `0 0 ${from - frame}px`);
+  set(`margin-${end}`, `${FAR}px`);
+  let first = Infinity;
+  let last = -Infinity;
+  for (const item of itemsOf(win, target.assignedSlot === null && target.parentElement === null ? (target.getRootNode() as ShadowRoot).children : parent.children)) {
+    first = Math.min(first, item.box[start] - px(item.style, `margin${sideStart}`));
+    last = Math.max(last, item.box[end] + px(item.style, `margin${sideEnd}`));
+  }
+  const over = last - first - (parent[tall ? 'clientHeight' : 'clientWidth'] - px(around, `padding${sideStart}`) - px(around, `padding${sideEnd}`));
+  target.style.cssText = had ?? '';
+  if (moves) {
+    set('transition', 'none');
+    void win.getComputedStyle(target).opacity;
+    target.style.cssText = had ?? '';
+  }
+  if (had === null) target.removeAttribute('style');
+  return over > 0.5 ? Math.floor(from + FAR - own - over) : Infinity;
+};
+
 const hold = (bar: HTMLElement, target: HTMLElement): Held => {
   const win = bar.ownerDocument.defaultView!;
   const tall = isTall(bar);
@@ -61,6 +111,9 @@ const hold = (bar: HTMLElement, target: HTMLElement): Held => {
   /** A percentage is no number here: the engine holds it, and the size is read after. */
   const bound = (value: string, none: number): number => (value.endsWith('px') ? parseFloat(value) + frame : none);
   const name = along ? 'flex' : tall ? 'height' : 'width';
+  const min = bound(tall ? style.minHeight : style.minWidth, frame);
+  /** One that is too large already stays as it is until it is made smaller: the first move does not jump. */
+  const room = along ? Math.max(from, min, roomOf(win, target, style, parent!, around!, tall, from, frame)) : Infinity;
   return {
     target,
     tall,
@@ -68,8 +121,8 @@ const hold = (bar: HTMLElement, target: HTMLElement): Held => {
     had: (name === 'flex' ? ['flex-grow', 'flex-shrink', 'flex-basis'] : [name]).map((each) => [each, target.style.getPropertyValue(each), target.style.getPropertyPriority(each)]),
     stood: around?.display.endsWith('grid') === true ? (tall ? line.top : line.left) : null,
     from,
-    min: bound(tall ? style.minHeight : style.minWidth, frame),
-    max: bound(tall ? style.maxHeight : style.maxWidth, Infinity),
+    min,
+    max: Math.min(room, bound(tall ? style.maxHeight : style.maxWidth, Infinity)),
     side: (tall ? box.top + box.bottom > line.top + line.bottom : box.left + box.right > line.left + line.right) ? -1 : 1,
     frame,
   };

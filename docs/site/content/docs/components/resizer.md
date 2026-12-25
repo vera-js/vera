@@ -25,7 +25,7 @@ Put a bar marked `data-vera-resizer` after the part it resizes.
 
 ## Set how far it goes
 
-Use `min-width` and `max-width` on the part itself, or the heights. Always give a maximum, or the bar can be dragged out of view.
+Use `min-width` and `max-width` on the part itself, or the heights. In a flex row the part also stops where the others are at their own minimum. Anywhere else, always give a maximum, or the bar can be dragged out of view.
 
 ## Know the keys
 
