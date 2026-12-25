@@ -66,6 +66,16 @@ import './components/app.js';
 
 Static imports run in the order you write them, and your build puts them in one file. `await import('./components/app.js')` after `wire` works too, but it makes a separate file, which the browser asks for later. Keep it for parts of your app that a page may never need.
 
+An app that must wait for something before its components load, such as saved settings, keeps an `import()` after that wait:
+
+```js
+import './wire.js';
+import { loadSettings } from './settings.js';
+
+await loadSettings();
+await import('./components/app.js');
+```
+
 If your `package.json` has `"sideEffects": false`, name these files in it, as in `"sideEffects": ["./src/wire.js", "./src/components/*.js"]`. A build may leave them out otherwise.
 
 A component defined too early draws nothing, and the console says `no-renderer`.

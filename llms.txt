@@ -118,7 +118,7 @@ import './components/app.js';        // static imports are evaluated in the orde
 ```
 
 `await import('./components/app.js')` after `wire` is correct too, but each such import becomes a file of its own, fetched after the first: keep it for
-what a page may never need. An app whose `package.json` says `"sideEffects": false` must list `wire.js` and every file that defines a component, or a bundler may drop them.
+what a page may never need, and for components that must wait for something first, such as saved settings: `import()` them after that wait. An app whose `package.json` says `"sideEffects": false` must list `wire.js` and every file that defines a component, or a bundler may drop them.
 
 ---
 
