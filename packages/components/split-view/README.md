@@ -9,7 +9,7 @@ import '@vera-components/split-view';
 document.body.innerHTML = `
   <vera-split-view sizes="240px 1fr 320px" style="block-size: 100vh">
     <nav aria-label="Files" style="min-width: 160px" data-vera-collapsible>Files</nav>
-    <main>Editor</main>
+    <div>Editor</div>
     <aside aria-label="Terminal">Terminal</aside>
   </vera-split-view>`;
 ```

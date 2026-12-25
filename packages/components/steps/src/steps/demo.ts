@@ -12,7 +12,7 @@ export const stepsDemo = {
     {
       title: 'Down, one step wrong',
       markup:
-        '<ol data-vera-steps data-vera-orientation="vertical" role="list" aria-label="Order"><li data-vera-status="complete">Address <span data-vera-part="note">Done</span></li><li data-vera-status="error"><a href="#steps" aria-current="step">Payment</a> <span data-vera-part="note">Card declined</span></li><li>Review</li></ol>',
+        '<ol data-vera-steps data-vera-orientation="vertical" role="list" aria-label="Order"><li data-vera-status="complete">Address <span data-vera-part="said">done</span></li><li data-vera-status="error"><a href="#steps" aria-current="step">Payment</a> <span data-vera-part="note">Card declined</span></li><li>Review</li></ol>',
     },
     { title: 'Our look dropped', markup: '<ol data-vera-steps data-vera-look="none" aria-label="Checkout, unstyled"><li>Cart</li><li aria-current="step">Address</li></ol>' },
   ],

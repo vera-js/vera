@@ -10,7 +10,7 @@ const root = document.body.appendChild(document.createElement('div')).attachShad
 adopt(root);
 root.innerHTML = `
   <ol data-vera-steps role="list" aria-label="Checkout">
-    <li data-vera-status="complete"><a href="/cart">Cart</a> <span class="visually-hidden">done</span></li>
+    <li data-vera-status="complete"><a href="/cart">Cart</a> <span data-vera-part="said">done</span></li>
     <li aria-current="step">Address</li>
     <li>Payment</li>
   </ol>`;
@@ -21,7 +21,7 @@ works with no script, and is what a screen reader gets.
 
 **The state is yours**: `aria-current="step"` on the current item, or on the link in it; `data-vera-status="complete"` or `"error"` on an
 item. Each has a sign as well as a color (a check, an exclamation mark, a filled number). A screen reader is told the current
-one by `aria-current` and **not** told complete or error: write the word, hidden visually if you like (`visually-hidden` above stands for your page's own class for that).
+one by `aria-current` and **not** told complete or error: write the word. In a `data-vera-part="said"` it is read and not shown, with the look off too.
 
 **A note under a step's name** is yours too: `<span data-vera-part="note">Optional</span>` in the item, or what went wrong on an
 error step (`Card declined`), smaller and muted, in the danger color on an error. It is text, so a screen reader reads it with the

@@ -60,6 +60,10 @@
         {
           "name": "note",
           "description": "A few words under a step's name, its item's child; in the danger color on a step with an error."
+        },
+        {
+          "name": "said",
+          "description": "In an item: a word for a screen reader alone, as \"done\" on a complete step. Not shown, with the look off too."
         }
       ],
       "states": [],

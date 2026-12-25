@@ -11,6 +11,7 @@
  *   refuses the other whole. `isolation` keeps the markers' `z-index`, which is over the lines, inside the list.
  * - **A note** (`data-vera-part="note"`, the author's own words in an item): "Optional", or what went wrong, smaller and muted
  *   under the step's name, in the danger color on an error step. Down the side, an item with one is a grid of two columns.
+ * - **A word for a screen reader alone** (`data-vera-part="said"`), "done" on a complete step: not shown, whatever the look.
  * - `data-vera-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
  */
 import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, either, FG, FG_MUTED, FOCUS, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
@@ -71,5 +72,7 @@ export const LOOK =
   `@media (forced-colors:active){${at('', CURRENT)}::before{border:4px double Highlight;background:Canvas;color:CanvasText}` +
   `${at('', '>li')}::after{forced-color-adjust:none;background:CanvasText}}` +
   /* From here on, what holds with the look off too. */
+  /** A word for a screen reader alone. */
+  ':where([data-vera-steps]>li [data-vera-part="said"]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}' +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   `:where([data-vera-steps]${GONE},[data-vera-steps]>li${GONE}){display:none}`;

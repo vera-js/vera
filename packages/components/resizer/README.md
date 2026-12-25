@@ -7,7 +7,7 @@ A bar you write between two elements, which resizes one of them: a sidebar, an i
   <aside id="sidebar" style="width:240px;min-width:160px;max-width:480px">…</aside>
   <div data-vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="240"
        aria-controls="sidebar" aria-label="Sidebar width"></div>
-  <main style="flex:1;min-width:0">…</main>
+  <div style="flex:1;min-width:0">…</div>
 </div>
 <script type="module">
   import '@vera-components/resizer';
@@ -26,7 +26,7 @@ root.innerHTML = `
   <div style="display:flex">
     <aside style="width:200px">Files</aside>
     <div data-vera-resizer role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="200" aria-label="Files width"></div>
-    <main>Editor</main>
+    <div>Editor</div>
   </div>`;
 ```
 

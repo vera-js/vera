@@ -30,7 +30,11 @@ You write the state, and change it when they go on. Nothing here moves between t
 - `data-vera-status="complete"` draws a check.
 - `data-vera-status="error"` draws an exclamation mark in the danger color.
 
-A screen reader hears which step is the current one. It doesn't hear that a step is complete or has an error, so write that in words too, as "Done" does above. To leave the look as it is, hide those words with your page's own class for screen readers.
+A screen reader hears which step is the current one. It doesn't hear that a step is complete or has an error, so write that in words too, as "Done" does above. To leave the look as it is, mark the word as `said`. It is read and not shown:
+
+```html
+<li data-vera-status="complete">Cart <span data-vera-part="said">done</span></li>
+```
 
 ## Add a line under a step
 

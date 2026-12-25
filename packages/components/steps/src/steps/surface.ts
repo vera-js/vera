@@ -12,7 +12,10 @@ export const stepsSurface = {
   ],
   functions: [{ name: 'adopt', description: "Adopts the look into a shadow root, or another window's document, once. The document has it from the import." }],
   events: [],
-  parts: [{ name: 'note', description: "A few words under a step's name, its item's child; in the danger color on a step with an error." }],
+  parts: [
+    { name: 'note', description: "A few words under a step's name, its item's child; in the danger color on a step with an error." },
+    { name: 'said', description: 'In an item: a word for a screen reader alone, as "done" on a complete step. Not shown, with the look off too.' },
+  ],
   states: [],
   tokens: ['--vera-accent', '--vera-accent-fg', '--vera-border-control', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-radius', '--vera-surface'],
 } as const satisfies AttributeSurface;

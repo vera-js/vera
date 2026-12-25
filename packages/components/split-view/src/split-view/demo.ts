@@ -12,7 +12,7 @@ export const splitViewDemo = {
       title: 'Three panes',
       note: 'sizes="160px 1fr 140px": the outer two keep their pixels when the window changes. The first may collapse.',
       markup:
-        '<vera-split-view sizes="160px 1fr 140px" style="block-size:12rem"><nav aria-label="Files" style="min-width:100px" data-vera-collapsible>Files</nav><main>Editor</main><aside aria-label="Outline">Outline</aside></vera-split-view>',
+        '<vera-split-view sizes="160px 1fr 140px" style="block-size:12rem"><nav aria-label="Files" style="min-width:100px" data-vera-collapsible>Files</nav><div>Editor</div><aside aria-label="Outline">Outline</aside></vera-split-view>',
     },
     {
       title: 'Stacked, with snap points',
@@ -24,7 +24,7 @@ export const splitViewDemo = {
       title: 'Disabled, and one collapsed to a rail',
       note: 'disabled, and data-vera-collapsed on a pane with data-vera-collapsible="48px".',
       markup:
-        '<vera-split-view disabled style="block-size:8rem"><nav aria-label="Tools" data-vera-collapsible="48px" data-vera-collapsed>Tools</nav><main>Canvas</main></vera-split-view>',
+        '<vera-split-view disabled style="block-size:8rem"><nav aria-label="Tools" data-vera-collapsible="48px" data-vera-collapsed>Tools</nav><div>Canvas</div></vera-split-view>',
     },
   ],
 } as const satisfies ComponentDemo;
