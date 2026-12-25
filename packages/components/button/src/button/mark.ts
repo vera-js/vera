@@ -1,6 +1,5 @@
-import { waitsOf } from '@verajs/components-utils';
-
 /** **The turning mark over a waiting button's label**, written once for the element, which draws it in a span of its own, and for the plain form, in the button's `::after`. */
+import { waitsOf } from '@verajs/components-utils';
 
 /**
  * The mark is placed by the control, with no look too. The label stays in place (never swapped for a word a translator never sees), unseen, under the mark.

@@ -114,6 +114,8 @@ const SHARED = {
    * create1k measured +3.5% slower — and `tests/static.test.mjs` holds the three to one shape.
    */
   _$litType$: ['core', 'lite', 'renderer', 'static'],
+  /** On a page's own menu: that its bar opened it under the pointer, so it takes no focus. menubar writes it, and menu reads it as it opens and takes it off. */
+  _$veraMenuFocus$: ['components/menu', 'components/menubar'],
   /** The seams mark a pack's wire function tests for: directives' seams and motion's SSR seams carry it. */
   _$seams$: ['directives', 'motion'],
 };
