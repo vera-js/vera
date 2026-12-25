@@ -2361,6 +2361,10 @@ from another machine, or after that is undone, has a variable changed.
   (same builds and machine, 2026-12-23). Consequence: the recipe's second form.
 - **Firefox slides an element that is mid-transition to where that transition had it**, then it jumps to its place when the view transition ends
   (28 px in the probe); Chromium and WebKit slide it to its place (same builds and machine, 2026-12-23). Consequence: said in the recipe.
+- **Firefox and WebKit do not animate an inset written with `anchor()`.** A `::after` placed by `inset:anchor(top) anchor(right) …` with `transition:inset 160ms`, its anchor moved to another element by a
+  press or by an arrow key: read at every frame, it stood at 8 places between the two in Chromium 159, and at none in Firefox 159 and WebKit 27.2, which fired no `transitionrun`. The same box with a plain inset, moved by a class,
+  slid in all three. In Chromium a slide that has begun goes on when the rule that holds the transition stops matching (Playwright, headless, Windows 11, 2026-12-25). Consequence: the segmented
+  radio group's pill has its transition only while the group is in use, and its row asks for the slide of Chromium alone (`tests/browser/radio-group.test.js`).
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

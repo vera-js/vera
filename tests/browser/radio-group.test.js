@@ -226,8 +226,8 @@ it('segmented: the pill slides for a press on a label and for an arrow key; a gr
   await sendKeys({ press: 'ArrowRight' });
   await until(() => chosen(el) === 'b' && left() > first + 10, () => `${ON}: by an arrow key (${left()})`, 2000);
   await ended();
-  /** Firefox places the pill and does not animate it. */
-  if (ENGINE.name !== 'Firefox') expect([byPress.includes('transitionrun ::after'), moved.includes('transitionrun ::after')], `${ON}: it slid (${byPress}; ${moved})`).to.deep.equal([true, true]);
+  /** Firefox and WebKit place the pill and do not animate it, with the old rule and with this one (docs/BROWSER-LEDGER.md). */
+  if (ENGINE.name === 'Chromium') expect([byPress.includes('transitionrun ::after'), moved.includes('transitionrun ::after')], `${ON}: it slid (${byPress}; ${moved})`).to.deep.equal([true, true]);
 });
 
 it('drawn looks: the radio covers its label, at least 24px each way; look none leaves the engine\'s own (CONTROL)', async () => {
