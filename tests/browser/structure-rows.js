@@ -49,12 +49,13 @@ const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part
 /**
  * Every computed value of every element and of what it draws, moves left out: they are read in their own rows. So is the mark by which a script hears that a
  * linked sheet is there (`--_vera-…-heard`): engines list a page's own properties too, and this one draws nothing.
+ * By name, since Chromium lists those in no order of its own.
  */
 export const read = (box) =>
   [...box.querySelectorAll('*')].map((node) => [null, '::before', '::after'].map((pseudo) => {
     const style = getComputedStyle(node, pseudo);
     if (pseudo !== null && (style.content === 'none' || style.content === 'normal')) return '';
-    return [...style].filter((property) => !/^(?:-webkit-)?(?:transition|animation)|anchor|^overlay$|^--_vera-[a-z-]+-heard$/.test(property)).map((property) => `${property}: ${style.getPropertyValue(property)}`);
+    return [...style].filter((property) => !/^(?:-webkit-)?(?:transition|animation)|anchor|^overlay$|^--_vera-[a-z-]+-heard$/.test(property)).sort().map((property) => `${property}: ${style.getPropertyValue(property)}`);
   }));
 /** The first five values in which two boxes differ, by element. */
 export const apart = (one, other, box) => {
@@ -96,6 +97,8 @@ const settled = async (box) => {
     still(box);
     await frame();
   }
+  /** One that began in the last frame would be read on its way. */
+  still(box);
 };
 /** Opened, and a popover told so: a component takes the focus or draws at its `toggle`, which comes in a task of its own. */
 export const opened = async (node) => {
