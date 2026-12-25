@@ -206,6 +206,19 @@ it('slotted markup is the page’s: page CSS and page classes style it, and it d
   element.remove();
 });
 
+it('the arrow points down whichever way the page reads: its turned edges are the right and the bottom one', async () => {
+  const element = await mount();
+  const edges = () => {
+    const arrow = getComputedStyle(element.shadowRoot.querySelector('[part="trigger"]'), '::after');
+    return ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(arrow[`border${side}Width`]) > 0);
+  };
+  expect(edges(), 'CONTROL: left to right').to.deep.equal([false, true, true, false]);
+  element.dir = 'rtl';
+  expect(getComputedStyle(element.shadowRoot.querySelector('[part="trigger"]')).direction, 'CONTROL: it reads the other way').to.equal('rtl');
+  expect(edges(), 'right to left').to.deep.equal([false, true, true, false]);
+  element.remove();
+});
+
 it('the selected checkmark is one ::part pseudo rule away from replaced or gone', async () => {
   const element = await mount();
   element.value = 'a';

@@ -186,8 +186,8 @@ export const SELECT_STYLES = /* css */ `
     inset-block-start: 50%;
     inline-size: 7px;
     block-size: 7px;
-    border-inline-end: 1.5px solid ${FG_MUTED};
-    border-block-end: 1.5px solid ${FG_MUTED};
+    border: solid ${FG_MUTED};
+    border-width: 0 1.5px 1.5px 0;
     transform: translateY(-70%) scaleY(1) rotate(45deg);
     pointer-events: none;
   }
