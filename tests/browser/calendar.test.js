@@ -4,11 +4,12 @@
  * with its name taken away). No row reads an accessibility tree; `labeled.test.js` says why.
  */
 import { expect } from '@esm-bundle/chai';
+import { emulateMedia } from '@web/test-runner-commands';
 import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import { hydration } from '../../packages/renderer/dist/development/vera-renderer-hydration.js';
 import '../../packages/components/calendar/dist/development/vera-calendar.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
 wire([renderer, hydration]);
@@ -279,5 +280,48 @@ it('calendar: a name given as a property is sent, changed and taken off (CONTROL
     }
   } finally {
     form.remove();
+  }
+});
+
+/** An icon with its mark on the left: where the mark is painted says whether the icon is turned. */
+const icon = () => {
+  const holder = document.createElement('div');
+  holder.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor"><rect width="3" height="12"/></svg>';
+  return holder.firstElementChild;
+};
+it("a page's icon is turned right to left, and a rule of the page's undoes it (CONTROL: left to right it is as drawn)", async () => {
+  for (const [dir, rule, expected] of [['ltr', '', 'left'], ['rtl', '', 'right'], ['rtl', 'vera-calendar [data-vera-part="icon"] { scale: none }', 'left']]) {
+    const host = await mount(`<style>${rule}</style><div dir="${dir}"><vera-calendar month="2026-12"></vera-calendar></div>`);
+    for (const [name, part] of [['previousIcon', 'previous'], ['nextIcon', 'next']]) {
+      const svg = icon();
+      host[name] = svg;
+      await until(() => svg.isConnected, 'the icon is drawn', 3000);
+      const [whole, mark, button] = [svg, svg.querySelector('rect'), $(`[data-vera-part="${part}"]`)].map((node) => node.getBoundingClientRect());
+      expect(whole.width, `${ON}: CONTROL, it has a size`).to.equal(12);
+      expect(mark.left + mark.width / 2 < whole.left + whole.width / 2 ? 'left' : 'right', `${ON}, ${dir}, ${part}, ${rule}`).to.equal(expected);
+      expect(Math.abs(whole.left + whole.width / 2 - button.left - button.width / 2) <= 1, `${ON}: in the middle of its button`).to.equal(true);
+    }
+    fixture.remove();
+  }
+});
+
+it("a page's icon in currentColor has the color of a button's text in forced colors", async () => {
+  const host = await mount('<vera-calendar month="2026-12" style="color:rgb(200, 0, 0)"></vera-calendar>');
+  const svg = icon();
+  host.previousIcon = svg;
+  await until(() => svg.isConnected, 'the icon is drawn', 3000);
+  const painted = () => getComputedStyle(svg.querySelector('rect')).fill;
+  expect(painted(), `${ON}: CONTROL, the page's color`).to.equal('rgb(200, 0, 0)');
+  await emulateMedia({ forcedColors: 'active' });
+  try {
+    const emulated = matchMedia('(forced-colors: active)').matches;
+    /** Firefox and WebKit may emulate none, and then there is nothing to read; Chromium does, or this row reads nothing anywhere. */
+    if (ENGINE.name === 'Chromium') expect(emulated, `${ON}: CONTROL`).to.equal(true);
+    if (!emulated) return;
+    const probe = fixture.appendChild(document.createElement('i'));
+    probe.style.cssText = 'forced-color-adjust:none;color:ButtonText';
+    expect(painted(), ON).to.equal(getComputedStyle(probe).color);
+  } finally {
+    await emulateMedia({ forcedColors: 'none' });
   }
 });

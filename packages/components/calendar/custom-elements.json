@@ -213,6 +213,22 @@
             },
             {
               "kind": "field",
+              "name": "previousIcon",
+              "type": {
+                "text": "Node | TemplateResult | null"
+              },
+              "description": "In the button that shows the month before, in place of the character. Draw it pointing left: right to left it is turned. The button keeps its name."
+            },
+            {
+              "kind": "field",
+              "name": "nextIcon",
+              "type": {
+                "text": "Node | TemplateResult | null"
+              },
+              "description": "In the button that shows the month after, in place of the character. Draw it pointing right."
+            },
+            {
+              "kind": "field",
               "name": "isDisabled",
               "type": {
                 "text": "boolean"
@@ -270,6 +286,10 @@
             {
               "name": "next",
               "description": "The button that shows the month after."
+            },
+            {
+              "name": "icon",
+              "description": "Around your previousIcon or nextIcon, not read out. Turned in a page that is right to left."
             },
             {
               "name": "heading",

@@ -97,6 +97,15 @@ language is the nearest `lang`, read at each render: with none, the names are in
 For the reader's own language in a page of another, write `calendar.lang = navigator.language` before you put it in the page. `first-day="mon"` overrides the language's first day,
 and `weekday-format="narrow"` writes the days over the columns as narrow as the language does, `M` for Monday.
 
+**The two buttons' icons.** `previousIcon` and `nextIcon` take a node or a template of yours in place of `‹` and `›`:
+
+```js
+calendar.previousIcon = html`<svg viewBox="0 0 8 8" width="12" height="12" fill="none" stroke="currentColor"><path d="M5 1 2 4l3 3"/></svg>`;
+```
+
+Draw them pointing left and right: in a page that is right to left we turn them. Where yours is turned already, undo ours:
+`vera-calendar [data-vera-part="icon"] { scale: none }`. The buttons keep their names, and a text in the icon is not read.
+
 **A date, typed or chosen.** Start from the platform's own `<input type="date">`, and let the page put a text field with a calendar before it. The text is
 the reader's, in the page's language; the date input goes on under it as a hidden field, with its name and the `YYYY-MM-DD` that is sent:
 

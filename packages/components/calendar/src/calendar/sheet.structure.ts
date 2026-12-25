@@ -7,5 +7,8 @@ export const SHEET = '_$veraCalendarStructure$';
 export const RULES =
   /** A note's text is the page's own word on the day; on a line of its own, or a note of 2 on day 3 would read 32. */
   ':where([data-vera-calendar] td[data-note]:not([data-note=""]))::after{content:attr(data-note);display:block}' +
+  /** Drawn to point to the left and to the right: right to left they change sides, so each is turned. */
+  ':where([data-vera-calendar] [data-vera-part="icon"]){display:inline-block}' +
+  ':where([data-vera-calendar] [data-vera-part="icon"]:dir(rtl)){scale:-1 1}' +
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-calendar][hidden]:not([hidden="until-found"])){display:none}';

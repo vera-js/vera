@@ -868,3 +868,31 @@ test('weekday-format="narrow" writes the narrow names of the language and follow
     assert.deepEqual(codes(), isProduction ? [] : said, `drawn with ${format}`);
   }
 });
+
+test('previousIcon and nextIcon stand in the two buttons, one month or two, and the buttons keep their names; null puts the characters back', async () => {
+  const icon = (id) => {
+    const holder = document.createElement('div');
+    holder.innerHTML = `<svg id="${id}" viewBox="0 0 8 8"><title>Read twice</title><path d="M5 1 2 4l3 3"/></svg>`;
+    return holder.firstElementChild;
+  };
+  const buttons = () => ['previous', 'next'].map((name) => $(`[data-vera-part="${name}"]`));
+  for (const months of ['', ' months="2"', ' month-menus']) {
+    const el = await fresh(`<vera-calendar month="2026-12"${months}></vera-calendar>`);
+    assert.deepEqual(buttons().map((button) => button.innerHTML.replace(/<!--.*?-->/g, '')), ['‹', '›'], 'CONTROL: ours, with nothing around them');
+    const [back, on] = [icon('back'), icon('on')];
+    [el.previousIcon, el.nextIcon] = [back, on];
+    await settle();
+    for (const [button, given, name] of [[buttons()[0], back, 'Previous month'], [buttons()[1], on, 'Next month']]) {
+      assert.equal(button.querySelector('svg'), given, months);
+      assert.equal(button.textContent.trim(), 'Read twice', 'no character beside it');
+      assert.equal(button.getAttribute('aria-label'), name);
+      assert.equal(given.closest('[aria-hidden="true"]').getAttribute('data-vera-part'), 'icon', 'its own text is not read');
+    }
+    click(on);
+    assert.equal(el.month, '2027-01', 'a press on the icon is one on the button');
+    assert.equal(buttons()[1].querySelector('svg'), on, 'kept as the month turns');
+    [el.previousIcon, el.nextIcon] = [null, undefined];
+    await settle();
+    assert.deepEqual(buttons().map((button) => button.textContent), ['‹', '›']);
+  }
+});

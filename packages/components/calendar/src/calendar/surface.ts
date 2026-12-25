@@ -53,6 +53,8 @@ export const calendarSurface = {
       type: '((date: string) => { text?: string, label: string } | null | undefined) | null',
       description: "Given each shown date, YYYY-MM-DD, answers what to say of it, or null. text is drawn under the number (none: a dot), label is added to the day's spoken name. Called in every render, so it should only look up. Assign a new function to have it asked again.",
     },
+    { name: 'previousIcon', type: 'Node | TemplateResult | null', description: 'In the button that shows the month before, in place of the character. Draw it pointing left: right to left it is turned. The button keeps its name.' },
+    { name: 'nextIcon', type: 'Node | TemplateResult | null', description: 'In the button that shows the month after, in place of the character. Draw it pointing right.' },
     { name: 'isDisabled', type: 'boolean', description: 'Read only: disabled now, by its own attribute or a fieldset.' },
   ],
   events: [
@@ -72,6 +74,7 @@ export const calendarSurface = {
     { name: 'header', description: 'The two buttons and the heading.' },
     { name: 'previous', description: 'The button that shows the month before.' },
     { name: 'next', description: 'The button that shows the month after.' },
+    { name: 'icon', description: "Around your previousIcon or nextIcon, not read out. Turned in a page that is right to left." },
     { name: 'heading', description: 'The month and year shown. A polite live region, except while a day has focus.' },
     { name: 'grid', description: 'The table, role="grid", named by the month it shows.' },
     { name: 'menus', description: 'Around the two menus. With month-menus.' },

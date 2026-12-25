@@ -39,6 +39,9 @@ export interface CalendarHost extends HTMLElement {
   /** Not null: the title is two menus, of months and of years. */
   monthMenus: string | null;
   unavailable: ((date: string) => boolean) | null;
+  /** The page's own in the two buttons: a node or a template. Null: ours, a character. */
+  previousIcon: unknown;
+  nextIcon: unknown;
   /** Asked with each shown date; null for a day with nothing to say. */
   note: ((date: string) => CalendarNote | null | undefined) | null;
   isDisabled: boolean;
@@ -56,7 +59,7 @@ const giveUp = ({ _$calendarFrom$: from }: CalendarHost): void => {
 export const options = {
   tag: 'vera-calendar',
   attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'weekday-format', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
-  props: { unavailable: null, note: null, isDisabled: false },
+  props: { unavailable: null, note: null, previousIcon: null, nextIcon: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
   /** It renders no `<slot>`. */
@@ -155,6 +158,9 @@ const menusIn = (words: Words): NonNullable<Words['menus']> =>
     year: formatter(words.language, { year: 'numeric' }),
     yearFirst: words.heading.formatToParts(0).find(({ type }) => type === 'year' || type === 'month')?.type === 'year',
   });
+
+/** A page's icon, else our character. The button has its name already, so a title or a text in the icon is not read. */
+const glyph = (icon: unknown, ours: string): unknown => (icon == null ? ours : html`<span data-vera-part="icon" aria-hidden="true">${icon}</span>`);
 
 /** Development: what the attributes hold that cannot be read. Each code is named literally at its call. */
 const warn = (host: CalendarHost): void => {
@@ -557,9 +563,11 @@ export const setup = (host: CalendarHost) => {
       return html`<span data-vera-part="menus">${yearFirst ? both.reverse() : both}</span>`;
     };
     const menued = host.monthMenus !== null;
-    /** The two glyphs are mirrored characters: right to left, the text layout turns them. */
+    /** Ours are mirrored characters: right to left, the text layout turns them, and the sheet turns an icon. */
+    const back = glyph(host.previousIcon, '‹');
+    const on = glyph(host.nextIcon, '›');
     if (count > 1 || menued)
-      return html`<div data-vera-part="header" ?data-several=${!menued} ?data-menus=${menued}><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div>${menued ? menus() : null}<button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div>${tables()}`;
-    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(shown)}</tbody></table>`;
+      return html`<div data-vera-part="header" ?data-several=${!menued} ?data-menus=${menued}><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>${back}</button><div data-vera-part="heading" aria-live="polite">${title}</div>${menued ? menus() : null}<button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>${on}</button></div>${tables()}`;
+    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>${back}</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>${on}</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(shown)}</tbody></table>`;
   };
 };
