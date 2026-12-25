@@ -192,6 +192,30 @@ it('a page that opens the menu from its own keydown: the press that opened it ch
       }
 });
 
+it('a key held down that opened the menu chooses nothing in it, however long, and a new press does', async () => {
+  for (const key of ['Enter', 'Space']) {
+    const el = await mount();
+    const row = el.parentNode.querySelector('.before');
+    row.addEventListener('keydown', (event) => !event.repeat && event.key === (key === 'Space' ? ' ' : key) && el.show());
+    const chosen = [];
+    el.addEventListener('menuaction', (event) => chosen.push(event.detail.value));
+    let repeats = 0;
+    menuOf(el).addEventListener('keydown', (event) => (repeats += event.repeat ? 1 : 0));
+    row.focus();
+    const done = toggled(menuOf(el));
+    await sendKeys({ down: key });
+    await done;
+    for (let i = 0; i < 3; i++) await sendKeys({ down: key });
+    await sendKeys({ up: key });
+    await frame();
+    expect(repeats, `${ON}, ${key}: CONTROL: the repeats came to the menu`).to.equal(3);
+    expect([isOpen(el), focused(), ...chosen], `${ON}, ${key}: nothing chosen`).to.deep.equal([true, 'rename']);
+    await sendKeys({ press: key });
+    await until(() => chosen.length === 1, `${ON}, ${key}: the next press chooses`, 2000);
+    el.parentNode.remove();
+  }
+});
+
 it('and so with a link as its first item: the press that opened the menu goes nowhere, and the next one follows the link', async () => {
   const el = await mount(`<button slot="trigger">Go</button><div slot="menu"><a href="#menu-link-followed">Away</a>${ITEMS}</div>`);
   const row = document.querySelector('.before');

@@ -997,6 +997,10 @@ from another machine, or after that is undone, has a variable changed.
   a row that types waits for `.cm-focused`. Consequence: a component
   that hands a key to another field focuses it inside the listener, drawing first with `flush()` where the field is not
   shown yet (`tests/browser/select-first-letters.test.js`). (2026-12-24)
+- **An Enter pressed on one element clicks the element that a `keydown` listener has moved the focus to.** The `keypress` of the same press goes to what has the focus by then: a button there is clicked in
+  Playwright's Chromium 159, Firefox 159 and WebKit 27, and in Firefox a link there is followed too (in the other two it was not). Space clicked nothing there: its click needs its own `keydown` on the button.
+  In a held key each repeat is a `keydown` on the element that has the focus. (Windows 11, 2026-12-25, `sendKeys` in tests/browser/menu.test.js.) Consequence: a menu that takes the focus as it opens cancels an
+  Enter `keypress` that no `keydown` of its own came before, and a repeat of Enter or Space chooses nothing in it.
 
 - **Headless browsers are not real compositors.** Playwright's `firefox.launch()` / `webkit.launch()` are headless by
   default; a headless browser's frames are not tied to a display, so a paint or layout row there may measure no paint.

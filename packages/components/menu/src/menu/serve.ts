@@ -278,6 +278,8 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
       }
       const item = (event.target as Element).closest?.(ITEM);
       if (event.key === 'Enter' || event.key === ' ') {
+        /** Held down: the press that opened the menu, or one that has chosen already. */
+        if (event.repeat) return event.preventDefault();
         if (item) pressed = event.key;
         /** A link or a non-button item takes Space as a click, as a button does. */
         if (event.key === ' ' && item && item.localName !== 'button') {
