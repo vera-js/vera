@@ -406,6 +406,7 @@ const CLAIMS = new Map([
   ['packages/components/avatar/README.md#db91c1167c', 'pinned by tests/avatar.test.mjs: avatar-no-name, avatar-no-alt and avatar-status-silent, each raised and quieted'], // In development, an avatar with no <img> and no name warns …
   ['packages/components/calendar/README.md#ce8bfe2da1', 'calendar-bad-date'], // Anything else is no date, and development says so.
   ['packages/components/calendar/README.md#7f594c424a', 'hydration-fallback'], // If the server's and the browser's language data differ, hydration renders afresh and says so.
+  ['packages/components/calendar/README.md#f8492291c0', 'hydration-fallback'], // The other way round it is drawn again as the page wakes, and the console says so.
   ['packages/components/data-grid/README.md#7a4ffb86d2', 'data-grid-spans'], // colspan and rowspan: such a table is left a plain one, and development says so.
   ['packages/components/error-summary/README.md#694c6f933b', 'pinned by tests/browser/error-summary.test.js: error-summary-unreachable, for a field that is not displayed'], // disable it while it is hidden. Development warns.
   ['packages/components/format-number/README.md#c84ad9e279', 'format-number-bad-option'], // An attribute Intl refuses is left out, …

@@ -106,6 +106,9 @@ calendar.previousIcon = html`<svg viewBox="0 0 8 8" width="12" height="12" fill=
 Draw them pointing left and right: in a page that is right to left we turn them. Where yours is turned already, undo ours:
 `vera-calendar [data-vera-part="icon"] { scale: none }`. The buttons keep their names, and a text in the icon is not read.
 
+In a page rendered on a server, import the component that gives the icon before `@vera-components/calendar`, and don't import the calendar in it: then
+the served month is kept. The other way round it is drawn again as the page wakes, and the console says so.
+
 **A date, typed or chosen.** Start from the platform's own `<input type="date">`, and let the page put a text field with a calendar before it. The text is
 the reader's, in the page's language; the date input goes on under it as a hidden field, with its name and the `YYYY-MM-DD` that is sent:
 
