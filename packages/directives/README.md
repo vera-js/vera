@@ -161,6 +161,11 @@ It plays both ways, and turns round from where it is when `show` changes halfway
   writes. The element is any object with `localName` and `getAttributeNames()`. Without one it answers by name alone, and `false` for the two
   names that depend on the element: `type` (refused on a `<script>`) and `content` (refused beside an `http-equiv`). It answers `false` for `allow`
   too: that binds, and its device features are screened as follows.
+  `directiveRefuses(name, element)`, beside it, asks for any directive: the code it is refused with on that element, such as `text-refused-target`
+  for `text` on a `<style>`, or `null`, which means not known to be refused. It knows `text`, `bind-*`, `sync` on an element with no `value` and
+  `each` off a `<template>`. A custom element's `sync` is `null`, since only the running element says whether it has a `value`; what depends on a
+  directive's value or on what stands in the element is for `rejections()` on the running page. On a `<template>` without `data-vd-each` no
+  directive starts, so nothing is refused and the answer is `null`.
   An iframe's `allow` binds, but a device feature in it (`camera`, `microphone`, `geolocation`, `display-capture`, `usb`,
   `serial`, `hid`, `bluetooth`, `midi`, `speaker-selection`, `xr-spatial-tracking` and the motion and light sensors), or
   a credential or privacy feature (`payment`, `publickey-credentials-get`, `publickey-credentials-create`,

@@ -55,7 +55,7 @@ export const MODULES = [
   { pkg: 'directives-expressions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-expressions.min.js', what: 'the expression tier — arithmetic, comparisons, calls' },
   { pkg: 'directives-interactions', dir: 'directives', dist: 'packages/directives/dist/vera-directives-interactions.min.js', what: 'the interaction pack — events, reflections, state' },
   { pkg: 'directives-poll', dir: 'directives', dist: 'packages/directives/dist/vera-directives-poll.min.js', what: '`poll` for `remote({ poll })`: a fetch that asks again on a rhythm' },
-  { pkg: 'directives-compile', dir: 'directives', dist: 'packages/directives/dist/vera-directives-compile.min.js', what: 'the expression compiler for tools, with a `call` for the names the language does not hold' },
+  { pkg: 'directives-compile', dir: 'directives', dist: 'packages/directives/dist/vera-directives-compile.min.js', what: 'for tools: the expression compiler with a `call`, and which directives an element refuses' },
   { pkg: 'directives-each', dir: 'directives', dist: 'packages/directives/dist/vera-directives-each.min.js', what: '`data-vd-each`: an element for every item of a list' },
   { pkg: 'directives-query', dir: 'directives', dist: 'packages/directives/dist/vera-directives-query.min.js', what: 'the query pack — route, query, list' },
   { pkg: 'directives-sensors', dir: 'directives', dist: 'packages/directives/dist/vera-directives-sensors.min.js', what: 'the sensors pack — environment to state' },
