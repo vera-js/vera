@@ -192,6 +192,24 @@ it('a page that opens the menu from its own keydown: the press that opened it ch
       }
 });
 
+it('and so with a link as its first item: the press that opened the menu goes nowhere, and the next one follows the link', async () => {
+  const el = await mount(`<button slot="trigger">Go</button><div slot="menu"><a href="#menu-link-followed">Away</a>${ITEMS}</div>`);
+  const row = document.querySelector('.before');
+  row.addEventListener('keydown', (event) => event.key === 'Enter' && el.show());
+  let clicks = 0;
+  const link = menuOf(el).firstElementChild;
+  link.addEventListener('click', () => clicks++);
+  row.focus();
+  const done = toggled(menuOf(el));
+  await sendKeys({ press: 'Enter' });
+  await done;
+  await frame();
+  expect([isOpen(el), document.activeElement === link, clicks, location.hash], `${ON}: open, on the link, not followed`).to.deep.equal([true, true, 0, '']);
+  await sendKeys({ press: 'Enter' });
+  await until(() => location.hash === '#menu-link-followed', `${ON}: CONTROL: the next press follows it`, 2000);
+  history.replaceState(null, '', location.pathname + location.search);
+});
+
 it('a real right click on an element that takes the focus itself: after the release and the toggle the menu has it, and ArrowDown goes to its first item', async () => {
   for (const row of ['<div slot="target" tabindex="0" style="block-size:80px;inline-size:200px">Row</div>', '<button type="button" slot="target">Row</button>']) {
     const el = await mount(`${row}<div slot="menu" aria-label="Acts">${ITEMS}</div>`, 'opener="context"');
