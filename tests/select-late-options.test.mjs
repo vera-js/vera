@@ -111,6 +111,7 @@ const CASES = {
   'groups, one selected': [GROUPS, () => {}],
   'selected': [PLAIN.replace('"c"', '"c" selected'), () => {}],
   'two selected in a multi': [PLAIN.replace('"a"', '"a" selected').replace('"c"', '"c" selected'), (el) => el.setAttribute('multi', '')],
+  'two selected where one can be': [PLAIN.replace('"a"', '"a" selected').replace('"b"', '"b" selected'), () => {}],
   'the value attribute': [PLAIN, (el) => el.setAttribute('value', 'a')],
   'the value attribute, and another selected': [PLAIN.replace('"c"', '"c" selected'), (el) => el.setAttribute('value', 'a')],
   'the value property': [PLAIN, (el) => (el.value = 'a')],

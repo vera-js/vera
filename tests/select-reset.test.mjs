@@ -65,6 +65,21 @@ test('options that come after the value: a reset shows their names, by the prope
   }
 });
 
+test('two options `selected` where one can be: the last is chosen, shown, and gone back to, as in a native select; a multi has both', async () => {
+  const markup = '<option value="a" selected>Alpha</option><option value="b" selected>Beta</option><option value="c">Gamma</option>';
+  const beside = dom.window.document.createElement('select');
+  beside.innerHTML = markup;
+  for (const light of [false, true]) {
+    const element = await mount((el) => ((el.innerHTML = markup), el.toggleAttribute('light', light)));
+    assert.equal(element.value, beside.value);
+    assert.deepEqual(element.selectedOptions.map(({ label }) => label), [...beside.selectedOptions].map(({ label }) => label));
+    assert.equal((element.shadowRoot ?? element).querySelector('[part="value"]').textContent.trim(), 'Beta');
+    assert.deepEqual(await reset(element, 'c'), [['b'], ['Beta']]);
+  }
+  const both = await mount((el) => ((el.innerHTML = markup), el.setAttribute('multi', '')));
+  assert.deepEqual(await reset(both, ['c']), [['a', 'b'], ['Alpha', 'Beta']], 'multi');
+});
+
 test('an option added to the markup leaves the default where it was; what `selected` declares comes before it', async () => {
   const OPTIONS = '<option value="a">Alpha</option><option value="b">Beta</option>';
   for (const [how, give] of [['property', (el) => (el.value = 'a')], ['attribute', (el) => el.setAttribute('value', 'a')]]) {
