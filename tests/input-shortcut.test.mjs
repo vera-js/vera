@@ -144,3 +144,25 @@ test('ariaShortcut and shortcutPress: a key alone only where it is asked for', (
   assert.equal(shortcutPress('/', false, true)(event('/', { shiftKey: true })), true, 'where the sign needs Shift');
   assert.equal(shortcutPress('S', false, true)(event('S', { shiftKey: true })), false);
 });
+
+test('a hint that comes after the input, in a wrapper too, is shown and given back as one drawn with it; one the page hides again stays hidden', async () => {
+  const { host, input, hint } = await mount();
+  const drawn = hint.outerHTML;
+  hint.remove();
+  await settle();
+  host.insertAdjacentHTML('beforeend', `<span>${KBD}</span>`);
+  await settle();
+  const late = host.querySelector('kbd');
+  assert.deepEqual([hint.hidden, late.outerHTML], [false, drawn]);
+  late.hidden = true;
+  input.after(document.createElement('i'));
+  await settle();
+  assert.equal(late.hidden, true, 'the page has hidden it');
+  late.hidden = false;
+  host.removeAttribute('shortcut');
+  await settle();
+  assert.deepEqual([late.hidden, late.hasAttribute('aria-hidden')], [true, false], 'given back');
+  host.insertAdjacentHTML('beforeend', KBD);
+  await settle();
+  assert.equal(host.lastElementChild.hidden, true, 'CONTROL: without a shortcut none is shown');
+});

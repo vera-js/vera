@@ -23,10 +23,20 @@ export const hearing = (host: HTMLElement, input: HTMLInputElement, written: str
   }
   const lent = borrow();
   if (!input.hasAttribute('aria-keyshortcuts')) lent.write(input, 'aria-keyshortcuts', said);
-  for (const hint of ownNodes(host, '[data-vera-part="shortcut"]')) {
-    lent.write(hint, 'hidden', null);
-    lent.write(hint, 'aria-hidden', 'true');
-  }
+  /** Each once: one the page hides again stays so. */
+  const shown = new Set<Element>();
+  const show = (): void => {
+    for (const hint of ownNodes(host, '[data-vera-part="shortcut"]')) {
+      if (shown.has(hint)) continue;
+      shown.add(hint);
+      lent.write(hint, 'hidden', null);
+      lent.write(hint, 'aria-hidden', 'true');
+    }
+  };
+  show();
+  /** It may come after the input, as a parser or a framework adds it. */
+  const observer = new (doc.defaultView as Window & typeof globalThis).MutationObserver(show);
+  observer.observe(host, { childList: true, subtree: true });
   /** The key now held down was ours: its repeats come to the input, and are not typed in it. */
   let held = false;
   const onKeydown = (event: KeyboardEvent): void => {
@@ -48,6 +58,7 @@ export const hearing = (host: HTMLElement, input: HTMLInputElement, written: str
   };
   doc.addEventListener('keydown', onKeydown);
   return () => {
+    observer.disconnect();
     doc.removeEventListener('keydown', onKeydown);
     lent.giveBack();
   };
