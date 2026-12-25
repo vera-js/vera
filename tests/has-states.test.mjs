@@ -4,6 +4,9 @@
  * sheet and a `body:has(dialog:modal)` of the page's, every popover of an app of 6,000 elements restyled all of it: 38 ms against 0.6 (Chrome 159, 2026-12-24). The element
  * writes a mark on the node in its place. What is listed was there before this rule, each by component and state.
  *
+ * **And a focus asked inside `:where()` names the element that has it.** WebKit pays 0.5 to 1 ms at every focus change on a page of 6,000 elements for a rule that does not
+ * (docs/BROWSER-LEDGER.md, "Inside `:where()`, a focus state no element is named for").
+ *
  * Every sheet a component's source exports is read, as text: jsdom drops a rule it cannot parse.
  */
 import { test } from 'node:test';
@@ -12,7 +15,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { posix } from '../scripts/fs-path.mjs';
-import { blocksOf, closeOf } from './css-rules.mjs';
+import { blocksOf, closeOf, compounds, expand, functions, SIMPLE, split } from './css-rules.mjs';
 import { withoutComments, withoutCssComments } from './source-comments.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -55,6 +58,22 @@ const statesIn = (selector) => {
 /** A sheet's, each once. */
 const read = (css) => [...new Set(blocksOf(withoutCssComments(css)).flatMap(({ head }) => statesIn(head)))];
 
+/** Whether a compound says what element it is by its type. */
+const typed = (compound) => (functions(compound).rest.match(SIMPLE) ?? []).some((one) => /^[a-z]/.test(one));
+/** The selectors of a sheet with a `:where()` in which an element above the rule's own is asked for a focus, its own or one inside it, that no type is named for. */
+const unnamed = (css) =>
+  blocksOf(withoutCssComments(css))
+    .flatMap(({ head }) => split(head, (c) => c === ','))
+    .filter((selector) => selector.includes(':where('))
+    .flatMap(expand)
+    .filter((selector) =>
+      compounds(selector).slice(0, -1).some((compound) => {
+        const inside = (list) => list.flatMap(([name, text]) => (name === 'has' ? split(text, (c) => c === ',').flatMap(expand).flatMap(compounds) : name === 'not' ? inside(functions(text).found) : []));
+        const { found, rest } = functions(compound);
+        return (rest.includes(':focus-within') && !typed(compound)) || inside(found).some((one) => functions(one).rest.includes(':focus') && !typed(one));
+      })
+    );
+
 const bundle = (options) =>
   buildSync({ absWorkingDir: root, bundle: true, write: false, outdir: 'out', outbase: 'packages', format: 'esm', platform: 'node', conditions: ['development'], define: { __DEV__: 'true' }, logLevel: 'silent', ...options }).outputFiles;
 const exportedBy = async ({ text }) => {
@@ -81,6 +100,30 @@ let sheets = 0;
 
 test('a :has() in a sheet of ours asks for no state that changes by itself, but for those listed', () => {
   assert.deepEqual([...seen.keys()].sort(), LISTED, 'write a mark on the node as the state changes, and key the rule on it');
+});
+
+test('a focus asked inside :where() is asked of an element named by its type', async () => {
+  const files = globSync('packages/components/*/src/**/*.ts', { cwd: root }).map(posix).filter((file) => /(?:sheet|look|css|styles?)(?:\.[a-z]+)?\.ts$/.test(file)).sort();
+  const faults = [];
+  let asked = 0;
+  for (const [i, output] of bundle({ entryPoints: files }).entries())
+    for (const css of await exportedBy(output)) {
+      if (css.includes(':focus')) asked++;
+      faults.push(...unnamed(css).map((selector) => `${files[i].slice('packages/components/'.length)}: ${selector}`));
+    }
+  assert.deepEqual(faults, [], 'name it: input:focus-visible, fieldset:focus-within');
+  assert.ok(asked >= 60, `CONTROL: sheets with a focus state were read, ${asked}`);
+});
+
+test('PLANT: the two rules the radio group had are named, and the same with the element named, outside :where(), or of the rule\'s own element are not', () => {
+  const faults = (selector) => unnamed(`${selector}{color:red}`).length;
+  const HOST = '[data-vera-radio-group][appearance="rating"]';
+  assert.equal(faults(`:where(${HOST}) :where(fieldset:has(label:hover > input:enabled):not(:has(:focus-visible)) label)`), 1);
+  assert.equal(faults(`:where(${HOST}:is(:hover,:focus-within)) :where(fieldset)::after`), 1);
+  assert.equal(faults(`:where(${HOST}) :where(fieldset:not(:has(input:focus-visible)) label)`), 0);
+  assert.equal(faults(`:where(${HOST}) :where(fieldset:is(:hover,:focus-within))::after`), 0);
+  assert.equal(faults('fieldset:not(:has(:focus-visible)) label'), 0);
+  assert.equal(faults(`:where(${HOST}:focus-within)`), 0);
 });
 
 test('every file with a :has() gives this test a sheet, or is listed with what it is; the sheets are counted', () => {

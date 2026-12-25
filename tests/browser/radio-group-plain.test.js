@@ -48,6 +48,15 @@ describe('the plain radio group', () => {
     expect(seen.size, `${ON}: CONTROL, they differ`).to.equal(7);
   });
 
+  it("the pill's transition is on while the group is in use, as the tag's, and off when it is not", async () => {
+    const [host, own, away] = (await mount(`<vera-radio-group appearance="segmented"><fieldset>${INNER('t')}</fieldset></vera-radio-group><fieldset data-vera-radio-group data-vera-appearance="segmented">${INNER('p')}</fieldset><button>Away</button>`)).children;
+    const lasts = () => [host.firstChild, own].map((group) => getComputedStyle(group, '::after').transitionDuration).join();
+    for (const [at, expected] of [['t-b', '0.16s,0s'], ['p-b', '0s,0.16s'], ['', '0s,0s']]) {
+      (document.getElementById(at) ?? away).focus();
+      expect(lasts(), `${ON}: focus in ${at || 'neither'}`).to.equal(expected);
+    }
+  });
+
   it('one added later is served; the arrows go around, right to left too', async () => {
     const own = (await mount(`<fieldset dir="rtl" data-vera-radio-group>${INNER('q')}</fieldset>`)).firstChild;
     await until(() => own.getAttribute('role') === 'radiogroup', `${ON}: served`, 4000);

@@ -87,3 +87,14 @@ export const strength = (selector) => {
 };
 /** Which of two specificities is the stronger: below, at or above zero, as `sort` asks. */
 export const weigh = (a, b) => a.reduce((order, n, i) => order || n - b[i], 0);
+
+/** Every plain selector one stands for: each `:where()` and `:is()` list distributed, but for one inside `:not()` or `:has()`. */
+export const expand = (selector) => {
+  const found = /:(?:where|is)\(/.exec(selector);
+  if (found === null) return [selector];
+  const open = found.index + found[0].length - 1;
+  const close = closeOf(selector, open);
+  return split(selector.slice(open + 1, close), (c) => c === ',').flatMap((one) => expand(selector.slice(0, found.index) + one + selector.slice(close + 1)));
+};
+/** A selector's compounds, in order, without what joins them. */
+export const compounds = (selector) => split(selector, (c) => /[\s>+~]/.test(c));

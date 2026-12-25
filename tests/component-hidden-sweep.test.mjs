@@ -14,7 +14,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { posix } from '../scripts/fs-path.mjs';
-import { blocksOf, closeOf, functions, SIMPLE, split, strength, weigh } from './css-rules.mjs';
+import { blocksOf, compounds, expand, functions, SIMPLE, split, strength, weigh } from './css-rules.mjs';
 import { withoutComments, withoutCssComments } from './source-comments.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -55,16 +55,6 @@ const NO_SHEET = {
   'select/src/fonts.ts': 'the inline style of a font preview, a node it makes',
   'tabs/src/diagnostics.ts': 'the words of a warning',
 };
-
-/** Every plain selector one stands for: each `:where()` and `:is()` list distributed, but for one inside `:not()` or `:has()`. */
-const expand = (selector) => {
-  const found = /:(?:where|is)\(/.exec(selector);
-  if (found === null) return [selector];
-  const open = found.index + found[0].length - 1;
-  const close = closeOf(selector, open);
-  return split(selector.slice(open + 1, close), (c) => c === ',').flatMap((one) => expand(selector.slice(0, found.index) + one + selector.slice(close + 1)));
-};
-const compounds = (selector) => split(selector, (c) => /[\s>+~]/.test(c));
 
 /** Everything a compound asks for, each on its own: attributes, type, classes, states, and each thing it must not be. */
 const asks = (compound) => {
