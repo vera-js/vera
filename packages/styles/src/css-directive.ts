@@ -6,11 +6,13 @@
  * shared with another engine and pinned by `docs/scoped-css-spec/`. The record, the hash path and the removal are
  * `css-record.ts`, shared with the served entry (`@verajs/styles/css-served`).
  *
+ * Wired in `@verajs/directives` it is asked by `apply`, in `@verajs/directives/core` by `init`: with no engine layer, so beside motion.
+ *
  *   wireDirectives([scopedCss]);
  *   <article data-vd-css=":scope { padding: 1rem } h2 { margin: 0 }">…</article>
  */
 import { diagnostic, scopeCss, warnOnce } from '@verajs/shared-utils';
-import { count, deliver, HASH, held, recordOf, RULES, styleFor, treeOf } from './css-record.js';
+import { count, deliver, HASH, held, instance, recordOf, RULES, styleFor, treeOf } from './css-record.js';
 import { PROSE } from './diagnostics.js';
 
 /** Whether this engine can scope: without `@scope`, a block would style the whole page, so none is delivered. */
@@ -83,6 +85,7 @@ export const scopedCssWith = (options: { tokens?: Readonly<Record<string, string
   value: 'literal' as const,
   docs: { summary: 'Scoped CSS for this element and its subtree; :scope is the element.', example: 'data-vd-css=":scope { padding: 1rem }"' },
   apply: (el: Element, value: string) => use(el, value, options.tokens),
+  init: (el: Element, value: string) => instance(use(el, value, options.tokens)),
   ssr: (el: Element, value: string) => serve(el, value, options.tokens),
 });
 

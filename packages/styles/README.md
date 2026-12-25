@@ -233,6 +233,8 @@ import { scopedCss } from '@verajs/styles/css';
 wireDirectives([scopedCss]);
 ```
 
+`wireDirectives` of `@verajs/directives/core` takes it too, beside `@verajs/motion`.
+
 ```html
 <article data-vd-css=":scope { padding: 1rem } h2 { margin: 0 }">
   <h2>Title</h2>

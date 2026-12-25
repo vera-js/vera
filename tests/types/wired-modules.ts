@@ -85,6 +85,8 @@ wireDirectives([remote({ allowedOrigins: ['https://api.example'] })]);
 wireDirectives([sensors]);
 wireDirectives([sensors({ pointer: 'p' })]);
 wireDirectives([scopedCss]);
+wireKernel([scopedCss]);
+wireKernel([servedCss]);
 wireDirectives([scopedCssWith({ tokens: { '--bp-wide': '80rem' } })]);
 wireDirectives([servedCss]);
 

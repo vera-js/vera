@@ -114,3 +114,6 @@ export const count = (el: Element, tree: Tree, hash: string, entry: Entry) => {
     else raf(() => retire(tree, hash));
   };
 };
+
+/** What `@verajs/directives/core` keeps of a start, whose directives have an `init`: the undoing by its own name. The full engine takes the function `apply` answers. */
+export const instance = (undo: (() => void) | undefined): { destroy: () => void } | undefined => undo && { destroy: undo };

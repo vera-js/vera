@@ -560,7 +560,7 @@ reads: it works in development and silently does nothing in production. This app
 that registers an insert.
 
 **Scoped CSS in markup: `data-vd-css`** (`@verajs/styles/css`, a directive; CDN `vera-styles-css.min.js`).
-`wireDirectives([scopedCss])`, then `<article data-vd-css=":scope { padding: 1rem } h2 { margin: 0 }">`: the
+`wireDirectives([scopedCss])` (of `@verajs/directives`, or of `@verajs/directives/core` beside motion), then `<article data-vd-css=":scope { padding: 1rem } h2 { margin: 0 }">`: the
 rules style that element and its subtree only (`:scope` = the element). The text is sanitized (`@import`, `</style`,
 `expression(`, `behavior:`, `-moz-binding`, `javascript:` stripped outside strings and comments), hashed, the hash
 written back into the attribute, and the rules delivered once per hash per tree (document or shadow root) inside

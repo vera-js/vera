@@ -12,7 +12,7 @@
  * A value that is CSS text rather than a hash styles nothing here; development says so once (`css-not-served`).
  */
 import { warnOnce } from '@verajs/shared-utils';
-import { count, HASH, held, treeOf } from './css-record.js';
+import { count, HASH, held, instance, treeOf } from './css-record.js';
 import { PROSE } from './diagnostics.js';
 
 const use = (el: Element, value: string) => {
@@ -31,4 +31,6 @@ export const servedCss = {
   value: 'literal' as const,
   docs: { summary: 'Counts the users of scoped CSS a server wrote, and removes it after the last.', example: 'data-vd-css="9958e087f9fc7ad9"' },
   apply: use,
+  /** For `@verajs/directives/core`. */
+  init: (el: Element, value: string) => instance(use(el, value)),
 };
