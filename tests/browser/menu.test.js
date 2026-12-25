@@ -216,6 +216,21 @@ it('a key held down that opened the menu chooses nothing in it, however long, an
   }
 });
 
+it('a field of the page\'s own in a menu keeps its keys: Enter submits its form, and a held Space writes on', async () => {
+  const el = await mount(`<button slot="trigger">Go</button><div slot="menu"><form><input aria-label="Filter"></form>${ITEMS}</div>`);
+  let submits = 0;
+  el.addEventListener('submit', (event) => (event.preventDefault(), submits++));
+  el.show('first');
+  const field = el.querySelector('input');
+  field.focus();
+  expect([isOpen(el), document.activeElement === field], `${ON}: CONTROL`).to.deep.equal([true, true]);
+  await sendKeys({ press: 'Enter' });
+  expect(submits, `${ON}: submitted`).to.equal(1);
+  for (let i = 0; i < 3; i++) await sendKeys({ down: 'Space' });
+  await sendKeys({ up: 'Space' });
+  expect([field.value, isOpen(el)], `${ON}: three blanks`).to.deep.equal(['   ', true]);
+});
+
 it('and so with a link as its first item: the press that opened the menu goes nowhere, and the next one follows the link', async () => {
   const el = await mount(`<button slot="trigger">Go</button><div slot="menu"><a href="#menu-link-followed">Away</a>${ITEMS}</div>`);
   const row = document.querySelector('.before');

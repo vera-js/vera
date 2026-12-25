@@ -279,7 +279,7 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
       const item = (event.target as Element).closest?.(ITEM);
       if (event.key === 'Enter' || event.key === ' ') {
         /** Held down: the press that opened the menu, or one that has chosen already. */
-        if (event.repeat) return event.preventDefault();
+        if (item && event.repeat) return event.preventDefault();
         if (item) pressed = event.key;
         /** A link or a non-button item takes Space as a click, as a button does. */
         if (event.key === ' ' && item && item.localName !== 'button') {
@@ -297,10 +297,10 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
 
     /**
      * An Enter that went down elsewhere, where the page opened this menu, and is pressed on: its keypress comes to the item that has the focus now, and would
-     * choose it.
+     * choose it. A field of the page's own in the menu keeps its Enter.
      */
     const onMenuPress = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && pressed === null && own(event.target as Element)) event.preventDefault();
+      if (event.key === 'Enter' && pressed === null && own(event.target as Element) && (event.target as Element).closest?.(ITEM)) event.preventDefault();
     };
 
     /** An item chosen: its own click has run (it is this event); then `menuaction`, then close unless kept open. */
