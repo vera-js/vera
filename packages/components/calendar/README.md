@@ -93,7 +93,9 @@ is `{ value, previous, reason }`. Then `input` and `change`, as on a native cont
 business that runs on one zone's day.
 
 **Words.** Everything but two names comes from the engine: `previous-label` and `next-label` are English by default. The
-language is the nearest `lang`, read at each render. `first-day="mon"` overrides the language's first day.
+language is the nearest `lang`, read at each render: with none, the names are in the browser's.
+For the reader's own language in a page of another, write `calendar.lang = navigator.language` before you put it in the page. `first-day="mon"` overrides the language's first day,
+and `weekday-format="narrow"` writes the days over the columns as narrow as the language does, `M` for Monday.
 
 **A date, typed or chosen.** Start from the platform's own `<input type="date">`, and let the page put a text field with a calendar before it. The text is
 the reader's, in the page's language; the date input goes on under it as a hidden field, with its name and the `YYYY-MM-DD` that is sent:

@@ -25,6 +25,8 @@ export interface CalendarHost extends HTMLElement {
   month: string | null;
   today: string | null;
   firstDay: string | null;
+  /** `narrow`; anything else is short. */
+  weekdayFormat: string | null;
   previousLabel: string | null;
   nextLabel: string | null;
   name: string | null;
@@ -53,7 +55,7 @@ const giveUp = ({ _$calendarFrom$: from }: CalendarHost): void => {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'weekday-format', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
   props: { unavailable: null, note: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
@@ -122,6 +124,7 @@ const selectable = (day: number, low: number, high: number, unavailable: Calenda
 /** What one language needs: kept until the language changes, since a formatter is costly to make. */
 type Words = {
   language: string | undefined;
+  narrow: boolean;
   week: Week;
   heading: Intl.DateTimeFormat;
   spoken: Intl.DateTimeFormat;
@@ -135,12 +138,13 @@ type Words = {
 /** Gregorian and UTC whatever the language's own calendar and the reader's zone: the dates are day numbers. */
 const formatter = (language: string | undefined, parts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
   new Intl.DateTimeFormat(language, { calendar: 'gregory', timeZone: 'UTC', ...parts });
-const wordsIn = (language: string | undefined): Words => ({
+const wordsIn = (language: string | undefined, narrow: boolean): Words => ({
   language,
+  narrow,
   week: weekIn(language),
   heading: formatter(language, { month: 'long', year: 'numeric' }),
   spoken: formatter(language, { dateStyle: 'full' }),
-  weekday: formatter(language, { weekday: 'short' }),
+  weekday: formatter(language, { weekday: narrow ? 'narrow' : 'short' }),
   digits: new Intl.NumberFormat(language),
 });
 
@@ -163,6 +167,8 @@ const warn = (host: CalendarHost): void => {
   if (host.month && parseMonth(host.month) === null) console.warn(diagnostic('calendar', subject, 'calendar-bad-month', __DEV__ && PROSE['calendar-bad-month'](String(host.month))));
   if (host.firstDay !== null && !DAYS.includes(host.firstDay))
     console.warn(diagnostic('calendar', subject, 'calendar-bad-first-day', __DEV__ && PROSE['calendar-bad-first-day'](String(host.firstDay))));
+  if (host.weekdayFormat !== null && host.weekdayFormat !== 'narrow' && host.weekdayFormat !== 'short')
+    console.warn(diagnostic('calendar', subject, 'calendar-bad-weekday-format', __DEV__ && PROSE['calendar-bad-weekday-format'](host.weekdayFormat)));
   if (host.months !== null && host.months !== '1' && countOf(host) === 1) console.warn(diagnostic('calendar', subject, 'calendar-bad-months', __DEV__ && PROSE['calendar-bad-months'](String(host.months))));
   const low = parseDay(host.min);
   const high = parseDay(host.max);
@@ -217,7 +223,8 @@ export const setup = (host: CalendarHost) => {
   let words: Words | undefined;
   const speech = (): Words => {
     const language = languageOf(host);
-    if (words === undefined || words.language !== language) words = wordsIn(language);
+    const narrow = host.weekdayFormat === 'narrow';
+    if (words === undefined || words.language !== language || words.narrow !== narrow) words = wordsIn(language, narrow);
     return words;
   };
   /** The first day of the week, Sunday 0. */

@@ -848,3 +848,23 @@ test('calendarday in a range is each of its two presses, and in several dates ea
     assert.deepEqual(log, expected, selection);
   }
 });
+
+test('weekday-format="narrow" writes the narrow names of the language and follows a change; an unknown one is short, and development says so', async () => {
+  const el = await fresh('<vera-calendar month="2026-12"></vera-calendar>');
+  const names = () => $$('[data-vera-part="weekday"]').map((node) => node.textContent).join(' ');
+  const engine = (weekday) => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat('en-US', { weekday, timeZone: 'UTC' }).format((3 + i) * 864e5)).join(' ');
+  assert.notEqual(engine('short'), engine('narrow'), 'CONTROL');
+  assert.equal(names(), engine('short'), 'CONTROL: short without it');
+  for (const [format, drawn] of [['narrow', 'narrow'], ['short', 'short'], ['narrow', 'narrow'], ['tiny', 'short'], ['narrow', 'narrow'], [null, 'short']]) {
+    if (format === null) el.removeAttribute('weekday-format');
+    else el.setAttribute('weekday-format', format);
+    await settle();
+    assert.equal(names(), engine(drawn), String(format));
+  }
+  assert.equal(cell('2026-12-10').getAttribute('aria-label'), 'Thursday, December 10, 2026', 'a day says its whole name');
+  for (const [format, drawn, said] of [['narrow', 'narrow', []], ['short', 'short', []], ['tiny', 'short', ['calendar-bad-weekday-format']]]) {
+    await fresh(`<vera-calendar month="2026-12" weekday-format="${format}"></vera-calendar>`);
+    assert.equal(names(), engine(drawn), `drawn with ${format}`);
+    assert.deepEqual(codes(), isProduction ? [] : said, `drawn with ${format}`);
+  }
+});

@@ -15,6 +15,7 @@ export const PROSE: Record<string, Prose> = {
     `has a first-day that is no day (${value}), so the language's own first day is used.`,
     'Write sun, mon, tue, wed, thu, fri or sat.',
   ],
+  'calendar-bad-weekday-format': (value) => [`has a weekday-format that is none (${value}), so the short names are shown.`, 'Write narrow, or leave it out.'],
   'calendar-bad-selection': (value) => [`has a selection that is none (${value}), so one date is chosen at a time.`, 'Write range or multiple, or leave it out.'],
   'calendar-bad-months': (value) => [`has a months that is none (${value}), so one month is shown.`, 'Write a whole number from 1 to 12.'],
   'calendar-empty-range': (min, max) => [`has a min (${min}) after its max (${max}), so no day can be chosen.`, 'Swap them.'],
