@@ -45,7 +45,7 @@ export const placer = (names, links = {}) => async (markup, { whole = false, off
   return box;
 };
 /** What a press opens. */
-const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover], [data-vera-part="menu"][popover], [data-vera-date-picker="popup"], [data-vera-time-picker="popup"], [data-vera-notification-center="popup"][popover]');
+const shown = (box) => box.querySelectorAll('dialog:not([open]), [data-vera-part="list"][popover], [data-vera-part="menu"][popover], [data-vera-date-picker-part="popup"], [data-vera-time-picker-part="popup"], [data-vera-notification-center="popup"][popover]');
 /** Every computed value of every element and of what it draws, moves left out: they are read in their own rows. */
 export const read = (box) =>
   [...box.querySelectorAll('*')].map((node) => [null, '::before', '::after'].map((pseudo) => {

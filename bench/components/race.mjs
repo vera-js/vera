@@ -1181,13 +1181,13 @@ window.ready = true;`,
     vera: {
       'vera date-picker': {
         load: ['date-picker'],
-        ran: ['vera-date-picker[data-vera-date-picker-host]', 'button[data-vera-part="trigger"]'],
+        ran: ['vera-date-picker:is([data-vera-date-picker],[data-vera-date-picker-host])', 'button[data-vera-part="trigger"]'],
         markup: '<vera-date-picker><label>Departure <input type="date" name="departure"></label></vera-date-picker>',
       },
       /** The A/A: the same arm on its own pages. */
       'vera date-picker (A/A)': {
         load: ['date-picker'],
-        ran: ['vera-date-picker[data-vera-date-picker-host]', 'button[data-vera-part="trigger"]'],
+        ran: ['vera-date-picker:is([data-vera-date-picker],[data-vera-date-picker-host])', 'button[data-vera-part="trigger"]'],
         markup: '<vera-date-picker><label>Departure <input type="date" name="departure"></label></vera-date-picker>',
       },
     },

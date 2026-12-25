@@ -1,22 +1,36 @@
 # @vera-components/date-picker
 
-`<vera-date-picker>`: a calendar for your own `<input type="date">`. A button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's.
+A calendar for your own `<input type="date">`, by a mark on the box around it. A button opens it under the input, a chosen day is written to the input as a user's edit, and the form, the validity and the typing stay the platform's. The tag, `<vera-date-picker>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
-import '@vera-components/date-picker';
+import '@vera-components/date-picker/plain';
+// and <link rel="stylesheet" href="…/date-picker.css">
 
 wire([renderer]);
 document.body.innerHTML = `
-  <vera-date-picker>
+  <div data-vera-date-picker>
     <label>Departure <input type="date" name="departure" min="2026-12-07" required></label>
-  </vera-date-picker>`;
+  </div>`;
 document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
 ```
 
-Its calendar is drawn, so it needs the renderer. Where `<vera-date-picker>` is in the page's HTML already, put the `wire` line in a file
+## On your own box
+
+A box is served a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), a box is served only as the focus or a press comes to it: call `adopt(document)`, from the same import, after you add one. Link `date-picker.css`: without it the calendar has no place and the button no look. A `<link>` in the document does not reach into a shadow root: put one in the root, and call `adopt(root)`. The calendar in the popover is `<vera-calendar>`, an element of ours: `./plain` imports it, and it brings its own look.
+
+| `<vera-date-picker>` | On your own box |
+| --- | --- |
+| `<vera-date-picker>` around the input | `data-vera-date-picker` on your own element around it |
+| `trigger-label`, `clear-label` | `data-vera-trigger-label`, `data-vera-clear-label` |
+| the look, adopted by the element | `date-picker.css`, which you link |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
+
+Its calendar is drawn, so it needs the renderer. Where the box is in the page's HTML already, put the `wire` line in a file
 of its own and import that file first: imports run before the lines under them.
 
 With no script the input is there and works. For a date people know, such as a birthday, a calendar is in the way: use
@@ -76,7 +90,7 @@ Focus goes to the chosen day, else to the calendar's tab stop, and comes back to
 there opened it. A press outside, or focus leaving the element, closes it and focus is not taken back.
 
 **A day refused or canceled** leaves it open. `beforecalendarselect` bubbles from the calendar and can be canceled. The
-calendar's own `input` and `change` stop at the element, so a form hears each once, from the input.
+calendar's own `input` and `change` stop at the popover, so the element and a form around it hear each once, from the input.
 
 **Your own popover**, to set up the calendar or put something beside it. Write it as a child of the element, with the
 `popover` attribute, so nothing shows before the script:
@@ -110,3 +124,18 @@ In a part of the page that runs the other way than the page, other rules of the 
 
 **Typing "Oct 3"**, and showing "Sat, Oct 3, 2026", is a text field with a calendar over a hidden date input: the README of `@vera-components/calendar` has the code. **Not tested:** any screen reader,
 voice control, Safari itself, a phone. The rows for the three engines run on Playwright's Chromium, Firefox and WebKit, on Windows.
+
+## The tag, `<vera-date-picker>`, until the next minor version
+
+```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+import '@vera-components/date-picker';
+
+wire([renderer]);
+document.body.innerHTML = `
+  <vera-date-picker>
+    <label>Departure <input type="date" name="departure" min="2026-12-07" required></label>
+  </vera-date-picker>`;
+document.querySelector('input').addEventListener('change', (event) => console.log(event.target.value));
+```

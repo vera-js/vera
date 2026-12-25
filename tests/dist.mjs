@@ -211,6 +211,8 @@ export const ENTRY = {
   'vera-components/color-picker/plain': ['components/color-picker', 'vera-color-picker-plain'],
   'vera-components/color-picker/plain-oklch': ['components/color-picker', 'vera-color-picker-plain-oklch'],
   'vera-components/mention-input/plain': ['components/mention-input', 'vera-mention-input-plain'],
+  'vera-components/time-picker/plain': ['components/time-picker', 'vera-time-picker-plain'],
+  'vera-components/date-picker/plain': ['components/date-picker', 'vera-date-picker-plain'],
   'vera-components/file-input/plain': ['components/file-input', 'vera-file-input-plain'],
   'vera-components/data-grid/plain': ['components/data-grid', 'vera-data-grid-plain'],
   'vera-components/virtual-list/plain': ['components/virtual-list', 'vera-virtual-list-plain'],

@@ -89,6 +89,8 @@ const PACKAGES = {
   '@vera-components/gradient-editor/plain': 'vera-components/gradient-editor/plain',
   '@vera-components/color-picker/plain': 'vera-components/color-picker/plain',
   '@vera-components/mention-input/plain': 'vera-components/mention-input/plain',
+  '@vera-components/time-picker/plain': 'vera-components/time-picker/plain',
+  '@vera-components/date-picker/plain': 'vera-components/date-picker/plain',
   '@vera-components/file-input/plain': 'vera-components/file-input/plain',
   '@vera-components/data-grid/plain': 'vera-components/data-grid/plain',
   '@vera-components/virtual-list/plain': 'vera-components/virtual-list/plain',

@@ -2,13 +2,14 @@
  * **<vera-date-picker> over the author's own date input, in jsdom, through the built bundle, both builds**: what it adds
  * and takes off again, the one truth between the input and the calendar both ways, the keys it takes from the field, what
  * a chosen, refused and canceled day do, reset, disabled and read-only, the names, and the development warnings. jsdom has
- * no popovers, so a stand-in here fires the platform's two events in their order; real focus, Escape, the press outside,
+ * no popovers: `popovers.mjs` stands in; real focus, Escape, the press outside,
  * placement and the form's validity are the browser rows'.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
+import { popovers } from './popovers.mjs';
 
 /** The net's named limit: jsdom cannot parse some CSS an engine accepts (anchor positioning, @starting-style). */
 const said = [];
@@ -20,34 +21,12 @@ const dom = new JSDOM('<!doctype html><html lang="en-US"><body></body></html>', 
 const win = dom.window;
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = win[key];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(date-picker-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
-/** The platform's part: `beforetoggle` at once, cancelable when it opens; `toggle` in a task; `popovertarget` after the click. */
-const open = new Set();
-const toggled = (popup, type, newState) => {
-  const event = new win.Event(type, { cancelable: type === 'beforetoggle' && newState === 'open' });
-  event.newState = newState;
-  return popup.dispatchEvent(event);
-};
-win.HTMLElement.prototype.showPopover = function () {
-  if (open.has(this) || !toggled(this, 'beforetoggle', 'open')) return;
-  open.add(this);
-  win.setTimeout(() => toggled(this, 'toggle', 'open'), 0);
-};
-win.HTMLElement.prototype.hidePopover = function () {
-  if (!open.has(this)) return;
-  toggled(this, 'beforetoggle', 'closed');
-  open.delete(this);
-  win.setTimeout(() => toggled(this, 'toggle', 'closed'), 0);
-};
-win.addEventListener('click', (event) => {
-  const button = event.target.closest?.('button[popovertarget]');
-  if (!button || button.disabled || event.defaultPrevented) return;
-  const popup = document.getElementById(button.getAttribute('popovertarget'));
-  if (open.has(popup)) popup.hidePopover();
-  else popup.showPopover();
-});
+const open = popovers(win);
 
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
@@ -493,8 +472,8 @@ test('the author\'s own button and popover are used, their words kept, and given
   assert.equal(button.type, 'button', 'never a submit');
   host.remove();
   await settle();
-  for (const name of ['popovertarget', 'type', 'data-vera-date-picker']) assert.equal(button.hasAttribute(name), false, name);
-  for (const name of ['role', 'id', 'data-vera-date-picker']) assert.equal(box.hasAttribute(name), false, name);
+  for (const name of ['popovertarget', 'type', 'data-vera-date-picker-part']) assert.equal(button.hasAttribute(name), false, name);
+  for (const name of ['role', 'id', 'data-vera-date-picker-part']) assert.equal(box.hasAttribute(name), false, name);
   assert.equal(box.getAttribute('aria-label'), 'Week', 'the author\'s ARIA is left');
 });
 
@@ -503,7 +482,7 @@ test('taken out and put back it is served once; an input that comes later, or is
   host.remove();
   await settle();
   assert.equal(host.querySelector('button'), null);
-  assert.equal(host.querySelector('input').hasAttribute('data-vera-date-picker'), false);
+  assert.equal(host.querySelector('input').hasAttribute('data-vera-date-picker-part'), false);
   document.body.append(host);
   await settle();
   assert.equal(host.querySelectorAll('button').length, 1);
@@ -672,4 +651,33 @@ test('a clear or a preset pressed where the press focuses no button gives focus 
     await click(popup().querySelector(`[data-vera-part="${part}"]`));
     assert.deepEqual([focused(), isOpen()], ['trigger', false], part);
   }
+});
+
+test("the author's own popover and button that come some tasks after the input are used, as in a picker drawn whole; the calendar's own changes serve nothing again", async () => {
+  const OWN = { popup: '<div data-vera-part="popup" popover id="mine"><vera-calendar first-day="mon"></vera-calendar><button type="button" data-vera-part="trigger">no picker\'s</button></div>', trigger: '<button type="button" data-vera-part="trigger">Pick</button>' };
+  const shape = (host) => [...host.querySelectorAll(':scope > *')].map((each) => `${each.localName}.${each.getAttribute('data-vera-part') ?? ''}.${each.id === 'mine' ? 'mine' : each.textContent.trim() === 'Pick' ? 'theirs' : ''}`);
+  for (const parts of [['trigger'], ['popup'], ['trigger', 'popup']]) {
+    const markup = parts.map((name) => OWN[name]).join('');
+    const whole = shape(await fresh(`<vera-date-picker><label>Departure <input type="date" name="d"></label>${markup}</vera-date-picker>`)).sort();
+    const host = await fresh(LABELED(' value="2026-12-16"'));
+    assert.notDeepEqual(shape(host).sort(), whole, 'CONTROL: ours, until theirs comes');
+    host.insertAdjacentHTML('beforeend', markup);
+    await settle();
+    assert.deepEqual(shape(host).sort(), whole, `late: ${parts}`);
+    const made = host.querySelector(':scope > button');
+    await click(made);
+    assert.equal(isOpen(), true, 'it opens');
+    assert.equal(host.querySelectorAll('[data-vera-calendar]').length, 1);
+    await press('PageDown');
+    await press('PageUp');
+    assert.equal(isOpen(), true, 'paged, it stays open');
+    assert.equal(host.querySelector(':scope > button'), made, 'and nothing was made again');
+    await click(cell('2026-12-18'));
+    assert.equal(host.querySelector('input').value, '2026-12-18');
+  }
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<div data-vera-date-picker>/);
 });

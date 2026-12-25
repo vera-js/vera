@@ -278,8 +278,8 @@ it('a listbox, a calendar, a date picker and a toast: the same presses and keys 
     out.push(told(calendar));
     const picker = await place('<vera-date-picker><label>Day <input type="date" value="2026-12-16"></label></vera-date-picker>', { whole });
     hear(picker, 'input', 'change');
-    const popup = () => picker.querySelector('[data-vera-date-picker="popup"]');
-    picker.querySelector('[data-vera-date-picker="trigger"]').click();
+    const popup = () => picker.querySelector('[data-vera-date-picker-part="popup"]');
+    picker.querySelector('[data-vera-date-picker-part="trigger"]').click();
     await until(() => popup().matches(':popover-open') && focused(picker) === '16', () => `${ON}: open, on "${focused(picker)}"`, 3000);
     out.push(told(picker));
     await sendKeys({ press: 'ArrowRight' });
@@ -304,8 +304,8 @@ it('a listbox, a calendar, a date picker and a toast: the same presses and keys 
 
 it('with no look a calendar opens under its input, a toast stands in its corner, a note is under its day, and a row keeps its control hidden', async () => {
   const picker = await place('<vera-date-picker><label>Day <input type="date" value="2026-12-16"></label></vera-date-picker>');
-  const popup = picker.querySelector('[data-vera-date-picker="popup"]');
-  picker.querySelector('[data-vera-date-picker="trigger"]').click();
+  const popup = picker.querySelector('[data-vera-date-picker-part="popup"]');
+  picker.querySelector('[data-vera-date-picker-part="trigger"]').click();
   await until(() => popup.matches(':popover-open') && popup.querySelector('td[data-date]') !== null, `${ON}: open`, 3000);
   if (CSS.supports('position-anchor', '--one')) {
     const [under, input] = [popup.getBoundingClientRect(), picker.querySelector('input').getBoundingClientRect()];

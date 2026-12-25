@@ -26,6 +26,36 @@ const RADIOS = ['a', 'b', 'c'].map((id) => `<label><input type="radio" name="r" 
 
 /** `list` is what is served. `ours` is how many nodes of ours stand in the page while nothing is open. */
 export const CONTAINERS = [
+  /** The calendar is a tag, which this page has no class for: its own rows open it. Emptied and closed by the button in it. */
+  {
+    entry: 'date-picker/plain',
+    markup: '<div data-vera-date-picker><label>Day <input type="date" value="2026-12-16"></label></div>',
+    list: '[data-vera-date-picker]',
+    use: (box) => {
+      const [popup, input] = [box.querySelector('[role="dialog"]'), box.querySelector('input')];
+      const set = !box.querySelector('[data-vera-part="trigger"]').disabled;
+      input.disabled = true;
+      popup.showPopover();
+      input.disabled = false;
+      return set && popup.getAttribute('data-vera-date-picker-part') === 'popup';
+    },
+  },
+  {
+    entry: 'time-picker/plain',
+    markup: '<div data-vera-time-picker><label>Start <input type="time" value="09:00"></label></div>',
+    list: '[data-vera-time-picker]',
+    use: (box) => {
+      const popup = box.querySelector('[role="listbox"]');
+      popup.showPopover();
+      const [, second] = popup.children;
+      press(second);
+      const chosen = box.querySelector('input').value === '00:30';
+      box.querySelector('input').value = '09:00';
+      /** Left open, as a page may take it out. */
+      popup.showPopover();
+      return chosen && popup.children.length === 48;
+    },
+  },
   /** Wired now, where it waits for the first paint to pass; the live editor itself is `code-editor-plain`'s and its sisters'. */
   ...[['code-editor', 'Code'], ['markdown-editor', 'Markdown'], ['rich-text-editor', 'RichText']].map(([name, key]) => ({
     entry: `${name}/plain`,
@@ -238,6 +268,8 @@ export const containersPage = async (of = CONTAINERS) => {
   globalThis.MutationObserver = window.MutationObserver;
   /** A script's own window is the page's, as in a page. */
   globalThis.window = window;
+  /** The date picker brings the calendar, a tag: its class is made of the first page's. */
+  for (const name of ['customElements', 'HTMLElement', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'Event', 'CustomEvent', 'requestAnimationFrame', 'cancelAnimationFrame']) globalThis[name] ??= window[name];
   patch(window);
   const entries = new Map();
   for (const { entry, with: also } of of) for (const each of [entry, also]) if (each !== undefined) entries.set(each, await load(`vera-components/${each}`));
