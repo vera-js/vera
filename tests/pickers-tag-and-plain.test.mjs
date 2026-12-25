@@ -51,8 +51,6 @@ for (const { name, type, value, choose } of [
     assert.ok(hosts.every((host) => host.hasAttribute(`data-vera-${name}`)), 'CONTROL: the tag has the mark the plain form looks for');
     for (const host of hosts) {
       assert.deepEqual([all(host, 'trigger').length, all(host, 'popup').length], [1, 1], host.outerHTML.slice(0, 200));
-      /** A second serving takes the first one's button and popover for the page's own: what it leaves is a second anchor. */
-      assert.equal(host.querySelector('input').getAttribute('style').match(/--_vera-/g).length, 1, 'served once');
       const heard = [];
       host.addEventListener('change', () => heard.push(host.querySelector('input').value));
       all(host, 'trigger')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
@@ -62,6 +60,8 @@ for (const { name, type, value, choose } of [
       await settle();
       assert.equal(heard.length, 1, 'told once');
       assert.notEqual(heard[0], value);
+      /** A second serving takes the first one's button and popover for the page's own: what it leaves is a second anchor, given at the first opening. */
+      assert.equal(host.querySelector('input').getAttribute('style').match(/--_vera-/g).length, 1, 'served once');
     }
   });
 }
