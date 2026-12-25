@@ -1,0 +1,67 @@
+/**
+ * A page parsed in pieces, as it comes over a network: `<vera-select>` in the page before its options are, beside a native select with the
+ * same markup in the same form. Written into a frame by `document.write`, which is the engine's own parser, cut where the row says.
+ */
+import { expect } from '@esm-bundle/chai';
+import { until } from './until.js';
+
+const SCRIPT = `<script type="module" async src="${new URL('./fixtures/select-late.js', import.meta.url)}"></script>`;
+const LISTS = {
+  'a plain list': ['<option value="a">Alpha</option><option value="b">Be', 'ta</option><option value="c" selected>Gamma</option>'],
+  'cut inside a group': [
+    '<optgroup label="First"><option value="a">Alpha</option><option value="b">Beta</option>',
+    '<option value="c" selected>Gamma</option></optgroup><optgroup label="Second"><option value="d">Delta</option></optgroup>',
+  ],
+  'nothing selected': ['<option value="a">Alpha</option>', '<option value="b">Beta</option>'],
+};
+const read = (form, name) => {
+  const element = form.querySelector(`[name="${name}"]`);
+  return {
+    options: [...element.options].map((option) => [option.value, option.label, (option.group ?? option.closest?.('optgroup')?.label) || null]),
+    value: element.value,
+    sent: new form.ownerDocument.defaultView.FormData(form).getAll(name),
+  };
+};
+
+for (const [name, [first, rest]] of Object.entries(LISTS))
+  for (const when of ['before the element', 'half way in its list'])
+    it(`${name}, the script landing ${when}: listed, chosen, sent and reset as a native select's`, async () => {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const page = frame.contentDocument;
+      const defined = () => until(() => frame.contentWindow.customElements.get('vera-select'), 'the select is defined in the frame', 15000);
+      page.open();
+      page.write('<!doctype html><title>late</title><body>');
+      if (when === 'before the element') {
+        page.write(SCRIPT);
+        await defined();
+      }
+      page.write(`<form><select name="native">${first}${rest}</select><vera-select name="vera">${first}`);
+      const vera = page.querySelector('vera-select');
+      expect(vera.querySelectorAll('option').length, 'CONTROL: the parser is in the list').to.be.above(0);
+      if (when !== 'before the element') {
+        page.head.append(Object.assign(page.createElement('script'), { type: 'module', src: new URL('./fixtures/select-late.js', import.meta.url).href }));
+        await defined();
+      }
+      await until(() => vera.shadowRoot?.querySelector('[part="trigger"]'), 'it is drawn with what there is', 5000);
+      const all = page.querySelectorAll('select option').length;
+      expect(vera.options.length, 'CONTROL: not all of them are there yet').to.be.below(all);
+      page.write(`${rest}</vera-select></form>`);
+      page.close();
+      await until(() => vera.options.length === all, 'the late ones are read', 5000);
+
+      const form = page.querySelector('form');
+      const [native, ours] = [read(form, 'native'), read(form, 'vera')];
+      expect(ours.options).to.deep.equal(native.options);
+      /** A native select with nothing `selected` takes its first; ours shows its placeholder and sends an empty value or none, as when drawn whole. */
+      const chosen = rest.includes('selected');
+      expect(ours.value).to.equal(chosen ? native.value : '');
+      expect(ours.sent).to.deep.equal(chosen ? native.sent : []);
+      if (chosen) expect(ours.sent, 'CONTROL: the native one sends it').to.deep.equal(['c']);
+
+      vera.value = 'a';
+      expect(read(form, 'vera').sent, 'CONTROL: another is sent').to.deep.equal(['a']);
+      form.reset();
+      await until(() => vera.value === ours.value, 'the reset takes it back', 2000);
+      expect(read(form, 'vera').sent).to.deep.equal(ours.sent);
+      frame.remove();
+    });
