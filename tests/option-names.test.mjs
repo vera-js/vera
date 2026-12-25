@@ -97,6 +97,22 @@ const press = (html, selector) => {
   return at;
 };
 
+test("data-label in a table that is not stacked is the page's own: development says nothing", async () => {
+  const lines = async (attributes) => {
+    const page = new JSDOM(`<!doctype html><table data-vera-table ${attributes}><tbody><tr><td data-label="A">1</td></tr></tbody></table>`);
+    if (page.window.document.readyState !== 'complete') await new Promise((resolve) => page.window.addEventListener('load', resolve));
+    /** Its own copy, so what was said for the page before is not remembered; and with no document, so it does not listen on this one. */
+    delete globalThis.document;
+    const table = await module(`${built('packages/components/table/src/index.ts', 'true')}\n// ${attributes}`);
+    globalThis.document = document;
+    const from = said.length;
+    table.adopt(page.window.document);
+    page.window.close();
+    return said.slice(from).filter((line) => line.includes('data-label')).length;
+  };
+  assert.deepEqual([await lines(''), await lines('data-vera-stacked'), await lines('data-stacked')], [0, 1, 1], 'the stacked ones are the CONTROL');
+});
+
 test('a script reads an option by both names, the new one first', () => {
   const copied = [];
   const onCopy = (event) => {

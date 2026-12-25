@@ -118,7 +118,8 @@ const onReset = (event: Event): void => {
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Root): void => {
   adoptOwnSheet(root, SHEET, LOOK);
-  if (__DEV__) sayRenamed(root, 'table', [['[data-vera-table]', 'data-zebra'], ['[data-vera-table]', 'data-density'], ['[data-vera-table]', 'data-borders'], ['[data-vera-table]', 'data-sticky'], ['[data-vera-table]', 'data-stacked'], ['[data-vera-table]', 'data-sort'], ['[data-vera-table] :is(td,th)', 'data-numeric'], ['[data-vera-table] :is(td,th)', 'data-sort-value'], ['[data-vera-table] :is(td,th)', 'data-label', 'data-vera-cell-label']]);
+  /** `data-label` in a stacked table alone: in any other it is the page's own. */
+  if (__DEV__) sayRenamed(root, 'table', [['[data-vera-table]', 'data-zebra'], ['[data-vera-table]', 'data-density'], ['[data-vera-table]', 'data-borders'], ['[data-vera-table]', 'data-sticky'], ['[data-vera-table]', 'data-stacked'], ['[data-vera-table]', 'data-sort'], ['[data-vera-table] :is(td,th)', 'data-numeric'], ['[data-vera-table] :is(td,th)', 'data-sort-value'], ['[data-vera-table][data-stacked] :is(td,th)', 'data-label', 'data-vera-cell-label'], ['[data-vera-table][data-vera-stacked] :is(td,th)', 'data-label', 'data-vera-cell-label']]);
   const doc = root.ownerDocument ?? (root as Document);
   const holder = root as unknown as Record<string, unknown>;
   if (holder[LISTENING] === doc) return;
