@@ -15,11 +15,12 @@
  * - **Variant is intent** (`neutral`, `brand`, `danger`), **appearance is fill** (`filled`, `outlined`, `plain`), both
  *   through tokens with fallbacks; **shape** (`square`, `circle`) is for a control with only an icon; **scale** (`sm`, `md`, `lg`) sets the font size in em, and no scale leaves the
  *   page's own. Every box is at least 24 × 24 CSS px (WCAG 2.5.8).
+ * - **A toggle** (`aria-pressed`) that is filled is soft while off and full while on; any other has a tint and a full edge while on.
  * - **Forced colors** keep a visible boundary and focus ring in system colors; **reduced motion** turns the pending
  *   mark's spin into a slow pulse, never nothing.
  */
 
-import { ACCENT, ACCENT_FG, DANGER, FG, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, DANGER, FG, FOCUS, PRESSED_FORCED, RADIUS, SURFACE } from '@verajs/components-utils';
 import { WAITS } from './mark.js';
 import { RULES as WORKS } from './sheet.structure.js';
 
@@ -29,6 +30,7 @@ export const SHEET = '_$veraButtonLook$';
 /** The control, unless it or its host opted out of the look. */
 const LOOK_ON = '[data-vera-button]:not([data-vera-look="none"])';
 const on = (more = ''): string => `:where(${LOOK_ON}${more})`;
+const tint = (percent: number): string => `color-mix(in srgb,var(--_vera-button-intent) ${percent}%,transparent)`;
 
 /**
  * Each corner is read from a private property a button group sets. Its rules and these weigh the same, zero, so on a
@@ -57,6 +59,13 @@ export const RULES =
   /** At 10%, and at 90% for a filled one, brand words were under 4.5 to 1 in light. */
   `${on(':hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 8%,transparent)}` +
   `${on('[data-vera-appearance="filled"]:hover:not([aria-disabled="true"],:disabled)')}{background:color-mix(in srgb,var(--_vera-button-intent) 94%,transparent)}` +
+  /**
+   * After the hover rules, which weigh the same: a soft one's words are at 4.5 to 1 in light on 8% and no more, so at the pointer it gets an edge and no
+   * stronger fill. On a dark page 8% of a color is hardly seen.
+   */
+  `${on('[data-vera-appearance="filled"][aria-pressed="false"]')}{background:light-dark(${tint(8)},${tint(14)});color:var(--_vera-button-intent);border-color:transparent}` +
+  `${on('[data-vera-appearance="filled"][aria-pressed="false"]:hover:not([aria-disabled="true"],:disabled)')}{border-color:${tint(35)}}` +
+  `${on('[aria-pressed="true"]:not([data-vera-appearance="filled"])')}{background:${tint(8)};border-color:var(--_vera-button-intent)}` +
   `${on(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${on(':disabled')},${on(`[aria-disabled="true"]:not([data-vera-pending],${WAITS})`)}{opacity:.55;cursor:not-allowed}` +
   `${on(`:is([data-vera-pending],${WAITS})`)}{cursor:progress}` +
@@ -66,5 +75,5 @@ export const RULES =
   /** An icon-only control: both sides the same definite size, which no flex or grid parent stretches (`aspect-ratio` it would) and no tight row takes. */
   `${on('[data-vera-shape]')}{inline-size:max(24px,2.25em);min-inline-size:max(24px,2.25em);block-size:max(24px,2.25em);padding:0}` +
   `${on('[data-vera-shape="circle"]')}{border-radius:50%}` +
-  `@media (forced-colors:active){${on()}{border-color:ButtonText}}` +
+  `@media (forced-colors:active){${on()}{border-color:ButtonText}${on('[aria-pressed="true"]')}{${PRESSED_FORCED}}}` +
   WORKS;

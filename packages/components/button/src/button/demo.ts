@@ -35,6 +35,11 @@ export const buttonDemo = {
       markup:
         '<vera-button pending pending-mark="none" pending-label="Removing"><button type="button">Removing… 40%</button></vera-button>',
     },
+    {
+      title: 'A toggle, off and on: filled, then outlined',
+      markup:
+        '<vera-button variant="brand" appearance="filled"><button type="button" aria-pressed="false">Follow</button></vera-button> <vera-button variant="brand" appearance="filled"><button type="button" aria-pressed="true">Follow</button></vera-button> <vera-button><button type="button" aria-pressed="false">Mute</button></vera-button> <vera-button><button type="button" aria-pressed="true">Mute</button></vera-button>',
+    },
     { title: 'A link stays a link', markup: '<vera-button appearance="plain"><a href="#next">Next page</a></vera-button>' },
     { title: 'Look none', markup: '<vera-button data-vera-look="none"><button type="button">Unstyled</button></vera-button>' },
   ],

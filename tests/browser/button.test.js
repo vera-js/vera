@@ -373,7 +373,7 @@ describe('vera-button', () => {
 
   it('at the pointer the words of every variant and fill stay above 4.5 to 1, in light and dark', async function () {
     this.timeout(30000);
-    const wrap = await mount(['neutral', 'brand', 'danger'].flatMap((variant) => ['outlined', 'filled', 'plain'].map((fill) => `<vera-button variant="${variant}" appearance="${fill}"><button type="button">Mute</button></vera-button>`)).join(' '));
+    const wrap = await mount(['neutral', 'brand', 'danger'].flatMap((variant) => ['outlined', 'filled', 'plain'].flatMap((fill) => ['', ' aria-pressed="false"', ' aria-pressed="true"'].map((on) => `<vera-button variant="${variant}" appearance="${fill}"><button type="button"${on}>Mute</button></vera-button>`))).join(' '));
     const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
     /** What is seen: the colors one over the other, as the engine draws them. */
     const seen = (...colors) => {
@@ -397,7 +397,7 @@ describe('vera-button', () => {
     for (const [scheme, page] of [['light', '#fff'], ['dark', '#17171c']]) {
       wrap.style.colorScheme = scheme;
       for (const button of wrap.querySelectorAll('button')) {
-        const name = `${ON}: ${scheme}, ${button.getAttribute('data-vera-variant')} ${button.getAttribute('data-vera-appearance')}`;
+        const name = `${ON}: ${scheme}, ${button.getAttribute('data-vera-variant')} ${button.getAttribute('data-vera-appearance')}, pressed ${button.getAttribute('aria-pressed')}`;
         const { left, top, width, height } = button.getBoundingClientRect();
         await sendMouse({ type: 'move', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
         expect(button.matches(':hover'), `${name}: CONTROL, the pointer is on it`).to.equal(true);
@@ -406,8 +406,37 @@ describe('vera-button', () => {
       }
     }
     await sendMouse({ type: 'move', position: [0, 0] });
-    expect(under.length, `${ON}: CONTROL, read`).to.equal(18);
+    expect(under.length, `${ON}: CONTROL, read`).to.equal(54);
     expect(under.filter(([, is]) => is < 4.5), `${ON}: at the pointer`).to.deep.equal([]);
+  });
+
+  it('a toggle: filled is soft while off and full while on, any other has a tint and a full edge while on, and none changes its size', async () => {
+    const pair = (fill) => ['', ' aria-pressed="false"', ' aria-pressed="true"'].map((on) => `<vera-button variant="brand" appearance="${fill}"><button type="button"${on}>Mute</button></vera-button>`).join('');
+    const wrap = await mount(['filled', 'outlined', 'plain'].map(pair).join(''));
+    await sendMouse({ type: 'move', position: [0, 0] });
+    const [full, off, on, line, lineOff, lineOn, plain, plainOff, plainOn] = [...wrap.querySelectorAll('button')].map((button) => {
+      const { backgroundColor, color, borderTopColor, width, height } = getComputedStyle(button);
+      return { fill: backgroundColor, look: [backgroundColor, color, borderTopColor], words: color, edge: borderTopColor, size: [width, height] };
+    });
+    expect(on.look, `${ON}: on is what a filled one is`).to.deep.equal(full.look);
+    expect([off.fill === full.fill, off.words === full.fill, off.fill === line.fill], `${ON}: off is soft, in the color of its variant`).to.deep.equal([false, true, false]);
+    for (const [none, no, yes] of [[line, lineOff, lineOn], [plain, plainOff, plainOn]]) {
+      expect(no.look, `${ON}: CONTROL, off is as with no aria-pressed`).to.deep.equal(none.look);
+      expect([yes.fill === no.fill, yes.edge === yes.words], `${ON}: on`).to.deep.equal([false, true]);
+    }
+    for (const one of [off, on, lineOff, lineOn, plainOff, plainOn]) expect(one.size, `${ON}: its size`).to.deep.equal(full.size);
+  });
+
+  it('forced colors: a toggle that is on is filled with Highlight, of every fill (CONTROL: one that is off is not)', async () => {
+    const wrap = await mount(['filled', 'outlined', 'plain'].map((fill) => `<vera-button appearance="${fill}"><button type="button" aria-pressed="true">Mute</button></vera-button>`).join('') + '<vera-button appearance="filled"><button type="button" aria-pressed="false">Mute</button></vera-button><i style="color:Highlight">x</i>');
+    await emulateMedia({ forcedColors: 'active' });
+    try {
+      if (!matchMedia('(forced-colors: active)').matches) return;
+      const highlight = getComputedStyle(wrap.querySelector('i')).color;
+      expect([...wrap.querySelectorAll('button')].map((button) => getComputedStyle(button).backgroundColor === highlight), ON).to.deep.equal([true, true, true, false]);
+    } finally {
+      await emulateMedia({ forcedColors: 'none' });
+    }
   });
 
   it('forced colors: the boundary is drawn in ButtonText (emulated where the engine can; WebKit reads the rule)', async () => {

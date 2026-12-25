@@ -21,8 +21,8 @@ const TAKES = {
   switch: [':checked)'],
 };
 
-const SHEETS = 15;
-const RULES = 20;
+const SHEETS = 17;
+const RULES = 22;
 
 const WRITES = /(?:^|;)\s*color\s*:\s*HighlightText\b/i;
 const OUT = /(?:^|;)\s*forced-color-adjust\s*:\s*none\b/i;

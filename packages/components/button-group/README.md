@@ -20,7 +20,7 @@ document.body.innerHTML = `
   `data-vera-orientation="vertical"` stacks them.
 - **`data-vera-toggles`**: a press flips an `aria-pressed` button, any number of them. It fires `beforebuttongrouptoggle`
   (cancelable), then `buttongrouptoggle`, on the button and bubbling, with `detail.on`. Leave it out where your framework
-  renders `aria-pressed` from its own state. For one choice of many, use radio buttons, which submit with a form.
+  renders `aria-pressed` from its own state. A pressed button of your own has the accent (`Highlight` in forced colors); a `<vera-button>` shows it by its own variant and fill. For one choice of many, use radio buttons, which submit with a form.
 - **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press). A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.
 

@@ -2,13 +2,13 @@
  * **@vera-components/button-group's look, one rule set**, keyed on its own mark (`data-vera-button-group`), at zero
  * specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; `data-vera-look="none"` drops it.
  *
- * It attaches the buttons and draws nothing else: each button's own look is its own (`<vera-button>`'s, or the page's). A
+ * It attaches the buttons, and shows which one of the page's own is pressed. Else each button's look is its own (`<vera-button>`'s, or the page's). A
  * button of the group is a direct child, or the direct child of one (`<vera-button>`, a `<vera-menu>`'s trigger), never
  * deeper, so a menu's items keep their corners. Corners are squared and borders overlapped rather than clipped, since
  * `overflow: hidden` would cut the focus ring; the button in use is raised so its ring and border are whole.
  */
 
-import { either } from '@verajs/components-utils';
+import { either, PRESSED, PRESSED_FORCED } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraButtonGroupLook$';
@@ -29,6 +29,8 @@ const GONE = '[hidden]:not([hidden="until-found"])';
 /** Counted among the buttons that are there: a hidden first one leaves the edge to the next. */
 const LATER = `:nth-child(n+2 of :not(${GONE}))`;
 const EARLIER = `:nth-last-child(n+2 of :not(${GONE}))`;
+/** The page's own button: a `<vera-button>` draws its own pressed state. */
+const ON = '[aria-pressed="true"]:not([data-vera-button])';
 const COLUMN = either('data-vera-orientation', '="vertical"');
 const ROW = `:not(${COLUMN})`;
 
@@ -43,5 +45,7 @@ export const LOOK =
   `${buttons('', '*', ':hover')}{z-index:1}` +
   `${buttons('', '*', '[aria-pressed="true"]')}{z-index:2}` +
   `${buttons('', '*', ':focus-visible')}{z-index:3}` +
+  `${buttons('', '*', ON)}{${PRESSED}}` +
+  `@media (forced-colors:active){${buttons('', '*', ON)}{${PRESSED_FORCED}}}` +
   /** Last: a display above would win over the engine's own rule for `hidden`. */
   `:where(${GROUP}${GONE}){display:none}`;

@@ -76,6 +76,16 @@ describe('button-group: look', () => {
     expect(corners(place(group('data-vera-orientation="vertical"'))[0])).to.deep.equal([true, true, false, false]);
   });
 
+  it('a pressed button of the page has the accent, and a <vera-button> its own look, whichever sheet came first (CONTROL: outside a group the page\'s has none)', async () => {
+    const vera = (on) => `<vera-button appearance="filled"><button aria-pressed="${on}">v</button></vera-button>`;
+    const [off, on, inside, out, outside] = place(`<div role="group" aria-label="g" data-vera-button-group><button aria-pressed="false">a</button><button aria-pressed="true">b</button>${vera(true)}</div><button aria-pressed="true">c</button>${vera(true)}<i style="color:var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)))">x</i>`);
+    await until(() => outside.hasAttribute('data-vera-button') && inside.hasAttribute('data-vera-button'), 'both are drawn', 2000);
+    const fill = (node) => getComputedStyle(node).backgroundColor;
+    expect(fill(on), 'the accent').to.equal(getComputedStyle(box.querySelector('i')).color);
+    expect(fill(off), 'CONTROL: off, and outside').to.equal(fill(out));
+    expect([fill(inside) === fill(outside), fill(inside) === fill(on)], 'its own look').to.deep.equal([true, false]);
+  });
+
   it('a hovered button stays under a header outside the group', async () => {
     const [button] = place(
       '<div style="position:relative"><div role="group" aria-label="g" data-vera-button-group><button class="round">aaaa</button><button>b</button></div><div id="over" style="position:absolute;inset:0 auto 0 0;inline-size:20px"></div></div>',

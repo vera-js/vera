@@ -145,6 +145,9 @@ it('the look: a row with a vertical separator line; a pressed toggle filled; for
   const before = getComputedStyle(bold).backgroundColor;
   bold.click();
   expect(getComputedStyle(bold).backgroundColor, `${ON}: pressed is filled`).to.not.equal(before);
+  const accent = el.parentElement.appendChild(document.createElement('i'));
+  accent.style.color = 'var(--vera-accent,light-dark(oklch(.56 .22 280),oklch(.72 .16 280)))';
+  expect(getComputedStyle(bold).backgroundColor, `${ON}: with the accent`).to.equal(getComputedStyle(accent).color);
   await emulateMedia({ forcedColors: 'active' });
   try {
     if (matchMedia('(forced-colors: active)').matches) {

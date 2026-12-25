@@ -111,6 +111,8 @@ Production builds carry none of this.
 - Every box is at least 24 × 24 CSS px, and at least `2.25em` high (36px on a 16px page), so a smaller `height` of yours
   changes nothing by itself: write `min-block-size: 24px` beside it. Under forced colors the boundary and the focus ring use system colors; under
   `prefers-reduced-motion: reduce` the pending mark pulses slowly instead of turning.
+- **A toggle** is a button with `aria-pressed`, which you write and change. A filled one is soft while it is `"false"` and has its full color while it is
+  `"true"`; an outlined or plain one gets a light tint and a full edge while it is on. Under forced colors one that is on is filled with `Highlight`. Its size stays the same.
 - Tokens, the shared set every Vera component reads: `--vera-fg`, `--vera-surface`, `--vera-accent`,
   `--vera-accent-fg`, `--vera-danger`, `--vera-radius`, `--vera-focus`. Each has a light and a dark default
   (`light-dark()`), so set `color-scheme` on your page for the dark one. A filled button hovers at 94% of its intent, any other with a tint of 8%: more would take the default brand's words under 4.5 to 1 in light.

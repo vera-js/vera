@@ -43,6 +43,13 @@ export const ACCENT_FG = 'var(--vera-accent-fg,light-dark(#fff,#0c0c10))';
  * in dark, computed on SURFACE. Follows the accent an app sets.
  */
 export const FOCUS = `var(--vera-focus,${ACCENT})`;
+/**
+ * A pressed toggle that is the page's own button, in a group or a toolbar of ours: the full accent, as a chosen day has it. `<vera-button>` draws its own, by its
+ * variant and fill, so a rule with this leaves `[data-vera-button]` out: the two weigh the same, and the sheet adopted later would win.
+ */
+export const PRESSED = `background:${ACCENT};color:${ACCENT_FG};border-color:${ACCENT};-webkit-print-color-adjust:exact;print-color-adjust:exact`;
+/** Any pressed toggle under forced colors. Out of forcing, or the engine paints a plate of Canvas behind the words, and HighlightText is not for Canvas; so the ring's color is said too. */
+export const PRESSED_FORCED = 'forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;outline-color:CanvasText';
 /** Errors. */
 export const DANGER = 'var(--vera-danger,light-dark(#c4321c,#ff7a66))';
 /** It worked. Text or an edge on SURFACE and BG: 5.08 on #fff, 7.84 on #17171c, 8.57 on #0c0c10. */
