@@ -8,7 +8,7 @@
  */
 import type { Extension } from '@codemirror/state';
 import { outlineList } from '@verajs/components-utils';
-import type { MarkdownPlugin } from '../element.js';
+import type { MarkdownPlugin } from '../types.js';
 import { headingsOf, movedSection } from './headings.js';
 
 export type OutlineOptions = {

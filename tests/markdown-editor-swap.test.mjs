@@ -59,7 +59,7 @@ const open = (attributes = {}, extensions = async () => []) => {
   for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value);
   failures = [];
   const no = () => false;
-  swap = swapping(host, field, { onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, extensions, failed: (error) => failures.push(String(error)) });
+  swap = swapping(host, field, '', { eager: attributes.load === 'eager', onKeyDown: no, onPaste: no, onDrop: no, onMove: () => {}, extensions, failed: (error) => failures.push(String(error)) });
 };
 const editor = () => host.querySelector('[data-vera-part="editor"]');
 const turn = () => new Promise((resolve) => setTimeout(resolve, 20));

@@ -9,7 +9,7 @@ import { RangeSet, StateEffect } from '@codemirror/state';
 import type { Extension, Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
-import type { MarkdownPlugin } from '../element.js';
+import type { MarkdownPlugin } from '../types.js';
 import { readAddress, unescaped } from '../markdown-editor/address.js';
 import { hostOf, symbolsOf } from '../markdown-editor/host-of.js';
 

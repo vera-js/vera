@@ -9,9 +9,9 @@ import { Facet, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { ViewUpdate } from '@codemirror/view';
 import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG_MUTED, FOCUS, RADIUS, words } from '@verajs/components-utils';
-import type { MarkdownFilesDetail, MarkdownPlugin } from '../element.js';
+import type { MarkdownFilesDetail, MarkdownPlugin } from '../types.js';
 import { shownAs, written } from '../markdown-editor/address.js';
-import { hostOf, liveIn } from '../markdown-editor/host-of.js';
+import { controlsOf, hostOf, liveIn } from '../markdown-editor/host-of.js';
 
 export type UploadOptions = {
   /** Sends a file, and answers its address. `signal` says that it is not wanted any more; `onprogress` takes a share from 0 to 1. */
@@ -39,7 +39,7 @@ type Placed = { sent: Sent; at: number; failed: boolean };
 
 /** By attribute on the element, with `upload-` before it. */
 const WORDS = { label: 'Uploading {name}', 'done-label': 'Uploaded {name}', 'failed-label': 'Could not upload {name}', 'cancel-label': 'Cancel', 'retry-label': 'Try again' } as const;
-const wordOf = (view: EditorView, name: keyof typeof WORDS, file: string): string => words(hostOf(view) ?? view.dom, `upload-${name}`, WORDS[name], { name: file });
+const wordOf = (view: EditorView, name: keyof typeof WORDS, file: string): string => words(hostOf(view) ?? view.dom, `${controlsOf(hostOf(view))?.prefix ?? ''}upload-${name}`, WORDS[name], { name: file });
 
 const added = StateEffect.define<{ sent: readonly Sent[]; at: number }>();
 const turned = StateEffect.define<{ sent: Sent; failed: boolean }>();

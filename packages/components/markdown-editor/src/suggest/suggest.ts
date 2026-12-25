@@ -12,8 +12,8 @@ import type { Tooltip, TooltipView } from '@codemirror/view';
 import { adoptOwnSheet, asHeld, composing, languageOf, nextId, optionNode, revealIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { MarkdownChange, MarkdownFormatDetail, MarkdownHost, MarkdownPlugin } from '../element.js';
-import { hostOf, liveIn } from '../markdown-editor/host-of.js';
+import type { MarkdownChange, MarkdownFormatDetail, MarkdownPlugin } from '../types.js';
+import { controlsOf, hostOf, liveIn } from '../markdown-editor/host-of.js';
 import { endOf } from '../markdown-editor/lines.js';
 import { LOOK, MARK, SHEET } from './look.js';
 import { foundIn, placeAt } from './place.js';
@@ -88,7 +88,7 @@ const activated = StateEffect.define<number>();
 const closed = StateEffect.define<boolean>();
 
 const wordOf = (view: EditorView, name: keyof typeof WORDS, { rows, total }: Menu): string =>
-  words(hostOf(view) ?? view.dom, `suggest-${name}`, WORDS[name], { count: total, shown: rows.length, total });
+  words(hostOf(view) ?? view.dom, `${controlsOf(hostOf(view))?.prefix ?? ''}suggest-${name}`, WORDS[name], { count: total, shown: rows.length, total });
 /** What stands under the rows, or in their place. */
 const remark = ({ waiting, rows, total }: Menu): 'loading-label' | 'empty-label' | 'more-label' | null =>
   waiting ? 'loading-label' : total === 0 ? 'empty-label' : total > rows.length ? 'more-label' : null;
@@ -109,17 +109,18 @@ const doubled = (insert: string, after: string): number => {
 };
 
 /** The change an item makes of a text whose sign begins at `from`, with the caret at `to`. */
-const changeOf = (host: MarkdownHost, { command, value, label, insert = label, select }: SuggestItem, text: string, from: number, to: number): MarkdownChange => {
+const changeOf = (host: HTMLElement, { command, value, label, insert = label, select }: SuggestItem, text: string, from: number, to: number): MarkdownChange => {
   if (command === undefined) {
     const written = asHeld(insert);
     const [start, end] = select ?? [written.length, written.length];
     return { from, to: to + doubled(written, text.slice(to, endOf(text, to))), insert: written, select: [from + start, from + end] };
   }
   const rest = { text: text.slice(0, from) + text.slice(to), from, to: from };
-  const own = host.plugins?.find(({ commands }) => commands !== undefined && Object.hasOwn(commands, command))?.commands;
+  const its = controlsOf(host);
+  const own = its?.plugins().find(({ commands }) => commands !== undefined && Object.hasOwn(commands, command))?.commands;
   const live = liveIn(host);
   if (__DEV__ && own === undefined && live?.names.includes(command) === false)
-    console.warn(diagnostic('markdown-editor', `<${host.localName}>`, 'markdown-editor-unknown-item', __DEV__ && PROSE['markdown-editor-unknown-item'](command)));
+    console.warn(diagnostic('markdown-editor', its!.subject, 'markdown-editor-unknown-item', __DEV__ && PROSE['markdown-editor-unknown-item'](command, its!.prefix === '' ? 'editor.commands()' : 'commands(box)')));
   const made = own === undefined ? live?.format(command, value, rest) : own[command]!(rest, value);
   /** One that has nothing to do there still takes the sign out. */
   return over(text, from, to, made ?? { from, to: from, insert: '', select: [from, from] });

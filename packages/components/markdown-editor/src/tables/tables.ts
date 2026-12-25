@@ -8,8 +8,8 @@ import type { Extension } from '@codemirror/state';
 import type { EditorView, PluginValue } from '@codemirror/view';
 import type { Tree } from '@lezer/common';
 import { borrow } from '@verajs/components-utils';
-import type { MarkdownPlugin } from '../element.js';
-import { editorOf } from '../markdown-editor/editor-of.js';
+import type { MarkdownPlugin } from '../types.js';
+import { controlsOf, hostOf } from '../markdown-editor/host-of.js';
 import { canEdit, editedTable, isOn, TABLE_COMMANDS, tableAt } from './table-edits.js';
 import type { TableCommand, TreeOf } from './table-edits.js';
 
@@ -23,15 +23,18 @@ const telling = (view: EditorView, treeOf: TreeOf): PluginValue => {
   let frame = 0;
   const tell = (): void => {
     frame = 0;
-    const host = editorOf(view);
-    const buttons = [...(host?.querySelectorAll('[data-format]:is([aria-pressed],[aria-disabled])') ?? [])].filter(
-      (button) => TABLE_COMMANDS.includes(button.getAttribute('data-format') as TableCommand) && button.closest(host!.localName) === host,
+    const host = hostOf(view);
+    const its = controlsOf(host);
+    if (host === null || its === undefined) return;
+    const { command, around } = its;
+    const buttons = [...host.querySelectorAll(`[${command}]:is([aria-pressed],[aria-disabled])`)].filter(
+      (button) => TABLE_COMMANDS.includes(button.getAttribute(command) as TableCommand) && button.closest(around) === host,
     );
     if (buttons.length === 0) return;
     const { from, to } = view.state.selection.main;
     const table = tableAt({ text: view.state.doc.toString(), from, to }, treeOf);
     for (const button of buttons) {
-      const name = button.getAttribute('data-format') as TableCommand;
+      const name = button.getAttribute(command) as TableCommand;
       if (button.hasAttribute('aria-pressed')) lent.write(button, 'aria-pressed', String(isOn(table, name)));
       if (button.hasAttribute('aria-disabled')) lent.write(button, 'aria-disabled', String(!canEdit(table, name)));
     }
