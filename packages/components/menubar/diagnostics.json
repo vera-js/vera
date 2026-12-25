@@ -12,6 +12,12 @@
       "params": [],
       "message": "has no name, so a screen reader does not say what it is the menu bar of.",
       "fix": "Give it aria-label=\"Document\", or aria-labelledby with the id of a heading."
+    },
+    {
+      "code": "menubar-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own element does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/menubar/plain' and '@vera-components/menu/plain', link menubar.css and menu.css, and write <div data-vera-menubar aria-label=\"Document\"> around the menus' buttons, each <button type=\"button\" popovertarget=\"file\" aria-haspopup=\"menu\"> with its <div id=\"file\" popover data-vera-menu> right after it."
     }
   ]
 }

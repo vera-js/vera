@@ -14,7 +14,15 @@
         "word"
       ],
       "message": "is in a {lang} part of the page and says its severity in English (\"{word}\").",
-      "fix": "Give it a variant-label in the page's language, such as variant-label=\"Attention\"."
+      "fix": "Give it a variant-label in the page's language, such as variant-label=\"Attention\" on the tag or data-vera-variant-label=\"Attention\" on your own element."
+    },
+    {
+      "code": "alert-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that your own element cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Link '@vera-components/alert/alert.css', import '@vera-components/alert/plain', and write {markup}…</div> around what is in it."
     }
   ]
 }

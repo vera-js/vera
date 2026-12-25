@@ -15,9 +15,17 @@
     },
     {
       "code": "virtual-list-no-rows",
+      "params": [
+        "named"
+      ],
+      "message": "asked for rows, and no <li {named}> is in its list.",
+      "fix": "On virtualrange, render the rows from start to end, each with its {named}, and the one at keep."
+    },
+    {
+      "code": "virtual-list-tag-goes",
       "params": [],
-      "message": "asked for rows, and no <li data-index> is in its list.",
-      "fix": "On virtualrange, render the rows from start to end, each with its data-index, and the one at keep."
+      "message": "does nothing that marks on your own element do not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/virtual-list/plain', link virtual-list.css, and write <div data-vera-virtual-list data-vera-count=\"10000\"> with data-vera-estimate, data-vera-overscan, data-vera-orientation and data-vera-columns for the attributes without data-vera-, and data-vera-index on a row for data-index. scrollToIndex, splice and rangeOf are functions of that import."
     },
     {
       "code": "virtual-list-too-high",

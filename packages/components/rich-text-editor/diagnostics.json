@@ -23,7 +23,7 @@
         "what"
       ],
       "message": "keeps its textarea: its text has {what}, which may not be in the editor.",
-      "fix": "Take it out of the text, name the element in a plugin's harmless, or set lossy to open the text without it."
+      "fix": "Take it out of the text, name the element in a plugin's harmless, or set lossy (data-vera-lossy on your own box) to open the text without it."
     },
     {
       "code": "rich-text-editor-name-taken",
@@ -66,9 +66,11 @@
     },
     {
       "code": "rich-text-editor-own-popover",
-      "params": [],
-      "message": "has toolbar=\"floating\" on a toolbar that is a popover of the page's own, so it stays where the page shows it.",
-      "fix": "Take popover off the toolbar to let it float beside the selection, or take toolbar=\"floating\" off to keep it yours."
+      "params": [
+        "attribute"
+      ],
+      "message": "has {attribute}=\"floating\" on a toolbar that is a popover of the page's own, so it stays where the page shows it.",
+      "fix": "Take popover off the toolbar to let it float beside the selection, or take {attribute}=\"floating\" off to keep it yours."
     },
     {
       "code": "rich-text-editor-refused-drawing",
@@ -81,6 +83,12 @@
       "fix": "A drawing is an array of allowed elements and attributes; a plugin names an element of its own in elements."
     },
     {
+      "code": "rich-text-editor-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own <div> around the textarea and the toolbar does not, and goes away in the next minor version.",
+      "fix": "Import { setPlugins, setUpload, format, ready } from '@vera-components/rich-text-editor/plain', and write <div data-vera-rich-text-editor> in its place, with data-vera-command=\"bold\" on a button for data-format. toolbar, load, remember and lossy are attributes with data-vera- before them, and so are prompt, kept-note and failed-note."
+    },
+    {
       "code": "rich-text-editor-unanswered",
       "params": [
         "name"
@@ -91,9 +99,10 @@
     {
       "code": "rich-text-editor-unknown-command",
       "params": [
-        "name"
+        "name",
+        "attribute"
       ],
-      "message": "has a button with data-format=\"{name}\", which is no command, so it does nothing.",
+      "message": "has a button with {attribute}=\"{name}\", which is no command, so it does nothing.",
       "fix": "Write one of the README's, or add the command with a plugin before the editor loads."
     }
   ]

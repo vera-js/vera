@@ -2,9 +2,17 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "otp-input-long",
+      "params": [
+        "length"
+      ],
+      "message": "has a maxlength of {length}, and otp-input.css has boxes for 12 at most.",
+      "fix": "Use a plain input for a code that long."
+    },
+    {
       "code": "otp-input-no-autocomplete",
       "params": [],
-      "message": "holds an input without autocomplete=\"one-time-code\", so a phone does not offer the code from the message.",
+      "message": "has an input without autocomplete=\"one-time-code\", so a phone does not offer the code from the message.",
       "fix": "Add autocomplete=\"one-time-code\" to the input."
     },
     {
@@ -16,20 +24,36 @@
     {
       "code": "otp-input-no-maxlength",
       "params": [],
-      "message": "holds an input with no maxlength above 0, so no boxes are drawn and otpcomplete never fires.",
+      "message": "has an input with no maxlength above 0, so nothing says how many boxes there are, and otpcomplete never fires.",
       "fix": "Give the input the code's length: maxlength=\"6\"."
     },
     {
       "code": "otp-input-number",
       "params": [],
-      "message": "holds a type=\"number\" input, which drops leading zeros, steps on the wheel and ignores maxlength, so it is not served.",
+      "message": "has a type=\"number\" input, which drops leading zeros, steps on the wheel and ignores maxlength, so it is not served.",
       "fix": "Use a text input with inputmode=\"numeric\"."
+    },
+    {
+      "code": "otp-input-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that marks on your own <input> do not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/otp-input/plain', link otp-input.css, and write {markup}. The button that shows a masked code stands where you like, with the input's id: <button type=\"button\" data-vera-part=\"reveal\" aria-controls=\"code\" aria-pressed=\"false\">Show code</button>."
     },
     {
       "code": "otp-input-unnamed",
       "params": [],
-      "message": "holds an input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only a text field.",
+      "message": "has an input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only a text field.",
       "fix": "Put the input, or the element around it, in a <label> with text."
+    },
+    {
+      "code": "otp-input-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}>.",
+      "fix": "Write the mark on the <input>."
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-24",
+  "taken": "2026-12-25",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -251,12 +251,12 @@
       "gzip": 909
     },
     "components/select": {
-      "raw": 37100,
-      "gzip": 11677
+      "raw": 37166,
+      "gzip": 11696
     },
     "select-elements": {
-      "raw": 36894,
-      "gzip": 11613
+      "raw": 36960,
+      "gzip": 11632
     },
     "select-fonts": {
       "raw": 2203,

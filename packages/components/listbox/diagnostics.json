@@ -25,7 +25,7 @@
       "code": "listbox-no-choice",
       "params": [],
       "message": "has rows with no checkbox or radio and no selection attribute, so nothing can be chosen.",
-      "fix": "Put an <input type=\"checkbox\"> or <input type=\"radio\"> in each row, or write selection=\"single\", \"multiple\" or \"extended\"."
+      "fix": "Put an <input type=\"checkbox\"> or <input type=\"radio\"> in each row, or write selection=\"single\", \"multiple\" or \"extended\" (data-vera-selection on your own list)."
     },
     {
       "code": "listbox-no-label",
@@ -36,8 +36,14 @@
     {
       "code": "listbox-no-list",
       "params": [],
-      "message": "has no direct child <ul> or <ol>, so there is no listbox to wire: the element wires the list you wrote.",
-      "fix": "Put one <li> per option in a <ul> as its direct child."
+      "message": "is no <ul> or <ol>, and has none as a direct child, so there is no listbox to wire: the list is the one you wrote.",
+      "fix": "Mark your own list, <ul data-vera-listbox>, or put it directly inside, one <li> per option."
+    },
+    {
+      "code": "listbox-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own list does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/listbox/plain', link listbox.css, and write <ul data-vera-listbox> with no element around it, and data-vera-selection, data-vera-layout, data-vera-required, data-vera-required-message and data-vera-disabled for the attributes without data-vera-."
     }
   ]
 }

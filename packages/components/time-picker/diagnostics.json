@@ -5,7 +5,7 @@
       "code": "time-picker-no-input",
       "params": [],
       "message": "has no <input type=\"time\"> inside, so it does nothing.",
-      "fix": "Write the input to be served: <vera-time-picker><input type=\"time\" name=\"start\"></vera-time-picker>. It is the form control, and works alone with no script."
+      "fix": "Write the input to be served: <div data-vera-time-picker><label>Start <input type=\"time\" name=\"start\"></label></div>. It is the form control, and works alone with no script."
     },
     {
       "code": "time-picker-no-name",
@@ -18,6 +18,12 @@
       "params": [],
       "message": "has no time to offer, so it does not open.",
       "fix": "Give the input a min, a max and a step that some time keeps: step is in seconds, counted from min, and the list has whole minutes only. With a list attribute, the <datalist> needs an <option value=\"09:15\"> within them."
+    },
+    {
+      "code": "time-picker-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/time-picker/plain', link time-picker.css, and write <div data-vera-time-picker> in its place. Its options are data-vera-interval, data-vera-hour-cycle, data-vera-now-label, data-vera-clear-label and data-vera-trigger-label."
     }
   ]
 }

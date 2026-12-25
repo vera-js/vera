@@ -5,13 +5,23 @@
       "code": "rating-no-text",
       "params": [],
       "message": "holds no words, and its stars are decoration, so a screen reader is told nothing.",
-      "fix": "Write the rating in it: <vera-rating value=\"3.7\">3.7 out of 5</vera-rating>. Hide the words visually if only the stars should show."
+      "fix": "Write the rating in it, such as \"3.7 out of 5\". Hide the words visually if only the stars should show."
     },
     {
       "code": "rating-no-value",
-      "params": [],
-      "message": "has no value, or one that is not a number, so every star is empty.",
-      "fix": "Give it the number its words say: value=\"3.7\"."
+      "params": [
+        "name"
+      ],
+      "message": "has no value, or one that is not a number, so no star is filled.",
+      "fix": "Give it the number its words say: {name}=\"3.7\"."
+    },
+    {
+      "code": "rating-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that a mark on an element of yours does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/rating/plain', link rating.css, and write {markup}, with your words in it."
     }
   ]
 }

@@ -16,7 +16,7 @@
     {
       "code": "inline-edit-no-name",
       "params": [],
-      "message": "holds a field with no name, so a screen reader says only its value.",
+      "message": "has a field with no name, so a screen reader says only its value.",
       "fix": "Wrap it in a <label>, or give it aria-label."
     },
     {
@@ -24,6 +24,22 @@
       "params": [],
       "message": "has a save or cancel button that also submits the form around it.",
       "fix": "Give it type=\"button\"."
+    },
+    {
+      "code": "inline-edit-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that marks on your own <input> or <textarea> do not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/inline-edit/plain', link inline-edit.css, and write {markup}. A save and a cancel button stand where you like, with the field's id: <button type=\"button\" data-vera-part=\"save\" aria-controls=\"title\">Save</button>."
+    },
+    {
+      "code": "inline-edit-wrong-element",
+      "params": [
+        "what"
+      ],
+      "message": "is on a <{what}>, which is no text field.",
+      "fix": "Write the mark on an <input> of a text type or a <textarea>."
     }
   ]
 }

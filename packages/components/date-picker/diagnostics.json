@@ -14,19 +14,25 @@
       "code": "date-picker-no-calendar",
       "params": [],
       "message": "cannot open: <vera-calendar> is not registered.",
-      "fix": "Import '@vera-components/calendar' too. The main entry of this package does; its ./element entry registers nothing."
+      "fix": "Import '@vera-components/calendar' too. The main entry of this package and its ./plain do; its ./element entry registers nothing."
     },
     {
       "code": "date-picker-no-input",
       "params": [],
       "message": "has no <input type=\"date\"> or <input type=\"datetime-local\"> inside, so it does nothing.",
-      "fix": "Write the input to be served: <vera-date-picker><input type=\"date\" name=\"departure\"></vera-date-picker>. It is the form control, and works alone with no script."
+      "fix": "Write the input to be served: <div data-vera-date-picker><label>Departure <input type=\"date\" name=\"departure\"></label></div>. It is the form control, and works alone with no script."
     },
     {
       "code": "date-picker-no-name",
       "params": [],
       "message": "serves an input with no accessible name, so a screen reader says only that it is a date.",
       "fix": "Put the input in a <label>, or give it a <label for>, an aria-label or an aria-labelledby."
+    },
+    {
+      "code": "date-picker-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own <div> around the input does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/date-picker/plain', link date-picker.css, and write <div data-vera-date-picker> in its place. Its words are data-vera-trigger-label and data-vera-clear-label."
     }
   ]
 }

@@ -22,8 +22,8 @@
     {
       "code": "dialog-confirm-no-element",
       "params": [],
-      "message": "<vera-dialog> is not registered, and the question is one.",
-      "fix": "Import it too: import '@vera-components/dialog'."
+      "message": "nothing serves a dialog there, so the question would neither lock the page nor close at a press outside.",
+      "fix": "Import '@vera-components/dialog/plain' too, link '@vera-components/dialog/dialog.css', and in a shadow root call its adopt(root) first."
     },
     {
       "code": "dialog-confirm-no-page",
@@ -62,10 +62,25 @@
       "fix": "Take dismiss off, or use a popover for a surface that goes away on a press outside."
     },
     {
+      "code": "dialog-plain-no-ask",
+      "params": [],
+      "message": "opened with data-vera-dismiss=\"ask\", which this entry does not know: canceling cancel holds one Escape, and the next closes it unasked.",
+      "fix": "Import '@vera-components/dialog/plain-ask' in place of '@vera-components/dialog/plain'."
+    },
+    {
       "code": "dialog-stays-no-button",
       "params": [],
       "message": "opened with dismiss=\"none\" and no button in it, so nobody can close it.",
       "fix": "Put a button in it that ends it, such as <form method=\"dialog\"><button>Done</button></form>."
+    },
+    {
+      "code": "dialog-tag-goes",
+      "params": [
+        "markup",
+        "press"
+      ],
+      "message": "does nothing that your own <dialog> cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/dialog/plain', link '@vera-components/dialog/dialog.css', and write {markup}, opened by a button with {press}."
     }
   ]
 }

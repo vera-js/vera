@@ -27,8 +27,24 @@
     {
       "code": "format-number-no-data",
       "params": [],
-      "message": "holds no <data value>, so there is no number to read and nothing is written.",
-      "fix": "Write the number inside it, as the text to show with no script: <vera-format-number><data value=\"1234.5\">1234.5</data></vera-format-number>."
+      "message": "has no <data value>, so there is no number to read and nothing is written.",
+      "fix": "Write the number as the text to show with no script: <data value=\"1234.5\">1234.5</data>."
+    },
+    {
+      "code": "format-number-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that your own <data> cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/format-number/plain' and write {markup}, with its value and its text as they are."
+    },
+    {
+      "code": "format-number-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}>, which has no value to read.",
+      "fix": "Write the mark on a <data value>."
     }
   ]
 }

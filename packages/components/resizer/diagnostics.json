@@ -18,8 +18,16 @@
       "params": [
         "written"
       ],
-      "message": "has data-vera-steps={written}, which is not two whole numbers over 0, so an arrow moves it 10 pixels and with Shift 50.",
-      "fix": "Write the pixels of an arrow and of an arrow with Shift: data-vera-steps=\"16 64\"."
+      "message": "has data-vera-step-sizes={written}, which is not two whole numbers over 0, so an arrow moves it 10 pixels and with Shift 50.",
+      "fix": "Write the pixels of an arrow and of an arrow with Shift: data-vera-step-sizes=\"16 64\"."
+    },
+    {
+      "code": "resizer-steps-renamed",
+      "params": [
+        "written"
+      ],
+      "message": "has its step sizes in data-vera-steps, which is the mark of a list of steps, and is read here only until the next minor version.",
+      "fix": "Write data-vera-step-sizes={written}."
     }
   ]
 }

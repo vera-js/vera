@@ -3,17 +3,36 @@
   "entries": [
     {
       "code": "kbd-no-keys",
-      "params": [],
-      "message": "has no keys, so it shows nothing.",
-      "fix": "Give it keys, such as keys=\"Mod+K\"."
+      "params": [
+        "name"
+      ],
+      "message": "has no keys, so there is nothing to spell.",
+      "fix": "Give it keys, such as {name}=\"Mod+K\"."
+    },
+    {
+      "code": "kbd-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that a mark on your own <kbd> does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/kbd/plain', link kbd.css, and write {markup}, with the keys as text to show with no script."
     },
     {
       "code": "kbd-unknown-platform",
       "params": [
+        "name",
         "given"
       ],
-      "message": "has platform={given}, which is not apple, windows or other, so the reader's own platform is used.",
-      "fix": "Use one of the three, or remove platform to follow the reader."
+      "message": "has {name}={given}, which is not apple, windows or other, so the reader's own platform is used.",
+      "fix": "Use one of the three, or leave it out to follow the reader."
+    },
+    {
+      "code": "kbd-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}>, which nothing reads as keys.",
+      "fix": "Write the mark on a <kbd>."
     }
   ]
 }
