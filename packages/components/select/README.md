@@ -189,6 +189,8 @@ carries its own.
 - **Theme by token**: every color, radius and focus value is a semantic `--vera-*` custom property
   with a real fallback. Custom properties inherit through shadow boundaries, so one `:root` block
   themes everything; dark mode follows the page's `color-scheme` (Theming, below).
+- **The closed field is at least `2.25em` high** (36px on a 16px page): for a lower one write
+  `vera-select::part(trigger) { min-block-size: 24px }`, not a `height` alone.
 - **Override anything**: every internal node carries a `part`, so `vera-select::part(trigger)`
   reaches it in shadow mode — and in light mode (`<vera-select light>`) the same `[part="trigger"]`
   is a plain selector. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.

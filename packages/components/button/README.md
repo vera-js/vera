@@ -108,7 +108,8 @@ Production builds carry none of this.
 
 - The host is `display: contents`, so your control is the box: a grid cell, `width: 100%` and a flex gap apply to the
   button itself. A `hidden` host stays hidden.
-- Every box is at least 24 × 24 CSS px. Under forced colors the boundary and the focus ring use system colors; under
+- Every box is at least 24 × 24 CSS px, and at least `2.25em` high (36px on a 16px page), so a smaller `height` of yours
+  changes nothing by itself: write `min-block-size: 24px` beside it. Under forced colors the boundary and the focus ring use system colors; under
   `prefers-reduced-motion: reduce` the pending mark pulses slowly instead of turning.
 - Tokens, the shared set every Vera component reads: `--vera-fg`, `--vera-surface`, `--vera-accent`,
   `--vera-accent-fg`, `--vera-danger`, `--vera-radius`, `--vera-focus`. Each has a light and a dark default

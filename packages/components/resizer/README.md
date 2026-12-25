@@ -38,7 +38,8 @@ default, changes the height.
 
 **The bounds are your CSS:** `min-width` and `max-width` (or the heights) of the element. A percentage holds too; outside a flex row the bar does not say it as its limit.
 In a flex row, or a column with a height, the room there is bounds it too: it stops where the others are at their own minimum, so give those a `min-width`. The bar asks for that room at
-a press, a key and the focus, and puts back what is scrolled in the row, a frame's own page with it. It can't see what scrolls in a neighbor's own shadow root, inside a
+a press, a key and the focus, and puts back what is scrolled in the row, a frame's own page with it. A neighbor that hides content when it is narrow (a container query) hides it for that moment: nothing
+is drawn of it, but a CSS animation in that content starts again. It can't see what scrolls in a neighbor's own shadow root, inside a
 frame's page, or in a frame of another origin. A row
 that scrolls, wraps or grows with its content has no such limit, and a grid or a block has none either: give the element a maximum there.
 

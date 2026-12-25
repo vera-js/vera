@@ -281,7 +281,7 @@ edits, use a text input with `inputmode="decimal"` (the phone shows a number pad
 ### Look
 
 - **The box is the element**: a hairline border, rounded corners, the surface and text colors, 2.25em tall (36px on a
-  16px page), with your input borderless inside it and the clear, reveal and loading parts beside it, inside the
+  16px page; for a lower one write `min-block-size` too, not `height` alone), with your input borderless inside it and the clear, reveal and loading parts beside it, inside the
   border. Focus anywhere in the box (the input, or the clear and reveal buttons, by mouse too) draws one ring around
   it; the border turns to the danger color on an input marked
   `aria-invalid="true"` or one the user has left invalid. A disabled input dims the box.
