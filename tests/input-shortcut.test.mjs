@@ -150,7 +150,9 @@ test('a hint that comes after the input, in a wrapper too, is shown and given ba
   const drawn = hint.outerHTML;
   hint.remove();
   await settle();
-  host.insertAdjacentHTML('beforeend', `<span>${KBD}</span>`);
+  const wrapper = host.appendChild(document.createElement('span'));
+  await settle();
+  wrapper.innerHTML = KBD;
   await settle();
   const late = host.querySelector('kbd');
   assert.deepEqual([hint.hidden, late.outerHTML], [false, drawn]);
