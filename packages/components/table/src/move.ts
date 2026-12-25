@@ -5,6 +5,7 @@
  * whose framework moved it.
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
+import { sayRenamed } from '@verajs/shared-utils';
 import { listen } from './move/header.js';
 import { LOOK, SHEET } from './move/sheet.js';
 import type { TableColumnMoveDetail } from './types.js';
@@ -15,6 +16,7 @@ export type { TableColumnMoveDetail } from './types.js';
 /** Adopts the sheet into `root` (a document or a shadow root) and listens there for headers, once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'table', [['[data-vera-table] th', 'data-movable'], ['[data-vera-table]', 'data-moved-message']]);
   listen(root);
 };
 

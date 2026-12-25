@@ -5,8 +5,8 @@
  * root, and listens there too, for a closed one. Nothing happens where there is no document (a server).
  */
 import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, optionOf } from '@verajs/components-utils';
+import { diagnostic, sayRenamed } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sheet.js';
 
@@ -27,9 +27,9 @@ const FEEDBACK_MS = 2000;
 
 type Marked = { [LISTENING]?: true; [HANDLED]?: true; [TIMER]?: number };
 
-/** The element `data-copy-from` names, in the button's own root first. */
+/** The element `data-vera-copy-from` names, in the button's own root first. */
 const sourceOf = (button: Element): HTMLElement | null => {
-  const id = button.getAttribute('data-copy-from');
+  const id = optionOf(button, 'data-vera-copy-from');
   if (id === null) return null;
   return (button.getRootNode() as Document | ShadowRoot).getElementById(id) ?? button.ownerDocument.getElementById(id);
 };
@@ -41,7 +41,7 @@ const isControl = (el: Element): el is HTMLInputElement => ['input', 'textarea',
  * number), and is the `textContent` of a source that is not rendered at all. An engine without it (a server's DOM) reads `textContent`.
  */
 const textOf = (button: Element, source: HTMLElement | null): string =>
-  source === null ? (button.getAttribute('data-copy') ?? '') : isControl(source) ? source.value : (source.innerText ?? source.textContent ?? '');
+  source === null ? (optionOf(button, 'data-vera-copy') ?? '') : isControl(source) ? source.value : (source.innerText ?? source.textContent ?? '');
 
 /** The way for a page with no clipboard API (plain http) or a refused one: a success only if our listener was asked. */
 const copyByCommand = (doc: Document, text: string): boolean => {
@@ -79,7 +79,7 @@ const show = (button: HTMLElement, copied: boolean): void => {
   button.setAttribute('data-copied', String(copied));
   const timer = win?.setTimeout(() => button.removeAttribute('data-copied'), FEEDBACK_MS);
   if (timer !== undefined) marked[TIMER] = timer;
-  announce(button, copied ? (button.getAttribute('data-copied-label') ?? 'Copied') : (button.getAttribute('data-failed-label') ?? 'Could not copy'));
+  announce(button, copied ? (optionOf(button, 'data-vera-copied-label') ?? 'Copied') : (optionOf(button, 'data-vera-failed-label') ?? 'Could not copy'));
 };
 
 const copy = async (button: HTMLElement): Promise<void> => {
@@ -129,6 +129,7 @@ const onClick = (event: Event): void => {
 /** Adopts the look into `root` (a document or a shadow root) and listens there, once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'copy-button', [['[data-vera-copy-button]', 'data-copy'], ['[data-vera-copy-button]', 'data-copy-from'], ['[data-vera-copy-button]', 'data-copied-label'], ['[data-vera-copy-button]', 'data-failed-label']]);
   const marked = root as Marked;
   if (marked[LISTENING]) return;
   marked[LISTENING] = true;

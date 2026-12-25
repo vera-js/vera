@@ -7,7 +7,7 @@
 import '@vera-components/button-group';
 
 document.body.innerHTML = `
-  <div role="group" aria-label="Formatting" data-vera-button-group data-toggles>
+  <div role="group" aria-label="Formatting" data-vera-button-group data-vera-toggles>
     <button type="button" aria-pressed="false">Bold</button>
     <button type="button" aria-pressed="true">Italic</button>
   </div>`;
@@ -17,8 +17,8 @@ document.body.innerHTML = `
   use `<vera-toolbar>`.
 - **Attached:** a direct child, or the direct child of one (`<vera-button>`, a `<vera-menu>`'s trigger), when it is a
   `<button>`, an `<a>` or a `role="button"`. Nothing is clipped, so focus rings are whole.
-  `data-orientation="vertical"` stacks them.
-- **`data-toggles`**: a press flips an `aria-pressed` button, any number of them. It fires `beforebuttongrouptoggle`
+  `data-vera-orientation="vertical"` stacks them.
+- **`data-vera-toggles`**: a press flips an `aria-pressed` button, any number of them. It fires `beforebuttongrouptoggle`
   (cancelable), then `buttongrouptoggle`, on the button and bubbling, with `detail.on`. Leave it out where your framework
   renders `aria-pressed` from its own state. For one choice of many, use radio buttons, which submit with a form.
 - **In a shadow root**, call `adopt(root)` once for the look (and, in a closed one, for the press). A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.

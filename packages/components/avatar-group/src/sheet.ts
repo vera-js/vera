@@ -6,16 +6,16 @@
  * - **The overlap is a cut-out**, a mask (of which only the opacity counts: `CanvasText` is an opaque color) on every item but the first, so it is right on any background. The first face is
  *   whole and each later one is cut on its leading side, so the order seen is the order read.
  * - **A mask clips a focus ring too**, so an item holding focus is whole and on top; `isolation` keeps that inside the list.
- * - The cut is a circle of the faces' size. `data-shape="rounded"` cuts straight, for faces that are not circles.
+ * - The cut is a circle of the faces' size. `data-vera-shape="rounded"` cuts straight, for faces that are not circles.
  * - "+N" is the author's own `<button>` in the last item: this makes it a face's size.
  */
-import { BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { BORDER_CONTROL, either, FG, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraAvatarGroupLook$';
 
 const at = (inside = '', more = ''): string => `:where([data-vera-avatar-group]:not([data-vera-look="none"])${more}${inside})`;
-const ROUNDED = '[data-shape="rounded"]';
+const ROUNDED = either('data-vera-shape', '="rounded"');
 const GONE = '[hidden]:not([hidden="until-found"])';
 /** After the first that is there: a hidden face cuts nobody. */
 const LATER = `>li:nth-child(n+2 of :not(${GONE}))`;

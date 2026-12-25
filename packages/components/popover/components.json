@@ -21,7 +21,7 @@
           "description": "The platform's own. A button in the same tree opens it, by popovertarget or commandfor."
         },
         {
-          "name": "data-placement",
+          "name": "data-vera-placement",
           "on": "the popover",
           "values": [
             "block-start",

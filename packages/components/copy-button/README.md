@@ -7,19 +7,19 @@
 import '@vera-components/copy-button';
 
 document.body.innerHTML = `
-  <button type="button" data-vera-copy-button data-copy="npm i @verajs/core">Copy</button>
+  <button type="button" data-vera-copy-button data-vera-copy="npm i @verajs/core">Copy</button>
   <code id="key">abc-123</code>
-  <button type="button" data-vera-copy-button data-copy-from="key" aria-label="Copy the key">⧉</button>`;
+  <button type="button" data-vera-copy-button data-vera-copy-from="key" aria-label="Copy the key">⧉</button>`;
 ```
 
-- **What is copied:** `data-copy-from` names an element by id (a field's value, a password field's
+- **What is copied:** `data-vera-copy-from` names an element by id (a field's value, a password field's
   included, else the element's text as it is seen: a `<br>` is a line break, and what is not rendered, as a `hidden` line
-  number, is left out); without it, the text in `data-copy`. Text that is only made unseen by a class is still copied.
+  number, is left out); without it, the text in `data-vera-copy`. Text that is only made unseen by a class is still copied.
 - **Feedback:** for two seconds the button carries `data-copied="true"` (or `"false"`) and shows a mark over its label,
-  whose width does not change. "Copied" is said once, and the button keeps its name. `data-copied-label` and
-  `data-failed-label` change the words.
+  whose width does not change. "Copied" is said once, and the button keeps its name. `data-vera-copied-label` and
+  `data-vera-failed-label` change the words.
 - **Where the clipboard is missing or refused** the older copy command is tried. If that fails too, the text of the
-  `data-copy-from` element (not a field) is left selected for the user's own copy key; from a field,
+  `data-vera-copy-from` element (not a field) is left selected for the user's own copy key; from a field,
   selecting is left to the user. Focus does not move.
 - **Events** on the button, bubbling: `copying` first, cancelable, whose `detail.text` your code may change (take a shell
   prompt off, add a credit) or cancel to copy nothing; then `copydone` (`detail.text`) or `copyfail` (`detail.error`). Give it `type="button"` inside a form. To keep it from copying,

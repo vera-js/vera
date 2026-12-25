@@ -4,7 +4,7 @@
  * never a bare element, at zero specificity (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight;
  * `data-vera-look="none"` drops it.
  *
- * - **Soft by default**, `data-vera-badge-variant="solid"` or `"outline"` for the others: the soft tint is the quietest that
+ * - **Soft by default**, `data-vera-appearance="filled"` or `"outlined"` for the others: the soft tint is the quietest that
  *   still reads as a tone (Radix's and Chakra's default; shadcn, Mantine, Fluent and Web Awesome default to solid, Primer
  *   to outline). The text is the tone's own color, which the shared tokens hold at text contrast on the page.
  * - **Sized to the text around it** (`em`, as Web Awesome's): .75em at weight 500, 20px tall in 16px text, so a badge in a
@@ -34,5 +34,5 @@ export const LOOK =
   tone('success', SUCCESS) +
   tone('warning', WARNING) +
   tone('danger', DANGER) +
-  `${at('[data-vera-badge-variant="solid"]')}{color:${ACCENT_FG};background:${TONE}}` +
-  `${at('[data-vera-badge-variant="outline"]')}{border-color:${TONE};background:none}`;
+  `${at(':is([data-vera-appearance="filled"],[data-vera-badge-variant="solid"])')}{color:${ACCENT_FG};background:${TONE}}` +
+  `${at(':is([data-vera-appearance="outlined"],[data-vera-badge-variant="outline"])')}{border-color:${TONE};background:none}`;

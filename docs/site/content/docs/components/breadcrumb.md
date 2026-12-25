@@ -27,7 +27,7 @@ Write a `<nav>` with an ordered list of links, and add `data-vera-breadcrumb`.
 
 ## Use a slash between links
 
-The mark is a small arrow that turns with the writing direction. Write `data-separator="slash"` on the `<nav>` for a slash.
+The mark is a small arrow that turns with the writing direction. Write `data-vera-divider="slash"` on the `<nav>` for a slash.
 
 ## Shorten a long one
 

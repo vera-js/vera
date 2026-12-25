@@ -3,7 +3,7 @@
  * `AttributeSurface`, and `demo.ts` beside it). Read from source, with nothing built:
  *
  * - what a package reads is what its entries bundle to in memory, unused code left out, so a name a shared helper reads for
- *   it (`data-delay`, by hoverLayer) counts and one in a comment does not. Its sheets are run, so a selector made in a
+ *   it (`data-vera-delay`, by hoverLayer) counts and one in a comment does not. Its sheets are run, so a selector made in a
  *   loop is read as the engine gets it;
  * - every `data-*` name, word of a `data-*` attribute, part, export and event there is in the surface, and nothing in the
  *   surface is absent there. Its tokens are held the same way by `component-tokens.test.mjs`, with every component's;
@@ -39,6 +39,11 @@ const NOT_THEIRS = {
   'data-vera-steps': "the list of steps' own mark, and until the next minor version what the resizer's step sizes were called",
   'data-vera-scrolls': 'the list the table keeps, on its wrapper, of what it wrote there',
 };
+
+/** Names read until the next minor version that a surface no longer has, where the new one is more than `data-vera-` before the old. Refused when no package has it any more. */
+const BEFORE = { 'data-separator': 'data-vera-divider', 'data-label': 'data-vera-cell-label', 'data-vera-badge-variant': 'data-vera-appearance' };
+/** Whether `name` is the one before of a name the surface has. */
+const isBefore = (name, listed) => listed.has(BEFORE[name] ?? name.replace(/^data-(?!vera-)/, 'data-vera-')) && !listed.has(name);
 
 const bundle = (entryPoints) =>
   buildSync({
@@ -159,7 +164,7 @@ export const drift = (surface, source) => {
   const authored = surface.attributes.map(({ name }) => name);
   say('attribute listed twice', twice(authored));
   const listed = new Set([...authored, ...written]);
-  say('attribute in the source, not in the surface', missing(source.names, new Set([...listed, ...Object.keys(NOT_THEIRS)])));
+  say('attribute in the source, not in the surface', missing(source.names, new Set([...listed, ...Object.keys(NOT_THEIRS)])).filter((name) => !isBefore(name, listed)));
   const has = (name) => (name.startsWith('data-') ? source.names.has(name) || source.sheet?.has(name) : new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(source.text));
   say('attribute in the surface, not in the source', [...listed].filter((name) => !has(name)).sort());
 
@@ -206,7 +211,7 @@ export const unshown = (surface, demo) => {
 
 /** What gives a node its name: a control with none is a demo nobody should copy. */
 const NAMED = 'a[href],button,input:not([type="hidden"]),select,textarea,meter,summary,nav,table,fieldset,img,[data-vera-popover],[role="group"],[role="region"],[role="toolbar"],[role="img"],[role="separator"][tabindex]';
-const REFERS = ['for', 'popovertarget', 'commandfor', 'aria-controls', 'aria-labelledby', 'aria-describedby', 'data-copy-from', 'data-vera-hover-card'];
+const REFERS = ['for', 'popovertarget', 'commandfor', 'aria-controls', 'aria-labelledby', 'aria-describedby', 'data-vera-copy-from', 'data-vera-hover-card'];
 
 /** **What is wrong with a demo's markup, pure**: a control with no name, an id that names nothing, a state with none of the package in it. */
 export const faults = (surface, demo) => {
@@ -321,10 +326,11 @@ test('the corpus: every package with no element, by exact count, and each name l
   assert.equal(packages.length, 27, `packages with no element: ${packages.join(', ')}. A new one changes this count with it`);
   const left = new Set([...sources.values()].flatMap(({ names }) => [...names]));
   assert.deepEqual(Object.keys(NOT_THEIRS).filter((name) => !left.has(name)), [], 'in no source: take it off NOT_THEIRS');
+  assert.deepEqual(Object.keys(BEFORE).filter((name) => !left.has(name)), [], 'in no source: take it off BEFORE');
 });
 
 test('CONTROL: the reader follows a shared helper, runs a sheet, and reads each entry', () => {
-  assert.ok(sources.get('tooltip').names.has('data-delay'), "hoverLayer's data-delay is read for the tooltip");
+  assert.ok(sources.get('tooltip').names.has('data-vera-delay'), "hoverLayer's data-vera-delay is read for the tooltip");
   assert.deepEqual([...sources.get('badge').values.get('data-vera-badge')].sort(), ['accent', 'danger', 'success', 'warning'], "the badge's tones, made by a function");
   assert.ok(sources.get('table').exported.includes('./move moveColumn'), sources.get('table').exported.join(', '));
 });

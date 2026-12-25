@@ -34,7 +34,7 @@
           "description": "The tooltip's id, where it describes a control that has a name."
         },
         {
-          "name": "data-placement",
+          "name": "data-vera-placement",
           "on": "the tooltip",
           "values": [
             "block-end",
@@ -44,7 +44,7 @@
           "description": "The side it shows on; above its trigger without it. It flips when there is no room."
         },
         {
-          "name": "data-delay",
+          "name": "data-vera-delay",
           "on": "the tooltip",
           "description": "Its own wait under the pointer, in milliseconds. Default 500. Focus by the keyboard shows it at once."
         },

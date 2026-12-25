@@ -28,9 +28,9 @@ const press = async (node) => {
   const r = rect(node);
   await sendMouse({ type: 'click', position: [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)] });
 };
-const HEAD = '<caption>Orders</caption><thead><tr><th scope="col" aria-sort="ascending"><button type="button" data-vera-part="sort">Name</button></th><th scope="col" data-numeric><button type="button" data-vera-part="sort">Total</button></th><th scope="col">Note</th></tr></thead>';
+const HEAD = '<caption>Orders</caption><thead><tr><th scope="col" aria-sort="ascending"><button type="button" data-vera-part="sort">Name</button></th><th scope="col" data-vera-numeric><button type="button" data-vera-part="sort">Total</button></th><th scope="col">Note</th></tr></thead>';
 const rows = (count, note = 'plain') =>
-  Array.from({ length: count }, (_, i) => `<tr><th scope="row">Row ${i}</th><td data-numeric>${count - i}</td><td>${note}</td></tr>`).join('');
+  Array.from({ length: count }, (_, i) => `<tr><th scope="row">Row ${i}</th><td data-vera-numeric>${count - i}</td><td>${note}</td></tr>`).join('');
 const table = (attributes = '', count = 4, note) => `<table data-vera-table ${attributes}>${HEAD}<tbody>${rows(count, note)}</tbody></table>`;
 const names = (box) => [...box.querySelectorAll('tbody th')].map((th) => th.textContent.slice(4)).join('');
 
@@ -82,11 +82,11 @@ it('Tab stops at a wrapper that scrolls, which the arrows then move, and passes 
   expect(wide.hasAttribute('role') || wide.hasAttribute('aria-labelledby'), ON).to.equal(false);
 });
 
-it('a sticky header and first column stay while the wrapper scrolls, over an opaque background; without data-sticky they go (CONTROL)', async () => {
+it('a sticky header and first column stay while the wrapper scrolls, over an opaque background; without data-vera-sticky they go (CONTROL)', async () => {
   for (const dir of ['ltr', 'rtl']) {
     const wide = '<div style="width:900px">long</div>';
     const markup = (attributes) => `<div data-vera-table-scroll dir="${dir}" style="max-block-size:150px">${table(attributes, 30, wide)}</div>`;
-    const box = place(markup('data-sticky="header column" data-zebra') + markup(''), 400);
+    const box = place(markup('data-vera-sticky="header column" data-vera-zebra') + markup(''), 400);
     const read = (wrapper) => {
       const edge = rect(wrapper);
       const start = (node) => Math.round(dir === 'ltr' ? rect(node).left - edge.left : edge.right - rect(node).right);
@@ -114,7 +114,7 @@ it('a sticky header and first column stay while the wrapper scrolls, over an opa
 });
 
 it('stripes count the rows that show; numbers align at the end; densities and borders differ from the plain table (CONTROL)', async () => {
-  const box = place(table('data-zebra', 5) + table());
+  const box = place(table('data-vera-zebra', 5) + table());
   const [striped, plain] = box.children;
   const paint = (at) => [...at.tBodies[0].rows].map((row) => style(row).backgroundImage + style(row).backgroundColor);
   expect(new Set(paint(plain)).size, `${ON}: CONTROL, no stripes`).to.equal(1);
@@ -126,20 +126,20 @@ it('stripes count the rows that show; numbers align at the end; densities and bo
   expect([style(cell(plain, 1)).textAlign, style(cell(plain, 2)).textAlign], ON).to.deep.equal(['end', 'start']);
   const height = () => rect(cell(plain, 1)).height;
   const usual = height();
-  plain.dataset.density = 'compact';
+  plain.dataset.veraDensity = 'compact';
   expect(height(), `${ON}: compact`).to.be.below(usual);
-  plain.dataset.density = 'comfortable';
+  plain.dataset.veraDensity = 'comfortable';
   expect(height(), `${ON}: comfortable`).to.be.above(usual);
   const edges = () => [style(cell(plain, 1)).borderInlineEndWidth, style(cell(plain, 1)).borderBlockEndWidth];
   expect(edges(), `${ON}: a line under each row`).to.deep.equal(['0px', '1px']);
-  plain.dataset.borders = 'all';
+  plain.dataset.veraBorders = 'all';
   expect(edges(), `${ON}: all`).to.deep.equal(['1px', '1px']);
-  plain.dataset.borders = 'none';
+  plain.dataset.veraBorders = 'none';
   expect(edges(), `${ON}: none`).to.deep.equal(['0px', '0px']);
 });
 
 it('a stripe in a translucent color is still opaque under a stuck cell (CONTROL: the color is translucent)', async () => {
-  const box = place(table('data-sticky="column" data-zebra'), 400);
+  const box = place(table('data-vera-sticky="column" data-vera-zebra'), 400);
   box.style.setProperty('--vera-hover', 'rgba(0, 0, 0, 0.1)');
   const cell = box.querySelector('tbody tr:nth-child(2) > :first-child');
   expect(style(cell).backgroundImage, `${ON}: CONTROL`).to.contain('0.1');
@@ -148,7 +148,7 @@ it('a stripe in a translucent color is still opaque under a stuck cell (CONTROL:
 
 it('the look changes no display of the table: every box is as an unmarked table has it; look none, and a table in a cell, get none of it (CONTROL)', () => {
   const inner = `<table><tbody><tr><td>x</td></tr></tbody></table>`;
-  const box = place(table('data-zebra data-sticky="header column" data-borders="all"', 2, inner) + table('data-vera-look="none"') + `<table>${HEAD}<tbody>${rows(2)}</tbody></table>`);
+  const box = place(table('data-vera-zebra data-vera-sticky="header column" data-vera-borders="all"', 2, inner) + table('data-vera-look="none"') + `<table>${HEAD}<tbody>${rows(2)}</tbody></table>`);
   const [marked, none, plain] = box.children;
   const parts = ['caption', 'thead', 'tbody', 'thead tr', 'tbody tr', 'thead th', 'tbody th', 'tbody td'];
   const displays = (at) => [at, ...parts.map((part) => at.querySelector(part))].map((node) => style(node).display);
@@ -235,7 +235,7 @@ it('a selected row is tinted (CONTROL: the next one is not), also in a shadow ro
 
 it('forced colors: a table with no borders still has a line under each row (CONTROL: none without them)', async function () {
   if (ENGINE?.name === 'WebKit') this.skip();
-  const box = place(table('data-borders="none" data-zebra'));
+  const box = place(table('data-vera-borders="none" data-vera-zebra'));
   const line = () => style(box.querySelector('tbody td')).borderBlockEndWidth;
   expect(line(), `${ON}: CONTROL`).to.equal('0px');
   await emulateMedia({ forcedColors: 'active' });
@@ -244,7 +244,7 @@ it('forced colors: a table with no borders still has a line under each row (CONT
 });
 
 it('print: nothing scrolls or sticks, and only the sorted column keeps its sign (CONTROL: on screen they do)', async () => {
-  const box = place(`<div data-vera-table-scroll>${table('data-sticky="header column"')}</div>`);
+  const box = place(`<div data-vera-table-scroll>${table('data-vera-sticky="header column"')}</div>`);
   const read = () => [
     style(box.firstElementChild).overflowX,
     style(box.querySelector('thead')).position,
@@ -267,7 +267,7 @@ it('axe finds nothing in a sorted, selectable table in a wrapper that scrolls (C
       document.head.appendChild(script);
     });
   const box = place(
-    `<button id="start">start</button><div data-vera-table-scroll><table data-vera-table data-zebra data-sticky="column"><caption>Orders</caption><thead><tr>` +
+    `<button id="start">start</button><div data-vera-table-scroll><table data-vera-table data-vera-zebra data-vera-sticky="column"><caption>Orders</caption><thead><tr>` +
       '<th scope="col"><input type="checkbox" data-vera-part="all-check" aria-label="Select all orders"></th><th scope="col" aria-sort="ascending"><button type="button" data-vera-part="sort">Name</button></th></tr></thead>' +
       '<tbody><tr><td><input type="checkbox" data-vera-part="row-check" aria-label="Ada"></td><td><div style="width:900px">Ada</div></td></tr></tbody></table></div>',
     400,
@@ -282,7 +282,7 @@ it('axe finds nothing in a sorted, selectable table in a wrapper that scrolls (C
 });
 
 it('with the first column hidden the next one sticks (CONTROL: before, the first does and it does not)', () => {
-  const box = place(table('data-sticky="column"'));
+  const box = place(table('data-vera-sticky="column"'));
   const [first, second] = box.querySelector('tbody tr').cells;
   expect([style(first).position, style(second).position], `${ON}: CONTROL`).to.deep.equal(['sticky', 'static']);
   for (const row of box.querySelectorAll('tr')) row.cells[0].hidden = true;

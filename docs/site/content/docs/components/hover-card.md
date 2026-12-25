@@ -33,11 +33,11 @@ For a button, use a [popover](/docs/components/popover). For a few words about a
 - Escape closes it. If only the pointer opened it, over the page itself, your page gets the key too.
 - One card is open at a time.
 
-`data-delay` on the card changes the wait, in milliseconds.
+`data-vera-delay` on the card changes the wait, in milliseconds.
 
 ## Choose where it opens
 
-It opens below the link. `data-placement` on the card is `block-start` for above, or `inline-start` or `inline-end` for the sides. If there is no room, it opens on the other side.
+It opens below the link. `data-vera-placement` on the card is `block-start` for above, or `inline-start` or `inline-end` for the sides. If there is no room, it opens on the other side.
 
 To write your own look, put `data-vera-look="none"` on the card. It still opens in the same place.
 

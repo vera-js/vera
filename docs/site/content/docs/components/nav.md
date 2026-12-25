@@ -42,7 +42,7 @@ One control can't both open a group and go to a page. Put a link and a `<details
 
 ## Put it across the top
 
-Write `data-orientation="horizontal"` on the `<nav>`. The links then stand in a row, which wraps when it is too narrow.
+Write `data-vera-orientation="horizontal"` on the `<nav>`. The links then stand in a row, which wraps when it is too narrow.
 
 Don't use `<details>` in a row, because an open group pushes the bar apart. Use a button with a [popover](/docs/components/popover).
 

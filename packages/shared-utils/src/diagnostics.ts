@@ -18,6 +18,9 @@
  */
 import type { Prose } from './types.js';
 
+/** Every component with options on the author's own element (`sayRenamed`): one written by the name it had before. */
+export const attributeRenamed: Prose = (before, now) => [`has ${before}, which is read only until the next minor version.`, `Write ${now} in its place.`];
+
 /**
  * core's `html`/`svg`/`mathml` and the renderer's `tag` — a tagged template called as a function. The FACT is shared;
  * the EXAMPLE is each emitter's: `html` writes markup, `tag` an element name — so the emitter passes it.

@@ -5,6 +5,7 @@
  * the main entry but the look, which that one adopts. Nothing happens where there is no document (a server).
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
+import { sayRenamed } from '@verajs/shared-utils';
 import { listen } from './resize/handle.js';
 import { LOOK, SHEET } from './resize/sheet.js';
 import type { TableResizeDetail } from './types.js';
@@ -14,6 +15,7 @@ export type { TableResizeDetail } from './types.js';
 /** Adopts the handle's sheet into `root` (a document or a shadow root) and listens there for handles, once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'table', [['[data-vera-part="resize"]', 'data-value-text']]);
   listen(root);
 };
 

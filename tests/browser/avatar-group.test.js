@@ -40,7 +40,7 @@ it('the first face is whole, later ones are cut on the leading side, rounded one
   const [, c] = place('data-vera-avatar-group dir="rtl"');
   expect(mask(c), `${ON}: rtl differs from ltr`).to.not.contain('at -10px');
   box.remove();
-  const [, d] = place('data-vera-avatar-group data-shape="rounded"');
+  const [, d] = place('data-vera-avatar-group data-vera-shape="rounded"');
   expect(mask(d), `${ON}: rounded`).to.contain('linear-gradient').and.not.contain('radial');
 });
 

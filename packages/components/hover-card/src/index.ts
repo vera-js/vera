@@ -4,7 +4,7 @@
  * the link. Importing it installs one listener set on the document; `adopt(root)` does the same for a shadow root.
  */
 import { adoptOwnSheet, hoverLayer, markPlaced } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
+import { sayRenamed, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { holds } from './holds.js';
 import { LOOK, SHEET } from './sheet.js';
@@ -52,6 +52,7 @@ const listen = hoverLayer({
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'hover-card', [['[data-vera-hover-card=""]', 'data-placement'], ['[data-vera-hover-card=""]', 'data-delay']]);
   listen(root);
 };
 

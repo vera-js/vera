@@ -10,7 +10,7 @@ const root = document.body.appendChild(document.createElement('div')).attachShad
 adopt(root);
 root.innerHTML = `
   <ol data-vera-steps role="list" aria-label="Checkout">
-    <li data-status="complete"><a href="/cart">Cart</a> <span class="visually-hidden">done</span></li>
+    <li data-vera-status="complete"><a href="/cart">Cart</a> <span class="visually-hidden">done</span></li>
     <li aria-current="step">Address</li>
     <li>Payment</li>
   </ol>`;
@@ -19,7 +19,7 @@ root.innerHTML = `
 **In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element: the markup is yours,
 works with no script, and is what a screen reader gets.
 
-**The state is yours**: `aria-current="step"` on the current item, or on the link in it; `data-status="complete"` or `"error"` on an
+**The state is yours**: `aria-current="step"` on the current item, or on the link in it; `data-vera-status="complete"` or `"error"` on an
 item. Each has a sign as well as a color (a check, an exclamation mark, a filled number). A screen reader is told the current
 one by `aria-current` and **not** told complete or error: write the word, hidden visually if you like (`visually-hidden` above stands for your page's own class for that).
 
@@ -32,7 +32,7 @@ the number would be read, since the drawn numbers are silent. This was not teste
 
 **Steps you can go back to** are links or buttons inside the items. Nothing here moves between steps.
 
-`data-orientation="vertical"` puts one under the other.
+`data-vera-orientation="vertical"` puts one under the other.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. A marker (`li::before`) weighs one pseudo-element.
 `data-vera-look="none"` on the list drops it.

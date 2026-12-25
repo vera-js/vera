@@ -10,7 +10,7 @@ const root = document.body.appendChild(document.createElement('div')).attachShad
 adopt(root);
 root.innerHTML = `
   <ol data-vera-timeline role="list" aria-label="Order 1042">
-    <li data-status="complete"><time datetime="2026-11-28">28 November</time><p>Ordered (done)</p></li>
+    <li data-vera-status="complete"><time datetime="2026-11-28">28 November</time><p>Ordered (done)</p></li>
     <li aria-current="true"><time datetime="2026-11-30">30 November</time><p>With the courier</p></li>
     <li><p>Delivered</p></li>
   </ol>`;
@@ -19,10 +19,10 @@ root.innerHTML = `
 **In the document** importing the package is enough; `adopt(root)` is for a shadow root. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets. There is no element and no script after the
 sheet: the markup is yours and is what a screen reader gets.
 
-**The state is yours**: `aria-current="true"` on the current event; `data-status="complete"` or `"error"` on others. Each has a sign
+**The state is yours**: `aria-current="true"` on the current event; `data-vera-status="complete"` or `"error"` on others. Each has a sign
 as well as a color (a filled disc, a check, an exclamation mark). The signs are silent, so write complete and error in words too.
 
-**`data-align="alternate"`** puts every other event on the other side of the line where the list itself is at least 40em wide, and
+**`data-vera-align="alternate"`** puts every other event on the other side of the line where the list itself is at least 40em wide, and
 one column below that. Reading order does not change. The list is then a size container, which takes no width from its
 content: in a flex row or anything else that shrinks to fit, give it a width.
 

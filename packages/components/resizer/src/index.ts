@@ -4,6 +4,7 @@
  * does both for a shadow root, once however often it is called. Nothing happens where there is no document (a server).
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
+import { sayRenamed } from '@verajs/shared-utils';
 import { listen } from './resizer.js';
 import { IMPORTANT, LOOK, SHEET } from './sheet.js';
 import type { ResizerResizeDetail } from './types.js';
@@ -12,6 +13,7 @@ export type { ResizerReason, ResizerResizeDetail } from './types.js';
 /** Adopts the look into `root` (a document or a shadow root) and listens there for bars, once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   adoptOwnSheet(root, SHEET, LOOK, IMPORTANT);
+  if (__DEV__) sayRenamed(root, 'resizer', [['[data-vera-resizer]', 'data-collapsed-text'], ['[data-vera-resizer]', 'data-value-text']]);
   listen(root);
 };
 

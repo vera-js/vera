@@ -87,9 +87,9 @@ const TRIES = 'flip-block,flip-inline,flip-block flip-inline,--vera-slide,flip-i
  *   alone once there is no `position-area`. Beside its trigger it is in the middle of it; above and below it starts where the trigger starts: centered
  *   there, Firefox misplaces it too
  * @param end Above and below it ends where its target ends, in place of starting where it starts
- * @param side That attribute
+ * @param on That attribute's selector, by the side it says
  */
-export const crossedRules = (popup: string, first: Placement, hovered = false, end = false, side = 'data-placement'): string => {
+export const crossedRules = (popup: string, first: Placement, hovered = false, end = false, on = (side: Placement): string => `[data-placement="${side}"]`): string => {
   const marked = `${popup}[${CROSSED}]`;
   const rule = (side: Placement): string =>
     hovered && side.startsWith('inline')
@@ -100,7 +100,7 @@ export const crossedRules = (popup: string, first: Placement, hovered = false, e
     `:where(${marked}){position-area:none${hovered ? ';position-anchor:auto' : ''}}${marked}{${rule(first)}}` +
     (Object.keys(SIDES) as Placement[])
       .filter((each) => each !== first)
-      .map((each) => `${marked}[${side}="${each}"]{${rule(each)}}`)
+      .map((each) => `${marked}${on(each)}{${rule(each)}}`)
       .join('')
   );
 };

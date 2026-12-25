@@ -76,7 +76,7 @@ test('canceling beforetablesort stops everything (CONTROL: the same press not ca
   assert.equal(order(), 'ba', 'CONTROL');
 });
 
-test('data-sort="manual": the event is all that happens, and a submit button still submits; without it the page stays (CONTROL)', () => {
+test('data-vera-sort="manual": the event is all that happens, and a submit button still submits; without it the page stays (CONTROL)', () => {
   const run = (table) => {
     const { press, order, headers, table: at } = place(['2', '1'], { table });
     const form = document.createElement('form');
@@ -89,7 +89,7 @@ test('data-sort="manual": the event is all that happens, and a submit button sti
     press();
     return [order(), headers[1].getAttribute('aria-sort'), types().join(), sent];
   };
-  assert.deepEqual(run('data-sort="manual"'), ['ab', null, 'beforetablesort', 1]);
+  assert.deepEqual(run('data-vera-sort="manual"'), ['ab', null, 'beforetablesort', 1]);
   assert.deepEqual(run(''), ['ba', 'ascending', 'beforetablesort,tablesort', 0], 'CONTROL');
 });
 
@@ -121,7 +121,7 @@ test("the table's language orders text, through a shadow host (CONTROL: another 
   assert.equal(order('not a language').length, 2, 'a lang that is no tag is not an error');
 });
 
-test('a cell is sorted by data-sort-value, else its only <data> or <time>, else its text', () => {
+test('a cell is sorted by data-vera-sort-value, else its only <data> or <time>, else its text', () => {
   const sorted = (values) => {
     const { press, order } = place(values);
     press();
@@ -131,9 +131,9 @@ test('a cell is sorted by data-sort-value, else its only <data> or <time>, else 
   assert.equal(sorted(['<data value="1000">$1,000</data>', '<data value="20">$20</data>']), 'ba');
   assert.equal(sorted(['<time datetime="2026-11-28">28 Nov</time>', '<time datetime="2026-02-03">3 Feb</time>']), 'ba');
   const { table, press, order } = place(['1', '2']);
-  table.tBodies[0].rows[0].cells[1].setAttribute('data-sort-value', '9');
+  table.tBodies[0].rows[0].cells[1].setAttribute('data-vera-sort-value', '9');
   press();
-  assert.equal(order(), 'ba', 'data-sort-value comes first');
+  assert.equal(order(), 'ba', 'data-vera-sort-value comes first');
 });
 
 test('equal rows keep their order both ways, and empty cells are last both ways', () => {
@@ -246,11 +246,11 @@ test('sort() from a script keeps focus on a control in a row it moved', () => {
   assert.equal(document.activeElement, button);
 });
 
-test('development says when a data-numeric column was sorted as text (CONTROL: a column of plain numbers is not)', () => {
+test('development says when a data-vera-numeric column was sorted as text (CONTROL: a column of plain numbers is not)', () => {
   const said = () => warned.filter((line) => line.includes('table-sort-not-numbers')).length;
-  place(['1', '2'], { column: 'data-numeric' }).press();
+  place(['1', '2'], { column: 'data-vera-numeric' }).press();
   assert.equal(said(), 0, 'CONTROL');
-  place(['1,000', '2'], { column: 'data-numeric' }).press();
+  place(['1,000', '2'], { column: 'data-vera-numeric' }).press();
   assert.equal(said(), isProduction ? 0 : 1);
 });
 
@@ -278,7 +278,7 @@ test('in a shadow root a press is heard once, though the document hears it too; 
   const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
   adopt(root);
   adopt(root);
-  const { press, table } = place(['2', '1'], { table: 'data-sort="manual"', into: root });
+  const { press, table } = place(['2', '1'], { table: 'data-vera-sort="manual"', into: root });
   let asked = 0;
   table.addEventListener('beforetablesort', () => asked++);
   press();
@@ -435,7 +435,7 @@ test('a row marked empty is no data: a column of numbers stays one, and the row 
   const EMPTY = '<tr data-vera-part="empty" hidden><td colspan="2">No orders</td></tr>';
   const ids = (table) => [...table.tBodies[0].rows].map((row) => (row.cells.length === 1 ? '-' : row.cells[0].textContent)).join('');
   for (const [where, ascending, descending] of [['beforeend', 'cba-', 'abc-'], ['afterbegin', '-cba', '-abc']]) {
-    const { table, press } = place(['1.5', '1.25', '-5'], { column: 'data-numeric' });
+    const { table, press } = place(['1.5', '1.25', '-5'], { column: 'data-vera-numeric' });
     table.tBodies[0].insertAdjacentHTML(where, EMPTY);
     press();
     assert.equal(ids(table), ascending, where);
@@ -443,7 +443,7 @@ test('a row marked empty is no data: a column of numbers stays one, and the row 
     assert.equal(ids(table), descending, where);
     assert.deepEqual(warned, [], 'and the column is not blamed');
   }
-  const { table, press } = place(['1.5', '1.25', '-5'], { column: 'data-numeric' });
+  const { table, press } = place(['1.5', '1.25', '-5'], { column: 'data-vera-numeric' });
   table.tBodies[0].insertAdjacentHTML('beforeend', EMPTY.replace(' data-vera-part="empty"', ''));
   press();
   assert.notEqual(ids(table), 'cba-', 'CONTROL');

@@ -7,7 +7,7 @@
  * and from then on the table is as much wider or narrower as the column. The widths are inline styles, on the author's `<col>`s
  * where there are any, else on the cells of the first header row, which is where a fixed table reads them; a page can serve them.
  */
-import { dragOn, RESIZE_FAR, RESIZE_STEP, rimsOf, words } from '@verajs/components-utils';
+import { dragOn, RESIZE_FAR, RESIZE_STEP, rimsOf, words, writtenAs } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { columnOf } from '../columns.js';
 import { fire } from '../fire.js';
@@ -130,7 +130,7 @@ const say = (handle: HTMLElement, { header, min, max }: Held): void => {
   if (max === Infinity) handle.removeAttribute('aria-valuemax');
   else handle.setAttribute('aria-valuemax', String(Math.round(max)));
   handle.setAttribute('aria-valuenow', String(now));
-  handle.setAttribute('aria-valuetext', words(handle, 'data-value-text', ['{count} pixel', '{count} pixels'], { count: now }));
+  handle.setAttribute('aria-valuetext', words(handle, writtenAs(handle, 'data-vera-value-text'), ['{count} pixel', '{count} pixels'], { count: now }));
 };
 
 /** After the columns were written, so what the page is asked about is what the engine made of it; refused, it is all put back. */

@@ -16,7 +16,7 @@
           "description": "Marks the <nav>, whose child is the list. Give it a name."
         },
         {
-          "name": "data-separator",
+          "name": "data-vera-divider",
           "on": "the <nav>",
           "values": [
             "slash"

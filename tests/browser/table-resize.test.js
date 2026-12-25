@@ -46,7 +46,7 @@ const near = (read, want, what) => expect(Math.abs(read - want), `${ON}: ${what}
 for (const [name, options] of [
   ['with no <col>, on the first header row', {}],
   ['on the <col>s', { cols: '<colgroup><col><col><col></colgroup>' }],
-  ['with every border', { attributes: 'data-borders="all"' }],
+  ['with every border', { attributes: 'data-vera-borders="all"' }],
   ['with the look off', { attributes: 'data-vera-look="none"' }],
 ])
   it(`a drag changes its own column and the table by its travel, and no other column: ${name}`, async () => {
@@ -154,7 +154,7 @@ it('the widths told, served as the README has it, are the widths shown', async (
 });
 
 it('a resized table still stacks inside a narrow wrapper, with no handle (CONTROL: wide, it is there)', () => {
-  const { table, handle } = place({ attributes: 'data-stacked style="table-layout:fixed;width:700px"' });
+  const { table, handle } = place({ attributes: 'data-vera-stacked style="table-layout:fixed;width:700px"' });
   syncStacked(table);
   expect(getComputedStyle(handle).display, `${ON}: CONTROL`).to.not.equal('none');
   box.style.inlineSize = '320px';
@@ -163,7 +163,7 @@ it('a resized table still stacks inside a narrow wrapper, with no handle (CONTRO
 });
 
 it('a stuck first column stays stuck with a handle in its header, though this sheet came last (CONTROL: another header is relative)', () => {
-  const { headers, handle } = place({ attributes: 'data-sticky="column"' });
+  const { headers, handle } = place({ attributes: 'data-vera-sticky="column"' });
   headers[1].insertAdjacentHTML('beforeend', HANDLE);
   expect(headers.slice(0, 2).map((cell) => getComputedStyle(cell).position), ON).to.deep.equal(['sticky', 'relative']);
   near(handle.getBoundingClientRect().right, headers[0].getBoundingClientRect().right, 'the handle at its end');

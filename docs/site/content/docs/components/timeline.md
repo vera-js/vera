@@ -12,7 +12,7 @@ Add `data-vera-timeline` to your own `<ol>`, with one `<li>` for each event.
 
 ```html
 <ol data-vera-timeline role="list" aria-label="Order 1042">
-  <li data-status="complete"><time datetime="2026-11-28">28 November</time><p>Ordered (done)</p></li>
+  <li data-vera-status="complete"><time datetime="2026-11-28">28 November</time><p>Ordered (done)</p></li>
   <li aria-current="true"><time datetime="2026-11-30">30 November</time><p>With the courier</p></li>
   <li><p>Delivered</p></li>
 </ol>
@@ -27,8 +27,8 @@ There is nothing to press and there are no events to listen for. To change it, c
 ## Show how far things are
 
 - `aria-current="true"` fills the mark of the event that is happening now.
-- `data-status="complete"` draws a check, and colors the line below it.
-- `data-status="error"` draws an exclamation mark in the danger color.
+- `data-vera-status="complete"` draws a check, and colors the line below it.
+- `data-vera-status="error"` draws an exclamation mark in the danger color.
 
 A screen reader doesn't read these marks. Say "done" or what went wrong in the event's own text.
 
@@ -36,7 +36,7 @@ An event still to come has no mark of its own. Its words should say so.
 
 ## Use both sides of the line
 
-Write `data-align="alternate"` on the `<ol>`. Every other event then goes to the other side, once the list is at least 40em wide. Below that it stays in one column. The reading order is the same.
+Write `data-vera-align="alternate"` on the `<ol>`. Every other event then goes to the other side, once the list is at least 40em wide. Below that it stays in one column. The reading order is the same.
 
 In a flex row, give such a list a width. It can't take one from its content.
 

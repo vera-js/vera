@@ -36,11 +36,11 @@ When the button has no words, use `aria-labelledby` instead. The tooltip is then
 
 ## Change the wait
 
-`data-delay` on the tooltip is how long a pointer waits, in milliseconds. Just after one tooltip closes, the next opens at once.
+`data-vera-delay` on the tooltip is how long a pointer waits, in milliseconds. Just after one tooltip closes, the next opens at once.
 
 ## Choose where it opens
 
-It opens above, and moves to the other side when there is no room. `data-placement` picks another side: `block-end` is below, `inline-start` is before and `inline-end` is after.
+It opens above, and moves to the other side when there is no room. `data-vera-placement` picks another side: `block-end` is below, `inline-start` is before and `inline-end` is after.
 
 ## Use it in a shadow root
 

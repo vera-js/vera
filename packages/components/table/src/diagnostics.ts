@@ -15,11 +15,11 @@ export const PROSE: Record<string, Prose> = {
     'Repeat the cell in each row, or sort it yourself on beforetablesort.',
   ],
   'table-stacked-rowspan': () => [
-    'is marked data-stacked and will not stack: a cell in its body spans several rows, and would stand in the first of them alone.',
-    'Repeat the cell in each row, or take data-stacked off.',
+    'is marked data-vera-stacked and will not stack: a cell in its body spans several rows, and would stand in the first of them alone.',
+    'Repeat the cell in each row, or take data-vera-stacked off.',
   ],
   'table-sort-not-numbers': () => [
-    'is marked data-numeric and was sorted as text: a cell in its column does not read as a plain number ("1,234", "$5").',
-    'Write the value for the machine: <data value="1234">1,234</data>, or data-sort-value="1234" on the cell.',
+    'is marked data-vera-numeric and was sorted as text: a cell in its column does not read as a plain number ("1,234", "$5").',
+    'Write the value for the machine: <data value="1234">1,234</data>, or data-vera-sort-value="1234" on the cell.',
   ],
 };

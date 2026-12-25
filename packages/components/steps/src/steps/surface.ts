@@ -6,8 +6,8 @@ export const stepsSurface = {
   attributes: [
     { name: 'data-vera-steps', on: 'the <ol>', description: 'Marks the list. Keep role="list" and a name on it.' },
     { name: 'aria-current', on: 'the current item, or the link in it', values: ['step'], description: 'The current step: a filled number.' },
-    { name: 'data-status', on: 'an item', values: ['complete', 'error'], description: 'A check, or an exclamation mark. Neither is read, so say it in words too.' },
-    { name: 'data-orientation', on: 'the list', values: ['vertical'], description: 'One step under the other.' },
+    { name: 'data-vera-status', on: 'an item', values: ['complete', 'error'], description: 'A check, or an exclamation mark. Neither is read, so say it in words too.' },
+    { name: 'data-vera-orientation', on: 'the list', values: ['vertical'], description: 'One step under the other.' },
     { name: 'data-vera-look', on: 'the list', values: ['none'], description: 'Drops the look.' },
   ],
   functions: [{ name: 'adopt', description: "Adopts the look into a shadow root, or another window's document, once. The document has it from the import." }],

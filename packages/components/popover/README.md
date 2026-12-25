@@ -21,7 +21,7 @@ closes it on Escape or a press outside, and stacks a nested one, before any scri
 
 **Name it** with `aria-label` or `aria-labelledby`; development warns when it opens without one. A heading inside does not name it.
 
-**Placement.** Below the button that opened it, from the button's start. `data-placement` is `block-start`, `inline-start` or
+**Placement.** Below the button that opened it, from the button's start. `data-vera-placement` is `block-start`, `inline-start` or
 `inline-end`. It flips when there is no room, and is never taller than the window: it scrolls. Where the engine has no anchor
 positioning it opens in the middle, as the platform does. The popover needs an `id`, and the button must be in the same tree.
 

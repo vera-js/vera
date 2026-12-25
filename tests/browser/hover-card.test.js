@@ -88,9 +88,9 @@ it('keyboard focus opens it; focus in the card keeps it; Escape closes it, retur
 });
 
 for (const by of ['pointer', 'keyboard focus'])
-  it(`data-delay on the card is its own wait, by ${by} (CONTROL: it opens once that is over)`, async () => {
+  it(`data-vera-delay on the card is its own wait, by ${by} (CONTROL: it opens once that is over)`, async () => {
     const [first, link, , card] = place();
-    card.setAttribute('data-delay', '1500');
+    card.setAttribute('data-vera-delay', '1500');
     if (by === 'pointer') await move(link);
     else {
       first.focus();
@@ -103,7 +103,7 @@ for (const by of ['pointer', 'keyboard focus'])
 
 it('keyboard focus reaching another link closes the card the pointer holds open, not only after the next one opens (CONTROL: it was open)', async () => {
   const [, link, , card] = place();
-  box.insertAdjacentHTML('beforeend', '<a id="other" href="#y" data-vera-hover-card="next">other</a><div id="next" popover="manual" data-vera-hover-card data-delay="60000">next</div>');
+  box.insertAdjacentHTML('beforeend', '<a id="other" href="#y" data-vera-hover-card="next">other</a><div id="next" popover="manual" data-vera-hover-card data-vera-delay="60000">next</div>');
   await move(link);
   await until(() => isOpen(card), 'CONTROL: opened', 3000);
   const other = box.querySelector('#other');
@@ -175,7 +175,7 @@ it('in a part that runs the other way than the page, on each side it can take: i
   for (const placement of ['block-end', 'block-start', 'inline-start', 'inline-end'])
     await readCrossedPlaces(
       (part) => {
-        part.innerHTML = `<a href="#x" data-vera-hover-card="crossed" style="display:inline-block;width:90px">link</a><div id="crossed" popover="manual" data-vera-hover-card data-delay="0" data-placement="${placement}"><div style="width:120px;height:40px"></div></div>`;
+        part.innerHTML = `<a href="#x" data-vera-hover-card="crossed" style="display:inline-block;width:90px">link</a><div id="crossed" popover="manual" data-vera-hover-card data-vera-delay="0" data-vera-placement="${placement}"><div style="width:120px;height:40px"></div></div>`;
         return { target: part.firstElementChild, popup: part.lastElementChild };
       },
       async ({ target, popup }) => {

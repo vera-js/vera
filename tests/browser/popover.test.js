@@ -154,7 +154,7 @@ it('in a part that runs the other way than the page, on each side it can take: i
   for (const placement of ['block-end', 'block-start', 'inline-start', 'inline-end'])
     await readCrossedPlaces(
       (part) => {
-        part.innerHTML = `<button style="width:90px" popovertarget="p">Open</button><div id="p" popover data-vera-popover data-vera-look="none" data-placement="${placement}" aria-label="P"><div style="width:150px;height:60px"></div></div>`;
+        part.innerHTML = `<button style="width:90px" popovertarget="p">Open</button><div id="p" popover data-vera-popover data-vera-look="none" data-vera-placement="${placement}" aria-label="P"><div style="width:150px;height:60px"></div></div>`;
         return { target: part.firstElementChild, popup: part.lastElementChild };
       },
       ({ target, popup }) => {

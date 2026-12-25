@@ -2,7 +2,7 @@
  * **Sorting a table's rows by one column.** Every value is read first, then the rows are placed from the last to the first,
  * so each moves at most once and nothing is measured. The order in the DOM is the only order: nothing here remembers rows.
  */
-import { flatText, languageOf } from '@verajs/components-utils';
+import { flatText, languageOf, optionOf } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { columnOf, spansRows } from './columns.js';
 import { PROSE } from './diagnostics.js';
@@ -19,12 +19,12 @@ const cellAt = (row: Element, column: number): Element | null => {
   return cell;
 };
 
-/** What a cell is sorted by: `data-sort-value`; else the machine's value of a `<data>` or `<time>` that is its only element; else its text. */
+/** What a cell is sorted by: `data-vera-sort-value`; else the machine's value of a `<data>` or `<time>` that is its only element; else its text. */
 const valueOf = (cell: Element | null): string => {
   if (cell === null) return '';
   const only = cell.childElementCount === 1 ? cell.firstElementChild : null;
   const machine = only?.localName === 'data' ? 'value' : only?.localName === 'time' ? 'datetime' : null;
-  return flatText(cell.getAttribute('data-sort-value') ?? (machine === null ? null : only!.getAttribute(machine)) ?? cell.textContent ?? '');
+  return flatText(optionOf(cell, 'data-vera-sort-value') ?? (machine === null ? null : only!.getAttribute(machine)) ?? cell.textContent ?? '');
 };
 
 /** A month, a day or a moment as HTML writes it. Anything else is not guessed at: `Date.parse` would read "Room 5" in one engine. */
@@ -97,7 +97,7 @@ export const sort = (header: HTMLTableCellElement, direction: TableSortDirection
   /** The first reading every filled cell has: it also leaves each entry's number in place. */
   const filled = bodies.flatMap(([, entries]) => entries).filter((entry) => entry.text !== '');
   const byValue = [Number, dateOf].some((read) => filled.every((entry) => Number.isFinite((entry.value = read(entry.text)))));
-  if (__DEV__ && !byValue && header.hasAttribute('data-numeric'))
+  if (__DEV__ && !byValue && optionOf(header, 'data-vera-numeric') !== null)
     warnOnce('table', '<th>', 'table-sort-not-numbers', __DEV__ && PROSE['table-sort-not-numbers'](), header);
   const collator = byValue ? null : new Intl.Collator(languageOf(table), { numeric: true });
   const sign = direction === 'ascending' ? 1 : -1;

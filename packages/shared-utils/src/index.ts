@@ -7,6 +7,7 @@ export * from './namespaces.js';
 export * from './allow-refresh.js';
 export * from './refresh-target.js';
 export * from './refuses-url.js';
+export * from './say-renamed.js';
 export * from './scoped-css.js';
 export * from './tag-shape.js';
 export * from './define-checks.js';

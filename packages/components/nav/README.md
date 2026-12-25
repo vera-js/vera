@@ -26,7 +26,7 @@ address. A closed group that holds the current link is marked on its summary.
 
 **A group that also has a page** is a link and a `<details>` in the same item: one control cannot both go somewhere and open.
 
-**`data-orientation="horizontal"`** is a top bar of links. For a group in it use a button and a popover, not `<details>`, which
+**`data-vera-orientation="horizontal"`** is a top bar of links. For a group in it use a button and a popover, not `<details>`, which
 opens inside the bar and pushes it apart.
 
 **A panel of your own inside an item** keeps its own look, but a `<details>` in a list item there is drawn as a group: use

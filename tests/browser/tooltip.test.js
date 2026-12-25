@@ -89,9 +89,9 @@ describe('tooltip: hover', () => {
     await hidden($('ta'));
   });
 
-  it('data-delay is its own wait (CONTROL: the other waits the usual one)', async () => {
+  it('data-vera-delay is its own wait (CONTROL: the other waits the usual one)', async () => {
     const $ = place(TWO);
-    $('ta').setAttribute('data-delay', '50');
+    $('ta').setAttribute('data-vera-delay', '50');
     const before = entered($('b'));
     await move($('b'));
     await shown($('tb'));
@@ -350,7 +350,7 @@ it('in a part that runs the other way than the page, on each side it can take: i
   for (const placement of ['block-start', 'block-end', 'inline-start', 'inline-end'])
     await readCrossedPlaces(
       (part) => {
-        part.innerHTML = `<button style="width:90px" aria-describedby="crossed">Save</button><span id="crossed" data-vera-tooltip data-delay="0" data-placement="${placement}" popover="manual">Saves a draft of it</span>`;
+        part.innerHTML = `<button style="width:90px" aria-describedby="crossed">Save</button><span id="crossed" data-vera-tooltip data-vera-delay="0" data-vera-placement="${placement}" popover="manual">Saves a draft of it</span>`;
         return { target: part.firstElementChild, popup: part.lastElementChild };
       },
       async ({ target, popup }) => {

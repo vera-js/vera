@@ -52,7 +52,7 @@ describe('badge', () => {
     for (const [name, token] of Object.entries(TONES)) {
       const value = name === 'neutral' ? '' : name;
       const [soft, solid, outline] = await place(
-        `<span data-vera-badge="${value}">a</span><span data-vera-badge="${value}" data-vera-badge-variant="solid">b</span><span data-vera-badge="${value}" data-vera-badge-variant="outline">c</span>`,
+        `<span data-vera-badge="${value}">a</span><span data-vera-badge="${value}" data-vera-appearance="filled">b</span><span data-vera-badge="${value}" data-vera-appearance="outlined">c</span>`,
       );
       const want = resolved(token);
       expect(style(soft).color, `${ON}: ${name} soft text`).to.equal(want);
@@ -84,14 +84,14 @@ describe('badge', () => {
       const [a, b] = [lum(rgb(style(node).color)), lum(rgb(style(node).backgroundColor))].sort((p, q) => q - p);
       return (a + 0.05) / (b + 0.05);
     };
-    const [control] = await place('<span data-vera-badge="danger" data-vera-badge-variant="solid" style="--vera-accent-fg:var(--vera-danger,light-dark(#c4321c,#ff7a66))">a</span>');
+    const [control] = await place('<span data-vera-badge="danger" data-vera-appearance="filled" style="--vera-accent-fg:var(--vera-danger,light-dark(#c4321c,#ff7a66))">a</span>');
     expect(ratio(control), `${ON}: CONTROL`).to.be.below(1.1);
     const read = [];
     for (const scheme of ['light', 'dark']) {
       box.style.colorScheme = scheme;
       page = scheme === 'light' ? '#fff' : '#17171c';
       for (const name of ['accent', 'success', 'warning', 'danger', '']) {
-        const [solid, soft] = await place(`<span data-vera-badge="${name}" data-vera-badge-variant="solid">a</span><span data-vera-badge="${name}">b</span>`);
+        const [solid, soft] = await place(`<span data-vera-badge="${name}" data-vera-appearance="filled">a</span><span data-vera-badge="${name}">b</span>`);
         expect(ratio(solid), `${scheme} ${name || 'neutral'}`).to.be.at.least(4.5);
         read.push([`${scheme} ${name || 'neutral'}`, Number(ratio(soft).toFixed(2))]);
       }

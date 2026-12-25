@@ -39,12 +39,12 @@
           "description": "Two whole numbers, \"16 64\": the pixels an arrow moves the bar, and with Shift. Default 10 and 50."
         },
         {
-          "name": "data-value-text",
+          "name": "data-vera-value-text",
           "on": "the bar",
           "description": "How the size is said, with {count}. Default \"{count} pixels\". Add -one, -few, -other and so on for the plural forms of the language."
         },
         {
-          "name": "data-collapsed-text",
+          "name": "data-vera-collapsed-text",
           "on": "the bar",
           "description": "What is said of a collapsed element. Default \"Collapsed\"."
         },

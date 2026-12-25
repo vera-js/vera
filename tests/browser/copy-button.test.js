@@ -42,27 +42,27 @@ const press = async (markup) => {
 
 describe('copy-button', () => {
   it('copies its text, an element\'s text and a field\'s value, and says so once', async () => {
-    const { button, events } = await press('<button data-vera-copy-button data-copy="one">Copy</button>');
+    const { button, events } = await press('<button data-vera-copy-button data-vera-copy="one">Copy</button>');
     expect(button.getAttribute('data-copied')).to.equal('true');
     expect(events).to.deep.equal([['copydone', { text: 'one' }]]);
     await until(() => said().includes('Copied'), 'it to be said', 3000);
-    await press('<code id="k">two</code><button data-vera-copy-button data-copy="not me" data-copy-from="k">Copy</button>');
-    await press('<input id="v" value="three"><button data-vera-copy-button data-copy-from="v">Copy</button>');
+    await press('<code id="k">two</code><button data-vera-copy-button data-vera-copy="not me" data-vera-copy-from="k">Copy</button>');
+    await press('<input id="v" value="three"><button data-vera-copy-button data-vera-copy-from="v">Copy</button>');
     expect(written).to.deep.equal(['one', 'two', 'three']);
   });
 
   it('an element\'s text is copied as it is seen: a <br> a line break, a hidden line number left out (CONTROL: a source not rendered gives its text)', async () => {
-    await press('<pre id="c"><span hidden>1</span>npm i<br><span hidden>2</span>npm test</pre><button data-vera-copy-button data-copy-from="c">Copy</button>');
-    await press('<div id="n" style="display:none">far <b>away</b></div><button data-vera-copy-button data-copy-from="n">Copy</button>');
+    await press('<pre id="c"><span hidden>1</span>npm i<br><span hidden>2</span>npm test</pre><button data-vera-copy-button data-vera-copy-from="c">Copy</button>');
+    await press('<div id="n" style="display:none">far <b>away</b></div><button data-vera-copy-button data-vera-copy-from="n">Copy</button>');
     expect(written).to.deep.equal(['npm i\nnpm test', 'far away']);
   });
 
   it('copying comes first: its text changed is what is copied and told, and canceled nothing is copied or shown', async () => {
     box.addEventListener('copying', (event) => (event.detail.text = event.detail.text.replace(/^\$ /, '')), { once: true });
-    const { events } = await press('<button data-vera-copy-button data-copy="$ npm i">Copy</button>');
+    const { events } = await press('<button data-vera-copy-button data-vera-copy="$ npm i">Copy</button>');
     expect([written, events]).to.deep.equal([['npm i'], [['copydone', { text: 'npm i' }]]]);
     box.addEventListener('copying', (event) => event.preventDefault(), { once: true });
-    box.innerHTML = '<button data-vera-copy-button data-copy="no">Copy</button>';
+    box.innerHTML = '<button data-vera-copy-button data-vera-copy="no">Copy</button>';
     const button = box.querySelector('button');
     button.click();
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -70,7 +70,7 @@ describe('copy-button', () => {
   });
 
   it('the feedback keeps the box and the name, and ends', async () => {
-    box.innerHTML = '<button data-vera-copy-button data-copy="one">Copy this</button>';
+    box.innerHTML = '<button data-vera-copy-button data-vera-copy="one">Copy this</button>';
     const button = box.firstElementChild;
     const before = button.getBoundingClientRect().width;
     button.click();
@@ -82,14 +82,14 @@ describe('copy-button', () => {
   });
 
   it('a label in an element of its own is unseen under the mark and still names the button', async () => {
-    const { button } = await press('<button data-vera-copy-button data-copy="one"><span>Copy</span></button>');
+    const { button } = await press('<button data-vera-copy-button data-vera-copy="one"><span>Copy</span></button>');
     const label = getComputedStyle(button.firstElementChild);
     expect(label.opacity, 'unseen').to.equal('0');
     expect(label.visibility, 'hidden would take it out of the name').to.equal('visible');
   });
 
   it('a press inside a shadow root in the button copies', async () => {
-    box.innerHTML = '<button data-vera-copy-button data-copy="one"><span></span></button>';
+    box.innerHTML = '<button data-vera-copy-button data-vera-copy="one"><span></span></button>';
     const inner = box.querySelector('span').attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
     inner.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
     await until(() => written.length > 0, 'it to copy', 3000);
@@ -106,7 +106,7 @@ describe('copy-button', () => {
       given.push(event.clipboardData.getData('text/plain'));
       return true;
     };
-    const { button } = await press('<button data-vera-copy-button data-copy="one">Copy</button>');
+    const { button } = await press('<button data-vera-copy-button data-vera-copy="one">Copy</button>');
     expect(button.getAttribute('data-copied')).to.equal('true');
     expect(given).to.deep.equal(['one']);
   });
@@ -114,7 +114,7 @@ describe('copy-button', () => {
   it('refused by both: it says so, and leaves the source selected', async () => {
     refuse = true;
     document.execCommand = () => true;
-    const { button, events } = await press('<code id="k">two</code><button data-vera-copy-button data-copy-from="k">Copy</button>');
+    const { button, events } = await press('<code id="k">two</code><button data-vera-copy-button data-vera-copy-from="k">Copy</button>');
     expect(button.getAttribute('data-copied')).to.equal('false');
     await until(() => events.length === 1, 'the event', 3000);
     expect(events[0][0]).to.equal('copyfail');
@@ -123,7 +123,7 @@ describe('copy-button', () => {
   });
 
   it('a canceled click and an aria-disabled button copy nothing; the next one does', async () => {
-    box.innerHTML = '<button id="a" data-vera-copy-button data-copy="a">a</button><button id="b" aria-disabled="true" data-vera-copy-button data-copy="b">b</button><button id="c" data-vera-copy-button data-copy="c">c</button>';
+    box.innerHTML = '<button id="a" data-vera-copy-button data-vera-copy="a">a</button><button id="b" aria-disabled="true" data-vera-copy-button data-vera-copy="b">b</button><button id="c" data-vera-copy-button data-vera-copy="c">c</button>';
     box.querySelector('#a').addEventListener('click', (event) => event.preventDefault());
     for (const id of ['a', 'b', 'c']) box.querySelector(`#${id}`).click();
     await until(() => written.length > 0, 'the control to copy', 3000);
@@ -134,7 +134,7 @@ describe('copy-button', () => {
     for (const mode of ['open', 'closed']) {
       written.length = 0;
       const root = box.appendChild(document.createElement('div')).attachShadow({ mode });
-      root.innerHTML = '<b id="k">inside</b><button data-vera-copy-button data-copy-from="k">Copy</button>';
+      root.innerHTML = '<b id="k">inside</b><button data-vera-copy-button data-vera-copy-from="k">Copy</button>';
       adopt(root);
       adopt(root);
       root.querySelector('button').click();
@@ -144,7 +144,7 @@ describe('copy-button', () => {
   });
 
   it('a second press starts the two seconds again and is said again; a button removed meanwhile throws nothing', async () => {
-    const { button } = await press('<button data-vera-copy-button data-copy="one">Copy</button>');
+    const { button } = await press('<button data-vera-copy-button data-vera-copy="one">Copy</button>');
     await new Promise((resolve) => setTimeout(resolve, 1200));
     /** Counted from here: a row before this one may have left a message that was still to be written. */
     const copied = () => said().filter((text) => text === 'Copied').length;
@@ -164,7 +164,7 @@ describe('copy-button', () => {
   });
 
   it('inside an open modal it is said from inside the modal', async () => {
-    box.innerHTML = '<dialog><button type="button" data-vera-copy-button data-copy="one">Copy</button></dialog>';
+    box.innerHTML = '<dialog><button type="button" data-vera-copy-button data-vera-copy="one">Copy</button></dialog>';
     const dialog = box.querySelector('dialog');
     dialog.showModal();
     dialog.querySelector('button').click();
@@ -177,9 +177,9 @@ describe('copy-button', () => {
     console.warn = (...args) => warned.push(String(args[0]));
     const stay = (event) => event.preventDefault();
     box.addEventListener('submit', stay);
-    await press('<form><button type="button" data-vera-copy-button data-copy="one">Copy</button></form>');
+    await press('<form><button type="button" data-vera-copy-button data-vera-copy="one">Copy</button></form>');
     expect(warned).to.deep.equal([]);
-    await press('<form><button data-vera-copy-button data-copy="one">Copy</button></form>');
+    await press('<form><button data-vera-copy-button data-vera-copy="one">Copy</button></form>');
     box.removeEventListener('submit', stay);
     expect(warned.some((line) => line.includes('copy-button-submits'))).to.equal(true);
   });
@@ -187,7 +187,7 @@ describe('copy-button', () => {
   it('with nothing to copy it fails and warns', async () => {
     const warned = [];
     console.warn = (...args) => warned.push(String(args[0]));
-    const { button } = await press('<button data-vera-copy-button data-copy-from="missing">Copy</button>');
+    const { button } = await press('<button data-vera-copy-button data-vera-copy-from="missing">Copy</button>');
     expect(button.getAttribute('data-copied')).to.equal('false');
     expect(warned.some((line) => line.includes('copy-button-nothing'))).to.equal(true);
   });

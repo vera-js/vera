@@ -44,7 +44,7 @@ All faces in a group are one size, so leave `scale` off the avatars.
 
 ## Use faces that are not circles
 
-Put `data-shape="rounded"` on the list. The overlap is then cut straight. Give each avatar `shape="rounded"` as well.
+Put `data-vera-shape="rounded"` on the list. The overlap is then cut straight. Give each avatar `shape="rounded"` as well.
 
 ## Know what it can't do
 

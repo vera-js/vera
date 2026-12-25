@@ -56,7 +56,7 @@ const withCopy = (body) => {
   let count = 0;
   return body.replace(/<pre>([\s\S]*?)<\/pre>/g, (_, inner) => {
     const id = `code-${++count}`;
-    return `<div class="code"><button type="button" data-vera-copy-button data-copy-from="${id}">Copy</button><pre id="${id}" tabindex="0">${inner}</pre></div>`;
+    return `<div class="code"><button type="button" data-vera-copy-button data-vera-copy-from="${id}">Copy</button><pre id="${id}" tabindex="0">${inner}</pre></div>`;
   });
 };
 

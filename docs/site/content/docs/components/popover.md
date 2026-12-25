@@ -25,7 +25,7 @@ Use the browser's own `popover`, and add `data-vera-popover` for its place and l
 
 ## Choose where it opens
 
-It opens below the button, lined up with the button's start. `data-placement` picks another side:
+It opens below the button, lined up with the button's start. `data-vera-placement` picks another side:
 
 - `block-start`: above
 - `inline-start`: before the button, which is left on an English page

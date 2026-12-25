@@ -13,7 +13,7 @@ export const resizerDemo = {
       title: 'An inspector it names, which a drag can collapse',
       note: 'In Spanish: what a screen reader hears',
       markup:
-        '<div lang="es" style="display:flex;inline-size:100%;min-block-size:8em"><div style="flex:1;min-width:0">Lienzo</div><div data-vera-resizer data-vera-collapsible data-value-text="{count} píxeles" data-collapsed-text="Contraído" role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="160" aria-controls="demo-resizer-inspector" aria-label="Ancho del inspector"></div><aside id="demo-resizer-inspector" style="width:160px;min-width:120px;max-width:280px;padding-inline-start:1em">Inspector</aside></div>',
+        '<div lang="es" style="display:flex;inline-size:100%;min-block-size:8em"><div style="flex:1;min-width:0">Lienzo</div><div data-vera-resizer data-vera-collapsible data-vera-value-text="{count} píxeles" data-vera-collapsed-text="Contraído" role="separator" tabindex="0" aria-orientation="vertical" aria-valuenow="160" aria-controls="demo-resizer-inspector" aria-label="Ancho del inspector"></div><aside id="demo-resizer-inspector" style="width:160px;min-width:120px;max-width:280px;padding-inline-start:1em">Inspector</aside></div>',
     },
     {
       title: 'Up and down',

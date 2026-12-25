@@ -12,11 +12,11 @@ export const badgeDemo = {
     {
       title: 'Solid',
       markup:
-        '<span data-vera-badge data-vera-badge-variant="solid">Draft</span> <span data-vera-badge="accent" data-vera-badge-variant="solid">New</span> <span data-vera-badge="success" data-vera-badge-variant="solid">Paid</span> <span data-vera-badge="warning" data-vera-badge-variant="solid">Due soon</span> <span data-vera-badge="danger" data-vera-badge-variant="solid">Overdue</span>',
+        '<span data-vera-badge data-vera-appearance="filled">Draft</span> <span data-vera-badge="accent" data-vera-appearance="filled">New</span> <span data-vera-badge="success" data-vera-appearance="filled">Paid</span> <span data-vera-badge="warning" data-vera-appearance="filled">Due soon</span> <span data-vera-badge="danger" data-vera-appearance="filled">Overdue</span>',
     },
     {
       title: 'Outline',
-      markup: '<span data-vera-badge data-vera-badge-variant="outline">Draft</span> <span data-vera-badge="accent" data-vera-badge-variant="outline">New</span> <span data-vera-badge="danger" data-vera-badge-variant="outline">Overdue</span>',
+      markup: '<span data-vera-badge data-vera-appearance="outlined">Draft</span> <span data-vera-badge="accent" data-vera-appearance="outlined">New</span> <span data-vera-badge="danger" data-vera-appearance="outlined">Overdue</span>',
     },
     { title: 'In a heading', note: 'It grows with the text around it', markup: '<h3>Invoices <span data-vera-badge="accent">12</span></h3>' },
     { title: 'A hue of your own', markup: '<span data-vera-badge style="--vera-badge-color:#0a7c86">documentation</span>' },

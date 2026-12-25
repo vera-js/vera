@@ -16,22 +16,22 @@
           "description": "Marks the button. Give it type=\"button\" in a form."
         },
         {
-          "name": "data-copy",
+          "name": "data-vera-copy",
           "on": "the button",
-          "description": "The text to copy, where data-copy-from is not there."
+          "description": "The text to copy, where data-vera-copy-from is not there."
         },
         {
-          "name": "data-copy-from",
+          "name": "data-vera-copy-from",
           "on": "the button",
           "description": "The id of the element to copy: a field's value, else its text as it is seen."
         },
         {
-          "name": "data-copied-label",
+          "name": "data-vera-copied-label",
           "on": "the button",
           "description": "What is said once it is copied. Default \"Copied\"."
         },
         {
-          "name": "data-failed-label",
+          "name": "data-vera-failed-label",
           "on": "the button",
           "description": "What is said when it could not be. Default \"Could not copy\"."
         },

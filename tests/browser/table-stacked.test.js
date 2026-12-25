@@ -1,5 +1,5 @@
 /**
- * **`data-stacked` in the engines**: which width stacks a table, what a cell shows, the headers that stay and the ones that are
+ * **`data-vera-stacked` in the engines**: which width stacks a table, what a cell shows, the headers that stay and the ones that are
  * clipped, sorting while stacked, and each table that must stay a table. No row reads the engine's accessibility tree: the
  * roles are read as written, and axe's rules. Headless: never time with it.
  */
@@ -11,9 +11,9 @@ const made = [];
 afterEach(() => {
   for (const node of made.splice(0)) node.remove();
 });
-const HEAD = '<caption>Orders</caption><thead><tr><th scope="col"><button type="button" data-vera-part="sort">Name</button></th><th scope="col">Note</th><th scope="col" data-numeric><button type="button" data-vera-part="sort">Total</button></th></tr></thead>';
-const BODY = '<tbody><tr><th scope="row">Ada</th><td>first</td><td data-numeric>9</td></tr><tr><th scope="row">Grace</th><td>second</td><td data-numeric>1</td></tr></tbody>';
-const table = (attributes = 'data-stacked', body = BODY) => `<table data-vera-table ${attributes}>${HEAD}${body}</table>`;
+const HEAD = '<caption>Orders</caption><thead><tr><th scope="col"><button type="button" data-vera-part="sort">Name</button></th><th scope="col">Note</th><th scope="col" data-vera-numeric><button type="button" data-vera-part="sort">Total</button></th></tr></thead>';
+const BODY = '<tbody><tr><th scope="row">Ada</th><td>first</td><td data-vera-numeric>9</td></tr><tr><th scope="row">Grace</th><td>second</td><td data-vera-numeric>1</td></tr></tbody>';
+const table = (attributes = 'data-vera-stacked', body = BODY) => `<table data-vera-table ${attributes}>${HEAD}${body}</table>`;
 const place = (markup, width = 320, wrapper = 'data-vera-table-scroll') => {
   const box = document.body.appendChild(document.createElement('div'));
   box.style.cssText = `inline-size:${width}px;font:16px/1.25 sans-serif`;
@@ -45,8 +45,8 @@ it('a cell shows its column\'s name above its value, with empty alternative text
   const names = () => cells().map((cell) => style(cell, '::before').content);
   /** A computed `content` may be the text or still the attr() it comes from. */
   for (const [i, name] of ['Name', 'Note', 'Total'].entries()) {
-    expect(cells()[i].getAttribute('data-label'), ON).to.equal(name);
-    expect(names()[i], ON).to.match(new RegExp(`^(?:"${name}"|attr\\(data-label\\))`));
+    expect(cells()[i].getAttribute('data-vera-cell-label'), ON).to.equal(name);
+    expect(names()[i], ON).to.match(new RegExp(`^(?:"${name}"|attr\\(data-vera-cell-label\\))`));
   }
   expect(names()[0], `${ON}: not read a second time`).to.match(/\/ ""$/);
   expect(style(cells()[2]).textAlign, `${ON}: a number lines up with its name`).to.equal('start');
@@ -63,15 +63,15 @@ it('the headers that sort stay in one line and sort; the one that does not is cl
   total.querySelector('button').click();
   expect([...at.tBodies[0].rows].map((row) => row.cells[0].textContent), ON).to.deep.equal(['Grace', 'Ada']);
   expect(style(total.querySelector('button'), '::after').content, ON).to.contain('▲');
-  expect(at.tBodies[0].rows[0].cells[2].getAttribute('data-label'), ON).to.equal('Total');
+  expect(at.tBodies[0].rows[0].cells[2].getAttribute('data-vera-cell-label'), ON).to.equal('Total');
 });
 
-it('what stays a table: no data-stacked, no wrapper, the look off, a grid, and a row that was not written yet (CONTROL: written, it stacks)', () => {
+it('what stays a table: no data-vera-stacked, no wrapper, the look off, a grid, and a row that was not written yet (CONTROL: written, it stacks)', () => {
   const stays = {
-    'no data-stacked': place(table('')),
+    'no data-vera-stacked': place(table('')),
     'no wrapper': place(table(), 320, ''),
-    'its own look off': place(table('data-stacked data-vera-look="none"')),
-    'a grid': place(table('data-stacked role="grid"')),
+    'its own look off': place(table('data-vera-stacked data-vera-look="none"')),
+    'a grid': place(table('data-vera-stacked role="grid"')),
   };
   for (const [what, { table: at }] of Object.entries(stays)) expect(style(at).display, `${ON}: ${what}`).to.equal('table');
   const { table: at } = place(table());
@@ -101,7 +101,7 @@ it('a hidden row, a hidden cell and a hidden table stay hidden while stacked (CO
 });
 
 it('nothing overflows a stacked table, so its wrapper is no stop for Tab; a sticky column does not stick (CONTROL: wide, it does)', () => {
-  const { box, wrapper, table: at, cells } = place(table('data-stacked data-sticky="column" data-borders="all"'));
+  const { box, wrapper, table: at, cells } = place(table('data-vera-stacked data-vera-sticky="column" data-vera-borders="all"'));
   expect(wrapper.scrollWidth, ON).to.equal(wrapper.clientWidth);
   expect([style(cells()[0]).position, style(cells()[0]).borderInlineEndWidth, style(at).borderInlineStartWidth], ON).to.deep.equal(['static', '0px', '0px']);
   box.style.inlineSize = '600px';

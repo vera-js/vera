@@ -1,19 +1,20 @@
 /**
- * **A header that is dragged to another place, or stepped there by Shift and an arrow** (`data-movable` on its `<th>`).
+ * **A header that is dragged to another place, or stepped there by Shift and an arrow** (`data-vera-movable` on its `<th>`).
  *
  * A column changes places only with those beside it that can move too, so one that cannot (a sticky first column) stays where it is and
  * nothing passes it. `@verajs/hooks/sortable` orders the `<li>`s of a list, downward, by a handle in each, and moves the rows aside as it goes; a
  * column is a cell in every row, so here a line shows the place and the cells move once, at the end.
  */
-import { borrow, dragOn, WRITABLE } from '@verajs/components-utils';
+import { borrow, dragOn, optionOf, WRITABLE } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { change } from './order.js';
+import { HEADER as MOVABLE } from './sheet.js';
 import type { Borrowed } from '@verajs/components-utils';
 
 type Header = HTMLTableCellElement;
 
-const HEADER = '[data-vera-table]>thead>tr>th[data-movable]';
+const HEADER = `[data-vera-table]${MOVABLE}`;
 /** What a header holds that a press may be on. */
 const CONTROL = `a[href],button,input,select,summary,label,[tabindex],${WRITABLE}`;
 /**
@@ -44,7 +45,7 @@ const rtl = (header: Header): boolean => header.matches(':dir(rtl)');
 /** The headers around `header` with no fixed one between, the shown ones: a hidden column is passed over. */
 const runOf = (header: Header): Header[] => {
   const cells = [...(header.parentElement as HTMLTableRowElement).cells];
-  const free = (cell: Header | undefined): boolean => cell !== undefined && (!!cell.hidden || cell.hasAttribute('data-movable'));
+  const free = (cell: Header | undefined): boolean => cell !== undefined && (!!cell.hidden || optionOf(cell, 'data-vera-movable') !== null);
   let first = cells.indexOf(header);
   let last = first;
   while (free(cells[first - 1])) first--;
@@ -93,7 +94,7 @@ const mark = ({ header, run, sign, over, lent }: Held): void => {
 
 const check = (header: Header): void => {
   if (header.tabIndex < 0 && header.querySelector('a[href],button') === null && header.closest('table')!.getAttribute('role') !== 'grid')
-    warnOnce('table', '<th data-movable>', 'table-move-no-key', __DEV__ && PROSE['table-move-no-key'](), header);
+    warnOnce('table', '<th data-vera-movable>', 'table-move-no-key', __DEV__ && PROSE['table-move-no-key'](), header);
 };
 
 /**

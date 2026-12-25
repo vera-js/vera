@@ -96,7 +96,7 @@ It searches only the rows in the page. For rows that your server keeps, filter o
 
 ## Let people resize or move columns
 
-Both come from the [table](/docs/components/table). Import `@vera-components/table/resize` or `@vera-components/table/move`, add `data-vera-table` to the `<table>`, and write the handle or `data-movable` as that page shows.
+Both come from the [table](/docs/components/table). Import `@vera-components/table/resize` or `@vera-components/table/move`, add `data-vera-table` to the `<table>`, and write the handle or `data-vera-movable` as that page shows.
 
 - To resize from the keyboard, press Enter or F2 on the header. The arrow keys then change the width, and Escape goes back to the header. If the header has a sort button too, Tab goes on from it to the handle.
 - To move a column, press Shift with Left or Right on its header.

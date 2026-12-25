@@ -32,7 +32,7 @@ test.after(() => {
 });
 
 /** Four columns: the first stays, the others move. */
-const HEADS = '<th>Id</th><th data-movable><button type="button">Name</button></th><th data-movable>Total <button type="button">Filter</button></th><th data-movable><button type="button">Note</button></th>';
+const HEADS = '<th>Id</th><th data-vera-movable><button type="button">Name</button></th><th data-vera-movable>Total <button type="button">Filter</button></th><th data-vera-movable><button type="button">Note</button></th>';
 const place = ({ heads = HEADS, cols = '', attributes = '', body = '<tr><td>1</td><td>n1</td><td>t1</td><td>x1</td></tr><tr><td>2</td><td>n2</td><td>t2</td><td>x2</td></tr>' } = {}) => {
   document.body.innerHTML = `<table data-vera-table ${attributes}>${cols}<thead><tr>${heads}</tr></thead><tbody>${body}</tbody></table>`;
   return document.querySelector('table');
@@ -61,7 +61,7 @@ test('Shift and an arrow move the column a place in every row, keep the focus, a
   assert.deepEqual(read(table, 1), ['1', 'n1', 't1', 'x1']);
 });
 
-test('a column with no data-movable stays where it is and is not passed; the last one goes no further', () => {
+test('a column with no data-vera-movable stays where it is and is not passed; the last one goes no further', () => {
   const table = place();
   const button = header(table, 'Name').querySelector('button');
   assert.equal(press(button, 'ArrowLeft'), true, 'taken, so the page does nothing else with it');
@@ -117,7 +117,7 @@ test('a canceled move changes nothing and says nothing (CONTROL: not canceled, i
 });
 
 test('the words are the page\'s, and a column\'s name is its abbr, else its text without its controls\'', async () => {
-  const table = place({ attributes: 'data-moved-message="{column} ist jetzt Spalte {place} von {count}"' });
+  const table = place({ attributes: 'data-vera-moved-message="{column} ist jetzt Spalte {place} von {count}"' });
   press(header(table, 'Total').querySelector('button'), 'ArrowRight');
   assert.equal(await announced('Total ist jetzt Spalte 4 von 4'), 'Total ist jetzt Spalte 4 von 4');
   header(table, 'Name').abbr = 'Kunde';
@@ -126,7 +126,7 @@ test('the words are the page\'s, and a column\'s name is its abbr, else its text
 });
 
 test('the keys of a field in a header are the field\'s (CONTROL: a button\'s are not)', () => {
-  const table = place({ heads: '<th data-movable><input aria-label="Find"><button type="button">A</button></th><th data-movable>B</th><th>C</th><th>D</th>' });
+  const table = place({ heads: '<th data-vera-movable><input aria-label="Find"><button type="button">A</button></th><th data-vera-movable>B</th><th>C</th><th>D</th>' });
   assert.equal(press(table.querySelector('input'), 'ArrowRight'), false);
   assert.deepEqual(heard, []);
   assert.equal(press(table.querySelector('button'), 'ArrowRight'), true, 'CONTROL');
@@ -136,7 +136,7 @@ test('the keys of a field in a header are the field\'s (CONTROL: a button\'s are
 test('a header that only a pointer can move is named in development (CONTROL: with a button it is not)', () => {
   const down = (node) => node.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 2 }));
   const said = () => warned.filter((line) => line.includes('table-move-no-key')).length;
-  const table = place({ heads: '<th data-movable>A</th><th data-movable><button type="button">B</button></th><th>C</th><th>D</th>' });
+  const table = place({ heads: '<th data-vera-movable>A</th><th data-vera-movable><button type="button">B</button></th><th>C</th><th>D</th>' });
   down(table.querySelector('button'));
   assert.equal(said(), 0, 'CONTROL');
   down(header(table, 'A'));
@@ -145,7 +145,7 @@ test('a header that only a pointer can move is named in development (CONTROL: wi
 
 test('in a <vera-data-grid>: the header cell is stepped with its focus and tab stop, and an open edit stays with its cell', async () => {
   document.body.innerHTML =
-    '<vera-data-grid><table data-vera-table aria-label="T"><thead><tr><th data-key="a" data-movable>A</th><th data-key="b" data-movable data-editable>B</th><th data-key="c" data-movable>C</th></tr></thead><tbody><tr data-key="1"><td>1</td><td>2</td><td>3</td></tr></tbody></table></vera-data-grid>';
+    '<vera-data-grid><table data-vera-table aria-label="T"><thead><tr><th data-key="a" data-vera-movable>A</th><th data-key="b" data-vera-movable data-editable>B</th><th data-key="c" data-vera-movable>C</th></tr></thead><tbody><tr data-key="1"><td>1</td><td>2</td><td>3</td></tr></tbody></table></vera-data-grid>';
   const el = document.querySelector('vera-data-grid');
   const table = el.querySelector('table');
   const settle = async () => {
@@ -196,7 +196,7 @@ test('a shadow root is served after adopt (CONTROL: not before), and a key there
 
 test('the name said holds the sort button\'s words where they stand, and no other button\'s (CONTROL: a header of text alone)', async () => {
   const heads =
-    '<th data-movable><button type="button" data-vera-part="sort">Total</button> (USD) <button type="button">Filter</button></th><th data-movable>Net <button type="button" data-vera-part="sort" aria-label="price">▲</button></th><th data-movable tabindex="0">Note</th><th>Id</th>';
+    '<th data-vera-movable><button type="button" data-vera-part="sort">Total</button> (USD) <button type="button">Filter</button></th><th data-vera-movable>Net <button type="button" data-vera-part="sort" aria-label="price">▲</button></th><th data-vera-movable tabindex="0">Note</th><th>Id</th>';
   const table = place({ heads });
   const [total, net, note] = table.tHead.rows[0].cells;
   press(total.querySelector('button'), 'ArrowRight');

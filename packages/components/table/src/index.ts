@@ -3,8 +3,8 @@
  * Importing it installs the look and one listener set on the document; `adopt(root)` does the same for a shadow root, whose
  * `change` and `reset` never reach the document. Nothing is set up per table or per row, so rows a framework adds later work.
  */
-import { adoptOwnSheet } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
+import { adoptOwnSheet, optionOf } from '@verajs/components-utils';
+import { sayRenamed, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { expand, isOpen, syncExpand } from './expand.js';
 import { fire } from './fire.js';
@@ -62,7 +62,7 @@ const onClick = (event: Event): void => {
   if (button.getAttribute('data-vera-part') === 'expand') return onExpand(event, button);
   const header = button.closest('th')!;
   const table = header.closest('table')!;
-  const manual = table.getAttribute('data-sort') === 'manual';
+  const manual = optionOf(table, 'data-vera-sort') === 'manual';
   const detail: TableSortDetail = { header, direction: header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending' };
   const go = fire(table, 'beforetablesort', detail, true);
   /** A submit button or a link sorts on the server with no script; it still does where the server is to sort, or where this cannot. */
@@ -105,7 +105,7 @@ const onFocus = (event: Event): void => {
 const syncAll = (root: Root): void => {
   for (const table of root.querySelectorAll<HTMLTableElement>('[data-vera-table]')) {
     syncSelection(table);
-    if (table.hasAttribute('data-stacked')) syncStacked(table);
+    syncStacked(table);
   }
 };
 
@@ -118,6 +118,7 @@ const onReset = (event: Event): void => {
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Root): void => {
   adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'table', [['[data-vera-table]', 'data-zebra'], ['[data-vera-table]', 'data-density'], ['[data-vera-table]', 'data-borders'], ['[data-vera-table]', 'data-sticky'], ['[data-vera-table]', 'data-stacked'], ['[data-vera-table]', 'data-sort'], ['[data-vera-table] :is(td,th)', 'data-numeric'], ['[data-vera-table] :is(td,th)', 'data-sort-value'], ['[data-vera-table] :is(td,th)', 'data-label', 'data-vera-cell-label']]);
   const doc = root.ownerDocument ?? (root as Document);
   const holder = root as unknown as Record<string, unknown>;
   if (holder[LISTENING] === doc) return;

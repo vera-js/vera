@@ -71,7 +71,7 @@ it('in forced colors only the current page has an edge to see (CONTROL: forced c
 });
 
 it('each row is a 24px target at least, the marker is ours alone, and horizontal is one row', () => {
-  place(`${GROUPS('data-vera-nav', 'open')}<nav data-vera-nav data-orientation="horizontal" aria-label="Top"><ul><li><a href="#x">X</a></li><li><a href="#y">Y</a></li></ul></nav>`);
+  place(`${GROUPS('data-vera-nav', 'open')}<nav data-vera-nav data-vera-orientation="horizontal" aria-label="Top"><ul><li><a href="#x">X</a></li><li><a href="#y">Y</a></li></ul></nav>`);
   for (const row of box.querySelectorAll('#plain,#one,#deep')) expect(row.getBoundingClientRect().height, `${ON}: ${row.id}`).to.be.at.least(24);
   expect(style(box.querySelector('#one')).listStyleType, `${ON}: no engine marker`).to.equal('none');
   expect(style(box.querySelector('#one'), '::after').content, `${ON}: our chevron`).to.equal('""');

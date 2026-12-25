@@ -6,7 +6,7 @@
  * a move between two elements of one shadow tree never reaches the document.
  */
 import { adoptOwnSheet, hoverLayer, markPlaced } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
+import { sayRenamed, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sheet.js';
 
@@ -80,6 +80,7 @@ const listen = hoverLayer({
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'tooltip', [['[data-vera-tooltip]', 'data-placement'], ['[data-vera-tooltip]', 'data-delay']]);
   listen(root);
 };
 

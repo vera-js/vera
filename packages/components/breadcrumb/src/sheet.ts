@@ -5,7 +5,7 @@
  *   one pseudo-element. `data-vera-look="none"` on the `<nav>` drops the look.
  * - **The separator is generated content with empty alternative text**, so a screen reader hears the links and no slashes. The
  *   declaration without the text comes first, for an engine that refuses the other whole.
- *   The default is a chevron drawn by borders, which turns with the writing direction; `data-separator="slash"` is a slash.
+ *   The default is a chevron drawn by borders, which turns with the writing direction; `data-vera-divider="slash"` is a slash.
  * - **The current page** is the author's `aria-current="page"`: heavier and never color alone.
  */
 import { FG, FG_MUTED, FOCUS, RADIUS } from '@verajs/components-utils';
@@ -26,10 +26,10 @@ export const LOOK =
   `${at(`${LIST}>li>a:hover`)}{color:${FG}}` +
   `${at(`${LIST}>li>a:focus-visible`)}{outline:2px solid ${FOCUS};outline-offset:1px}` +
   `${at(`${LIST}>li>[aria-current="page"]`)}{color:${FG};font-weight:600;text-decoration:none;padding-inline:.25em}` +
-  `${at(`:not([data-separator])${LATER}`)}::before{content:"";flex:none;box-sizing:border-box;inline-size:.4em;block-size:.4em;margin-inline:.25em;` +
+  `${at(`:not([data-vera-divider],[data-separator])${LATER}`)}::before{content:"";flex:none;box-sizing:border-box;inline-size:.4em;block-size:.4em;margin-inline:.25em;` +
   'border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}' +
-  `${at(`:not([data-separator])${LATER}:dir(rtl)`)}::before{transform:rotate(45deg) scale(-1)}` +
-  `${at(`[data-separator="slash"]${LATER}`)}::before{content:"/";content:"/" / ""}` +
+  `${at(`:not([data-vera-divider],[data-separator])${LATER}:dir(rtl)`)}::before{transform:rotate(45deg) scale(-1)}` +
+  `${at(`:is([data-vera-divider="slash"],[data-separator="slash"])${LATER}`)}::before{content:"/";content:"/" / ""}` +
   /* From here on, what holds with the look off too. */
   /** A display of the look would win over the engine's own rule for `hidden`. */
   ':where([data-vera-breadcrumb] :is(ol,ul,li,a)[hidden]:not([hidden="until-found"])){display:none}';

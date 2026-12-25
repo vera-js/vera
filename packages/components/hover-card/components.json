@@ -24,7 +24,7 @@
           "description": "Hides the card before any script runs. Without it the package writes it, and development warns."
         },
         {
-          "name": "data-placement",
+          "name": "data-vera-placement",
           "on": "the card",
           "values": [
             "block-start",
@@ -34,7 +34,7 @@
           "description": "The side it opens on; below the link without it. It flips when there is no room."
         },
         {
-          "name": "data-delay",
+          "name": "data-vera-delay",
           "on": "the card",
           "description": "Its own wait before it opens, in milliseconds. Default 600."
         },

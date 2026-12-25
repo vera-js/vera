@@ -7,6 +7,7 @@
  * protocol: a later copy reads an earlier one's, so members are only ever added.
  */
 import { composing } from './composing.js';
+import { optionOf } from './option-name.js';
 import type { HoverLayer } from './types.js';
 
 /** What a document knows of its hovered layers: one is open at a time. */
@@ -87,7 +88,8 @@ export const hoverLayer = (own: HoverLayer): ((root: Document | ShadowRoot) => v
   };
 
   const waitOf = (trigger: Element, usual: number): number => {
-    const given = parseFloat(own.layerOf(trigger)?.getAttribute('data-delay') ?? '');
+    const layer = own.layerOf(trigger);
+    const given = parseFloat((layer && optionOf(layer, 'data-vera-delay')) ?? '');
     return given >= 0 ? given : usual;
   };
 

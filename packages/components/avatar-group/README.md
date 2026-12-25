@@ -28,7 +28,7 @@ Each face needs its person's name, unless the name is printed beside it.
 is. No number is worked out here: your server knows it.
 
 **Size.** Set `--vera-avatar-size` (2.5em) on the list: the faces and the overlap both read it, at least 24px. Every face in a group is one size, so
-leave `scale` off the avatars. Leave the status dot off too: the next face is over it. `data-shape="rounded"` on the list is for faces that are not circles.
+leave `scale` off the avatars. Leave the status dot off too: the next face is over it. `data-vera-shape="rounded"` on the list is for faces that are not circles.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` on the list drops them.
 

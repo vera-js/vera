@@ -16,7 +16,7 @@
           "description": "Marks the list. Keep role=\"list\" and a name on it."
         },
         {
-          "name": "data-shape",
+          "name": "data-vera-shape",
           "on": "the list",
           "values": [
             "rounded"

@@ -11,7 +11,7 @@ package: button-group
 Add `data-vera-button-group` to your own `role="group"`, and give the group a name.
 
 ```html
-<div role="group" aria-label="Formatting" data-vera-button-group data-toggles>
+<div role="group" aria-label="Formatting" data-vera-button-group data-vera-toggles>
   <button type="button" aria-pressed="false">Bold</button>
   <button type="button" aria-pressed="true">Italic</button>
 </div>
@@ -19,11 +19,11 @@ Add `data-vera-button-group` to your own `role="group"`, and give the group a na
 
 - The buttons are direct children. A `<vera-button>` around each works too, and so does a link.
 - Tab reaches each button. For one Tab stop and arrow keys, use a [toolbar](/docs/components/toolbar).
-- `data-orientation="vertical"` puts them in a column.
+- `data-vera-orientation="vertical"` puts them in a column.
 
 ## Let a press switch a button on and off
 
-With `data-toggles`, a press changes the button's `aria-pressed`. Any number of buttons can be on. Listen for `buttongrouptoggle` to know.
+With `data-vera-toggles`, a press changes the button's `aria-pressed`. Any number of buttons can be on. Listen for `buttongrouptoggle` to know.
 
 ```js
 document.addEventListener('buttongrouptoggle', ({ target, detail }) => {
@@ -33,7 +33,7 @@ document.addEventListener('buttongrouptoggle', ({ target, detail }) => {
 
 `beforebuttongrouptoggle` comes first. Call `preventDefault()` on it to leave the button as it is.
 
-Leave `data-toggles` out if your framework writes `aria-pressed` itself. If only one choice can be on, use a [radio group](/docs/components/radio-group), which a form also sends.
+Leave `data-vera-toggles` out if your framework writes `aria-pressed` itself. If only one choice can be on, use a [radio group](/docs/components/radio-group), which a form also sends.
 
 ## Add a menu beside the main button
 

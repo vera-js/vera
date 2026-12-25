@@ -1,5 +1,5 @@
 /**
- * **What `data-stacked` writes, in jsdom, through the real bundle**: the roles, each cell's column name, what is written again
+ * **What `data-vera-stacked` writes, in jsdom, through the real bundle**: the roles, each cell's column name, what is written again
  * after a change, and the tables that are left alone. The layout is tests/browser/table-stacked.test.js's. Both builds.
  */
 import { afterEach, test } from 'node:test';
@@ -26,14 +26,14 @@ test.after(() => {
 
 const HEAD = '<thead><tr><th><input type="checkbox" data-vera-part="all-check" aria-label="All"></th><th scope="col"><button type="button" data-vera-part="sort">\n  Customer </button></th><th abbr="Total">Total, with tax</th></tr></thead>';
 const BODY = '<tbody><tr><td>x</td><th scope="row">Ada</th><td>5</td></tr><tr data-vera-part="detail" hidden><td colspan="3">more</td></tr></tbody>';
-const markup = ({ attributes = 'data-stacked', head = HEAD, body = BODY, more = '<caption>Orders</caption>' } = {}) => `<table data-vera-table ${attributes}>${more}${head}${body}<tfoot><tr><td></td><th scope="row">All</th><td>5</td></tr></tfoot></table>`;
+const markup = ({ attributes = 'data-vera-stacked', head = HEAD, body = BODY, more = '<caption>Orders</caption>' } = {}) => `<table data-vera-table ${attributes}>${more}${head}${body}<tfoot><tr><td></td><th scope="row">All</th><td>5</td></tr></tfoot></table>`;
 const place = (options) => {
   document.body.innerHTML = markup(options);
   return document.querySelector('table');
 };
 const roles = (row) => [row, ...row.cells].map((node) => node.getAttribute('role')).join(' ');
-const labels = (row) => [...row.cells].map((cell) => cell.getAttribute('data-label'));
-const written = (table) => table.querySelectorAll('[role],[data-label]').length + Number(table.hasAttribute('role'));
+const labels = (row) => [...row.cells].map((cell) => cell.getAttribute('data-vera-cell-label'));
+const written = (table) => table.querySelectorAll('[role],[data-vera-cell-label]').length + Number(table.hasAttribute('role'));
 
 test('every part gets its role, and each cell its column\'s name: the header\'s abbr, else its text; a wide cell and a column with no text get none', () => {
   const table = place();
@@ -47,8 +47,8 @@ test('every part gets its role, and each cell its column\'s name: the header\'s 
   assert.deepEqual(warned, []);
 });
 
-test('a table without data-stacked, or with a role of its own, is left as it is (CONTROL: with it, written)', () => {
-  for (const [attributes, count] of [['', 0], ['data-stacked role="grid"', 1], ['data-stacked role="presentation"', 1]]) {
+test('a table without data-vera-stacked, or with a role of its own, is left as it is (CONTROL: with it, written)', () => {
+  for (const [attributes, count] of [['', 0], ['data-vera-stacked role="grid"', 1], ['data-vera-stacked role="presentation"', 1]]) {
     const table = place({ attributes });
     syncStacked(table);
     assert.equal(written(table), count, attributes);
@@ -72,7 +72,7 @@ test('a rowspan in the body is refused, said once in development (CONTROL: a row
 });
 
 test('called again it writes a changed header and a new row, and nothing else; a role and a name the page gave stay', async () => {
-  const table = place({ attributes: 'data-stacked aria-label="Mine"', body: BODY.replace('<td>5', '<td role="gridcell">5') });
+  const table = place({ attributes: 'data-vera-stacked aria-label="Mine"', body: BODY.replace('<td>5', '<td role="gridcell">5') });
   syncStacked(table);
   assert.deepEqual([table.getAttribute('aria-label'), table.hasAttribute('aria-labelledby')], ['Mine', false]);
   assert.equal(table.tBodies[0].rows[0].cells[2].getAttribute('role'), 'gridcell');
@@ -102,7 +102,7 @@ test('under a header of two rows a cell has the lower one\'s name, by the grid\'
   assert.equal(roles(table.tHead.rows[0]), 'row columnheader columnheader');
 });
 
-test('a table that is there as its root is adopted is written by itself, one without data-stacked is not', () => {
+test('a table that is there as its root is adopted is written by itself, one without data-vera-stacked is not', () => {
   assert.equal(document.readyState, 'complete', 'CONTROL: the page has loaded');
   const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
   root.innerHTML = markup() + markup({ attributes: '' });

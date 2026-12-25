@@ -23,10 +23,10 @@ const place = async (markup) => {
 const style = (node, pseudo) => getComputedStyle(node, pseudo);
 const rect = (node) => node.getBoundingClientRect();
 const crumbs = (attributes) => `<nav ${attributes} aria-label="Breadcrumb"><ol><li><a href="#a">Home</a></li><li><a href="#b">Shop</a></li><li><a href="#c" aria-current="page">Mugs</a></li></ol></nav>`;
-const steps = (attributes) => `<ol ${attributes}><li data-status="complete">Cart</li><li aria-current="step">Address</li><li data-status="error">Payment</li><li>Done</li></ol>`;
+const steps = (attributes) => `<ol ${attributes}><li data-vera-status="complete">Cart</li><li aria-current="step">Address</li><li data-vera-status="error">Payment</li><li>Done</li></ol>`;
 
 it('breadcrumb: separators between the items, none before the first, none under look none or with no mark (CONTROL)', async () => {
-  const box = await place(crumbs('data-vera-breadcrumb') + crumbs('data-vera-breadcrumb data-separator="slash"') + crumbs('data-vera-breadcrumb data-vera-look="none"') + crumbs(''));
+  const box = await place(crumbs('data-vera-breadcrumb') + crumbs('data-vera-breadcrumb data-vera-divider="slash"') + crumbs('data-vera-breadcrumb data-vera-look="none"') + crumbs(''));
   const before = (nav) => [...nav.querySelectorAll('li')].map((li) => style(li, '::before').content !== 'none');
   const [chevron, slash, none, plain] = box.children;
   expect(before(plain), `${ON}: CONTROL, unmarked`).to.deep.equal([false, false, false]);
@@ -47,7 +47,7 @@ it('pagination: each target is at least 24px and the current page has an edge th
 });
 
 it('steps: a row and a column, the states told apart by their signs, and a line from each marker to the next', async () => {
-  const box = await place(steps('data-vera-steps') + steps('data-vera-steps data-orientation="vertical"'));
+  const box = await place(steps('data-vera-steps') + steps('data-vera-steps data-vera-orientation="vertical"'));
   const [across, down] = box.children;
   const items = [...across.children];
   expect(items.every((item) => Math.abs(rect(item).top - rect(items[0]).top) < 0.5), `${ON}: a row`).to.equal(true);
@@ -87,7 +87,7 @@ it('a list of the author\'s inside an item is the page\'s: no look reaches it (C
 
 /** No row reads the engine's accessibility tree (Playwright dropped it): what the engine computed for each sign is read. */
 it('every drawn sign has empty alternative text where the engine takes one, and is drawn where it does not (CONTROL: a sign with none has none)', async () => {
-  const box = await place(crumbs('data-vera-breadcrumb data-separator="slash"') + steps('data-vera-steps'));
+  const box = await place(crumbs('data-vera-breadcrumb data-vera-divider="slash"') + steps('data-vera-steps'));
   const signs = [...box.querySelectorAll('*')].map((node) => style(node, '::before').content).filter((content) => !['none', 'normal', '""'].includes(content));
   expect(signs.length, `${ON}: CONTROL, signs are drawn`).to.be.at.least(4);
   const plain = document.head.appendChild(document.createElement('style'));
@@ -120,7 +120,7 @@ it('breadcrumb, pagination, steps: what the author hides is hidden, though the l
 
 it('steps: a note is smaller and muted under the name, in the danger color on an error, on its own line down the side (CONTROL: the name)', async () => {
   const item = (status, note) => `<li${status}>Payment <span data-vera-part="note">${note}</span></li>`;
-  const box = await place(`<ol data-vera-steps>${item('', 'Optional')}${item(' data-status="error"', 'Card declined')}</ol><ol data-vera-steps data-orientation="vertical">${item('', 'Optional')}</ol>`);
+  const box = await place(`<ol data-vera-steps>${item('', 'Optional')}${item(' data-vera-status="error"', 'Card declined')}</ol><ol data-vera-steps data-vera-orientation="vertical">${item('', 'Optional')}</ol>`);
   const [across, down] = box.children;
   const [plain, failed] = [...across.querySelectorAll('[data-vera-part="note"]')];
   expect(parseFloat(style(plain).fontSize), ON).to.be.below(parseFloat(style(across.children[0]).fontSize));
@@ -132,7 +132,7 @@ it('steps: a note is smaller and muted under the name, in the danger color on an
 
 it('steps down the side: a long name stays beside its marker, with a note and without (CONTROL: it takes two lines)', async () => {
   const name = 'A step whose name is long enough to take two lines in this narrow list';
-  const box = await place(`<ol data-vera-steps data-orientation="vertical" style="inline-size:200px"><li>${name}</li><li>${name} <span data-vera-part="note">Optional</span></li></ol>`);
+  const box = await place(`<ol data-vera-steps data-vera-orientation="vertical" style="inline-size:200px"><li>${name}</li><li>${name} <span data-vera-part="note">Optional</span></li></ol>`);
   for (const item of box.firstElementChild.children) {
     const range = document.createRange();
     range.selectNodeContents(item.firstChild);
@@ -144,7 +144,7 @@ it('steps down the side: a long name stays beside its marker, with a note and wi
 });
 
 it('steps: the line after a complete step is done though a hidden step comes between (CONTROL: with none hidden, and a later line not done)', async () => {
-  const box = await place(steps('data-vera-steps') + '<ol data-vera-steps><li data-status="complete">Cart</li><li hidden>Gift</li><li aria-current="step">Address</li><li>Done</li></ol>');
+  const box = await place(steps('data-vera-steps') + '<ol data-vera-steps><li data-vera-status="complete">Cart</li><li hidden>Gift</li><li aria-current="step">Address</li><li>Done</li></ol>');
   const [plain, gapped] = box.children;
   const line = (item) => style(item, '::after').backgroundColor;
   expect(line(plain.children[1]), `${ON}: CONTROL, done`).to.not.equal(line(plain.children[3]));
@@ -153,7 +153,7 @@ it('steps: the line after a complete step is done though a hidden step comes bet
 });
 
 it('breadcrumb and steps: an item the page hides at either end takes its separator or line with it (CONTROL: before, it has them)', async () => {
-  const box = await place(crumbs('data-vera-breadcrumb') + steps('data-vera-steps') + steps('data-vera-steps data-orientation="vertical"'));
+  const box = await place(crumbs('data-vera-breadcrumb') + steps('data-vera-steps') + steps('data-vera-steps data-vera-orientation="vertical"'));
   const [nav, across, down] = box.children;
   const drawn = (list, pseudo) => [...list.children].filter((item) => !item.hidden).map((item) => style(item, pseudo).content !== 'none');
   const trail = nav.firstElementChild;

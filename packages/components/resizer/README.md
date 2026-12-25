@@ -62,7 +62,7 @@ property and nothing else, so a rule in a media query that has to win over a dra
 **Where it does nothing.** A grid track of `fr` or a fixed length does not follow its item: use `auto`. The element shrinks within its track while it is dragged, and
 at the end it is put back and nothing is told. Inside a `transform: scale()` the drag and the size are not of one measure.
 
-**Words.** A screen reader hears "240 pixels" and "Collapsed". `data-value-text="{count} px"` and `data-collapsed-text` on the bar are your own;
+**Words.** A screen reader hears "240 pixels" and "Collapsed". `data-vera-value-text="{count} px"` and `data-vera-collapsed-text` on the bar are your own;
 `data-value-text-one`, `-few`, `-other` and so on are the plural forms of the language around it.
 
 **Off:** `aria-disabled="true"` on the bar.

@@ -49,7 +49,7 @@ it('hidden="until-found" leaves a table row in view, which is why a closed one i
 });
 
 it('opening a row moves no stripe', () => {
-  const { box, button } = place(table('data-zebra'));
+  const { box, button } = place(table('data-vera-zebra'));
   const paint = () => [...box.querySelectorAll('tbody > tr:not([data-vera-part])')].map((each) => style(each).backgroundImage);
   const before = paint();
   expect(before[0], `${ON}: CONTROL, there are stripes`).to.not.equal(before[1]);

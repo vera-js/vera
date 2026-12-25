@@ -12,7 +12,7 @@ export const dataGridDemo = {
     {
       title: 'Default',
       markup:
-        '<vera-data-grid><table data-vera-table><caption>Orders</caption><thead><tr><th data-key="name">Customer</th><th data-key="total" data-editable="number" data-numeric>Total</th><th data-key="note" data-editable>Note</th></tr></thead><tbody><tr data-key="1"><th scope="row">Ada</th><td data-value="1204.5" data-numeric>$1,204.50</td><td>Paid</td></tr><tr data-key="2"><th scope="row">Grace</th><td data-value="99" data-numeric>$99.00</td><td></td></tr></tbody></table></vera-data-grid>',
+        '<vera-data-grid><table data-vera-table><caption>Orders</caption><thead><tr><th data-key="name">Customer</th><th data-key="total" data-editable="number" data-vera-numeric>Total</th><th data-key="note" data-editable>Note</th></tr></thead><tbody><tr data-key="1"><th scope="row">Ada</th><td data-value="1204.5" data-vera-numeric>$1,204.50</td><td>Paid</td></tr><tr data-key="2"><th scope="row">Grace</th><td data-value="99" data-vera-numeric>$99.00</td><td></td></tr></tbody></table></vera-data-grid>',
     },
     {
       title: 'A field of your own, and a control in a cell',

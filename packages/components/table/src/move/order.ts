@@ -1,6 +1,6 @@
 /** **The order of the columns, which is the order of the cells in each row**: the DOM is the only state, and nothing remembers an earlier one. */
 import { announce } from '@verajs/hooks/announce';
-import { hasSpans, nameOf, words } from '@verajs/components-utils';
+import { hasSpans, nameOf, words, writtenAs } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { fire } from '../fire.js';
 import { PROSE } from './diagnostics.js';
@@ -46,12 +46,12 @@ const nameIn = (header: HTMLTableCellElement): string => {
   return nameOf(copy, header);
 };
 
-/** Says the column's name and its place among those that show, in the words of the table's `data-moved-message`. */
+/** Says the column's name and its place among those that show, in the words of the table's `data-vera-moved-message`. */
 export const sayColumn = (header: HTMLTableCellElement): void => {
   const table = header.closest('table');
   if (table === null) return;
   const cells = [...(header.parentElement as HTMLTableRowElement).cells].filter((cell) => !cell.hidden);
-  const text = words(table, 'data-moved-message', '{column}, column {place} of {count}', { column: header.abbr || /*@__NOINLINE__*/ nameIn(header), place: cells.indexOf(header) + 1, count: cells.length });
+  const text = words(table, writtenAs(table, 'data-vera-moved-message'), '{column}, column {place} of {count}', { column: header.abbr || /*@__NOINLINE__*/ nameIn(header), place: cells.indexOf(header) + 1, count: cells.length });
   /** One key: of a run of steps the last is heard. */
   if (text !== '') announce(table, text, { key: 'vera-table-move' });
 };

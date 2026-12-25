@@ -23,12 +23,12 @@
           "description": "Scrolls the table. While it overflows, Tab reaches it, by the name of its table."
         },
         {
-          "name": "data-zebra",
+          "name": "data-vera-zebra",
           "on": "the table",
           "description": "Present: a stripe on every other row that shows."
         },
         {
-          "name": "data-density",
+          "name": "data-vera-density",
           "on": "the table",
           "values": [
             "compact",
@@ -37,7 +37,7 @@
           "description": "Less or more room in each cell."
         },
         {
-          "name": "data-borders",
+          "name": "data-vera-borders",
           "on": "the table",
           "values": [
             "all",
@@ -46,7 +46,7 @@
           "description": "Every line, or none; a line under each row without it."
         },
         {
-          "name": "data-sticky",
+          "name": "data-vera-sticky",
           "on": "the table",
           "values": [
             "header",
@@ -55,12 +55,12 @@
           "description": "The <thead>, the first cell of each row, or both, separated by a space, stay in view."
         },
         {
-          "name": "data-stacked",
+          "name": "data-vera-stacked",
           "on": "the table",
           "description": "Present: in a wrapper narrower than 30em each row is a block, one cell a line under its column's name."
         },
         {
-          "name": "data-label",
+          "name": "data-vera-cell-label",
           "on": "a body cell of a stacked table",
           "description": "Its column's name, drawn over it. Written from the headers; serve it, with the roles, to have the table stacked at the first paint."
         },
@@ -70,7 +70,7 @@
           "description": "The column's short name, for a stacked cell and for what is said when the column moves. Its text without it."
         },
         {
-          "name": "data-numeric",
+          "name": "data-vera-numeric",
           "on": "a <th>, and each cell under it",
           "description": "Present: at the end of the cell, in digits of one width."
         },
@@ -84,7 +84,7 @@
           "description": "How the column is sorted. Written at each sort; serve it on the column the server sorted by."
         },
         {
-          "name": "data-sort",
+          "name": "data-vera-sort",
           "on": "the table",
           "values": [
             "manual"
@@ -92,7 +92,7 @@
           "description": "A press on a sort button fires beforetablesort and moves nothing: your server or your framework sorts."
         },
         {
-          "name": "data-sort-value",
+          "name": "data-vera-sort-value",
           "on": "a body cell",
           "description": "What the cell is sorted by, before the value of its <data> or <time>, and its text."
         },
@@ -106,17 +106,17 @@
           "description": "Whether the row's details show. Serve it; it is written from the detail row's hidden from then on."
         },
         {
-          "name": "data-value-text",
+          "name": "data-vera-value-text",
           "on": "a resize handle",
           "description": "How a column's width is said, with {count}. Default \"{count} pixels\". Add -one, -few, -other and so on for the plural forms of the language."
         },
         {
-          "name": "data-movable",
+          "name": "data-vera-movable",
           "on": "a <th>",
           "description": "Present, with the ./move entry: the column can be dragged by its header, and moved by Shift and an arrow."
         },
         {
-          "name": "data-moved-message",
+          "name": "data-vera-moved-message",
           "on": "the table",
           "description": "What is said when a column has moved. Default \"{column}, column {place} of {count}\"; empty says nothing."
         },

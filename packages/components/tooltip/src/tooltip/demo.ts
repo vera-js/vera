@@ -9,7 +9,7 @@ export const tooltipDemo = {
     {
       title: 'On another side, at once',
       markup:
-        '<button type="button" aria-describedby="demo-tooltip-below">Below</button> <button type="button" aria-describedby="demo-tooltip-before">Before</button> <button type="button" aria-describedby="demo-tooltip-after">After</button><span id="demo-tooltip-below" data-vera-tooltip data-placement="block-end" data-delay="0" popover="manual">Below the button</span><span id="demo-tooltip-before" data-vera-tooltip data-placement="inline-start" data-delay="0" popover="manual">Before the button</span><span id="demo-tooltip-after" data-vera-tooltip data-placement="inline-end" data-delay="0" popover="manual">After the button</span>',
+        '<button type="button" aria-describedby="demo-tooltip-below">Below</button> <button type="button" aria-describedby="demo-tooltip-before">Before</button> <button type="button" aria-describedby="demo-tooltip-after">After</button><span id="demo-tooltip-below" data-vera-tooltip data-vera-placement="block-end" data-vera-delay="0" popover="manual">Below the button</span><span id="demo-tooltip-before" data-vera-tooltip data-vera-placement="inline-start" data-vera-delay="0" popover="manual">Before the button</span><span id="demo-tooltip-after" data-vera-tooltip data-vera-placement="inline-end" data-vera-delay="0" popover="manual">After the button</span>',
     },
     { title: 'Our look dropped', markup: '<button type="button" aria-describedby="demo-tooltip-plain">Send</button><span id="demo-tooltip-plain" data-vera-tooltip data-vera-look="none" popover="manual">Sends it now</span>' },
   ],

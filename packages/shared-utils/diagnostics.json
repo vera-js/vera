@@ -10,6 +10,15 @@
       "fix": "Remove the stray \"=\" before the name."
     },
     {
+      "code": "attribute-renamed",
+      "params": [
+        "before",
+        "now"
+      ],
+      "message": "has {before}, which is read only until the next minor version.",
+      "fix": "Write {now} in its place."
+    },
+    {
       "code": "attribute-value",
       "params": [
         "name",

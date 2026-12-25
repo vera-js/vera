@@ -5,7 +5,7 @@ export const navSurface = {
   description: 'A look for your own navigation list, its groups native <details>. The links work, a group opens and the keyboard moves as the browser does it.',
   attributes: [
     { name: 'data-vera-nav', on: 'the <nav>', description: 'Marks the <nav>, whose child is the list. Give it a name when the page has more than one.' },
-    { name: 'data-orientation', on: 'the <nav>', values: ['horizontal'], description: 'A top bar of links.' },
+    { name: 'data-vera-orientation', on: 'the <nav>', values: ['horizontal'], description: 'A top bar of links.' },
     { name: 'aria-current', on: 'a link', description: '"page" on the link to this page, "true" on one to the section it is in. A closed group that holds it is marked too.' },
     { name: 'data-vera-look', on: 'the <nav>', values: ['none'], description: 'Drops the look.' },
   ],

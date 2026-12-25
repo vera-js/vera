@@ -73,7 +73,7 @@ describe('button-group: look', () => {
   it('turns with the direction and with vertical', () => {
     const group = (attributes) => `<div role="group" aria-label="g" data-vera-button-group ${attributes}><button class="round">a</button><button class="round">b</button></div>`;
     expect(corners(place(group('dir="rtl"'))[0])).to.deep.equal([false, true, true, false]);
-    expect(corners(place(group('data-orientation="vertical"'))[0])).to.deep.equal([true, true, false, false]);
+    expect(corners(place(group('data-vera-orientation="vertical"'))[0])).to.deep.equal([true, true, false, false]);
   });
 
   it('a hovered button stays under a header outside the group', async () => {
@@ -92,11 +92,11 @@ describe('button-group: toggles', () => {
   const GROUP = (attributes) => `<div role="group" aria-label="g" data-vera-button-group ${attributes}><button aria-pressed="false">a</button><button aria-pressed="true">b</button><button>c</button></div>`;
   const pressed = (buttons) => buttons.map((button) => button.getAttribute('aria-pressed'));
 
-  it('flips any number with data-toggles, and nothing without it', () => {
+  it('flips any number with data-vera-toggles, and nothing without it', () => {
     const plain = place(GROUP(''));
     plain.forEach((button) => button.click());
     expect(pressed(plain)).to.deep.equal(['false', 'true', null]);
-    const on = place(GROUP('data-toggles'));
+    const on = place(GROUP('data-vera-toggles'));
     const heard = [];
     box.addEventListener('buttongrouptoggle', (event) => heard.push([event.target.textContent, event.detail.on]));
     on.forEach((button) => button.click());
@@ -105,14 +105,14 @@ describe('button-group: toggles', () => {
   });
 
   it('a press inside a shadow root in the button is a press on the button', () => {
-    const [a] = place(GROUP('data-toggles'));
+    const [a] = place(GROUP('data-vera-toggles'));
     const inner = a.appendChild(document.createElement('span')).attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
     inner.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
     expect(pressed([a])).to.deep.equal(['true']);
   });
 
   it('a canceled click, a canceled event and an aria-disabled button stay as they are', () => {
-    const [a, b] = place(GROUP('data-toggles'));
+    const [a, b] = place(GROUP('data-vera-toggles'));
     const no = (event) => event.preventDefault();
     a.addEventListener('click', no);
     a.click();
@@ -128,12 +128,12 @@ describe('button-group: toggles', () => {
   });
 
   it('leaves a toolbar inside the group to the toolbar, and flips once in open and closed shadow roots', () => {
-    const [inner] = place('<div role="group" aria-label="g" data-vera-button-group data-toggles><div role="toolbar"><button aria-pressed="false">x</button></div></div>');
+    const [inner] = place('<div role="group" aria-label="g" data-vera-button-group data-vera-toggles><div role="toolbar"><button aria-pressed="false">x</button></div></div>');
     inner.click();
     expect(pressed([inner])).to.deep.equal(['false']);
     for (const mode of ['open', 'closed']) {
       const root = box.appendChild(document.createElement('div')).attachShadow({ mode });
-      root.innerHTML = GROUP('data-toggles');
+      root.innerHTML = GROUP('data-vera-toggles');
       adopt(root);
       adopt(root);
       const button = root.querySelector('button');
@@ -155,7 +155,7 @@ it('button-group: a group the page hides stays hidden (CONTROL: it shows first)'
 });
 
 it('button-group: a hidden first or last button leaves the ends to the next one (CONTROL: shown, it has them)', () => {
-  for (const direction of ['', 'data-orientation="vertical"'])
+  for (const direction of ['', 'data-vera-orientation="vertical"'])
     for (const around of [['', ''], ['<span>', '</span>']]) {
       const buttons = place(`<div data-vera-button-group ${direction} role="group" aria-label="G">${['a', 'b', 'c', 'd'].map((each) => `${around[0]}<button class="round">${each}</button>${around[1]}`).join('')}</div>`);
       const start = corners(buttons[0]);

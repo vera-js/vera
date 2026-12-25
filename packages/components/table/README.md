@@ -11,18 +11,18 @@ const root = document.body.appendChild(document.createElement('div')).attachShad
 adopt(root);
 root.innerHTML = `
   <div data-vera-table-scroll>
-    <table data-vera-table data-zebra data-sticky="column">
+    <table data-vera-table data-vera-zebra data-vera-sticky="column">
       <caption>Orders (use the column headers to sort)</caption>
       <thead>
         <tr>
           <th scope="col" aria-sort="ascending"><button type="button" data-vera-part="sort">Customer</button></th>
           <th scope="col"><button type="button" data-vera-part="sort">Placed</button></th>
-          <th scope="col" data-numeric><button type="button" data-vera-part="sort">Total</button></th>
+          <th scope="col" data-vera-numeric><button type="button" data-vera-part="sort">Total</button></th>
         </tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Ada</th><td><time datetime="2026-11-28">28 November</time></td><td data-numeric><data value="1204.5">$1,204.50</data></td></tr>
-        <tr><th scope="row">Grace</th><td><time datetime="2026-10-02">2 October</time></td><td data-numeric><data value="99">$99.00</data></td></tr>
+        <tr><th scope="row">Ada</th><td><time datetime="2026-11-28">28 November</time></td><td data-vera-numeric><data value="1204.5">$1,204.50</data></td></tr>
+        <tr><th scope="row">Grace</th><td><time datetime="2026-10-02">2 October</time></td><td data-vera-numeric><data value="99">$99.00</data></td></tr>
       </tbody>
     </table>
   </div>`;
@@ -40,13 +40,13 @@ On the `<table data-vera-table>`:
 
 | Attribute | What it does |
 | --- | --- |
-| `data-zebra` | stripes every other row that shows: a `hidden` row is not counted |
-| `data-density="compact"`, `"comfortable"` | less or more room in each cell |
-| `data-borders="all"`, `"none"` | every line, or none; a line under each row without it |
-| `data-stacked` | each row is a block of its own, one cell a line, where the wrapper is narrow: see "Stacked where it is narrow" |
-| `data-sticky="header"`, `"column"`, `"header column"` | the `<thead>`, the first cell of each row, or both stay in view |
+| `data-vera-zebra` | stripes every other row that shows: a `hidden` row is not counted |
+| `data-vera-density="compact"`, `"comfortable"` | less or more room in each cell |
+| `data-vera-borders="all"`, `"none"` | every line, or none; a line under each row without it |
+| `data-vera-stacked` | each row is a block of its own, one cell a line, where the wrapper is narrow: see "Stacked where it is narrow" |
+| `data-vera-sticky="header"`, `"column"`, `"header column"` | the `<thead>`, the first cell of each row, or both stay in view |
 
-On a cell, `data-numeric` aligns it at the end with digits of one width: write it on the `<th>` and on each cell under it.
+On a cell, `data-vera-numeric` aligns it at the end with digits of one width: write it on the `<th>` and on each cell under it.
 Every rule sits in `@layer vera` with zero specificity, so a rule of yours wins, a `:where()` one too; a rule in a layer of
 your own wins once you declare the order first: `@layer vera, yours;`. `data-vera-look="none"` on the table, or on any
 ancestor (one on `<body>` turns every table's look off), drops the look and keeps the behavior; the scrolling wrapper keeps
@@ -54,7 +54,7 @@ its focus ring, its only sign of focus. The look needs cascade layers (Chrome 99
 ancestor also needs container style queries on custom properties (Chrome 111, Firefox 151, Safari 18), and an engine without
 them keeps the look and the switch on the table itself. Turning the look off from an ancestor restyles every table under it
 once. No
-rule changes the `display` of a table, a row or a cell unless you write `data-stacked`: without it a wide table scrolls in its wrapper. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these rows is chosen: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md#a-has-of-your-own-on-the-body)).
+rule changes the `display` of a table, a row or a cell unless you write `data-vera-stacked`: without it a wide table scrolls in its wrapper. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these rows is chosen: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md#a-has-of-your-own-on-the-body)).
 
 **The look as a file.** `@vera-components/table/table.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
@@ -79,11 +79,11 @@ it. If that matters to you, write the three attributes yourself. Full keyboard a
 
 ```html
 <div data-vera-table-scroll>
-  <table data-vera-table data-stacked>…</table>
+  <table data-vera-table data-vera-stacked>…</table>
 </div>
 ```
 
-With `data-stacked`, a table in a wrapper narrower than 30em (480 pixels at the usual text size) shows each row as a block, with
+With `data-vera-stacked`, a table in a wrapper narrower than 30em (480 pixels at the usual text size) shows each row as a block, with
 each cell on a line of its own under its column's name. It is the wrapper's width that counts, so a table in a sidebar stacks on a
 wide screen too. Without the wrapper it never stacks, and neither does it in a browser without container queries (Chrome 105,
 Firefox 110, Safari 16).
@@ -92,14 +92,14 @@ Firefox 110, Safari 16).
 are read one at a time, such as orders or contacts.
 
 - **A cell's name** is its header's `abbr`, else the header's text: `<th abbr="Total">Total, with tax</th>`. It is written in the cell's
-  `data-label`. A cell across several columns gets none. A header that holds more than its name (a filter's button) needs `abbr`.
+  `data-vera-cell-label`. A cell across several columns gets none. A header that holds more than its name (a filter's button) needs `abbr`.
 - **Sorting** still works: headers with a button, a link or a field stay, in a line above the rows. The others are not drawn, and are
   still there for a screen reader. A sticky first column does not stick; a sticky header does.
 - **The roles** a table has by itself are written out (`table`, `rowgroup`, `row`, `columnheader`, `rowheader`, `cell`), because a browser may
   drop them with the layout: Safari did before version 17, as Adrian Roselli found. The caption's `id` goes in the table's `aria-labelledby`.
 - **After your code adds the table or rows, or changes a header**, call `syncStacked(table)`: tables in the page when it loads are done by
   themselves, and nothing is watched. Until then a table with a new row in it scrolls as a table, and does not stack. To have it
-  stacked at the first paint, serve the roles and `data-label`, and link `table.css`.
+  stacked at the first paint, serve the roles and `data-vera-cell-label`, and link `table.css`.
 - **Not stacked**: a table with a `rowspan` in its body, one with a `role` of yours, and one in `<vera-data-grid>`, whose arrow keys follow
   the columns.
 - **The wrapper needs a width from around it**, since it no longer takes one from the table: in a flex row give it `flex: 1`.
@@ -112,7 +112,7 @@ the names drawn in the cells are not read a second time. Test with the ones your
 A press on `data-vera-part="sort"` (a `<button>` or a link, in a `<th>` of the `<thead>`) sorts by that column: ascending first,
 then the other way. `aria-sort` goes to its `<th>` and off the others; on a served table, write it on the column the server sorted by.
 
-- **What a cell is sorted by**: its `data-sort-value`; else the `value` of a `<data>` or the `datetime` of a `<time>` that is
+- **What a cell is sorted by**: its `data-vera-sort-value`; else the `value` of a `<data>` or the `datetime` of a `<time>` that is
   its only element; else its text. "1,234" and "$5" are text to a program: give them one of the first two.
 - **How**: by value when every cell that is not empty is a number, or every one is a date (`2026-11`, `2026-11-28`, or a day
   and a time; a month or a day is its first moment, in local time); else by the nearest `lang`'s rules, with "Room 9" before "Room 10". Equal rows keep their order. Empty cells come
@@ -127,7 +127,7 @@ then the other way. `aria-sort` goes to its `<th>` and off the others; on a serv
 Call it after you add rows to a sorted table: they are not moved by themselves. A control with focus in a row that moves gets it
 back, after a `blur` and a `focus`.
 
-**On the server**, or when a framework renders the rows (it would not know that they moved): write `data-sort="manual"` on the
+**On the server**, or when a framework renders the rows (it would not know that they moved): write `data-vera-sort="manual"` on the
 table. A press then fires `beforetablesort` and does nothing else: your code, or the form or link the button is, sorts and writes `aria-sort`.
 
 ```js
@@ -240,7 +240,7 @@ browser fits them to what is in them. `aria-disabled="true"` turns a handle off.
   row. A table whose header has two rows needs the `<col>`s. If you hide a column, hide its `<col>` too. A header across several columns has none to change.
 - **Right to left** needs nothing. In a stacked table the handles are not shown. On paper the lines are not drawn, and the widths stay.
 - **The handle's name** may be read with the column's, as it is inside the header: keep it short. A screen reader hears the width as "180 pixels";
-  `data-value-text="{count} px"` on the handle is your own.
+  `data-vera-value-text="{count} px"` on the handle is your own.
 
 **Events**, on the table, bubbling, once for each drag, key or double click that changed something: `beforetableresize`, whose
 `preventDefault()` puts the columns back, then `tableresize`. `detail` is `{ header, width, widths }`, in whole pixels: `widths` has every
@@ -258,18 +258,18 @@ own there, and Escape goes back.
 
 ## Moving columns
 
-An entry of its own too, `@vera-components/table/move`. Import it beside the table's, and write `data-movable` on each `<th>` whose column may move:
+An entry of its own too, `@vera-components/table/move`. Import it beside the table's, and write `data-vera-movable` on each `<th>` whose column may move:
 
 ```html
 <script type="module">
   import '@vera-components/table';
   import '@vera-components/table/move';
 </script>
-<table data-vera-table data-sticky="column">
+<table data-vera-table data-vera-sticky="column">
   <thead><tr>
     <th scope="col">Order</th>
-    <th scope="col" data-movable><button type="button" data-vera-part="sort">Customer</button></th>
-    <th scope="col" data-movable><button type="button" data-vera-part="sort">Total</button></th>
+    <th scope="col" data-vera-movable><button type="button" data-vera-part="sort">Customer</button></th>
+    <th scope="col" data-vera-movable><button type="button" data-vera-part="sort">Total</button></th>
   </tr></thead>
   …
 ```
@@ -287,7 +287,7 @@ it one place with the focus in its header, which stays there. The place is said:
 - **A table with a `colspan` or a `rowspan`** beyond such a row is left as it is.
 - **On a touch screen** a finger on a movable header moves the column and does not scroll the table sideways; anywhere else it still does.
 - **To a column out of view**: the next one comes into view as you pass one. Farther, turn the wheel as you hold, or use the keys.
-- **The words** are `data-moved-message` on the table, by default `{column}, column {place} of {count}`; empty says nothing. A column's name is its header's
+- **The words** are `data-vera-moved-message` on the table, by default `{column}, column {place} of {count}`; empty says nothing. A column's name is its header's
   `abbr`, else its `data-vera-label`, else its text, its sort button's with it and other buttons' without.
 - **Stacked, with its headers on more than one line**, the keys alone move a column.
 

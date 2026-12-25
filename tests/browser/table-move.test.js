@@ -26,8 +26,8 @@ const place = ({ attributes = '', dir = 'ltr', grid = false } = {}) => {
   box = document.body.appendChild(document.createElement('div'));
   box.style.cssText = 'inline-size:600px;font:16px/1.25 sans-serif';
   const inner =
-    `<table data-vera-table aria-label="T" style="table-layout:fixed" ${attributes}><thead><tr><th>Id</th><th data-movable>Name</th>` +
-    '<th data-movable data-editable data-key="total"><button type="button" data-vera-part="sort">Total</button></th><th data-movable>Note</th></tr></thead>' +
+    `<table data-vera-table aria-label="T" style="table-layout:fixed" ${attributes}><thead><tr><th>Id</th><th data-vera-movable>Name</th>` +
+    '<th data-vera-movable data-editable data-key="total"><button type="button" data-vera-part="sort">Total</button></th><th data-vera-movable>Note</th></tr></thead>' +
     '<tbody><tr data-key="1"><td>2</td><td>n1</td><td>t2</td><td>x1</td></tr><tr data-key="2"><td>1</td><td>n2</td><td>t1</td><td>x2</td></tr></tbody></table>';
   box.innerHTML = `<div data-vera-table-scroll dir="${dir}">${grid ? `<vera-data-grid>${inner}</vera-data-grid>` : inner}</div>`;
   heard = [];
@@ -129,7 +129,7 @@ it('real keys keep the focus on the button, so the next step is from there', asy
 });
 
 it('a stuck first column stays stuck and first (CONTROL: the others are not stuck)', async () => {
-  place({ attributes: 'data-sticky="column"' });
+  place({ attributes: 'data-vera-sticky="column"' });
   await hold(header('Note'), middle(header('Name'))[0] - 8);
   await drop();
   await until(() => heard.length === 1, `${ON}: tablecolumnmove`, 2000);
@@ -157,8 +157,8 @@ it('in a grid, an open edit stays open over its cell when the column moves; a pr
 it('stacked, with its headers on two lines, a slip of the pointer moves nothing and is a press, and the keys still move (CONTROL: in one line the drag does)', async () => {
   place();
   box.style.inlineSize = '240px';
-  const head = (name) => `<th data-movable><button type="button" data-vera-part="sort">${name}</button></th>`;
-  box.firstElementChild.innerHTML = `<table data-vera-table data-stacked aria-label="T"><thead><tr>${['A', 'B', 'C', 'Delivery address'].map(head).join('')}</tr></thead><tbody><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr></tbody></table>`;
+  const head = (name) => `<th data-vera-movable><button type="button" data-vera-part="sort">${name}</button></th>`;
+  box.firstElementChild.innerHTML = `<table data-vera-table data-vera-stacked aria-label="T"><thead><tr>${['A', 'B', 'C', 'Delivery address'].map(head).join('')}</tr></thead><tbody><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr></tbody></table>`;
   syncStacked(table());
   const [c, d] = [header('C'), header('Delivery address')];
   const button = c.querySelector('button');

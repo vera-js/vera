@@ -8,7 +8,7 @@
   "components": [
     {
       "name": "data-vera-badge",
-      "description": "A small label on the markup you write: a tone, soft, solid or outline, sized to the text around it. It is text, with no role.",
+      "description": "A small label on the markup you write: a tone, soft, filled or outlined, sized to the text around it. It is text, with no role.",
       "attributes": [
         {
           "name": "data-vera-badge",
@@ -22,11 +22,11 @@
           "description": "Marks the badge. Its value is the tone; without one, or with any other, it is neutral."
         },
         {
-          "name": "data-vera-badge-variant",
+          "name": "data-vera-appearance",
           "on": "the badge",
           "values": [
-            "solid",
-            "outline"
+            "filled",
+            "outlined"
           ],
           "description": "Filled with the tone, or an edge alone. Without it the badge is a soft tint."
         },

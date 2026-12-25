@@ -4,9 +4,13 @@
  * called. Nothing happens where there is no document (a server) or no constructable sheets.
  */
 import { adoptOwnSheet } from '@verajs/components-utils';
+import { sayRenamed } from '@verajs/shared-utils';
 import { LOOK, SHEET } from './sheet.js';
 
 /** Adopts the look into `root` (a document or a shadow root), once. */
-export const adopt = (root: Document | ShadowRoot): void => adoptOwnSheet(root, SHEET, LOOK);
+export const adopt = (root: Document | ShadowRoot): void => {
+  adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'avatar-group', [['[data-vera-avatar-group]', 'data-shape']]);
+};
 
 if (typeof document !== 'undefined') adopt(document);

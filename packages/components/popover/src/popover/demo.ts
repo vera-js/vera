@@ -12,7 +12,7 @@ export const popoverDemo = {
     {
       title: 'On another side',
       markup:
-        '<button type="button" popovertarget="demo-popover-above">Above</button> <button type="button" popovertarget="demo-popover-before">Before</button> <button type="button" popovertarget="demo-popover-after">After</button><div id="demo-popover-above" popover data-vera-popover data-placement="block-start" aria-label="Above">Above the button</div><div id="demo-popover-before" popover data-vera-popover data-placement="inline-start" aria-label="Before">Before the button</div><div id="demo-popover-after" popover data-vera-popover data-placement="inline-end" aria-label="After">After the button</div>',
+        '<button type="button" popovertarget="demo-popover-above">Above</button> <button type="button" popovertarget="demo-popover-before">Before</button> <button type="button" popovertarget="demo-popover-after">After</button><div id="demo-popover-above" popover data-vera-popover data-vera-placement="block-start" aria-label="Above">Above the button</div><div id="demo-popover-before" popover data-vera-popover data-vera-placement="inline-start" aria-label="Before">Before the button</div><div id="demo-popover-after" popover data-vera-popover data-vera-placement="inline-end" aria-label="After">After the button</div>',
     },
     { title: 'Our look dropped', markup: '<button type="button" popovertarget="demo-popover-plain">Open</button><div id="demo-popover-plain" popover data-vera-popover data-vera-look="none" aria-label="Unstyled">Placed, and not drawn</div>' },
   ],

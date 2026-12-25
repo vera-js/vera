@@ -21,7 +21,7 @@
           "description": "\"true\" on the event that is now: a filled disc."
         },
         {
-          "name": "data-status",
+          "name": "data-vera-status",
           "on": "an event, an <li>",
           "values": [
             "complete",
@@ -30,7 +30,7 @@
           "description": "A check, or an exclamation mark. Neither is read, so say it in words too."
         },
         {
-          "name": "data-align",
+          "name": "data-vera-align",
           "on": "the list",
           "values": [
             "alternate"

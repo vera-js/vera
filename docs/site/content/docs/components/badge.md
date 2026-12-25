@@ -21,14 +21,14 @@ The badge takes its size from the text around it.
 
 The value is `accent`, `success`, `warning` or `danger`. Without one, the badge is gray.
 
-`data-vera-badge-variant` changes how strong it is. It is a soft tint without a value, or `solid`, or `outline`.
+`data-vera-appearance` changes how strong it is. It is a soft tint without a value, or `filled`, or `outlined`.
 
 ```html
-<p>Build <span data-vera-badge="success" data-vera-badge-variant="solid">Passed</span>
-   Tests <span data-vera-badge="danger" data-vera-badge-variant="outline">3 failed</span></p>
+<p>Build <span data-vera-badge="success" data-vera-appearance="filled">Passed</span>
+   Tests <span data-vera-badge="danger" data-vera-appearance="outlined">3 failed</span></p>
 ```
 
-For a color of your own, set `--vera-badge-color` on the badge. Check that a solid one is still easy to read.
+For a color of your own, set `--vera-badge-color` on the badge. Check that a filled one is still easy to read.
 
 ## Make a count clear to everyone
 

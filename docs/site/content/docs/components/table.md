@@ -11,21 +11,21 @@ package: table
 Add `data-vera-table` to your own `<table>`. There is no element to wrap around it.
 
 ```html
-<table data-vera-table data-zebra>
+<table data-vera-table data-vera-zebra>
   <caption>Orders</caption>
   <thead>
-    <tr><th scope="col">Customer</th><th scope="col" data-numeric>Total</th></tr>
+    <tr><th scope="col">Customer</th><th scope="col" data-vera-numeric>Total</th></tr>
   </thead>
   <tbody>
-    <tr><th scope="row">Ada</th><td data-numeric>$1,204.50</td></tr>
-    <tr><th scope="row">Grace</th><td data-numeric>$99.00</td></tr>
+    <tr><th scope="row">Ada</th><td data-vera-numeric>$1,204.50</td></tr>
+    <tr><th scope="row">Grace</th><td data-vera-numeric>$99.00</td></tr>
   </tbody>
 </table>
 ```
 
-- `data-zebra` shades every other row.
-- `data-numeric` lines numbers up at the end. Write it on the header and on each cell below it.
-- `data-density` is `compact` or `comfortable`. `data-borders` is `all` or `none`.
+- `data-vera-zebra` shades every other row.
+- `data-vera-numeric` lines numbers up at the end. Write it on the header and on each cell below it.
+- `data-vera-density` is `compact` or `comfortable`. `data-vera-borders` is `all` or `none`.
 
 ## Let people sort it
 
@@ -39,14 +39,14 @@ Text such as "$1,204.50" doesn't sort as a number. Give the real value with `<da
 
 ```html
 <td><time datetime="2026-11-28">28 November</time></td>
-<td data-numeric><data value="1204.5">$1,204.50</data></td>
+<td data-vera-numeric><data value="1204.5">$1,204.50</data></td>
 ```
 
 After you add rows, call `sort(header, 'descending')` from the package to put them in place. A table with a `rowspan` in its body can't be sorted.
 
 ## Sort on the server
 
-Write `data-sort="manual"` on the table. A press then only tells you, and your code loads the rows and sets `aria-sort`.
+Write `data-vera-sort="manual"` on the table. A press then only tells you, and your code loads the rows and sets `aria-sort`.
 
 ```js
 table.addEventListener('beforetablesort', ({ detail }) => {
@@ -101,17 +101,17 @@ table.addEventListener('beforetableexpand', async (event) => {
 
 Put it in `<div data-vera-table-scroll>`. Tab can then reach the box, and the arrow keys scroll it.
 
-`data-sticky` on the table keeps the `header`, the first `column`, or both (`header column`) in view. For the header to stick inside the box, give the box a `max-block-size`.
+`data-vera-sticky` on the table keeps the `header`, the first `column`, or both (`header column`) in view. For the header to stick inside the box, give the box a `max-block-size`.
 
 To move through cells with the arrow keys and edit them, use a [data grid](/docs/components/data-grid).
 
 ## Stack the cells where it is narrow
 
-Add `data-stacked` to a table in the scrolling box. When the box is narrower than 30em, about 480 pixels, each row becomes a block, with one cell on a line under its column's name.
+Add `data-vera-stacked` to a table in the scrolling box. When the box is narrower than 30em, about 480 pixels, each row becomes a block, with one cell on a line under its column's name.
 
 ```html
 <div data-vera-table-scroll>
-  <table data-vera-table data-stacked>…</table>
+  <table data-vera-table data-vera-stacked>…</table>
 </div>
 ```
 
@@ -146,18 +146,18 @@ Import `@vera-components/table/resize` beside the package, and write a handle in
 
 ## Let people move columns
 
-Import `@vera-components/table/move` beside the package, and write `data-movable` on each header that may move.
+Import `@vera-components/table/move` beside the package, and write `data-vera-movable` on each header that may move.
 
 ```html
 <thead><tr>
   <th scope="col">Order</th>
-  <th scope="col" data-movable><button type="button" data-vera-part="sort">Customer</button></th>
-  <th scope="col" data-movable><button type="button" data-vera-part="sort">Total</button></th>
+  <th scope="col" data-vera-movable><button type="button" data-vera-part="sort">Customer</button></th>
+  <th scope="col" data-vera-movable><button type="button" data-vera-part="sort">Total</button></th>
 </tr></thead>
 ```
 
 - People drag the header, or press Shift with Left or Right while the focus is in it. For the keys, the header needs something that takes the focus, such as its sort button.
-- A header without `data-movable` stays where it is, and no column passes it.
+- A header without `data-vera-movable` stays where it is, and no column passes it.
 - Rows that you add later need their cells in the new order.
 - A table with a `colspan` or `rowspan` can't be changed. A body row that is one cell across the whole table is fine.
 

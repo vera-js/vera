@@ -71,7 +71,7 @@ it('a disabled filter chip is faded (CONTROL: an enabled one is not)', async () 
   expect([...box.children].map((label) => style(label).opacity), ON).to.deep.equal(['0.5', '1']);
 });
 
-const ITEMS = '<li data-status="complete">A</li><li aria-current="true">B</li><li data-status="error">C</li><li>D<ol><li>inner</li></ol></li>';
+const ITEMS = '<li data-vera-status="complete">A</li><li aria-current="true">B</li><li data-vera-status="error">C</li><li>D<ol><li>inner</li></ol></li>';
 
 it('timeline: signs by state, a line from each marker but the last, and a nested list is the page\'s (CONTROL)', async () => {
   const [list, plain] = (await place(`<ol data-vera-timeline role="list">${ITEMS}</ol><ol>${ITEMS}</ol>`)).children;
@@ -89,7 +89,7 @@ it('timeline: signs by state, a line from each marker but the last, and a nested
 
 it('timeline: alternating sides by the list\'s own width, in both directions; one column when narrow (CONTROL)', async () => {
   for (const dir of ['ltr', 'rtl']) {
-    const markup = `<ol data-vera-timeline data-align="alternate" role="list" dir="${dir}">${ITEMS}</ol>`;
+    const markup = `<ol data-vera-timeline data-vera-align="alternate" role="list" dir="${dir}">${ITEMS}</ol>`;
     const [wide] = (await place(markup, 800)).children;
     const [narrow] = (await place(markup, 400)).children;
     const centers = (list) => [...list.children].map((item) => Math.round(rect(item).left - rect(list).left));
@@ -131,7 +131,7 @@ it('color-swatch: a span that only shows a color is drawn, with no pointer (CONT
   expect(style(span).backgroundImage, ON).to.contain('rgb(1, 2, 3)');
   expect([Math.round(rect(span).width), Math.round(rect(span).height)], ON).to.deep.equal([32, 32]);
   expect([style(span).cursor, style(button).cursor], `${ON}: CONTROL`).to.deep.equal(['auto', 'pointer']);
-  const wide = await place('<ol data-vera-timeline data-align="alternate" role="list"><li><p>x</p><ul><li>in</li></ul></li><li>y</li></ol>', 800);
+  const wide = await place('<ol data-vera-timeline data-vera-align="alternate" role="list"><li><p>x</p><ul><li>in</li></ul></li><li>y</li></ol>', 800);
   expect(style(wide.querySelector('p')).textAlign, `${ON}: CONTROL, the event's own text`).to.equal('end');
   expect(style(wide.querySelector('ul')).textAlign, ON).to.equal('start');
 });
@@ -221,7 +221,7 @@ it('chip, color-swatch: what the author hides is hidden, though the look sets a 
 });
 
 it('timeline: events the page hides are not counted: the last that shows has no line, and the sides alternate (CONTROL: before)', async () => {
-  const [list] = (await place(`<ol data-vera-timeline data-align="alternate" role="list">${ITEMS}</ol>`, 800)).children;
+  const [list] = (await place(`<ol data-vera-timeline data-vera-align="alternate" role="list">${ITEMS}</ol>`, 800)).children;
   const shown = () => [...list.children].filter((item) => !item.hidden);
   const lines = () => shown().map((item) => style(item, '::after').content !== 'none');
   const sides = () => shown().map((item) => Math.round(rect(item).left - rect(list).left));

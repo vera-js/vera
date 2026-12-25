@@ -16,7 +16,7 @@ export const navDemo = {
     },
     {
       title: 'A bar',
-      markup: '<nav data-vera-nav data-orientation="horizontal" aria-label="Site"><ul><li><a href="#nav" aria-current="true">Docs</a></li><li><a href="#nav">Blog</a></li><li><a href="#nav">About</a></li></ul></nav>',
+      markup: '<nav data-vera-nav data-vera-orientation="horizontal" aria-label="Site"><ul><li><a href="#nav" aria-current="true">Docs</a></li><li><a href="#nav">Blog</a></li><li><a href="#nav">About</a></li></ul></nav>',
     },
     { title: 'Our look dropped', markup: '<nav data-vera-nav data-vera-look="none" aria-label="Docs, unstyled"><ul><li><a href="#nav" aria-current="page">Start</a></li><li><a href="#nav">Guides</a></li></ul></nav>' },
   ],

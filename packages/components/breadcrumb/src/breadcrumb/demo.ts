@@ -10,7 +10,7 @@ export const breadcrumbDemo = {
     },
     {
       title: 'Slashes, and a last item that is no link',
-      markup: '<nav data-vera-breadcrumb data-separator="slash" aria-label="Breadcrumb, with slashes"><ol><li><a href="#breadcrumb">Home</a></li><li><a href="#breadcrumb">Guides</a></li><li><span aria-current="page">Forms</span></li></ol></nav>',
+      markup: '<nav data-vera-breadcrumb data-vera-divider="slash" aria-label="Breadcrumb, with slashes"><ol><li><a href="#breadcrumb">Home</a></li><li><a href="#breadcrumb">Guides</a></li><li><span aria-current="page">Forms</span></li></ol></nav>',
     },
     {
       title: 'Right to left',

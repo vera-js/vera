@@ -4,7 +4,7 @@
  * document for a marked popover opening; `adopt(root)` does the same for a shadow root. Nothing runs per popover at load.
  */
 import { adoptOwnSheet, createStandIn, focusBack, isPopoverOpen, keepPlaced, markAnchor, markPlaced } from '@verajs/components-utils';
-import { warnOnce } from '@verajs/shared-utils';
+import { sayRenamed, warnOnce } from '@verajs/shared-utils';
 import type { StandIn } from '@verajs/components-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK, SHEET } from './sheet.js';
@@ -110,6 +110,7 @@ const onEvent = (event: Event): void => {
 /** Adopts the look and listens in `root` (a document or a shadow root), once. */
 export const adopt = (root: Document | ShadowRoot): void => {
   adoptOwnSheet(root, SHEET, LOOK);
+  if (__DEV__) sayRenamed(root, 'popover', [['[data-vera-popover]', 'data-placement']]);
   const holder = root as unknown as Holder;
   if (holder[LISTENING] === true) return;
   holder[LISTENING] = true;

@@ -11,7 +11,7 @@ export const hoverCardDemo = {
     {
       title: 'On another side, at once',
       markup:
-        '<a href="#hover-card" data-vera-hover-card="demo-hover-above">Above</a> <a href="#hover-card" data-vera-hover-card="demo-hover-before">Before</a> <a href="#hover-card" data-vera-hover-card="demo-hover-after">After</a><div id="demo-hover-above" popover="manual" data-vera-hover-card data-placement="block-start" data-delay="0">Above the link</div><div id="demo-hover-before" popover="manual" data-vera-hover-card data-placement="inline-start" data-delay="0">Before the link</div><div id="demo-hover-after" popover="manual" data-vera-hover-card data-placement="inline-end" data-delay="0">After the link</div>',
+        '<a href="#hover-card" data-vera-hover-card="demo-hover-above">Above</a> <a href="#hover-card" data-vera-hover-card="demo-hover-before">Before</a> <a href="#hover-card" data-vera-hover-card="demo-hover-after">After</a><div id="demo-hover-above" popover="manual" data-vera-hover-card data-vera-placement="block-start" data-vera-delay="0">Above the link</div><div id="demo-hover-before" popover="manual" data-vera-hover-card data-vera-placement="inline-start" data-vera-delay="0">Before the link</div><div id="demo-hover-after" popover="manual" data-vera-hover-card data-vera-placement="inline-end" data-vera-delay="0">After the link</div>',
     },
     { title: 'Our look dropped', markup: '<a href="#hover-card" data-vera-hover-card="demo-hover-plain">Grace Hopper</a><div id="demo-hover-plain" popover="manual" data-vera-hover-card data-vera-look="none">Rear admiral, and a compiler.</div>' },
   ],

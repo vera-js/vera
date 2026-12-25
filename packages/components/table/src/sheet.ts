@@ -18,7 +18,7 @@
  * - **The sign of a row's expand button** is a plus or a minus, which reads the same right to left, with no alternative text:
  *   `aria-expanded` says it.
  */
-import { ACCENT, BORDER, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER, either, FG, FG_MUTED, FOCUS, HOVER, SURFACE } from '@verajs/components-utils';
 import { at, NARROW, OFF, STACKED } from './selectors.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
@@ -32,11 +32,11 @@ const EXPAND = '>tbody>tr [data-vera-part="expand"]';
 const buttons = (state = ''): string => `${at(SORT + state)},${at(EXPAND + state)}`;
 const sorted = (direction: string): string => `>thead>tr>th[aria-sort="${direction}"] [data-vera-part="sort"]`;
 const DISABLED = ':is(:disabled,[aria-disabled="true"])';
-const HEADER = '[data-sticky~="header"]';
-const COLUMN = '[data-sticky~="column"]';
-const ALL = '[data-borders="all"]';
+const HEADER = either('data-vera-sticky', '~="header"');
+const COLUMN = either('data-vera-sticky', '~="column"');
+const ALL = either('data-vera-borders', '="all"');
 const SHOWS = ':not([hidden])';
-const LABEL = `${CELL}[data-label]`;
+const LABEL = `${CELL}:is([data-vera-cell-label],[data-label])`;
 /** A row's first cell that shows: the page may hide a column. */
 const FIRST = `${CELL}:nth-child(1 of :not([hidden]))`;
 /** CSS's escape for a new line, inside a string. */
@@ -45,23 +45,23 @@ const LINE = '\\a ';
 const RULES =
   `:where([data-vera-table-scroll]){position:relative;overflow:auto;max-inline-size:100%}` +
   /** Only then: a container takes no width from what is in it. */
-  `:where([data-vera-table-scroll]:has(>[data-vera-table][data-stacked])){container:vera-table/inline-size}` +
+  `:where([data-vera-table-scroll]:has(>[data-vera-table]${either('data-vera-stacked')})){container:vera-table/inline-size}` +
   /** Inside the edge: the wrapper's own box may be cut by what is around it. */
   `:where([data-vera-table-scroll]:focus-visible){outline:2px solid ${FOCUS};outline-offset:-2px}` +
   `@media print{:where([data-vera-table-scroll]){overflow:visible}}` +
   `${at()}{isolation:isolate;border-collapse:separate;border-spacing:0;inline-size:100%;color:${FG}}` +
   `${at('>caption')}{padding-block:.5em;font-weight:600;text-align:start}` +
   `${at(CELL)}{padding:.5em .75em;border:0 solid ${BORDER};border-block-end-width:1px;text-align:start;vertical-align:top}` +
-  `${at(CELL, '[data-density="compact"]')}{padding:.25em .5em}` +
-  `${at(CELL, '[data-density="comfortable"]')}{padding:.75em 1em}` +
+  `${at(CELL, either('data-vera-density', '="compact"'))}{padding:.25em .5em}` +
+  `${at(CELL, either('data-vera-density', '="comfortable"'))}{padding:.75em 1em}` +
   `${at('>thead>tr>th')}{vertical-align:bottom}` +
   `${at('>:is(thead,tbody,tfoot)>tr>th')},${at('>tfoot>tr>td')}{font-weight:600}` +
-  `${at(`${CELL}[data-numeric]`)}{text-align:end;font-variant-numeric:tabular-nums}` +
-  `${at(CELL, '[data-borders="none"]')}{border-width:0}` +
+  `${at(`${CELL}${either('data-vera-numeric')}`)}{text-align:end;font-variant-numeric:tabular-nums}` +
+  `${at(CELL, either('data-vera-borders', '="none"'))}{border-width:0}` +
   `${at(CELL, ALL)}{border-inline-end-width:1px}` +
   `${at('', ALL)}{border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px}` +
-  `${at('>:is(thead,tbody,tfoot)>tr', '[data-sticky]')}{background:${SURFACE}}` +
-  `${at('>tbody>tr:nth-child(even of :not([hidden],[data-vera-part="detail"]))', '[data-zebra]')}{background:linear-gradient(${HOVER},${HOVER}) ${SURFACE}}` +
+  `${at('>:is(thead,tbody,tfoot)>tr', either('data-vera-sticky'))}{background:${SURFACE}}` +
+  `${at('>tbody>tr:nth-child(even of :not([hidden],[data-vera-part="detail"]))', either('data-vera-zebra'))}{background:linear-gradient(${HOVER},${HOVER}) ${SURFACE}}` +
   `${at('>tbody>tr:has([data-vera-part="row-check"]:checked)')}{background:color-mix(in srgb,${ACCENT} 12%,${SURFACE})}` +
   `${at('>thead', HEADER)}{position:sticky;inset-block-start:0;z-index:2}` +
   /** A focused control is not left under the stuck header; a taller one than this needs the page's own margin. */
@@ -88,7 +88,9 @@ const RULES =
   `${at('', STACKED)}{max-inline-size:100%;border-width:0}` +
   `${at('>:is(tbody,tfoot)>tr', STACKED)}{padding-block:.5em;border-block-end:1px solid ${BORDER}}` +
   `${at(CELL, STACKED)}{position:static;padding:.25em .75em;border-width:0;text-align:start}` +
-  `${at(LABEL, STACKED)}::before{content:attr(data-label);content:attr(data-label) / "";display:block;color:${FG_MUTED};font-size:.875em;font-weight:400}` +
+  `${at(LABEL, STACKED)}::before{content:attr(data-vera-cell-label);content:attr(data-vera-cell-label) / "";display:block;color:${FG_MUTED};font-size:.875em;font-weight:400}` +
+  /** One served by the name before, until the next minor version. */
+  `${at(`${CELL}[data-label]:not([data-vera-cell-label])`, STACKED)}::before{content:attr(data-label);content:attr(data-label) / ""}` +
   `${at(`>thead>tr>:is(td,th)${SHOWS}`, STACKED)}{display:inline-block}` +
   `${at('>thead>tr>:not(:has(a,button,input,select))', STACKED)}{position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}` +
   /** On paper nothing scrolls or sticks; the browser repeats the `<thead>` on each page by itself. */

@@ -87,7 +87,7 @@ export type HoverLayer = {
   /** The document's key for the state, and a root's key for "listening": `_$…$` names the minifier leaves alone. */
   state: string;
   listening: string;
-  /** Milliseconds: before a hover opens (a layer's own `data-delay` wins, over `focusDelay` too), while the next opens at once after a close, and before a leave closes. */
+  /** Milliseconds: before a hover opens (a layer's own `data-vera-delay` wins, over `focusDelay` too), while the next opens at once after a close, and before a leave closes. */
   delay: number;
   warm: number;
   linger: number;

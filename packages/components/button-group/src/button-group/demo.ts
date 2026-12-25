@@ -9,9 +9,9 @@ export const buttonGroupDemo = {
       title: 'Toggles',
       note: 'The last one is off limits, and a press leaves it as it is',
       markup:
-        '<div role="group" aria-label="Format" data-vera-button-group data-toggles><button type="button" aria-pressed="true">Bold</button><button type="button" aria-pressed="false">Italic</button><button type="button" aria-pressed="false" aria-disabled="true">Underline</button></div>',
+        '<div role="group" aria-label="Format" data-vera-button-group data-vera-toggles><button type="button" aria-pressed="true">Bold</button><button type="button" aria-pressed="false">Italic</button><button type="button" aria-pressed="false" aria-disabled="true">Underline</button></div>',
     },
-    { title: 'Stacked', markup: '<div role="group" aria-label="Zoom" data-vera-button-group data-orientation="vertical"><button type="button">Zoom in</button><button type="button">Zoom out</button></div>' },
+    { title: 'Stacked', markup: '<div role="group" aria-label="Zoom" data-vera-button-group data-vera-orientation="vertical"><button type="button">Zoom in</button><button type="button">Zoom out</button></div>' },
     { title: 'Our look dropped', markup: '<div role="group" aria-label="Page, unstyled" data-vera-button-group data-vera-look="none"><button type="button">Back</button><button type="button">Next</button></div>' },
   ],
 } as const satisfies ComponentDemo;

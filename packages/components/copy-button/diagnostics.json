@@ -4,8 +4,8 @@
     {
       "code": "copy-button-nothing",
       "params": [],
-      "message": "was pressed with nothing to copy: no data-copy text, and data-copy-from names no element or an empty one.",
-      "fix": "Give it data-copy=\"the text\", or data-copy-from=\"the id\" of an element with text or a value."
+      "message": "was pressed with nothing to copy: no data-vera-copy text, and data-vera-copy-from names no element or an empty one.",
+      "fix": "Give it data-vera-copy=\"the text\", or data-vera-copy-from=\"the id\" of an element with text or a value."
     },
     {
       "code": "copy-button-submits",

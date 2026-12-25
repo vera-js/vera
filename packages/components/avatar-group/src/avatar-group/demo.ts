@@ -18,7 +18,7 @@ export const avatarGroupDemo = {
     },
     {
       title: 'Faces that are not circles',
-      markup: `<ul data-vera-avatar-group data-shape="rounded" role="list" aria-label="Teams">${face('Design', '90b4d8', '8px')}${face('Support', 'e0a890', '8px')}${face('Sales', '9cc8a0', '8px')}</ul>`,
+      markup: `<ul data-vera-avatar-group data-vera-shape="rounded" role="list" aria-label="Teams">${face('Design', '90b4d8', '8px')}${face('Support', 'e0a890', '8px')}${face('Sales', '9cc8a0', '8px')}</ul>`,
     },
     { title: 'Our look dropped', markup: `<ul data-vera-avatar-group data-vera-look="none" role="list" aria-label="People, unstyled">${face('Ana', '90b4d8')}${face('Ben', 'e0a890')}</ul>` },
   ],

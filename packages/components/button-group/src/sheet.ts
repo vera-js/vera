@@ -8,6 +8,8 @@
  * `overflow: hidden` would cut the focus ring; the button in use is raised so its ring and border are whole.
  */
 
+import { either } from '@verajs/components-utils';
+
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraButtonGroupLook$';
 
@@ -27,8 +29,8 @@ const GONE = '[hidden]:not([hidden="until-found"])';
 /** Counted among the buttons that are there: a hidden first one leaves the edge to the next. */
 const LATER = `:nth-child(n+2 of :not(${GONE}))`;
 const EARLIER = `:nth-last-child(n+2 of :not(${GONE}))`;
-const ROW = ':not([data-orientation="vertical"])';
-const COLUMN = '[data-orientation="vertical"]';
+const COLUMN = either('data-vera-orientation', '="vertical"');
+const ROW = `:not(${COLUMN})`;
 
 export const LOOK =
   `:where(${GROUP}){display:inline-flex;align-items:stretch;isolation:isolate}` +

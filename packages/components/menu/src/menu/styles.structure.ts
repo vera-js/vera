@@ -24,4 +24,4 @@ export const RULES =
   /** A submenu: beside its item, its top level with it, else on the other side, else under it. The look says what its own padding and edge add above the first item. */
   `${SUB}{margin:var(--_vera-menu-edge,0) 2px}${SUB}:where(${PLACING}){position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
   /** It runs the other way than the page. */
-  `${crossedRules(MENU, 'block-end', false, false, 'data-vera-placement')}}`;
+  `${crossedRules(MENU, 'block-end', false, false, (side) => `[data-vera-placement="${side}"]`)}}`;

@@ -16,7 +16,7 @@
           "description": "Marks the <nav>, whose child is the list. Give it a name when the page has more than one."
         },
         {
-          "name": "data-orientation",
+          "name": "data-vera-orientation",
           "on": "the <nav>",
           "values": [
             "horizontal"

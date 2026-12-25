@@ -153,7 +153,7 @@ test('a horizontal line changes the height; focus has the bar say what is so', (
 });
 
 test('the author\'s words, with the count in them', () => {
-  const { bar } = mount({ bar: 'data-value-text="{count} Pixel breit" data-collapsed-text="Zu"' });
+  const { bar } = mount({ bar: 'data-vera-value-text="{count} Pixel breit" data-vera-collapsed-text="Zu"' });
   press(bar, 'ArrowRight');
   assert.equal(bar.getAttribute('aria-valuetext'), '210 Pixel breit');
   press(bar, 'Enter');

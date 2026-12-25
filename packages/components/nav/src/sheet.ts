@@ -8,9 +8,9 @@
  *   inside an item (a menu's panel) is the author's, but for one in a `<details>` that is itself in a list item there.
  * - **The current page** is the author's `aria-current`: an edge and a weight, never color alone. A closed group that holds it
  *   carries the same on its summary.
- * - `data-orientation="horizontal"` is a top bar of links.
+ * - `data-vera-orientation="horizontal"` is a top bar of links.
  */
-import { ACCENT, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
+import { ACCENT, either, FG, FG_MUTED, FOCUS, HOVER, RADIUS } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraNavLook$';
@@ -22,7 +22,7 @@ const CURRENT = '[aria-current]:not([aria-current="false"])';
 /** A row is a link, or a group's summary: two selectors, since `:is(a,details>summary)` after `li>` asks for a summary that is the item's own child. */
 const rows = (more = ''): string => `${at(`>li>a${more}`)},${at(`>li>details>summary${more}`)}`;
 const GONE = '[hidden]:not([hidden="until-found"])';
-const HORIZONTAL = '[data-orientation="horizontal"]';
+const HORIZONTAL = either('data-vera-orientation', '="horizontal"');
 
 export const LOOK =
   `${at()}{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}` +

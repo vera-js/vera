@@ -31,9 +31,9 @@ const popover = (root) => root.querySelector('[popover]');
 const MENU_LOOK = `<link rel="stylesheet" href="${new URL('../../packages/components/menu/dist/vera-menu.css', import.meta.url).href}">`;
 /** Each part's markup, what adopts its sheet in a shadow root, and how a person opens it. */
 const PARTS = {
-  tooltip: { html: '<button aria-describedby="p">B</button><span id="p" data-vera-tooltip data-delay="0" popover="manual">Words</span>', adopt: adoptTooltip, open: (root) => over(root.querySelector('button')) },
+  tooltip: { html: '<button aria-describedby="p">B</button><span id="p" data-vera-tooltip data-vera-delay="0" popover="manual">Words</span>', adopt: adoptTooltip, open: (root) => over(root.querySelector('button')) },
   popover: { html: '<button popovertarget="p">B</button><div id="p" popover data-vera-popover aria-label="P">Words</div>', adopt: adoptPopover, open: press('button') },
-  'hover-card': { html: '<a href="#x" data-vera-hover-card="p">A</a><div id="p" popover="manual" data-vera-hover-card data-delay="0">Words</div>', adopt: adoptCard, open: (root) => over(root.querySelector('a')) },
+  'hover-card': { html: '<a href="#x" data-vera-hover-card="p">A</a><div id="p" popover="manual" data-vera-hover-card data-vera-delay="0">Words</div>', adopt: adoptCard, open: (root) => over(root.querySelector('a')) },
   menu: { html: '<vera-menu><button slot="trigger">B</button><div slot="menu"><button value="a">A</button></div></vera-menu>', open: press('button') },
   'plain menu': { html: `${MENU_LOOK}<button popovertarget="p" aria-haspopup="menu">B</button><div id="p" popover data-vera-menu><button type="button" value="a">A</button></div>`, adopt: adoptMenu, open: press('button') },
   'date-picker': { html: '<vera-date-picker><label>D <input type="date"></label></vera-date-picker>', open: press('[data-vera-date-picker-part="trigger"]') },

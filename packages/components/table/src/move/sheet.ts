@@ -4,13 +4,14 @@
  * In a layer inside the table's, `vera.move`, which the rules of `vera` itself win over whichever sheet came first, as the resize entry's is. The line is a
  * shadow, which none of them sets: it takes no room, and needs no `position` of a header that may be stuck.
  */
-import { FOCUS } from '@verajs/components-utils';
+import { either, FOCUS } from '@verajs/components-utils';
 import { at, OFF } from '../selectors.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTableMoveLook$';
 
-const HEADER = '>thead>tr>th[data-movable]';
+/** A header that can be moved, in its table. */
+export const HEADER = `>thead>tr>th${either('data-vera-movable')}`;
 const LIFTED = `${HEADER}[data-vera-lifted]`;
 const drop = (side: string): string => `>thead>tr>th[data-vera-drop="${side}"]`;
 

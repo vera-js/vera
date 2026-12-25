@@ -79,7 +79,7 @@ the arrows. A drag or a double click on the handle opens no cell and sorts nothi
 
 ## Moving columns
 
-With `@vera-components/table/move` imported, a header marked `data-movable` is dragged to another place, or stepped there by **Shift and Left or Right** with the focus
+With `@vera-components/table/move` imported, a header marked `data-vera-movable` is dragged to another place, or stepped there by **Shift and Left or Right** with the focus
 on it. It is said where the column went. An open edit, the focus, the sort and the checked rows go with their cells. That package's
 README has the rest: what stays in place, the events, and what a framework does.
 

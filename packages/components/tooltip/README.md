@@ -17,7 +17,7 @@
 - **`aria-labelledby` makes the tooltip the control's name** (an icon-only button). While it shows, the bubble is
   `aria-hidden`, so the name is not read twice. **`aria-describedby` makes it a description** (`role="tooltip"`).
 - **Write `popover="manual"`**, and the browser hides the tooltip before any script runs.
-- **Hover** opens after 500 ms (`data-delay` on the tooltip is its own wait, in milliseconds; a press on the trigger
+- **Hover** opens after 500 ms (`data-vera-delay` on the tooltip is its own wait, in milliseconds; a press on the trigger
   cancels it and closes an open one), and at once within 300 ms of another closing. It stays open while the pointer is on the
   bubble. **Keyboard focus** opens it at once. One is open at a time.
 - **Escape** closes the tooltip and nothing around it: in a dialog or a popover the next Escape is theirs. Where only the pointer opened it, over the page itself, the key goes on to your page
@@ -25,7 +25,7 @@
 - **Touch** opens nothing: the name or description is in the accessibility tree already.
 - **Text only.** For anything to click, use a button that opens a popover.
 - **Placement:** above, centered, flipping when there is no room. Where the tooltip runs the other way than the page (a right-to-left part
-  of a left-to-right page) it starts where its trigger starts: Firefox misplaces a centered one there. `data-placement="block-end"`, `"inline-start"` or
+  of a left-to-right page) it starts where its trigger starts: Firefox misplaces a centered one there. `data-vera-placement="block-end"`, `"inline-start"` or
   `"inline-end"` picks another side.
 - **In a shadow root**, call `adopt(root)` once: a move between two elements of one shadow tree never reaches the
   document. A panel popped out to another window needs `adopt(win.document)` there too: a window has its own sheets.

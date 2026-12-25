@@ -6,7 +6,7 @@
  * The arithmetic is the screen's: the target grows as the bar goes away from it, whichever side it is on and whichever way the page
  * reads. The bounds are the target's own CSS, and what the engine made of a size is read after it was written.
  */
-import { dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, shutsAt, words } from '@verajs/components-utils';
+import { dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, shutsAt, words, writtenAs } from '@verajs/components-utils';
 import { quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import type { ResizerReason, ResizerResizeDetail } from './types.js';
@@ -95,7 +95,7 @@ const say = (bar: HTMLElement, target: HTMLElement, held: Held): void => {
   if (held.max === Infinity) bar.removeAttribute('aria-valuemax');
   else bar.setAttribute('aria-valuemax', String(Math.round(held.max)));
   bar.setAttribute('aria-valuenow', String(size));
-  bar.setAttribute('aria-valuetext', collapsed ? words(bar, 'data-collapsed-text', 'Collapsed') : words(bar, 'data-value-text', ['{count} pixel', '{count} pixels'], { count: size }));
+  bar.setAttribute('aria-valuetext', collapsed ? words(bar, writtenAs(bar, 'data-vera-collapsed-text'), 'Collapsed') : words(bar, writtenAs(bar, 'data-vera-value-text'), ['{count} pixel', '{count} pixels'], { count: size }));
 };
 
 const tell = (bar: HTMLElement, target: HTMLElement, held: Held, reason: ResizerReason): void => {

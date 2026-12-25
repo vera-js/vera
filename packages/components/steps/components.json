@@ -24,7 +24,7 @@
           "description": "The current step: a filled number."
         },
         {
-          "name": "data-status",
+          "name": "data-vera-status",
           "on": "an item",
           "values": [
             "complete",
@@ -33,7 +33,7 @@
           "description": "A check, or an exclamation mark. Neither is read, so say it in words too."
         },
         {
-          "name": "data-orientation",
+          "name": "data-vera-orientation",
           "on": "the list",
           "values": [
             "vertical"

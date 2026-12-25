@@ -3,7 +3,7 @@
  *
  * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; a marker's rule weighs its one
  *   pseudo-element. `data-vera-look="none"` on the list drops the look.
- * - **The state is the author's**: `aria-current="step"` on the current item or the link in it, `data-status="complete"` or
+ * - **The state is the author's**: `aria-current="step"` on the current item or the link in it, `data-vera-status="complete"` or
  *   `"error"` on an item. Each has its own sign as well as its color: a check, an exclamation mark, a filled number.
  * - **The marker is generated content**: a counter, so the numbers are right whatever is added, its alternative text empty,
  *   because a list already says "1 of 4". WebKit is said to drop the list role with `list-style: none` outside a `<nav>` (not
@@ -11,18 +11,20 @@
  *   refuses the other whole. `isolation` keeps the markers' `z-index`, which is over the lines, inside the list.
  * - **A note** (`data-vera-part="note"`, the author's own words in an item): "Optional", or what went wrong, smaller and muted
  *   under the step's name, in the danger color on an error step. Down the side, an item with one is a grid of two columns.
- * - `data-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
+ * - `data-vera-orientation="vertical"` turns it. The line between two markers is the later one's, so the last has none after it.
  */
-import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
+import { ACCENT, ACCENT_FG, BORDER_CONTROL, DANGER, either, FG, FG_MUTED, FOCUS, RADIUS, SHOWN, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraStepsLook$';
 
 const at = (more = '', inside = ''): string => `:where([data-vera-steps]:not([data-vera-look="none"])${more}${inside})`;
 const CURRENT = '>li:is([aria-current="step"],:has(>[aria-current="step"]))';
-const COMPLETE = '>li[data-status="complete"]';
-const ERROR = '>li[data-status="error"]';
-const DOWN = '[data-orientation="vertical"]';
+/** An item with that state. */
+const status = (word: string): string => either('data-vera-status', `="${word}"`);
+const COMPLETE = `>li${status('complete')}`;
+const ERROR = `>li${status('error')}`;
+const DOWN = either('data-vera-orientation', '="vertical"');
 const SIZE = '1.75em';
 const GONE = '[hidden]:not([hidden="until-found"])';
 /** Counted among the steps that show: a hidden one at either end takes its line with it. */
@@ -30,7 +32,7 @@ const LATER = `>li:nth-child(n+2 of :not(${GONE}))`;
 const EARLIER = `>li:nth-last-child(n+2 of :not(${GONE}))`;
 const LAST = `>li:nth-last-child(1 of :not(${GONE}))`;
 /** Complete and showing. */
-const DONE = `[data-status="complete"]:not(${GONE})`;
+const DONE = `${status('complete')}:not(${GONE})`;
 /** The next step that shows after a complete one: its line is done. Up to two hidden steps in a row are passed over. */
 const AFTER_DONE = `>li:is(${DONE}+*,${DONE}+${GONE}+*,${DONE}+${GONE}+${GONE}+*)`;
 

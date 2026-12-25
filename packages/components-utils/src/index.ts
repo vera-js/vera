@@ -25,6 +25,7 @@ export * from './message-of.js';
 export * from './moment.js';
 export * from './mono.js';
 export * from './on-reset.js';
+export * from './option-name.js';
 export * from './outline-list.js';
 export * from './outlives.js';
 export * from './own-nodes.js';

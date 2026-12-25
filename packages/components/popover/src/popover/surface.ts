@@ -6,7 +6,7 @@ export const popoverSurface = {
   attributes: [
     { name: 'data-vera-popover', on: 'the popover', description: 'Marks the popover. Give it an id, which its place needs, and a name.' },
     { name: 'popover', on: 'the popover', description: "The platform's own. A button in the same tree opens it, by popovertarget or commandfor." },
-    { name: 'data-placement', on: 'the popover', values: ['block-start', 'inline-start', 'inline-end'], description: "The side it opens on; below the button without it, from the button's start. It flips when there is no room." },
+    { name: 'data-vera-placement', on: 'the popover', values: ['block-start', 'inline-start', 'inline-end'], description: "The side it opens on; below the button without it, from the button's start. It flips when there is no room." },
     { name: 'data-vera-look', on: 'the popover, or anything around it', values: ['none'], description: 'Drops the look and keeps the placement.' },
   ],
   functions: [{ name: 'adopt', description: 'Adopts the look into a shadow root and listens there, once. The document has both from the import.' }],

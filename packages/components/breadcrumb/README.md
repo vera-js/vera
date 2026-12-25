@@ -23,7 +23,7 @@ works with no script, and is what a screen reader gets.
 
 **Write** the `<nav>` with a name, an ordered list, and `aria-current="page"` on the last link, which may also be plain text in a
 `<span aria-current="page">`. The separators are drawn, never read. The default is a chevron that turns with the writing
-direction; `data-separator="slash"` on the `<nav>` is a slash.
+direction; `data-vera-divider="slash"` on the `<nav>` is a slash.
 
 **A long one wraps.** To fold the middle, put a `<vera-menu>` of the hidden links in an `<li>` of its own.
 

@@ -3,23 +3,23 @@
  *
  * - **Zero specificity** (`:where`), so a page's rule wins: in a document any in no layer, in a shadow root any with a weight; a marker's rule weighs its one
  *   pseudo-element. `data-vera-look="none"` on the list drops the look. Only its own items are served: a list inside one is the author's.
- * - **The state is the author's**: `aria-current` on the item, or `data-status="complete"` or `"error"`. Each has its own sign
+ * - **The state is the author's**: `aria-current` on the item, or `data-vera-status="complete"` or `"error"`. Each has its own sign
  *   (a filled disc, a check, an exclamation mark) as well as its color. The signs are silent: alternative text is empty, and
  *   the declaration without it comes first, for an engine that refuses the other whole.
- * - **`data-align="alternate"`** puts every other event on the other side where the LIST has 40em, not the window: the list is
+ * - **`data-vera-align="alternate"`** puts every other event on the other side where the LIST has 40em, not the window: the list is
  *   the size container and its items ask it. A size container takes no width from its content, so only that value makes it one.
  * - A line runs from one marker's end to its own item's end, under no marker, so nothing here needs a `z-index`.
  */
-import { ACCENT, BORDER_CONTROL, DANGER, SURFACE } from '@verajs/components-utils';
+import { ACCENT, BORDER_CONTROL, DANGER, either, SURFACE } from '@verajs/components-utils';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTimelineLook$';
 
 const at = (inside = '', more = ''): string => `:where([data-vera-timeline]:not([data-vera-look="none"])${more}${inside})`;
-const ALTERNATE = '[data-align="alternate"]';
+const ALTERNATE = either('data-vera-align', '="alternate"');
 const CURRENT = '>li[aria-current]:not([aria-current="false"])';
-const COMPLETE = '>li[data-status="complete"]';
-const ERROR = '>li[data-status="error"]';
+const COMPLETE = `>li${either('data-vera-status', '="complete"')}`;
+const ERROR = `>li${either('data-vera-status', '="error"')}`;
 const SIZE = '1.25em';
 const GONE = '[hidden]:not([hidden="until-found"])';
 /** Counted among the events that show. */
@@ -52,5 +52,5 @@ export const LOOK =
   `${side('even')}::before{inset-inline:calc(${SIZE} / -2) auto}` +
   `${side('even')}::after{inset-inline:-1px auto}}` +
   /** Backgrounds go: the current one's border fills its marker instead, and the line keeps a system color. */
-  `@media (forced-colors:active){${at(`${CURRENT}:not([data-status])`)}::before{border:.5em double Highlight}` +
+  `@media (forced-colors:active){${at(`${CURRENT}:not(${either('data-vera-status')})`)}::before{border:.5em double Highlight}` +
   `${at('>li')}::after{forced-color-adjust:none;background:CanvasText}}`;
