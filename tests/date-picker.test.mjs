@@ -149,6 +149,8 @@ test('the day already chosen closes and says nothing; a refused day and a cancel
   assert.equal(input().value, '2026-12-16');
   await press(' ', { ctrlKey: true });
   assert.equal(isOpen(), true, 'a key with a modifier is not a choice');
+  await press('Enter', { repeat: true });
+  assert.deepEqual([isOpen(), input().value], [true, '2026-12-16'], 'an Enter still held from the opening is not a choice');
   await click(cell('2026-12-16'));
   assert.equal(isOpen(), false);
   assert.deepEqual(log, []);
