@@ -102,12 +102,15 @@ it('the host\'s open both ways: writing it opens and closes; Escape removes it a
   await until(() => modal(el), `${ON}: open attribute opened it`, 2000);
   el.removeAttribute('open');
   await until(() => !dialogOf(el).open, `${ON}: removing it closed it`, 2000);
+  /** The platform fires close in a task of its own: opened again before it, a key that is waiting is heard first (cancel, close, close). */
+  await until(() => heard.length === 1, () => `${ON}: its close, heard: ${heard}`, 2000);
   el.setAttribute('open', '');
   await until(() => modal(el), 'open again', 2000);
   await sendKeys({ press: 'Escape' });
   await until(() => !dialogOf(el).open, `${ON}: Escape closed it`, 2000);
   await until(() => !el.hasAttribute('open'), `${ON}: and removed the host's open`, 2000);
-  expect(heard.slice(-2), `${ON}: a cancel, then close`).to.deep.equal(['cancel', 'close']);
+  await until(() => heard.length >= 3, () => `${ON}: a cancel and its close, heard: ${heard}`, 2000);
+  expect(heard, `${ON}: closed by the host, then a cancel and its close`).to.deep.equal(['close', 'cancel', 'close']);
 });
 
 it('a form closes it with its returnValue, and the host\'s open goes', async () => {
