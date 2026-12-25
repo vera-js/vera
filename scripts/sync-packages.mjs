@@ -17,11 +17,14 @@ for (const path of packages) {
   if (w['build:production']) {
     /**
      * A package that ships a stylesheet its build writes (a component's `preupgrade.css`) adds exactly `dist/*.css`,
-     * which no other build's outputs can match; anything else is still refused. It must be listed: wireit restores
-     * only listed outputs from its cache, so an unlisted file would be missing from a cached build.
+     * which no other build's outputs can match; anything else is still refused. One whose `build:css` writes another
+     * stylesheet names this file instead: the glob would take that one too, and one build would clear the other's.
+     * It must be listed: wireit restores only listed outputs from its cache, so an unlisted file would be missing from
+     * a cached build.
      */
     const output = JSON.stringify(w['build:production'].output);
-    check(output === '["dist/*.min.js","dist/*.min.js.map"]' || output === '["dist/*.min.js","dist/*.min.js.map","dist/*.css"]',
+    const css = w['build:css'] ? 'dist/preupgrade.css' : 'dist/*.css';
+    check(output === '["dist/*.min.js","dist/*.min.js.map"]' || output === `["dist/*.min.js","dist/*.min.js.map","${css}"]`,
       'build:production output glob is not the canonical disjoint shape');
   }
   if (w['build:development']) {
