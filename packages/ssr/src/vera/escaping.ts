@@ -400,3 +400,5 @@ export const thrownMessage = (error: unknown): string => {
  * reading would leave each escape several ways to end.
  */
 export const CSS_ESCAPE = String.raw`\\(?:(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{1,5}(?![0-9a-fA-F]))(?:\r\n|[ \t\n\r\f])?|[^\n\r\f0-9a-fA-F])`;
+/** What a CSS string holds, as a pattern's source: an escape, an escaped line break (CR LF is one), or any character but its quote, a `\` and a line break. */
+export const cssStringOf = (quote: string): string => String.raw`(?:[^${quote}\\\n\r\f]|${CSS_ESCAPE}|\\(?:\r\n|[\n\r\f]))*`;

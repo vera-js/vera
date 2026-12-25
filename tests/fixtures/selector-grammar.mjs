@@ -8,14 +8,14 @@
 export const TAKEN = [
   '*', 'p', 'P', '.a', '#a', '.a.b', 'p.a#b[c]', '.-a', '.--a', '.--', '._a', '.\u00e9', '.a\u00b7b', '#\u65e5', 'x-\u00e9', '.a\\:b', '.\\31 a', '.\\31', '#\\31 23', '.\\-', '.a\\.b',
   '[x]', '[ x ]', '[x="a"]', "[x='a']", '[x=a]', '[x = a ]', '[x=-a]', '[x=--]', '[x=\\31]', '[x="1"]', '[x=""]', '[x="a" i]', '[x="a"i]', '[x=a i]',
-  '[x="a,b"]', '[x="a)b"]', '[x="a]b"]', '[x="{}"]', '[x="/*"]', '[x="a\\\nb"]', '[x~=a]', '[x|=a]', '[x^=a]', '[x$=a]', '[x*=a]', '[data-x\\:y]', '[\u00e9]',
+  '[x="a,b"]', '[x="a)b"]', '[x="a]b"]', '[x="{}"]', '[x="/*"]', '[x="a\\\nb"]', '[x="a\\\r\nb"]', '[x="\\a\nb"]', '[x="\\a\r\nb"]', "[x='\\00000a\fb']", ':not([x="\\a\n)"])', '[x~=a]', '[x|=a]', '[x^=a]', '[x$=a]', '[x*=a]', '[data-x\\:y]', '[\u00e9]',
   'a b', 'a > b', 'a>b', 'a + b', 'a~b', 'a\tb', 'a\nb', ' a ', 'a, b', 'a,b', 'a\n,\nb', ':not(.a)', ':not( .a )', ':NOT(.a)', ':not([x="a)"])', ':not(:not(.a))', ':scope', ':scope > b', ':disabled', ':ENABLED', '*.a', '*[x]',
 ];
 
 /** Every engine throws a `SyntaxError` for these, and so does the server. */
 export const REFUSED = [
   '', ' ', ',', 'a,', ',a', 'a,,b', '.', '#', '.1a', '#1a', '.-', '#-', '.-1', '. a', '# a', '1', '-1', '-', '[', ']', '[]', '[1]', '[x=1]', '[x=]', '[x=-]', '[x=a b]', '[x="a" ii]', '[x"a"]', '[x==a]',
-  '[x="a\nb"]', '[x="a\rb"]', "[x='a\fb']", '[x=/*]', '[x=url(]', '[x=a}b]', '[x=a)b]', '[x="a"b]', 'a)', '(a)', 'a > ', '> a', 'a/**/b', 'a >> b', 'a > > b', 'a + , b', '[x]b', '.a*', ':not(.a)b', '**',
+  '[x="a\nb"]', '[x="a\rb"]', '[x="\\a \nb"]', '[x="\\a\n\nb"]', "[x='a\fb']", '[x=/*]', '[x=url(]', '[x=a}b]', '[x=a)b]', '[x="a"b]', 'a)', '(a)', 'a > ', '> a', 'a/**/b', 'a >> b', 'a > > b', 'a + , b', '[x]b', '.a*', ':not(.a)b', '**',
   ':not()', ':not(', ':not', ':not(.a,)', ':', '::', ':1', ':hoverr', ':hoverr()', ':hover()', ':is', ':nth-child', ':nth-child()', ':nth-child(a)', ':nth-child(2n + -1)', ':nth-child(+ 2)', ':nth-child(+ n)', ':foo(.a)', ':nth-child(2 n)', ':lang()', ':lang(1)', ':dir()', ':dir(a b)', ':not(:hoverr)', ':hover:hoverr', ':is(.a))', '.a:hover, .1a', '.a\u000bb', 'a > \u000bb', '.a{', '.a}', '.a;', '.a!', '.a@b', '.a$', '.a"', '.a<b', 'a & ) b', '.a:hover){}body{', '.a:hover) {} (',
 ];
 
