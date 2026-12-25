@@ -116,7 +116,7 @@ it('a percentage holds it too, and the bar says the size it got', async () => {
   await drag(bar, 300, 0);
   near(aside.getBoundingClientRect().width, 320, '40% of 800');
   expect(bar.getAttribute('aria-valuenow'), ON).to.equal('320');
-  expect(bar.hasAttribute('aria-valuemax'), ON).to.equal(false);
+  expect(bar.getAttribute('aria-valuemax'), `${ON}: and its limit`).to.equal('320');
   holder.firstChild.style.width = '1200px';
   near(aside.getBoundingClientRect().width, 320, 'what it got is kept, with more room too');
 });
@@ -278,7 +278,7 @@ describe('no larger than its flex row has room for', () => {
   const row = (style, { pane = 'width:200px', rest = '<div style="flex:1;min-width:320px">Rest</div>', way = 'vertical', dir = 'ltr', first = true } = {}) => {
     holder = document.body.appendChild(document.createElement('div'));
     const own = `<aside id="rz" style="${pane}">needle</aside>`;
-    holder.innerHTML = `<div dir="${dir}" style="${style}">${first ? own + line(way) + rest : rest + line(way) + own}</div>`;
+    holder.innerHTML = `<div dir="${dir}" style="${style}">${first ? own + line(way) + rest : rest + line(way, 'aria-controls="rz"') + own}</div>`;
     const heard = [];
     holder.addEventListener('resizerresize', ({ detail }) => heard.push(detail));
     return { around: holder.firstChild, aside: holder.querySelector('aside'), bar: holder.querySelector('[data-vera-resizer]'), heard };
@@ -291,7 +291,7 @@ describe('no larger than its flex row has room for', () => {
     ['a gap, padding and a border', `${ROW};box-sizing:border-box;gap:10px;padding:0 20px;border:1px solid`, {}, 700, 0, 'width', 800 - BAR - 320 - 20 - 42],
     ['centered', `${ROW};justify-content:center`, {}, 700, 0, 'width', 800 - BAR - 320],
     ['a margin of its own', ROW, { pane: 'width:200px;margin:0 12px' }, 700, 0, 'width', 800 - BAR - 320 - 24],
-    ['a neighbor with a basis, which can go down to its minimum', ROW, { rest: '<div style="flex:0 1 400px;min-width:100px">Rest</div>' }, 700, 0, 'width', 800 - BAR - 100],
+    ['a neighbor with a basis, which can go down to its minimum', ROW, { rest: '<div style="flex:0 1 400px;min-width:100px">Rest</div>' }, 560, 0, 'width', 800 - BAR - 100],
     ['a neighbor as wide as its word', ROW, { rest: '<div style="flex:1"><div style="width:250px">Rest</div></div>' }, 700, 0, 'width', 800 - BAR - 250],
     ['a neighbor in a display: contents', ROW, { rest: '<div style="display:contents"><div style="flex:1;min-width:320px">Rest</div></div>' }, 700, 0, 'width', 800 - BAR - 320],
     ['one laid over it, which takes no room', `${ROW};position:relative`, { rest: '<div style="flex:1;min-width:320px">Rest</div><div style="position:absolute;left:0;width:3000px;height:1px"></div>' }, 700, 0, 'width', 800 - BAR - 320],

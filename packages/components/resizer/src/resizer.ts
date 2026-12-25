@@ -90,7 +90,11 @@ const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, pa
     first = Math.min(first, item.box[start] - px(item.style, `margin${sideStart}`));
     last = Math.max(last, item.box[end] + px(item.style, `margin${sideEnd}`));
   }
-  const over = last - first - (parent[tall ? 'clientHeight' : 'clientWidth'] - px(around, `padding${sideStart}`) - px(around, `padding${sideEnd}`));
+  const box = parent[tall ? 'clientHeight' : 'clientWidth'] - px(around, `padding${sideStart}`) - px(around, `padding${sideEnd}`);
+  const over = last - first - box;
+  /** A maximum in percent is of that box. */
+  const most = style[tall ? 'maxHeight' : 'maxWidth'];
+  const share = most.endsWith('%') ? (parseFloat(most) / 100) * box + frame : Infinity;
   target.style.cssText = had ?? '';
   if (moves) {
     set('transition', 'none');
@@ -98,7 +102,7 @@ const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, pa
     target.style.cssText = had ?? '';
   }
   if (had === null) target.removeAttribute('style');
-  return over > 0.5 ? Math.floor(from + FAR - own - over) : Infinity;
+  return over > 0.5 ? Math.floor(Math.min(share, from + FAR - own - over)) : Infinity;
 };
 
 /** `kept`: the room as it was found a moment ago. */
