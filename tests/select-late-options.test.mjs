@@ -102,6 +102,7 @@ const CASES = {
   'the value property, and another selected': [PLAIN.replace('"c"', '"c" selected'), (el) => (el.value = 'a')],
   "the value property '', which no option has, and one selected": [PLAIN.replace('"c"', '"c" selected'), (el) => (el.value = '')],
   "the value property '', and its option": ['<option value="">None</option>' + PLAIN, (el) => (el.value = '')],
+  "the value property '', its option, and another selected": ['<option value="">None</option>' + PLAIN.replace('"c"', '"c" selected'), (el) => (el.value = '')],
 };
 
 for (const mode of ['shadow', 'light'])
