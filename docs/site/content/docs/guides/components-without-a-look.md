@@ -71,7 +71,7 @@ vera-tabs [slot="tabs"] button:focus-visible {
 Each of these components also has its look as plain CSS. Link it beside the `structure` entry, and the component looks as it does with the plain import.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vera-components/tabs@0.2.1/dist/vera-tabs.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vera-components/tabs@0.2.4/dist/vera-tabs.css">
 ```
 
 With a build tool, write `import '@vera-components/tabs/tabs.css'`.

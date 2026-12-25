@@ -41,7 +41,8 @@ git push --atomic origin HEAD:main $(git tag --points-at HEAD)   # the commit an
 **Stage the release's own paths, never `git add -A`**: the version bumps and CHANGELOGs (`packages`), the consumed
 changesets, the lockfile, and the size snapshot, the size claims and the CDN pins once re-taken (`node bench/size.mjs
 --snapshot`, then `node scripts/sync-size-claims.mjs`: built output moves with a version). **No tool moves the pins**: they are
-in `llms.txt`, `docs/site/content/docs/start/jsx.md` and `without-a-build.md`, and `packages/components/select/README.md`. `-A` also takes whatever else the
+in `llms.txt`, `docs/site/content/docs/start/jsx.md` and `without-a-build.md`,
+`docs/site/content/docs/guides/components-without-a-look.md`, and `packages/components/select/README.md`. `-A` also takes whatever else the
 tree holds, a scratch file or a half-done edit, into a commit that is published.
 
 **Push the commit and its tags together, in one atomic push, by name.** CI checks that every bumped package is tagged
