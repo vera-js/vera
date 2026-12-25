@@ -166,19 +166,19 @@ const ALLOWED = [
   ],
   [
     'tests/browser/copy-button.test.js',
-    148,
+    149,
     'await new Promise((resolve) => setTimeout(resolve, 1200));',
     "the claim is that time passed: the second press comes late in the first one's two seconds",
   ],
   [
     'tests/browser/copy-button.test.js',
-    155,
+    156,
     'await new Promise((resolve) => setTimeout(resolve, 1200));',
     "the claim is that time passed: the first press's two seconds ran out and it is still marked",
   ],
   [
     'tests/browser/copy-button.test.js',
-    161,
+    162,
     'await new Promise((resolve) => setTimeout(resolve, 1200));',
     "an error of the removed button comes from its own two seconds' timer, where nothing else ends",
   ],
@@ -346,7 +346,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/copy-button.test.js',
-    68,
+    69,
     'await new Promise((resolve) => setTimeout(resolve, 100));',
     "the claim is that time passed: a press the page canceled copies nothing and marks nothing",
   ],
