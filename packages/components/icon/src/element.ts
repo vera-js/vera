@@ -22,9 +22,9 @@ interface IconHost extends HTMLElement {
   src: string | null;
 }
 
-/** The user's own `<svg>` child, if they wrote one (a direct child: a nested one belongs to whatever holds it). */
+/** The user's own `<svg>` child, if they wrote one (a direct child: a nested one belongs to whatever holds it). One marked as our part is ours: the server drew it, and hydration adopts it. */
 const ownSvg = (host: Element) => {
-  for (const child of host.children) if (child.localName === 'svg') return child;
+  for (const child of host.children) if (child.localName === 'svg' && child.getAttribute('data-vera-part') !== 'svg') return child;
   return null;
 };
 
