@@ -513,8 +513,8 @@ test("a menu among the items is a submenu: its trigger is an item, and its items
   assert.equal(item(el, 'share').getAttribute('aria-haspopup'), 'menu', 'and opens a menu');
   assert.equal(item(el, 'mail').getAttribute('role'), 'menuitem');
   for (const each of [menuOf(sub), menuOf(el)]) each.dispatchEvent(Object.assign(new Event('beforetoggle'), { oldState: 'closed', newState: 'open' }));
-  assert.equal(menuOf(sub).getAttribute('data-placement'), 'inline-end', 'the submenu opens beside its item');
-  assert.equal(menuOf(el).hasAttribute('data-placement'), false, 'CONTROL: the outer menu under its trigger');
+  assert.equal(menuOf(sub).getAttribute('data-vera-placement'), 'inline-end', 'the submenu opens beside its item');
+  assert.equal(menuOf(el).hasAttribute('data-vera-placement'), false, 'CONTROL: the outer menu under its trigger');
   assert.deepEqual([item(el, 'small'), item(el, 'share'), item(el, 'large')].map((each) => each.getAttribute('tabindex')), ['0', '-1', '-1'], 'one tab stop in the outer menu');
   assert.deepEqual([item(el, 'mail'), item(el, 'inner')].map((each) => each.getAttribute('tabindex')), ['0', '-1'], 'and one of its own in the submenu');
   item(el, 'large').click();
@@ -527,7 +527,7 @@ test("a menu among the items is a submenu: its trigger is an item, and its items
   const list = menuOf(sub);
   sub.remove();
   await settle();
-  assert.deepEqual([list.hasAttribute('data-placement'), trigger.hasAttribute('aria-haspopup')], [false, false], 'given back when the submenu goes');
+  assert.deepEqual([list.hasAttribute('data-vera-placement'), trigger.hasAttribute('aria-haspopup')], [false, false], 'given back when the submenu goes');
   drop(el);
 });
 

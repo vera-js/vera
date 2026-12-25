@@ -67,7 +67,7 @@ test('with its mark taken off nothing of ours is left in it, and it is followed 
 });
 
 test('development names what it lacks, once, and a mark on the picture; production says nothing', async () => {
-  const document = page('<span data-vera-avatar></span><span data-vera-avatar><img src="/a.jpg"></span><span data-vera-avatar data-vera-name="A"><i data-vera-part="status" data-status="away"></i></span><img data-vera-avatar src="/b.jpg" alt="B"><span data-vera-avatar><img src="/c.jpg" alt=""></span>');
+  const document = page('<span data-vera-avatar></span><span data-vera-avatar><img src="/a.jpg"></span><span data-vera-avatar data-vera-name="A"><i data-vera-part="status" data-vera-status="away"></i></span><img data-vera-avatar src="/b.jpg" alt="B"><span data-vera-avatar><img src="/c.jpg" alt=""></span>');
   await task();
   if (!isProduction) assert.match(said[0], /data-vera-name="Ada Lovelace"/);
   assert.deepEqual(codes(), isProduction ? [] : ['avatar-no-name', 'avatar-no-alt', 'avatar-status-silent', 'avatar-wrong-element']);

@@ -14,8 +14,8 @@ export const SHEET = '_$veraMenuStructure$';
 
 /** The page's own menu, and the tag's list, which its host marks. */
 export const MENU = ':where([data-vera-menu][popover])';
-/** The script writes `data-placement` on a submenu it finds with none; one of the author's own places it too. */
-export const SUB = `${MENU}:where([data-placement="inline-end"])`;
+/** The script writes it on a submenu it finds with none, and as the tag's `data-placement` says. */
+export const SUB = `${MENU}:where([data-vera-placement="inline-end"])`;
 
 export const RULES =
   '@supports (position-anchor:--a){' +
@@ -24,4 +24,4 @@ export const RULES =
   /** A submenu: beside its item, its top level with it, else on the other side, else under it. The look says what its own padding and edge add above the first item. */
   `${SUB}{margin:var(--_vera-menu-edge,0) 2px}${SUB}:where(${PLACING}){position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
   /** It runs the other way than the page. */
-  `${crossedRules(MENU, 'block-end')}}`;
+  `${crossedRules(MENU, 'block-end', false, false, 'data-vera-placement')}}`;

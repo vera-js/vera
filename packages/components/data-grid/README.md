@@ -10,15 +10,15 @@ import '@vera-components/data-grid/plain';
 document.body.innerHTML = `
   <table data-vera-data-grid>
     <caption>Orders</caption>
-    <thead><tr><th data-key="name">Customer</th><th data-key="total" data-editable="number">Total</th></tr></thead>
+    <thead><tr><th data-vera-key="name">Customer</th><th data-vera-key="total" data-vera-editable="number">Total</th></tr></thead>
     <tbody>
-      <tr data-key="1"><th scope="row">Ada</th><td data-value="1204.5">$1,204.50</td></tr>
-      <tr data-key="2"><th scope="row">Grace</th><td data-value="99">$99.00</td></tr>
+      <tr data-vera-key="1"><th scope="row">Ada</th><td data-vera-value="1204.5">$1,204.50</td></tr>
+      <tr data-vera-key="2"><th scope="row">Grace</th><td data-vera-value="99">$99.00</td></tr>
     </tbody>
   </table>`;
 
 document.querySelector('table').addEventListener('celledit', ({ detail }) => {
-  detail.cell.setAttribute('data-value', detail.value);
+  detail.cell.setAttribute('data-vera-value', detail.value);
   detail.cell.textContent = `$${detail.value}`;
 });
 ```
@@ -34,6 +34,7 @@ The look of the open field and of the focus is a file: `<link rel="stylesheet" h
 | `@vera-components/data-grid/filter` | `@vera-components/data-grid/plain-filter`, in place of `/plain` |
 | a search field or a "nothing found" beside the table | the mark on your element around them, such as a `<section>`. On the table itself, what is in it is found: a search in a header, a row |
 | `count-label`, `empty-label` | `data-vera-count-label`, `data-vera-empty-label`, where the mark is |
+| `data-key`, `data-editable`, `data-value` on a row, a header and a cell | `data-vera-key`, `data-vera-editable`, `data-vera-value` |
 | the events, on the element | the same, where the mark is |
 | the open field, last in the element | with the mark on the table, right after it, or after its `data-vera-table-scroll`. Its own `input` and `change` reach what is around the table, not the table |
 | works in any shadow root | link `data-grid.css` in it, and call `adopt(root)` from the same import, once for each root |

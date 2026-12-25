@@ -43,7 +43,7 @@ const TREE: Marked = {
         takeOut = beside(list, control, gone);
         said = refused(list, 'data-vera-tree-error', control);
       }
-      const empty = valuesIn(list, mark()).length === 0;
+      const empty = valuesIn(list, mark(), 'data-vera-value').length === 0;
       said!.hold(empty ? { message: option('required-message') || 'Choose an item', own: true, control, get row() { return list.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]'); } } : null);
     };
     let held = false;
@@ -59,10 +59,10 @@ const TREE: Marked = {
       const name = option('name');
       if (event.target !== formOf() || name === null || locked()) return;
       if (__DEV__) {
-        warnText(list, list, mark(), '[data-vera-tree]');
-        warnTwice(list, list, mark(), '[data-vera-tree]');
+        warnText(list, list, mark(), 'data-vera-value', '[data-vera-tree]');
+        warnTwice(list, list, mark(), 'data-vera-value', '[data-vera-tree]');
       }
-      for (const value of valuesIn(list, mark())) (event as FormDataEvent).formData.append(name, value);
+      for (const value of valuesIn(list, mark(), 'data-vera-value')) (event as FormDataEvent).formData.append(name, value);
     };
     const onBefore = (event: Event): void => {
       if (locked()) event.preventDefault();
@@ -73,17 +73,17 @@ const TREE: Marked = {
       read();
     };
     const observer = new win.MutationObserver(change);
-    observer.observe(list, { subtree: true, childList: true, attributeFilter: ['aria-selected', 'aria-checked', 'data-value', 'data-vera-name', 'data-vera-required', 'data-vera-required-message', 'data-vera-selection'] });
+    observer.observe(list, { subtree: true, childList: true, attributeFilter: ['aria-selected', 'aria-checked', 'data-vera-value', 'data-vera-name', 'data-vera-required', 'data-vera-required-message', 'data-vera-selection'] });
     const around = observerFor(list, win.MutationObserver, change);
     for (let set = list.closest('fieldset'); set !== null; set = set.parentElement?.closest('fieldset') ?? null) around.observer.observe(set, { attributeFilter: ['disabled'] });
     const endData = listenFor(list, root, 'formdata', onFormData);
     list.addEventListener('beforetreeselect', onBefore);
     list.addEventListener('treeselect', read);
     const stopReset = onReset(list, formOf, () => {
-      if (list.isConnected && chooseValues(list, option('selection'), defaults)) read();
+      if (list.isConnected && chooseValues(list, option('selection'), 'data-vera-value', defaults)) read();
     }, listenFor);
     change();
-    const settled = win.setTimeout(() => (defaults = JSON.stringify(valuesIn(list, mark()))), 0);
+    const settled = win.setTimeout(() => (defaults = JSON.stringify(valuesIn(list, mark(), 'data-vera-value'))), 0);
     return () => {
       win.clearTimeout(settled);
       observer.disconnect();

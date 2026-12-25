@@ -10,7 +10,7 @@ import type { Prose } from '@verajs/shared-utils';
 export const PROSE: Record<string, Prose> = {
   'menu-tag-goes': () => [
     'does nothing that marks on your own elements do not, and goes away in the next minor version.',
-    `Import '@vera-components/menu/plain', link menu.css, and write <button type="button" popovertarget="actions" aria-haspopup="menu"> and <div id="actions" popover data-vera-menu> around the items, a submenu's the same way among them. For a context menu, write data-vera-context-menu="actions" on each element that has it.`,
+    `Import '@vera-components/menu/plain', link menu.css, and write <button type="button" popovertarget="actions" aria-haspopup="menu"> and <div id="actions" popover data-vera-menu> around the items, a submenu's the same way among them, with data-vera-keep-open and data-vera-placement for data-keep-open and data-placement. For a context menu, write data-vera-context-menu="actions" on each element that has it.`,
   ],
   'menu-no-popover': () => ['has no popover attribute, so nothing opens it and it is not served.', 'Write popover on it, and popovertarget with its id on the button that opens it.'],
   'menu-no-haspopup': () => [

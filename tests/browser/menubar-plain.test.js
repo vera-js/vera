@@ -47,7 +47,8 @@ afterEach(async () => {
 
 describe('the plain menu bar', () => {
   it('looks as the tag\'s does, at rest and open', async () => {
-    const LOOK = ['display', 'height', 'width', 'paddingLeft', 'borderTopWidth', 'backgroundColor', 'color', 'fontSize', 'borderRadius'];
+    /** Not `display`: a button of the bar is a flex item, and in the tag's own menu it is not. */
+    const LOOK = ['height', 'width', 'paddingLeft', 'borderTopWidth', 'backgroundColor', 'color', 'fontSize', 'borderRadius'];
     const look = (node) => LOOK.map((name) => getComputedStyle(node)[name]).join();
     const read = async (bar, items) => {
       const rest = [getComputedStyle(bar).display, getComputedStyle(bar).columnGap, ...items.map(look)];

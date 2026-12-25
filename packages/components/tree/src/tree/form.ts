@@ -48,14 +48,14 @@ export const syncForm = (field: Field, name: string | null, required: boolean, m
   const kept = host as HTMLElement & { _$veraInternals$?: ElementInternals };
   const form = (kept._$veraInternals$ ??= host.attachInternals?.());
   if (!form) return;
-  const values = valuesIn(tree, mark);
-  if (__DEV__ && name !== null) warnText(host, tree, mark, '<vera-tree>');
+  const values = valuesIn(tree, mark, 'data-value');
+  if (__DEV__ && name !== null) warnText(host, tree, mark, 'data-value', '<vera-tree>');
   const state = JSON.stringify(values);
   field.defaults ??= state;
   const key = `${name}\n${required}\n${label}\n${state}`;
   if (key === field.last) return;
   field.last = key;
-  if (__DEV__ && name !== null) warnTwice(host, tree, mark, '<vera-tree>');
+  if (__DEV__ && name !== null) warnTwice(host, tree, mark, 'data-value', '<vera-tree>');
   let data: FormData | null = null;
   if (name !== null && values.length > 0) {
     data = new FormData();
@@ -83,5 +83,5 @@ export const resetForm = (field: Field): void => {
 
 /** The back/forward cache and autofill: the values the tree last wrote choose their items again. */
 export const restoreForm = (field: Field, state: unknown): void => {
-  if (typeof state === 'string' && chooseValues(field.tree, untrack(() => field.host.selection), state)) fromHost(field);
+  if (typeof state === 'string' && chooseValues(field.tree, untrack(() => field.host.selection), 'data-value', state)) fromHost(field);
 };

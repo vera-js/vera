@@ -474,7 +474,7 @@
             "description": "Said when a put down is refused, or Escape ends it: any text. Without it, \"Not moved\"."
           },
           {
-            "name": "data-value",
+            "name": "data-vera-value",
             "on": "an item",
             "description": "What it sends in a form: any text. Without it, its label's text."
           },

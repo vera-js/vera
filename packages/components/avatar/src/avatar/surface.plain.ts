@@ -8,7 +8,7 @@ export const avatarPlainSurface = {
     { name: 'data-vera-name', on: 'the avatar', description: "Whose it is: any text. Without it, the picture's alt." },
     { name: 'data-vera-shape', on: 'the avatar', values: ['circle', 'rounded', 'square'], description: 'The shape. Without it, --vera-avatar-radius, a circle.' },
     { name: 'data-vera-fallback-delay', on: 'the avatar', description: 'How long a picture may load before the initials show: a number of milliseconds. Without it nothing shows while it loads.' },
-    { name: 'data-status', on: 'the status', values: ['online', 'away', 'busy', 'offline'], description: 'What the dot says, by its color and shape. Without it, as online.' },
+    { name: 'data-vera-status', on: 'the status', values: ['online', 'away', 'busy', 'offline'], description: 'What the dot says, by its color and shape. Without it, as online.' },
     { name: 'data-vera-look', on: 'the avatar, its <img> or its status', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],
   functions: [

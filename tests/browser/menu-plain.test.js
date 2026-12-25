@@ -51,7 +51,7 @@ describe('the plain menu', () => {
   it('looks as the tag\'s does and opens in the same place', async () => {
     const read = async (trigger, menu) => {
       trigger.click();
-      await until(() => menu.matches(':popover-open') && getComputedStyle(menu).opacity === '1', `${ON}: open`, 3000);
+      await until(() => menu.matches(':popover-open') && getComputedStyle(menu).opacity === '1' && menu.getAnimations({ subtree: true }).length === 0, `${ON}: open`, 3000);
       const [from, at] = [trigger.getBoundingClientRect(), menu.getBoundingClientRect()];
       const look = (node, more = '') => ['display', 'height', 'width', 'paddingLeft', 'borderTopWidth', 'backgroundColor', 'color', 'fontSize', 'opacity', 'marginLeft'].map((name) => getComputedStyle(node, more)[name]).join();
       return [at.left - from.left, at.top - from.bottom, look(menu), ...[...menu.children].map((node) => `${look(node)} ${getComputedStyle(node, '::before').content}`), look(menu.querySelector('kbd'))];
@@ -103,7 +103,9 @@ describe('the plain menu', () => {
       return [Math.round(left), Math.round(top)];
     };
     const at = async (id) => {
-      const [x, y] = center(byId(id));
+      const box = byId(id).getBoundingClientRect();
+      /** The second further to the start: the first one's menu is open over its middle. */
+      const [x, y] = [Math.round(box.left + box.width / (id === 'p-y' ? 4 : 2)), Math.round(box.top + box.height / 2)];
       await sendMouse({ type: 'click', button: 'right', position: [x, y] });
       await until(() => log.at(-1) === id && isOpen('p-menu'), () => `${ON}: ${id}: ${log}`, 3000);
       if (CSS.supports('position-anchor', '--a')) expect(place(), `${ON}: ${id}`).to.deep.equal([x, y + 4]);

@@ -10,7 +10,7 @@ export const virtualListPlainSurface = {
     { name: 'data-vera-overscan', on: 'the list', description: 'How many rows more are kept at each side of what is seen: a number. Without it, 4.' },
     { name: 'data-vera-orientation', on: 'the list', values: ['horizontal'], description: 'The rows go across. Without it, down.' },
     { name: 'data-vera-columns', on: 'the list', description: 'How many to a line: a number. Without it, 1.' },
-    { name: 'data-index', on: 'each row, an <li>', description: 'Which row of all it is: a number, from 0. Without it, it is not one of them.' },
+    { name: 'data-vera-index', on: 'each row, an <li>', description: 'Which row of all it is: a number, from 0. Without it, it is not one of them.' },
   ],
   functions: [
     { name: 'adopt', entry: './plain', description: "Serves a shadow root, or another window's document. The document is served by the import. Again: what was added since, for a page whose rules turn animations off." },

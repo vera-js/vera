@@ -123,7 +123,7 @@
             "description": "How many to a line: a number. Without it, 1."
           },
           {
-            "name": "data-index",
+            "name": "data-vera-index",
             "on": "each row, an <li>",
             "description": "Which row of all it is: a number, from 0. Without it, it is not one of them."
           }

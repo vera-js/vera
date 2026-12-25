@@ -44,7 +44,7 @@ rest, with no core, a frame after the list is added. Where a rule of the page tu
 | works in any shadow root | link `tree.css` in it, and call `adopt(root)` from the same import, once for each root |
 
 **In a form:** import `@vera-components/tree/plain-form` too, beside `/plain`, in place of `/form`. `data-vera-name`, `data-vera-required` and `data-vera-required-message` are `name`, `required` and
-`required-message`. The values are the same and come after the form's other fields. A submit that a required one blocks shows the message in a line after the list, `data-vera-part="error"`, since the
+`required-message`, and `data-vera-value` is an item's `data-value`. The values are the same and come after the form's other fields. A submit that a required one blocks shows the message in a line after the list, `data-vera-part="error"`, since the
 list is no control the browser could show one at; `requestSubmit()` from a script is blocked with no word. The browser does not put a choice back after a reload, as it does for the tag.
 
 What follows is written with the tag's names, and holds for both.

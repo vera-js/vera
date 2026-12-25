@@ -15,7 +15,7 @@ console.warn = (...args) => said.push(String(args[0]));
 const codes = () => said.splice(0).map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1]);
 const task = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const ITEMS = '<li id="src"><span>src</span><ul><li id="a" data-value="a"><span>a.ts</span></li><li id="b" data-value="b"><span>b.ts</span></li></ul></li><li id="lib" aria-expanded="false"><span>lib</span><ul><li id="c" data-value="c"><span>c.ts</span></li></ul></li><li id="top" data-value="top"><span>top</span></li>';
+const ITEMS = '<li id="src"><span>src</span><ul><li id="a" data-vera-value="a"><span>a.ts</span></li><li id="b" data-vera-value="b"><span>b.ts</span></li></ul></li><li id="lib" aria-expanded="false"><span>lib</span><ul><li id="c" data-vera-value="c"><span>c.ts</span></li></ul></li><li id="top" data-vera-value="top"><span>top</span></li>';
 const LIST = (more = '', items = ITEMS) => `<ul data-vera-tree aria-label="Files" ${more}>${items}</ul>`;
 const page = (markup, form = false) => {
   const { window } = new JSDOM(`<!doctype html><html lang="en"><body><form>${markup}<button id="send">Send</button></form></body></html>`, { url: 'https://app.example/', pretendToBeVisual: true });
@@ -155,7 +155,7 @@ test('development says a mark on what is no list, a list with no name and a valu
   codes();
   page('<div data-vera-tree></div>');
   page(LIST().replace('aria-label="Files"', ''));
-  const document = page(LIST('data-vera-selection="multiple" data-vera-name="file"').replace('data-value="b"', 'data-value="a"'), true);
+  const document = page(LIST('data-vera-selection="multiple" data-vera-name="file"').replace('data-vera-value="b"', 'data-vera-value="a"'), true);
   await task();
   sent(document);
   assert.deepEqual(codes(), isProduction ? [] : ['tree-no-list', 'tree-no-label', 'tree-value-twice']);

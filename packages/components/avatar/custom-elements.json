@@ -139,7 +139,7 @@
             "description": "How long a picture may load before the initials show: a number of milliseconds. Without it nothing shows while it loads."
           },
           {
-            "name": "data-status",
+            "name": "data-vera-status",
             "on": "the status",
             "values": [
               "online",

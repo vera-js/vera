@@ -101,16 +101,18 @@ const plainSourceOf = async (name) => {
 
 /** Names in a plain form's code that no page writes or styles by, each with what it is. Refused when none has it any more. */
 const OURS = {
+  'data-format': "the tag's own name for data-vera-command", 'data-keep-open': "the tag's own name for data-vera-keep-open", 'data-index': "which one an option of the editor's / list is", 'data-language': "CodeMirror's", 'data-pm-slice': "ProseMirror's", 'data-vd-untrusted': "the directives' own mark",
   'data-vera-alert-entering': 'an alert on its way in', 'data-vera-alert-in': 'an alert that was here', 'data-vera-alert-leaving': 'an alert on its way out', 'data-vera-alert-measure': 'an alert being measured', 'data-vera-alert-word': 'the word we write of its severity',
   'data-vera-avatar-fallback': 'the initials we write', 'data-vera-locked': 'the page behind a dialog', 'data-vera-scrolled': 'that page, where it had a scrollbar', 'data-vera-otp-input-host': "the tag's own box, which the look leaves out",
-  'data-vera-range-end': 'which end of a pair a slider is', 'data-vera-rating-stars': 'the stars we write', 'data-fill': 'how much of a star is full', 'data-vera-sortable': "the sortable hook's own list", 'data-vera-tag-input-part': 'a part we write in a tag input', 'data-vera-file-input-part': 'a part we write in the box of a file input', 'data-vera-mention-input-part': 'a part we write in the box of a mention input', 'data-vera-combobox-part': 'a part of a combobox, ours or served', 'data-vera-input-host': "an input's box, looked for around a combobox's", 'data-vera-input-box': "an input's box, looked for around a combobox's", 'data-placement': "the side taken, written by the anchor hook on a list of ours; a menu's is the page's too, and in its surface",
+  'data-vera-range-end': 'which end of a pair a slider is', 'data-vera-rating-stars': 'the stars we write', 'data-fill': 'how much of a star is full', 'data-vera-sortable': "the sortable hook's own list", 'data-vera-tag-input-part': 'a part we write in a tag input', 'data-vera-file-input-part': 'a part we write in the box of a file input', 'data-vera-mention-input-part': 'a part we write in the box of a mention input', 'data-vera-combobox-part': 'a part of a combobox, ours or served', 'data-vera-input-host': "an input's box, looked for around a combobox's", 'data-vera-input-box': "an input's box, looked for around a combobox's", 'data-placement': 'the side taken, written by the anchor hook on a list of ours',
   'data-vera-file-browser': 'the element that makes a tree, a list and two menus of its own', 'data-vera-virtual-axis': 'which way a virtual list goes', 'data-vera-virtual-rows': 'the list of its rows', 'data-vera-gradient-editor-panel': 'the panel we write in the box of a gradient editor', 'data-away': 'on its bar while a stop is dragged off it', 'data-empty': 'on its dial while the angle is a word', 'data-vera-kept': 'a row kept for its focus',
 };
 /** Words and names a surface has that no code names as they are, each with why. */
 const UNNAMED = {
+  ...Object.fromEntries(['upload', 'upload-done', 'upload-failed', 'upload-cancel', 'upload-retry', 'suggest', 'suggest-count', 'suggest-more', 'suggest-empty', 'suggest-loading'].map((name) => [`data-vera-${name}-label`, "read by the entry of its name, on the box of './plain'"])),
   ...Object.fromEntries(['saturation', 'brightness', 'hue', 'alpha', 'pick'].map((part) => [`data-vera-${part}-text`, 'made of the name of the part it is said of'])),
-  'data-vera-saving-label': 'made of the state it is said for', 'data-vera-saved-label': 'made of the state it is said for', 'data-vera-failed-label': 'made of the state it is said for', 'data-placement="block-end"': 'where a menu opens with no word',
-  'data-vera-placement-narrow="center"': 'any word that is no edge is centered', 'data-vera-shape="square"': 'the button has equal sides by any value', 'data-status="online"': 'the dot as it is with any other word', 'aria-expanded="true"': 'written as the text of a boolean',
+  'data-vera-saving-label': 'made of the state it is said for', 'data-vera-saved-label': 'made of the state it is said for', 'data-vera-failed-label': 'made of the state it is said for', 'data-vera-placement="block-end"': 'where a menu opens with no word',
+  'data-vera-placement-narrow="center"': 'any word that is no edge is centered', 'data-vera-shape="square"': 'the button has equal sides by any value', 'data-vera-status="online"': 'the dot as it is with any other word', 'aria-expanded="true"': 'written as the text of a boolean',
 };
 
 /** Whose words are `Intl`'s, and in no code of ours. */
@@ -346,7 +348,7 @@ test('the corpus: every component with a plain form, by exact count, and each na
   const left = new Set();
   for (const name of plain) for (const each of (await plainSourceOf(name)).names) left.add(each);
   assert.deepEqual(Object.keys(OURS).filter((name) => !left.has(name)), [], 'in no source: take it off OURS');
-  assert.equal(plain.length, 34, `with ./plain: ${plain.join(', ')}. A new one changes this count with it`);
+  assert.equal(plain.length, 37, `with ./plain: ${plain.join(', ')}. A new one changes this count with it`);
 });
 
 for (const name of plain)
@@ -362,6 +364,21 @@ for (const name of plain)
     assert.deepEqual(others.filter(({ description }) => !/\bWithout (it|the mark)\b/.test(description)).map((each) => each.name), [], 'what holds without it');
     assert.deepEqual(others.filter(({ values, description }) => values === undefined && !/only has to be there|any text|a number|the id of|any \w+ |one Intl|a unit Intl|names? with|characters/i.test(description)).map((each) => each.name), [], 'what goes in it, with no list of words');
   });
+
+/** What a page writes on its own element is its own name, or HTML's: another script of the page may have a `data-value` too. */
+const foreign = (surface) => surface.attributes.map(({ name }) => name).filter((name) => name.startsWith('data-') && !name.startsWith('data-vera-'));
+test("a plain form reads no data- attribute of the page's that has not our name in it", async () => {
+  const found = [];
+  let read = 0;
+  for (const name of plain) {
+    const surface = await valueOf(`packages/components/${name}`, name, 'surface.plain.ts');
+    read += surface.attributes.length;
+    found.push(...foreign(surface).map((each) => `${name}: ${each}`));
+  }
+  assert.ok(read > plain.length, `CONTROL: ${read} attributes read`);
+  assert.deepEqual(found, [], 'name it data-vera-…');
+  assert.deepEqual(foreign({ attributes: [{ name: 'data-vera-value' }, { name: 'data-value' }, { name: 'title' }] }), ['data-value'], 'PLANT');
+});
 
 test('every id in the demos of every component is one of a kind: the preview page is one document', async () => {
   const owners = new Map();

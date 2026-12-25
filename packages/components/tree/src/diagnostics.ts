@@ -10,7 +10,7 @@ import type { Prose } from '@verajs/shared-utils';
 export const PROSE: Record<string, Prose> = {
   'tree-tag-goes': () => [
     'does nothing that a mark on your own list does not, and goes away in the next minor version.',
-    `Import '@vera-components/tree/plain' ('/plain-form' beside it for a form), link tree.css, and write <ul data-vera-tree aria-label="Files"> with no element around it. Its options and words are the attributes with data-vera- before them, and filter, rename, expand, moveInto and takeDrag are functions of that import.`,
+    `Import '@vera-components/tree/plain' ('/plain-form' beside it for a form), link tree.css, and write <ul data-vera-tree aria-label="Files"> with no element around it. Its options and words are the attributes with data-vera- before them, an item's data-value is data-vera-value, and filter, rename, expand, moveInto and takeDrag are functions of that import.`,
   ],
   'tree-no-list': () => [
     'is no <ul> or <ol>, and has none as a direct child, so there is no tree to wire: the lists are the ones you wrote.',
@@ -28,13 +28,13 @@ export const PROSE: Record<string, Prose> = {
     'has an item labeled by a <button>, which nests a control inside the focusable item, and screen readers announce it twice or not at all.',
     'Use a <span> (the item itself takes Enter and Space), or an <a href> for a link.',
   ],
-  'tree-value-from-text': () => [
-    'has a name, and submits an item with no data-value by its label\'s text, so a rename, a translation or an edited label changes what the server receives.',
-    'Give each item the value to submit as data-value, such as <li data-value="docs">.',
+  'tree-value-from-text': (by: string) => [
+    `has a name, and submits an item with no ${by} by its label's text, so a rename, a translation or an edited label changes what the server receives.`,
+    `Give each item the value to submit as ${by}, such as <li ${by}="docs">.`,
   ],
-  'tree-value-twice': (value: string) => [
+  'tree-value-twice': (value: string, by: string) => [
     `has a name, and two items with the value "${value}": a form reset and a restore find items by value, so both are chosen together, and the server cannot tell them apart.`,
-    'Give each item of a form tree its own data-value: the form submits values, not items.',
+    `Give each item of a form tree its own ${by}: the form submits values, not items.`,
   ],
   'tree-form-too-late': () => [
     'was already defined by @vera-components/tree when @vera-components/tree/form loaded, so no tree on this page is a form field and none submits.',

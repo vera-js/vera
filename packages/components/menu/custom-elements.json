@@ -134,7 +134,7 @@
                 "inline-end",
                 "block-end"
               ],
-              "description": "On a submenu's: where it opens: beside its item, written for you where you wrote none, or always under it."
+              "description": "On a submenu's: where it opens: beside its item, as with none, or always under it."
             }
           ],
           "vera-custom-states": []
@@ -163,12 +163,12 @@
             "description": "The id of the menu that is its context menu. Empty, or \"false\": the browser's own, in one inside another. Without it, the one of the element around it, or the browser's."
           },
           {
-            "name": "data-keep-open",
+            "name": "data-vera-keep-open",
             "on": "an item",
             "description": "The menu stays open when it is chosen. It only has to be there. Without it, the menu closes."
           },
           {
-            "name": "data-placement",
+            "name": "data-vera-placement",
             "on": "a menu inside another",
             "values": [
               "inline-end",

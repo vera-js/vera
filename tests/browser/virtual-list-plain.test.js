@@ -30,7 +30,7 @@ const draw = ({ start, end, keep }) => {
     ...want.map((index) => {
       const row = had.get(names[index]) ?? Object.assign(document.createElement('li'), { id: names[index], textContent: names[index] });
       row.style.blockSize = '120px';
-      row.setAttribute('data-index', String(index));
+      row.setAttribute('data-vera-index', String(index));
       return row;
     }),
   );

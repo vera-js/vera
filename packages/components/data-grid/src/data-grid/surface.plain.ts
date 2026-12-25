@@ -7,9 +7,9 @@ export const dataGridPlainSurface = {
     { name: 'data-vera-data-grid', on: 'a <table>, or an element of yours around it', description: 'Marks the grid. It only has to be there.' },
     { name: 'data-vera-count-label', on: 'the marked element', description: 'With ./plain-filter: said once typing in a search rests: any text, {count} the rows that show; empty says nothing. Without it, "{count} rows found".' },
     { name: 'data-vera-empty-label', on: 'the marked element', description: 'With ./plain-filter: said when no row holds what was typed: any text. Without it, "No rows found".' },
-    { name: 'data-key', on: 'a <th>, and a <tr>', description: "The column's key and the row's, which the events say: any text. Without it, the events say its place alone." },
-    { name: 'data-editable', on: 'a <th>, or a <td>', description: `The column's cells can be edited, in an input of the type written: any type of an <input>, empty is text; "false" on a <td> leaves it out. Without it they cannot.` },
-    { name: 'data-value', on: 'a <td>', description: 'What is edited, where the text is not it: any text. Without it, the text.' },
+    { name: 'data-vera-key', on: 'a <th>, and a <tr>', description: "The column's key and the row's, which the events say: any text. Without it, the events say its place alone." },
+    { name: 'data-vera-editable', on: 'a <th>, or a <td>', description: `The column's cells can be edited, in an input of the type written: any type of an <input>, empty is text; "false" on a <td> leaves it out. Without it they cannot.` },
+    { name: 'data-vera-value', on: 'a <td>', description: 'What is edited, where the text is not it: any text. Without it, the text.' },
     { name: 'data-vera-table-scroll', on: 'your element around the table that scrolls', description: 'The mark of @vera-components/table. It only has to be there. Without it, the field stands right after the table.' },
   ],
   functions: [

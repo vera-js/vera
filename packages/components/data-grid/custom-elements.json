@@ -157,17 +157,17 @@
             "description": "With ./plain-filter: said when no row holds what was typed: any text. Without it, \"No rows found\"."
           },
           {
-            "name": "data-key",
+            "name": "data-vera-key",
             "on": "a <th>, and a <tr>",
             "description": "The column's key and the row's, which the events say: any text. Without it, the events say its place alone."
           },
           {
-            "name": "data-editable",
+            "name": "data-vera-editable",
             "on": "a <th>, or a <td>",
             "description": "The column's cells can be edited, in an input of the type written: any type of an <input>, empty is text; \"false\" on a <td> leaves it out. Without it they cannot."
           },
           {
-            "name": "data-value",
+            "name": "data-vera-value",
             "on": "a <td>",
             "description": "What is edited, where the text is not it: any text. Without it, the text."
           },

@@ -6,8 +6,8 @@ export const menuPlainSurface = {
   attributes: [
     { name: 'data-vera-menu', on: 'a <div popover> around the items', description: 'Marks the menu. It only has to be there.' },
     { name: 'data-vera-context-menu', on: 'any element', description: `The id of the menu that is its context menu. Empty, or "false": the browser's own, in one inside another. Without it, the one of the element around it, or the browser's.` },
-    { name: 'data-keep-open', on: 'an item', description: 'The menu stays open when it is chosen. It only has to be there. Without it, the menu closes.' },
-    { name: 'data-placement', on: 'a menu inside another', values: ['inline-end', 'inline-start', 'block-end', 'block-start'], description: 'Where it opens: beside its item, or always under or over it. Without it, inline-end is written for you.' },
+    { name: 'data-vera-keep-open', on: 'an item', description: 'The menu stays open when it is chosen. It only has to be there. Without it, the menu closes.' },
+    { name: 'data-vera-placement', on: 'a menu inside another', values: ['inline-end', 'inline-start', 'block-end', 'block-start'], description: 'Where it opens: beside its item, or always under or over it. Without it, inline-end is written for you.' },
     { name: 'data-vera-keys', on: 'an item', description: 'A shortcut shown beside it, to be seen: any text. Without it, none.' },
     { name: 'data-vera-look', on: 'the menu', values: ['none'], description: 'Drops the look. Without it, the look.' },
   ],

@@ -68,12 +68,14 @@ export const headerOf = (table: HTMLTableElement, cell: Cell): Cell | null => {
   return rows === undefined || rows.length === 0 ? null : (rows[rows.length - 1].cells[cell.cellIndex] ?? null);
 };
 
-/** What is edited: the cell's `data-value`, else its text. */
-export const valueOf = (cell: Cell): string => cell.getAttribute('data-value') ?? flatText(cell.textContent ?? '');
+/** What the names on a row, a header and a cell start with: under the tag, and in a table of the page's own. */
+export type Data = 'data-' | 'data-vera-';
+/** What is edited: the cell's own value, else its text. */
+export const valueOf = (cell: Cell, data: Data): string => cell.getAttribute(`${data}value`) ?? flatText(cell.textContent ?? '');
 
 /** Whether `cell` is in a column that is edited. */
-export const isEditable = (table: HTMLTableElement, cell: Cell): boolean =>
+export const isEditable = (table: HTMLTableElement, cell: Cell, data: Data): boolean =>
   (cell.parentElement as Element).parentElement!.localName === 'tbody' &&
-  cell.getAttribute('data-editable') !== 'false' &&
+  cell.getAttribute(`${data}editable`) !== 'false' &&
   !cell.hasAttribute('colspan') &&
-  headerOf(table, cell)?.hasAttribute('data-editable') === true;
+  headerOf(table, cell)?.hasAttribute(`${data}editable`) === true;

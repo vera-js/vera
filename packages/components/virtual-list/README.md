@@ -16,7 +16,7 @@ const files = document.querySelector('[data-vera-virtual-list]');
 files.addEventListener('virtualrange', ({ detail: { start, end, keep } }) => {
   const indexes = Array.from({ length: end - start }, (_, i) => start + i);
   if (keep >= 0) indexes[keep < start ? 'unshift' : 'push'](keep);
-  files.firstElementChild.innerHTML = indexes.map((i) => `<li data-index="${i}">File ${i + 1}</li>`).join('');
+  files.firstElementChild.innerHTML = indexes.map((i) => `<li data-vera-index="${i}">File ${i + 1}</li>`).join('');
 });
 ```
 
@@ -29,6 +29,7 @@ The rules it works by are a file: `<link rel="stylesheet" href="/node_modules/@v
 | --- | --- |
 | the tag | `data-vera-virtual-list` |
 | `count`, `estimate`, `overscan`, `orientation`, `columns` | `data-vera-count`, `data-vera-estimate`, `data-vera-overscan`, `data-vera-orientation`, `data-vera-columns`. Each is followed as you change it |
+| `data-index` on a row | `data-vera-index` |
 | `list.scrollToIndex(index, { block })` | `scrollToIndex(list, index, { block })`, from the same import |
 | `list.splice(at, removed, added)` | `splice(list, at, removed, added)` |
 | `list.range` | `rangeOf(list)` |

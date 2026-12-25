@@ -8,12 +8,12 @@ import type { Prose } from '@verajs/shared-utils';
 export const PROSE: Record<string, Prose> = {
   'virtual-list-tag-goes': () => [
     'does nothing that marks on your own element do not, and goes away in the next minor version.',
-    `Import '@vera-components/virtual-list/plain', link virtual-list.css, and write <div data-vera-virtual-list data-vera-count="10000"> with data-vera-estimate, data-vera-overscan, data-vera-orientation and data-vera-columns for the attributes without data-vera-. scrollToIndex, splice and rangeOf are functions of that import.`,
+    `Import '@vera-components/virtual-list/plain', link virtual-list.css, and write <div data-vera-virtual-list data-vera-count="10000"> with data-vera-estimate, data-vera-overscan, data-vera-orientation and data-vera-columns for the attributes without data-vera-, and data-vera-index on a row for data-index. scrollToIndex, splice and rangeOf are functions of that import.`,
   ],
   'virtual-list-no-list': () => ['has no <ul> or <ol> as a direct child, so there is nowhere for the rows.', 'Put your own empty list directly inside it.'],
-  'virtual-list-no-rows': () => [
-    'asked for rows, and no <li data-index> is in its list.',
-    'On virtualrange, render the rows from start to end, each with its data-index, and the one at keep.',
+  'virtual-list-no-rows': (named) => [
+    `asked for rows, and no <li ${named}> is in its list.`,
+    `On virtualrange, render the rows from start to end, each with its ${named}, and the one at keep.`,
   ],
   'virtual-list-too-high': (height) => [
     `is ${height} px high with all its rows, and Firefox holds no box of 20,000,000.`,

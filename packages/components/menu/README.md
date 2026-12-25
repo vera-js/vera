@@ -32,6 +32,7 @@ is written on a menu, and nothing listens to it, until it first opens.
 | `slot="menu"` | `<div id="its-id" popover data-vera-menu>` around the items |
 | `opener="context"` with `slot="target"` | `data-vera-context-menu="its-id"` on each element that has it, any number of them. Give the menu an `aria-label` |
 | a `<vera-menu>` among the items | a button and a `<div popover data-vera-menu>` right after it, among the items |
+| `data-keep-open` on an item, `data-placement` on a submenu's menu | `data-vera-keep-open`, `data-vera-placement` |
 | `menuaction` and `beforemenuopen` at the element | at the menu |
 | `menu.show(focus)` | `show(menu, focus, at)` from the same import. `at`, which may be left out, is the button or the target to open it for |
 | `data-vera-look="none"` | the same, on the menu |

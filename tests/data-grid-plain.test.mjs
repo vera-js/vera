@@ -16,7 +16,7 @@ const codes = () => said.splice(0).map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?
 const task = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const TABLE = (more = 'data-vera-data-grid', head = '') =>
-  `<table ${more} aria-label="T"><thead><tr><th data-key="name">Name${head}</th><th data-key="total" data-editable="number">Total</th></tr></thead><tbody>${[['1', 'Ada', 10], ['2', 'Bo', 20], ['3', 'Cy', 30]].map(([key, name, total]) => `<tr data-key="${key}"><th scope="row">${name}</th><td data-value="${total}">$${total}</td></tr>`).join('')}</tbody></table>`;
+  `<table ${more} aria-label="T"><thead><tr><th data-vera-key="name">Name${head}</th><th data-vera-key="total" data-vera-editable="number">Total</th></tr></thead><tbody>${[['1', 'Ada', 10], ['2', 'Bo', 20], ['3', 'Cy', 30]].map(([key, name, total]) => `<tr data-vera-key="${key}"><th scope="row">${name}</th><td data-vera-value="${total}">$${total}</td></tr>`).join('')}</tbody></table>`;
 const page = (markup, adopt = plain.adopt) => {
   const { window } = new JSDOM(`<!doctype html><html lang="en"><body>${markup}</body></html>`, { url: 'https://app.example/', pretendToBeVisual: true });
   /** jsdom has none: the size of a table that leaves the page is told by hand. */
@@ -44,7 +44,7 @@ const type = (field, value) => {
   field.value = value;
   field.dispatchEvent(new field.ownerDocument.defaultView.Event('input', { bubbles: true }));
 };
-const showing = (document) => [...document.querySelectorAll('tbody tr:not([hidden])')].map((row) => row.getAttribute('data-key'));
+const showing = (document) => [...document.querySelectorAll('tbody tr:not([hidden])')].map((row) => row.getAttribute('data-vera-key'));
 
 test('one tab stop, the arrows, and an edit in a field right after the table, kept by Enter one row down; the event is the table\'s', () => {
   const document = page(TABLE() + '<button>after</button>');

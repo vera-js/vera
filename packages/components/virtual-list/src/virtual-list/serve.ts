@@ -29,7 +29,7 @@ const numberOf = (text: string | null, usual: number): number => {
   const number = parseFloat(text ?? '');
   return Number.isFinite(number) && number >= 0 ? number : usual;
 };
-const indexOf = (row: Element): number => parseInt(row.getAttribute('data-index') ?? '', 10);
+const indexOf = (row: Element, name: string): number => parseInt(row.getAttribute(name) ?? '', 10);
 /** A style property taken back, and the attribute with it where that leaves it empty. */
 const unstyle = (element: HTMLElement, name: string): void => {
   element.style.removeProperty(name);
@@ -55,6 +55,8 @@ export const serve = (host: HTMLElement, orientation: string | null, columns: st
   /** From one box's start to another's, along the axis, and a box's own length. */
   const between = (from: DOMRect, to: DOMRect): number => (!across ? to.top - from.top : back ? from.right - to.right : to.left - from.left);
   const along = (box: DOMRect): number => (across ? box.width : box.height);
+  /** What a row's place is in. */
+  const named = `${prefix || 'data-'}index`;
   const wanted = (): number => Math.trunc(numberOf(host.getAttribute(`${prefix}count`), 0));
   const said = (): { estimate: number; overscan: number } => ({
     estimate: numberOf(host.getAttribute(`${prefix}estimate`), 40) || 40,
@@ -90,7 +92,7 @@ export const serve = (host: HTMLElement, orientation: string | null, columns: st
   let late = 0;
 
   const numberIn = (row: Element): number => {
-    const index = indexOf(row);
+    const index = indexOf(row, named);
     return renumber === null || !(index >= 0) ? index : renumber(index);
   };
   /** The rows in the document now, in order, and their indexes. */
@@ -283,7 +285,7 @@ export const serve = (host: HTMLElement, orientation: string | null, columns: st
     /** With no marker WebKit does not tell a list as one. */
     if (!list.hasAttribute('role')) lent.write(list, 'role', 'list');
     changes.observe(list, { childList: true });
-    numbers.observe(list, { subtree: true, attributes: true, attributeFilter: ['data-index'] });
+    numbers.observe(list, { subtree: true, attributes: true, attributeFilter: [named] });
   };
   /** The page rendered: its rows have the new numbers. */
   const renumbered = (): void => {
@@ -372,7 +374,7 @@ export const serve = (host: HTMLElement, orientation: string | null, columns: st
     update();
   }, 0);
   /** Later than any framework's first render. */
-  const look = __DEV__ ? win.setTimeout(() => warn(host, subject, list, rows.total(), now, length() >= extent()), 1000) : 0;
+  const look = __DEV__ ? win.setTimeout(() => host.isConnected && warn(host, subject, list, rows.total(), now, length() >= extent(), named), 1000) : 0;
 
   return {
     range: () => ({ ...now }),
@@ -446,10 +448,10 @@ export const serve = (host: HTMLElement, orientation: string | null, columns: st
 };
 
 /** Development: what keeps it from working. Each code is named literally at its call. */
-const warn = (host: Element, subject: string, list: Element | null, total: number, { start, end }: VirtualListRange, unbounded: boolean): void => {
+const warn = (host: Element, subject: string, list: Element | null, total: number, { start, end }: VirtualListRange, unbounded: boolean, named: string): void => {
   if (host.localName.includes('-')) warnOnce('virtual-list', subject, 'virtual-list-tag-goes', __DEV__ && PROSE['virtual-list-tag-goes']());
   if (list === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-list', __DEV__ && PROSE['virtual-list-no-list']()));
-  else if (end > start && list.querySelector(':scope > [data-index]') === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-rows', __DEV__ && PROSE['virtual-list-no-rows']()));
+  else if (end > start && list.querySelector(`:scope > [${named}]`) === null) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-rows', __DEV__ && PROSE['virtual-list-no-rows'](named)));
   if (total > HIGHEST) console.warn(diagnostic('virtual-list', subject, 'virtual-list-too-high', __DEV__ && PROSE['virtual-list-too-high'](String(Math.round(total)))));
   else if (end - start > 200 && unbounded) console.warn(diagnostic('virtual-list', subject, 'virtual-list-no-height', __DEV__ && PROSE['virtual-list-no-height']()));
 };

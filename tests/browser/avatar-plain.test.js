@@ -47,7 +47,7 @@ describe('the plain avatar', () => {
   it('looks as the tag does, in each size and shape, with a status', async () => {
     const seen = new Set();
     for (const [tag, plain] of [['', '=""'], ['scale="sm"', '="sm"'], ['scale="lg" shape="square"', '="lg" data-vera-shape="square"'], ['shape="rounded"', ' data-vera-shape="rounded"']]) {
-      const status = '<i data-vera-part="status" data-status="away">Away</i>';
+      const status = '<i data-vera-part="status" data-vera-status="away">Away</i>';
       const [theirs, ours] = (await mount(`<vera-avatar name="Ada Lovelace" ${tag}>${status}</vera-avatar><span data-vera-avatar${plain} data-vera-name="Ada Lovelace">${status}</span>`)).children;
       await until(() => fallbackOf(ours) && fallbackOf(theirs), `${ON}: both are drawn`, 4000);
       expect(looks(ours, BOX), `${ON}: ${tag}`).to.equal(looks(theirs, BOX));

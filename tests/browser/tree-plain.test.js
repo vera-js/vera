@@ -31,7 +31,7 @@ const mount = (markup, dir = 'ltr') => {
   });
 };
 afterEach(() => form?.remove());
-const items = (state) => `<li><span>src</span><ul><li ${state}="true" data-value="a"><span>a.ts</span></li><li data-value="b"><a href="#b">b.ts</a></li></ul></li><li aria-expanded="false"><span>lib</span><ul><li><span>c.ts</span></li></ul></li><li data-vera-drop=""><span>top</span></li>`;
+const items = (state) => `<li><span>src</span><ul><li ${state}="true" data-vera-value="a"><span>a.ts</span></li><li data-vera-value="b"><a href="#b">b.ts</a></li></ul></li><li aria-expanded="false"><span>lib</span><ul><li><span>c.ts</span></li></ul></li><li data-vera-drop=""><span>top</span></li>`;
 const treeIn = (box) => box.querySelector('[role="tree"]');
 const look = (node, names, more = null) => names.map((name) => `${name}:${getComputedStyle(node, more)[name]}`).join(';');
 

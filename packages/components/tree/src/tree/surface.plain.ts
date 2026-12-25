@@ -21,7 +21,7 @@ export const treePlainSurface = {
     { name: 'data-vera-placed-message', on: 'the list', description: 'Said after a move in among other items, with {count}, {place}, {position} and {total}: any text. Without it, "{count} moved to {place}, {position} of {total}".' },
     { name: 'data-vera-cut-message', on: 'the list', description: 'Said at Ctrl+X, with {count}: any text. Without it, "{count} to move".' },
     { name: 'data-vera-unmoved-message', on: 'the list', description: 'Said when a put down is refused, or Escape ends it: any text. Without it, "Not moved".' },
-    { name: 'data-value', on: 'an item', description: "What it sends in a form: any text. Without it, its label's text." },
+    { name: 'data-vera-value', on: 'an item', description: "What it sends in a form: any text. Without it, its label's text." },
     { name: 'data-vera-lazy', on: 'the empty list of a branch', description: 'Its items are asked for by treeload as it opens. It only has to be there. Without it, a branch with none is a leaf.' },
     { name: 'data-vera-guides', on: 'the list', description: 'A line down each branch. It only has to be there. Without it, none.' },
     { name: 'data-vera-look', on: 'the list', values: ['none'], description: 'Drops the look. Without it, the look.' },

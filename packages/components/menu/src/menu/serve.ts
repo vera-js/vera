@@ -192,7 +192,8 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
           focusOnOpen = 'menu';
           return event.preventDefault();
         }
-        if (inside && !menu.hasAttribute('data-placement')) lent.write(menu, 'data-placement', 'inline-end');
+        /** The sheet reads one name; the tag's own is the author's on its menu. */
+        lent.write(menu, 'data-vera-placement', menu.getAttribute(host === menu ? 'data-vera-placement' : 'data-placement') ?? (inside ? 'inline-end' : null));
         markPlaced(menu);
       } else {
         keepPlaced(menu);
@@ -305,7 +306,7 @@ export const serve = ({ host, menu, trigger, target, subject, parent, dressed }:
       const reason: MenuActionReason = event.detail === 0 ? 'keyboard' : 'pointer';
       const detail: MenuActionDetail = { item, value: item.getAttribute('value') ?? itemText(item), checked, reason, target };
       const go = host.dispatchEvent(new win.CustomEvent('menuaction', { detail, bubbles: true, cancelable: true }));
-      const stay = !go || item.hasAttribute('data-keep-open') || (key === ' ' && checked !== null);
+      const stay = !go || item.hasAttribute(host === menu ? 'data-vera-keep-open' : 'data-keep-open') || (key === ' ' && checked !== null);
       if (!stay) closeAll();
     };
 

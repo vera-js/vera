@@ -11,7 +11,7 @@ document.body.innerHTML = `
   <span data-vera-avatar><img src="/ada.jpg" alt="Ada Lovelace"></span>
   <span data-vera-avatar data-vera-name="Grace Hopper"></span>
   <span data-vera-avatar="lg" data-vera-shape="rounded" data-vera-name="Alan Turing">
-    <span data-vera-part="status" data-status="online">Online</span>
+    <span data-vera-part="status" data-vera-status="online">Online</span>
   </span>`;
 ```
 
@@ -25,6 +25,7 @@ picture has its size and crop before any script runs. The import adds the initia
 | `scale` | the value of the mark: `data-vera-avatar="sm"`, `"lg"` |
 | `name`, `shape`, `fallback-delay` | `data-vera-name`, `data-vera-shape`, `data-vera-fallback-delay` |
 | `data-vera-look="none"` | the same |
+| `data-status` on the status part | `data-vera-status` |
 | the status part, the tokens, who says the name | the same |
 | what is missing named in development | the same, and a mark on the `<img>` itself, which nothing can be drawn over |
 | works in any shadow root | link `avatar.css` in it, and call `adopt(root)` from the same import, once for each root |

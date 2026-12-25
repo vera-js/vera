@@ -3,7 +3,7 @@ import { borrow, composing, hasSpans, SPANS } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { along, cellIn, cellOf, endRow, headerOf, inSight, isEditable, nextRow, shown } from './cells.js';
-import type { Cell } from './cells.js';
+import type { Cell, Data } from './cells.js';
 import { createEditor, TYPES } from './editor.js';
 
 /** How a host is served. */
@@ -31,12 +31,12 @@ const keeps = (control: Element): boolean =>
 /** Page Up and Page Down where no height can be read. */
 const PAGE = 10;
 
-const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
+const serve = (host: HTMLElement, table: HTMLTableElement, data: Data): (() => void) => {
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
   const root = host.getRootNode() as Document | ShadowRoot;
   const lent = borrow();
   /** Outside the table, so the page's renderer never meets it: in the host, or right after a table that is the host itself and what scrolls it, so Tab goes on from there. */
-  const editor = createEditor(host, table, (box) => {
+  const editor = createEditor(host, table, data, (box) => {
     if (host !== table) return host.append(box);
     (table.closest('[data-vera-table-scroll]') ?? table).after(box);
     hear(box);
@@ -53,13 +53,13 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
   const controlsIn = (cell: Cell): HTMLElement[] => [...cell.querySelectorAll<HTMLElement>(CONTROLS)].filter((node) => cellOf(table, node) === cell && !node.matches(':disabled'));
   /** What takes the focus for a cell: its one control, else itself. Never a handle: with the focus there Left and Right would not go through the cells. */
   const targetOf = (cell: Cell): HTMLElement => {
-    const controls = isEditable(table, cell) ? [] : controlsIn(cell);
+    const controls = isEditable(table, cell, data) ? [] : controlsIn(cell);
     return controls.length === 1 && !controls[0].matches(HANDLE) ? controls[0] : cell;
   };
   const remember = (): void => {
     if (place === null) return;
     const row = place.parentElement as HTMLTableRowElement;
-    was = { key: row.getAttribute('data-key'), row: row.rowIndex, column: place.cellIndex };
+    was = { key: row.getAttribute(`${data}key`), row: row.rowIndex, column: place.cellIndex };
   };
   /** The old stop is written `-1` and not taken off: Chromium drops the focus with the attribute. */
   const rest = (cell: Cell | null, target = cell === null ? null : targetOf(cell)): void => {
@@ -87,7 +87,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
 
   /** The indexes of the edited columns, read once a change: a renderer's thousand rows are one change, not a thousand reads of the header. */
   const editedColumns = (): number[] =>
-    [...(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? [])].filter((header) => header.hasAttribute('data-editable')).map((header) => header.cellIndex);
+    [...(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? [])].filter((header) => header.hasAttribute(`${data}editable`)).map((header) => header.cellIndex);
   /** Controls are no stops of their own, and an editable cell says so over the grid's `aria-readonly`. */
   const take = (within: Element, columns: readonly number[]): void => {
     for (const node of [within, ...within.querySelectorAll(CONTROLS)]) if (node !== stop && node.matches(CONTROLS) && cellOf(table, node) !== null) lent.write(node, 'tabindex', '-1');
@@ -95,7 +95,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     /** A row, a cell of one that came alone, or what holds rows. */
     const around = within.closest<HTMLTableRowElement>('tr');
     for (const row of around !== null ? [around] : within.querySelectorAll<HTMLTableRowElement>('tr'))
-      if (row.closest('table') === table) for (const column of columns) if (row.cells[column] !== undefined && isEditable(table, row.cells[column])) lent.write(row.cells[column], 'aria-readonly', 'false');
+      if (row.closest('table') === table) for (const column of columns) if (row.cells[column] !== undefined && isEditable(table, row.cells[column], data)) lent.write(row.cells[column], 'aria-readonly', 'false');
   };
 
   /** An edit is kept, or given back with what was typed told: there is one editor. */
@@ -114,7 +114,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     let row: HTMLTableRowElement | null = from.parentElement as HTMLTableRowElement;
     let column = from.cellIndex + step;
     while (row !== null) {
-      for (; column >= 0 && column < row.cells.length; column += step) if (!row.cells[column].hidden && isEditable(table, row.cells[column])) return row.cells[column];
+      for (; column >= 0 && column < row.cells.length; column += step) if (!row.cells[column].hidden && isEditable(table, row.cells[column], data)) return row.cells[column];
       row = nextRow(table, row, step);
       column = step === 1 || row === null ? 0 : row.cells.length - 1;
     }
@@ -123,7 +123,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
   /** The cell of `key`'s row, where that shows. */
   const again = (key: string | null, column: number): Cell | null => {
     if (key === null) return null;
-    for (const row of table.rows) if (row.getAttribute('data-key') === key && shown(row)) return cellIn(row, column);
+    for (const row of table.rows) if (row.getAttribute(`${data}key`) === key && shown(row)) return cellIn(row, column);
     return null;
   };
 
@@ -185,7 +185,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
         return;
       }
       event.preventDefault();
-      const key2 = (next.parentElement as Element).getAttribute('data-key');
+      const key2 = (next.parentElement as Element).getAttribute(`${data}key`);
       const column = next.cellIndex;
       if (!editor.keep()) return;
       const to = table.contains(next) ? next : again(key2, column);
@@ -216,11 +216,11 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
       if (keeps(target)) return;
     } else if ((key === 'Enter' || key === 'F2') && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       const controls = controlsIn(cell);
-      if (isEditable(table, cell)) edit(cell);
+      if (isEditable(table, cell, data)) edit(cell);
       else if (controls.length > 0) go(cell, controls[0]);
       else return;
       return event.preventDefault();
-    } else if (!event.ctrlKey && !event.metaKey && isEditable(table, cell) && (key === 'Backspace' || key === 'Delete' || (key !== ' ' && [...key].length === 1))) {
+    } else if (!event.ctrlKey && !event.metaKey && isEditable(table, cell, data) && (key === 'Backspace' || key === 'Delete' || (key !== ' ' && [...key].length === 1))) {
       /**
        * As a spreadsheet does: a letter begins an edit with it, Backspace with the cell emptied, and Delete empties it and keeps that. An input
        * method's first key is composing, and passed over above: there Enter or the second function key opens the cell. Space is left to row selection.
@@ -281,7 +281,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
   };
   const onDoubleClick = (event: MouseEvent): void => {
     const cell = cellOf(table, event.target);
-    if (cell !== null && !event.defaultPrevented && !onControl(event, cell) && isEditable(table, cell)) edit(cell);
+    if (cell !== null && !event.defaultPrevented && !onControl(event, cell) && isEditable(table, cell, data)) edit(cell);
   };
 
   /** By the rows that came and went, not by the table. A row taken off and put back in one task is not gone; one that a filter hides is. */
@@ -306,7 +306,7 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
     else if (open !== null) {
       const to = again(was.key, was.column);
       /** `again` answers the nearest cell where that column is hidden or gone: the focus may go there, what was typed may not. */
-      if (to === null || to.cellIndex !== was.column || !isEditable(table, to)) editor.drop('removed');
+      if (to === null || to.cellIndex !== was.column || !isEditable(table, to, data)) editor.drop('removed');
       else {
         editor.move(to);
         rest(to, to);
@@ -351,14 +351,14 @@ const serve = (host: HTMLElement, table: HTMLTableElement): (() => void) => {
 };
 
 /** Development: what the markup lacks. Each code is named literally at its call. */
-const warn = (host: Element, table: HTMLTableElement | null, extra: Extra | undefined, subject: string): void => {
+const warn = (host: Element, table: HTMLTableElement | null, extra: Extra | undefined, subject: string, data: Data): void => {
   if (host.localName.includes('-')) warnOnce('data-grid', subject, 'data-grid-tag-goes', __DEV__ && PROSE['data-grid-tag-goes']());
   if (table === null) console.warn(diagnostic('data-grid', subject, 'data-grid-no-table', __DEV__ && PROSE['data-grid-no-table']()));
   else if (hasSpans(table)) console.warn(diagnostic('data-grid', subject, 'data-grid-spans', __DEV__ && PROSE['data-grid-spans']()));
-  else if ([...table.querySelectorAll(':scope>thead>tr>th[data-editable]')].some((header) => !['', 'true'].includes(header.getAttribute('data-editable')!) && !TYPES.test(header.getAttribute('data-editable')!)))
-    console.warn(diagnostic('data-grid', subject, 'data-grid-type', __DEV__ && PROSE['data-grid-type']()));
-  else if ([...(table.tBodies[0]?.rows[0]?.cells ?? [])].some((cell) => isEditable(table, cell) && (headerOf(table, cell)?.getAttribute('data-key') ?? null) === null))
-    console.warn(diagnostic('data-grid', subject, 'data-grid-no-key', __DEV__ && PROSE['data-grid-no-key']()));
+  else if ([...table.querySelectorAll(':scope>thead>tr>th')].some((header) => !['', 'true'].includes(header.getAttribute(`${data}editable`) ?? '') && !TYPES.test(header.getAttribute(`${data}editable`)!)))
+    console.warn(diagnostic('data-grid', subject, 'data-grid-type', __DEV__ && PROSE['data-grid-type'](data)));
+  else if ([...(table.tBodies[0]?.rows[0]?.cells ?? [])].some((cell) => isEditable(table, cell, data) && (headerOf(table, cell)?.getAttribute(`${data}key`) ?? null) === null))
+    console.warn(diagnostic('data-grid', subject, 'data-grid-no-key', __DEV__ && PROSE['data-grid-no-key'](data)));
   else if (extra === undefined && host.querySelector('input[data-vera-part="search"]') !== null) console.warn(diagnostic('data-grid', subject, 'data-grid-no-filter', __DEV__ && PROSE['data-grid-no-filter']()));
 };
 
@@ -366,6 +366,7 @@ const warn = (host: Element, table: HTMLTableElement | null, extra: Extra | unde
 export const gridding = (host: HTMLElement, way: Way, extra?: Extra): (() => void) => {
   const win = host.ownerDocument.defaultView as (Window & typeof globalThis) | null;
   if (win === null) return () => {};
+  const data = way.prefix || 'data-';
   let table: Served | null = null;
   let stopServing: (() => void) | undefined;
   let stopExtra: (() => void) | undefined;
@@ -387,16 +388,16 @@ export const gridding = (host: HTMLElement, way: Way, extra?: Extra): (() => voi
     /** One with the mark in a host that has it too is served once. */
     if (now !== null && !now._$veraDataGridServed$ && !hasSpans(now)) {
       now._$veraDataGridServed$ = true;
-      stopServing = serve(host, now);
+      stopServing = serve(host, now, data);
       stopExtra = extra?.(host, now, way);
     }
     if (__DEV__) {
       win.clearTimeout(timer);
-      timer = win.setTimeout(() => warn(host, table, extra, way.subject), 0);
+      timer = win.setTimeout(() => host.isConnected && warn(host, table, extra, way.subject, data), 0);
     }
   };
   look();
-  if (__DEV__ && table === null) timer = win.setTimeout(() => warn(host, table, extra, way.subject), 0);
+  if (__DEV__ && table === null) timer = win.setTimeout(() => host.isConnected && warn(host, table, extra, way.subject, data), 0);
   const observer = new win.MutationObserver((records) => look(records));
   observer.observe(host, { childList: true, subtree: true });
   return () => {

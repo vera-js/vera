@@ -19,7 +19,7 @@ await new Promise((resolve, reject) => {
 
 let holder;
 const TABLE = (mark) =>
-  `<table ${mark} aria-label="T"><thead><tr><th data-key="name">Name</th><th data-key="total" data-editable="number" style="width:120px">Total</th></tr></thead><tbody>${['Ada', 'Bo'].map((name, i) => `<tr data-key="${i}"><th scope="row">${name}</th><td>${i}</td></tr>`).join('')}</tbody></table>`;
+  `<table ${mark} aria-label="T"><thead><tr><th data-vera-key="name">Name</th><th data-vera-key="total" data-vera-editable="number" style="width:120px">Total</th></tr></thead><tbody>${['Ada', 'Bo'].map((name, i) => `<tr data-vera-key="${i}"><th scope="row">${name}</th><td>${i}</td></tr>`).join('')}</tbody></table>`;
 const mount = async (markup) => {
   holder = document.body.appendChild(document.createElement('div'));
   holder.innerHTML = markup;
