@@ -2374,6 +2374,12 @@ from another machine, or after that is undone, has a variable changed.
   press or by an arrow key: read at every frame, it stood at 8 places between the two in Chromium 159, and at none in Firefox 159 and WebKit 27.2, which fired no `transitionrun`. The same box with a plain inset, moved by a class,
   slid in all three. In Chromium a slide that has begun goes on when the rule that holds the transition stops matching (Playwright, headless, Windows 11, 2026-12-25). Consequence: the segmented
   radio group's pill has its transition only while the group is in use, and its row asks for the slide of Chromium alone (`tests/browser/radio-group.test.js`).
+- **Inside `:where()`, a focus state no element is named for makes WebKit pay at every focus change on the page.** 40 changes of a button's focus, a style read after each, 6,000 elements,
+  no radio group on the page: `:where(fieldset:has(:focus-visible)) label` 16 to 20 ms, against 0 to 1 for the same selector without the `:where()`, for `:has(input:focus-visible)` inside it, and
+  for no rule at all. `:where([data-x]:is(:hover,:focus-within)) :where(fieldset)::after` 30 ms, against 0 for `:where([data-x]) :where(fieldset:is(:hover,:focus-within))::after`. A `:hover` or
+  `:checked` in the same places costs nothing (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25, two passes, the order turned). Consequence: `<vera-radio-group>`'s look names the
+  element whose focus it asks; read one by one, no other component's sheet costs there.
+
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):
