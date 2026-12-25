@@ -49,6 +49,7 @@ const WAYS = {
     }
   },
 };
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control';
 const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"/>')}`;
 const part = (host, name) => host.querySelector(`[data-vera-part="${name}"]`);
 const typed = async (field, text) => {
@@ -66,8 +67,10 @@ const USES = {
   'code-editor': ['<textarea aria-label="Code" rows="4"></textarea>', '', editor],
   'markdown-editor': ['<div role="toolbar" aria-label="Formatting"><button type="button" data-format="bold" aria-pressed="false">Bold</button></div><textarea aria-label="Text" rows="4"></textarea>', '', async (host) => {
     await editor(host);
+    await sendKeys({ press: `${MOD}+a` });
     host.querySelector('[data-format="bold"]').click();
     await until(() => host.querySelector('[data-format="bold"]').getAttribute('aria-pressed') === 'true', 'the button says bold is on', 3000);
+    expect(host.querySelector('textarea').value).to.equal('**abc**');
   }],
   combobox: ['<label>City <input name="city" list="late-cities"></label><datalist id="late-cities"><option>Oslo</option><option>Porto</option></datalist>', '', async (host) => {
     await typed(host.querySelector('input'), 'po');
