@@ -269,7 +269,9 @@ describe('vera-combobox', () => {
     expect(window.scrollY, ON).to.equal(before);
   });
 
-  it('left open, the list stays as wide as its field', async () => {
+  it('left open, the list stays as wide as its field', async function () {
+    /** It watches for a second and a half, three times: 4.5 s of the usual 5. */
+    this.timeout(15000);
     for (const width of [308, 507.3, 608]) {
       const c = await mount(COMBOBOX(` style="box-sizing: border-box; inline-size: ${width}px"`));
       await press(c.input);
