@@ -1,19 +1,41 @@
 # @vera-components/alert
 
-`<vera-alert>`: a message that sits in the page, around your own heading, text and buttons. For a
-message that comes and goes by itself, use `@vera-components/toast`.
+A message that sits in the page: your own heading, text and buttons in an element of yours, by a mark on it. For a message that comes and goes by itself, use
+`@vera-components/toast`. The tag, `<vera-alert>`, does the same around them. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/alert';
+import '@vera-components/alert/plain';
 
 document.body.innerHTML = `
-  <vera-alert variant="warning">
+  <div data-vera-alert data-vera-variant="warning">
     <h3>Storage almost full</h3>
     <p>2% left. <a href="/plans">See plans</a></p>
     <button type="button" data-vera-part="close" aria-label="Dismiss">×</button>
-  </vera-alert>`;
+  </div>`;
 ```
+
+## On your own element
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/alert/dist/vera-alert.css" />`, or import `@vera-components/alert/alert.css` with a bundler. The
+import does the rest, and needs no core.
+
+| `<vera-alert>` | On your own element |
+| --- | --- |
+| the look, `variant`, `variant-label` | `data-vera-alert`, `data-vera-variant`, `data-vera-variant-label`: the same words, and `alert.css` |
+| `announce` | `data-vera-say` |
+| `data-vera-look="none"`, `data-vera-motion="none"` | the same |
+| `beforealertclose`, `alertclose` | the same, on your element |
+| the severity said, a group named by its title, a cancelable dismissal, focus moved on | the same |
+| the close button's name and the severity's language checked in development | the same |
+| works in any shadow root | link `alert.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+One that stands in the page at the import was served with it. One that is added later is heard a frame after it, by the start of an animation of nothing in `alert.css`: an `animation`
+of your own on it, or `animation: none !important`, takes its words and its close away.
+
+## The tag, `<vera-alert>`, until the next minor version
+
+What follows is of the tag. What it says of the severity, of speaking, of dismissing and of motion holds for a marked element too.
 
 - **Severity is a word as well as a color.** `variant` is `info`, `success`, `warning` or `danger` (without one it is `neutral`, and no word is said), said as "Information:",
   "Success:", "Warning:" or "Error:" before the title. `variant-label` gives your own word or your page's language, with a

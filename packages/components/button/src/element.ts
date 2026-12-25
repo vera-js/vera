@@ -13,10 +13,10 @@ import { effect, isServer, signal, untrack } from '@verajs/core';
 import { want } from '@verajs/hooks/announce';
 import type { Wanted } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { diagnostic, quoted } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { APPEARANCES, nameWarnings, pick, SCALES, SHAPES, VARIANTS } from './button/decide.js';
-import { readName } from './button/name.js';
+import { plainMarkup, warnName } from './button/checks.js';
+import { APPEARANCES, pick, SCALES, SHAPES, VARIANTS } from './button/decide.js';
 import { RULES, SHEET } from './button/sheet.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
@@ -168,6 +168,7 @@ const pendingOn = (host: ButtonHost, control: Control): (() => void) => {
     win?.removeEventListener('submit', onSubmit, true);
     erase(control);
     control.removeAttribute('data-vera-pending');
+    control.removeAttribute('data-vera-speaks');
     if (!theirs && control.getAttribute('aria-disabled') === 'true') control.removeAttribute('aria-disabled');
   };
 };
@@ -184,16 +185,9 @@ const warn = (host: ButtonHost, control: Control | null): void => {
     console.warn(diagnostic('button', subject, 'button-no-control', __DEV__ && PROSE['button-no-control']()));
     return;
   }
-  const reading = readName(control);
-  for (const code of nameWarnings(reading))
-    if (code === 'button-no-name') console.warn(diagnostic('button', subject, 'button-no-name', __DEV__ && PROSE['button-no-name']()));
-    else if (code === 'button-empty-name')
-      console.warn(diagnostic('button', subject, 'button-empty-name', __DEV__ && PROSE['button-empty-name']()));
-    else if (code === 'button-name-mismatch')
-      console.warn(
-        diagnostic('button', subject, 'button-name-mismatch', __DEV__ && PROSE['button-name-mismatch'](quoted(reading.name), quoted(reading.visible))),
-      );
-    else code satisfies never;
+  warnName(control, subject);
+  /** Once for a page. */
+  warnOnce('button', subject, 'button-tag-goes', __DEV__ && PROSE['button-tag-goes'](plainMarkup(host, control)));
 };
 
 /**
@@ -219,7 +213,7 @@ export const setup = (host: ButtonHost) => {
   if (isServer()) return undefined;
   host.setAttribute('data-vera-button-host', '');
   const control = signal<Control | null>(null);
-  let waiting: { at: Control; wait: Wanted; end: () => void } | null = null;
+  let waiting: { at: Control; label: string; wait: Wanted; end: () => void } | null = null;
   const stop = (): void => {
     const was = waiting;
     waiting = null;
@@ -248,19 +242,26 @@ export const setup = (host: ButtonHost) => {
    */
   effect(() => {
     const at = host.pending === null ? null : control.value;
-    if (at === null) return stop();
+    if (at === null) {
+      /** What is said at the end may be written in the step that ends it. */
+      waiting?.wait.change(waiting.label, labelsOf(host)[1]);
+      return stop();
+    }
     const labels = labelsOf(host);
     const drawn = host.pendingMark !== 'none';
-    if (waiting?.at === at) {
-      draw(at, drawn);
+    if (waiting?.at !== at) stop();
+    draw(at, drawn);
+    /** Words of its own, and not the default, which says less than a labeled spinner in it: announce lets the control speak for what is inside. */
+    at.toggleAttribute('data-vera-speaks', Boolean(host.pendingLabel));
+    if (waiting !== null) {
+      waiting.label = labels[0];
       return waiting.wait.change(...labels);
     }
-    stop();
-    draw(at, drawn);
     const off = pendingOn(host, at);
     const wait = want(at, ...labels);
     waiting = {
       at,
+      label: labels[0],
       wait,
       end: () => {
         wait.release();

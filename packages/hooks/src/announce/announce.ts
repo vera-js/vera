@@ -172,15 +172,16 @@ export const announce = (element: Element, text: string, options: AnnounceOption
     flushes[politeness] = win.setTimeout(() => flush(doc, win, record, politeness), fresh ? FIRST_WRITE_MS : WRITE_MS);
 };
 
+/** What speaks for the waits inside it: `aria-busy="true"`, or our mark, for an element that says its wait itself and is not to be called busy. Anyone's to write. */
+const SPEAKS = '[aria-busy="true"],[data-vera-speaks]';
 /**
- * **True when an ancestor of `element` has `aria-busy="true"`**, walking the composed tree (a shadow root steps to its
- * host): that owner speaks for what is busy inside it, so a spinner within it says nothing. The element's own
- * `aria-busy` is not asked.
+ * **True when an ancestor of `element` speaks for it** (`SPEAKS`), walking the composed tree (a shadow root steps to its
+ * host): a spinner within it says nothing. The element itself is not asked.
  */
 export const underBusy = (element: Element): boolean => {
   let node: Node | null = element.parentNode;
   while (node !== null) {
-    if (node.nodeType === 1 && (node as Element).getAttribute('aria-busy') === 'true') return true;
+    if (node.nodeType === 1 && (node as Element).matches(SPEAKS)) return true;
     node = node.nodeType === 11 ? ((node as ShadowRoot).host ?? null) : node.parentNode;
   }
   return false;
@@ -261,7 +262,7 @@ const settle = (record: AnnounceRecord): void => {
  *   framework that replaces its spinner every 100 ms says "Loading" once. It ends a settle window after its last holder
  *   is released or gone, so a replacement inside that grace is still the same load; `done`, if given, is said then. The
  *   first `done` given for a label is the one said.
- * - **Inside an `aria-busy="true"` owner** (any composed ancestor, read when the window closes), nothing is said: the
+ * - **Inside an `aria-busy="true"` owner, or one with `data-vera-speaks`** (any composed ancestor, read when the window closes), nothing is said: the
  *   owner speaks.
  */
 export const want = (element: Element, label: string, options: WantOptions = {}): Wanted => {

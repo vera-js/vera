@@ -1,10 +1,38 @@
 # @vera-components/spinner
 
-`<vera-spinner>` shows that something is busy: a turning arc, decorative to assistive technology, whose `label` a
-screen reader hears once, through the document's one polite live region (`@verajs/hooks/announce`), when the wait lasts
-past a short settle window. A fast load says nothing.
+Shows that something is busy: a turning arc on your own empty element, by a mark on it, whose words a screen reader hears once, through the document's one polite live
+region (`@verajs/hooks/announce`), when the wait lasts past a short settle window. A fast load says nothing. The tag, `<vera-spinner>`, does the same.
+**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
+```js
+import '@vera-components/spinner/plain';
+
+document.body.innerHTML = '<span data-vera-spinner data-vera-wait="Loading results" data-vera-done="Results loaded"></span>';
+```
+
+Use `<progress>` instead when you know how far along the work is: it says how much is done, and it needs no script.
+
+## On your own element
+
+The arc is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/spinner/dist/vera-spinner.css" />`, or import `@vera-components/spinner/spinner.css`
+with a bundler. It turns before any script runs, one a server sends too. The import says the words, and needs no core. Write the mark on an empty element.
+
+| `<vera-spinner>` | On your own element |
+| --- | --- |
+| the arc and its tokens | `data-vera-spinner`, and `spinner.css` |
+| `label` | `data-vera-wait="Loading results"`. Empty or `"true"` says "Loading"; `"false"` says nothing, as a framework writes it |
+| `done-label` | `data-vera-done` |
+| `show-label` | write the words beside it: `<span data-vera-spinner data-vera-wait="Loading"></span> Loading` |
+| `data-vera-look="none"` | the same: no arc, and its words are said |
+| one with no words and no busy owner is named in development | the same |
+| works in any shadow root | link `spinner.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+A spinner is heard by the start of its own animation in `spinner.css`, so one that is hidden when it is added is heard when it is shown. An `animation` of your own on it, or
+`animation: none !important`, takes its words away: say them yourself then. For less motion leave that to us, as below.
+
+## The tag, `<vera-spinner>`, until the next minor version
+
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
@@ -17,9 +45,9 @@ document.body.innerHTML = '<vera-spinner label="Loading results" done-label="Res
 This element draws, so it needs the renderer. Where `<vera-spinner>` is in the page's HTML already, put the `wire` line in a file
 of its own and import that file first: imports run before the lines under them.
 
-Use `<progress>` instead when you know how far along the work is: it says how much is done, and it needs no script.
-
 ## What a screen reader hears
+
+For either form; the marked element's words are its `label` and `done-label` here.
 
 - **`label`, once, about 150 ms after the spinner connects**, if it is still connected then. A spinner removed inside
   that window says nothing, so a quick load never interrupts anyone.
@@ -34,8 +62,10 @@ Use `<progress>` instead when you know how far along the work is: it says how mu
 - **Nothing inside an `aria-busy="true"` owner** (any ancestor, across shadow roots), read when the window closes: the
   owner speaks for what is busy inside it. An owner that says nothing itself (a grid or feed marked busy) leaves the
   load unspoken, so give such an owner its own announcement, or leave `aria-busy` off and let the spinner speak.
+- **Nothing inside an element with `data-vera-speaks`**, which says its wait itself. A pending `<vera-button>` with a `pending-label` has it on its control. With no `pending-label` the button says "Loading",
+  and a spinner that has a `label` says its own as well.
 - The host never takes `role="status"`: a live region inserted with its text already inside is spoken inconsistently.
-- **Development warns** (`spinner-silent`) when a spinner has no label and no busy owner, once the settle window has
+- **Development warns** (`spinner-silent`) when a spinner has no words and no busy owner, a waiting button and a pending `<vera-button>` included, once the settle window has
   passed.
 
 On the server, and before script runs, nothing is announced: the busy state is visual only until the element connects.

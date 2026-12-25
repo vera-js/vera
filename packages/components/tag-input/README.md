@@ -1,24 +1,40 @@
 # @vera-components/tag-input
 
-`<vera-tag-input>`: your own checkboxes and text input, wired in place as a tag field.
+Your own checkboxes and text input as a tag field, by a mark on the `<fieldset>` around them. The tag, `<vera-tag-input>`, does the same around the fieldset. **It goes away in the next minor
+version**, and in development it prints the markup to write in its place.
 
 Tested in Chromium, Firefox and WebKit. **Not tested:** composition with an input method, touch keyboards and screen readers.
 
 <!-- recipe -->
 ```js
-import '@vera-components/tag-input';
+import '@vera-components/tag-input/plain';
 
 document.body.innerHTML = `
-  <vera-tag-input max="5">
-    <fieldset>
-      <legend>Topics</legend>
-      <ul data-vera-part="list">
-        <li><label><input type="checkbox" name="topic" value="css" checked> css</label></li>
-      </ul>
-      <label>Add a topic <input name="topic"></label>
-    </fieldset>
-  </vera-tag-input>`;
+  <fieldset data-vera-tag-input data-vera-max="5">
+    <legend>Topics</legend>
+    <ul data-vera-part="list">
+      <li><label><input type="checkbox" name="topic" value="css" checked> css</label></li>
+    </ul>
+    <label>Add a topic <input name="topic"></label>
+  </fieldset>`;
 ```
+
+## On your own fieldset
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/tag-input/dist/vera-tag-input.css" />`, or import `@vera-components/tag-input/tag-input.css` with a bundler.
+The import adds the rest, with no core, a frame after the field is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds plain checkboxes until then: call `adopt(document)`, from the same import, after you add one.
+
+| `<vera-tag-input>` | On your own `<fieldset>` |
+| --- | --- |
+| around it | `data-vera-tag-input` on it (any element of yours will do) |
+| `max`, `separators` | `data-vera-max`, `data-vera-separators` |
+| `required`, `duplicates` | `data-vera-required`, `data-vera-duplicates`. `"false"` is neither, as a framework writes it |
+| `remove-label`, `added-message` and every other word | the same with `data-vera-` before it: `data-vera-remove-label` |
+| the events, on the element | the same, on the fieldset |
+| `data-vera-look="none"` | the same |
+| works in any shadow root | link `tag-input.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **Every tag is a checkbox of the form.** With no script this is a list to uncheck and a field for one more, and it submits
 `topic=css&topic=typed`. The script hides the checkboxes, gives each checked one a remove button, and makes a new checkbox for a
@@ -68,4 +84,21 @@ place.
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. Shared tokens only, and `data-vera-look="none"` on the element drops it all. The text input is not styled: put it in a
 `<vera-input>` with `data-vera-part="input"` on it if you want that look. Every string is an attribute (`remove-label`, `added-message`, …).
 
-**With no look of ours.** `import '@vera-components/tag-input/structure'` in place of `@vera-components/tag-input` registers the same element with the tags as checkboxes of your form, the keys and the words, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/tag-input/tag-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a tag's edge, `[data-vera-tag-input="tag"]`, and its button's sign: `[data-vera-part="remove"]` is empty, with a name for a screen reader, so give it a `::before`, or it cannot be seen. That button at least 24 × 24 CSS px. The tags in a row, `[data-vera-part="list"]`, with `flex-wrap`. The refusal's color, `[data-vera-part="refusal"]`.
+**With no look of ours.** `import '@vera-components/tag-input/structure'` in place of `@vera-components/tag-input` registers the same element with the tags as checkboxes of your form, the keys and the words, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/tag-input/tag-input.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a tag's edge, `[data-vera-tag-input-part="tag"]`, and its button's sign: `[data-vera-part="remove"]` is empty, with a name for a screen reader, so give it a `::before`, or it cannot be seen. That button at least 24 × 24 CSS px. The tags in a row, `[data-vera-part="list"]`, with `flex-wrap`. The refusal's color, `[data-vera-part="refusal"]`.
+
+## The tag, `<vera-tag-input>`, until the next minor version
+
+```js
+import '@vera-components/tag-input';
+
+document.body.innerHTML = `
+  <vera-tag-input max="5">
+    <fieldset>
+      <legend>Topics</legend>
+      <ul data-vera-part="list">
+        <li><label><input type="checkbox" name="topic" value="css" checked> css</label></li>
+      </ul>
+      <label>Add a topic <input name="topic"></label>
+    </fieldset>
+  </vera-tag-input>`;
+```

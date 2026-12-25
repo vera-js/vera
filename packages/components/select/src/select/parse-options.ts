@@ -100,5 +100,6 @@ export const parseLightOptions = (
       if (options.length > before) consumed.push(child);
     }
   }
-  return options.length ? { options, selected, consumed } : null;
+  /** Of several `selected` where one can be chosen, the last, as in a native select. */
+  return options.length ? { options, selected: host.hasAttribute('multi') ? selected : selected.slice(-1), consumed } : null;
 };

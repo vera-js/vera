@@ -16,6 +16,11 @@ export const selectSurface = {
   attributes: [
     { name: 'multi', description: 'Picking toggles membership and the menu stays open.' },
     { name: 'placeholder', description: 'Shown in the value area while nothing is selected.' },
+    {
+      name: 'sizing',
+      description:
+        '"options": as wide as its longest choice, by the number of letters (or its placeholder), in place of the width of its place. New options change it; a max-inline-size of yours holds. Without it, at any other value, or with multi: as wide as its place.',
+    },
     { name: 'light', description: 'Render into the light DOM instead of a shadow root. Read at connect.' },
     { name: 'name', description: 'The form field name — submitted via ElementInternals where supported.' },
     {
@@ -154,6 +159,11 @@ export const selectSurface = {
       name: 'placeholder',
       type: 'string',
       description: 'Reflection of the `placeholder` attribute; null or undefined removes it — how JSX delivers `placeholder="…"`.',
+    },
+    {
+      name: 'sizing',
+      type: 'string',
+      description: 'Reflection of the `sizing` attribute; null or undefined removes it — how JSX delivers `sizing="options"`.',
     },
     {
       name: 'labels',

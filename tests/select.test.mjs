@@ -130,6 +130,48 @@ test('multi: the pills are keyed by value: with the middle one gone the last kee
   }
 });
 
+test('sizing="options": the value carries its longest labels and the placeholder, and follows the options (CONTROL: without it, nothing)', async () => {
+  const lines = (element) => part(element, 'value').getAttribute('data-longest')?.split('\n');
+  const of = (...labels) => labels.map((label) => ({ label, value: label }));
+  for (const light of [false, true]) {
+    const element = await mount((el) => el.toggleAttribute('light', light));
+    assert.equal(lines(element), undefined, 'CONTROL');
+    element.sizing = 'options';
+    await frame();
+    assert.equal(element.getAttribute('sizing'), 'options');
+    assert.deepEqual(lines(element), ['Alpha', 'Gamma', 'Beta', 'Select…']);
+    element.options = of('a', 'four', 'sixsix', 'to', 'eighteen', 'three');
+    element.placeholder = 'Pick';
+    await frame();
+    assert.deepEqual(lines(element), ['eighteen', 'sixsix', 'three', 'Pick']);
+    element.multi = true;
+    await frame();
+    assert.equal(lines(element), undefined, 'multi');
+    element.multi = false;
+    /** A page's own objects: with no label, and with a number for one. */
+    element.options = [{ value: 'x' }, { value: 'y', label: 12 }, { value: 'z', label: 'zed' }];
+    await frame();
+    assert.deepEqual(lines(element), ['zed', '12', '', 'Pick']);
+    element.clearable = true;
+    await frame();
+    assert.equal(part(element, 'clear').style.visibility, 'hidden', 'its place is kept');
+    element.value = 'z';
+    await frame();
+    assert.equal(part(element, 'clear').style.visibility, '', 'CONTROL: something to clear');
+    element.clearable = false;
+    element.options = [];
+    await frame();
+    assert.deepEqual(lines(element), ['', 'Pick']);
+    for (const other of ['content', null]) {
+      element.sizing = other;
+      await frame();
+      assert.equal(lines(element), undefined, String(other));
+    }
+    assert.equal(element.hasAttribute('sizing'), false);
+    element.remove();
+  }
+});
+
 test('multi: stays open, toggles, marks aria-selected', async () => {
   const element = await mount((el) => el.setAttribute('multi', ''));
   part(element, 'trigger').click();
@@ -192,7 +234,7 @@ test('keyboard: ArrowDown opens from the trigger; arrows skip disabled; Enter pi
 });
 
 test('search filters the listbox and the empty message reports a barren query', async () => {
-  const element = await mount();
+  const element = await mount((el) => el.setAttribute('searchable', ''));
   part(element, 'trigger').click();
   await frame();
   const search = part(element, 'search');
@@ -249,16 +291,131 @@ test('the accessible name lands on the trigger — the wp-omni year-long regress
   unnamed.remove();
 });
 
-test('search is opt-in: hidden by default, shown by searchable, implied by creatable and remote', async () => {
+test('search is opt-in: absent by default, there with searchable, implied by creatable and remote', async () => {
   const plain = await mount();
-  assert.equal(part(plain, 'search').hidden, true, 'a plain select has no search line');
+  assert.equal(part(plain, 'search'), null, 'a plain select has no search line');
   plain.remove();
   for (const attribute of ['searchable', 'creatable', 'remote']) {
     const element = await mount((el) => el.setAttribute(attribute, ''));
-    assert.equal(part(element, 'search').hidden, false, `${attribute} shows the search line`);
+    assert.equal(part(element, 'search').localName, 'input', `${attribute} brings the search line`);
     element.remove();
   }
 });
+
+test('a light select puts no input in the page\'s form, before searchable comes and once it is gone (CONTROL: with it, one), and the search filters', async () => {
+  const form = dom.window.document.createElement('form');
+  form.innerHTML = '<vera-select light name="tone"><option value="a">Alpha</option><option value="b">Beta</option></vera-select><input name="title">';
+  dom.window.document.body.append(form);
+  await frame();
+  const element = form.firstElementChild;
+  const first = () => form.querySelector('input').getAttribute('name') ?? 'ours';
+  assert.equal(first(), 'title');
+  element.setAttribute('searchable', '');
+  await frame();
+  assert.equal(first(), 'ours', 'CONTROL');
+  part(element, 'trigger').click();
+  await frame();
+  await frame();
+  const search = part(element, 'search');
+  assert.equal(dom.window.document.activeElement, search, 'it takes the focus as the list opens');
+  search.value = 'bet';
+  search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  await frame();
+  assert.deepEqual([...element.querySelectorAll('[part="option"]')].map((row) => row.textContent.trim()), ['Beta']);
+  element.close();
+  element.removeAttribute('searchable');
+  await frame();
+  assert.equal(first(), 'title');
+  part(element, 'trigger').click();
+  await frame();
+  assert.equal(element.querySelectorAll('[part="option"]').length, 2, 'and it opens as a plain one');
+  form.remove();
+});
+
+test('a change listener that takes the select out of the page, alone or with what is around it: chosen, closed, and no error (CONTROL: an error in a listener is heard)', async () => {
+  const doc = dom.window.document;
+  const errors = [];
+  const onError = (event) => {
+    event.preventDefault();
+    errors.push(event.error?.message ?? event.message);
+  };
+  dom.window.addEventListener('error', onError);
+  for (const light of [false, true])
+    for (const gone of ['the select', 'a link around it', "an app's host"]) {
+      const holder = doc.body.appendChild(doc.createElement(gone === 'a link around it' ? 'a' : 'div'));
+      const inside = gone === "an app's host" ? holder.attachShadow({ mode: 'open' }) : holder;
+      const element = doc.createElement('vera-select');
+      if (light) element.setAttribute('light', '');
+      inside.append(element);
+      element.options = OPTIONS;
+      await frame();
+      part(element, 'trigger').focus();
+      part(element, 'trigger').click();
+      await frame();
+      element.addEventListener('change', () => (gone === 'the select' ? element : holder).remove());
+      root(element).querySelectorAll('[part="option"]')[1].click();
+      await frame();
+      /** jsdom answers null, where an engine answers the body, once what is around a shadow root with the focus in it is gone. */
+      assert.deepEqual([element.value, doc.activeElement ?? doc.body, errors], ['b', doc.body, []], `${light ? 'light' : 'shadow'}, ${gone}`);
+      holder.remove();
+    }
+  const element = await mount();
+  element.addEventListener('change', () => {
+    throw new Error('heard');
+  });
+  part(element, 'trigger').click();
+  await frame();
+  root(element).querySelectorAll('[part="option"]')[1].click();
+  assert.deepEqual(errors, ['heard'], 'CONTROL');
+  element.remove();
+  dom.window.removeEventListener('error', onError);
+});
+
+for (const light of [false, true])
+  for (const by of ['a press', 'Enter'])
+    test(`a choice gives the focus back to the trigger, and not where a change listener has moved it: ${light ? 'light' : 'shadow'}, by ${by}, in the page and in an app's shadow root`, async () => {
+      const doc = dom.window.document;
+      for (const inApp of [false, true]) {
+        const holder = doc.body.appendChild(doc.createElement('div'));
+        const inside = inApp ? holder.attachShadow({ mode: 'open' }) : holder;
+        const element = doc.createElement('vera-select');
+        if (light) element.setAttribute('light', '');
+        const next = doc.createElement('input');
+        const outer = doc.body.appendChild(doc.createElement('input'));
+        inside.append(element, next);
+        element.options = [{ label: 'Alpha', value: 'a' }, { label: 'Beta', value: 'b' }];
+        await frame();
+        const at = () => {
+          let node = doc.activeElement;
+          while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement;
+          return node === next ? 'next' : node === outer ? 'outer' : (node?.getAttribute('part') ?? node?.localName);
+        };
+        const choose = async (index) => {
+          part(element, 'trigger').focus();
+          part(element, 'trigger').click();
+          await frame();
+          if (by === 'a press') {
+            part(element, 'list').focus();
+            root(element).querySelectorAll('[part="option"]')[index].click();
+          } else {
+            const key = (name) => part(element, 'trigger').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, composed: true, cancelable: true }));
+            key(index === 0 ? 'Home' : 'End');
+            key('Enter');
+          }
+          await frame();
+        };
+        await choose(0);
+        assert.deepEqual([element.value, at()], ['a', 'trigger'], 'CONTROL: nobody moved it');
+        for (const [to, name] of [[next, 'next'], [outer, 'outer']]) {
+          element.addEventListener('change', () => to.focus(), { once: true });
+          const index = element.value === 'a' ? 1 : 0;
+          await choose(index);
+          assert.deepEqual([element.value, at()], [index === 0 ? 'a' : 'b', name]);
+        }
+        holder.remove();
+        outer.remove();
+      }
+    });
 
 test('search-placeholder and empty-message are the consumer’s words', async () => {
   const element = await mount((el) => {

@@ -9,7 +9,9 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 
 const warned = [];
-console.warn = (...args) => warned.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(color-picker-tag-goes)') ? goes : warned).push(String(args[0]));
 /** jsdom says on its own console that it has no canvas; that is the net's limit. */
 const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
 const win = dom.window;
@@ -138,4 +140,9 @@ test('development names a swatch with no color and one with no name (CONTROL: of
   assert.deepEqual(warned, [], 'CONTROL');
   await mount('#e11d48', '', '<input type="radio" name="s" value="#e11d48">' + radio('Nothing', ''));
   assert.deepEqual(['color-picker-swatch-name', 'color-picker-swatch-color'].map((code) => warned.filter((line) => line.includes(code)).length), isProduction ? [0, 0] : [1, 1]);
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<div data-vera-color-picker>/);
 });

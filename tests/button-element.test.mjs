@@ -6,7 +6,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildSync } from 'esbuild';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { ROOT } from '../scripts/packages.mjs';
 import { isProduction, load } from './dist.mjs';
 
 /** jsdom reports a submit it cannot navigate as "not implemented"; every row prevents or counts submits itself. */
@@ -38,6 +40,24 @@ const mount = async (markup) => {
 };
 const codes = () => said.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1] ?? line);
 const mark = (control) => control.querySelector(':scope > [data-vera-part="pending"]');
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', async () => {
+  await mount('<vera-button scale="lg" variant="brand" appearance="filled" pending pending-label="Saving" done-label="Saved"><button type="submit">Save</button></vera-button>');
+  await task();
+  assert.deepEqual(codes(), isProduction ? [] : ['button-tag-goes']);
+  if (!isProduction) assert.ok(said[0].includes('<button data-vera-button="lg" data-vera-variant="brand" data-vera-appearance="filled" data-vera-wait="Saving" data-vera-done="Saved">'), said[0]);
+  await mount('<vera-button><a href="/next">Next</a></vera-button>');
+  await task();
+  assert.deepEqual(codes(), [], 'once');
+});
+
+test('the markup it prints: at rest the words of a wait are left out, and its setting is not', async () => {
+  /** From the source: the line itself is said once for a page, in the row above. */
+  const { outputFiles } = buildSync({ absWorkingDir: ROOT, entryPoints: ['packages/components/button/src/button/checks.ts'], bundle: true, write: false, format: 'esm', define: { __DEV__: 'true' }, logLevel: 'silent' });
+  const { plainMarkup } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+  const element = await mount('<vera-button pending-label="Saving" pending-mark="none" shape="square"><button type="button">Save</button></vera-button>');
+  assert.equal(plainMarkup(element, element.firstElementChild), '<button data-vera-button data-vera-shape="square" data-vera-wait-mark="none">');
+});
 
 test("the author's button is kept where it is and marked; the host takes its own mark and renders nothing", async () => {
   const element = await mount('<vera-button variant="brand" appearance="filled" scale="lg"><button id="mine" type="submit">Save</button></vera-button>');
@@ -257,6 +277,24 @@ test("the release puts back what the author wrote on the control, and keeps a va
   assert.equal(control.getAttribute('data-vera-appearance'), 'page', "the page's value since is kept");
   assert.equal(control.hasAttribute('data-vera-button'), false, 'a mark that was absent is taken off');
   assert.equal(swapped.getAttribute('data-vera-variant'), 'brand', 'the new control is marked');
+});
+
+test('data-vera-speaks is on the control while it is pending with words of its own, follows them in the same wait, and goes with it (CONTROL: not with the default)', async () => {
+  const element = await mount('<vera-button pending><button type="button">Save</button></vera-button>');
+  const button = element.querySelector('button');
+  const now = () => [button.hasAttribute('data-vera-pending'), button.hasAttribute('data-vera-speaks')];
+  const write = async (name, value) => {
+    if (value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+    await settle();
+    return now();
+  };
+  assert.deepEqual(now(), [true, false], 'CONTROL');
+  assert.deepEqual(await write('pending-label', 'Saving'), [true, true]);
+  assert.deepEqual(await write('pending-label', ''), [true, false]);
+  assert.deepEqual(await write('pending-label', 'Saving'), [true, true]);
+  assert.deepEqual(await write('pending', null), [false, false]);
+  assert.deepEqual(await write('pending', ''), [true, true]);
 });
 
 test('pending-mark="none": no mark and the label is left alone, and all else of pending stays; in mid-wait it goes and comes back in the same wait (CONTROL: without it)', async () => {

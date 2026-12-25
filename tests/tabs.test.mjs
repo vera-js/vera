@@ -422,6 +422,43 @@ test("panels elsewhere on the page, which the tabs' own aria-controls name, are 
   far.remove();
 });
 
+test('panels elsewhere drawn after their tabs in the same task are no mismatch; one that never comes is said, and tabs that have left say nothing', async () => {
+  const list = '<div slot="tabs"><button type="button" aria-controls="late-1">One</button><button type="button" aria-controls="late-2">Two</button></div>';
+  const draw = (panels) => {
+    const holder = doc.body.appendChild(doc.createElement('div'));
+    holder.innerHTML = `<vera-tabs>${list}</vera-tabs>`;
+    flush();
+    holder.insertAdjacentHTML('beforeend', panels);
+    return holder;
+  };
+  said.length = 0;
+  const whole = draw('<section id="late-1">P1</section><section id="late-2">P2</section>');
+  await settle();
+  assert.deepEqual(said.splice(0), []);
+  whole.remove();
+  const short = draw('<section id="late-1">P1</section>');
+  await settle();
+  saidOnce(/2 tabs but 1 panel.*\(tabs-count-mismatch\)/s);
+  short.remove();
+  draw('').remove();
+  await settle();
+  assert.deepEqual(said.splice(0), [], 'gone before the count');
+});
+
+test('panels written into the host after their tabs in the same task are no mismatch, by order or by key', async () => {
+  for (const panels of ['<div>P1</div><div>P2</div>', '<div data-value="0">P1</div><div data-value="1">P2</div><div>more</div>']) {
+    said.length = 0;
+    const holder = doc.body.appendChild(doc.createElement('div'));
+    holder.innerHTML = '<vera-tabs><div slot="tabs"><button type="button">One</button><button type="button">Two</button></div></vera-tabs>';
+    flush();
+    holder.firstElementChild.insertAdjacentHTML('beforeend', panels);
+    await settle();
+    assert.deepEqual(said.splice(0), [], panels);
+    assert.ok(tabsOf(holder)[1].hasAttribute('aria-controls'), 'CONTROL: they were paired');
+    holder.remove();
+  }
+});
+
 test('a tab that is not a button: said once', async () => {
   said.length = 0;
   const el = await mount('<div slot="tabs"><span value="a">A</span><button type="button" value="b">B</button></div><div data-value="a">Pa</div><div data-value="b">Pb</div>');

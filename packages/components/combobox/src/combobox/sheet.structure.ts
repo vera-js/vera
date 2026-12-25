@@ -8,6 +8,6 @@ export const SHEET = '_$veraComboboxStructure$';
 const HIDDEN = '[hidden]:not([hidden="until-found"])';
 
 export const RULES =
-  suggestionKept('data-vera-combobox') +
+  suggestionKept('data-vera-combobox-part') +
   /** A display of the look would win over the engine's own rule for `hidden`. */
-  `:where([data-vera-combobox-host]${HIDDEN},[data-vera-combobox]${HIDDEN}){display:none}`;
+  `:where([data-vera-combobox]${HIDDEN},[data-vera-combobox-part]${HIDDEN}){display:none}`;

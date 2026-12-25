@@ -32,7 +32,7 @@ const LABEL_PART = ':where(:not([data-vera-look="none"])>[data-vera-part="label"
 const WAITING = ':where(vera-spinner:not(:defined):empty:not([data-vera-look="none"]))::before';
 
 /** The ring, the turn, and the reduced-motion and forced-colors branches, for one selector. */
-const ring = (selector: string): string =>
+export const ring = (selector: string): string =>
   `${selector}{display:inline-block;box-sizing:border-box;inline-size:var(--vera-spinner-size,1em);block-size:var(--vera-spinner-size,1em);` +
   'border:var(--vera-spinner-width,.125em) solid var(--vera-spinner-track,color-mix(in srgb,currentColor 25%,transparent));' +
   'border-block-start-color:var(--vera-spinner-color,currentColor);border-radius:50%;vertical-align:-.125em;' +
@@ -40,7 +40,7 @@ const ring = (selector: string): string =>
   `@media (prefers-reduced-motion:reduce){${selector}{animation:vera-spinner-pulse 2s ease-in-out infinite}}` +
   `@media (forced-colors:active){${selector}{forced-color-adjust:none;border-color:Canvas;border-block-start-color:CanvasText}}`;
 
-const KEYFRAMES = '@keyframes vera-spinner-turn{to{transform:rotate(1turn)}}@keyframes vera-spinner-pulse{50%{opacity:.35}}';
+export const KEYFRAMES = '@keyframes vera-spinner-turn{to{transform:rotate(1turn)}}@keyframes vera-spinner-pulse{50%{opacity:.35}}';
 
 /** The rule the element adopts (and a server returns): the arc part and the shown label. */
 export const ARC = ring(ARC_PART) + `${LABEL_PART}{margin-inline-start:.5em}` + KEYFRAMES;

@@ -6,9 +6,13 @@ import type { Prose } from '@verajs/shared-utils';
  * namespace), so it is never repeated here: two packages that each listed it would be refused by `sync-diagnostics`.
  */
 export const PROSE: Record<string, Prose> = {
+  'listbox-tag-goes': () => [
+    'does nothing that a mark on your own list does not, and goes away in the next minor version.',
+    `Import '@vera-components/listbox/plain', link listbox.css, and write <ul data-vera-listbox> with no element around it, and data-vera-selection, data-vera-layout, data-vera-required, data-vera-required-message and data-vera-disabled for the attributes without data-vera-.`,
+  ],
   'listbox-no-list': () => [
-    'has no direct child <ul> or <ol>, so there is no listbox to wire: the element wires the list you wrote.',
-    'Put one <li> per option in a <ul> as its direct child.',
+    'is no <ul> or <ol>, and has none as a direct child, so there is no listbox to wire: the list is the one you wrote.',
+    'Mark your own list, <ul data-vera-listbox>, or put it directly inside, one <li> per option.',
   ],
   'listbox-no-label': () => [
     'has no accessible name, so a screen reader announces an unnamed list. A <fieldset> and <legend> around it do not name it.',
@@ -16,7 +20,7 @@ export const PROSE: Record<string, Prose> = {
   ],
   'listbox-no-choice': () => [
     'has rows with no checkbox or radio and no selection attribute, so nothing can be chosen.',
-    'Put an <input type="checkbox"> or <input type="radio"> in each row, or write selection="single", "multiple" or "extended".',
+    'Put an <input type="checkbox"> or <input type="radio"> in each row, or write selection="single", "multiple" or "extended" (data-vera-selection on your own list).',
   ],
   'listbox-mixed': () => [
     'has rows that do not agree: all take a checkbox, or all take a radio of one name, or none takes a control.',

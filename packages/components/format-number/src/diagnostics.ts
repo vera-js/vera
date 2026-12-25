@@ -7,9 +7,17 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
+  'format-number-tag-goes': (markup) => [
+    'does nothing that your own <data> cannot do with a mark on it, and goes away in the next minor version.',
+    `Import '@vera-components/format-number/plain' and write ${markup}, with its value and its text as they are.`,
+  ],
+  'format-number-wrong-element': (tag) => [
+    `is on a <${tag}>, which has no value to read.`,
+    'Write the mark on a <data value>.',
+  ],
   'format-number-no-data': () => [
-    'holds no <data value>, so there is no number to read and nothing is written.',
-    'Write the number inside it, as the text to show with no script: <vera-format-number><data value="1234.5">1234.5</data></vera-format-number>.',
+    'has no <data value>, so there is no number to read and nothing is written.',
+    'Write the number as the text to show with no script: <data value="1234.5">1234.5</data>.',
   ],
   'format-number-bad-value': (value) => [
     `has a value that is no number (${String(value)}), so its text is left as written.`,

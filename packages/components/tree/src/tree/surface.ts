@@ -36,14 +36,15 @@ export const treeSurface = {
     { name: 'movable', type: 'string | null', description: 'The movable attribute.' },
     { name: 'acceptsFiles', type: 'string | null', description: 'The accepts-files attribute.' },
     { name: 'mayMove', type: '((to: Element | null, before: Element | null, items: Element[], reason: \'pointer\' | \'keyboard\') => boolean) | null | undefined', description: 'Yours: whether a person may move `items` into the branch `to` (null: the top level), in front of `before` (null: at the end), by a drag (`reason` is "pointer"), Ctrl+V or Alt with an arrow ("keyboard"). Asked before beforetreemove; absent, wherever they can go. moveInto does not ask it.' },
+    { name: 'isOpen', type: '((item: Element) => boolean | null | undefined) | null | undefined', description: 'Yours: whether a folder with no aria-expanded starts open. Asked once for each, before it is first drawn; undefined, or no function: as it would be. A lazy one that starts open fires treeload. No treetoggle is fired for it.' },
     { name: 'name', type: 'string | null', description: "With the ./form entry only. The field's name; null or undefined: it submits nothing." },
     { name: 'required', type: 'string | boolean | null', description: 'With the ./form entry only. The required attribute; false, null or undefined: not required.' },
     { name: 'requiredMessage', type: 'string | null', description: 'With the ./form entry only. The required-message attribute.' },
   ],
   events: [
     { name: 'treetoggle', detail: "{ item: Element, expanded: boolean, reason: 'pointer' | 'keyboard' | 'find' | 'script' }", description: 'A branch opened or closed, on the host, bubbling.' },
-    { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'Before a selection or a check changes, bubbling and cancelable: items is what would be chosen. With checkboxes that is every checked item with no items in it, so a branch only where it is empty or not loaded.' },
-    { name: 'treeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard' }", description: 'The selection or the checks changed, bubbling: items is what is chosen now, as in beforetreeselect.' },
+    { name: 'beforetreeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard', kind: 'one' | 'toggle' | 'range' | 'all', from: Element | null }", description: 'Before a selection or a check changes, bubbling and cancelable: items is what would be chosen, kind what was asked for, and from where a range began, null for the other kinds. With checkboxes that is every checked item with no items in it, so a branch only where it is empty or not loaded.' },
+    { name: 'treeselect', detail: "{ items: Element[], reason: 'pointer' | 'keyboard', kind: 'one' | 'toggle' | 'range' | 'all', from: Element | null }", description: 'The selection or the checks changed, bubbling: items is what is chosen now, as in beforetreeselect.' },
     {
       name: 'treeload',
       detail: '{ item: Element }',
@@ -75,6 +76,7 @@ export const treeSurface = {
   ],
   states: [
     { on: 'an item, your <li>', attribute: 'data-vera-cut', values: ['(present from Ctrl+X until it is put down)'] },
+    { on: 'an item, your <li>', attribute: 'data-vera-dragging', values: ['(present on each item being dragged, from just after its drag starts to its end)'] },
     { on: 'an item, your <li>, or the tree', attribute: 'data-vera-drop', values: ['(empty while a drag would go into it)', 'before', 'after'] },
     { on: 'an item with a branch, your <li>', attribute: 'aria-expanded', values: ['true', 'false'] },
     { on: 'an item, your <li>, with selection', attribute: 'aria-selected', values: ['true', 'false'] },

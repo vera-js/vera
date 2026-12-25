@@ -25,7 +25,8 @@ if (SCENARIO === 'ssr') {
   dom.window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
   const MARKUP = '<button type="button" data-format="bold">Bold</button><textarea aria-label="Text">| a |\n| - |\n| b |\n\n- [ ] c</textarea>';
   const said = [];
-  console.warn = (...args) => said.push(String(args[0]));
+  /** But for the line that the tag goes away, which `tests/markdown-editor-plain.test.mjs` holds. */
+  console.warn = (...args) => String(args[0]).trim().endsWith('(markdown-editor-tag-goes)') || said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);

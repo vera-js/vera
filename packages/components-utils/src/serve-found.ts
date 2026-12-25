@@ -9,7 +9,7 @@ export const serveFound = <T extends object>(
   find: () => T,
   /** Answers the release, or null where there is nothing to serve. */
   serve: (found: T) => (() => void) | null,
-  /** Development: what is said of what is missing, once a connect and a task later, so a framework that appends the parts after the host has run. */
+  /** Development: what is said of what is missing, once a connect and a task later, so a framework that appends the parts after the host has run; nothing of one that has left the page by then. */
   check: (found: T) => void,
 ): (() => void) => {
   const win = host.ownerDocument.defaultView as Window & typeof globalThis;
@@ -25,7 +25,7 @@ export const serveFound = <T extends object>(
   track();
   const observer = new win.MutationObserver(track);
   observer.observe(host, { childList: true, subtree: true });
-  const timer = __DEV__ ? win.setTimeout(() => check(found as T), 0) : 0;
+  const timer = __DEV__ ? win.setTimeout(() => host.isConnected && check(found as T), 0) : 0;
   return () => {
     if (__DEV__) win.clearTimeout(timer);
     observer.disconnect();

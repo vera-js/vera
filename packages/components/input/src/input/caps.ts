@@ -2,6 +2,13 @@ import { announce } from '@verajs/hooks/announce';
 import { place } from './place.js';
 
 /**
+ * Whether Caps Lock is on, by a key's own event; null where it cannot say: while the hint shows, the key going down is turning it off and may still
+ * say it is on, and its keyup tells.
+ */
+export const capsOn = (event: KeyboardEvent, hint: HTMLElement): boolean | null =>
+  typeof event.getModifierState !== 'function' || (event.type === 'keydown' && event.key === 'CapsLock' && !hint.hidden) ? null : event.getModifierState('CapsLock');
+
+/**
  * **The caps-lock hint, while `caps-lock-hint` is set**: a `keydown` and a `keyup` listener on the input (only with the
  * option), reading the key event's own `getModifierState('CapsLock')`, the one reliable source (no event says when
  * Caps Lock changes outside the field). While it is on, the hint part shows; the first time it is seen on during a
@@ -16,9 +23,8 @@ export const capsHint = (input: HTMLInputElement, message: string): (() => void)
   hint.hidden = true;
   let spoken = false;
   const onKey = (event: KeyboardEvent): void => {
-    /** While the hint shows, the key going down is turning it off and may still say it is on: its keyup tells. */
-    if (typeof event.getModifierState !== 'function' || (event.type === 'keydown' && event.key === 'CapsLock' && !hint.hidden)) return;
-    const on = event.getModifierState('CapsLock');
+    const on = capsOn(event, hint);
+    if (on === null) return;
     hint.hidden = !on;
     if (on && !spoken) {
       spoken = true;

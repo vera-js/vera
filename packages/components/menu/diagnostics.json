@@ -2,10 +2,24 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "menu-context-nothing",
+      "params": [
+        "id"
+      ],
+      "message": "names {id}, and there is no element with that id, popover and data-vera-menu in the same document or shadow root, so the browser's own menu shows.",
+      "fix": "Write the id of the menu."
+    },
+    {
       "code": "menu-link-no-href",
       "params": [],
       "message": "has an <a> item without href, which is not a link: it takes no focus and no key activates it.",
       "fix": "Give the link an href, or write the item as <button>."
+    },
+    {
+      "code": "menu-no-haspopup",
+      "params": [],
+      "message": "opens a menu and does not say so, so a screen reader says a button only.",
+      "fix": "Write aria-haspopup=\"menu\" on the button: nothing of the menu runs before its first opening."
     },
     {
       "code": "menu-no-label",
@@ -20,6 +34,12 @@
       "fix": "Put the items in one container, such as <div slot=\"menu\">."
     },
     {
+      "code": "menu-no-popover",
+      "params": [],
+      "message": "has no popover attribute, so nothing opens it and it is not served.",
+      "fix": "Write popover on it, and popovertarget with its id on the button that opens it."
+    },
+    {
       "code": "menu-no-target",
       "params": [],
       "message": "has opener=\"context\" but no direct child marked slot=\"target\", so no context menu opens it. The menu never takes the native context menu of an element it was not given.",
@@ -30,6 +50,12 @@
       "params": [],
       "message": "has no direct child marked slot=\"trigger\", so nothing opens the menu.",
       "fix": "Add <button slot=\"trigger\">, or set opener=\"context\" and mark the element whose context menu opens it slot=\"target\"."
+    },
+    {
+      "code": "menu-tag-goes",
+      "params": [],
+      "message": "does nothing that marks on your own elements do not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/menu/plain', link menu.css, and write <button type=\"button\" popovertarget=\"actions\" aria-haspopup=\"menu\"> and <div id=\"actions\" popover data-vera-menu> around the items, a submenu's the same way among them, with data-vera-keep-open and data-vera-placement for data-keep-open and data-placement. For a context menu, write data-vera-context-menu=\"actions\" on each element that has it."
     }
   ]
 }

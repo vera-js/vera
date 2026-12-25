@@ -15,14 +15,16 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { load } from './dist.mjs';
 
 /** The net's named limit: jsdom cannot parse some CSS an engine accepts (anchor positioning, @scope). */
+/** But for the line that a tag goes away, once for a page, which its own package's tests hold. */
+const goes = (line) => /-tag-goes\)\s*$/.test(line);
 const said = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('error', (...args) => said.push(String(args[0])));
-virtualConsole.on('warn', (...args) => said.push(String(args[0])));
+virtualConsole.on('warn', (...args) => goes(String(args[0])) || said.push(String(args[0])));
 virtualConsole.on('jsdomError', (error) => {
   if (!/^Could not parse CSS stylesheet/.test(error.message)) said.push(String(error.stack ?? error));
 });
-console.warn = (...args) => said.push(String(args[0]));
+console.warn = (...args) => goes(String(args[0])) || said.push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });

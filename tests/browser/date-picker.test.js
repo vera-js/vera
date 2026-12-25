@@ -310,7 +310,7 @@ describe('vera-date-picker', () => {
   it('a page that scales the popup in does not move it, where it runs the other way than the page', async () => {
     const page = document.head.appendChild(document.createElement('style'));
     made.push(page);
-    page.textContent = '[data-vera-date-picker="popup"]{transition:scale 200ms linear}@starting-style{[data-vera-date-picker="popup"]:popover-open{scale:.5}}';
+    page.textContent = '[data-vera-date-picker-part="popup"]{transition:scale 200ms linear}@starting-style{[data-vera-date-picker-part="popup"]:popover-open{scale:.5}}';
     const p = await mount(`<div dir="rtl" style="inline-size:700px">${PICKER()}</div>`);
     await press(p.trigger);
     await opened(p);
@@ -324,7 +324,7 @@ describe('vera-date-picker', () => {
   it('one that runs the other way and fits on neither side of its input slides into the window (CONTROL: no room above or below)', async () => {
     const page = document.head.appendChild(document.createElement('style'));
     made.push(page);
-    page.textContent = `[data-vera-date-picker="popup"]{block-size:${Math.round(innerHeight * 0.7)}px}`;
+    page.textContent = `[data-vera-date-picker-part="popup"]{block-size:${Math.round(innerHeight * 0.7)}px}`;
     const p = await mount(`<div dir="rtl" style="position:fixed;left:45%;top:50%">${PICKER()}</div>`);
     await press(p.trigger);
     await opened(p);
@@ -338,7 +338,7 @@ describe('vera-date-picker', () => {
   it('a page that places the popup itself, by no position-area at all, keeps it where it put it (CONTROL: it runs the other way)', async () => {
     const page = document.head.appendChild(document.createElement('style'));
     made.push(page);
-    page.textContent = '[data-vera-date-picker="popup"]{position-area:none;inset:10px auto auto 12px;margin:0}';
+    page.textContent = '[data-vera-date-picker-part="popup"]{position-area:none;inset:10px auto auto 12px;margin:0}';
     const p = await mount(`<div dir="rtl" style="inline-size:700px">${PICKER()}</div>`);
     await press(p.trigger);
     await opened(p);

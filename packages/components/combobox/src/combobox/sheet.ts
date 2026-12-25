@@ -14,12 +14,12 @@ import { RULES as WORKS } from './sheet.structure.js';
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraComboboxLook$';
 
-const LOOKED = lookedUnder('[data-vera-combobox-host]');
-const part = (name: string, more = ''): string => `:where([data-vera-combobox="${name}"]${LOOKED}${more})`;
-const LIST = suggestionLook('data-vera-combobox');
+const LOOKED = lookedUnder('[data-vera-combobox]');
+const part = (name: string, more = ''): string => `:where([data-vera-combobox-part="${name}"]${LOOKED}${more})`;
+const LIST = suggestionLook('data-vera-combobox-part', '[data-vera-combobox]');
 
 export const RULES =
-  `:where([data-vera-combobox-host]${LOOKED}){display:inline-flex;align-items:center;gap:4px}` +
+  `:where([data-vera-combobox]${LOOKED}){display:inline-flex;align-items:center;gap:4px}` +
   `${part('trigger')}{display:inline-grid;place-items:center;flex:none;box-sizing:border-box;min-inline-size:max(24px,2em);min-block-size:max(24px,2em);margin:0;padding:0;border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};font:inherit;cursor:pointer;touch-action:manipulation}` +
   `${part('trigger', ':enabled:hover')}{background:${HOVER}}` +
   `${part('trigger', ':disabled')}{opacity:.5;cursor:default}` +

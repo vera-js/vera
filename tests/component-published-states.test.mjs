@@ -21,7 +21,10 @@ const INSIDE = {
   },
   'gradient-editor': { 'data-away': 'on the bar while a stop is dragged off it', 'data-empty': 'on the dial while the angle is a word' },
   'image-cropper': { 'data-handle': 'which corner or side a handle of the frame is', 'data-whole': 'on the frame while it is the whole picture' },
+  menu: { 'aria-haspopup': "on the page's own button of a menu that is its own: what it writes, by which the sheet finds it" },
+  menubar: { 'data-vera-expanded': "menu's own state, published there: on the button of a menu in the bar while that is open" },
   rating: { 'data-fill': 'how much of one star is drawn, in tenths' },
+  select: { 'data-longest': 'the labels its value is as wide as, with sizing="options"' },
   scheduler: {
     'data-vera-days': "the list the element took for the days",
     'data-vera-bar': 'an event drawn over days, in the month',
@@ -29,6 +32,7 @@ const INSIDE = {
     'data-vera-timed': 'an event placed by its hours',
   },
   'split-view': { 'data-vera-pane': 'a child the element took for a pane', 'data-vera-shut': "how a collapsed pane is hidden; a page reads data-vera-collapsed" },
+  'tag-input': { 'data-vera-tag-input-part': 'beside data-vera-part on what this component serves, so a part of another one in it is not drawn' },
   toast: { 'data-vera-entering': 'on while a toast comes in' },
   'virtual-list': {
     'data-vera-virtual-rows': 'the list the element took for the rows',

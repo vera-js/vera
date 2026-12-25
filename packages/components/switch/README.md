@@ -1,20 +1,37 @@
 # @vera-components/switch
 
-`<vera-switch>`: a switch, also called a toggle, around your own `<input type="checkbox">`: an on/off setting that
-takes effect at once. The input stays the form participant, so submit, reset, `<fieldset disabled>`, autofill and
-back/forward restore are the platform's, and it works before the script runs. A choice that
-takes effect only when its form is sent, or that can be mixed, is a checkbox: `@vera-components/checkbox`.
+A switch, also called a toggle, on your own `<input type="checkbox" role="switch">`, by a mark on it, with no element around it and no script: an on/off setting that
+takes effect at once. The input stays the form participant, so submit, reset, `<fieldset disabled>`, autofill and back/forward restore are the platform's. A choice that
+takes effect only when its form is sent, or that can be mixed, is a checkbox: `@vera-components/checkbox`. The tag, `<vera-switch>`, does the same around your input.
+**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/switch';
+import '@vera-components/switch/plain';
 
 document.body.innerHTML = `
-  <vera-switch><label><input type="checkbox" name="wifi" checked> Wi-Fi</label></vera-switch>
-  <vera-switch><label><input type="checkbox" name="sync"> Sync over mobile data</label></vera-switch>`;
+  <label><input type="checkbox" role="switch" data-vera-switch name="wifi" checked> Wi-Fi</label>
+  <label><input type="checkbox" role="switch" data-vera-switch name="sync"> Sync over mobile data</label>`;
 ```
 
-## Your input, required
+## On your own input
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/switch/dist/vera-switch.css" />`, or import `@vera-components/switch/switch.css`
+with a bundler. That and `role="switch"` are the whole switch. The import above only checks your markup in development, and does nothing in production.
+
+| `<vera-switch>` | On your own input |
+| --- | --- |
+| the look, 24 × 24 CSS px to press | `data-vera-switch`, and `switch.css` |
+| `role="switch"`, written for you | write it yourself |
+| `data-vera-look="none"` | the same, on the input. The platform's own `switch` attribute, where the engine has it, is then yours to write |
+| the name checked in development | the same, and a missing role or a mark on something that is no checkbox is named |
+| works in any shadow root | link `switch.css` in it; for the checks, call `adopt(root)` from the same import |
+
+## The tag, `<vera-switch>`, until the next minor version
+
+What follows is of the tag. What it says of names and of the look holds for a marked input too.
+
+### Your input, required
 
 There is no default render: a control made by the script would be no control before the script runs. Write the input
 inside the element and label it yourself, with a wrapping `<label>`, a `<label for>`, or `<vera-field>`. In
@@ -71,8 +88,7 @@ What it gives up, against the element:
 - **Two ways to write one switch.** Pick one per app, so its markup reads the same everywhere.
 - **The semantics are yours.** Write `role="switch"`, which every engine reads; the element writes the platform's
   `switch` instead only on a host with `data-vera-look="none"` where the engine has it, never both.
-- **Nothing checks the markup.** There is no development line for an input with no label or a host with no input;
-  the element's `switch-no-control` and `switch-no-name` come only with the element.
+- **Nothing checks the markup.** The development lines come with `@vera-components/switch/plain`.
 - **The mark is yours to keep.** An input a framework swaps in needs the mark written again; the element follows a swap.
 
 ## Your own tags

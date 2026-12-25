@@ -79,7 +79,10 @@ const fuzzSeeds = async (ctx, next) => {
 const demos = async (ctx, next) => {
   if (ctx.path !== '/demo-markups') return next();
   ctx.type = 'application/json';
-  ctx.body = JSON.stringify(await demoMarkups(`${ROOT}/`));
+  const all = await demoMarkups(`${ROOT}/`);
+  /** A page imports these by a path it reads here, which `resolveImport` never sees: each pass is given its own bundles. */
+  const served = (path) => minified(path, 'a demo');
+  ctx.body = JSON.stringify(production ? all.map((demo) => ({ ...demo, modules: demo.modules.map(served), wires: demo.wires.map((wire) => ({ ...wire, from: served(wire.from) })) })) : all);
   return undefined;
 };
 
@@ -197,6 +200,7 @@ export const PRODUCTION_SKIPS = [
   { file: 'tests/browser/alert.test.js', title: 'an English severity in a page of another language is warned about, inside a shadow root too', why: 'the warning is said only under __DEV__ (alert/src/element.ts): in production nothing is said' },
   { file: 'tests/browser/alert.test.js', title: 'development names a close button nobody can name, read as every component reads a name (CONTROL: a named one is not)', why: 'the warning is said only under __DEV__ (alert/src/element.ts): in production nothing is said' },
   { file: 'tests/browser/dialog.test.js', title: 'dismiss="none" with no button in it: development says so once it opens (CONTROL: not with one)', why: 'dialog-stays-no-button is said only under __DEV__ (dialog/src/element.ts): in production nothing is said' },
+  { file: 'tests/browser/inline-edit.test.js', title: 'says that a save button would submit the form, and nothing about one that does not', why: 'inline-edit-submits is said only under __DEV__ (inline-edit/src): in production nothing is said' },
   { file: 'tests/browser/markdown-editor.test.js', title: 'development says it once where there is no textarea, and for a command there is none of (CONTROL: both named by code)', why: 'both are said only under __DEV__ (markdown-editor/src/element.ts): in production nothing is said' },
   { file: 'tests/browser/menubar.test.js', title: 'development warns of a bar that holds links only, and not of one with a button too', why: 'menubar-navigation is said only under __DEV__ (menubar/src/element.ts): in production nothing is said' },
   { file: 'tests/browser/rich-text-editor.test.js', title: 'a toolbar the page made a popover stays as the page has it, and development says so (CONTROL: without floating it says nothing)', why: 'the note is said only under __DEV__ (rich-text-editor/src/element.ts): in production nothing is said' },
@@ -213,9 +217,15 @@ const productionSkips = async (ctx, next) => {
   return undefined;
 };
 /** The components whose rows run in it too: the `.min` bundles are what people install. All of a component's files, none left out. */
-export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'kbd', 'listbox', 'look-layer-app-css', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
+export const PRODUCTION_COMPONENTS = ['alert', 'avatar', 'chip-group', 'combobox', 'dialog', 'disclosure', 'field', 'hidden-parts', 'inline-edit', 'kbd', 'listbox', 'look-layer-app-css', 'look-layer-demos', 'markdown-editor', 'mention-input', 'menu', 'menubar', 'plain-memory', 'progress', 'rich-text-editor', 'tabs', 'toc', 'tree', 'virtual-list'];
 export const PRODUCTION_FILES = ['tests/browser/production/**/*.test.js', 'tests/browser/motion-*.test.js', 'tests/browser/select.test.js', 'tests/browser/check-draws.test.js', ...PRODUCTION_COMPONENTS.flatMap((name) => [`tests/browser/${name}.test.js`, `tests/browser/${name}-*.test.js`])];
 const ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)));
+/** The `.min` bundle of a development one. */
+const minified = (path, asker) => {
+  const min = path.replace('/dist/development/', '/dist/').replace(/\.js$/, '.min.js');
+  if (!existsSync(join(ROOT, decodeURIComponent(min)))) throw new Error(`[vera] production pass: ${asker} has no minified bundle at ${min}`);
+  return min;
+};
 /**
  * Rewritten where the import is resolved, not where the file is served, so a page that reaches one bundle both by its
  * bare specifier and by its `dist/development/` path still loads one module: two URLs would be two copies, and a
@@ -227,10 +237,8 @@ const minifiedImports = {
     if (!production || !source.includes('/dist/development/')) return undefined;
     const { pathname: path, search } = new URL(source, `http://pass${context.path}`);
     if (!path.endsWith('.js')) return undefined;
-    const min = path.replace('/dist/development/', '/dist/').replace(/\.js$/, '.min.js');
-    if (!existsSync(join(ROOT, decodeURIComponent(min)))) throw new Error(`[vera] production pass: ${source} has no minified bundle at ${min}`);
     /** With its query, by which a test asks for a second copy. */
-    return min + search;
+    return minified(path, source) + search;
   },
 };
 /**

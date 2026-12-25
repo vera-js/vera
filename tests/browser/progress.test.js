@@ -29,6 +29,8 @@ const mount = async (inner, parent = document.body) => {
   return wrap;
 };
 const style = (el) => getComputedStyle(el);
+/** The motion itself: beside it stands the animation of nothing by which the script hears a bar of the page's own. */
+const moving = (el) => style(el).animationName.split(', ')[0];
 const bar = (more = ' value="0.5"') => `<progress aria-label="Upload"${more}></progress>`;
 const VALUE = '<span data-vera-part="value"></span>';
 const rules = () => {
@@ -144,8 +146,8 @@ describe('the look', () => {
     const wrap = await mount(`<vera-progress>${bar('')}</vera-progress><vera-progress shape="circle">${bar('')}</vera-progress><vera-progress>${bar()}</vera-progress><div dir="rtl"><vera-progress>${bar('')}</vera-progress></div>`);
     const [line, ring, done, rtl] = wrap.querySelectorAll('progress');
     await emulateMedia({ reducedMotion: 'no-preference' });
-    expect([line, ring, done].map((el) => style(el).animationName), ON).to.deep.equal(['vera-progress-slide', 'vera-progress-turn', 'none']);
-    expect([line, rtl].map((el) => style(el).animationDirection), `${ON}: the slide is mirrored`).to.deep.equal(['normal', 'reverse']);
+    expect([line, ring, done].map(moving), ON).to.deep.equal(['vera-progress-slide', 'vera-progress-turn', 'none']);
+    expect([line, rtl].map((el) => style(el).animationDirection.split(', ')[0]), `${ON}: the slide is mirrored`).to.deep.equal(['normal', 'reverse']);
     const at = style(line).backgroundPositionX;
     const turned = style(ring).transform;
     await until(() => style(line).backgroundPositionX !== at && style(ring).transform !== turned, 'both to move', 3000);
@@ -158,13 +160,13 @@ describe('the look', () => {
     try {
       await emulateMedia({ reducedMotion: 'reduce' });
       expect(matchMedia('(prefers-reduced-motion: reduce)').matches, `${ON}: CONTROL: emulated`).to.equal(true);
-      expect([line, ring].map((el) => style(el).animationName), ON).to.deep.equal(['vera-progress-pulse', 'vera-progress-pulse']);
+      expect([line, ring].map(moving), ON).to.deep.equal(['vera-progress-pulse', 'vera-progress-pulse']);
       expect(style(line).backgroundPositionX, `${ON}: the segment stands in the middle`).to.equal('50%');
       expect(style(ring).backgroundImage, `${ON}: the ring in parts`).to.include('repeating-conic-gradient');
     } finally {
       await emulateMedia({ reducedMotion: 'no-preference' });
     }
-    expect(style(ring).animationName, `${ON}: CONTROL: it turns again`).to.equal('vera-progress-turn');
+    expect(moving(ring), `${ON}: CONTROL: it turns again`).to.equal('vera-progress-turn');
     wrap.remove();
   });
 
@@ -279,18 +281,25 @@ describe('the look', () => {
 });
 
 describe('before the script runs', () => {
+  /** The bundle this page itself has loaded: the runner's names are not known in a frame, and each pass has its own. */
+  const loaded = (name) => {
+    const found = performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname).find((path) => new RegExp(`/${name}(?:\\.min)?\\.js$`).test(path));
+    expect(found, `${ON}: CONTROL, ${name} is loaded`).to.be.a('string');
+    return found;
+  };
   /** The same markup and module in a frame with scripts blocked, and one without the sandbox, where they run. */
   const framed = async (sandbox) => {
+    const [core, renderers, element] = ['vera', 'vera-renderer', 'vera-progress'].map(loaded);
     const frame = document.createElement('iframe');
     if (sandbox !== null) frame.setAttribute('sandbox', sandbox);
     frame.srcdoc =
       '<vera-progress><label for="p">Upload</label> <span data-vera-part="value">40%</span> <progress id="p" value="40" max="100"></progress></vera-progress>' +
-      "<script type=\"module\">import { wire } from '/packages/core/dist/development/vera.js';" +
-      "import { renderer } from '/packages/renderer/dist/development/vera-renderer.js';" +
-      "wire([renderer]); await import('/packages/components/progress/dist/development/vera-progress.js'); document.body.dataset.ran = '';</script>";
-    const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+      `<script type="module">import { wire } from '${core}';` +
+      `import { renderer } from '${renderers}';` +
+      `wire([renderer]); await import('${element}'); document.body.dataset.ran = '';</script>`;
+    const ready = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
     document.body.append(frame);
-    await loaded;
+    await ready;
     return frame;
   };
 

@@ -218,13 +218,16 @@ const onDouble = (event: Event): void => {
 };
 
 /**
- * Pixels an arrow moves the bar, and with Shift: split-view's, or the page's own two in `data-vera-steps`, on the bar or around it. Read at the key, so a page may
- * change them.
+ * Pixels an arrow moves the bar, and with Shift: split-view's, or the page's own two in `data-vera-step-sizes`, on the bar or around it. Read at the key, so a page may
+ * change them. Until the next minor version the name before it is read too. It is the mark of a list of steps as well, which has no value.
  */
 const stepOf = (bar: HTMLElement, far: boolean): number => {
-  const written = bar.closest('[data-vera-steps]')?.getAttribute('data-vera-steps');
+  const before = 'data-vera-steps';
+  const old = bar.closest(`[${before}]:not([${before}=""])`)?.getAttribute(before);
+  const written = bar.closest('[data-vera-step-sizes]')?.getAttribute('data-vera-step-sizes') ?? old;
   const steps = /^\s*([1-9]\d*)\s+([1-9]\d*)\s*$/.exec(written ?? '');
   if (__DEV__ && steps === null && written != null) warnOnce('resizer', bar.id === '' ? `<${bar.localName}>` : `#${bar.id}`, 'resizer-steps', __DEV__ && PROSE['resizer-steps'](quoted(written)), bar);
+  if (__DEV__ && old != null) warnOnce('resizer', bar.id === '' ? `<${bar.localName}>` : `#${bar.id}`, 'resizer-steps-renamed', __DEV__ && PROSE['resizer-steps-renamed'](quoted(old)), bar);
   return Number(steps?.[far ? 2 : 1] ?? (far ? RESIZE_FAR : RESIZE_STEP));
 };
 

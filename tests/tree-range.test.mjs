@@ -163,6 +163,36 @@ test('in multiple a Shift press selects no text and opens no link; without it, a
   assert.equal(chosen(), 'c');
 });
 
+test('the detail says what was asked for and where a range began, before and after: a press, Ctrl, Shift by a press and by the keys, Ctrl+A, a script\'s own range from it', async () => {
+  await mount();
+  const asked = [];
+  for (const type of ['beforetreeselect', 'treeselect']) el.addEventListener(type, ({ detail: { kind, from } }) => asked.push(`${type === 'treeselect' ? '' : 'before '}${kind} ${from?.id ?? from}`));
+  const each = (what) => assert.deepEqual(asked.splice(0), [`before ${what}`, what]);
+  press('a');
+  each('one null');
+  press('c', CTRL);
+  each('toggle null');
+  press('c', CTRL);
+  each('toggle null');
+  press('e', SHIFT);
+  each('range c');
+  press('b', { ...SHIFT, ...CTRL });
+  each('range c');
+  byId('d').focus();
+  key('ArrowDown', SHIFT);
+  each('range d');
+  key(' ');
+  each('toggle null');
+  key('Enter');
+  each('one null');
+  key('a', CTRL);
+  each('all null');
+  await mount('single');
+  el.addEventListener('treeselect', ({ detail: { kind, from } }) => asked.push(`${kind} ${from}`));
+  press('a', SHIFT);
+  assert.deepEqual(asked, ['one null'], 'single has no range');
+});
+
 test('createRanging: the anchor is dropped when it is gone, and a range begins where the key left', () => {
   const on = new Set(['x']);
   const range = createRanging(() => on);
@@ -180,6 +210,9 @@ test('createRanging: the anchor is dropped when it is gone, and a range begins w
   range.end();
   assert.equal(is(all, 'd'), 'a b c d');
   assert.equal(is(all, 'a'), 'a -b -c d', 'd was chosen before this range');
+  assert.equal(range.from(), 'a', 'where it began: the key left it, and every range since is from there');
+  range.start(null);
+  assert.equal(range.from(), null);
 });
 
 test('a range with the keys begins at the item focus left, not at the one chosen last', async () => {

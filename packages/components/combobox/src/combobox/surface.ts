@@ -12,6 +12,7 @@ export const comboboxSurface = {
   attributes: [
     { name: 'filter', description: '"none": every suggestion is shown, and the page filters, by writing the options again at input. Absent: those that hold the text.' },
     { name: 'auto-highlight', description: 'The first suggestion becomes active once forward typing rests, so Enter then takes it in place of what was typed. Never after a deletion.' },
+    { name: 'start-at', description: 'The value of the row the list opens at while the field is empty: it is scrolled to, and the first arrow goes to it. Nothing is chosen by it.' },
     { name: 'complete-inline', description: 'After a letter typed at the end of the text, the rest of the first suggestion that starts with it is added and selected, so the next letter replaces it. Enter, Tab and leaving the input keep it, Escape and Backspace drop it.' },
     { name: 'strict', description: 'A text that is no suggestion makes the input invalid at change. The text is left as it is; another case is valid.' },
     { name: 'strict-message', description: 'The validity message under strict. Default "Choose one of the suggestions."' },
@@ -44,6 +45,7 @@ export const comboboxSurface = {
     { name: 'group', description: 'The rows of one <optgroup> with a label, role="group", named by that label. Shown while one of its rows is.' },
     { name: 'group-label', description: "A group's heading. No row: no key goes to it, and it is hidden from a screen reader, which is given the group's name." },
     { name: 'more', description: 'The last line: that there are more than are drawn, or that more is loading. Hidden from a screen reader, which is told.' },
+    { name: 'box', description: 'Yours, around the input: the list is placed under it and is as wide at least, in place of the input. For a border drawn around the input and what is beside it.' },
     { name: 'trigger', description: 'The open button, when you write a button with this part, and name it. It shows every suggestion.' },
   ],
   states: [

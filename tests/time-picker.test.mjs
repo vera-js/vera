@@ -22,7 +22,9 @@ const dom = new JSDOM('<!doctype html><html lang="en-US"><body></body></html>', 
 const win = dom.window;
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = win[key];
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(time-picker-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 const open = popovers(win);
 
@@ -565,4 +567,9 @@ test('development says what is missing, and production nothing', async () => {
   await click(trigger());
   assert.equal(isOpen(), false);
   assert.deepEqual(codes(), expected('time-picker-no-times'));
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<div data-vera-time-picker>/);
 });

@@ -35,8 +35,24 @@
     {
       "code": "local-time-no-time",
       "params": [],
-      "message": "holds no <time datetime>, so there is no moment to read and nothing is written.",
-      "fix": "Write the date inside it, as the text to show with no script: <vera-local-time><time datetime=\"2026-12-02T10:00:00Z\">December 2, 2026, 10:00 UTC</time></vera-local-time>."
+      "message": "has no <time datetime>, so there is no moment to read and nothing is written.",
+      "fix": "Write the date as the text to show with no script: <time datetime=\"2026-12-02T10:00:00Z\">December 2, 2026, 10:00 UTC</time>."
+    },
+    {
+      "code": "local-time-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that your own <time> cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/local-time/plain' and write {markup}, with its datetime and its text as they are."
+    },
+    {
+      "code": "local-time-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}>, which has no datetime to read.",
+      "fix": "Write the mark on a <time datetime>."
     }
   ]
 }

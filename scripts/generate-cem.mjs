@@ -14,6 +14,9 @@
  * generated. With `--check` it refuses when the committed file disagrees with the declarations, so any surface change
  * is a visible diff in review and a silent one fails the gate.
  *
+ * One with an element and a plain form, a mark on the page's own element (`src/**\/surface.plain.ts`, an `AttributeSurface`), has that beside `modules`, as
+ * `vera-plain`, in `components.json`'s shape: no reader takes a mark for an attribute of the tag, and the day the tag goes it is that file as it stands.
+ *
  * Slots, CSS parts and CSS custom properties are first-class CEM fields; our `states` vocabulary rides along as a
  * `vera-states` extension field, because a `data-state` value is API too, and so does `markup`, as `vera-markup`: what the
  * page writes on its own nodes inside the element.
@@ -66,12 +69,12 @@ const moduleOf = (path, surface) => ({
  * `entries` is what can be imported, `components` the surfaces as they are written (`AttributeSurface`), each with its `name`: the attribute
  * that marks it.
  */
-const namesOf = (pkg, surfaces) => ({
-  schemaVersion: 1,
-  package: pkg.name,
-  entries: Object.keys(pkg.exports),
-  components: surfaces.map((surface) => ({ name: surface.attributes[0].name, ...surface })),
-});
+const namesOf = (pkg, surfaces) => ({ schemaVersion: 1, package: pkg.name, ...marksOf(Object.keys(pkg.exports), surfaces) });
+
+const marksOf = (entries, surfaces) => ({ entries, components: surfaces.map((surface) => ({ name: surface.attributes[0].name, ...surface })) });
+
+/** What a page imports for a plain form: its entries and the sheet it links. */
+const isPlain = (entry) => entry.startsWith('./plain') || entry.endsWith('.css');
 
 /**
  * A package's manifest text and where it goes, from its package.json and its surface files.
@@ -93,23 +96,32 @@ const manifestOf = async (dir) => {
    * export) or re-exported by another surface.ts is one element, and would otherwise be two modules that generate and
    * --check agree on.
    */
-  const surfaces = new Set();
-  for (const source of files) {
-    const exports = await import(pathToFileURL(`${ROOT}${dir}/${source}`).href);
-    for (const value of Object.values(exports))
-      if (value && typeof value === 'object' && (declares === 'customElements' ? typeof value.tag === 'string' : value.tag === undefined && value.attributes?.length > 0)) {
-        if (typeof value.description !== 'string' || value.description.trim() === '')
-          throw new Error(`${dir}/${source}: ${value.tag === undefined ? value.attributes[0].name : `<${value.tag}>`} has an empty description; write what it is before its manifest is generated`);
-        surfaces.add(value);
-      }
-  }
-  if (surfaces.size === 0)
+  const read = async (sources, tagged) => {
+    const found = new Set();
+    for (const source of sources)
+      for (const value of Object.values(await import(pathToFileURL(`${ROOT}${dir}/${source}`).href)))
+        if (value && typeof value === 'object' && (tagged ? typeof value.tag === 'string' : value.tag === undefined && value.attributes?.length > 0)) {
+          if (typeof value.description !== 'string' || value.description.trim() === '')
+            throw new Error(`${dir}/${source}: ${value.tag === undefined ? value.attributes[0].name : `<${value.tag}>`} has an empty description; write what it is before its manifest is generated`);
+          found.add(value);
+        }
+    return [...found];
+  };
+  const surfaces = await read(files, declares === 'customElements');
+  if (surfaces.length === 0)
     throw new Error(`${dir} declares ${declares} but exports no surface from src/**/surface.ts; declare one, or stop declaring the manifest`);
+  const marked = await read(globSync('src/**/surface.plain.ts', { cwd: `${ROOT}${dir}` }).map(posix).sort(), false);
+  if (marked.length === 0 && declares === 'customElements' && pkg.exports?.['./plain'] !== undefined) throw new Error(`${dir} has a ./plain entry and no src/**/surface.plain.ts that says its names`);
   const manifest =
     declares === 'vera.surface'
-      ? namesOf(pkg, [...surfaces])
-      : { schemaVersion: '1.0.0', readme: '', modules: [...surfaces].map((surface) => moduleOf(`dist/development/${pkg.filename}.js`, surface)) };
-  return { target: `${dir}/${file}`, text: `${JSON.stringify(manifest, null, 2)}\n`, count: surfaces.size };
+      ? namesOf(pkg, surfaces)
+      : {
+          schemaVersion: '1.0.0',
+          readme: '',
+          modules: surfaces.map((surface) => moduleOf(`dist/development/${pkg.filename}.js`, surface)),
+          ...(marked.length > 0 && { 'vera-plain': marksOf(Object.keys(pkg.exports).filter(isPlain), marked) }),
+        };
+  return { target: `${dir}/${file}`, text: `${JSON.stringify(manifest, null, 2)}\n`, count: surfaces.length };
 };
 
 /** The file a package.json names, or undefined. */

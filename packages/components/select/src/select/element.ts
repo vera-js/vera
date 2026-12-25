@@ -132,8 +132,12 @@ type Internal = {
   saidDebounce: boolean;
   /** The debounce timer for the `filter` event. */
   timer: number | undefined;
-  /** True while the option list came from light-DOM markup — the mutation observer's gate. */
+  /** True while the option list comes from light-DOM markup, or none has come yet — the mutation observer's gate. */
   htmlSourced: boolean;
+  /** That observer, while it watches: `options` lets it go. */
+  watch: MutationObserver | undefined;
+  /** Nobody has chosen, and no value was asked by property: a `selected` that comes into the markup still chooses its option, as in a native select. */
+  seeding: boolean;
   /** A slotted trigger opts out of the anchor tier: anchor names are tree-scoped, and whether a
    *  light-DOM anchor is visible to a shadow menu is the open cross-root question (SELECT-V2 §4). */
   slottedTrigger: boolean;
@@ -168,6 +172,8 @@ type Internal = {
   given: (string | SelectOption)[];
   /** `''` was asked for and no option has that value: nothing is chosen until one that has it comes. */
   blank: boolean;
+  /** With `sizing="options"`: the longest labels of the options they were read from, kept until those are others (see `longest`). */
+  sized?: { of: SelectOption[]; labels: string };
 };
 
 /**
@@ -258,6 +264,8 @@ const internal = (element: VeraSelect): Internal => {
       host: createStore({ attrs: {} as Record<string, string | null>, formDisabled: false }),
       timer: undefined,
       htmlSourced: false,
+      watch: undefined,
+      seeding: false,
       slottedTrigger: false,
       awaiting: false,
       hideTimer: undefined,
@@ -275,6 +283,23 @@ const internal = (element: VeraSelect): Internal => {
   return entry;
 };
 
+/**
+ * The three labels with the most letters: `sizing="options"` makes the trigger as wide as the widest of them. Three, since the one with the most
+ * letters need not be the widest; all of them would be laid out for each select.
+ */
+const longest = (entry: Internal, options: SelectOption[]): string => {
+  if (entry.sized?.of !== options)
+    entry.sized = {
+      of: options,
+      labels: options
+        /** The page's own objects: one with no label is drawn with none, and a number as its digits. */
+        .map(({ label }) => `${label ?? ''}`)
+        .sort((a, b) => b.length - a.length)
+        .slice(0, 3)
+        .join('\n'),
+    };
+  return entry.sized!.labels;
+};
 const isBlank = ({ value }: SelectOption): boolean => value === '';
 
 /**
@@ -342,7 +367,7 @@ const syncStates = (element: VeraSelect) => {
  * connect, most of all: left off this list, a TSX `<vera-select light>` rendered before the definition
  * loaded kept an inert `light` expando and took a shadow root anyway.
  */
-const UPGRADED = ['multi', 'options', 'value', 'name', 'disabled', 'required', 'light', 'searchable', 'creatable', 'remote', 'loading', 'placeholder'];
+const UPGRADED = ['multi', 'options', 'value', 'name', 'disabled', 'required', 'light', 'searchable', 'creatable', 'remote', 'loading', 'placeholder', 'sizing'];
 /** Pre-upgrade property assignments land as own properties that shadow the accessors — re-route. */
 const upgradeProperty = (element: HTMLElement, key: string) => {
   if (Object.hasOwn(element, key)) {
@@ -476,6 +501,32 @@ const sameShown = (a: Shown[], b: Shown[] | undefined): boolean =>
 
 /** `create`: the label typed, and the option that joins the list unless the event is canceled. */
 export type SelectCreateDetail = { label: string; option: SelectOption };
+/**
+ * Whether a close gives the focus back to the trigger: from in the select, from nowhere (the body), and from a box around it, where WebKit on macOS puts it
+ * for a press on a `<button>` of the page's. Anywhere else it stays: the user was there all along, or a listener of `change` or `toggle` has gone there.
+ * A shadow root with the focus nowhere in it asks the same of its host, in the tree around that.
+ */
+const givesBack = (host: HTMLElement): boolean => {
+  /** Taken out of the page by the listener it has just told: its root is an element then, which has no `activeElement`. */
+  if (!host.isConnected) return false;
+  for (let node: Element = host; ; ) {
+    const root = node.getRootNode() as Document | ShadowRoot;
+    const at = root.activeElement;
+    if (at !== null) return at.contains(node) || (node === host && host.contains(at));
+    if (!('host' in root)) return true;
+    node = root.host;
+  }
+};
+
+/**
+ * A press on the words of a `<label>`: the engine clicks the host and, unlike a native select's, focuses nothing. A script's click focuses a native one
+ * neither. With the focus in the select already it stays there: where the label is around the select, Firefox clicks the host after every press in it.
+ */
+const onLabelPress = (event: Event): void => {
+  const host = event.currentTarget as HTMLElement;
+  if (event.isTrusted && event.composedPath()[0] === host && !host.matches(':focus-within')) host.focus();
+};
+
 /** `filter`: the search line's text, after its debounce. */
 export type SelectFilterDetail = { query: string };
 
@@ -496,6 +547,7 @@ export class VeraSelect extends HTMLElement {
   static observedAttributes = [
     'multi',
     'placeholder',
+    'sizing',
     'disabled',
     'searchable',
     'creatable',
@@ -532,6 +584,7 @@ export class VeraSelect extends HTMLElement {
   set options(next: SelectOption[]) {
     const entry = internal(this);
     entry.htmlSourced = false; // property wins; the markup stops being the source
+    entry.watch?.disconnect();
     const options = Array.isArray(next) ? [...next] : [];
     const snapshot = options.map(shown);
     /**
@@ -579,6 +632,8 @@ export class VeraSelect extends HTMLElement {
     if (entry.select) {
       const resolved = resolveSelection(bounded, entry.select.state.options, entry.select.state.value);
       entry.blank = bounded[0] === '' && resolved.length === 0;
+      /** Any write is a choice, an empty one too, but for a `''` that waits for options there are none of yet. */
+      entry.seeding &&= entry.blank && !entry.select.state.options.length;
       /** The same selection, in the same order, is no change — see `set options`. */
       const current = entry.select.state.value;
       const labels = resolved.map((option) => `${option.value}\u0000${option.label}`);
@@ -637,8 +692,10 @@ export class VeraSelect extends HTMLElement {
 
   formResetCallback() {
     /** Reset means DEFAULTS — what `selected` attributes declared, or the first value given — not emptiness. */
-    const { defaults, given } = internal(this);
+    const entry = internal(this);
+    const { defaults, given, seeding } = entry;
     this.value = (defaults.length ? defaults : given) as SelectOption[];
+    entry.seeding = seeding;
   }
 
   /** Fieldset-inherited and form-level disabling arrives here, not as an attribute. */
@@ -762,6 +819,13 @@ export class VeraSelect extends HTMLElement {
     if (next == null) this.removeAttribute('placeholder');
     else this.setAttribute('placeholder', String(next));
   }
+  get sizing(): string {
+    return this.getAttribute('sizing') ?? '';
+  }
+  set sizing(next: string | null | undefined) {
+    if (next == null) this.removeAttribute('sizing');
+    else this.setAttribute('sizing', String(next));
+  }
   get labels(): NodeList | undefined {
     return internal(this).internals?.labels;
   }
@@ -776,8 +840,8 @@ export class VeraSelect extends HTMLElement {
 
   /**
    * Focus delegates to the effective trigger — slotted if supplied, ours otherwise — in both DOM
-   * modes. Native controls focus their UI; without this, element.focus() (including the UA's own
-   * call when an associated <label> is clicked) was a no-op on an unfocusable host (measured).
+   * modes. Native controls focus their UI; without this, element.focus() was a no-op on an
+   * unfocusable host. No engine calls it for a press on a <label>: `onLabelPress` does.
    */
   override focus(options?: FocusOptions) {
     const root = (this as { _$r$?: ShadowRoot })._$r$ ?? this.shadowRoot ?? this;
@@ -813,12 +877,14 @@ export class VeraSelect extends HTMLElement {
      */
     if (!entry0.select && !entry0.pending.options.length) {
       const parsed = parseLightOptions(this);
+      /** With none yet they may still come, as a parser or a framework adds them. */
+      entry0.htmlSourced = true;
+      /** A `''` with no option of its own claims nothing here. */
+      entry0.seeding = !resolveSelection(entry0.pending.value, parsed?.options ?? [], []).length;
       if (parsed) {
         entry0.pending.options = parsed.options;
-        entry0.htmlSourced = true;
         entry0.defaults = parsed.selected;
-        /** A `''` with no option of its own claims nothing here. */
-        if (parsed.selected.length && !resolveSelection(entry0.pending.value, parsed.options, []).length) entry0.pending.value = [...parsed.selected];
+        if (parsed.selected.length && entry0.seeding) entry0.pending.value = [...parsed.selected];
         warnDuplicates(parsed.options);
         /**
          * Light mode renders into the element but does not clear it — the authored options would
@@ -868,7 +934,9 @@ export class VeraSelect extends HTMLElement {
         remote: () => this.hasAttribute('remote'),
         /** Synchronous, at every write that changes what a trigger shows: a slotted trigger is current in the same task. */
         changed: () => entry.trigger?.sync(),
-        focusTrigger: () => entry.trigger?.focus(),
+        focusTrigger: () => {
+          if (/*@__NOINLINE__*/ givesBack(this)) entry.trigger?.focus();
+        },
         canToggle: (next) =>
           this.dispatchEvent(toggleEvent('beforetoggle', next === 'open' ? 'closed' : 'open', next, true)),
         onToggle: (next) => {
@@ -937,7 +1005,7 @@ export class VeraSelect extends HTMLElement {
           this.dispatchEvent(toggleEvent('toggle', next === 'open' ? 'closed' : 'open', next, false));
         },
         onChange: (selectedOptions) => {
-          entry.blank = false;
+          entry.blank = entry.seeding = false;
           reflectForm(this, selectedOptions);
           syncStates(this);
           /** input then change, the platform's order; input carries no detail and is composed, change is not, exactly like native. */
@@ -973,6 +1041,7 @@ export class VeraSelect extends HTMLElement {
         },
       }));
       if (created) {
+        this.addEventListener('click', onLabelPress);
         select.setOptions(entry.pending.options);
         entry.pending.options = [];
         /**
@@ -991,21 +1060,34 @@ export class VeraSelect extends HTMLElement {
       syncStates(this);
 
       /**
-       * Markup stays live in shadow mode — but the observer exists ONLY for markup-sourced selects:
-       * a property-driven one (the common JS path) pays zero observer. htmlSourced also gates the
-       * callback, so a later property assignment retires an existing observer's effect; it is
-       * released for real through the _$c$ contract on disconnect.
+       * Markup stays live in shadow mode — but the observer exists ONLY for a select whose options are in the markup, or
+       * that has none yet: one given them by property first (the common JS path) pays zero observer. A later
+       * property assignment lets it go, and so does a disconnect, through the _$c$ contract.
+       *
+       * Light mode reads its markup once: it takes out the options it reads, and one taken out while the parser is still in
+       * it (a group half read) loses the rest. Development says so when options come later.
        */
-      if (entry.htmlSourced && typeof view.MutationObserver !== 'undefined' && !entry.light) {
-        const observer = new view.MutationObserver(() => {
-          if (!entry.htmlSourced) return;
+      if (entry.htmlSourced && typeof view.MutationObserver !== 'undefined' && !light) {
+        const read = () => {
           const parsed = parseLightOptions(this);
-          if (parsed) {
-            select.setOptions(parsed.options);
-            entry.defaults = parsed.selected;
+          if (!parsed) return;
+          const { seeding } = entry;
+          const { options } = parsed;
+          entry.defaults = parsed.selected;
+          warnDuplicates(options);
+          select.setOptions(options);
+          if (seeding && entry.defaults.length && !(entry.blank && options.some(isBlank))) {
+            this.value = entry.defaults;
+            entry.seeding = seeding;
+          } else {
             blankAgain(this);
+            /** That one still waits: it was asked again, not chosen. */
+            entry.seeding ||= seeding && entry.blank;
           }
-        });
+        };
+        /** Put back in the page, still without any: what came while it was out was seen by nobody. */
+        if (!created && !select.state.options.length) read();
+        const observer = (entry.watch = new view.MutationObserver(read));
         /**
          * **Only the attributes a parse actually reads.** `attributes: true` watched the whole host
          * subtree — which includes the ARIA this component stamps onto a SLOTTED trigger. Stamping
@@ -1027,6 +1109,15 @@ export class VeraSelect extends HTMLElement {
           attributes: true,
           attributeFilter: ['selected', 'value', 'label', 'disabled', 'data-group', 'data-description', 'slot'],
         });
+        ((this as { _$c$?: Set<() => void> })._$c$ ??= new Set()).add(() => observer.disconnect());
+      }
+      if (__DEV__ && light && entry.htmlSourced && typeof view.MutationObserver !== 'undefined') {
+        const observer = (entry.watch = new view.MutationObserver(() => {
+          if (![...this.children].some(({ localName }) => /^(option|optgroup|vera-option)$/.test(localName))) return;
+          observer.disconnect();
+          console.warn(diagnostic('select', `<${this.localName}>`, 'select-light-late', __DEV__ && PROSE['select-light-late']()));
+        }));
+        observer.observe(this, { childList: true });
         ((this as { _$c$?: Set<() => void> })._$c$ ??= new Set()).add(() => observer.disconnect());
       }
       /** Core's cleanup set exists once anything registers a cleanup — added to through `??=`. */
@@ -1228,11 +1319,15 @@ export class VeraSelect extends HTMLElement {
          * last pill does.
          */
         const label = labelOf(this);
+        const sized = attrs()['sizing'] === 'options' && attrs()['multi'] == null;
+        const clears = state.value.length > 0 && !isDisabled();
+        /** A sized select keeps its place while there is nothing to clear, or the first choice would widen it. */
         const clearControl =
-          attrs()['clearable'] != null && state.value.length > 0 && !isDisabled()
+          attrs()['clearable'] != null && (clears || sized)
             ? html`<button
               part="clear"
               type="button"
+              style=${clears ? null : 'visibility: hidden'}
               aria-label=${(words(this, 'clear-message', label === null ? 'Clear selection' : 'Clear {label}', { label: label ?? '' }))}
               @click=${(event: Event) => {
                 event.stopPropagation();
@@ -1271,6 +1366,7 @@ export class VeraSelect extends HTMLElement {
         const win = long && entry.tick !== undefined && entry.tick.frame >= 0 ? entry.win : null;
         const span = win ? win.view(rows, active, state.open, root) : null;
         const loadingMessage = attrs()['loading-message'] ?? 'Loading…';
+        const placeholder = attrs()['placeholder'] ?? 'Select…';
         const status = !state.open
           ? ''
           : loading
@@ -1295,7 +1391,7 @@ export class VeraSelect extends HTMLElement {
             @keydown=${onTriggerKeydown}
           >
             <slot name="value" @slotchange=${refresh}
-              ><span part="value" data-placeholder=${attrs()['placeholder'] ?? 'Select…'}>${valueContent}</span></slot
+              ><span part="value" data-placeholder=${placeholder} data-longest=${sized ? `${longest(entry, state.options)}\n${placeholder}` : null}>${valueContent}</span></slot
             >
             ${clearControl}
           </div>
@@ -1308,18 +1404,17 @@ export class VeraSelect extends HTMLElement {
           @keydown=${onMenuKeydown}
           @input=${handlers.onSearchInput}
         >
-          <slot name="search" @slotchange=${refresh}>
-            <input
+          <slot name="search" @slotchange=${refresh}>${searchable()
+            ? html`<input
               part="search"
               type="text"
-              ?hidden=${!searchable()}
               placeholder=${attrs()['search-placeholder'] ?? 'Search…'}
               aria-label=${attrs()['search-placeholder'] ?? 'Search…'}
               autocomplete="off"
               ${spread(trigger.searchStamps(state.open ? activeId : null))}
               .value=${state.search}
-            />
-          </slot>
+            />`
+            : null}</slot>
           <div
             id=${`${entry.uid}-listbox`}
             part="list"

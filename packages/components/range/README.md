@@ -1,24 +1,52 @@
 # @vera-components/range
 
-`<vera-range>`: your own `<input type="range">`, drawn with a fill, ticks and a value text. Yours stays the control and
-the form field, so keys, touch, submit, reset and what a screen reader adjusts are the platform's, and it works before
-the script runs. One thumb, or [two](#two-thumbs) on one track.
+Your own `<input type="range">`, drawn with a fill, ticks and a value text, by marks on it. Yours stays the control and the form field, so keys, touch, submit, reset and what a screen reader
+adjusts are the platform's, and it works before the script runs. One thumb, or two on one track. The tag, `<vera-range>`, does the same around it. **It goes away in the next minor
+version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/range';
+import '@vera-components/range/plain';
 
 document.body.innerHTML = `
-  <vera-range unit="percent">
-    <label for="volume">Volume</label> <span data-vera-part="value"></span>
-    <input id="volume" name="volume" type="range" value="40">
-  </vera-range>`;
+  <label for="volume">Volume</label> <span id="shown"></span>
+  <input id="volume" name="volume" type="range" value="40" data-vera-range data-vera-unit="percent" data-vera-value-in="shown">`;
 const volume = document.querySelector('#volume');
 volume.value = 65;
 volume.dispatchEvent(new Event('input'));
 ```
 
-## Your slider, required
+## On your own input
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/range/dist/vera-range.css" />`, or import `@vera-components/range/range.css` with a bundler. The import
+keeps the fill, the ticks and the text true, and needs no core.
+
+| `<vera-range>` | On your own input |
+| --- | --- |
+| `scale` | the value of the mark: `data-vera-range="sm"`, `"lg"` |
+| `variant`, `orientation`, `origin`, `unit` | `data-vera-variant`, `data-vera-orientation`, `data-vera-origin`, `data-vera-unit` |
+| `data-vera-part="value"` | `data-vera-value-in`, with the id of the element whose text is kept |
+| two sliders in the tag | two marked ones in an element of yours with `data-vera-range-pair`, which has the unit, the value text's id and, upright, the orientation too |
+| `data-vera-look="none"` | the same, on the input |
+| what is written wrong is named in development | the same, and a mark on another element, or an id nothing has |
+| works in any shadow root | link `range.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+```html
+<fieldset data-vera-range-pair data-vera-value-in="price">
+  <legend>Price</legend> <span id="price"></span>
+  <input type="range" name="from" aria-label="Lowest price" min="0" max="500" value="80" data-vera-range>
+  <input type="range" name="to" aria-label="Highest price" min="0" max="500" value="300" data-vera-range>
+</fieldset>
+```
+
+One that stands in the page at the import is served at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it, or at once as it is moved; an
+`animation` of your own on it, or `animation: none !important`, takes the first away. A change of the `<datalist>` itself is read at the next change of an attribute of the slider.
+
+## The tag, `<vera-range>`, until the next minor version
+
+What follows is of the tag. What it says of two thumbs, of following the value, of the unit and of the look holds for marked inputs too.
+
+### Your slider, required
 
 There is no default render: a slider the script made would be no slider before the script runs. Write the `<input
 type="range">` inside the element, anywhere but in another custom element (it is that element's), and name it with a `<label>` or `aria-label`. In development a host with
@@ -30,7 +58,7 @@ onto your input: marks (`data-vera-range`, `data-vera-variant`, `data-vera-orien
 private custom properties in its `style`, and `aria-valuetext` when you ask for a unit. All of it comes off when the
 element leaves.
 
-## Two thumbs
+### Two thumbs
 
 Write two sliders: the first is the low end, the second the high.
 
@@ -70,7 +98,7 @@ Write two sliders: the first is the low end, the second the high.
   does; they still stop at each other. Give no `position` to an element around only one of the inputs, or the second
   cannot find the first.
 
-## Following the value
+### Following the value
 
 The fill, the value text and `aria-valuetext` are read together, at:
 
@@ -90,7 +118,7 @@ the text and the spoken text are the old value's.
 
 A `<datalist>` outside the element is read with the input, and its own later changes are not followed.
 
-## The value text and the unit
+### The value text and the unit
 
 Write `<span data-vera-part="value"></span>` where you want it. Its text is the element's to fill: the value as a number,
 or with `unit="degree"` in that unit (any unit `Intl.NumberFormat` knows; another warns `range-bad-unit` and gives a plain
@@ -107,7 +135,7 @@ of the slider's name (`range-value-in-label`).
 Keep only text inside it: elements there are replaced at the first value written (`range-value-markup`), so the value
 shown is never an old one, even after a page translator has wrapped it.
 
-## The look
+### The look
 
 | Attribute | Values |
 | --- | --- |
@@ -134,7 +162,7 @@ markup, the slider is the engine's own too, so its width changes when the elemen
 
 `readonly` and `required` do not apply to a range in HTML, and this element does not add them.
 
-## Your own tag
+### Your own tag
 
 `@vera-components/range/element` registers nothing at import: `defineAs(tag)` registers the element under a tag of
 your own and returns its class.

@@ -5,15 +5,17 @@
  *
  * Opening, Escape, the press outside, the top layer and expanded or not are the platform's (`popover="auto"` and
  * `popovertarget`). Nothing the author wrote is moved, and what is written on the author's nodes is taken off at `release()`
- * where it is still what was written.
+ * where it is still what was written. What it hears of the page around the element holds it weakly (`outlives.ts`): nothing tells the page's own box that it left.
  *
  * `<vera-time-picker>` is its one caller. `<vera-date-picker>` has the same logic in its own file, from before this one, and
  * nothing has shown yet that it can move here.
  */
 import { labelName } from './control-name.js';
-import { CROSSED, markCrossed } from './mark-crossed.js';
+import { markPlaced, unmarkPlaced } from './placed-popup.js';
 import { createStandIn, isPopoverOpen } from './stand-in.js';
 import { nextId } from './next-id.js';
+import { onReset } from './on-reset.js';
+import { listenFor } from './outlives.js';
 
 /**
  * Why a picker closed, so the caller can decide what to keep. `chosen` is the caller's own `close()`; `trigger` a press on
@@ -29,7 +31,7 @@ export type PickerOptions = {
   host: HTMLElement;
   /** The author's input. */
   input: HTMLInputElement;
-  /** The component's name (`time-picker`): its marks are `data-vera-<name>`, its anchor property `--_vera-<name>-anchor`. */
+  /** The component's name (`time-picker`): its marks are `data-vera-<name>-part`, its anchor property `--_vera-<name>-anchor`. */
   name: string;
   /** What opens: the popover's role, and the button's `aria-haspopup`, which takes the same words. */
   opens: 'dialog' | 'listbox' | 'grid' | 'menu' | 'tree';
@@ -120,7 +122,7 @@ export const createPicker = (options: PickerOptions): Picker => {
   const { host, input, name, opens, icon, words, prepare, focus, follow, closed } = options;
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
-  const mark = `data-vera-${name}`;
+  const mark = `data-vera-${name}-part`;
   /** The counter the library's ids share, so two copies never mint the same. */
   const id = nextId(`vera-${name}-`);
   const undo: (() => void)[] = [];
@@ -153,7 +155,7 @@ export const createPicker = (options: PickerOptions): Picker => {
   use(anchor);
   undo.push(() => popup.style.removeProperty(`--_vera-${name}-anchor`));
   const standIn = createStandIn({ popup, trigger: input, parent: host, name: anchor, use, part: 'point' });
-  undo.push(() => popup.removeAttribute(CROSSED));
+  undo.push(() => unmarkPlaced(popup));
 
   const shown = (): boolean => isPopoverOpen(popup);
   const off = (): boolean => input.matches(':disabled') || input.readOnly;
@@ -218,7 +220,7 @@ export const createPicker = (options: PickerOptions): Picker => {
       return;
     }
     rename();
-    markCrossed(popup);
+    markPlaced(popup);
   };
 
   /** Heard before anything in the page, which may stop them. */
@@ -232,12 +234,16 @@ export const createPicker = (options: PickerOptions): Picker => {
     const path = event.composedPath();
     expect(path.includes(popup) || path.includes(trigger) ? null : 'outside');
   };
+  let heard: (() => void)[] = [];
   const hearClose = (on: boolean) => {
-    const method = (on ? 'addEventListener' : 'removeEventListener') as 'addEventListener';
-    doc[method]('keydown', onDocumentKeyDown, true);
-    doc[method]('pointerdown', onPointerDown, true);
-    doc[method]('pointerup', forget, true);
-    doc[method]('pointercancel', forget, true);
+    for (const end of heard) end();
+    heard = on
+      ? [
+          listenFor(host, doc, 'keydown', onDocumentKeyDown, { capture: true }),
+          listenFor(host, doc, 'pointerdown', onPointerDown, { capture: true }),
+          ...['pointerup', 'pointercancel'].map((type) => listenFor(host, doc, type, forget, { capture: true })),
+        ]
+      : [];
   };
 
   const onToggle = (event: Event) => {
@@ -315,15 +321,7 @@ export const createPicker = (options: PickerOptions): Picker => {
     if (shown()) follow();
   };
 
-  /** A reset reaches the form before its values are back: read a task later. */
-  let resetting = 0;
-  const onReset = (event: Event) => {
-    if (event.composedPath()[0] !== input.form) return;
-    win.clearTimeout(resetting);
-    resetting = win.setTimeout(refresh, 0);
-  };
-
-  const root = host.getRootNode();
+  undo.push(onReset(host, () => input.form, refresh, listenFor));
   const hear = (on: boolean) => {
     const method = (on ? 'addEventListener' : 'removeEventListener') as 'addEventListener';
     popup[method]('beforetoggle', onBeforeToggle);
@@ -336,7 +334,6 @@ export const createPicker = (options: PickerOptions): Picker => {
     host[method]('input', onInput);
     host[method]('change', onInput);
     host[method]('focusout', onFocusOut);
-    root[method]('reset', onReset);
   };
   hear(true);
   rename();
@@ -363,7 +360,6 @@ export const createPicker = (options: PickerOptions): Picker => {
       /** The button may be about to go. */
       opener = input;
       close('released');
-      win.clearTimeout(resetting);
       win.clearTimeout(forgetting);
       hearClose(false);
       hear(false);

@@ -38,12 +38,36 @@
       "types": "./dist/development/vera-progress-element.d.ts",
       "development": "./dist/development/vera-progress-element.js",
       "default": "./dist/vera-progress-element.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-progress-plain.d.ts",
+      "development": "./dist/development/vera-progress-plain.js",
+      "default": "./dist/vera-progress-plain.min.js"
+    },
+    "./structure": {
+      "types": "./dist/development/vera-progress-structure.d.ts",
+      "development": "./dist/development/vera-progress-structure.js",
+      "default": "./dist/vera-progress-structure.min.js"
+    },
+    "./progress.css": "./dist/vera-progress.css"
   },
   "sideEffects": [
     "./dist/development/vera-progress.js",
-    "./dist/vera-progress.min.js"
+    "./dist/vera-progress.min.js",
+    "./dist/development/vera-progress-plain.js",
+    "./dist/vera-progress-plain.min.js",
+    "./dist/development/vera-progress-structure.js",
+    "./dist/vera-progress-structure.min.js",
+    "./dist/vera-progress.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ],
+    "installs": [
+      "./plain"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -64,7 +88,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -127,6 +152,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/progress",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

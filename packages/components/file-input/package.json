@@ -39,12 +39,36 @@
       "types": "./dist/development/vera-file-input-element.d.ts",
       "development": "./dist/development/vera-file-input-element.js",
       "default": "./dist/vera-file-input-element.min.js"
+    },
+    "./structure": {
+      "types": "./dist/development/vera-file-input-structure.d.ts",
+      "development": "./dist/development/vera-file-input-structure.js",
+      "default": "./dist/vera-file-input-structure.min.js"
+    },
+    "./file-input.css": "./dist/vera-file-input.css",
+    "./plain": {
+      "types": "./dist/development/vera-file-input-plain.d.ts",
+      "development": "./dist/development/vera-file-input-plain.js",
+      "default": "./dist/vera-file-input-plain.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-file-input.js",
-    "./dist/vera-file-input.min.js"
+    "./dist/vera-file-input.min.js",
+    "./dist/development/vera-file-input-structure.js",
+    "./dist/vera-file-input-structure.min.js",
+    "./dist/vera-file-input.css",
+    "./dist/development/vera-file-input-plain.js",
+    "./dist/vera-file-input-plain.min.js"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ],
+    "installs": [
+      "./plain"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -65,7 +89,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -131,6 +156,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/file-input",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

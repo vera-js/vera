@@ -14,9 +14,9 @@ import { RULES as WORKS } from './sheet.structure.js';
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraTimePickerLook$';
 
-const LOOKED = lookedUnder('[data-vera-time-picker-host]');
-const HOST = `:where([data-vera-time-picker-host]${LOOKED})`;
-const part = (name: string, more = ''): string => `:where([data-vera-time-picker="${name}"]${LOOKED}${more})`;
+const LOOKED = lookedUnder('[data-vera-time-picker]');
+const HOST = `:where([data-vera-time-picker]${LOOKED})`;
+const part = (name: string, more = ''): string => `:where([data-vera-time-picker-part="${name}"]${LOOKED}${more})`;
 
 export const RULES =
   `${HOST}{display:inline-flex;align-items:center;gap:4px}` +

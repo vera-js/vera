@@ -16,7 +16,9 @@ const win = dom.window;
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = win[key];
 const warned = [];
-console.warn = (...args) => warned.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(local-time-tag-goes)') ? goes : warned).push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/local-time');
@@ -167,4 +169,9 @@ test('development warns for each misuse and leaves the text; every well-formed s
   await fresh(host(MOMENT) + host('2026-12-02', ' date-style="short" time-style="short"'));
   assert.deepEqual(warned, []);
   assert.notEqual(text(), 'written', 'CONTROL: they were served');
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<time data-vera-local-time/);
 });

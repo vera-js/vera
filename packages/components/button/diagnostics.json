@@ -4,7 +4,7 @@
     {
       "code": "button-empty-name",
       "params": [],
-      "message": "holds a control whose aria-label or aria-labelledby computes to an empty name, which replaces its content as the name.",
+      "message": "has an aria-label or aria-labelledby that computes to an empty name, which replaces its content as the name.",
       "fix": "Remove the empty attribute, or give it text (a labelledby id must point at an element with text)."
     },
     {
@@ -19,7 +19,7 @@
         "name",
         "visible"
       ],
-      "message": "holds a control named {name}, which does not contain its visible text {visible}, so a speech-input user who says what they see cannot press it.",
+      "message": "is named {name}, which does not contain its visible text {visible}, so a speech-input user who says what they see cannot press it.",
       "fix": "Start the aria-label with the visible text, or drop it and let the content name the control."
     },
     {
@@ -29,10 +29,40 @@
       "fix": "Write the control inside it: <vera-button><button>Save</button></vera-button>."
     },
     {
+      "code": "button-no-css",
+      "params": [],
+      "message": "waits and nothing turns in it: the rules of a wait are not there, or its animation is taken off, so no screen reader is told before a press is refused.",
+      "fix": "Link @vera-components/button/button.css in its document, or in its shadow root; for your own look, write data-vera-look=\"none\" on the button."
+    },
+    {
       "code": "button-no-name",
       "params": [],
-      "message": "holds a control with no accessible name (no text, aria-label, aria-labelledby or title), so a screen reader announces only \"button\".",
+      "message": "has no accessible name (no text, aria-label, aria-labelledby or title), so a screen reader announces only \"button\".",
       "fix": "Give an icon-only control an aria-label that says what it does."
+    },
+    {
+      "code": "button-root-not-adopted",
+      "params": [],
+      "message": "waits in a shadow root nobody adopted: a press on it is refused, but a submit of it is not, and its words are not said.",
+      "fix": "Call adopt(root), from '@vera-components/button/plain', once for that root, and link button.css in it."
+    },
+    {
+      "code": "button-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that your own button cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/button/plain', link '@vera-components/button/button.css', and write {markup}."
+    },
+    {
+      "code": "button-unknown-word",
+      "params": [
+        "name",
+        "value",
+        "words"
+      ],
+      "message": "has {name}={value}, which is none of its words, so no rule applies.",
+      "fix": "Write one of: {words}."
     }
   ]
 }

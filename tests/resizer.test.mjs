@@ -176,7 +176,7 @@ test('a disabled bar, a chord, a canceled key and a key on what the page put in 
   assert.equal(heard.length, 1, 'CONTROL: the same key on the bar itself');
 });
 
-test('data-vera-steps, on the bar or around it, is what the arrows move by, read at each key; one that is not two whole numbers is 10 and 50, and named once', () => {
+test('data-vera-step-sizes, on the bar or around it, is what the arrows move by, read at each key; one that is not two whole numbers is 10 and 50, and named once', () => {
   const said = [];
   const { warn } = console;
   console.warn = (...args) => said.push(String(args[0]));
@@ -185,23 +185,42 @@ test('data-vera-steps, on the bar or around it, is what the arrows move by, read
     return heard.at(-1)[0];
   };
   try {
-    const { bar, heard, target } = mount({ bar: 'data-vera-steps="16 64"' });
+    const { bar, heard, target } = mount({ bar: 'data-vera-step-sizes="16 64"' });
     assert.deepEqual([moved(bar, heard, false), moved(bar, heard, true)], [216, 280]);
     press(bar, 'ArrowLeft', { shiftKey: true });
     assert.equal(target.style.flex, '0 0 216px');
-    bar.removeAttribute('data-vera-steps');
-    doc.body.setAttribute('data-vera-steps', ' 2  30 ');
+    bar.removeAttribute('data-vera-step-sizes');
+    doc.body.setAttribute('data-vera-step-sizes', ' 2  30 ');
     assert.deepEqual([moved(bar, heard, false), moved(bar, heard, true)], [218, 248], 'around it, and changed since');
-    doc.body.removeAttribute('data-vera-steps');
+    doc.body.removeAttribute('data-vera-step-sizes');
     assert.equal(moved(bar, heard, false), 258, 'CONTROL: taken off');
     assert.deepEqual(said, []);
     for (const wrong of ['', '16', '16,64', '0 50', '16 64 80', '-5 10', '1.5 2']) {
-      const one = mount({ bar: `data-vera-steps="${wrong}"` });
+      const one = mount({ bar: `data-vera-step-sizes="${wrong}"` });
       assert.deepEqual([moved(one.bar, one.heard, false), moved(one.bar, one.heard, true)], [210, 260], wrong);
       const count = said.splice(0);
       if (process.env.VERA_DIST === 'production') assert.deepEqual(count, []);
       else assert.deepEqual([count.length, count[0].includes('resizer-steps')], [1, true], wrong);
     }
+  } finally {
+    console.warn = warn;
+    doc.body.removeAttribute('data-vera-step-sizes');
+  }
+});
+
+test('in a list of steps, which has the mark data-vera-steps, a bar keeps 10 and 50; the sizes written in that name before are still read, and named once in development', () => {
+  const said = [];
+  const { warn } = console;
+  console.warn = (...args) => said.push(String(args[0]));
+  const moves = ({ bar, heard }) => [false, true].map((shiftKey) => (press(bar, 'ArrowRight', { shiftKey }), heard.at(-1)[0]));
+  try {
+    doc.body.setAttribute('data-vera-steps', '');
+    assert.deepEqual(moves(mount()), [210, 260]);
+    assert.deepEqual(said, [], 'the list is no mistake');
+    doc.body.setAttribute('data-vera-steps', '16 64');
+    assert.deepEqual(moves(mount()), [216, 280]);
+    assert.deepEqual(said.map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1]), process.env.VERA_DIST === 'production' ? [] : ['resizer-steps-renamed']);
+    assert.deepEqual(moves(mount({ bar: 'data-vera-step-sizes="2 30"' })), [202, 232], 'the new name is asked first');
   } finally {
     console.warn = warn;
     doc.body.removeAttribute('data-vera-steps');

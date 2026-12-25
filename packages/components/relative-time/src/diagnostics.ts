@@ -7,9 +7,17 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
+  'relative-time-tag-goes': (markup) => [
+    'does nothing that your own <time> cannot do with a mark on it, and goes away in the next minor version.',
+    `Import '@vera-components/relative-time/plain' and write ${markup}, with its datetime and its text as they are.`,
+  ],
+  'relative-time-wrong-element': (tag) => [
+    `is on a <${tag}>, which has no datetime to read.`,
+    'Write the mark on a <time datetime>.',
+  ],
   'relative-time-no-time': () => [
-    'holds no <time datetime>, so there is no moment to read and nothing is written.',
-    'Write the date inside it, as the text to show with no script: <vera-relative-time><time datetime="2026-12-02T10:00:00Z">December 2, 2026</time></vera-relative-time>.',
+    'has no <time datetime>, so there is no moment to read and nothing is written.',
+    'Write the date as the text to show with no script: <time datetime="2026-12-02T10:00:00Z">December 2, 2026</time>.',
   ],
   'relative-time-bad-datetime': (value) => [
     `has a datetime that is no date or date-time (${String(value)}), so its text is left as written.`,

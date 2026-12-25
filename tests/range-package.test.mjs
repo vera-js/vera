@@ -24,7 +24,8 @@ if (SCENARIO === 'ssr') {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
   const said = [];
-  console.warn = (...args) => said.push(String(args[0]));
+  /** But for the line that the tag goes away, which `range.test.mjs` holds. */
+  console.warn = (...args) => String(args[0]).trim().endsWith('(range-tag-goes)') || said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
@@ -118,6 +119,9 @@ if (SCENARIO === 'ssr') {
     const loop = /for \(const name of \[([^\]]+)\]\)/.exec(source);
     assert.ok(loop !== null, 'CONTROL: the marks loop is found');
     const read = new Set([...source.matchAll(/host\.getAttribute\('([a-z-]+)'\)/g)].map((match) => match[1]));
+    const marks = /const MARKS = \[(.*)\] as const/.exec(source);
+    assert.ok(marks !== null, 'CONTROL: the marks are found');
+    for (const [, name] of marks[1].matchAll(/\['([a-z-]+)',/g)) read.add(name);
     for (const [, name] of loop[1].matchAll(/'([a-z-]+)'/g)) read.add(name);
     assert.ok(read.size >= 5, `CONTROL: only ${read.size} host attributes found in the source`);
     assert.deepEqual([...read].sort(), rangeSurface.attributes.map((attribute) => attribute.name).sort());

@@ -11,7 +11,7 @@ import type { Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import type { Command } from '@codemirror/view';
 import { languageOf } from '@verajs/components-utils';
-import type { MarkdownPlugin } from '../element.js';
+import type { MarkdownPlugin } from '../types.js';
 import { isLiteral } from '../markdown-editor/literal.js';
 import { signAt } from './signs.js';
 import type { TypographyOptions } from './signs.js';

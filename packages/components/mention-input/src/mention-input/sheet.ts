@@ -8,9 +8,13 @@ import { ACCENT, suggestionKept, suggestionLook } from '@verajs/components-utils
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraMentionInput$';
-export const MARK = 'data-vera-mention';
+/** On the host: the tag, or the page's own box, which writes it. */
+export const MARK = 'data-vera-mention-input';
+/** On what is ours inside it. */
+export const PART = 'data-vera-mention-input-part';
 
-const { look, fade, forced } = suggestionLook(MARK);
+const HOST = `[${MARK}]`;
+const { look, fade, forced } = suggestionLook(PART, HOST);
 const HIDDEN = '[hidden]:not([hidden="until-found"])';
 
 export const LOOK =
@@ -18,13 +22,13 @@ export const LOOK =
   fade +
   `@media (forced-colors:active){${forced}}` +
   /* From here on, what holds with the look off too. */
-  `:where([${MARK}-host]){display:block;position:relative}` +
-  suggestionKept(MARK) +
+  `:where(${HOST}){display:block;position:relative}` +
+  suggestionKept(PART) +
   /** The marks: over the field, taking no pointer, its text transparent; a mention tinted with the accent, its corners round on each line. */
-  `:where([${MARK}="marks"]){position:absolute;box-sizing:border-box;margin:0;border-style:solid;border-color:transparent;overflow:hidden;pointer-events:none;color:transparent}` +
-  `:where([${MARK}="marks"] mark){color:transparent;background:color-mix(in srgb,${ACCENT} 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}` +
-  `:where([${MARK}="marks"][${MARK}-line]){display:flex;align-items:center}` +
-  `:where([${MARK}-host][data-vera-look="none"] [${MARK}="marks"],[${MARK}-host] [data-vera-look="none"] [${MARK}="marks"]){display:none}` +
-  `@media (forced-colors:active){:where([${MARK}="marks"] mark){background:none;border-block-end:2px solid Highlight}}` +
+  `:where([${PART}="marks"]){position:absolute;box-sizing:border-box;margin:0;border-style:solid;border-color:transparent;overflow:hidden;pointer-events:none;color:transparent}` +
+  `:where([${PART}="marks"] mark){color:transparent;background:color-mix(in srgb,${ACCENT} 22%,transparent);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}` +
+  `:where([${PART}="marks"][${PART}-line]){display:flex;align-items:center}` +
+  `:where(${HOST}[data-vera-look="none"] [${PART}="marks"],${HOST} [data-vera-look="none"] [${PART}="marks"]){display:none}` +
+  `@media (forced-colors:active){:where([${PART}="marks"] mark){background:none;border-block-end:2px solid Highlight}}` +
   /** A display of the look would win over the engine's own rule for `hidden`. */
-  `:where([${MARK}-host]${HIDDEN},[${MARK}]${HIDDEN}){display:none}`;
+  `:where(${HOST}${HIDDEN},[${PART}]${HIDDEN}){display:none}`;

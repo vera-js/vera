@@ -115,7 +115,8 @@ import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SH
  * at the open. No position-try fallback: flip-block opened the list ABOVE a trigger with room below on any scrolled
  * page in Chromium 159 and WebKit (Playwright, 2026-11-25), and an engine keeps a fallback it chose while it still
  * fits. The list's cap is the room on its side (under position-area, 100% is that region), so a long list scrolls
- * within the viewport instead of leaving it.
+ * within the viewport instead of leaving it. Its place and its width by the trigger are asked for only while it is open: one closed popover
+ * with either makes a computed style read after a restyling lay the page out (Chromium 159, 2026-12-24: 20 layouts in 20 reads, against 0 or 1).
  *
  * THE ANCHORED MENU'S WIDTH is at least the trigger's, wider when an option needs it, like a native select's list (a
  * list only as wide as a short trigger wrapped every description), and never past the viewport.
@@ -127,6 +128,10 @@ import { ACCENT, BORDER, BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SH
  * it, and the open plays from @starting-style, which a popover entering from display: none takes.
  *
  * ABOVE THE TRIGGER the list slides in from below, toward the trigger, as it does from above when below it.
+ *
+ * AS WIDE AS ITS LONGEST CHOICE (sizing="options"): the longest labels and the placeholder are drawn under the value, a line each,
+ * unseen and with no height, in the one column of its grid, so it is as wide as the widest of them and still shrinks where the page
+ * leaves less room. Not with multi, whose value is a row of pills.
  *
  * FORCED COLORS: backgrounds go, and the active row is nothing else.
  */
@@ -157,6 +162,10 @@ export const SELECT_STYLES = /* css */ `
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+  :host([sizing='options']:not([multi])),
+  :where(:scope[sizing='options']:not([multi])) {
+    inline-size: fit-content;
   }
   :where([part='trigger'][aria-disabled='true']) {
     opacity: 0.55;
@@ -191,6 +200,17 @@ export const SELECT_STYLES = /* css */ `
     align-items: center;
     gap: 4px;
     min-block-size: 1lh;
+  }
+  :where([data-longest]) {
+    display: inline-grid;
+    gap: 0;
+  }
+  :where([data-longest])::after {
+    content: attr(data-longest);
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
   }
   :where([part='pill']) {
     display: inline-flex;
@@ -273,15 +293,17 @@ export const SELECT_STYLES = /* css */ `
       inset: auto;
       padding: 0;
       box-sizing: border-box;
-      position-area: block-end span-inline-end;
       margin-block: 4px;
       max-block-size: min(360px, 70vh, calc(100% - 8px));
-      min-inline-size: anchor-size(width);
       inline-size: max-content;
       max-inline-size: min(28rem, calc(100vw - 16px));
       margin-inline: 0;
     }
-    :where([part='menu'][popover][data-side='top']) {
+    :where([part='menu'][popover]:popover-open) {
+      position-area: block-end span-inline-end;
+      min-inline-size: anchor-size(width);
+    }
+    :where([part='menu'][popover][data-side='top']:popover-open) {
       position-area: block-start span-inline-end;
     }
     :where([part='menu'][popover]:not(:popover-open)) {

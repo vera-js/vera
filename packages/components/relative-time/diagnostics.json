@@ -40,8 +40,24 @@
     {
       "code": "relative-time-no-time",
       "params": [],
-      "message": "holds no <time datetime>, so there is no moment to read and nothing is written.",
-      "fix": "Write the date inside it, as the text to show with no script: <vera-relative-time><time datetime=\"2026-12-02T10:00:00Z\">December 2, 2026</time></vera-relative-time>."
+      "message": "has no <time datetime>, so there is no moment to read and nothing is written.",
+      "fix": "Write the date as the text to show with no script: <time datetime=\"2026-12-02T10:00:00Z\">December 2, 2026</time>."
+    },
+    {
+      "code": "relative-time-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that your own <time> cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/relative-time/plain' and write {markup}, with its datetime and its text as they are."
+    },
+    {
+      "code": "relative-time-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}>, which has no datetime to read.",
+      "fix": "Write the mark on a <time datetime>."
     }
   ]
 }

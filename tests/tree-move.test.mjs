@@ -11,7 +11,8 @@ import { load } from './dist.mjs';
 const said = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
-console.warn = (...args) => said.push(String(args[0]));
+/** But for the line that the tag goes away, which `tree.test.mjs` holds. */
+console.warn = (...args) => String(args[0]).trim().endsWith('(tree-tag-goes)') || said.push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/files', pretendToBeVisual: true, virtualConsole });
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'MutationObserver', 'getComputedStyle'])
@@ -698,4 +699,40 @@ test('a tree the page takes out and puts in again begins anew: its first item is
   byId('readme').remove();
   await settle();
   assert.equal(doc.activeElement, doc.body);
+});
+
+test('data-vera-dragging is on each item a drag took up, in a task after its start, and gone after a drop, an end, a drag that never said it ended, and a drag over at once (CONTROL: no other item has it)', async () => {
+  await mount('movable selection="multiple"');
+  const rows = () => [...doc.querySelectorAll('[data-vera-dragging]')].map(({ id }) => id);
+  const task = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const click = (id, init) => byId(id).firstElementChild.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...init }));
+  click('lib');
+  click('src', { ctrlKey: true });
+  click('readme', { ctrlKey: true });
+  fire('readme', 'dragstart');
+  assert.deepEqual(rows(), [], 'not in the picture the engine takes');
+  await task();
+  assert.deepEqual(rows(), ['src', 'readme'], 'lib is inside src');
+  fire('readme', 'dragend');
+  assert.deepEqual(rows(), []);
+  click('license');
+  fire('license', 'dragstart');
+  await task();
+  assert.deepEqual(rows(), ['license']);
+  fire('readme', 'dragstart');
+  await task();
+  assert.deepEqual(rows(), ['readme'], 'the one before it said no end');
+  fire('index', 'dragover');
+  fire('index', 'drop');
+  assert.deepEqual([rows(), byId('readme').parentElement.parentElement.id], [[], 'src']);
+  fire('license', 'dragstart');
+  fire('license', 'dragend');
+  await task();
+  assert.deepEqual(rows(), [], 'over before its task');
+  fire('license', 'dragstart');
+  await task();
+  el.removeAttribute('movable');
+  el.remove();
+  await settle();
+  assert.equal(el.querySelectorAll('[data-vera-dragging]').length, 0, 'the tree left the page');
 });

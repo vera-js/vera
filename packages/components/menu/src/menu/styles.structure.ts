@@ -8,20 +8,20 @@
  * clamped to the viewport and scrolling. Where an engine lacks anchor positioning the popover keeps the platform's own
  * centered placement.
  */
-import { crossedRules } from '@verajs/components-utils';
+import { crossedRules, PLACING } from '@verajs/components-utils';
 
 export const SHEET = '_$veraMenuStructure$';
 
-export const MENU = ':where([data-vera-part="menu"][data-vera-menu])';
-/** The element writes `data-placement` on a submenu it finds with none; one of the author's own places it too. */
-export const SUB = `${MENU}:where([data-placement="inline-end"])`;
+/** The page's own menu, and the tag's list, which its host marks. */
+export const MENU = ':where([data-vera-menu][popover])';
+/** The script writes it on a submenu it finds with none, and as the tag's `data-placement` says. */
+export const SUB = `${MENU}:where([data-vera-placement="inline-end"])`;
 
 export const RULES =
   '@supports (position-anchor:--a){' +
-  `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);` +
-  'position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;' +
-  'max-block-size:calc(100dvh - 16px);overflow-y:auto}' +
+  `${MENU}{position:fixed;inset:auto;margin:4px 0;position-anchor:var(--_vera-menu-anchor);max-block-size:calc(100dvh - 16px);overflow-y:auto}` +
+  `${MENU}:where(${PLACING}){position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}` +
   /** A submenu: beside its item, its top level with it, else on the other side, else under it. The look says what its own padding and edge add above the first item. */
-  `${SUB}{margin:var(--_vera-menu-edge,0) 2px;position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
+  `${SUB}{margin:var(--_vera-menu-edge,0) 2px}${SUB}:where(${PLACING}){position-area:inline-end span-block-end;position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline,block-end span-inline-end}` +
   /** It runs the other way than the page. */
-  `${crossedRules(MENU, 'block-end')}}`;
+  `${crossedRules(MENU, 'block-end', false, false, 'data-vera-placement')}}`;

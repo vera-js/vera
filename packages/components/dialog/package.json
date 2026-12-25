@@ -53,6 +53,16 @@
       "development": "./dist/development/vera-dialog-confirm.js",
       "default": "./dist/vera-dialog-confirm.min.js"
     },
+    "./plain": {
+      "types": "./dist/development/vera-dialog-plain.d.ts",
+      "development": "./dist/development/vera-dialog-plain.js",
+      "default": "./dist/vera-dialog-plain.min.js"
+    },
+    "./plain-ask": {
+      "types": "./dist/development/vera-dialog-plain-ask.d.ts",
+      "development": "./dist/development/vera-dialog-plain-ask.js",
+      "default": "./dist/vera-dialog-plain-ask.min.js"
+    },
     "./structure": {
       "types": "./dist/development/vera-dialog-structure.d.ts",
       "development": "./dist/development/vera-dialog-structure.js",
@@ -65,6 +75,10 @@
     "./dist/vera-dialog.min.js",
     "./dist/development/vera-dialog-ask.js",
     "./dist/vera-dialog-ask.min.js",
+    "./dist/development/vera-dialog-plain.js",
+    "./dist/vera-dialog-plain.min.js",
+    "./dist/development/vera-dialog-plain-ask.js",
+    "./dist/vera-dialog-plain-ask.min.js",
     "./dist/development/vera-dialog-structure.js",
     "./dist/vera-dialog-structure.min.js",
     "./dist/vera-dialog.css"
@@ -73,6 +87,10 @@
     "registers": [
       "./ask",
       "./structure"
+    ],
+    "installs": [
+      "./plain",
+      "./plain-ask"
     ]
   },
   "peerDependencies": {

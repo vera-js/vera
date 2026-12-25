@@ -15,7 +15,8 @@ const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://app.exampl
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver'])
   globalThis[key] = dom.window[key];
 const said = [];
-console.warn = (...args) => said.push(String(args[0]));
+/** But for the line that the tag goes away, which `input-element.test.mjs` holds. */
+console.warn = (...args) => String(args[0]).trim().endsWith('(input-tag-goes)') || said.push(String(args[0]));
 const { flush, wire } = await load('core');
 wire([(await load('renderer')).renderer]);
 await load('vera-components/input');
@@ -143,4 +144,28 @@ test('ariaShortcut and shortcutPress: a key alone only where it is asked for', (
   assert.equal(shortcutPress('/', false, true)(event('/')), true);
   assert.equal(shortcutPress('/', false, true)(event('/', { shiftKey: true })), true, 'where the sign needs Shift');
   assert.equal(shortcutPress('S', false, true)(event('S', { shiftKey: true })), false);
+});
+
+test('a hint that comes after the input, in a wrapper too, is shown and given back as one drawn with it; one the page hides again stays hidden', async () => {
+  const { host, input, hint } = await mount();
+  const drawn = hint.outerHTML;
+  hint.remove();
+  await settle();
+  const wrapper = host.appendChild(document.createElement('span'));
+  await settle();
+  wrapper.innerHTML = KBD;
+  await settle();
+  const late = host.querySelector('kbd');
+  assert.deepEqual([hint.hidden, late.outerHTML], [false, drawn]);
+  late.hidden = true;
+  input.after(document.createElement('i'));
+  await settle();
+  assert.equal(late.hidden, true, 'the page has hidden it');
+  late.hidden = false;
+  host.removeAttribute('shortcut');
+  await settle();
+  assert.deepEqual([late.hidden, late.hasAttribute('aria-hidden')], [true, false], 'given back');
+  host.insertAdjacentHTML('beforeend', KBD);
+  await settle();
+  assert.equal(host.lastElementChild.hidden, true, 'CONTROL: without a shortcut none is shown');
 });

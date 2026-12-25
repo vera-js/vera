@@ -107,12 +107,24 @@
       "types": "./dist/development/vera-markdown-editor-place.d.ts",
       "development": "./dist/development/vera-markdown-editor-place.js",
       "default": "./dist/vera-markdown-editor-place.min.js"
+    },
+    "./plain": {
+      "types": "./dist/development/vera-markdown-editor-plain.d.ts",
+      "development": "./dist/development/vera-markdown-editor-plain.js",
+      "default": "./dist/vera-markdown-editor-plain.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-markdown-editor.js",
-    "./dist/vera-markdown-editor.min.js"
+    "./dist/vera-markdown-editor.min.js",
+    "./dist/development/vera-markdown-editor-plain.js",
+    "./dist/vera-markdown-editor-plain.min.js"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-markdown": "^6.5.3",

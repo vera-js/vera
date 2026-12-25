@@ -8,7 +8,7 @@
  *
  * **The segmented pill is one box placed by CSS anchor positioning**, never measured: the checked segment is the anchor, and
  * `anchor-scope` keeps each group to its own (without it the last group on the page wins). Where an engine lacks
- * either, the checked segment fills itself. Firefox places the pill and does not animate it (bug 1924226). Forced
+ * either, the checked segment fills itself. Firefox (bug 1924226) and WebKit place the pill and do not animate it. Forced
  * colors drop every fill, so there the checked one has a border in `Highlight`.
  *
  * **`rating`** turns each label into a glyph, filled up to the choice by `:has()` on the author's own order, its text cut
@@ -21,7 +21,8 @@ import { RULES as WORKS } from './sheet.structure.js';
 
 export const SHEET = '_$veraRadioGroup$';
 
-const HOST = ':where([data-vera-radio-group]:not([data-vera-look="none"])';
+/** Not a fieldset with the mark: that one is the page's own, and its rules are `sheet.plain.ts`. On a page with both, these come last. */
+const HOST = ':where([data-vera-radio-group]:not(fieldset,[data-vera-look="none"])';
 /** A host of one appearance, then a rule inside it. */
 const look = (appearance: string, rest: string): string => `${HOST}[appearance="${appearance}"]) ${rest}`;
 /** The looks drawn on the label, as a box. */
@@ -38,8 +39,11 @@ const GLYPH = `var(--vera-radio-group-glyph,${STAR})`;
 const FILLED = `{--_vera-radio-edge:${ACCENT};--_vera-radio-inside:${ACCENT}}`;
 const EMPTY = `{--_vera-radio-edge:${FG_MUTED};--_vera-radio-inside:${SURFACE}}`;
 const CHOSEN = ':is(:has(> input:checked),:has(~ label > input:checked))';
-/** What the pointer previews: not while the keyboard is choosing, nor where a press would do nothing. */
-const PREVIEW = `${HOST}[appearance="rating"]:not([readonly])) :where(fieldset:has(label:hover > input:enabled):not(:has(:focus-visible))`;
+/**
+ * What the pointer previews: not while the keyboard is choosing, nor where a press would do nothing. The focus is asked of an
+ * `input` by name: inside `:where()`, a bare `:has(:focus-visible)` costs WebKit 0.5 ms at every focus change on a page of 6,000 elements.
+ */
+const PREVIEW = `${HOST}[appearance="rating"]:not([readonly])) :where(fieldset:has(label:hover > input:enabled):not(:has(input:focus-visible))`;
 const glyphOf = (pseudo: string): string => `${look('rating', LABEL)}::${pseudo}`;
 
 export const RULES =
@@ -79,7 +83,9 @@ export const RULES =
   `${look('segmented', at(':checked'))}{anchor-name:--_vera-radio;background:none;border-color:transparent}` +
   `${HOST}[appearance="segmented"]) :where(fieldset:has(> label > input:checked))::after{content:"";position:absolute;z-index:-1;position-anchor:--_vera-radio;` +
   `inset:anchor(top) anchor(right) anchor(bottom) anchor(left);box-sizing:border-box;background:${SURFACE};border:1px solid ${BORDER_CONTROL};border-radius:${RADIUS}}}` +
-  `@media (prefers-reduced-motion:no-preference){${HOST}[appearance="segmented"]) :where(fieldset)::after{transition:inset 160ms ease}}` +
+  /** Only while the group is in use: a transition on an anchored inset makes Chrome lay the page out at every style read after a custom property is written on the root. Asked of the
+   *  fieldset: `:focus-within` on the host, inside `:where()`, costs WebKit 1 ms at every focus change on a page of 6,000 elements. */
+  `@media (prefers-reduced-motion:no-preference){${HOST}[appearance="segmented"]) :where(fieldset:is(:hover,:focus-within))::after{transition:inset 160ms ease}}` +
   '@media (forced-colors:active){' +
   `${drawn(LABEL)}{border-color:ButtonText}` +
   `${drawn(at(':checked'))}{border-color:Highlight;outline:1px solid Highlight}` +

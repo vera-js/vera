@@ -14,7 +14,7 @@ import { Plugin, NodeSelection, Selection, TextSelection } from 'prosemirror-sta
 import type { EditorView } from 'prosemirror-view';
 import type { Node as ProseNode } from 'prosemirror-model';
 import { dropAt, moved } from '@vera-components/rich-text-editor/live';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 
 /** `listView`'s options. */
 export type ListViewOptions = {

@@ -1,0 +1,43 @@
+{
+  "about": "Typing letters to reach an item of a list, as a browser's own select does it. Each case is one list, the item the highlight is on as it begins (`at`, -1 for none), and the characters typed: `after` is the time in ms since the character before, and `lands` the item the highlight is on afterward, by its place in `items`; `null` is no match, and the highlight stays where it is. The next character starts from there. `disabled` lists the items that can't be chosen. A case with `needs` is for an engine that has that option, and is run with it on; every other engine passes it over. The values are derived by hand from the rules, not an engine's output.",
+  "rules": [
+    "Characters typed within the window join into one search, and the window starts again at each one.",
+    "A search of one character, or of one character repeated, goes to the next item after the current one that begins with it, round the end of the list; the current item is asked last.",
+    "Any longer search begins at the current item, so the highlight stays while that still matches.",
+    "Upper and lower case are the same.",
+    "A disabled item is passed over. If nothing else matches, that is no match.",
+    "A space typed inside the window is a character of the search. Outside it, a space is a press."
+  ],
+  "windowMs": 500,
+  "windowEdge": "Exactly 500 ms is left open: one engine begins a new search there and another still counts it. No case asks at 500.",
+  "cases": [
+    { "name": "a letter goes to the next item that begins with it", "items": ["Apple", "Cherry", "Coconut"], "at": 0, "keys": [{ "key": "c", "lands": 1 }] },
+    { "name": "with no current item, the first match", "items": ["Apple", "Cherry", "Coconut"], "at": -1, "keys": [{ "key": "c", "lands": 1 }] },
+    { "name": "a letter goes past the current item, though that begins with it", "items": ["Apple", "Cherry", "Coconut"], "at": 1, "keys": [{ "key": "c", "lands": 2 }] },
+    { "name": "round the end of the list", "items": ["Apple", "Cherry", "Coconut"], "at": 2, "keys": [{ "key": "a", "lands": 0 }] },
+    { "name": "the current item is the only match: it stays", "items": ["Apple", "Cherry", "Coconut"], "at": 0, "keys": [{ "key": "a", "lands": 0 }] },
+    { "name": "no match: it stays", "items": ["Apple", "Cherry", "Coconut"], "at": 1, "keys": [{ "key": "z", "lands": null }] },
+    { "name": "one letter repeated goes round its matches", "items": ["Apple", "Cherry", "Chestnut", "Coconut"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "c", "after": 100, "lands": 2 }, { "key": "c", "after": 100, "lands": 3 }, { "key": "c", "after": 100, "lands": 1 }] },
+    { "name": "a longer search stays on an item it still matches", "items": ["Apple", "Cherry", "Chestnut"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "h", "after": 100, "lands": 1 }, { "key": "e", "after": 100, "lands": 1 }, { "key": "s", "after": 100, "lands": 2 }] },
+    { "name": "a longer search goes round the end too", "items": ["Berry", "Apple", "Blueberry"], "at": 1, "keys": [{ "key": "b", "lands": 2 }, { "key": "e", "after": 100, "lands": 0 }] },
+    { "name": "a longer search with no match stays where the shorter one went", "items": ["Apple", "Cherry", "Coconut"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "x", "after": 100, "lands": null }] },
+    { "name": "upper case typed, lower case in the list", "items": ["apple", "cherry"], "at": 0, "keys": [{ "key": "C", "lands": 1 }] },
+    { "name": "lower case typed, upper case in the list", "items": ["APPLE", "CHERRY"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "H", "after": 100, "lands": 1 }] },
+    { "name": "at 499 ms the letters join", "items": ["Apple", "Cherry", "Coconut", "Orange"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "o", "after": 499, "lands": 2 }] },
+    { "name": "at 501 ms a new search begins", "items": ["Apple", "Cherry", "Coconut", "Orange"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "o", "after": 501, "lands": 3 }] },
+    { "name": "the window starts again at each character", "items": ["Apple", "Cherry", "Chestnut", "Elder", "Sorrel"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "h", "after": 400, "lands": 1 }, { "key": "e", "after": 400, "lands": 1 }, { "key": "s", "after": 400, "lands": 2 }] },
+    { "name": "a disabled item is passed over", "items": ["Apple", "Cherry", "Coconut"], "disabled": [1], "at": 0, "keys": [{ "key": "c", "lands": 2 }] },
+    { "name": "a repeated letter passes a disabled item over", "items": ["Apple", "Cherry", "Chestnut", "Coconut"], "disabled": [2], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "c", "after": 100, "lands": 3 }] },
+    { "name": "the only match is disabled: no match", "items": ["Apple", "Cherry", "Banana"], "disabled": [1], "at": 0, "keys": [{ "key": "c", "lands": null }] },
+    { "name": "a space inside the window is a character", "items": ["Newark", "New York", "New Zealand"], "at": -1, "keys": [{ "key": "n", "lands": 0 }, { "key": "e", "after": 100, "lands": 0 }, { "key": "w", "after": 100, "lands": 0 }, { "key": " ", "after": 100, "lands": 1 }, { "key": "z", "after": 100, "lands": 2 }] },
+    { "name": "a number typed twice goes round", "items": ["20:00", "20:30", "21:00", "22:00", "23:00"], "at": -1, "keys": [{ "key": "2", "lands": 0 }, { "key": "2", "after": 100, "lands": 1 }] },
+    { "name": "doubled: a character typed twice is looked for as it stands first", "needs": "doubled", "items": ["20:00", "20:30", "21:00", "22:00", "22:30"], "at": -1, "keys": [{ "key": "2", "lands": 0 }, { "key": "2", "after": 100, "lands": 3 }] },
+    { "name": "doubled: with nothing that begins so, it goes round", "needs": "doubled", "items": ["Apple", "Cherry", "Coconut"], "at": 0, "keys": [{ "key": "c", "lands": 1 }, { "key": "c", "after": 100, "lands": 2 }] }
+  ],
+  "spaces": [
+    { "since": 100, "is": "character" },
+    { "since": 499, "is": "character" },
+    { "since": 501, "is": "press" },
+    { "since": null, "is": "press", "why": "nothing was typed" }
+  ]
+}

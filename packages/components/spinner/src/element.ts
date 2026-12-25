@@ -7,7 +7,7 @@
  * twenty spinners starting together say it once, and a framework that replaces its spinner every frame still says it
  * once (the hook keys a load by its label). The host never takes `role="status"`: a live region inserted with its text
  * already inside is spoken inconsistently, and a second voice beside the hook's would double it. Inside an
- * `aria-busy="true"` owner nothing is said: the owner speaks.
+ * `aria-busy="true"` owner, or one with `data-vera-speaks` (a pending `<vera-button>` with a `pending-label`), nothing is said: the owner speaks.
  *
  * The arc's rule is adopted by the element itself (`adoptOwnSheet`), never through `@verajs/styles`: without it a
  * spinner shows nothing at all, so "busy" would be lost on a page that never wired styles.
@@ -15,8 +15,9 @@
 import { effect, html, isServer } from '@verajs/core';
 import { underBusy, want } from '@verajs/hooks/announce';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { buttonSays, plainMarkup, SILENT_MS } from './spinner/checks.js';
 import { ARC, SHEET } from './spinner/sheet.js';
 
 /**
@@ -40,9 +41,6 @@ interface SpinnerHost extends HTMLElement {
   showLabel: string | null;
 }
 
-/** How long development waits before calling a spinner silent: the hook's own settle window, so a late owner counts. */
-const SILENT_MS = 150;
-
 /** An attribute's text, trimmed; empty when absent. */
 const text = (value: string | null): string => (value ?? '').trim();
 
@@ -58,13 +56,15 @@ export const setup = (host: SpinnerHost) => {
   effect(() => adoptOwnSheet(host, SHEET, ARC), { timing: 'layout' });
   effect(() => {
     if (isServer()) return;
+    /** Once for a page. */
+    if (__DEV__) warnOnce('spinner', '<vera-spinner>', 'spinner-tag-goes', __DEV__ && PROSE['spinner-tag-goes'](plainMarkup(host)));
     const label = text(host.label);
     if (label === '') {
       if (!__DEV__) return;
       const win = host.ownerDocument.defaultView;
       if (win === null) return;
       const timer = win.setTimeout(() => {
-        if (host.isConnected && !underBusy(host))
+        if (host.isConnected && !underBusy(host) && !(__DEV__ && buttonSays(host)))
           console.warn(diagnostic('spinner', '<vera-spinner>', 'spinner-silent', __DEV__ && PROSE['spinner-silent']()));
       }, SILENT_MS);
       return () => win.clearTimeout(timer);

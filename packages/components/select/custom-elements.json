@@ -22,6 +22,10 @@
               "description": "Shown in the value area while nothing is selected."
             },
             {
+              "name": "sizing",
+              "description": "\"options\": as wide as its longest choice, by the number of letters (or its placeholder), in place of the width of its place. New options change it; a max-inline-size of yours holds. Without it, at any other value, or with multi: as wide as its place."
+            },
+            {
               "name": "light",
               "description": "Render into the light DOM instead of a shadow root. Read at connect."
             },
@@ -270,6 +274,14 @@
                 "text": "string"
               },
               "description": "Reflection of the `placeholder` attribute; null or undefined removes it — how JSX delivers `placeholder=\"…\"`."
+            },
+            {
+              "kind": "field",
+              "name": "sizing",
+              "type": {
+                "text": "string"
+              },
+              "description": "Reflection of the `sizing` attribute; null or undefined removes it — how JSX delivers `sizing=\"options\"`."
             },
             {
               "kind": "field",

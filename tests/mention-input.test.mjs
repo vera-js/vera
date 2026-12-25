@@ -9,6 +9,8 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 
 const said = [];
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
 const virtualConsole = new VirtualConsole();
 /** The net's named limit: jsdom cannot parse some CSS an engine accepts (@starting-style). */
 virtualConsole.on('jsdomError', (error) => {
@@ -20,7 +22,8 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   globalThis[key] = win[key];
 /** jsdom computes no transform, filter or containment, so every ancestor reads as one that clips: the net's limit. */
 console.warn = console.error = (...args) => {
-  if (!String(args[0]).includes('anchor-clipped')) said.push(String(args[0]));
+  if (String(args[0]).trim().endsWith('(mention-input-tag-goes)')) goes.push(String(args[0]));
+  else if (!String(args[0]).includes('anchor-clipped')) said.push(String(args[0]));
 };
 const open = new Set();
 const { matches } = win.Element.prototype;
@@ -372,4 +375,9 @@ test('taken out of the page it leaves the markup as it was, and development says
   const names = english()[0].match(/Give it (.+?) in that language/)[1].split(', ');
   await fresh(`<div lang="fr">${MARKUP(names.map((name) => ` ${name}="{count} mots"`).join(''))}</div>`);
   assert.deepEqual(english(), [], said.join());
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<div data-vera-mention-input>/);
 });

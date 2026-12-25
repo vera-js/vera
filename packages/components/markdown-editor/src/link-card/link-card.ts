@@ -9,10 +9,9 @@ import type { EditorState, Extension } from '@codemirror/state';
 import type { EditorView, PluginValue, ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { borrow, borrowStyle, composing, isPopoverOpen, scrollerOf, shownOf } from '@verajs/components-utils';
-import type { MarkdownPlugin } from '../element.js';
+import type { MarkdownPlugin } from '../types.js';
 import { isOpenable, readAddress } from '../markdown-editor/address.js';
-import { editorOf } from '../markdown-editor/editor-of.js';
-import type { Editor } from '../markdown-editor/editor-of.js';
+import { controlsOf, hostOf } from '../markdown-editor/host-of.js';
 
 type Link = { from: number; to: number; address: string };
 
@@ -35,7 +34,7 @@ const linkIn = (state: EditorState, inner: (at: number, side: -1 | 1) => SyntaxN
 
 type LinkOf = (state: EditorState) => Link | null;
 /** The card, wired: `later` places it anew in a frame, `release` gives back all that is the page's. */
-const wired = (view: EditorView, linkOf: LinkOf, host: Editor, card: HTMLElement): { later: () => void; release: () => void } => {
+const wired = (view: EditorView, linkOf: LinkOf, host: HTMLElement, card: HTMLElement): { later: () => void; release: () => void } => {
   const doc = card.ownerDocument;
   const win = doc.defaultView as Window;
   const anchor = card.querySelector<HTMLAnchorElement>('[data-vera-part="link-address"]');
@@ -99,7 +98,7 @@ const wired = (view: EditorView, linkOf: LinkOf, host: Editor, card: HTMLElement
       /** Never the form's submit. */
       event.preventDefault();
       if (input!.value.trim() === shown) view.focus();
-      else host.format('link', input!.value);
+      else controlsOf(host)?.format('link', input!.value);
     }
   };
   lent.write(card, 'popover', 'manual');
@@ -138,7 +137,7 @@ const cardOf = (view: EditorView, linkOf: LinkOf): PluginValue => {
   let isGone = false;
   /** The view is made before it is put in the page. */
   queueMicrotask(() => {
-    const host = isGone ? null : editorOf(view);
+    const host = isGone ? null : hostOf(view);
     const found = host?.querySelector<HTMLElement>('[data-vera-part="link-card"]') ?? null;
     /** One that is a popover already is the page's to open. */
     if (host !== null && found !== null && typeof found.showPopover === 'function' && !found.hasAttribute('popover')) card = /*@__NOINLINE__*/ wired(view, linkOf, host, found);

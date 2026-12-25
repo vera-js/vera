@@ -8,7 +8,7 @@ export const resizerSurface = {
     { name: 'aria-controls', on: 'the bar', description: 'The id of the element it resizes. Without it, the one before the bar.' },
     { name: 'aria-orientation', on: 'the bar', values: ['vertical'], description: "The line's own: \"vertical\" stands between left and right and changes the width. \"horizontal\", a separator's default, changes the height." },
     { name: 'data-vera-collapsible', on: 'the bar', description: 'Present: a drag past half the minimum collapses the element too. Enter collapses it with or without this.' },
-    { name: 'data-vera-steps', on: 'the bar, or anything around it', description: 'Two whole numbers, "16 64": the pixels an arrow moves the bar, and with Shift. Default 10 and 50.' },
+    { name: 'data-vera-step-sizes', on: 'the bar, or anything around it', description: 'Two whole numbers, "16 64": the pixels an arrow moves the bar, and with Shift. Default 10 and 50.' },
     { name: 'data-value-text', on: 'the bar', description: 'How the size is said, with {count}. Default "{count} pixels". Add -one, -few, -other and so on for the plural forms of the language.' },
     { name: 'data-collapsed-text', on: 'the bar', description: 'What is said of a collapsed element. Default "Collapsed".' },
     { name: 'data-vera-collapsed', on: 'the resized element', description: 'Collapsed, together with hidden. Written, and served by you to start that way.' },

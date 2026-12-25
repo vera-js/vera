@@ -56,10 +56,10 @@ const moving = async (el) => {
   expect(el.getAnimations().map((animation) => animation.playState), 'CONTROL: frame by frame').to.deep.equal(['paused']);
   return el;
 };
-/** Whether `finished`, read now, has settled. */
+/** Whether `finished`, read now, has settled, and where the element was as it did. */
 const watch = (el) => {
-  const state = { settled: false };
-  state.done = playback(el).finished.then(() => { state.settled = true; });
+  const state = { settled: false, at: NaN };
+  state.done = playback(el).finished.then(() => { state.settled = true; state.at = across(el); });
   return state;
 };
 
@@ -68,10 +68,11 @@ describe('finished on an element kinetics plays', () => {
     const el = await moving(add(`{ play: 0.6, ease: 'linear', ${LIST} }`));
     const one = watch(el);
     const two = watch(el);
-    expect(await ever(() => one.settled || two.settled, 100), 'while it plays').to.equal(false);
     await one.done;
     await two.done;
-    expect(across(el)).to.be.closeTo(100, 0.5);
+    /** By its place and not by the time: a busy machine can take the whole play in a few frames. Settled at once, it would be near its start. */
+    expect(one.at, 'the first reader, as it arrived').to.be.closeTo(100, 0.5);
+    expect(two.at, 'the second').to.be.closeTo(100, 0.5);
     const after = watch(el);
     await until(() => after.settled, 'finished with nothing left to play', 300);
   });
@@ -93,9 +94,8 @@ describe('finished on an element kinetics plays', () => {
     host.className = '';
     el.setAttribute('data-turn', '3');
     const back = watch(el);
-    expect(await ever(() => back.settled, 100), 'all the way back').to.equal(false);
     await back.done;
-    expect(across(el)).to.be.closeTo(0, 0.5);
+    expect(back.at, 'all the way back').to.be.closeTo(0, 0.5);
   });
 
   it('settles when the play is stopped: the element gone, its group torn down, motion reduced during it', async () => {

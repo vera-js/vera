@@ -8,7 +8,7 @@
 import { DOMParser as ProseParser, Schema } from 'prosemirror-model';
 import type { AttributeSpec, Attrs, DOMSerializer, MarkSpec, Node as ProseNode, NodeSpec, NodeType, ParseRule, TagParseRule, Mark, DOMOutputSpec } from 'prosemirror-model';
 import { misuse, warnOnce } from '@verajs/shared-utils';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 import { PROSE } from '../diagnostics.js';
 import { isPlain, markupCheck } from './markup-check.js';
 import type { MarkupCheck } from './markup-check.js';

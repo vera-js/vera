@@ -8,9 +8,7 @@
  * record is the field's, beside the tree's.
  */
 import { untrack } from '@verajs/core';
-import { warnOnce } from '@verajs/shared-utils';
-import { PROSE } from '../diagnostics.js';
-import { holdsItems, labelOf } from './items.js';
+import { chooseValues, type Mark, markOf, valuesIn, warnText, warnTwice } from './values.js';
 
 /** What the form reads of its element. JSX writes these as properties, and a property is not always on the attribute, so no attribute is read. */
 export type FieldHost = HTMLElement & {
@@ -37,21 +35,6 @@ export type Field = {
 export const fieldName = (host: FieldHost): string | null => host.name ?? null;
 export const isRequired = ({ required }: FieldHost): boolean => (required ?? false) !== false;
 
-/** What an item submits: its `data-value`, else its label's text. */
-export const valueOf = (item: Element): string => item.getAttribute('data-value') ?? (labelOf(item)?.textContent ?? '').trim();
-
-/** The attribute that says of an item whether it is chosen, by the tree's `selection`; null where nothing is chosen. */
-type Mark = 'aria-selected' | 'aria-checked' | null;
-export const markOf = (selection: string | null): Mark =>
-  selection === 'checkbox' ? 'aria-checked' : selection === 'single' || selection === 'multiple' ? 'aria-selected' : null;
-
-/** The items that can be sent, or only the chosen ones, in document order. A branch of checkboxes is sent by its items. */
-const itemsIn = (tree: Element, mark: Mark, chosen = false): Iterable<Element> => {
-  if (mark === null) return [];
-  const items = tree.querySelectorAll(chosen ? `li[${mark}="true"]` : `li[${mark}]`);
-  return mark === 'aria-checked' ? [...items].filter((item) => !holdsItems(item)) : items;
-};
-
 /**
  * Writes the chosen items into the form under `name`, and the validity `required` asks; nothing at all for a tree that is
  * not a field, and nothing when the name, the rule and the values are what it last wrote (the observer sees again what
@@ -65,28 +48,14 @@ export const syncForm = (field: Field, name: string | null, required: boolean, m
   const kept = host as HTMLElement & { _$veraInternals$?: ElementInternals };
   const form = (kept._$veraInternals$ ??= host.attachInternals?.());
   if (!form) return;
-  const values: string[] = [];
-  for (const item of itemsIn(tree, mark, true)) {
-    if (__DEV__ && name !== null && !item.hasAttribute('data-value')) warnOnce('tree', '<vera-tree>', 'tree-value-from-text', __DEV__ && PROSE['tree-value-from-text'](), host);
-    values.push(valueOf(item));
-  }
+  const values = valuesIn(tree, mark, 'data-value');
+  if (__DEV__ && name !== null) warnText(host, tree, mark, 'data-value', '<vera-tree>');
   const state = JSON.stringify(values);
   field.defaults ??= state;
   const key = `${name}\n${required}\n${label}\n${state}`;
   if (key === field.last) return;
   field.last = key;
-  /** A reset and a restore find items by value, so a value two items share chooses both: the form submits values. */
-  if (__DEV__ && name !== null) {
-    const seen = new Set<string>();
-    for (const item of itemsIn(tree, mark)) {
-      const value = valueOf(item);
-      if (seen.has(value)) {
-        warnOnce('tree', '<vera-tree>', 'tree-value-twice', __DEV__ && PROSE['tree-value-twice'](value), host);
-        break;
-      }
-      seen.add(value);
-    }
-  }
+  if (__DEV__ && name !== null) warnTwice(host, tree, mark, 'data-value', '<vera-tree>');
   let data: FormData | null = null;
   if (name !== null && values.length > 0) {
     data = new FormData();
@@ -107,17 +76,6 @@ export const fromHost = (field: Field): void =>
     syncForm(field, fieldName(host), isRequired(host), markOf(host.selection), host.requiredMessage);
   });
 
-/**
- * Chooses exactly these items (no `beforetreeselect`/`treeselect`: a form's reset and restore fire no `change`), then writes the
- * form. The branches of a tree with checkboxes follow by the next microtask, as they do whatever writes `aria-checked`.
- * A branch served `mixed` and not loaded keeps that unless it is chosen: nobody here knows which of its items are checked.
- */
-const chooseOnly = (field: Field, mark: Mark, chosen: ReadonlySet<Element>): void => {
-  if (mark !== null)
-    for (const item of itemsIn(field.tree, mark)) if (chosen.has(item) || item.getAttribute(mark) !== 'mixed') item.setAttribute(mark, String(chosen.has(item)));
-  fromHost(field);
-};
-
 /** A form's reset: the values it wrote when it became a field choose their items again, as a restore does. */
 export const resetForm = (field: Field): void => {
   if (field.defaults !== undefined) restoreForm(field, field.defaults);
@@ -125,30 +83,5 @@ export const resetForm = (field: Field): void => {
 
 /** The back/forward cache and autofill: the values the tree last wrote choose their items again. */
 export const restoreForm = (field: Field, state: unknown): void => {
-  if (typeof state !== 'string') return;
-  let values: unknown;
-  try {
-    values = JSON.parse(state);
-  } catch {
-    return;
-  }
-  if (!Array.isArray(values)) return;
-  const wanted = new Set(values.map(String));
-  const items = new Set<Element>();
-  const selection = untrack(() => field.host.selection);
-  const mark = markOf(selection);
-  const missing = new Set(wanted);
-  for (const item of itemsIn(field.tree, mark))
-    if (wanted.has(valueOf(item))) {
-      items.add(item);
-      missing.delete(valueOf(item));
-    }
-  /** A value no item has now may be a branch's that was sent before it was loaded: it stood for everything in it. */
-  if (mark === 'aria-checked' && missing.size > 0)
-    for (const branch of field.tree.querySelectorAll('li')) {
-      if (!holdsItems(branch) || !missing.has(valueOf(branch))) continue;
-      for (const item of branch.querySelectorAll('li')) if (!holdsItems(item)) items.add(item);
-    }
-  if (selection === 'single') for (const extra of [...items].slice(1)) items.delete(extra);
-  chooseOnly(field, mark, items);
+  if (typeof state === 'string' && chooseValues(field.tree, untrack(() => field.host.selection), 'data-value', state)) fromHost(field);
 };

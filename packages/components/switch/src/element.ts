@@ -10,8 +10,8 @@
  * following the input are shared with `<vera-checkbox>` (`checkable-input.ts` in components-utils).
  */
 import { effect, isServer } from '@verajs/core';
-import { adoptOwnSheet, labelName, markCheckable, trackCheckable, type CheckableServed } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, labelName, markCheckable, plainStart, trackCheckable, type CheckableServed } from '@verajs/components-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './switch/sheet.js';
 
@@ -44,6 +44,8 @@ const warn = (host: Element, input: HTMLInputElement | null): void => {
   const subject = `<${host.localName}>`;
   if (input === null) console.warn(diagnostic('switch', subject, 'switch-no-control', __DEV__ && PROSE['switch-no-control']()));
   else if (labelName(input) === '') console.warn(diagnostic('switch', subject, 'switch-no-name', __DEV__ && PROSE['switch-no-name']()));
+  /** Once for a page. */
+  if (input !== null) warnOnce('switch', subject, 'switch-tag-goes', __DEV__ && PROSE['switch-tag-goes'](plainStart(host, input, 'data-vera-switch role="switch"', [['data-vera-look', 'data-vera-look']])));
 };
 
 /**

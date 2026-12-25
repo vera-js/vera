@@ -39,12 +39,24 @@
       "types": "./dist/development/vera-format-number-element.d.ts",
       "development": "./dist/development/vera-format-number-element.js",
       "default": "./dist/vera-format-number-element.min.js"
+    },
+    "./plain": {
+      "types": "./dist/development/vera-format-number-plain.d.ts",
+      "development": "./dist/development/vera-format-number-plain.js",
+      "default": "./dist/vera-format-number-plain.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-format-number.js",
-    "./dist/vera-format-number.min.js"
+    "./dist/vera-format-number.min.js",
+    "./dist/development/vera-format-number-plain.js",
+    "./dist/vera-format-number-plain.min.js"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },

@@ -153,6 +153,18 @@ const ALLOWED = [
     'the claim is that a change of size alone fires nothing: the time after which a scroll is at rest has passed',
   ],
   [
+    'tests/browser/dialog-plain.test.js',
+    261,
+    'await new Promise((resolve) => setTimeout(resolve, 100));',
+    'the claim is that nothing opens it: no animation starts there, so nothing tells when one would have',
+  ],
+  [
+    'tests/browser/dialog-plain.test.js',
+    272,
+    'await new Promise((resolve) => setTimeout(resolve, 100));',
+    'the claim is that an open one is left alone: an event of its closing or opening would have come by then',
+  ],
+  [
     'tests/browser/copy-button.test.js',
     148,
     'await new Promise((resolve) => setTimeout(resolve, 1200));',
@@ -346,7 +358,7 @@ const ALLOWED = [
   ],
   [
     'tests/browser/inline-edit.test.js',
-    116,
+    117,
     'await new Promise((resolve) => setTimeout(resolve, 50));',
     "the claim is that time passed: taken out, the page's own mark stays and ours is gone",
   ],

@@ -9,11 +9,11 @@
  * only CSS, but a ring needs the value as a number in CSS, and typed `attr()` is not in every engine.
  */
 import { effect, isServer } from '@verajs/core';
-import { announce } from '@verajs/hooks/announce';
-import { adoptOwnSheet, borrow, holdsMarkup, labelName, languageOf, ownNodes, writeText } from '@verajs/components-utils';
-import { diagnostic } from '@verajs/shared-utils';
+import { adoptOwnSheet, borrow, holdsMarkup, labelName, ownNodes, plainStart } from '@verajs/components-utils';
+import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET } from './progress/sheet.js';
+import { RULES, SHEET } from './progress/sheet.js';
+import { ANGLE, BUFFER, draw, follow, LIVE, seenNone, write, type Seen } from './progress/value.js';
 
 /**
  * The tag, handed to core's `define` by `register.ts`. No declared attribute: each would be a reactive prop every
@@ -37,25 +37,10 @@ type Served = {
   control: HTMLProgressElement | null;
   value: Element | null;
   release: (() => void) | undefined;
-  /** The bar whose completion is followed, whether it was seen incomplete, and whether it has completed since. */
+  /** The bar that is followed, and what was seen of it. */
   followed: HTMLProgressElement | null;
-  started: boolean;
-  completed: boolean;
-  /** The last text's formatter, and the language and unit it was made for. */
-  key: string | undefined;
-  format: Intl.NumberFormat | undefined;
+  seen: Seen;
   timer: number | undefined;
-};
-
-/** The ring's angle, as a share of a turn: a private property on the bar, which only the ring's rule reads. */
-const ANGLE = '--_vera-progress-at';
-/** How far the bar has buffered, as a share of it: a private property only the bar's track reads. */
-const BUFFER = '--_vera-progress-buffer';
-
-/** The host's `buffer`, in the bar's own units, as a share of its `max`; `null` with none, or while the bar is busy. */
-const bufferOf = (host: Element, control: HTMLProgressElement): string | null => {
-  const asked = Number(host.getAttribute('buffer') ?? NaN);
-  return Number.isFinite(asked) && control.position >= 0 ? String(Math.min(Math.max(asked / control.max, 0), 1)) : null;
 };
 
 /** The marks the look keys on, from the host's attributes; released to what the author wrote. */
@@ -81,69 +66,16 @@ const marking = (host: Element, control: HTMLProgressElement | null, value: Elem
   };
 };
 
-/** The text's formatter. A unit Intl does not know gives a plain number, and development says so (once: the formatter is kept). */
-const formatter = (host: Element, language: string | undefined, unit: string): Intl.NumberFormat => {
-  if (unit === '') return new Intl.NumberFormat(language, { style: 'percent' });
-  try {
-    return new Intl.NumberFormat(language, { style: 'unit', unit });
-  } catch {
-    if (__DEV__) console.warn(diagnostic('progress', `<${host.localName}>`, 'progress-bad-unit', __DEV__ && PROSE['progress-bad-unit'](unit)));
-    return new Intl.NumberFormat(language);
-  }
-};
-
-/**
- * A whole percent, rounded DOWN: 99.7% is not "100%" while work remains. The added billionth keeps 0.29, which is
- * 28.999… once multiplied, at 29.
- */
-const wholePercent = (position: number): number => Math.floor(position * 100 + 1e-9) / 100;
-
-/**
- * **The author's value text, in step.** Empty while indeterminate. The language is resolved when there is a text to
- * write, so one changed above the host is followed at the next value; the text is written only when it differs.
- */
-const write = (host: Element, served: Served, control: HTMLProgressElement): void => {
-  const part = served.value;
-  if (part === null) return;
-  let text = '';
-  if (control.position >= 0) {
-    const unit = host.getAttribute('unit') ?? '';
-    const language = languageOf(part);
-    const key = `${language ?? ''}|${unit}`;
-    if (served.format === undefined || served.key !== key) {
-      served.format = formatter(host, language, unit);
-      served.key = key;
-    }
-    text = served.format.format(unit === '' ? wholePercent(control.position) : control.value);
-  }
-  writeText(part, text);
-};
-
-/**
- * **Completion, said at most once per bar, and only when `done-label` asks.** Only a bar seen incomplete can complete,
- * so one served full says nothing; one that completes, falls back and completes again says nothing more.
- */
-const follow = (host: Element, served: Served, control: HTMLProgressElement): void => {
-  if (served.followed !== control) {
-    served.followed = control;
-    served.started = served.completed = false;
-  }
-  if (control.position < 1) served.started = true;
-  else if (served.started && !served.completed) {
-    served.completed = true;
-    const label = (host.getAttribute('done-label') ?? '').trim();
-    if (label !== '') announce(host, label);
-  }
-};
-
-/** The live regions that would speak a value text at every change. */
-const LIVE = '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output:not([aria-live="off"])';
+/** What the host's attributes are on the bar itself. */
+const MARKS = [['variant', 'data-vera-variant'], ['shape', 'data-vera-shape'], ['buffer', 'data-vera-buffer'], ['unit', 'data-vera-unit'], ['done-label', 'data-vera-done'], ['data-vera-look', 'data-vera-look']] as const;
 
 /** Development: the warnings this host calls for. Each code is named literally at its call. */
 const warn = (host: Element, served: Served): void => {
   const subject = `<${host.localName}>`;
   if (served.control === null) console.warn(diagnostic('progress', subject, 'progress-no-control', __DEV__ && PROSE['progress-no-control']()));
   else if (labelName(served.control) === '') console.warn(diagnostic('progress', subject, 'progress-no-name', __DEV__ && PROSE['progress-no-name']()));
+  /** Once for a page. */
+  if (served.control !== null) warnOnce('progress', subject, 'progress-tag-goes', __DEV__ && PROSE['progress-tag-goes'](plainStart(host, served.control, `data-vera-progress${host.hasAttribute('scale') ? `="${host.getAttribute('scale')}"` : ''}`, MARKS), served.value === null ? '' : ', with data-vera-value-in="the id of your value text"'));
   if (served.value?.closest(LIVE)) console.warn(diagnostic('progress', subject, 'progress-live-value', __DEV__ && PROSE['progress-live-value']()));
   if (served.value !== null && holdsMarkup(served.value)) console.warn(diagnostic('progress', subject, 'progress-value-markup', __DEV__ && PROSE['progress-value-markup']()));
 };
@@ -172,15 +104,13 @@ const tracking = (host: HTMLElement, served: Served): (() => void) | undefined =
       }
     }
     if (control === null) return;
-    /** Only where it differs: a value written many times a second need not restyle the ring each time. */
-    const at = String(Math.max(control.position, 0));
-    if (host.getAttribute('shape') === 'circle' && control.style.getPropertyValue(ANGLE) !== at) control.style.setProperty(ANGLE, at);
-    const buffered = bufferOf(host, control);
-    if (buffered === null) {
-      if (control.style.getPropertyValue(BUFFER) !== '') control.style.removeProperty(BUFFER);
-    } else if (control.style.getPropertyValue(BUFFER) !== buffered) control.style.setProperty(BUFFER, buffered);
-    write(host, served, control);
-    follow(host, served, control);
+    draw(control, host.getAttribute('shape') === 'circle', host.getAttribute('buffer'));
+    if (served.followed !== control) {
+      served.followed = control;
+      served.seen.started = served.seen.completed = false;
+    }
+    if (value !== null) write(`<${host.localName}>`, served.seen, control, value, host.getAttribute('unit') ?? '');
+    follow(host, served.seen, control, host.getAttribute('done-label'));
   };
   const observer = new win.MutationObserver((records) => refresh(records.some((record) => record.type === 'attributes' && record.target === host)));
   refresh(true);
@@ -203,15 +133,12 @@ export const setup = (host: HTMLElement) => {
     value: null,
     release: undefined,
     followed: null,
-    started: false,
-    completed: false,
-    key: undefined,
-    format: undefined,
+    seen: seenNone(),
     timer: undefined,
   };
   effect(
     () => {
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       return tracking(host, served);
     },
     { timing: 'layout' },

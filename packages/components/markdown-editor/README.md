@@ -1,24 +1,44 @@
 # @vera-components/markdown-editor
 
-`<vera-markdown-editor>`: a Markdown editor over the `<textarea>` you write.
+A Markdown editor over the `<textarea>` you write, by a mark on the box around it and your buttons. The tag, `<vera-markdown-editor>`, does the same in the box's place.
+**It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/markdown-editor';
+import '@vera-components/markdown-editor/plain';
 
 document.body.innerHTML = `
   <form>
     <label for="body">Text</label>
-    <vera-markdown-editor>
+    <div data-vera-markdown-editor>
       <div role="toolbar" aria-label="Formatting">
-        <button type="button" data-format="bold" aria-pressed="false">Bold</button>
-        <button type="button" data-format="heading" value="2" aria-pressed="false">Heading</button>
-        <button type="button" data-format="link">Link</button>
+        <button type="button" data-vera-command="bold" aria-pressed="false">Bold</button>
+        <button type="button" data-vera-command="heading" value="2" aria-pressed="false">Heading</button>
+        <button type="button" data-vera-command="link">Link</button>
       </div>
       <textarea id="body" name="body" rows="8"></textarea>
-    </vera-markdown-editor>
+    </div>
   </form>`;
 ```
+
+## On your own box
+
+There is no sheet to link: the look comes with the live editor. The import needs no core, and serves a box a frame after it is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), a box is served only as the focus or a press comes to it: call `adopt(document)`, from the same import, after you add one, or `ready(box)`. A box that is taken out of the page gives its textarea back.
+
+| `<vera-markdown-editor>` | On your own box |
+| --- | --- |
+| `<vera-markdown-editor>` around the `<textarea>` and the buttons | `data-vera-markdown-editor` on your own element around them |
+| `data-format` on a button | `data-vera-command` |
+| `tab-indents`, `symbols`, `load`, `accepts-files` | `data-vera-tab-indents`, `data-vera-symbols`, `data-vera-load`, `data-vera-accepts-files` |
+| `upload-label`, `suggest-label` and every other word | the same with `data-vera-` before it: `data-vera-upload-label` |
+| `editor.plugins = list` | `setPlugins(box, list)`, from the same import, before the live editor loads |
+| `editor.format(name, value)`, `insert`, `commands`, `select`, `reveal`, `receive`, `ready` | the same, as functions with the box first: `format(box, 'bold')` |
+| `editor.selection` | `selectionOf(box)` |
+| the events, from the element | the same, from the box |
+| the other entries (`tables`, `suggest`, `uploads`, `marks`, …) | the same, with the box for the editor |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 - **The textarea stays the form's.** Its text is plain Markdown, and the form, the label, validation, reset and restore are its own. With no
   script it is a textarea, and the buttons do nothing.
@@ -268,3 +288,22 @@ document.body.innerHTML = `
   (a phone has no Ctrl), `openSearch(editor)` from the same entry; false where the live editor or the plugin is not there. `search({ top: false, words: { Find: 'Suchen' } })` puts the panel under
   the text and gives its words, by the names CodeMirror has for them. What is typed in the panel is no `input` or `change` of your form.
 - **Not in this version:** a preview (your own renderer and sanitizer, in a tab of `<vera-tabs>`), a new row by Tab. Not tried by hand yet: the live editor with a screen reader, on a phone, or with an input method; Enter on a phone's keyboard, a dropped file, a screen reader on `aria-pressed`.
+
+## The tag, `<vera-markdown-editor>`, until the next minor version
+
+```js
+import '@vera-components/markdown-editor';
+
+document.body.innerHTML = `
+  <form>
+    <label for="body">Text</label>
+    <vera-markdown-editor>
+      <div role="toolbar" aria-label="Formatting">
+        <button type="button" data-format="bold" aria-pressed="false">Bold</button>
+        <button type="button" data-format="heading" value="2" aria-pressed="false">Heading</button>
+        <button type="button" data-format="link">Link</button>
+      </div>
+      <textarea id="body" name="body" rows="8"></textarea>
+    </vera-markdown-editor>
+  </form>`;
+```

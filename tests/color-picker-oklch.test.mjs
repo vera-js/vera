@@ -9,7 +9,8 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { load } from './dist.mjs';
 
 const warned = [];
-console.warn = (...args) => warned.push(String(args[0]));
+/** But for the line that the tag goes away, which `color-picker-swatches.test.mjs` holds. */
+console.warn = (...args) => String(args[0]).trim().endsWith('(color-picker-tag-goes)') || warned.push(String(args[0]));
 /** jsdom says on its own console that it has no canvas; that is the net's limit. */
 const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
 const win = dom.window;

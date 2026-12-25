@@ -10,8 +10,12 @@ export const PROSE: Record<string, Prose> = {
     'lacks role="separator", tabindex or aria-orientation, so a keyboard or a screen reader cannot use it.',
     'Write role="separator" tabindex="0" and aria-orientation: "vertical" for a line between left and right, "horizontal" for one between top and bottom.',
   ],
+  'resizer-steps-renamed': (written) => [
+    'has its step sizes in data-vera-steps, which is the mark of a list of steps, and is read here only until the next minor version.',
+    `Write data-vera-step-sizes=${written}.`,
+  ],
   'resizer-steps': (written) => [
-    `has data-vera-steps=${written}, which is not two whole numbers over 0, so an arrow moves it 10 pixels and with Shift 50.`,
-    'Write the pixels of an arrow and of an arrow with Shift: data-vera-steps="16 64".',
+    `has data-vera-step-sizes=${written}, which is not two whole numbers over 0, so an arrow moves it 10 pixels and with Shift 50.`,
+    'Write the pixels of an arrow and of an arrow with Shift: data-vera-step-sizes="16 64".',
   ],
 };

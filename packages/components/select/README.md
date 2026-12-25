@@ -23,6 +23,9 @@ element children on engines without the customizable-select relaxation. `selecte
 value and the form-reset default. HTML seeds, the `.options` property wins. Where no option is `selected`, a form's reset goes
 back to the value the select was first drawn with: `value="a"` in HTML or JSX, or `select.value = 'a'` before you append it. A value written later is not a default.
 
+Options may come into a select already in the page, all at once or one by one: they are read as those drawn with it are, `selected` too, unless
+the user or the page has chosen by then. With `light` the markup is read once, as the element comes into the page: give later ones by `.options`.
+
 An option may have an empty value, as "None" often does, and `select.value = ''` chooses it. Where no option has it, `''` chooses
 nothing until one that has it comes; `null` always chooses nothing. As in a native select, `required` asks for another where the
 empty one is the first.
@@ -164,6 +167,10 @@ select.options = fontOptions(select.options);
 - **Kinds** (serif, sans-serif, monospace, by hand) are groups: write them as `<optgroup label="Serif">`; `fontOptions` keeps each option's group.
 - **Not here:** weights and styles (other controls of yours), trying a font out as the arrows move, the fonts of the computer. The browser rows run on Playwright's Chromium, Firefox and WebKit, on Windows.
 
+## A label
+
+`<label for>` its id, or a `<label>` around it. A press on the label's words focuses the trigger and does not open the list, as with a native select.
+
 ## A hint and an error
 
 `aria-describedby` and `aria-invalid` on the element are said by its trigger, where the focus is. The hint's text is read as it
@@ -192,11 +199,26 @@ carries its own.
 - **State is styleable** with `light` (`::part()` takes no attribute after it): open/closed and the active row are `data-state`/`data-active`
   attributes, for `data-[state=open]:` -style variants.
 
+## Its width
+
+It is as wide as its place. `<vera-select sizing="options">` is as wide as its longest choice, as a native `<select>` is, so it stands in a toolbar or a line of text and keeps its width when another
+is chosen. The three labels with the most letters are measured, and the placeholder: a label with fewer letters that is still drawn wider than those widens it while it is chosen. An icon is not counted, so give a
+select whose options have one a `min-inline-size`. Options that come later change it, and a `max-inline-size` of yours holds. A trigger or a value of your own keeps its own width, and a `multi` select is as wide as its place.
+
 ## Typing on the closed select
 
 A letter typed on a closed select opens it. With a search line (`searchable`, `creatable`, `remote` or a `search` slot of yours) the letter is
 the first of the search's text, so "lis" typed at once searches for "lis". Without one the letters move the highlight to the option that begins with
 them, as in a native `<select>`. Space, Enter and the up and down arrows open it and type nothing.
+
+The search line is an `<input part="search">`, there only while something is searched. With `light` it is in your page, so a script that looks for
+the inputs of a form finds it too.
+
+## The focus after a choice
+
+It goes back to the trigger from the list, from nowhere, and from a box around the select, where Safari leaves it for a button pressed. A `change` listener of yours that moves it, to the next field for one, keeps it there,
+and so does a field that had it all along, as where a script or a shortcut opened the list. To send it to a box around the select on purpose, wait a microtask (`queueMicrotask`) in the listener.
+With `multi` the list stays open and the focus with it.
 
 ## The select's surface
 

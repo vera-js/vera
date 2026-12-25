@@ -45,7 +45,7 @@ const PINS = {
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 23, // 24 → 23 (2026-12-22): the same, deactivateElement; 23 → 24 (2026-12-05): the same, runAttrAssignments inline; 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
   'packages/directives/dist/vera-directives-allow-refresh.min.js': 1, // new 2026-12-23: refreshTarget in the gate, run when a page writes a refresh's content
-  'packages/directives/dist/vera-directives-compile.min.js': 3, // new (2026-12-24), read by source line, not raced: what a text compiles to, the refusal of an unknown action and the reader of calls, each once a compile
+  'packages/directives/dist/vera-directives-compile.min.js': 4, // 3 → 4 (2026-12-25), read in the bundle, not raced: what a `missing` is asked for, made once a compile that has one; new (2026-12-24), read by source line, not raced: what a text compiles to, the refusal of an unknown action and the reader of calls, each once a compile
   'packages/directives/dist/vera-directives-each.min.js': 2, // new (2026-12-24), read by source line, not raced: the rows already on the page, once a list, and which rows stay, once a draw; the move of a row is marked to stay a call: it runs for each row that is new or moves
   'packages/directives/dist/vera-directives-core.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
   'packages/directives/dist/vera-directives.min.js': 33, // 34 → 33 (2026-12-22): the same, deactivateElement; 35 → 34 (2026-12-09): remote's resolveUrl judges the address that answered too, its second caller; 81 → 35 (2026-12-05): the motion pack left the root (directives carries no motion), and runAttrAssignments stays inline as before; 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
@@ -55,28 +55,28 @@ const PINS = {
   'packages/components/icon/dist/vera-icon.min.js': 2,
   'packages/components/kbd/dist/vera-kbd-element.min.js': 4,
   'packages/components/kbd/dist/vera-kbd.min.js': 5,
-  'packages/components/select/dist/vera-select-elements.min.js': 5,
+  'packages/components/select/dist/vera-select-elements.min.js': 6, // 5 → 6 (2026-12-24): the longest labels, in a render with sizing="options" alone
   'packages/components/spinner/dist/vera-spinner-element.min.js': 0,
   /** The tenth is borrow(), called once, where an input with a clear button is wired: once per such input, never per key (by reading the bundle). */
-  'packages/components/input/dist/vera-input-element.min.js': 12, // 7 → 12 (2026-12-23): a shortcut's reading, once per input that has one, and whether a key is composing; 8 → 7 (2026-12-23): the default input's attribute copy, with one caller, is gone; what serves `value` stays calls
+  'packages/components/input/dist/vera-input-element.min.js': 18, // 12 → 18 (2026-12-25), read in the bundle, not raced: six of its serving's, once per input, and of a shortcut's key; 7 → 12 (2026-12-23): a shortcut's reading, once per input that has one, and whether a key is composing; 8 → 7 (2026-12-23): the default input's attribute copy, with one caller, is gone; what serves `value` stays calls
   /** New (2026-12-03): one-caller helpers of a press, a key or a focus on the bar; none runs in a move but the write itself. Not raced yet. */
   'packages/components/resizer/dist/vera-resizer.min.js': 7,
   /** New (2026-12-03): one-caller helpers of a connect, a change of the panes or a gesture's end. Not raced yet. */
   'packages/components/split-view/dist/vera-split-view-element.min.js': 14,
   'packages/components/split-view/dist/vera-split-view.min.js': 14,
-  'packages/components/input/dist/vera-input.min.js': 12, // 7 → 12 (2026-12-23): a shortcut's reading, once per input that has one, and whether a key is composing; 8 → 7 (2026-12-23): the same
+  'packages/components/input/dist/vera-input.min.js': 18, // 12 → 18 (2026-12-25), read in the bundle, not raced: six of its serving's, once per input, and of a shortcut's key; 7 → 12 (2026-12-23): a shortcut's reading, once per input that has one, and whether a key is composing; 8 → 7 (2026-12-23): the same
   /** 3 (2026-11-25, new): the stepper's parts and its adoptOwnSheet, one caller each, run once per number input served (never per frame), and the box selector its sheet builds once, at load. */
-  'packages/components/input/dist/vera-input-stepper.min.js': 3,
+  'packages/components/input/dist/vera-input-stepper.min.js': 5, // 3 → 5 (2026-12-25), read in the bundle, not raced: its two buttons and their rules, once per input with steps
   'packages/components/spinner/dist/vera-spinner.min.js': 0,
   /**
    * Dialog's three, read in the built bundles 2026-12-03, not raced: borrowStyle and dragOn, once per placed dialog with a handle, and composing, at a key
    * in a nonmodal one. A dialog with neither runs none of them.
    */
-  'packages/components/dialog/dist/vera-dialog-element.min.js': 4, // 3 → 4 (2026-12-23): whether it stays, once an opening
-  'packages/components/dialog/dist/vera-dialog-ask.min.js': 4, // new (2026-12-23): the hearing of each try to leave, once an opening
-  'packages/components/dialog/dist/vera-dialog.min.js': 4, // 3 → 4 (2026-12-23): whether it stays, once an opening
+  'packages/components/dialog/dist/vera-dialog-element.min.js': 12, // 4 → 12 (2026-12-25), read in the bundle, not raced: eight of what an open or a close does, shared with the plain form: its name, the press and the Escape beside it, the drag's start; 3 → 4 (2026-12-23): whether it stays, once an opening
+  'packages/components/dialog/dist/vera-dialog-ask.min.js': 12, // 4 → 12 (2026-12-25), read in the bundle, not raced: eight of what an open or a close does, shared with the plain form: its name, the press and the Escape beside it, the drag's start; new (2026-12-23): the hearing of each try to leave, once an opening
+  'packages/components/dialog/dist/vera-dialog.min.js': 12, // 4 → 12 (2026-12-25), read in the bundle, not raced: eight of what an open or a close does, shared with the plain form: its name, the press and the Escape beside it, the drag's start; 3 → 4 (2026-12-23): whether it stays, once an opening
   /** 1 (2026-12-23, new): afterMotion, once per question answered. */
-  'packages/components/dialog/dist/vera-dialog-confirm.min.js': 1,
+  'packages/components/dialog/dist/vera-dialog-confirm.min.js': 2, // 1 → 2 (2026-12-25), read in the bundle, not raced: its opening and the events told for it, once per question
   /**
    * 6 each (2026-11-25, new): checkbox's one-caller helpers (the input lookup, the tracking, the marks and their writes,
    * the serving, the mixed listener) run once per input served, never per frame; these bytes were raced headed on
@@ -102,17 +102,17 @@ const PINS = {
    * once per element connected; neither runs per frame. These bytes were raced headed on three engines, against the
    * floor and against Shoelace and Chakra.
    */
-  'packages/components/tree/dist/vera-tree-element.min.js': 6,
-  'packages/components/tree/dist/vera-tree.min.js': 6,
+  'packages/components/tree/dist/vera-tree-element.min.js': 9, // 7 → 9 (2026-12-25), read in the bundle, not raced: a page's own toggle and move, a call each; 6 → 7 (2026-12-24): the report of a page's isOpen that throws, only then
+  'packages/components/tree/dist/vera-tree.min.js': 9, // 7 → 9 (2026-12-25), read in the bundle, not raced: a page's own toggle and move, a call each; 6 → 7 (2026-12-24): the report of a page's isOpen that throws, only then
   /** The opt-in form entry: the tree's 6, and 4 of its form helpers with one caller each (raced as built, its tree-form and tree-select cells). */
-  'packages/components/tree/dist/vera-tree-form.min.js': 9, // 10 → 9 (2026-12-23): a helper left, or got a second caller
+  'packages/components/tree/dist/vera-tree-form.min.js': 13, // 10 → 13 (2026-12-25), read in the bundle, not raced: a page's own toggle and move, a call each, and the order a form gives back, once per reset; 9 → 10 (2026-12-24): the report of a page's isOpen that throws, only then. 10 → 9 (2026-12-23): a helper left, or got a second caller
   /**
    * New 2026-12-02, read from the built bundles, not raced yet. Every one holds the shared adoptOwnSheet, called once per
    * element connected. Button's other four: the observer of its children and the marks on the control, once per control
    * served or changed, and the two of its pending state. Toolbar's other two run at a key or a press: the caret of a text
    * field, and the pressed state of a toggle. Tooltip's other one builds a rule of its sheet, at load. None runs per frame.
    */
-  'packages/components-utils/dist/vera-components-utils.min.js': 7, // 5 → 7 (2026-12-23): the outline's list and an ancestor's language or dialog, in the parts two editors share; each once per press or connect; private, inlined into the components and never shipped
+  'packages/components-utils/dist/vera-components-utils.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: what is to run while an element lives, once per listener; 5 → 7 (2026-12-23): the outline's list and an ancestor's language or dialog, in the parts two editors share; each once per press or connect; private, inlined into the components and never shipped
   /**
    * New 2026-12-02, counted in the built bundles, not raced and not looked at one by one: the floor a later change is held to. What one serves runs
    * once per element connected or at a key or a press; whether one is in a path that runs per frame is not known from this count.
@@ -121,42 +121,42 @@ const PINS = {
   'packages/components/button-group/dist/vera-button-group.min.js': 0,
   'packages/components/carousel/dist/vera-carousel-element.min.js': 8, // 6 → 8 (2026-12-22): pagesOf has one caller since the two axes share one measure (once per measure), and unmoved is asked once per rest; neither runs per frame. Read in the bundle and counted; timing owed
   'packages/components/carousel/dist/vera-carousel.min.js': 8, // the same two
-  'packages/components/code-editor/dist/vera-code-editor-element.min.js': 12, // 10 → 12 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
+  'packages/components/code-editor/dist/vera-code-editor-element.min.js': 19, // 12 → 19 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and the functions of a page (select, reveal, problems, plugins), a call each; 10 → 12 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
   'packages/components/code-editor/dist/vera-code-editor-live.min.js': 5, // 2 → 5 (2026-12-23: receive()'s steps (the changes between two texts, their places, two sets of changes merged), run once per text that comes from outside, never at a key)
   'packages/components/code-editor/dist/vera-code-editor-marks.min.js': 5, // 0 → 5 (2026-12-23): its state field, and the difference of two texts and a place's bounds: a script's write of marks, never a key
   'packages/components/code-editor/dist/vera-code-editor-search.min.js': 1, // 0 → 1 (2026-12-23): openSearch's way to its editor, once a call
   'packages/components/code-editor/dist/vera-code-editor-suggestions.min.js': 6, // 0 → 6 (2026-12-23): its state field, and the difference of two texts: a script's write or an answer, never a key
-  'packages/components/code-editor/dist/vera-code-editor.min.js': 12, // 10 → 12 (2026-12-23): the same two
-  'packages/components/color-picker/dist/vera-color-picker-element.min.js': 10, // 9 → 10: setupIn, called once as the module is evaluated
-  'packages/components/color-picker/dist/vera-color-picker-oklch.min.js': 9, // 10 → 9 (2026-12-23): a helper left, or got a second caller; new: the element's; the space's own are called through it
-  'packages/components/color-picker/dist/vera-color-picker.min.js': 10, // the same as its ./element
+  'packages/components/code-editor/dist/vera-code-editor.min.js': 19, // 12 → 19 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and the functions of a page (select, reveal, problems, plugins), a call each; 10 → 12 (2026-12-23): the same two
+  'packages/components/color-picker/dist/vera-color-picker-element.min.js': 12, // 10 → 12 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per picker, and the reset it follows; 9 → 10: setupIn, called once as the module is evaluated
+  'packages/components/color-picker/dist/vera-color-picker-oklch.min.js': 11, // 9 → 11 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per picker, and the reset it follows; 10 → 9 (2026-12-23): a helper left, or got a second caller; new: the element's; the space's own are called through it
+  'packages/components/color-picker/dist/vera-color-picker.min.js': 12, // 10 → 12 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per picker, and the reset it follows; the same as its ./element
   'packages/components/copy-button/dist/vera-copy-button.min.js': 4,
-  'packages/components/gradient-editor/dist/vera-gradient-editor-element.min.js': 19,
-  'packages/components/gradient-editor/dist/vera-gradient-editor.min.js': 19,
-  'packages/components/hover-card/dist/vera-hover-card.min.js': 5, // 4 → 5 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
+  'packages/components/gradient-editor/dist/vera-gradient-editor-element.min.js': 21, // 19 → 21 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per editor, and the reset it follows
+  'packages/components/gradient-editor/dist/vera-gradient-editor.min.js': 21, // 19 → 21 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per editor, and the reset it follows
+  'packages/components/hover-card/dist/vera-hover-card.min.js': 6, // 5 → 6 (2026-12-24): unmarkPlaced, once at the end of a closing; read by source line, not raced; 4 → 5 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
   'packages/components/image-cropper/dist/vera-image-cropper-element.min.js': 11, // 9 → 11 (2026-12-23): a quarter turn, once a press; 8 → 10: the turn's arithmetic, at a press alone; 10 → 9: zoomTo has a second caller, the pinch
   'packages/components/image-cropper/dist/vera-image-cropper-export.min.js': 7, // 6 → 7 (2026-12-23): one toFile() call; 5 → 6: the same arithmetic, once a file
   'packages/components/image-cropper/dist/vera-image-cropper.min.js': 11, // 9 → 11 (2026-12-23): a quarter turn, once a press
   'packages/components/image/dist/vera-image.min.js': 1,
-  'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 7,
-  'packages/components/inline-edit/dist/vera-inline-edit.min.js': 7,
-  'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 18, // 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
+  'packages/components/inline-edit/dist/vera-inline-edit-element.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
+  'packages/components/inline-edit/dist/vera-inline-edit.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
+  'packages/components/markdown-editor/dist/vera-markdown-editor-element.min.js': 27, // 18 → 27 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and the functions of a page (format, insert, select, reveal), a call each; 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23: receive()'s answer before the editor is there, and the write of a text into the textarea, each with one caller and run once per text a page hands in)
   'packages/components/markdown-editor/dist/vera-markdown-editor-live.min.js': 21, // 14 → 21 (2026-12-23): the parts of one command, press or outside write; what runs in a loop or at every key is marked to stay a call; 11 → 14 (2026-12-23: receive()'s steps (the changes between two texts, their places, two sets of changes merged), run once per text that comes from outside, never at a key)
   'packages/components/markdown-editor/dist/vera-markdown-editor-marks.min.js': 5, // 0 → 5 (2026-12-23): its state field, and the difference of two texts and a place's bounds: a script's write of marks, never a key
   'packages/components/markdown-editor/dist/vera-markdown-editor-search.min.js': 1, // 0 → 1 (2026-12-23): openSearch's way to its editor, once a call
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggestions.min.js': 6, // 0 → 6 (2026-12-23): its state field, and the difference of two texts: a script's write or an answer, never a key
-  'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 18, // 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23): the same two
-  'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 9,
+  'packages/components/markdown-editor/dist/vera-markdown-editor.min.js': 27, // 18 → 27 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and the functions of a page (format, insert, select, reveal), a call each; 22 → 18 (2026-12-23): a helper left, or got a second caller; 20 → 22 (2026-12-23): the same two
+  'packages/components/rich-text-editor/dist/vera-rich-text-editor-element.min.js': 11, // 9 → 11 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and a page's format
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-live.min.js': 18, // 17 → 18 (2026-12-24): what a spec keeps, asked once for each node and mark of the schema; 14 → 17 (2026-12-23): what a load reads (the page's pieces, its schema, an untrusted text around it) and what a paste drops; none runs at a letter
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-list-view.min.js': 4,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-outline.min.js': 3, // 0 → 3 (2026-12-23): the list, drawn when a heading changed
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-shortcuts.min.js': 0,
   'packages/components/rich-text-editor/dist/vera-rich-text-editor-typing.min.js': 0,
-  'packages/components/rich-text-editor/dist/vera-rich-text-editor.min.js': 9,
-  'packages/components/menubar/dist/vera-menubar-element.min.js': 2,
-  'packages/components/menubar/dist/vera-menubar.min.js': 2,
+  'packages/components/rich-text-editor/dist/vera-rich-text-editor.min.js': 11, // 9 → 11 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per editor, its reset, and a page's format
+  'packages/components/menubar/dist/vera-menubar-element.min.js': 4, // 2 → 4 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per bar, and what a menu's open does
+  'packages/components/menubar/dist/vera-menubar.min.js': 4, // 2 → 4 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per bar, and what a menu's open does
   'packages/components/nav/dist/vera-nav.min.js': 0,
-  'packages/components/popover/dist/vera-popover.min.js': 2,
+  'packages/components/popover/dist/vera-popover.min.js': 4, // 3 → 4 (2026-12-24): unmarkPlaced, once at the end of a closing; read by source line, not raced; 2 → 3 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/repeater/dist/vera-repeater-element.min.js': 9,
   'packages/components/repeater/dist/vera-repeater.min.js': 9,
   'packages/components/select/dist/vera-select-fonts.min.js': 1,
@@ -164,74 +164,74 @@ const PINS = {
   'packages/components/signature-pad/dist/vera-signature-pad-element.min.js': 6,
   'packages/components/signature-pad/dist/vera-signature-pad.min.js': 6,
   'packages/components/signature-pad/dist/vera-signature-pad-export.min.js': 0,
-  'packages/components/toc/dist/vera-toc-element.min.js': 3,
-  'packages/components/toc/dist/vera-toc.min.js': 3,
+  'packages/components/toc/dist/vera-toc-element.min.js': 4, // 3 → 4 (2026-12-25), read in the bundle, not raced: the observer of the page's headings, once per list
+  'packages/components/toc/dist/vera-toc.min.js': 4, // 3 → 4 (2026-12-25), read in the bundle, not raced: the observer of the page's headings, once per list
   'packages/components/tour/dist/vera-tour-element.min.js': 8,
   'packages/components/tour/dist/vera-tour.min.js': 8,
-  'packages/components/avatar/dist/vera-avatar-element.min.js': 6,
-  'packages/components/avatar/dist/vera-avatar.min.js': 6,
+  'packages/components/avatar/dist/vera-avatar-element.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: whose initials they are, once per avatar
+  'packages/components/avatar/dist/vera-avatar.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: whose initials they are, once per avatar
   'packages/components/breadcrumb/dist/vera-breadcrumb.min.js': 0,
-  'packages/components/calendar/dist/vera-calendar-element.min.js': 5, // 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
-  'packages/components/calendar/dist/vera-calendar.min.js': 5, // 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
+  'packages/components/calendar/dist/vera-calendar-element.min.js': 6, // 5 → 6 (2026-12-25), read in the bundle, not raced: whether a day is taken, asked once a press; 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
+  'packages/components/calendar/dist/vera-calendar.min.js': 6, // 5 → 6 (2026-12-25), read in the bundle, not raced: whether a day is taken, asked once a press; 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
   'packages/components/chip/dist/vera-chip.min.js': 0,
   'packages/components/color-swatch/dist/vera-color-swatch.min.js': 0,
-  'packages/components/combobox/dist/vera-combobox-element.min.js': 11, // 14 → 11 (2026-12-23): a helper left, or got a second caller
-  'packages/components/combobox/dist/vera-combobox.min.js': 11, // 14 → 11 (2026-12-23): a helper left, or got a second caller
+  'packages/components/combobox/dist/vera-combobox-element.min.js': 12, // 11 → 12 (2026-12-25), read in the bundle, not raced: its serving, shared with the plain form, once per box; 14 → 11 (2026-12-23): a helper left, or got a second caller
+  'packages/components/combobox/dist/vera-combobox.min.js': 12, // 11 → 12 (2026-12-25), read in the bundle, not raced: its serving, shared with the plain form, once per box; 14 → 11 (2026-12-23): a helper left, or got a second caller
   'packages/components/command-palette/dist/vera-command-palette-element.min.js': 14, // 15 → 14 (2026-12-06): the modifier words moved to components-utils' shortcutModifier, shared with kbd and menu
   'packages/components/command-palette/dist/vera-command-palette.min.js': 14, // 15 → 14 (2026-12-06): the modifier words moved to components-utils' shortcutModifier, shared with kbd and menu
   'packages/components/data-grid/dist/vera-data-grid-element.min.js': 13, // 14 → 13 (2026-12-23): a helper left, or got a second caller
   /** New (2026-12-23): the element's, and the filter's one-caller helpers, each run at a connect or once a typed letter. */
-  'packages/components/data-grid/dist/vera-data-grid-filter.min.js': 12, // 20 → 12 (2026-12-23): a helper left, or got a second caller
+  'packages/components/data-grid/dist/vera-data-grid-filter.min.js': 13, // 12 → 13 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per filter, and the reset it follows; 20 → 12 (2026-12-23): a helper left, or got a second caller
   'packages/components/data-grid/dist/vera-data-grid.min.js': 13, // 14 → 13 (2026-12-23): a helper left, or got a second caller
-  'packages/components/date-picker/dist/vera-date-picker-element.min.js': 11, // 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
-  'packages/components/date-picker/dist/vera-date-picker.min.js': 11, // 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
+  'packages/components/date-picker/dist/vera-date-picker-element.min.js': 14, // 10 → 14 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, its popover's place and placing, and what is to run while the element lives, kept on it, once per picker; 11 → 10 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
+  'packages/components/date-picker/dist/vera-date-picker.min.js': 14, // 10 → 14 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, its popover's place and placing, and what is to run while the element lives, kept on it, once per picker; 11 → 10 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 8 → 11 (2026-12-23): the fields' own popup, made once when it is first opened, and what an opening reads
   'packages/components/disclosure/dist/vera-disclosure.min.js': 0,
   'packages/components/error-summary/dist/vera-error-summary.min.js': 6,
-  'packages/components/file-input/dist/vera-file-input-element.min.js': 7, // 6 → 7 (2026-12-24): the sheet's lookedUnder, once at load
-  'packages/components/file-input/dist/vera-file-input.min.js': 7, // 6 → 7 (2026-12-24): the sheet's lookedUnder, once at load
-  'packages/components/format-number/dist/vera-format-number-element.min.js': 10,
-  'packages/components/format-number/dist/vera-format-number.min.js': 10,
-  'packages/components/listbox/dist/vera-listbox-element.min.js': 6,
-  'packages/components/listbox/dist/vera-listbox.min.js': 6,
-  'packages/components/local-time/dist/vera-local-time-element.min.js': 10,
-  'packages/components/local-time/dist/vera-local-time.min.js': 10,
-  'packages/components/notification-center/dist/vera-notification-center-element.min.js': 11,
-  'packages/components/notification-center/dist/vera-notification-center.min.js': 11,
-  'packages/components/otp-input/dist/vera-otp-input-element.min.js': 6, // 7 → 6 (2026-12-23): a helper left, or got a second caller
-  'packages/components/otp-input/dist/vera-otp-input.min.js': 6, // 7 → 6 (2026-12-23): a helper left, or got a second caller
+  'packages/components/file-input/dist/vera-file-input-element.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per input; 6 → 7 (2026-12-24): the sheet's lookedUnder, once at load
+  'packages/components/file-input/dist/vera-file-input.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per input; 6 → 7 (2026-12-24): the sheet's lookedUnder, once at load
+  'packages/components/format-number/dist/vera-format-number-element.min.js': 12, // 10 → 12 (2026-12-25), read in the bundle, not raced: its writer, once per element
+  'packages/components/format-number/dist/vera-format-number.min.js': 12, // 10 → 12 (2026-12-25), read in the bundle, not raced: its writer, once per element
+  'packages/components/listbox/dist/vera-listbox-element.min.js': 8, // 6 → 8 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per list
+  'packages/components/listbox/dist/vera-listbox.min.js': 8, // 6 → 8 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per list
+  'packages/components/local-time/dist/vera-local-time-element.min.js': 11, // 10 → 11 (2026-12-25), read in the bundle, not raced: its writer, once per element
+  'packages/components/local-time/dist/vera-local-time.min.js': 11, // 10 → 11 (2026-12-25), read in the bundle, not raced: its writer, once per element
+  'packages/components/notification-center/dist/vera-notification-center-element.min.js': 10, // 12 → 10 (2026-12-24): markPlaced and the opened list's listener, each once an opening, are calls now; 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/notification-center/dist/vera-notification-center.min.js': 10, // 12 → 10 (2026-12-24): markPlaced and the opened list's listener, each once an opening, are calls now; 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/otp-input/dist/vera-otp-input-element.min.js': 9, // 6 → 9 (2026-12-25), read in the bundle, not raced: three of its serving's, once per field and per code typed; 7 → 6 (2026-12-23): a helper left, or got a second caller
+  'packages/components/otp-input/dist/vera-otp-input.min.js': 9, // 6 → 9 (2026-12-25), read in the bundle, not raced: three of its serving's, once per field and per code typed; 7 → 6 (2026-12-23): a helper left, or got a second caller
   'packages/components/pagination/dist/vera-pagination.min.js': 0,
   'packages/components/progress/dist/vera-progress-element.min.js': 10,
   'packages/components/progress/dist/vera-progress.min.js': 10,
-  'packages/components/radio-group/dist/vera-radio-group-element.min.js': 2,
-  'packages/components/radio-group/dist/vera-radio-group.min.js': 2,
-  'packages/components/range/dist/vera-range-element.min.js': 5, // 6 → 5 (2026-12-23): a helper left, or got a second caller
-  'packages/components/range/dist/vera-range.min.js': 5, // 6 → 5 (2026-12-23): a helper left, or got a second caller
+  'packages/components/radio-group/dist/vera-radio-group-element.min.js': 5, // 2 → 5 (2026-12-25), read in the bundle, not raced: the group's own state and what is to run while the element lives, kept on it, once per group
+  'packages/components/radio-group/dist/vera-radio-group.min.js': 5, // 2 → 5 (2026-12-25), read in the bundle, not raced: the group's own state and what is to run while the element lives, kept on it, once per group
+  'packages/components/range/dist/vera-range-element.min.js': 7, // 5 → 7 (2026-12-25), read in the bundle, not raced: the finder of what moved and its serving, once per range; 6 → 5 (2026-12-23): a helper left, or got a second caller
+  'packages/components/range/dist/vera-range.min.js': 7, // 5 → 7 (2026-12-25), read in the bundle, not raced: the finder of what moved and its serving, once per range; 6 → 5 (2026-12-23): a helper left, or got a second caller
   'packages/components/rating/dist/vera-rating-element.min.js': 2,
   'packages/components/rating/dist/vera-rating.min.js': 2,
-  'packages/components/relative-time/dist/vera-relative-time-element.min.js': 11,
-  'packages/components/relative-time/dist/vera-relative-time.min.js': 11,
-  'packages/components/sortable-list/dist/vera-sortable-list-element.min.js': 2,
-  'packages/components/sortable-list/dist/vera-sortable-list.min.js': 2,
+  'packages/components/relative-time/dist/vera-relative-time-element.min.js': 14, // 11 → 14 (2026-12-25), read in the bundle, not raced: what a write asks of the element (its clock, its title), once per write, a minute apart, and a page's update
+  'packages/components/relative-time/dist/vera-relative-time.min.js': 14, // 11 → 14 (2026-12-25), read in the bundle, not raced: what a write asks of the element (its clock, its title), once per write, a minute apart, and a page's update
+  'packages/components/sortable-list/dist/vera-sortable-list-element.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, once per list
+  'packages/components/sortable-list/dist/vera-sortable-list.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, once per list
   'packages/components/steps/dist/vera-steps.min.js': 0,
   'packages/components/table/dist/vera-table.min.js': 6, // 5 → 6 (2026-12-23): focus of a scrolling table's name, once per table
   /** New (2026-12-23): one-caller helpers of a press, a key or a focus on a handle; none runs in a move of a drag. */
   'packages/components/table/dist/vera-table-resize.min.js': 6, // 5 → 6 (2026-12-23): focus of a scrolling table's name, once per table
   /** New (2026-12-23): one-caller helpers of a press, a key, a drag's start or its end; the two a drag's move calls are kept calls by annotation. */
   'packages/components/table/dist/vera-table-move.min.js': 7, // 8 → 7 (2026-12-23): a helper left, or got a second caller
-  'packages/components/tag-input/dist/vera-tag-input-element.min.js': 4,
-  'packages/components/tag-input/dist/vera-tag-input.min.js': 4,
-  'packages/components/time-picker/dist/vera-time-picker-element.min.js': 12, // 14 → 12 (2026-12-23): a helper left, or got a second caller
-  'packages/components/time-picker/dist/vera-time-picker.min.js': 12, // 14 → 12 (2026-12-23): a helper left, or got a second caller
+  'packages/components/tag-input/dist/vera-tag-input-element.min.js': 6, // 4 → 6 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per field
+  'packages/components/tag-input/dist/vera-tag-input.min.js': 6, // 4 → 6 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per field
+  'packages/components/time-picker/dist/vera-time-picker-element.min.js': 14, // 11 → 14 (2026-12-25), read in the bundle, not raced: its popover's place and placing, and the observer of the page's own list, once per picker; 12 → 11 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 14 → 12 (2026-12-23): a helper left, or got a second caller
+  'packages/components/time-picker/dist/vera-time-picker.min.js': 14, // 11 → 14 (2026-12-25), read in the bundle, not raced: its popover's place and placing, and the observer of the page's own list, once per picker; 12 → 11 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 14 → 12 (2026-12-23): a helper left, or got a second caller
   'packages/components/timeline/dist/vera-timeline.min.js': 0,
   'packages/components/transfer-list/dist/vera-transfer-list-element.min.js': 10,
   'packages/components/transfer-list/dist/vera-transfer-list.min.js': 10,
   'packages/components/file-browser/dist/vera-file-browser-element.min.js': 16,
   'packages/components/file-browser/dist/vera-file-browser.min.js': 16,
   'packages/components/scheduler/dist/vera-scheduler-days-of.min.js': 1,
-  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 21, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
+  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 22, // 23 → 22 (2026-12-25), the finder of the page's list has more than one caller, so it is a kept function; 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
   'packages/components/scheduler/dist/vera-scheduler-views.min.js': 3,
   'packages/components/scheduler/dist/vera-scheduler-week.min.js': 5,
-  'packages/components/scheduler/dist/vera-scheduler.min.js': 21, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller
+  'packages/components/scheduler/dist/vera-scheduler.min.js': 22, // 23 → 22 (2026-12-25), the finder of the page's list has more than one caller, so it is a kept function; 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
   'packages/components/kanban/dist/vera-kanban-element.min.js': 3,
   'packages/components/kanban/dist/vera-kanban.min.js': 3,
   'packages/components/mention-input/dist/vera-mention-input-element.min.js': 18, // 17 → 18 (2026-12-24): the sheet's lookedUnder, once at load
@@ -242,58 +242,66 @@ const PINS = {
   'packages/hooks/dist/vera-hooks-virtual-range.min.js': 1,
   'packages/field-editor/dist/vera-field-editor-search.min.js': 1, // 0 → 1 (2026-12-23): openSearch's way to its editor, once a call
   'packages/field-editor/dist/vera-field-editor.min.js': 4, // 2 → 4 (2026-12-23): receive()'s steps, once per text from outside; private, inlined into the two editors and never shipped
-  'packages/components/alert/dist/vera-alert-element.min.js': 6, // 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
-  'packages/components/alert/dist/vera-alert.min.js': 6,
+  'packages/components/alert/dist/vera-alert-element.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: closeAlert, a press; 4 → 6 (2026-12-16): markEntering (the entering mark off two frames after it is written) adds both, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (alert mount, two-frame clock)
+  'packages/components/alert/dist/vera-alert.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: closeAlert, a press
   /** New (2026-12-24): the ./structure of eight, each its whole element with the look's sheet left out, so its sites are that one's, read there. */
-  'packages/components/button/dist/vera-button-structure.min.js': 4,
+  'packages/components/button/dist/vera-button-structure.min.js': 4, // 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
   'packages/components/carousel/dist/vera-carousel-structure.min.js': 8,
-  'packages/components/combobox/dist/vera-combobox-structure.min.js': 10, // the whole combobox has one more
-  'packages/components/dialog/dist/vera-dialog-structure.min.js': 4,
-  'packages/components/input/dist/vera-input-structure.min.js': 12,
+  'packages/components/combobox/dist/vera-combobox-structure.min.js': 11, // 10 → 11 (2026-12-25), read in the bundle, not raced: its serving, shared with the plain form, once per box; the whole combobox has one more
+  'packages/components/dialog/dist/vera-dialog-structure.min.js': 12, // 4 → 12 (2026-12-25), read in the bundle, not raced: eight of what an open or a close does, shared with the plain form: its name, the press and the Escape beside it, the drag's start
+  'packages/components/input/dist/vera-input-structure.min.js': 16, // 12 → 16 (2026-12-25), read in the bundle, not raced: six of its serving's, once per input, and of a shortcut's key
   'packages/components/lightbox/dist/vera-lightbox-structure.min.js': 8,
   'packages/components/switch/dist/vera-switch-structure.min.js': 6, // the whole switch has one more: the selector builder of its look
   'packages/components/tabs/dist/vera-tabs-structure.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   /** New (2026-12-24): the ./structure of 23 more, read the same way: each has its whole element's sites, or one fewer. */
-  'packages/components/calendar/dist/vera-calendar-structure.min.js': 5,
+  'packages/components/calendar/dist/vera-calendar-structure.min.js': 6, // 5 → 6 (2026-12-25), read in the bundle, not raced: whether a day is taken, asked once a press
   'packages/components/checkbox/dist/vera-checkbox-structure.min.js': 7, // the whole checkbox has one more
-  'packages/components/color-picker/dist/vera-color-picker-structure.min.js': 10,
+  'packages/components/color-picker/dist/vera-color-picker-structure.min.js': 12, // 10 → 12 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per picker, and the reset it follows
   'packages/components/command-palette/dist/vera-command-palette-structure.min.js': 14,
-  'packages/components/date-picker/dist/vera-date-picker-structure.min.js': 11,
+  'packages/components/date-picker/dist/vera-date-picker-structure.min.js': 14, // 10 → 14 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, its popover's place and placing, and what is to run while the element lives, kept on it, once per picker; 11 → 10 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted
   'packages/components/field/dist/vera-field-structure.min.js': 12,
-  'packages/components/gradient-editor/dist/vera-gradient-editor-structure.min.js': 19,
+  'packages/components/gradient-editor/dist/vera-gradient-editor-structure.min.js': 21, // 19 → 21 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per editor, and the reset it follows
   'packages/components/kanban/dist/vera-kanban-structure.min.js': 3,
-  'packages/components/listbox/dist/vera-listbox-structure.min.js': 6,
-  'packages/components/menu/dist/vera-menu-structure.min.js': 7,
-  'packages/components/menubar/dist/vera-menubar-structure.min.js': 2,
-  'packages/components/notification-center/dist/vera-notification-center-structure.min.js': 11,
-  'packages/components/otp-input/dist/vera-otp-input-structure.min.js': 5, // the whole otp-input has one more
-  'packages/components/radio-group/dist/vera-radio-group-structure.min.js': 2,
+  'packages/components/listbox/dist/vera-listbox-structure.min.js': 8, // 6 → 8 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per list
+  'packages/components/menu/dist/vera-menu-structure.min.js': 9, // 7 → 9 (2026-12-25), read in the bundle, not raced: its placing and what an open asks, once per open; 8 → 7 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/menubar/dist/vera-menubar-structure.min.js': 4, // 2 → 4 (2026-12-25), read in the bundle, not raced: its serving, taken apart for the plain form, once per bar, and what a menu's open does
+  'packages/components/notification-center/dist/vera-notification-center-structure.min.js': 10, // 12 → 10 (2026-12-24): markPlaced and the opened list's listener, each once an opening, are calls now; 11 → 12 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/otp-input/dist/vera-otp-input-structure.min.js': 7, // 5 → 7 (2026-12-25), read in the bundle, not raced: three of its serving's, once per field and per code typed; the whole otp-input has one more
+  'packages/components/radio-group/dist/vera-radio-group-structure.min.js': 5, // 2 → 5 (2026-12-25), read in the bundle, not raced: the group's own state and what is to run while the element lives, kept on it, once per group
   'packages/components/rating/dist/vera-rating-structure.min.js': 2,
   'packages/components/repeater/dist/vera-repeater-structure.min.js': 9,
   'packages/components/signature-pad/dist/vera-signature-pad-structure.min.js': 6,
-  'packages/components/sortable-list/dist/vera-sortable-list-structure.min.js': 2,
+  'packages/components/sortable-list/dist/vera-sortable-list-structure.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, once per list
   'packages/components/split-view/dist/vera-split-view-structure.min.js': 14,
-  'packages/components/tag-input/dist/vera-tag-input-structure.min.js': 4,
-  'packages/components/time-picker/dist/vera-time-picker-structure.min.js': 12,
+  'packages/components/tag-input/dist/vera-tag-input-structure.min.js': 6, // 4 → 6 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per field
+  'packages/components/time-picker/dist/vera-time-picker-structure.min.js': 14, // 11 → 14 (2026-12-25), read in the bundle, not raced: its popover's place and placing, and the observer of the page's own list, once per picker; 12 → 11 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted
   'packages/components/toast/dist/vera-toast-structure.min.js': 7,
   'packages/components/transfer-list/dist/vera-transfer-list-structure.min.js': 10,
-  'packages/components/button/dist/vera-button-element.min.js': 4,
-  'packages/components/button/dist/vera-button.min.js': 4,
+  /** New (2026-12-24): the ./structure of seven more, read the same way. */
+  'packages/components/file-input/dist/vera-file-input-structure.min.js': 8, // 6 → 8 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per input; the whole file-input has one more
+  'packages/components/image-cropper/dist/vera-image-cropper-structure.min.js': 11,
+  'packages/components/inline-edit/dist/vera-inline-edit-structure.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: the reset it follows, once per element
+  'packages/components/progress/dist/vera-progress-structure.min.js': 10,
+  'packages/components/toc/dist/vera-toc-structure.min.js': 4, // 3 → 4 (2026-12-25), read in the bundle, not raced: the observer of the page's headings, once per list
+  'packages/components/toolbar/dist/vera-toolbar-structure.min.js': 4,
+  'packages/components/tour/dist/vera-tour-structure.min.js': 8,
+  'packages/components/button/dist/vera-button-element.min.js': 4, // 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
+  'packages/components/button/dist/vera-button.min.js': 4, // 5 → 4 (2026-12-25), read in the bundle, not raced: a helper left, or got a second caller; 4 → 5 (2026-12-24), read by source line, not raced: the mark of a pending button, once a change of pending and never at mount
   'packages/components/textarea/dist/vera-textarea.min.js': 0,
   'packages/components/toast/dist/vera-toast-element.min.js': 6, // 5 → 6 (2026-12-16): markEntering adds it, counted on the raced bundles before and after it; raced headed on Chromium, Firefox and WebKit (toast mount, two-frame clock)
   'packages/components/toast/dist/vera-toast.min.js': 7,
   'packages/components/toolbar/dist/vera-toolbar-element.min.js': 4, // 3 → 4 (2026-12-23): whether a key is composing, once a key in the bar
   'packages/components/toolbar/dist/vera-toolbar.min.js': 4, // 3 → 4 (2026-12-23): whether a key is composing, once a key in the bar
-  'packages/components/tooltip/dist/vera-tooltip.min.js': 6, // 5 → 6 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
-  'packages/components/menu/dist/vera-menu-element.min.js': 6,
-  'packages/components/menu/dist/vera-menu.min.js': 7,
+  'packages/components/tooltip/dist/vera-tooltip.min.js': 7, // 6 → 7 (2026-12-24): unmarkPlaced, once at the end of a closing; read by source line, not raced; 5 → 6 (2026-12-23): Escape asks whether the trigger is in an open dialog or popover, once such a key
+  'packages/components/menu/dist/vera-menu-element.min.js': 9, // 6 → 9 (2026-12-25), read in the bundle, not raced: its placing and what an open asks, once per open; 7 → 6 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 6 → 7 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
+  'packages/components/menu/dist/vera-menu.min.js': 9, // 7 → 9 (2026-12-25), read in the bundle, not raced: its placing and what an open asks, once per open; 8 → 7 (2026-12-24): markPlaced, once an opening, is a call where markCrossed was pasted; 7 → 8 (2026-12-24): the focus kept for a popover in a shadow root, once at each opening and close
   'packages/components/tabs/dist/vera-tabs-element.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   'packages/components/tabs/dist/vera-tabs.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
-  'packages/components/select/dist/vera-select.min.js': 6,
+  'packages/components/select/dist/vera-select.min.js': 7, // 6 → 7 (2026-12-24): the longest labels, in a render with sizing="options" alone
   'packages/components/badge/dist/vera-badge.min.js': 0,
   'packages/components/card/dist/vera-card.min.js': 0,
-  'packages/components/chip-group/dist/vera-chip-group-element.min.js': 1,
-  'packages/components/chip-group/dist/vera-chip-group.min.js': 1,
+  'packages/components/chip-group/dist/vera-chip-group-element.min.js': 2, // 1 → 2 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, once per row of chips
+  'packages/components/chip-group/dist/vera-chip-group.min.js': 2, // 1 → 2 (2026-12-25), read in the bundle, not raced: the serving, shared with the plain form, once per row of chips
   'packages/components/code/dist/vera-code.min.js': 0,
   'packages/components/empty-state/dist/vera-empty-state.min.js': 0,
   'packages/components/lightbox/dist/vera-lightbox-element.min.js': 8,
@@ -378,19 +386,64 @@ const PINS = {
    */
   'packages/styles/dist/vera-styles-css-served.min.js': 5,
   'packages/components/code-editor/dist/vera-code-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
-  'packages/components/markdown-editor/dist/vera-markdown-editor-link-card.min.js': 11, // new (2026-12-23): once a card shown, or at the editor's start
+  'packages/components/markdown-editor/dist/vera-markdown-editor-link-card.min.js': 12, // 11 → 12 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): once a card shown, or at the editor's start
   'packages/components/markdown-editor/dist/vera-markdown-editor-outline.min.js': 4, // new (2026-12-23): the list, drawn when a heading changed
   'packages/components/markdown-editor/dist/vera-markdown-editor-paste.min.js': 4, // new (2026-12-23): once a paste
-  'packages/components/markdown-editor/dist/vera-markdown-editor-pictures.min.js': 2, // new (2026-12-23): once a view update
+  'packages/components/markdown-editor/dist/vera-markdown-editor-pictures.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): once a view update
   'packages/components/markdown-editor/dist/vera-markdown-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggest.min.js': 14, // new (2026-12-23): an open list's draw; a typed letter runs the two that say where it is
-  'packages/components/markdown-editor/dist/vera-markdown-editor-tables.min.js': 7, // new (2026-12-23): one press of a table tool; the width of a cell once a cell in it
+  'packages/components/markdown-editor/dist/vera-markdown-editor-tables.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): one press of a table tool; the width of a cell once a cell in it
   'packages/components/markdown-editor/dist/vera-markdown-editor-typography.min.js': 4, // new (2026-12-23): a typed letter, in the entry a page asks for
   'packages/components/markdown-editor/dist/vera-markdown-editor-unseen.min.js': 5, // new (2026-12-23): one deletion or one typed letter with symbols="never"
   'packages/components/markdown-editor/dist/vera-markdown-editor-uploads.min.js': 6, // new (2026-12-23): one file, or a press on its button
   'packages/field-editor/dist/vera-field-editor-marks.min.js': 5, // new (2026-12-23): its state field, and the difference of two texts and a place's bounds: a script's write of marks, never a key
   'packages/field-editor/dist/vera-field-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
   'packages/field-editor/dist/vera-field-editor-suggestions.min.js': 6, // new (2026-12-23): its state field, and the difference of two texts: a script's write or an answer, never a key
+  /** New (2026-12-25): the plain forms. What is pasted in is their serving, once per element, and the reading of an element's own look. Read, not raced. */
+  'packages/components/alert/dist/vera-alert-plain.min.js': 11,
+  'packages/components/avatar/dist/vera-avatar-plain.min.js': 11,
+  'packages/components/button/dist/vera-button-plain.min.js': 2,
+  'packages/components/checkbox/dist/vera-checkbox-plain.min.js': 1,
+  'packages/components/chip-group/dist/vera-chip-group-plain.min.js': 5,
+  'packages/components/code-editor/dist/vera-code-editor-plain.min.js': 17,
+  'packages/components/color-picker/dist/vera-color-picker-plain-oklch.min.js': 13,
+  'packages/components/color-picker/dist/vera-color-picker-plain.min.js': 15,
+  'packages/components/combobox/dist/vera-combobox-plain.min.js': 14,
+  'packages/components/data-grid/dist/vera-data-grid-plain-filter.min.js': 17,
+  'packages/components/data-grid/dist/vera-data-grid-plain.min.js': 17,
+  'packages/components/date-picker/dist/vera-date-picker-plain.min.js': 16,
+  'packages/components/dialog/dist/vera-dialog-plain-ask.min.js': 12,
+  'packages/components/dialog/dist/vera-dialog-plain.min.js': 13,
+  'packages/components/file-input/dist/vera-file-input-plain.min.js': 11,
+  'packages/components/format-number/dist/vera-format-number-plain.min.js': 13,
+  'packages/components/gradient-editor/dist/vera-gradient-editor-plain.min.js': 24,
+  'packages/components/icon/dist/vera-icon-plain.min.js': 0,
+  'packages/components/inline-edit/dist/vera-inline-edit-plain.min.js': 8,
+  'packages/components/input/dist/vera-input-plain-stepper.min.js': 1,
+  'packages/components/input/dist/vera-input-plain.min.js': 8,
+  'packages/components/kbd/dist/vera-kbd-plain.min.js': 6,
+  'packages/components/listbox/dist/vera-listbox-plain.min.js': 12,
+  'packages/components/local-time/dist/vera-local-time-plain.min.js': 12,
+  'packages/components/markdown-editor/dist/vera-markdown-editor-plain.min.js': 25,
+  'packages/components/mention-input/dist/vera-mention-input-plain.min.js': 20,
+  'packages/components/menu/dist/vera-menu-plain.min.js': 8,
+  'packages/components/menubar/dist/vera-menubar-plain.min.js': 7,
+  'packages/components/otp-input/dist/vera-otp-input-plain.min.js': 9,
+  'packages/components/progress/dist/vera-progress-plain.min.js': 8,
+  'packages/components/radio-group/dist/vera-radio-group-plain.min.js': 8,
+  'packages/components/range/dist/vera-range-plain.min.js': 12,
+  'packages/components/rating/dist/vera-rating-plain.min.js': 4,
+  'packages/components/relative-time/dist/vera-relative-time-plain.min.js': 13,
+  'packages/components/rich-text-editor/dist/vera-rich-text-editor-plain.min.js': 14,
+  'packages/components/sortable-list/dist/vera-sortable-list-plain.min.js': 6,
+  'packages/components/spinner/dist/vera-spinner-plain.min.js': 3,
+  'packages/components/switch/dist/vera-switch-plain.min.js': 0,
+  'packages/components/tag-input/dist/vera-tag-input-plain.min.js': 9,
+  'packages/components/time-picker/dist/vera-time-picker-plain.min.js': 16,
+  'packages/components/toc/dist/vera-toc-plain.min.js': 7,
+  'packages/components/tree/dist/vera-tree-plain-form.min.js': 10,
+  'packages/components/tree/dist/vera-tree-plain.min.js': 15,
+  'packages/components/virtual-list/dist/vera-virtual-list-plain.min.js': 11,
 };
 
 const bundles = packageDirs().flatMap((pkg) => {

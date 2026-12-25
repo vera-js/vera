@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-gradient-editor-structure.js",
       "default": "./dist/vera-gradient-editor-structure.min.js"
     },
-    "./gradient-editor.css": "./dist/vera-gradient-editor.css"
+    "./gradient-editor.css": "./dist/vera-gradient-editor.css",
+    "./plain": {
+      "types": "./dist/development/vera-gradient-editor-plain.d.ts",
+      "development": "./dist/development/vera-gradient-editor-plain.js",
+      "default": "./dist/vera-gradient-editor-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-gradient-editor.js",
     "./dist/vera-gradient-editor.min.js",
     "./dist/development/vera-gradient-editor-structure.js",
     "./dist/vera-gradient-editor-structure.min.js",
-    "./dist/vera-gradient-editor.css"
+    "./dist/vera-gradient-editor.css",
+    "./dist/development/vera-gradient-editor-plain.js",
+    "./dist/vera-gradient-editor-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {

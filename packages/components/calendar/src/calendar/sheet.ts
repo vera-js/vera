@@ -36,7 +36,7 @@ export const RULES =
   /** The engine draws the list on its own ground, so its text is not the page's. */
   `${part('menus')} :where(option){color:CanvasText;background:Canvas}` +
   `${part('menus')} :where(select:focus-visible){outline:2px solid ${FOCUS};outline-offset:2px}` +
-  `${part('months')}{display:flex;flex-wrap:wrap;gap:8px 24px}` +
+  `${part('months')}{display:flex;flex-wrap:wrap;align-items:start;gap:8px 24px}` +
   `${part('caption')}{font-weight:600;line-height:max(24px,2.25em)}` +
   `${part('grid')}{border-collapse:separate;border-spacing:2px;font-variant-numeric:tabular-nums}` +
   `${part('weekday')}{font-size:.8em;font-weight:400;color:${FG_MUTED};padding:4px 0}` +

@@ -6,4 +6,4 @@ export const SHEET = '_$veraTagInputStructure$';
 
 export const RULES =
   /** A display of the look would win over the engine's own rule for `hidden`. */
-  ':where([data-vera-tag-input-host][hidden]:not([hidden="until-found"]),[data-vera-tag-input-host] [data-vera-part="list"][hidden]:not([hidden="until-found"])){display:none}';
+  ':where([data-vera-tag-input][hidden]:not([hidden="until-found"]),[data-vera-tag-input] [data-vera-part="list"][hidden]:not([hidden="until-found"])){display:none}';

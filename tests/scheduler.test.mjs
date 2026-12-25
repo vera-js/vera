@@ -810,13 +810,58 @@ test('taken out, the page has its markup back, an author own tabindex and name t
   assert.equal(shown().length, 35);
 });
 
+test('a list that comes after the element is served as one drawn with it: in the same task, some tasks later, and in place of another', async () => {
+  const own = 'date="2026-12-03" today="2026-12-03" movable selectable';
+  await mount(DAYS, own);
+  const whole = host.outerHTML;
+  const empty = async () => {
+    document.body.innerHTML = '';
+    await settle();
+    warned.length = 0;
+    document.body.innerHTML = `<vera-scheduler ${own}></vera-scheduler>`;
+    host = document.querySelector('vera-scheduler');
+    flush();
+  };
+  await empty();
+  assert.equal(host.children.length, 0, 'CONTROL: connected with no list');
+  host.innerHTML = `<ol>${DAYS}</ol>`;
+  await settle();
+  assert.equal(host.outerHTML, whole, 'in the same task');
+  assert.deepEqual(warned, []);
+
+  await empty();
+  await wait(20);
+  assert.equal(host.children.length, 0);
+  host.innerHTML = `<ol>${DAYS}</ol>`;
+  await settle();
+  assert.equal(host.outerHTML, whole, 'some tasks later');
+  assert.deepEqual([host.moveTo([link('a').parentElement], { day: '2026-12-10' }), stops()], [true, ['2026-12-03']], 'and it works');
+
+  const old = list();
+  host.date = '2026-12-08';
+  await settle();
+  const next = document.createElement('ol');
+  next.innerHTML = day('2026-12-15', event('z'));
+  old.replaceWith(next);
+  await settle();
+  assert.deepEqual([shown().length, stops()], [35, ['2026-12-08']], 'the new one, on the day the old one was on');
+  assert.equal(old.outerHTML, `<ol>${DAYS}</ol>`.replace(/ >/g, '>'), 'the old one is as the page wrote it');
+  assert.equal(host.moveTo([old.querySelector('li li')], { day: '2026-12-10' }), false, "an event of the old one is nobody's");
+  next.remove();
+  await settle();
+  assert.equal(host.hasAttribute('data-vera-view'), false, 'with no list there is no view');
+});
+
 test('development says what is wrong with the markup, once each; a good one says nothing (the rows above)', { skip: isProduction }, async () => {
   await mount(day('2026-12-08', event('x', 'data-start="10:00" data-end="09:00"')) + day('2026-12-03') + day('2026-12-03') + day('2026-02-30'), 'date="soon" first-day="monday" from="9" view="year"');
   const codes = ['scheduler-bad-date', 'scheduler-bad-day', 'scheduler-bad-end', 'scheduler-bad-first-day', 'scheduler-bad-time', 'scheduler-day-twice', 'scheduler-no-view', 'scheduler-order'];
   assert.deepEqual(codes.filter((code) => warned.filter((line) => line.includes(code)).length !== 1), [], warned.join('\n'));
+  document.body.innerHTML = '';
+  await settle();
+  warned.length = 0;
   document.body.innerHTML = '<vera-scheduler></vera-scheduler>';
   await settle();
-  assert.ok(warned.some((line) => line.includes('scheduler-no-list')));
+  assert.deepEqual(warned.map((line) => line.includes('scheduler-no-list')), [true], 'none at all: said once');
 });
 
 test('a press WebKit says as a pointermove, after a drag, makes the event draggable too; a plain move does not, and a tap leaves nothing', async () => {
@@ -834,3 +879,202 @@ test('a press WebKit says as a pointermove, after a drag, makes the event dragga
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) fire(type);
   assert.equal(marked(), 0, "a finger's tap, in its order");
 });
+
+/** A finger, as an engine says it: jsdom has no touches of its own, and no layout, so a day is where `under` says. */
+let under = null;
+const finger = (type, node, x = 0, y = 0, count = 1) => {
+  const event = new win.Event(type, { bubbles: true, cancelable: true, composed: true });
+  const touch = { clientX: x, clientY: y };
+  Object.assign(event, { touches: type === 'touchend' ? [] : Array(count).fill(touch), changedTouches: [touch] });
+  node.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+const byFinger = async (work) => {
+  const { getBoundingClientRect } = win.Element.prototype;
+  win.Element.prototype.getBoundingClientRect = function () {
+    const size = this.hasAttribute('data-day') && this !== under ? 0 : 700;
+    return { left: 0, top: 0, right: size, bottom: size, width: size, height: size, x: 0, y: 0 };
+  };
+  try {
+    await work();
+  } finally {
+    under = null;
+    win.Element.prototype.getBoundingClientRect = getBoundingClientRect;
+  }
+};
+const lifted = () => [...document.querySelectorAll('[data-vera-lifted]')].map((each) => each.textContent);
+const own = (type, node) => !node.dispatchEvent(new win.MouseEvent(type, { bubbles: true, cancelable: true }));
+const HELD = 430;
+
+test('a finger that holds an event 400 ms lifts it, and where it lets go is asked for; one that moves first scrolls', async () =>
+  byFinger(async () => {
+    await mount(DAYS);
+    const a = link('a');
+    finger('touchstart', a, 100, 100);
+    assert.equal(finger('touchmove', a, 100, 111), false, 'the page scrolls');
+    await wait(HELD);
+    assert.deepEqual(lifted(), [], 'and it is not lifted later');
+    assert.equal(finger('touchend', a, 100, 200), false, 'nor is its release ours');
+    finger('touchstart', a, 100, 100);
+    assert.equal(finger('touchmove', a, 100, 108), false);
+    assert.deepEqual(lifted(), [], 'not before its time');
+    await wait(HELD);
+    assert.deepEqual(lifted(), ['a'], 'a finger is never quite still');
+    assert.deepEqual([own('contextmenu', a), own('dragstart', a), own('selectstart', a)], [true, true, true], "the browser's own are stopped");
+    under = item('2026-12-16');
+    assert.equal(finger('touchmove', a, 100, 105), true, 'the page does not scroll');
+    assert.equal(host.querySelector('[data-vera-drop]'), null, 'it was not moved yet');
+    finger('touchmove', a, 300, 300);
+    assert.equal(item('2026-12-16').hasAttribute('data-vera-drop'), true);
+    assert.equal(finger('touchend', a, 300, 300), true, 'its click is none');
+    assert.deepEqual(heard.map(([type, { to, reason, items }]) => [type, to.day, reason, items.length]), [['schedulermove', '2026-12-16', 'pointer', 1]]);
+    assert.equal(document.querySelectorAll('[data-vera-lifted],[data-vera-drop],[draggable]').length, 0);
+    assert.deepEqual([own('contextmenu', a), own('selectstart', a)], [false, false], 'nothing is stopped after it');
+  }));
+
+test("held and let go without a move, the page's own menu is asked for and nothing is pressed or moved", async () =>
+  byFinger(async () => {
+    await mount(DAYS);
+    const menus = [];
+    host.addEventListener('contextmenu', (event) => menus.push([event.target.textContent, event.clientX]));
+    finger('touchstart', link('a'), 100, 100);
+    await wait(HELD);
+    own('contextmenu', link('a'));
+    assert.deepEqual(menus, [], 'held back while it may still be moved');
+    assert.equal(finger('touchend', link('a'), 103, 100), true);
+    assert.deepEqual(menus, [['a', 100]]);
+    assert.deepEqual([heard, lifted()], [[], []]);
+    finger('touchstart', link('a'), 100, 100);
+    own('contextmenu', link('a'));
+    await wait(HELD);
+    assert.deepEqual([menus.length, lifted()], [2, []], "a menu that comes earlier is the page's, and nothing is lifted under it");
+  }));
+
+test('a held finger at the foot of the screen scrolls what is around the list, the nearest that has room; a dialog holds the page still, and a mouse leaves it to the engine', async () =>
+  byFinger(async () => {
+    await mount(DAYS);
+    const box = document.createElement('div');
+    box.style.overflowY = 'auto';
+    host.replaceWith(box);
+    box.append(host);
+    await settle();
+    /** jsdom scrolls nothing: each node goes as far as its room. */
+    const room = new Map([[list(), 0], [box, 40], [document.documentElement, 1000]]);
+    const { scrollTo } = win.Element.prototype;
+    const tops = Object.getOwnPropertyDescriptor(win.Element.prototype, 'scrollTop');
+    const at = new Map();
+    Object.defineProperty(win.Element.prototype, 'scrollTop', { configurable: true, get() { return at.get(this) ?? 0; }, set() {} });
+    win.Element.prototype.scrollTo = function ({ top }) {
+      at.set(this, Math.max(0, Math.min(room.get(this) ?? 0, top)));
+    };
+    const gone = () => [...room.keys()].map((node) => at.get(node) ?? 0);
+    const foot = win.innerHeight - 1;
+    const hold = async (y) => {
+      at.clear();
+      finger('touchstart', link('a'), 100, 100);
+      await wait(HELD);
+      finger('touchmove', link('a'), 100, 300);
+      finger('touchmove', link('a'), 100, y);
+      await wait(300);
+      const now = gone();
+      finger('touchcancel', link('a'), 100, y);
+      return now;
+    };
+    try {
+      const [inList, inBox, page] = await hold(foot);
+      assert.deepEqual([inList, inBox, page > 0], [0, 40, true], 'the box around it first, then the page');
+      const then = gone();
+      await wait(60);
+      assert.deepEqual(gone(), then, 'let go, it stops');
+      assert.deepEqual(await hold(400), [0, 0, 0], 'CONTROL: not from the middle');
+      box.style.position = 'fixed';
+      assert.deepEqual(await hold(foot), [0, 40, 0], 'what is fixed is not carried by the page');
+      box.style.position = '';
+      at.clear();
+      room.set(list(), 30);
+      own('pointerdown', link('a'));
+      own('dragstart', link('a'));
+      link('a').dispatchEvent(new win.MouseEvent('dragover', { bubbles: true, cancelable: true, clientX: 100, clientY: foot }));
+      await wait(300);
+      assert.deepEqual(gone(), [30, 0, 0], "a mouse's drag scrolls the list alone");
+      own('dragend', link('a'));
+    } finally {
+      Object.defineProperty(win.Element.prototype, 'scrollTop', tops);
+      if (scrollTo === undefined) delete win.Element.prototype.scrollTo;
+      else win.Element.prototype.scrollTo = scrollTo;
+    }
+  }));
+
+test('a second finger and a touch taken away give it up; a field, an own draggable and a list without movable are left alone', async () =>
+  byFinger(async () => {
+    await mount(DAYS);
+    under = item('2026-12-16');
+    for (const [type, count] of [['touchstart', 2], ['touchcancel', 1]]) {
+      finger('touchstart', link('a'), 100, 100);
+      await wait(HELD);
+      finger('touchmove', link('a'), 300, 300);
+      assert.deepEqual(lifted(), ['a'], `CONTROL before ${type}`);
+      finger(type, link('a'), 300, 300, count);
+      assert.equal(document.querySelectorAll('[data-vera-lifted],[data-vera-drop]').length, 0, type);
+      assert.equal(finger('touchend', link('a'), 300, 300), false, type);
+    }
+    assert.deepEqual(heard, []);
+    const add = win.EventTarget.prototype.addEventListener;
+    const waits = [];
+    win.EventTarget.prototype.addEventListener = function (type, listener, init) {
+      if (type === 'touchmove' && init?.passive === false && this.localName === 'ol') waits.push(this.parentElement.hasAttribute('movable'));
+      return add.call(this, type, listener, init);
+    };
+    try {
+      await mount(DAYS, 'date="2026-12-03"');
+      const held = async (node) => {
+        finger('touchstart', node, 100, 100);
+        await wait(HELD);
+        const now = lifted();
+        finger('touchcancel', node);
+        return now;
+      };
+      assert.deepEqual([await held(link('a')), waits], [[], []], 'no movable: no scroll waits for us');
+      host.setAttribute('movable', '');
+      await settle();
+      assert.deepEqual([await held(link('a')), waits], [['a'], [true]], 'written later');
+      link('b').closest('li').setAttribute('draggable', 'true');
+      link('c').insertAdjacentHTML('afterend', '<input>');
+      assert.deepEqual([await held(link('b')), await held(link('c').nextElementSibling), await held(link('c'))], [[], [], ['c']]);
+    } finally {
+      win.EventTarget.prototype.addEventListener = add;
+    }
+  }));
+
+test('takeDrag takes a finger in the touchstart of a node outside; an event rendered anew while it is held is not asked for', async () =>
+  byFinger(async () => {
+    await mount(DAYS);
+    const out = document.querySelector('#out');
+    const taken = [];
+    out.addEventListener('touchstart', (event) => taken.push(host.takeDrag(event, 'mine', (to) => to.day !== '2026-12-17')));
+    finger('touchstart', out, 100, 100);
+    assert.deepEqual([taken, lifted()], [[true], []]);
+    await wait(HELD);
+    assert.deepEqual(lifted(), ['Out']);
+    under = item('2026-12-17');
+    finger('touchmove', out, 300, 300);
+    assert.equal(host.querySelector('[data-vera-drop]'), null, 'its may says no');
+    under = item('2026-12-16');
+    finger('touchmove', out, 340, 300);
+    finger('touchend', out, 340, 300);
+    assert.deepEqual([heard.map(([type, { data, to }]) => [type, data, to.day]), lifted()], [[['schedulerdrop', 'mine', '2026-12-16']], []]);
+    finger('touchstart', out, 100, 100, 2);
+    host.removeAttribute('movable');
+    finger('touchstart', out, 100, 100);
+    assert.deepEqual(taken, [true, false, false], 'two fingers, and without movable');
+    host.setAttribute('movable', '');
+    await settle();
+    const old = link('a');
+    finger('touchstart', old, 100, 100);
+    await wait(HELD);
+    old.closest('ul').innerHTML = event('a');
+    await settle();
+    finger('touchmove', old, 300, 300);
+    finger('touchend', old, 300, 300);
+    assert.deepEqual([heard.length, host.querySelectorAll('[data-vera-lifted],[data-vera-drop]').length], [1, 0]);
+  }));

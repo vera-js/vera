@@ -45,18 +45,28 @@
       "development": "./dist/development/vera-otp-input-structure.js",
       "default": "./dist/vera-otp-input-structure.min.js"
     },
-    "./otp-input.css": "./dist/vera-otp-input.css"
+    "./otp-input.css": "./dist/vera-otp-input.css",
+    "./plain": {
+      "types": "./dist/development/vera-otp-input-plain.d.ts",
+      "development": "./dist/development/vera-otp-input-plain.js",
+      "default": "./dist/vera-otp-input-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-otp-input.js",
     "./dist/vera-otp-input.min.js",
     "./dist/development/vera-otp-input-structure.js",
     "./dist/vera-otp-input-structure.min.js",
-    "./dist/vera-otp-input.css"
+    "./dist/vera-otp-input.css",
+    "./dist/development/vera-otp-input-plain.js",
+    "./dist/vera-otp-input-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {

@@ -24,20 +24,10 @@
  * - **Forced colors** erase gradients, so the slider keeps its own drawing there, in system colors.
  */
 import { ACCENT, BORDER, BORDER_CONTROL, FG, FOCUS, SHOWN, SURFACE } from '@verajs/components-utils';
+import { center, CUT, EDGE, END, FROM, PAIR, SIZE, TICKS, TO } from './mark.js';
 
 /** The root's key for the rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraRangeLook$';
-
-/** What the element writes on the input: the fill's two ends, and the ticks' stops. */
-export const FROM = '--_vera-range-from';
-export const TO = '--_vera-range-to';
-export const TICKS = '--_vera-range-ticks';
-/** Of two inputs: where the second one's half begins. Past an end, one of them has the whole. */
-export const CUT = '--_vera-range-cut';
-
-/** Of two inputs, which end each is, `low` or `high`; and the host that holds them. Written only where our look draws both. */
-export const END = 'data-vera-range-end';
-export const PAIR = 'data-vera-range-pair';
 
 /** The served input, unless it opted out of the look (the host's opt-out is copied onto it). */
 const on = (more = ''): string => `:where(input[data-vera-range]:not([data-vera-look="none"])${more})`;
@@ -45,18 +35,7 @@ const on = (more = ''): string => `:where(input[data-vera-range]:not([data-vera-
 const VERTICAL = '[data-vera-orientation="vertical"]';
 const TONE = 'var(--_vera-range-tone)';
 const TRACK = 'var(--_vera-range-track)';
-const EDGE = 'var(--_vera-range-edge)';
 const TOWARD = 'var(--_vera-range-toward)';
-/** The thumb's diameter; the track is three tenths of it. */
-const SIZE = 'var(--vera-range-size,var(--_vera-range-scale))';
-
-/** Where a thumb's center is at `share`, along a box the track's length. */
-const center = (share: string | number): string => `${SIZE}/2 + ${share}*(100% - ${SIZE})`;
-
-/** The ticks' stops, for sorted shares: 2px of the edge's color at each, transparent between. */
-export const tickStops = (shares: number[]): string =>
-  `${shares.map((share) => `transparent 0 calc(${center(share)} - 1px),${EDGE} 0 calc(${center(share)} + 1px)`).join()},transparent 0`;
-
 const track =
   `{box-sizing:border-box;inline-size:100%;block-size:calc(${SIZE}*.3);border:0;border-radius:999px;box-shadow:inset 0 0 0 1px ${EDGE};` +
   `background:linear-gradient(${TOWARD},${TRACK} calc(${center(`var(${FROM},-1)`)}),${TONE} 0 calc(${center(`var(${TO},0)`)}),${TRACK} 0)}`;
@@ -108,12 +87,13 @@ export const LOOK =
   `${on(':disabled')}{opacity:1;--_vera-range-tone:GrayText;--_vera-range-edge:GrayText}}` +
   /* From here on, what holds with the look off too. */
   /**
+   * Under both names for upright, since on a page with a tag and a pair of the page's own this sheet comes last.
    * The host of two inputs is the block they are placed in, so what clips or scrolls it takes both, and no other slider's anchor
    * is in reach. Upright, its label can stand beside it, as one thumb's can.
    */
   '@supports (anchor-name:--a){' +
   `:where([${PAIR}]${SHOWN}){display:block;position:relative;anchor-scope:--_vera-range}` +
-  `:where([${PAIR}][orientation="vertical"]${SHOWN}){display:inline-block}}`;
+  `:where([${PAIR}]:is([orientation="vertical"],[data-vera-orientation="vertical"])${SHOWN}){display:inline-block}}`;
 
 /** Over the cut the element writes on the input; out of the layer in a document, by its `!important` (`adoptOwnSheet`). */
 export const IMPORTANT = `@supports (anchor-name:--a){${on(`${HIGH}:focus-visible`)}{${CUT}:calc((var(${FROM}) + var(${TO}))/2)!important}}`;

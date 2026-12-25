@@ -1,19 +1,59 @@
 # @vera-components/button
 
-`<vera-button>` styles and enhances your own `<button>` or `<a>`: a look by intent, fill and scale, a pending state
-that keeps focus and refuses a second press and a second submit by every door, and a development check of the
-accessible name. Your control stays where you wrote it, so a submit button is still the form's native submitter
-(implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link.
+A look by intent, fill and scale for your own `<button>` or `<a>`, a waiting state that keeps focus and refuses a second press and a second submit by every
+door, and a development check of the accessible name. It is by marks on your button, with no element around it, so a submit button is still the form's
+native submitter (implicit submission, `form=`, `formaction`, `event.submitter`) and a link is still a link. The tag, `<vera-button>`, does the same around your
+button. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/button';
+import '@vera-components/button/plain';
 
 document.body.innerHTML =
-  '<form><vera-button variant="brand" appearance="filled"><button type="submit">Save</button></vera-button></form>';
+  '<form><button data-vera-button data-vera-variant="brand" data-vera-appearance="filled" type="submit">Save</button></form>';
 ```
 
-## Your control, required
+## On your own button: `@vera-components/button/plain`
+
+One import listens once on the document and serves every marked
+button, those added later too. It needs no core, and nothing is put in your button.
+
+```html
+<link rel="stylesheet" href="/node_modules/@vera-components/button/dist/vera-button.css" />
+<script type="module">
+  import '@vera-components/button/plain';
+</script>
+
+<button data-vera-button data-vera-variant="brand" data-vera-appearance="filled">Save</button>
+<!-- while it saves, write one attribute, and take it off again -->
+<button data-vera-button data-vera-wait="Saving" data-vera-done="Saved">Save</button>
+<a data-vera-button href="/next">Next</a>
+```
+
+| `<vera-button>` | On your own button |
+| --- | --- |
+| the look, `variant`, `appearance`, `shape` | `button.css`, with `data-vera-variant`, `data-vera-appearance`, `data-vera-shape`: the same words |
+| `scale="sm"` | `data-vera-button="sm"` |
+| `pending` with `pending-label="Saving"` | `data-vera-wait="Saving"`. Empty or `"true"` says "Loading"; `"false"` is not waiting, as a framework writes it |
+| `done-label` | `data-vera-done` |
+| `pending-mark="none"` | `data-vera-wait-mark="none"` |
+| every press and submit refused while it waits; focus, width, name and `type` kept; `aria-disabled`; the wait said | the same, by the mark. A button that is waiting when it is added is refused from its first press too |
+| the name checked in development | the same, and a mistyped word is named |
+| works in any shadow root | call `adopt(root)`, from the same import, once for each root, and link `button.css` in it |
+| `pending` as a property | write the attribute: `button.toggleAttribute('data-vera-wait', saving)` |
+
+- The turning mark is the button's `::after` while it waits, so an `::after` of your own is not drawn meanwhile.
+- The start of that mark's animation is how the wait is heard. A page that takes every animation off with `animation: none !important` still has its presses
+  refused, but `aria-disabled` comes at the first refused press, and so do the words. For less motion leave that to us: under `prefers-reduced-motion: reduce` the mark pulses.
+- The mark is in `button.css` too, so a button a server sends waiting turns before any script runs. Add `aria-disabled="true"` to it, which goes when the wait ends.
+- An `aria-disabled` of your own that is there before a button's first wait goes with that wait: write it again after. One written later stays.
+- For a look of your own, link the file all the same and write `data-vera-look="none"` on the button: the look goes, and the mark of a wait stays.
+
+## The tag, `<vera-button>`, until the next minor version
+
+What follows is of the tag. What it says of a wait, of names and of the look holds for a marked button too.
+
+### Your control, required
 
 `<vera-button>` renders nothing of its own: write the `<button>` or `<a>` inside it. `<vera-button>Save</vera-button>`
 would be no button before the script runs (not focusable, deaf to Enter, missing from the accessibility tree), so
@@ -22,7 +62,7 @@ element is served; a framework that swaps it gets the look and the pending state
 
 For a link, put the `href` on the `<a>`: an `href` on `<vera-button>` does nothing, and development says so.
 
-## Options
+### Options
 
 | Attribute | Values | What it does |
 | --- | --- | --- |
@@ -51,7 +91,7 @@ An unknown value is ignored, never guessed. Every option is observed.
   `type="button"` while pending would stop being the default button, and Enter in a field would submit through the
   next one.
 - The wait is said through `@verajs/hooks/announce`, as `<vera-spinner>`'s is: once, only if it lasts past ~150 ms, and
-  `done-label` when it ends.
+  `done-label` when it ends. With a `pending-label` the control has `data-vera-speaks` meanwhile, so a `<vera-spinner>` in it says nothing beside it.
 
 ## Accessible name, checked in development
 
@@ -72,7 +112,7 @@ Production builds carry none of this.
   `prefers-reduced-motion: reduce` the pending mark pulses slowly instead of turning.
 - Tokens, the shared set every Vera component reads: `--vera-fg`, `--vera-surface`, `--vera-accent`,
   `--vera-accent-fg`, `--vera-danger`, `--vera-radius`, `--vera-focus`. Each has a light and a dark default
-  (`light-dark()`), so set `color-scheme` on your page for the dark one. A filled button hovers at 90% of its intent.
+  (`light-dark()`), so set `color-scheme` on your page for the dark one. A filled button hovers at 94% of its intent, any other with a tint of 8%: more would take the default brand's words under 4.5 to 1 in light.
 - The rules are adopted by the element itself, so the look is there whether or not the app wired `@verajs/styles`.
   Every rule is keyed on marks written onto your control, never the tag, so `defineAs('my-button')` looks the same.
 - **Your rules win.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.

@@ -1,9 +1,37 @@
 # @vera-components/kbd
 
-`<vera-kbd>` shows a keyboard shortcut the way the reader's platform spells it: `keys="Mod+Shift+K"` is ⇧⌘K on Apple
-devices and Ctrl+Shift+K elsewhere, as nested `<kbd>` elements, with each symbol's word given to assistive technology.
+Your own `<kbd>`, spelled the way the reader's platform spells a shortcut: `Mod+Shift+K` is ⇧⌘K on Apple devices and Ctrl+Shift+K elsewhere, one `<kbd>` for each key, with each symbol's word
+given to assistive technology. The tag, `<vera-kbd>`, does the same. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
+```js
+import '@vera-components/kbd/plain';
+
+document.body.innerHTML = '<p>Search with <kbd data-vera-kbd data-vera-keys="Mod+K">Ctrl+K</kbd>, close with <kbd data-vera-kbd>Esc</kbd>.</p>';
+```
+
+## On your own `<kbd>`
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/kbd/dist/vera-kbd.css" />`, or import `@vera-components/kbd/kbd.css` with a bundler. The import does the
+rest, and needs no core. **One key** that every platform spells alike, `<kbd data-vera-kbd>Esc</kbd>`, needs the file alone.
+
+| `<vera-kbd>` | On your own `<kbd>` |
+| --- | --- |
+| `keys` | `data-vera-kbd data-vera-keys="Mod+K"`, around the text to show with no script |
+| `platform` | `data-vera-platform` |
+| `data-vera-look="none"` | the same: no look, and each symbol's word still spoken |
+| `spellKeys`, `platformOf` from `./element` | the same, from `./plain` |
+| works in any shadow root | link `kbd.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+One that stands in the page at the import is spelled at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it, so your text shows for that
+frame; an `animation` of your own on it, or `animation: none !important`, takes that away. From then on a change of its keys, its platform or its text is followed.
+
+A server knows no reader's platform. It writes the text, `Ctrl+K`, or a `<kbd data-vera-kbd>` for each key with a `+` between, which `kbd.css` draws before any script runs.
+
+## The tag, `<vera-kbd>`, until the next minor version
+
+What follows is of the tag. What it says of the keys, of what is spoken and copied, and of the look holds for a marked `<kbd>` too.
+
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
@@ -16,10 +44,7 @@ document.body.innerHTML = '<p>Search with <vera-kbd keys="Mod+K"></vera-kbd>.</p
 This element draws, so it needs the renderer. Where `<vera-kbd>` is in the page's HTML already, put the `wire` line in a file
 of its own and import that file first: imports run before the lines under them.
 
-A key with no `Mod` in it can be a plain `<kbd>Esc</kbd>`, in your own style; `<vera-kbd keys="Esc">` gives it the
-keycap look below.
-
-## Keys
+### Keys
 
 `keys` is `+`-separated names, in any case:
 
@@ -35,7 +60,7 @@ keycap look below.
 **A sequence** (G, then I, as GitHub's shortcuts are) is one element per step, with your own word between:
 `<vera-kbd keys="G"></vera-kbd> then <vera-kbd keys="I"></vera-kbd>`. `+` always means pressed together.
 
-## Platform
+### Platform
 
 The reader's platform is read when the element renders. `platform="apple"`, `"windows"` or `"other"` forces one, for
 a page that shows both spellings.
@@ -46,7 +71,7 @@ it once, when the element connects. An arrow is a symbol on every platform, so t
 its word, once per page, in `renderToString`'s `styles`: put them in the page and a served arrow is spoken before any
 script runs.
 
-## What is spoken, and what is copied
+### What is spoken, and what is copied
 
 A symbol is shown as `aria-hidden` text, and its word is spoken from CSS: the element adopts its one sheet into the root it
 renders in, so this works whether or not the app wired `@verajs/styles`. Copying ⇧⌘K copies exactly "⇧⌘K".
@@ -55,7 +80,7 @@ A page whose own styles remove that rule (`content: none` on `[data-vera-word]::
 component styles) leaves every symbol silent: Apple's modifiers and named keys, the arrows, and punctuation (`/` is
 "Slash", `,` "Comma") on every platform. A key already shown as a word needs no rule.
 
-## The look
+### The look
 
 Each key is a keycap: a hairline border with a heavier one below, its border `--vera-border` (a shared token; without
 it, a mix of `currentColor`, so a key takes the color of the text it sits in and a dark page needs nothing) and its
@@ -68,14 +93,14 @@ border in the system's color. `data-vera-look="none"` on the element (or a key) 
 In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.
 The look only reaches this element's own keys, never a plain `<kbd>` elsewhere on the page.
 
-## Spelling without the element
+## Spelling a string
 
-`@vera-components/kbd/element` exports the two functions the element renders from, for a caller holding only a string
+`@vera-components/kbd/plain` exports the two functions that spell the keys, for a caller holding only a string
 (a `title`, a toast, a command palette's own row):
 
 <!-- recipe -->
 ```js
-import { platformOf, spellKeys } from '@vera-components/kbd/element';
+import { platformOf, spellKeys } from '@vera-components/kbd/plain';
 
 const join = (platform) => spellKeys('Mod+Shift+K', platform).map((key) => key.text).join(platform === 'apple' ? '' : '+');
 join('apple'); // '⇧⌘K'

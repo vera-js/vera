@@ -6,7 +6,7 @@
  */
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 
 /** One row of the table: a command's name, its words, and every key that runs it, in the order the plugins name them. */
 export type KeyRow = { name: string; words: string; keys: string[] };

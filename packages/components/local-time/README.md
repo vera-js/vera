@@ -1,18 +1,34 @@
 # @vera-components/local-time
 
-`<vera-local-time>`: your own `<time>`, written in the reader's time zone and the page's language.
+Your own `<time>`, written in the reader's time zone and the page's language, by a mark on it, with no element around it. The tag, `<vera-local-time>`, does the same around it. **It goes away in the next
+minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/local-time';
+import '@vera-components/local-time/plain';
 
-document.body.innerHTML = `
-  <vera-local-time date-style="long" time-style="short">
-    <time datetime="2026-12-02T10:00:00Z">December 2, 2026, 10:00 UTC</time>
-  </vera-local-time>`;
+document.body.innerHTML = '<time datetime="2026-12-02T10:00:00Z" data-vera-local-time data-vera-date-style="long" data-vera-time-style="short">December 2, 2026, 10:00 UTC</time>';
 ```
 
-## Your date, required
+## On your own `<time>`
+
+There is no look and no sheet to link, and it needs no core.
+
+| `<vera-local-time>` | On your own `<time>` |
+| --- | --- |
+| around it | `data-vera-local-time` on it |
+| `date-style`, `time-style`, `weekday` and every other option | the same with `data-vera-` before it: `data-vera-date-style="long"` |
+| what is written wrong is named in development | the same, and a mark on another element is named |
+| works in any shadow root | call `adopt(root)` from the same import, once for each root |
+
+One that stands in the page at the import is written at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it, so your text shows for that
+frame; an `animation` of your own on it, or `animation: none !important`, takes that away. From then on each change of it is followed as below.
+
+## The tag, `<vera-local-time>`, until the next minor version
+
+What follows is of the tag. What it says of your text, of what shows and of the language holds for a marked `<time>` too.
+
+### Your date, required
 
 Write the `<time>` with its `datetime`, and as its text the same moment with its zone named: that text is what shows with
 no script and from a server. The element rewrites it and nothing else, in the text node already there, and leaves the

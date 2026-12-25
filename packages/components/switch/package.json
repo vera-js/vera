@@ -44,6 +44,11 @@
       "development": "./dist/development/vera-switch-look.js",
       "default": "./dist/vera-switch-look.min.js"
     },
+    "./plain": {
+      "types": "./dist/development/vera-switch-plain.d.ts",
+      "development": "./dist/development/vera-switch-plain.js",
+      "default": "./dist/vera-switch-plain.min.js"
+    },
     "./structure": {
       "types": "./dist/development/vera-switch-structure.d.ts",
       "development": "./dist/development/vera-switch-structure.js",
@@ -54,6 +59,8 @@
   "sideEffects": [
     "./dist/development/vera-switch.js",
     "./dist/vera-switch.min.js",
+    "./dist/development/vera-switch-plain.js",
+    "./dist/vera-switch-plain.min.js",
     "./dist/development/vera-switch-structure.js",
     "./dist/vera-switch-structure.min.js",
     "./dist/vera-switch.css"
@@ -61,6 +68,9 @@
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {

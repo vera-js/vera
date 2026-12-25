@@ -10,8 +10,30 @@
     {
       "code": "switch-no-name",
       "params": [],
-      "message": "holds an input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only \"switch\".",
+      "message": "has no accessible name on its input (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only \"switch\".",
       "fix": "Put text in its <label>, give it a <label for>, or wrap it in <vera-field> with a <label>."
+    },
+    {
+      "code": "switch-no-role",
+      "params": [],
+      "message": "has no role=\"switch\", so a screen reader calls it a checkbox while it looks like a switch.",
+      "fix": "Write role=\"switch\" on the input."
+    },
+    {
+      "code": "switch-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that your own input cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Link '@vera-components/switch/switch.css' and write {markup}. It needs no script."
+    },
+    {
+      "code": "switch-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}> that is no checkbox, so it can be neither switched nor sent with a form.",
+      "fix": "Write the mark on an <input type=\"checkbox\" role=\"switch\">."
     }
   ]
 }

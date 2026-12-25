@@ -31,11 +31,12 @@ const EXCEPT = [
   ['split-view', '[aria-disabled="true"]', "last: over the bar's cursor, which holds without the look"],
 ];
 
-const GUARD = ':not([data-vera-look="none"]';
+/** Alone in its `:not()`, or beside what else the rule leaves out. */
+const GUARD = /:not\((?:[^()]*,)?\[data-vera-look="none"\]/;
 
 /** A rule's selectors, and whether the guard is on all of them. */
 const selectorsOf = (head) => split(head, (c) => c === ',');
-const isLook = (head) => selectorsOf(head).every((one) => one.includes(GUARD));
+const isLook = (head) => selectorsOf(head).every((one) => GUARD.test(one));
 const declarations = (body) => split(body, (c) => c === ';').map((one) => [one.slice(0, one.indexOf(':')).trim(), one.slice(one.indexOf(':') + 1).trim()]);
 
 /** One name for a side and its logical twin, so `top` meets `inset-block-start`. */
@@ -90,14 +91,17 @@ const faults = (component, layered, unlayered, except = EXCEPT) => {
 /** Every call of `adoptOwnSheet` in the components, its two texts read from the modules that export them. */
 const calls = [];
 {
-  const files = globSync('packages/components/*/src/**/*.ts', { cwd: root }).map(posix).filter((file) => !file.endsWith('.d.ts') && readFileSync(`${root}/${file}`, 'utf8').includes('adoptOwnSheet(')).sort();
+  const files = globSync('packages/components/*/src/**/*.ts', { cwd: root }).map(posix).filter((file) => !file.endsWith('.d.ts') && /adoptOwnSheet\(|\bsheet: \[/.test(readFileSync(`${root}/${file}`, 'utf8'))).sort();
   for (const file of files) {
     const source = withoutComments(readFileSync(`${root}/${file}`, 'utf8'), file);
     const from = (name) => {
       const at = [...source.matchAll(/import \{([^}]*)\} from '(\.[^']*)'/g)].find(([, names]) => names.split(',').some((each) => each.trim() === name));
       return at === undefined ? file : path.join(path.dirname(file), at[2].replace(/\.js$/, '.ts'));
     };
+    /** A sheet that a part of the component brings (`...space.sheet`) is written there, as `sheet: [KEY, RULES]`: read as a call in that module. */
+    for (const [, key, layered] of source.matchAll(/\bsheet: \[(\w+), (\w+)\]/g)) calls.push({ component: file.split('/')[2], file, key, texts: [{ name: layered, file: from(layered) }, null] });
     for (const [, inside] of source.matchAll(/adoptOwnSheet\(([^;]*?)\)(?:;|,)/g)) {
+      if (/^\w+, \.\.\.\w+\.sheet$/.test(inside)) continue;
       const [, key, layered, unlayered = "''"] = split(inside, (c) => c === ',');
       calls.push({ component: file.split('/')[2], file, key, texts: [layered, unlayered].map((name) => (name === "''" ? null : { name, file: from(name) })) });
     }
@@ -205,4 +209,4 @@ test('a document gets the sheet in the layer and its !important after it, a shad
 });
 
 /** What is read: the calls, the components they are of, the rules in the layer, those of them the look's guard is on, and the `!important` rules. */
-const COUNTS = { sheets: 89, components: 78, rules: 1425, looks: 1108, important: 20 };
+const COUNTS = { sheets: 89, components: 78, rules: 1437, looks: 1109, important: 20 };

@@ -19,7 +19,7 @@ export const resizerDemo = {
       title: 'Up and down',
       note: 'An arrow moves it 5 pixels, with Shift 20',
       markup:
-        '<div style="inline-size:100%"><div style="height:60px;min-height:40px;max-height:160px">Preview</div><div data-vera-resizer data-vera-steps="5 20" role="separator" tabindex="0" aria-orientation="horizontal" aria-valuenow="60" aria-label="Preview height"></div><div>Console</div></div>',
+        '<div style="inline-size:100%"><div style="height:60px;min-height:40px;max-height:160px">Preview</div><div data-vera-resizer data-vera-step-sizes="5 20" role="separator" tabindex="0" aria-orientation="horizontal" aria-valuenow="60" aria-label="Preview height"></div><div>Console</div></div>',
     },
     {
       title: 'Served collapsed',

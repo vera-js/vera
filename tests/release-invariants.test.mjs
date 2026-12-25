@@ -294,3 +294,26 @@ test('every published package carries its CHANGELOG, by the list npm packs', { s
   const left = written.filter(({ json }) => !packed.get(json.name)?.includes('CHANGELOG.md')).map(({ json }) => json.name);
   assert.deepEqual(left, [], 'npm would publish these without their CHANGELOG');
 });
+
+/**
+ * **A date picker hears a chosen day by the calendar's `calendarday`**: with a calendar from before that event it writes nothing, and says
+ * nothing. So its peer range admits none. The first version that has it is the one whose changelog names it, which the version commit writes;
+ * RED UNTIL THAT COMMIT RAISES THE RANGE in packages/components/date-picker/package.json, by design, and never before it: npm would look
+ * for a calendar that is not published.
+ */
+test("date-picker's peer range admits no calendar without `calendarday` (red until the version commit raises it)", () => {
+  const firstWith = (changelog) => changelog.split(/^## (?=\d)/m).slice(1).filter((section) => section.includes('`calendarday`')).map((section) => /^[\d.]+/.exec(section)[0]).pop();
+  const lowest = (range) => /^[\^~]?(\d+\.\d+\.\d+)$/.exec(range)?.[1];
+  const admitsOnlyLater = (range, first) => {
+    const [low, from] = [lowest(range), first].map((version) => version?.split('.').map(Number));
+    if (!low || !from) return false;
+    const at = low.findIndex((part, i) => part !== from[i]);
+    return at === -1 || low[at] > from[at];
+  };
+  const planted = '# x\n\n## 0.2.10\n\n- more\n\n## 0.2.9\n\n- `calendarday` came\n\n## 0.2.1\n\n- less\n';
+  assert.equal(firstWith(planted), '0.2.9', 'CONTROL');
+  assert.deepEqual(['^0.2.0', '^0.2.9', '^0.2.10', '^0.3.0', '*'].map((range) => admitsOnlyLater(range, '0.2.9')), [false, true, true, true, false], 'CONTROL');
+  const range = JSON.parse(read('packages/components/date-picker/package.json')).peerDependencies['@vera-components/calendar'];
+  const first = firstWith(read('packages/components/calendar/CHANGELOG.md'));
+  assert.ok(admitsOnlyLater(range, first), `the range is ${range}; the first calendar with calendarday is ${first ?? 'not released yet: the version commit writes it, and then the range is raised to it'}`);
+});

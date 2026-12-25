@@ -1,0 +1,145 @@
+/**
+ * **The page's own box around a `<textarea>`, in jsdom, both builds**: served at its mark, its options and its functions, a list of plugins given before it is served, a mark taken off, one box in
+ * another, a shadow root, and the development lines. The live editor itself is `code-editor-live.test.mjs`'s.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { isProduction, load } from './dist.mjs';
+
+const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
+const { window } = dom;
+for (const key of ['window', 'document', 'HTMLElement', 'Window', 'Text', 'Range', 'ShadowRoot', 'getComputedStyle', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = window[key];
+/** This DOM has no layout, and CodeMirror measures. */
+window.Range.prototype.getClientRects = () => [];
+window.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+const { document } = window;
+const said = [];
+console.warn = (...args) => said.push(String(args[0]));
+const codes = () => said.splice(0).map((line) => /\(([a-z-]+)\)\s*$/.exec(line)?.[1]);
+const task = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const plain = await load('vera-components/code-editor/plain');
+const { adopt, ready, receive, reveal, select, selectionOf, setPlugins, setProblems } = plain;
+const box = (more = '', text = 'one\ntwo') => {
+  document.body.innerHTML = `<form><div data-vera-code-editor ${more}><textarea aria-label="T" name="t">${text}</textarea></div></form>`;
+  return document.querySelector('[data-vera-code-editor]');
+};
+const editorIn = (host) => host.querySelector('[data-vera-part="editor"]');
+
+test('a box with the mark has its textarea edited in place, and the form sends it; nothing is defined on it', async () => {
+  const host = box();
+  const own = Object.getOwnPropertyNames(host);
+  assert.equal(await ready(host), true);
+  assert.ok(editorIn(host), 'the live editor');
+  assert.equal(host.querySelector('textarea').getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(Object.getOwnPropertyNames(host).filter((name) => !own.includes(name) && !name.startsWith('_$')), [], 'no method of ours on an element of the page');
+  assert.deepEqual([...host.attributes].map(({ name }) => name), ['data-vera-code-editor'], 'nothing is written on it');
+  assert.deepEqual(await receive(host, 'three'), { taken: true });
+  assert.equal(new window.FormData(document.querySelector('form')).get('t'), 'three');
+});
+
+test('its options are read under data-vera-, "false" is off, and a change is followed (CONTROL: the tag\'s own name does nothing)', async () => {
+  const host = box('data-vera-no-line-numbers data-vera-folding="false" wrap');
+  await ready(host);
+  const has = (name) => host.querySelector(name) !== null;
+  assert.deepEqual([has('.cm-lineNumbers'), has('.cm-foldGutter'), has('.cm-lineWrapping')], [false, false, false]);
+  host.removeAttribute('data-vera-no-line-numbers');
+  host.setAttribute('data-vera-folding', '');
+  host.setAttribute('data-vera-wrap', '');
+  await task();
+  assert.deepEqual([has('.cm-lineNumbers'), has('.cm-foldGutter'), has('.cm-lineWrapping')], [true, true, true]);
+});
+
+test('data-vera-load="eager" loads it with nobody near (CONTROL: with none it waits)', async () => {
+  const host = box('data-vera-load="eager"');
+  adopt(document);
+  for (let i = 0; i < 200 && !editorIn(host); i++) await task(10);
+  assert.ok(editorIn(host));
+  const waits = box();
+  adopt(document);
+  await task(200);
+  assert.equal(editorIn(waits), null);
+});
+
+test('plugins and problems given to a box that is not in the page yet hold once it is served', async () => {
+  const host = document.createElement('div');
+  host.setAttribute('data-vera-code-editor', '');
+  host.innerHTML = '<textarea aria-label="T">abc</textarea>';
+  const { EditorView } = await import('@codemirror/view');
+  setPlugins(host, [{ name: 'marked', extensions: () => EditorView.editorAttributes.of({ 'data-early': '' }) }]);
+  setProblems(host, [{ from: 0, to: 2, severity: 'error', message: 'No' }]);
+  assert.equal(select(host, 1), false, 'CONTROL: no live editor');
+  document.body.replaceChildren(host);
+  adopt(document);
+  assert.equal(await ready(host), true);
+  assert.ok(editorIn(host).hasAttribute('data-early'));
+  assert.ok(host.querySelector('[aria-invalid="true"]'), 'the error is marked');
+  setPlugins(host, []);
+  await task();
+  assert.equal(editorIn(host).hasAttribute('data-early'), false, 'and given later they are put in their place');
+});
+
+test('places are read and written by functions', async () => {
+  const host = box();
+  assert.equal(selectionOf(host), null);
+  assert.deepEqual([select(host, 1), reveal(host, 1)], [false, false]);
+  await ready(host);
+  assert.deepEqual([select(host, 1, 3), reveal(host, 1)], [true, true]);
+  assert.deepEqual(selectionOf(host), { from: 1, to: 3 });
+});
+
+test('with its mark taken off the textarea is the page\'s again, and marked again it is served again', async () => {
+  const host = box();
+  await ready(host);
+  host.removeAttribute('data-vera-code-editor');
+  await task();
+  assert.equal(editorIn(host), null);
+  assert.equal(host.querySelector('textarea').hasAttribute('aria-hidden'), false);
+  assert.equal(await ready(host), false, 'not one of ours');
+  host.setAttribute('data-vera-code-editor', '');
+  assert.equal(await ready(host), true);
+});
+
+test('a box in another has its own textarea, and the outer one its own', async () => {
+  document.body.innerHTML = '<div data-vera-code-editor id="outer"><div data-vera-code-editor id="inner"><textarea aria-label="I"></textarea></div><textarea aria-label="O"></textarea></div>';
+  const [outer, inner] = ['outer', 'inner'].map((id) => document.getElementById(id));
+  assert.deepEqual([await ready(outer), await ready(inner)], [true, true]);
+  assert.equal(document.querySelectorAll('[data-vera-part="editor"]').length, 2);
+  assert.equal(inner.querySelectorAll('[data-vera-part="editor"]').length, 1);
+});
+
+test('a tag of the same kind in the box keeps its own textarea', async () => {
+  document.body.innerHTML = '<div data-vera-code-editor><vera-code-editor><textarea aria-label="I"></textarea></vera-code-editor><textarea aria-label="O"></textarea></div>';
+  assert.equal(await ready(document.body.firstChild), true);
+  assert.deepEqual([...document.querySelectorAll('textarea')].map((field) => field.hasAttribute('aria-hidden')), [false, true]);
+});
+
+test('a shadow root is served once it is adopted', async () => {
+  const outside = document.body.appendChild(document.createElement('div'));
+  const root = outside.attachShadow({ mode: 'open' });
+  root.innerHTML = '<div data-vera-code-editor data-vera-load="eager"><textarea aria-label="T"></textarea></div>';
+  await task(100);
+  assert.equal(editorIn(root), null, 'CONTROL');
+  adopt(root);
+  for (let i = 0; i < 200 && !editorIn(root); i++) await task(10);
+  assert.ok(editorIn(root));
+});
+
+test('development says what is missing, and that the tag goes away', { skip: isProduction }, async () => {
+  document.body.innerHTML = '';
+  codes();
+  document.body.innerHTML = '<div data-vera-code-editor></div>';
+  adopt(document);
+  for (let i = 0; i < 100 && said.length === 0; i++) await task(10);
+  assert.match(said[0], /\[data-vera-code-editor\]/);
+  assert.deepEqual(codes(), ['code-editor-no-textarea']);
+  globalThis.customElements = window.customElements;
+  const { flush, wire } = await load('core');
+  wire([(await load('renderer')).renderer]);
+  await load('vera-components/code-editor');
+  document.body.innerHTML = '<vera-code-editor><textarea aria-label="T"></textarea></vera-code-editor>';
+  flush();
+  for (let i = 0; i < 100 && said.length === 0; i++) await task(10);
+  assert.deepEqual(codes(), ['code-editor-tag-goes']);
+});

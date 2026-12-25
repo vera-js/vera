@@ -1,22 +1,40 @@
 # @vera-components/mention-input
 
-`<vera-mention-input>`: names and tags while typing. After `@` your own suggestions open at the caret, and the value stays plain
-text. Tested in Chromium, Firefox and WebKit. **Not tested:** phones and their keyboards, composition with a real input method, and
-screen readers.
+Names and tags while typing, by a mark on the box around your own field: after `@` your own suggestions open at the caret, and the value stays plain text. The tag,
+`<vera-mention-input>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+
+Tested in Chromium, Firefox and WebKit. **Not tested:** phones and their keyboards, composition with a real input method, and screen readers.
 
 <!-- recipe -->
 ```js
-import '@vera-components/mention-input';
+import '@vera-components/mention-input/plain';
 
 document.body.innerHTML = `
-  <vera-mention-input>
+  <div data-vera-mention-input>
     <label>Comment <textarea name="body"></textarea></label>
     <datalist>
       <option value="ann">Ann Lee</option>
       <option value="bo">Bo Díaz</option>
     </datalist>
-  </vera-mention-input>`;
+  </div>`;
 ```
+
+## On your own box
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/mention-input/dist/vera-mention-input.css" />`, or import `@vera-components/mention-input/mention-input.css` with a
+bundler. The import adds the rest, with no core, a frame after the box is added, or as the focus or a press comes to it. With no script the field is as you wrote it.
+
+| `<vera-mention-input>` | On your own box |
+| --- | --- |
+| around the field and its `<datalist>` | `data-vera-mention-input` on a `<div>`, or any element of yours that is around both. Not on the `<label>`: the list opens inside, and its rows would be in the field's name |
+| `trigger`, `filter` | `data-vera-trigger`, `data-vera-filter` |
+| `data-trigger` on a `<datalist>` | `data-vera-trigger` on it |
+| `count-label` and every other word | the same with `data-vera-` before it: `data-vera-count-label` |
+| the events, from the element | the same, from the box |
+| `data-vera-look="none"` | the same |
+| works in any shadow root | link `mention-input.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **The field is yours**, a `<textarea>` or a text input, and what it submits is its text: `@ann`. Your server knows who that is, as it must
 anyway for a name typed by hand. **Each mention is marked**: a name chosen here, or one your datalist has, after a trigger where one may begin (`@ann,` marks
@@ -64,3 +82,15 @@ for another language.
 
 The host is a positioned block, also under `data-vera-look="none"`: the caret's place is measured against it. `./element` has
 `defineAs(tag)` and registers nothing at import.
+
+## The tag, `<vera-mention-input>`, until the next minor version
+
+```js
+import '@vera-components/mention-input';
+
+document.body.innerHTML = `
+  <vera-mention-input>
+    <label>Comment <textarea name="body"></textarea></label>
+    <datalist><option value="ann">Ann Lee</option></datalist>
+  </vera-mention-input>`;
+```

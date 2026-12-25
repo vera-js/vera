@@ -8,7 +8,7 @@ import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/radio-group';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
 /** What a screen reader is given is not read here (`a11ySnapshot` is gone from Playwright): the references are, and axe's rules. */
@@ -194,6 +194,40 @@ it('segmented: the pill, or the segment\'s own fill, is on the chosen one, in a 
       } else expect(getComputedStyle(label).backgroundColor, `${ON}: ${v} fills itself`).to.not.equal('rgba(0, 0, 0, 0)');
     }
   }
+});
+
+it('segmented: the pill slides for a press on a label and for an arrow key; a group nobody uses has no transition, and a choice by script moves the pill at once', async () => {
+  if (!(CSS.supports('anchor-scope:--a') && CSS.supports('top:anchor(top)'))) return;
+  const el = await mount('appearance="segmented"', `<legend>P</legend>${radio('a', 'checked')}${radio('b')}${radio('c')}`);
+  const fieldset = el.querySelector('fieldset');
+  const lasts = () => getComputedStyle(fieldset, '::after').transitionDuration;
+  const left = () => parseFloat(getComputedStyle(fieldset, '::after').left);
+  const ended = async () => {
+    await Promise.all(document.getAnimations().map(({ finished }) => finished.catch(() => {})));
+    await frame();
+  };
+  await sendMouse({ type: 'move', position: [innerWidth - 5, innerHeight - 5] });
+  await until(() => lasts() === '0s', () => `${ON}: none at rest (${lasts()})`, 2000);
+  const first = left();
+  id('c').checked = true;
+  await frame();
+  const last = left();
+  expect(last > first + 10, `${ON}: by script, there in one step (${first} to ${last})`).to.equal(true);
+  const moved = [];
+  const watch = (event) => moved.push(`${event.type} ${event.pseudoElement}`);
+  el.addEventListener('transitionrun', watch);
+  await press(id('a').closest('label'));
+  await until(() => chosen(el) === 'a' && Math.abs(left() - first) < 1, () => `${ON}: by a press (${left()})`, 2000);
+  const byPress = moved.splice(0);
+  await ended();
+  await sendMouse({ type: 'move', position: [innerWidth - 5, innerHeight - 5] });
+  id('a').focus();
+  await until(() => lasts() === '0.16s', () => `${ON}: on while the focus is in it (${lasts()})`, 2000);
+  await sendKeys({ press: 'ArrowRight' });
+  await until(() => chosen(el) === 'b' && left() > first + 10, () => `${ON}: by an arrow key (${left()})`, 2000);
+  await ended();
+  /** Firefox and WebKit place the pill and do not animate it, with the old rule and with this one (docs/BROWSER-LEDGER.md). */
+  if (ENGINE.name === 'Chromium') expect([byPress.includes('transitionrun ::after'), moved.includes('transitionrun ::after')], `${ON}: it slid (${byPress}; ${moved})`).to.deep.equal([true, true]);
 });
 
 it('drawn looks: the radio covers its label, at least 24px each way; look none leaves the engine\'s own (CONTROL)', async () => {

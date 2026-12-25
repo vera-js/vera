@@ -1,5 +1,50 @@
 # @vera-components/dialog
 
+Your own `<dialog>`, with what the platform leaves to you: a look, drawers, the page held still behind it, its name, an attribute that opens it. By a mark on it, with no element around it.
+The tag, `<vera-dialog>`, does the same around your `<dialog>`. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
+
+<!-- recipe -->
+```js
+import '@vera-components/dialog/plain';
+
+document.body.innerHTML = `
+  <button commandfor="edit" command="show-modal">Edit profile</button>
+  <dialog id="edit" data-vera-dialog>
+    <h2>Edit profile</h2>
+    <form method="dialog">
+      <label>Name <input name="name" autofocus></label>
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="save">Save</button>
+    </form>
+  </dialog>`;
+```
+
+## On your own `<dialog>`: `@vera-components/dialog/plain`
+
+Link `@vera-components/dialog/dialog.css` too: it is the look, the drawers and the lock of the page. The import listens once on the document. It needs no core, and nothing is set up for a dialog
+before it opens.
+
+| `<vera-dialog>` | On your own `<dialog>` |
+| --- | --- |
+| a `slot="trigger"` button | the platform's: `<button commandfor="its-id" command="show-modal">`, anywhere in the same root. Where the browser knows no invokers the import does it |
+| `open` | `data-vera-open`: written, the dialog opens as a modal a frame later; taken off, it closes; a user's close takes it off. `"false"` is not open. Or call `showModal()` |
+| `placement`, `placement-narrow` | `data-vera-placement`, `data-vera-placement-narrow`: the same words |
+| `dismiss="outside"`, `dismiss="none"` | the platform's `closedby="any"`, `closedby="none"`. Where the browser does not know them the import does it |
+| `dismiss="ask"` | `data-vera-dismiss="ask"`, and import `@vera-components/dialog/plain-ask` in place of `plain` |
+| `nonmodal` | `data-vera-nonmodal`, and a button with `command="--vera-toggle"`; write `aria-expanded="false"` on it, and it follows from there |
+| named by its first heading, described by `data-vera-part="description"`; the page locked; focus back; a handle to drag; the development checks | the same, done as it opens |
+| moved while open, it stays a modal; taken out, the page scrolls again | the same |
+| `data-vera-look="none"` | the same, on the `<dialog>` |
+| works in any shadow root | call `adopt(root)`, from the same import, once for each root, and link `dialog.css` in it. The page's lock is a rule of the document: link it there too |
+
+- `open` on the `<dialog>` itself is HTML's non-modal one; leave it alone.
+- A dialog that is closed is drawn unseen for the frame in which `data-vera-open` is heard, by an animation of nothing in `dialog.css`. A page with `animation: none !important` opens it by a button or by `showModal()`.
+- `confirm()`, below, asks with a dialog of this kind.
+
+What this page says further down of closing, of names, of drawers and of dialogs beside the page holds for a marked `<dialog>` too.
+
+## The tag, `<vera-dialog>`, until the next minor version
+
 `<vera-dialog>`: a modal dialog over your own `<dialog>`.
 
 **Write a `<dialog>`.** Its direct child `<dialog>` is the dialog: your heading, content, form and buttons, left where
@@ -8,7 +53,6 @@ the first focus (put `autofocus` where it should land) and focus back to what op
 inside closes it and sets its `returnValue`. The element adds the wiring the platform leaves to you, and renders
 nothing of its own.
 
-<!-- recipe -->
 ```js
 import '@vera-components/dialog';
 
@@ -50,8 +94,9 @@ Escape always closes, whatever `cancel` did, but with `dismiss="ask"` (below).
 
 **A press outside** closes it only with `dismiss="outside"` (read when the element connects), and only when both the press and its release land outside
 the dialog: dragging out of a text field, or using the dialog's own scrollbar, does not close it. Where the engine has
-the platform's `closedby`, the element sets `closedby="any"`; elsewhere it applies the same rule itself. An
-`role="alertdialog"` never closes on a press outside.
+the platform's `closedby`, the element sets `closedby="any"`; elsewhere it applies the same rule itself. It does so on a
+`role="alertdialog"` too: leave it off where a stray press must not answer. To be asked at every press outside and every Escape before it closes, as for
+unsaved changes, use `dismiss="ask"` with `@vera-components/dialog/ask`, below, in place of listeners of your own.
 
 **One that stays** until the page or a button ends it, such as a first step with nothing behind it: `dismiss="none"`, read at each opening, so take it off once the dialog may be left. Escape does not close it, however often, nor does a phone's back, which may leave the page instead: the browser finds nothing here to close.
 Canceling `cancel` is not enough for that, by the rule above. Your script's `close()`, a form in it, the host's `open` taken off, and an invoker with `command="close"` or `"request-close"` do (the last fires `cancel` first,
@@ -66,7 +111,7 @@ which you may cancel). So it must have a button that ends it; development says s
 Every try to leave, by Escape or by a press and release outside, fires one `cancel` on the `<dialog>` that you may cancel, the second in a row too: cancel it to stay, and say
 or ask what you like; not canceled, it closes. An app that holds `open` in its own state cancels always, and changes its state. Where the browser has `CloseWatcher` and `closedby`, a phone's back is asked the same way (not tried by hand on a phone yet);
 elsewhere it may leave the page. In Chromium before 134, which has no `closedby`, a question that opens with nobody having pressed on the page since the dialog opened is closed by the same Escape as the dialog.
-An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is not asked by a press outside, and beside the page
+An open popover or menu in the dialog closes first. A form, `close()`, the host's `open` and the invokers do as they do in any other, an alert dialog is asked by a press outside too, and beside the page
 (`nonmodal`) Escape asks each time with the plain entry too. With the plain entry a modal goes by the rule above, a second Escape closes it, and development says so.
 
 **Its name.** With no `aria-label` or `aria-labelledby`, the dialog is named by its first heading (or an element marked
@@ -141,11 +186,12 @@ by its trigger or the host's `open`; its `beforetoggle` comes right after the di
 
 ## A question from script
 
-`confirm()` is the browser's `confirm()` as a dialog of the page's: it opens a `<vera-dialog>` of its own and answers with a promise. It
-is an entry of its own, so a page that does not import it carries none of it. The element is imported as well:
+`confirm()` is the browser's `confirm()` as a dialog of the page's: it opens a `<dialog data-vera-dialog>` of its own and answers with a promise. It
+is an entry of its own, so a page that does not import it carries none of it. The plain dialog is imported as well, and `dialog.css` linked, as above. On a page that has only
+`<vera-dialog>` the question is one, until the tag goes:
 
 ```js
-import '@vera-components/dialog';
+import '@vera-components/dialog/plain';
 import { confirm } from '@vera-components/dialog/confirm';
 
 document.querySelector('#delete').addEventListener('click', async () => {
@@ -166,12 +212,15 @@ document.querySelector('#delete').addEventListener('click', async () => {
   both in the page's language.
 - **`danger: true`** is for what cannot be undone: an alert dialog, its confirm button in `--vera-danger`, the first focus on cancel, and a
   press outside leaves it open. Give it a `body`; development asks for one. Without it the first focus is on the confirm button.
+- **`wait: 800`** keeps the confirm button from being pressed for that many milliseconds, for a question that may come up under a press meant for something else. The first focus is on cancel, and cancel,
+  Escape and the `signal` answer at once. The time runs while the question is on the screen: from the first frame that draws it, and not in a tab in the background. Until then the button is `aria-disabled="true"`, so it can be
+  reached and read, and a key pressed on it too early and held does not press it later. Anything but a number over 0 is no wait.
 - **The Enter or Space that asked is no answer:** held down, it presses nothing in the dialog until it is let go and pressed again.
 - **Focus** goes back to where it was at the call.
 - **Two calls at once** are two dialogs, the later one over the first. Each has its own answer, and the later one is answered first.
 - **`signal`**, an `AbortSignal`, closes it: when the page moves on, or the file is gone by itself. Aborted already, nothing opens. A page
   that takes the dialog out of the document by itself has no answer, so abort it instead.
-- **`parent`** is where the dialog is put while it is open, `document.body` without it: an element of another window, or a shadow root.
-- **On a server** the promise is rejected, as it is where `<vera-dialog>` is not registered: an answer nobody gave is not "no".
-- **Look:** `[data-vera-confirm]` is the element (`="danger"` for a dangerous one), with the parts `title`, `description`, `cancel` and
+- **`parent`** is where the dialog is put while it is open, `document.body` without it: an element of another window, or a shadow root. Call the plain dialog's `adopt()` with that root, or with that window's document, first.
+- **On a server** the promise is rejected, as it is where neither the plain dialog nor `<vera-dialog>` is there: an answer nobody gave is not "no".
+- **Look:** `[data-vera-confirm]` is the dialog, or the tag around it (`="danger"` for a dangerous one), with the parts `title`, `description`, `cancel` and
   `confirm`. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not.

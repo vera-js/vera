@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-kbd-element.d.ts",
       "development": "./dist/development/vera-kbd-element.js",
       "default": "./dist/vera-kbd-element.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-kbd-plain.d.ts",
+      "development": "./dist/development/vera-kbd-plain.js",
+      "default": "./dist/vera-kbd-plain.min.js"
+    },
+    "./kbd.css": "./dist/vera-kbd.css"
   },
   "sideEffects": [
     "./dist/development/vera-kbd.js",
-    "./dist/vera-kbd.min.js"
+    "./dist/vera-kbd.min.js",
+    "./dist/development/vera-kbd-plain.js",
+    "./dist/vera-kbd-plain.min.js",
+    "./dist/vera-kbd.css"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
     "@verajs/renderer": "^0.3.6"
@@ -62,7 +76,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -125,6 +140,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/kbd",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

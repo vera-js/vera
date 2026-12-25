@@ -44,17 +44,37 @@
       "types": "./dist/development/vera-tree-form.d.ts",
       "development": "./dist/development/vera-tree-form.js",
       "default": "./dist/vera-tree-form.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-tree-plain.d.ts",
+      "development": "./dist/development/vera-tree-plain.js",
+      "default": "./dist/vera-tree-plain.min.js"
+    },
+    "./plain-form": {
+      "types": "./dist/development/vera-tree-plain-form.d.ts",
+      "development": "./dist/development/vera-tree-plain-form.js",
+      "default": "./dist/vera-tree-plain-form.min.js"
+    },
+    "./tree.css": "./dist/vera-tree.css"
   },
   "sideEffects": [
     "./dist/development/vera-tree.js",
     "./dist/vera-tree.min.js",
     "./dist/development/vera-tree-form.js",
-    "./dist/vera-tree-form.min.js"
+    "./dist/vera-tree-form.min.js",
+    "./dist/development/vera-tree-plain.js",
+    "./dist/vera-tree-plain.min.js",
+    "./dist/development/vera-tree-plain-form.js",
+    "./dist/vera-tree-plain-form.min.js",
+    "./dist/vera-tree.css"
   ],
   "vera": {
     "registers": [
       "./form"
+    ],
+    "installs": [
+      "./plain",
+      "./plain-form"
     ]
   },
   "dependencies": {
@@ -77,7 +97,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -143,6 +164,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/tree",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

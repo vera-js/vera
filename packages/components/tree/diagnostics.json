@@ -14,6 +14,12 @@
       "fix": "Import @vera-components/tree/form before the plain entry, or instead of it."
     },
     {
+      "code": "tree-is-open",
+      "params": [],
+      "message": "has an isOpen that threw for a folder, or is no function: a folder it has no answer for starts as it would without it. The error is beside this line, the first one only.",
+      "fix": "Set a function that answers whether the folder starts open, and undefined for one it knows nothing of: tree.isOpen = (item) => wasOpen.has(item.id)."
+    },
+    {
       "code": "tree-item-no-label",
       "params": [],
       "message": "has an item with no label element, so the item has no name of its own and typing cannot reach it.",
@@ -23,19 +29,19 @@
       "code": "tree-may-move",
       "params": [],
       "message": "has a mayMove that is no function, so it refuses nothing and every place can be moved to.",
-      "fix": "Set a function that answers whether the items may go there: tree.mayMove = (to, before, items) => to !== archive."
+      "fix": "Set a function that answers whether the items may go there: tree.mayMove = (to, before, items) => to !== archive, or allowMoves(list, may) for a list of yours."
     },
     {
       "code": "tree-no-label",
       "params": [],
       "message": "has no aria-label or aria-labelledby, so a screen reader announces an unnamed tree.",
-      "fix": "Give the <vera-tree> (or its list) an aria-label, such as aria-label=\"Files\"."
+      "fix": "Give it an aria-label, such as aria-label=\"Files\"."
     },
     {
       "code": "tree-no-list",
       "params": [],
-      "message": "has no direct child <ul> or <ol>, so there is no tree to wire: the element wires the author's own nested lists.",
-      "fix": "Put the tree's items in a <ul> as its direct child, one <li> per item, a nested <ul> per branch."
+      "message": "is no <ul> or <ol>, and has none as a direct child, so there is no tree to wire: the lists are the ones you wrote.",
+      "fix": "Mark your own list, <ul data-vera-tree>, or put it directly inside, one <li> per item, a nested <ul> per branch."
     },
     {
       "code": "tree-rename-label",
@@ -44,18 +50,27 @@
       "fix": "Write the name in one piece inside the label; an icon beside it is an <svg> or carries aria-hidden=\"true\"."
     },
     {
-      "code": "tree-value-from-text",
+      "code": "tree-tag-goes",
       "params": [],
-      "message": "has a name, and submits an item with no data-value by its label's text, so a rename, a translation or an edited label changes what the server receives.",
-      "fix": "Give each item the value to submit as data-value, such as <li data-value=\"docs\">."
+      "message": "does nothing that a mark on your own list does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/tree/plain' ('/plain-form' beside it for a form), link tree.css, and write <ul data-vera-tree aria-label=\"Files\"> with no element around it. Its options and words are the attributes with data-vera- before them, an item's data-value is data-vera-value, and filter, rename, expand, moveInto and takeDrag are functions of that import."
+    },
+    {
+      "code": "tree-value-from-text",
+      "params": [
+        "by"
+      ],
+      "message": "has a name, and submits an item with no {by} by its label's text, so a rename, a translation or an edited label changes what the server receives.",
+      "fix": "Give each item the value to submit as {by}, such as <li {by}=\"docs\">."
     },
     {
       "code": "tree-value-twice",
       "params": [
-        "value"
+        "value",
+        "by"
       ],
       "message": "has a name, and two items with the value \"{value}\": a form reset and a restore find items by value, so both are chosen together, and the server cannot tell them apart.",
-      "fix": "Give each item of a form tree its own data-value: the form submits values, not items."
+      "fix": "Give each item of a form tree its own {by}: the form submits values, not items."
     }
   ]
 }

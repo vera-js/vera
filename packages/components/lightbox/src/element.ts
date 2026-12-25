@@ -412,9 +412,16 @@ const serve = (host: LightboxHost): (() => void) => {
     list.setAttribute(`${MARK}-slides`, '');
     list.setAttribute('data-vera-part', 'slides');
     list.setAttribute('role', 'list');
+    /**
+     * No Tab stop: the keys are heard anywhere in the viewer, and a stop with nothing to press is one more for everybody on a keyboard. Left to
+     * itself a list that scrolls is one in Chromium and Firefox, and not in WebKit.
+     */
+    list.tabIndex = -1;
     const bar = viewer.appendChild(doc.createElement('div'));
     bar.setAttribute('data-vera-part', 'bar');
     const close = bar.appendChild(button('close'));
+    /** The focus at the opening, or the dialog gives it to the first in it that can take one: the list. */
+    close.setAttribute('autofocus', '');
     previous = bar.appendChild(button('previous'));
     next = bar.appendChild(button('next'));
     zoom = bar.appendChild(button('zoom'));
@@ -550,9 +557,15 @@ export const setup = (host: HTMLElement) => {
       adoptOwnSheet(host, SHEET, RULES);
       const lent = borrow();
       lent.write(host, MARK, '');
-      if (__DEV__ && linksOf(host).length === 0) console.warn(diagnostic('lightbox', `<${host.localName}>`, 'lightbox-no-links', __DEV__ && PROSE['lightbox-no-links']()));
+      /** A task later, as the page may write its links right after the element: they are looked for at each press. */
+      const warning = __DEV__
+        ? win.setTimeout(() => {
+            if (linksOf(host).length === 0) console.warn(diagnostic('lightbox', `<${host.localName}>`, 'lightbox-no-links', __DEV__ && PROSE['lightbox-no-links']()));
+          }, 0)
+        : 0;
       const release = serve(host as LightboxHost);
       return () => {
+        if (__DEV__) win.clearTimeout(warning);
         release();
         lent.giveBack();
       };

@@ -12,7 +12,7 @@ import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, composing, flatText, nextId, words as wordsOf } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { LOOK, SHEET, TARGET_LOOK, TARGET_SHEET } from './tour/sheet.js';
+import { RULES, SHEET, TARGET_LOOK, TARGET_SHEET } from './tour/sheet.js';
 import { EDGE, GAP, isSide, sideFor } from './tour/side.js';
 
 /** `beforetourstep`'s and `tourstep`'s detail: the step's place, from 0, and the author's element for it. */
@@ -290,7 +290,7 @@ export const setup = (host: HTMLElement) => {
     () => {
       const win = host.ownerDocument.defaultView;
       if (win === null) return undefined;
-      adoptOwnSheet(host, SHEET, LOOK);
+      adoptOwnSheet(host, SHEET, RULES);
       host.setAttribute(MARK, '');
       const release = serve(host);
       let timer = 0;

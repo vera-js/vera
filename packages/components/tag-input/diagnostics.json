@@ -5,13 +5,19 @@
       "code": "tag-input-no-input",
       "params": [],
       "message": "holds no text input, so there is nowhere to type a tag and nothing is served: there is no default render, because a control the script made would be no control before the script runs.",
-      "fix": "Write it inside: <vera-tag-input><label>Add a topic <input name=\"topic\"></label></vera-tag-input>."
+      "fix": "Write it inside: <fieldset data-vera-tag-input><legend>Topics</legend><label>Add a topic <input name=\"topic\"></label></fieldset>."
     },
     {
       "code": "tag-input-no-name",
       "params": [],
       "message": "has no name to give a new tag (neither its text input nor any of its checkboxes has one), so a tag that is added is not submitted.",
       "fix": "Give the text input and every checkbox the same name."
+    },
+    {
+      "code": "tag-input-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own <fieldset> does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/tag-input/plain', link tag-input.css, and write <fieldset data-vera-tag-input> with no element around it. Its options are data-vera-max, data-vera-separators, data-vera-duplicates and data-vera-required, and its words data-vera-remove-label and the rest."
     },
     {
       "code": "tag-input-unnamed",

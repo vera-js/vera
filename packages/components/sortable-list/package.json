@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-sortable-list-structure.js",
       "default": "./dist/vera-sortable-list-structure.min.js"
     },
-    "./sortable-list.css": "./dist/vera-sortable-list.css"
+    "./sortable-list.css": "./dist/vera-sortable-list.css",
+    "./plain": {
+      "types": "./dist/development/vera-sortable-list-plain.d.ts",
+      "development": "./dist/development/vera-sortable-list-plain.js",
+      "default": "./dist/vera-sortable-list-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-sortable-list.js",
     "./dist/vera-sortable-list.min.js",
     "./dist/development/vera-sortable-list-structure.js",
     "./dist/vera-sortable-list-structure.min.js",
-    "./dist/vera-sortable-list.css"
+    "./dist/vera-sortable-list.css",
+    "./dist/development/vera-sortable-list-plain.js",
+    "./dist/vera-sortable-list-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {

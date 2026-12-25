@@ -34,14 +34,14 @@ afterEach(() => box.remove());
 /** By tag: the markup inside its host, the node whose look is read, the part around that node that may carry the attribute for it (true: the node itself), and what brings it. */
 const TABLE = [
   ['command-palette', '<dialog aria-label="C"><input type="search" aria-label="F"><ul><li><button type="button">New</button></li></ul></dialog>', '[data-vera-command-palette="option"]', 'ul', (host) => host.querySelector('dialog').showModal()],
-  ['date-picker', '<label>D <input type="date"></label>', '[data-vera-date-picker="trigger"]', false],
+  ['date-picker', '<label>D <input type="date"></label>', '[data-vera-date-picker-part="trigger"]', false],
   ['file-input', '<label>F <input type="file"></label>', 'input', false],
   ['input', '<input aria-label="N" type="search">', 'input', true],
   ['kbd', '', '[data-vera-part="key"]', '[data-vera-part="combo"]', undefined, 'keys="Mod+K"'],
   ['notification-center', '<button type="button" data-vera-part="read-all">All</button><ul role="list"><li data-unread>A</li></ul>', '[data-vera-notification-center="row"]', 'ul'],
   ['otp-input', '<input aria-label="C" autocomplete="one-time-code" maxlength="4">', 'input', true],
-  ['tag-input', '<fieldset><legend>T</legend><ul data-vera-part="list"><li><input type="checkbox" name="t" value="a" checked aria-label="a"></li></ul><label>Add <input name="t"></label></fieldset>', '[data-vera-tag-input="tag"]', false],
-  ['time-picker', '<label>T <input type="time"></label>', '[data-vera-time-picker="trigger"]', false],
+  ['tag-input', '<fieldset><legend>T</legend><ul data-vera-part="list"><li><input type="checkbox" name="t" value="a" checked aria-label="a"></li></ul><label>Add <input name="t"></label></fieldset>', '[data-vera-tag-input-part="tag"]', false],
+  ['time-picker', '<label>T <input type="time"></label>', '[data-vera-time-picker-part="trigger"]', false],
 ];
 const READ = ['display', 'paddingInlineStart', 'borderInlineStartWidth', 'borderBlockEndWidth', 'minBlockSize', 'backgroundColor', 'fontFamily'];
 /** The placeholder's color too: the one thing of `vera-input`'s that read what is around it. */

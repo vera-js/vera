@@ -10,8 +10,24 @@
     {
       "code": "checkbox-no-name",
       "params": [],
-      "message": "holds an input with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only \"checkbox\".",
+      "message": "has no accessible name on its input (its labels, aria-label, aria-labelledby and title give no text), so a screen reader announces only \"checkbox\".",
       "fix": "Put text in its <label>, give it a <label for>, or wrap it in <vera-field> with a <label>."
+    },
+    {
+      "code": "checkbox-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that your own input cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Link '@vera-components/checkbox/checkbox.css', import '@vera-components/checkbox/plain' for a mixed box, and write {markup}."
+    },
+    {
+      "code": "checkbox-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}> that is no checkbox, so it can be neither checked nor sent with a form.",
+      "fix": "Write the mark on an <input type=\"checkbox\">."
     }
   ]
 }

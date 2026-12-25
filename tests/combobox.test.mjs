@@ -6,10 +6,13 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 
 const said = [];
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
 const virtualConsole = new VirtualConsole();
 /** The net's named limit: jsdom cannot parse some CSS an engine accepts (@starting-style). */
 virtualConsole.on('jsdomError', (error) => {
@@ -21,7 +24,8 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
   globalThis[key] = win[key];
 /** jsdom computes no transform, filter or containment, so every ancestor reads as one that clips: the net's limit. */
 console.warn = console.error = (...args) => {
-  if (!String(args[0]).includes('anchor-clipped')) said.push(String(args[0]));
+  if (String(args[0]).trim().endsWith('(combobox-tag-goes)')) goes.push(String(args[0]));
+  else if (!String(args[0]).includes('anchor-clipped')) said.push(String(args[0]));
 };
 
 const open = new Set();
@@ -187,6 +191,18 @@ test('the datalist may come later, be replaced, and change', async () => {
   assert.ok(host.isConnected);
 });
 
+test('a datalist that is moved is followed where it is now: another one put in its place there is served', async () => {
+  const host = await fresh('<vera-combobox><label>City <input list="c"></label></vera-combobox><p><datalist id="c"><option>Oslo</option></datalist></p><section></section>');
+  await press('ArrowDown');
+  assert.deepEqual(rows(), ['*Oslo'], 'CONTROL');
+  $('section').append($('datalist'));
+  await settle();
+  $('section').innerHTML = '<datalist id="c"><option>Lima</option></datalist>';
+  await settle();
+  assert.deepEqual(rows(), ['Lima']);
+  host.remove();
+});
+
 test('a missing datalist is looked for at each use, and the whole root is observed only while the user waits', async () => {
   /** Each observer's live observations of the document that look for an id, which only this element's do. */
   const roots = new Map();
@@ -329,6 +345,78 @@ test('arrows open, move, and wrap through the input; the active row is pointed a
   assert.equal(document.activeElement === input(), true);
 });
 
+test('the first Down or Up goes to the row that is the field\'s own text, once until the list closes; after typing it goes from the start', async () => {
+  const LETTERS = '<option>A</option><option>B</option><option>C</option><option>D</option>';
+  const from = async (value, ...keys) => {
+    for (const key of keys) await press(key);
+    const at = pointed();
+    await press('Escape');
+    assert.equal(input().value, value, 'CONTROL: nothing was taken');
+    return at;
+  };
+  await fresh(COMBOBOX(' filter="none"', LETTERS, ' value="C"'));
+  assert.equal(await from('C', 'ArrowDown'), 'C', 'closed: Down opens it there');
+  assert.equal(await from('C', 'ArrowUp'), 'C');
+  await click(input());
+  assert.deepEqual([isOpen(), pointed()], [true, null], 'open, and nothing active');
+  assert.equal(await from('C', 'ArrowDown', 'ArrowDown'), 'D', 'the next moves on');
+  assert.equal(await from('C', 'ArrowUp', 'ArrowUp'), 'B');
+  assert.equal(await from('C', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown'), 'A', 'past the end it goes through the input to the first, not back to its own');
+  assert.equal(await from('C', 'ArrowDown', 'ArrowLeft', 'ArrowDown'), 'A', 'only the first');
+
+  await type('B');
+  assert.equal(await from('B', 'ArrowDown'), 'A', 'typed with the list open: from the start');
+  assert.equal(await from('B', 'ArrowDown'), 'B', 'closed since, so its own again');
+  await press('ArrowDown');
+  await press('ArrowDown');
+  await press('Enter');
+  assert.equal(input().value, 'C');
+  assert.equal(await from('C', 'ArrowDown'), 'C', 'after a choice, the chosen');
+
+  input().value = 'no row';
+  assert.equal(await from('no row', 'ArrowDown'), 'A', 'CONTROL: a text that is no row');
+  input().value = '';
+  assert.equal(await from('', 'ArrowUp'), 'D', 'CONTROL: an empty field');
+
+  await fresh(COMBOBOX(' filter="none"', LETTERS.replace('<option>B', '<option disabled>B'), ' value="B"'));
+  assert.equal(await from('B', 'ArrowDown'), 'C', 'its own is disabled: on from it');
+  assert.equal(await from('B', 'ArrowUp'), 'A');
+});
+
+test('start-at: with the field empty, the first arrow goes to that row, and nothing is chosen; a text of its own, or no such row, is as without it', async () => {
+  const LETTERS = '<option>A</option><option>B</option><option>C</option><option>D</option>';
+  const from = async (key) => {
+    await press(key);
+    const at = [pointed(), input().value];
+    await press('Escape');
+    return at;
+  };
+  const host = await fresh(COMBOBOX(' filter="none" start-at="C"', LETTERS));
+  await click(input());
+  assert.deepEqual([isOpen(), pointed(), input().value], [true, null, ''], 'open, nothing active, nothing written');
+  assert.deepEqual(await from('ArrowDown'), ['C', '']);
+  assert.deepEqual(await from('ArrowUp'), ['C', '']);
+  input().value = 'B';
+  assert.deepEqual(await from('ArrowDown'), ['B', 'B'], 'the field\'s own text first');
+  input().value = 'no row';
+  assert.deepEqual(await from('ArrowDown'), ['A', 'no row'], 'a text that is no row');
+  input().value = '';
+  host.setAttribute('start-at', 'Z');
+  assert.deepEqual(await from('ArrowDown'), ['A', ''], 'CONTROL: no such row');
+});
+
+test('the first Down goes to the field\'s own row when the rows come or are written again after the list opened', async () => {
+  await fresh(COMBOBOX(' filter="none"', '', ' value="C"'));
+  $('datalist').setAttribute('aria-busy', 'true');
+  await click(input());
+  assert.equal(isOpen(), true, 'CONTROL: open, and loading');
+  $('datalist').innerHTML = '<option>A</option><option>C</option>';
+  $('datalist').removeAttribute('aria-busy');
+  await settle();
+  await press('ArrowDown');
+  assert.equal(pointed(), 'C');
+});
+
 test('Alt+Down opens without moving, Alt+Up closes', async () => {
   await fresh(COMBOBOX());
   await press('ArrowDown', { altKey: true });
@@ -351,6 +439,35 @@ test('Enter: with nothing active it is the form\'s, the list open; with a row ac
   assert.equal((await press('Enter', { repeat: true })).defaultPrevented, true, 'the same press, held');
   assert.equal((await press('Enter')).defaultPrevented, false, 'CONTROL: a new press is the form\'s');
   assert.deepEqual(log, ['beforecomboboxselect', 'input', 'comboboxselect'], 'and no change of ours');
+});
+
+test('the README\'s recipe saves a settled value once: chosen and left, typed and left, left again untouched', async () => {
+  const readme = readFileSync(new URL('../packages/components/combobox/README.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const recipes = [...readme.matchAll(/<!-- recipe -->\n```js\n([^]*?)```/g)].map(([, body]) => body).filter((body) => body.includes('let saved'));
+  assert.equal(recipes.length, 1, 'CONTROL: the recipe is there');
+  await fresh('');
+  const saves = [];
+  /** Its code as printed, but for the import: the element is registered here already. */
+  new Function('console', recipes[0].replace(/^import .*\n/, ''))({ log: (...args) => saves.push(args.join(' ')) });
+  await settle();
+  input().focus();
+  const log = heard($('vera-combobox'));
+
+  await type('o');
+  await press('ArrowDown');
+  await press('Enter');
+  assert.deepEqual(saves, ['save Oslo'], 'at the choice');
+  /** jsdom fires no `change` as an input is left, so each `commit` here stands in for the engine's own. */
+  await commit();
+  assert.deepEqual(log.filter((name) => name !== 'input'), ['beforecomboboxselect', 'comboboxselect', 'change'], 'CONTROL: both events came');
+  assert.deepEqual(saves, ['save Oslo'], 'left after the choice: no second save');
+
+  await type('Rome');
+  assert.equal(saves.length, 1, 'typing alone saves nothing');
+  await commit();
+  assert.deepEqual(saves, ['save Oslo', 'save Rome'], 'typed and left');
+  await commit();
+  assert.equal(saves.length, 2, 'left again, untouched');
 });
 
 test('the events carry the author\'s own option; a canceled choice changes nothing and leaves the list open', async () => {
@@ -680,6 +797,31 @@ test('a page that cancels a reset, asks, and resets from inside its listener tak
   assert.deepEqual([input().value, input().validity.customError], ['', false]);
 });
 
+test('it is placed by the part "box" around the input, else by <vera-input>\'s box, else by the input; a box beside the input is none', async () => {
+  const rect = win.Element.prototype.getBoundingClientRect;
+  /** jsdom lays nothing out, so each box says its own place and width, as `data-at`. */
+  win.Element.prototype.getBoundingClientRect = function () {
+    const [left, width] = (this.getAttribute('data-at') ?? '0 0').split(' ').map(Number);
+    return { left, width, x: left, right: left + width, top: 0, y: 0, bottom: 0, height: 0 };
+  };
+  const placed = async (around) => {
+    await fresh(`<div data-vera-part="box" data-at="99 999"><vera-combobox>${around}<datalist id="c">${CITIES}</datalist></vera-combobox></div>`);
+    await click(input());
+    assert.equal(isOpen(), true);
+    const { left, minWidth } = list().style;
+    return [left, minWidth];
+  };
+  const INPUT = '<input list="c" aria-label="City" data-at="40 100">';
+  try {
+    assert.deepEqual(await placed(INPUT), ['40px', '100px'], 'the input; a box outside the element is not its own');
+    assert.deepEqual(await placed(`<div data-vera-input-host data-at="30 200">${INPUT}</div>`), ['30px', '200px'], "vera-input's");
+    assert.deepEqual(await placed(`<div data-vera-part="box" data-at="20 300"><div data-vera-input-host data-at="30 200">${INPUT}</div></div>`), ['20px', '300px'], 'the part, over both');
+    assert.deepEqual(await placed(`<div data-vera-part="box" data-at="20 300"></div>${INPUT}`), ['40px', '100px'], 'CONTROL: beside it');
+  } finally {
+    win.Element.prototype.getBoundingClientRect = rect;
+  }
+});
+
 test('a press outside closes it; one refused in beforetoggle is not taken for open', async () => {
   const host = await fresh(`${COMBOBOX()}<p>outside</p>`);
   await click(input());
@@ -959,4 +1101,9 @@ test('complete-inline may come and go: aria-autocomplete follows, and comes off 
   assert.equal(field.hasAttribute('aria-autocomplete'), false);
   await fresh(COMBOBOX(' complete-inline', CITIES, ' aria-autocomplete="inline"'));
   assert.equal(input().getAttribute('aria-autocomplete'), 'inline');
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<div data-vera-combobox>/);
 });

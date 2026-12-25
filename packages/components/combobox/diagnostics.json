@@ -20,7 +20,7 @@
       "code": "combobox-no-input",
       "params": [],
       "message": "has no text input inside, so it does nothing.",
-      "fix": "Write the input to be served: <vera-combobox><label>City <input name=\"city\" list=\"cities\"></label><datalist id=\"cities\">…</datalist></vera-combobox>. Its type is text, search, url, tel or email."
+      "fix": "Write the input to be served: <div data-vera-combobox><label>City <input name=\"city\" list=\"cities\"></label><datalist id=\"cities\">…</datalist></div>. Its type is text, search, url, tel or email."
     },
     {
       "code": "combobox-no-name",
@@ -35,6 +35,12 @@
       ],
       "message": "has nothing to suggest: {list}.",
       "fix": "Give the input a list attribute with the id of a <datalist> in the same document or shadow root, or write a <ul data-vera-part=\"list\"> inside the element."
+    },
+    {
+      "code": "combobox-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own <div> around the field does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/combobox/plain', link combobox.css, and write <div data-vera-combobox> in its place. Its options are data-vera-filter, data-vera-strict, data-vera-auto-highlight, data-vera-complete-inline and data-vera-start-at, its words data-vera-count-label and the rest, and the value of a row of your own is its data-vera-value."
     },
     {
       "code": "combobox-trigger-no-name",

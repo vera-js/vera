@@ -33,6 +33,22 @@ from another machine, or after that is undone, has a variable changed.
   rule was keyed by engine and version (read from the user agent by `tests/browser/engine.js`). Consequence: none for
   code: `@vera-hooks/labeled` still compares each `label[for]` with the id, for an older Firefox and the server DOM.
   (macOS 27.2.1 on Apple silicon, headless, 2026-11-21.)
+- **In a native `<select multiple>`, Shift and a press replace what was chosen by the range from the last press**, on all three engines: a, then Ctrl and d, then
+  Shift and f leaves d, e and f. With Ctrl and Shift together Firefox adds the range to it (a, d, e, f) and Chromium and WebKit replace it as with Shift alone.
+  Consequence: none for code. The ranges of the tree and the listbox keep what was chosen before the range began, on purpose. (Playwright, headless, Windows 11, 2026-12-24.)
+- **Chromium loses the focus when a popover in a shadow root closes with the focus inside**, at Escape as by `hidePopover()`: the button that opened it, in
+  the same root, does not get it back, and nothing has it. In a document it does. A plain `<div popover>` with a `popovertarget` button does it too. Firefox and
+  WebKit give it back in both. Consequence: `focusBack` (`packages/components-utils/src/focus-back.ts`) remembers what had the focus at `beforetoggle` and gives it back at
+  the closing one, in a shadow root alone, for the menu, the popover and the notification center; the date and time pickers and the command palette focus
+  their button themselves already. Pinned by `tests/browser/popover-focus-back.test.js`, with a plain popover beside them. (Playwright Chromium 159, Firefox 159 and
+  WebKit 27, headless, Windows 11, 2026-12-24.)
+- **A press on a `<label>`'s words clicks a form-associated custom element and focuses nothing.** All three engines dispatch a trusted `click` on the
+  host (`composedPath()[0]` is it) and never call its `focus()`, where a native `<select>` takes the focus; a disabled one hears no click. A script's
+  `element.click()` focuses neither kind, and a script's `label.click()` focuses the native one and gives ours an untrusted click, the same as its own.
+  **Firefox clicks the host once more after a press inside it where the label is around it** (a trusted click, after the one on its trigger or its row;
+  not with a `<button>` as the trigger), and Chromium and WebKit do not. Consequence: `<vera-select>`, `<vera-calendar>` and the tree's form entry focus on a
+  trusted click on the host itself, and only while the focus is not in them, or Firefox took it out of an open select's search line. Pinned by
+  `tests/browser/label-press.test.js`. (Playwright Chromium, Firefox and WebKit, headless, Windows 11, 2026-12-24.)
 - **The HTML parser foster-parents `<slot>` and custom elements out of table markup.** All engines. A `<slot>` or a
   `<my-row>` written inside `<table><tbody>` is moved out of the table when a template is parsed, so the slot and
   everything distributed into it land outside the table. Consequence: documented as a light-DOM slots limitation that
@@ -831,8 +847,16 @@ from another machine, or after that is undone, has a variable changed.
   `position-anchor` is `normal` at first: with `position-area: none` it is no anchor, so a popover's `anchor()` does not find its source (off
   by 300 px on all three); `position-anchor: auto` does (0 px).
   A fallback entry takes one name: `--a --b` in one entry makes the engine drop the whole list. Consequence: popover, menu, tooltip,
-  hover-card, date-picker, time-picker and notification-center keep `position-area` where the directions agree, and `crossedRules` places the popup `markCrossed` marks where they differ;
+  hover-card, date-picker, time-picker and notification-center keep `position-area` where the directions agree, and `crossedRules` places the popup `markPlaced` marks where they differ;
   a tooltip or a card above or below then starts where its target starts. (Playwright's builds, headless, Windows 11, 2026-12-02.)
+
+- **A closed popover that computes a `position-area` or a fallback makes a style read lay the page out, in Chromium.** 20 steps, each a change and one
+  `getComputedStyle(…).color`, with no layout asked for: 20 layouts with `position-area` or `position-try-fallbacks` on one closed popover, either one, as many with 30,
+  and 0 or 1 without them; `anchor-size()` in a closed popover's width does it too. It takes a layout that is due and a new style for the popover in the
+  same step: the root's font size, or a node added together with a custom property on the root; not either of those two alone, nor one element's color or height.
+  `position-anchor` and `anchor-name` alone do not. Firefox and WebKit were not counted. Consequence: a popup's sheet asks for its place only while it is open, or marked
+  `data-vera-placed`, from before it shows until it has faded out; the directions are compared before that mark, so an opening restyles what it did (6,000
+  elements left dirty: 6000, 3, 3, 2 before and after). (Chromium 159, Playwright's build, headless, Windows 11, 2026-12-24.)
 
 - **What a check on authored CSS text can and cannot rest on, in three engines.** `CSS.supports('background', v)` is true
   for a value that does not close what it opens: `red /*` and `rgb(1 2 3`; written into one sheet text, each swallows the
@@ -967,7 +991,10 @@ from another machine, or after that is undone, has a variable changed.
   listener itself the input has the letter on all three; in a `queueMicrotask` it has it in Chromium 159 and Playwright
   WebKit 27.2, and in Playwright Firefox 159 the `keypress` goes to the button and the letter nowhere; in a `setTimeout` it
   is too late on all three. Windows 11, headless, keys by Playwright's keyboard. Whether a person's key in Firefox does the
-  same is not measured: Playwright may send it with script on the stack, where a microtask waits. Consequence: a component
+  same is not measured, but Playwright does send it with script on the stack, where a microtask waits: on a page with one
+  `<input>`, a promise made in its `keydown` listener runs after the `input` event there, and before it in the other two.
+  So CodeMirror's note of a new focus, queued by a key in the 10 ms after it, takes the letter out again, in up to 11 of 12 tries;
+  a row that types waits for `.cm-focused`. Consequence: a component
   that hands a key to another field focuses it inside the listener, drawing first with `flush()` where the field is not
   shown yet (`tests/browser/select-first-letters.test.js`). (2026-12-24)
 
@@ -1222,6 +1249,9 @@ from another machine, or after that is undone, has a variable changed.
   until it goes live, makes one effect at connect and its wiring two frames on, and `ready()` or `format()` before then wire
   it at once: 0.27 ms over the empty element on WebKit (32 pages an arm; setup returning at once read 0.08 in the same run).
   (2026-12-10)
+- **WebKit's computed style can read close to the start value for one frame at the end of a transition.** At 599 of 600 ms, `opacity` through `filter` read 0.08 and `translateY` 18.4 px, and 17 ms later the transition ended; on
+  5 of 40 pages with a plain attribute and a style sheet, no library. In recordings of the pages it did not show: 0 of 7, against 18 of 40 for one such frame set by hand. Consequence: a test that reads the computed style each frame
+  asks for two frames running before it calls it a flicker (WebKit 27.2 by Playwright, headless, macOS on M1; not seen on 68 pages on Windows; 2026-12-25).
 
 ## Process and garbage
 
@@ -2331,6 +2361,12 @@ from another machine, or after that is undone, has a variable changed.
   into it, Escape. In a document the focus is on the button again in all three engines; in a shadow root it is there in Firefox 159 and WebKit 27, and nowhere in Chromium 159, whose
   root's `activeElement` is `null` (Playwright, headless, Windows 11, 2026-12-24). `<vera-menu>` in a shadow root does the same there. Consequence, for now: a row
   that holds it (`tests/browser/component-structure.test.js`); a component whose popover leans on the platform for this gives the focus back itself, still to be done.
+- **A `::after` with an animation says when an element begins to match a selector.** Its `animationstart` reaches a capturing listener on the document with the element as target, for one that
+  gains the attribute, is added with it, put back, moved, swapped or shown; in a shadow root it reaches the root. Taken out of the page, or no longer drawn, `animationcancel` is heard on the element
+  and not on the document. One added under `display: none` starts when it is shown. An attribute taken off and put on again before the next frame starts nothing anew. One far below, in a
+  `content-visibility: auto` part, starts when it comes near in Chromium and Firefox. The other way, one `MutationObserver` over the document filtered to one attribute, cost every
+  other `setAttribute` below it, of names it does not watch, about 110 ns in Chromium, a fifth of one (12 levels deep); the listener cost nothing that could be read (Chromium 159, Firefox 159, WebKit 27, Playwright, headless, Windows 11,
+  2026-12-24). Consequence: `@vera-components/button/plain` hears its waits by it and watches no page (`tests/browser/button-plain.test.js`).
 - **WebKit draws no focus ring on a date input that is only read.** `<input type="date" readonly>` takes the focus and matches `:focus-visible`, and its computed `outline-style` stays `none`; without
   `readonly` it is `auto` (Playwright, headless, WebKit 27, Windows 11, 2026-12-24). Consequence: a date picker's input
   has no ring there unless the page's own CSS draws one.
@@ -2346,6 +2382,22 @@ from another machine, or after that is undone, has a variable changed.
   (same builds and machine, 2026-12-23). Consequence: the recipe's second form.
 - **Firefox slides an element that is mid-transition to where that transition had it**, then it jumps to its place when the view transition ends
   (28 px in the probe); Chromium and WebKit slide it to its place (same builds and machine, 2026-12-23). Consequence: said in the recipe.
+- **Firefox and WebKit do not animate an inset written with `anchor()`.** A `::after` placed by `inset:anchor(top) anchor(right) …` with `transition:inset 160ms`, its anchor moved to another element by a
+  press or by an arrow key: read at every frame, it stood at 8 places between the two in Chromium 159, and at none in Firefox 159 and WebKit 27.2, which fired no `transitionrun`. The same box with a plain inset, moved by a class,
+  slid in all three. In Chromium a slide that has begun goes on when the rule that holds the transition stops matching (Playwright, headless, Windows 11, 2026-12-25). Consequence: the segmented
+  radio group's pill has its transition only while the group is in use, and its row asks for the slide of Chromium alone (`tests/browser/radio-group.test.js`).
+- **Inside `:where()`, a focus state no element is named for makes WebKit pay at every focus change on the page.** 40 changes of a button's focus, a style read after each, 6,000 elements,
+  no radio group on the page: `:where(fieldset:has(:focus-visible)) label` 16 to 20 ms, against 0 to 1 for the same selector without the `:where()`, for `:has(input:focus-visible)` inside it, and
+  for no rule at all. `:where([data-x]:is(:hover,:focus-within)) :where(fieldset)::after` 30 ms, against 0 for `:where([data-x]) :where(fieldset:is(:hover,:focus-within))::after`. A `:hover` or
+  `:checked` in the same places costs nothing (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25, two passes, the order turned). Consequence: `<vera-radio-group>`'s look names the
+  element whose focus it asks; read one by one, no other component's sheet costs there.
+- **WebKit can fetch a module for a new frame and never run it, when another frame was removed right before.** A page written with `document.open` and `document.write`, its `<script type="module" async>` in it: the module and
+  its three imports were in the frame's resource entries within 35 ms, and 15 s later nothing had run, with no `error` and no `unhandledrejection`, in the same document and the same window. 11 of 97 runs of the file, and 9 of 408
+  frames where the frame before it, which had held working components, was removed in the same turn; none of 408 with that frame left in the page, and none of 408 with 200 ms between them. Holding the script element changed nothing
+  (6 of 408), nor did a busy machine. Without Vera: a bare page that wrote such frames lost 3 of 150 once, then none of 1,000 and none of 240; inside the test runner none of 402. So it seems to need no code of ours, and what in the
+  removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
+  Consequence: a test that writes frame after frame takes them away when its last row has ended (`tests/browser/select-late-options.test.js`).
+
 ## Competitors, as their own benchmark entries write them
 
 For a fair race (each written the way that framework's own js-framework-benchmark keyed entry writes it):

@@ -13,6 +13,8 @@ export default [
   defaultRollupConfig(pkg.filename, external, mangle, { input: 'src/register.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-look`, external, mangle, { input: 'src/look.ts', alwaysExternal: external }),
+  /** `./plain`: mixed on an input of the page, with no element and no core. */
+  defaultRollupConfig(`${pkg.filename}-plain`, external, mangle, { input: 'src/plain.ts', alwaysExternal: external }),
   /** `./structure`: `.` with no look (`src/register-structure.ts`). */
   defaultRollupConfig(`${pkg.filename}-structure`, external, mangle, { input: 'src/register-structure.ts', alwaysExternal: external, structure: true }),
 ];

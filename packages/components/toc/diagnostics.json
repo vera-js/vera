@@ -14,6 +14,12 @@
       "params": [],
       "message": "holds no link to a part of this page, so nothing is ever current.",
       "fix": "Write the list inside it: <nav aria-label=\"On this page\"><ol><li><a href=\"#intro\">Intro</a></li></ol></nav>."
+    },
+    {
+      "code": "toc-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own <nav> does not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/toc/plain', link toc.css, and write <nav data-vera-toc aria-label=\"On this page\"> around the list."
     }
   ]
 }

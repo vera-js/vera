@@ -5,7 +5,7 @@
 import { announce } from '@verajs/hooks/announce';
 import { flatText, nextId } from '@verajs/components-utils';
 import { headerOf, valueOf } from './cells.js';
-import type { Cell } from './cells.js';
+import type { Cell, Data } from './cells.js';
 import type { DataGridEditDetail } from '../types.js';
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -38,18 +38,19 @@ const takes = (field: Field, typed: string): boolean =>
 /** Where the caret can be set: other types throw. */
 const CARET = /^(?:text|search|tel|url|password)$/;
 
-/** The column's own field (`<template data-vera-part="editor">` in its header), else an input of the type `data-editable` names. */
-const fieldFor = (header: Cell, doc: Document): Field => {
+/** The column's own field (`<template data-vera-part="editor">` in its header), else an input of the type its own `editable` names. */
+const fieldFor = (header: Cell, data: Data, doc: Document): Field => {
   const own = header.querySelector<HTMLTemplateElement>('template[data-vera-part="editor"]')?.content.querySelector('input,select,textarea');
   if (own != null) return doc.importNode(own, true) as Field;
   const field = doc.createElement('input');
-  const type = header.getAttribute('data-editable') ?? '';
+  const type = header.getAttribute(`${data}editable`) ?? '';
   field.type = TYPES.test(type) ? type : 'text';
   if (field.type === 'number') field.step = 'any';
   return field;
 };
 
-export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor => {
+/** `put` places the box in the page, outside the table. */
+export const createEditor = (host: HTMLElement, table: HTMLTableElement, data: Data, put: (box: HTMLElement) => void): Editor => {
   const doc = host.ownerDocument;
   const win = doc.defaultView as Window & typeof globalThis;
   let open: { cell: Cell; box: HTMLElement; field: Field; message: HTMLElement; detail: DataGridEditDetail } | null = null;
@@ -59,6 +60,8 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
   /** Over its cell, whatever the box is placed against: from where it stands at 0, 0. */
   const place = (): void => {
     if (open === null) return;
+    /** A table that is its own host is told by its size alone that it left the page, and the box is beside it. */
+    if (!table.isConnected) return editor.drop('disconnected');
     const { box, cell } = open;
     box.style.left = box.style.top = '0';
     const from = box.getBoundingClientRect();
@@ -95,17 +98,17 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
   };
   const watch = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(place) : null;
 
-  return {
+  const editor: Editor = {
     cell: () => open?.cell ?? null,
     field: () => open?.field ?? null,
     open: (cell, typed) => {
       const row = cell.parentElement as HTMLTableRowElement;
       const header = headerOf(table, cell);
       if (header === null) return false;
-      const value = valueOf(cell);
-      const field = fieldFor(header, doc);
+      const value = valueOf(cell, data);
+      const field = fieldFor(header, data, doc);
       const writes = typed !== undefined && takes(field, typed);
-      const detail: DataGridEditDetail = { key: row.getAttribute('data-key'), column: header.getAttribute('data-key'), cell, before: value, value: writes ? typed : value };
+      const detail: DataGridEditDetail = { key: row.getAttribute(`${data}key`), column: header.getAttribute(`${data}key`), cell, before: value, value: writes ? typed : value };
       if (!fire('beforecelledit', detail, true)) return false;
       cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       const box = doc.createElement('div');
@@ -124,7 +127,7 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
       field.setAttribute('form', '');
       field.value = writes ? typed : value;
       field.addEventListener('input', onInput);
-      host.append(box);
+      put(box);
       open = { cell, box, field, message, detail };
       place();
       doc.addEventListener('scroll', place, true);
@@ -165,4 +168,5 @@ export const createEditor = (host: HTMLElement, table: HTMLTableElement): Editor
     },
     release: close,
   };
+  return editor;
 };

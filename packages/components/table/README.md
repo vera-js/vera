@@ -54,7 +54,7 @@ its focus ring, its only sign of focus. The look needs cascade layers (Chrome 99
 ancestor also needs container style queries on custom properties (Chrome 111, Firefox 151, Safari 18), and an engine without
 them keeps the look and the switch on the table itself. Turning the look off from an ancestor restyles every table under it
 once. No
-rule changes the `display` of a table, a row or a cell unless you write `data-stacked`: without it a wide table scrolls in its wrapper.
+rule changes the `display` of a table, a row or a cell unless you write `data-stacked`: without it a wide table scrolls in its wrapper. A `:has()` of your own on the body, as `body:has(dialog:modal) .x`, makes Chrome restyle all that it names each time one of these rows is chosen: let it name few elements, or put a class on the body ([why](https://github.com/vera-js/vera/blob/main/docs/features/performance.md#a-has-of-your-own-on-the-body)).
 
 **The look as a file.** `@vera-components/table/table.css`, in a `<link rel="stylesheet">` or a bundler's `import`, gives a
 served page the look at its first paint, before any script. It is the look alone.
@@ -274,7 +274,7 @@ An entry of its own too, `@vera-components/table/move`. Import it beside the tab
   …
 ```
 
-**Drag the header**, by its button too: a line shows the edge the column would stand at. Escape puts it back. **Shift and the Left or Right arrow** move
+**Drag the header**, by its button too: a line shows the edge the column would stand at. (With the look off it is yours to draw: `th[data-vera-drop]`, `left` or `right`, and under forced colors by an outline and not by a shadow.) Escape puts it back. **Shift and the Left or Right arrow** move
 it one place with the focus in its header, which stays there. The place is said: "Total, column 2 of 3".
 
 - **A column changes places only with those beside it that are movable.** One without the attribute stays where it is, and nothing passes it: leave it off a

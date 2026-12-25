@@ -1,18 +1,33 @@
 # @vera-components/gradient-editor
 
-`<vera-gradient-editor>`: a CSS gradient, typed or edited. The text field is yours; a list of the stops and a bar write into it.
+A CSS gradient, typed or edited, by a mark on the box around your own text field: a list of the stops and a bar write into it. The tag,
+`<vera-gradient-editor>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/gradient-editor';
+import '@vera-components/gradient-editor/plain';
 
 document.body.innerHTML = `
   <form>
-    <vera-gradient-editor>
+    <div data-vera-gradient-editor>
       <label>Background <input name="bg" value="linear-gradient(90deg, #ff0000, #0000ff 80%)"></label>
-    </vera-gradient-editor>
+    </div>
   </form>`;
 ```
+
+## On your own box
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/gradient-editor/dist/vera-gradient-editor.css" />`, or import `@vera-components/gradient-editor/gradient-editor.css` with a
+bundler. The import adds the rest, with no core, a frame after the box is added, or as the focus or a press comes to it. With no script the field is as you wrote it.
+
+| `<vera-gradient-editor>` | On your own box |
+| --- | --- |
+| around the field | `data-vera-gradient-editor` on a `<div>`, or any element of yours that is around it |
+| `add-text` and every other word | the same with `data-vera-` before it: `data-vera-add-text` |
+| `data-vera-look="none"` | the same |
+| works in any shadow root | link `gradient-editor.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 - **The value** is your field's text, sent with the form, and works with no script. Check it on your server: it is free text.
 - **Only the token you edit is written.** Midpoints, px, `var()`, `in oklch`, `to top right`, a center, comments and other layers stay as they were typed. The first
@@ -42,3 +57,16 @@ document.body.innerHTML = `
 - **With no look of ours.** `import '@vera-components/gradient-editor/structure'` in place of `@vera-components/gradient-editor` registers the same element with the stops, the handles, the fields, undo and the value of the form, and none of the look. Give it your own CSS, directives and motion, or link ours: `@vera-components/gradient-editor/gradient-editor.css`. A `<link>` in the document does not reach into a shadow root: put one in the root. Import one of the two: the first to register the tag is the one the page has. **What is yours then:** a height for `[data-vera-part="preview"]` and `[data-vera-part="bar"]`, which are empty boxes. An edge for `[data-vera-part="handle"]`, seen on light and on dark: ours is a white line in a black one; a midpoint's has `[data-midpoint]`. A focus ring on the handles and a round edge for `[data-vera-part="dial"]`. The stops in rows, `[data-vera-part="stops"]` and its `[data-vera-part="stop"]`, and buttons 24 CSS px high, and as wide where they hold a sign alone.
 - **Not in this version:** an editor for several layers, presets (your own buttons write the field and fire `input`), a radial's shape and size, a picker of your own.
   Not tried by hand yet: a screen reader, a touch screen.
+
+## The tag, `<vera-gradient-editor>`, until the next minor version
+
+```js
+import '@vera-components/gradient-editor';
+
+document.body.innerHTML = `
+  <form>
+    <vera-gradient-editor>
+      <label>Background <input name="bg" value="linear-gradient(90deg, #ff0000, #0000ff 80%)"></label>
+    </vera-gradient-editor>
+  </form>`;
+```

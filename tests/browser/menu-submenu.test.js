@@ -173,7 +173,7 @@ it('a submenu set up before the menu around it is one all the same: in, beside, 
   await settles('file', 'new');
   await press('ArrowDown', 'ArrowRight');
   await settles('file share', 'mail');
-  expect(holder.querySelector('#share > [slot="menu"]').getAttribute('data-placement'), `${ON}: beside its item`).to.equal('inline-end');
+  expect(holder.querySelector('#share > [slot="menu"]').getAttribute('data-vera-placement'), `${ON}: beside its item`).to.equal('inline-end');
   await press('ArrowLeft');
   await settles('file', 'share');
   await move(item('close'));

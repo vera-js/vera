@@ -2,13 +2,9 @@
  * **<vera-otp-input> with no look** (the `./structure` entry): the rules that hold under `data-vera-look="none"` too: the dots of a masked code, and what hides what is `hidden`.
  * `sheet.ts` is these and the look; the build of `./structure` puts this file in its place (`defaultRollupConfig`), so it exports the same names.
  */
-export const SHEET = '_$veraOtpInputStructure$';
+import { SHOWN } from './mark.js';
 
-/** Written on the host by the element, read here through inheritance: how many boxes, and which one is lit. */
-export const LENGTH = '--_vera-otp-length';
-export const LIT = '--_vera-otp-lit';
-/** On the host while the user has a masked code shown. */
-export const SHOWN = 'data-vera-otp-shown';
+export const SHEET = '_$veraOtpInputStructure$';
 
 export const RULES =
   `:where([data-vera-otp-input-host][masked]:not([${SHOWN}])) :where(input){-webkit-text-security:disc}` +

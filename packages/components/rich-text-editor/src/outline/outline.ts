@@ -12,7 +12,7 @@ import { outlineList } from '@verajs/components-utils';
 import type { OutlineHeading } from '@verajs/components-utils';
 import { Plugin, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import type { RichTextPlugin } from '../element.js';
+import type { RichTextPlugin } from '../types.js';
 
 export type OutlineOptions = {
   /** The words an empty heading's item says, so its row is not blank. */

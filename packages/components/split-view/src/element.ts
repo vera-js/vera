@@ -67,6 +67,8 @@ const serve = (host: SplitViewHost): (() => void) => {
   let dragging: HTMLElement | null = null;
   /** A change the page made during a drag, taken at its end. */
   let missed = false;
+  /** The timer that gives new bars their values. */
+  let first = 0;
 
   const stacked = (): boolean => host.getAttribute('orientation') === 'vertical';
   const isShut = (pane: Element): boolean => pane.hasAttribute(COLLAPSED);
@@ -440,16 +442,17 @@ const serve = (host: SplitViewHost): (() => void) => {
     find();
     draw();
     watch();
+    /** A focusable separator has a value from the start, also one between panes that came later. One read for the view, after the page has been laid out by whoever asked. */
+    win.clearTimeout(first);
+    if (bars.some((bar) => !marks.isOurs(bar, 'aria-valuenow')))
+      first = win.setTimeout(() => {
+        const held = hold();
+        for (const bar of bars) say(bar, held);
+      }, 0);
   };
   host.addEventListener('keydown', onKey);
   host.addEventListener('beforematch', onMatch);
   track();
-  /** A focusable separator has a value from the start. One read for the view, after the page has been laid out by whoever asked. */
-  const first = win.setTimeout(() => {
-    if (bars.length === 0) return;
-    const held = hold();
-    for (const bar of bars) say(bar, held);
-  }, 0);
   return () => {
     win.clearTimeout(first);
     observer.disconnect();

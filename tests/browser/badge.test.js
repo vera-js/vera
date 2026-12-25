@@ -64,13 +64,16 @@ describe('badge', () => {
     }
   });
 
-  it('a solid badge reads at 4.5:1 or more on every tone in both schemes (CONTROL: a text color equal to the fill reads 1:1)', async () => {
+  it('a solid badge and a soft one read at 4.5:1 or more on every tone in both schemes (CONTROL: a text color equal to the fill reads 1:1)', async () => {
     /** Any computed color as sRGB bytes: the engine paints it, so no color syntax is parsed here. */
     const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    /** The page's own color first: a soft one's fill is a tint over it. */
+    let page = '#fff';
     const rgb = (color) => {
-      paint.clearRect(0, 0, 1, 1);
-      paint.fillStyle = color;
-      paint.fillRect(0, 0, 1, 1);
+      for (const each of [page, color]) {
+        paint.fillStyle = each;
+        paint.fillRect(0, 0, 1, 1);
+      }
       return [...paint.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     };
     const lum = (bytes) => {
@@ -83,13 +86,18 @@ describe('badge', () => {
     };
     const [control] = await place('<span data-vera-badge="danger" data-vera-badge-variant="solid" style="--vera-accent-fg:var(--vera-danger,light-dark(#c4321c,#ff7a66))">a</span>');
     expect(ratio(control), `${ON}: CONTROL`).to.be.below(1.1);
+    const read = [];
     for (const scheme of ['light', 'dark']) {
       box.style.colorScheme = scheme;
+      page = scheme === 'light' ? '#fff' : '#17171c';
       for (const name of ['accent', 'success', 'warning', 'danger', '']) {
-        const [solid] = await place(`<span data-vera-badge="${name}" data-vera-badge-variant="solid">a</span>`);
+        const [solid, soft] = await place(`<span data-vera-badge="${name}" data-vera-badge-variant="solid">a</span><span data-vera-badge="${name}">b</span>`);
         expect(ratio(solid), `${scheme} ${name || 'neutral'}`).to.be.at.least(4.5);
+        read.push([`${scheme} ${name || 'neutral'}`, Number(ratio(soft).toFixed(2))]);
       }
     }
+    expect(read.filter(([, is]) => is < 4.5), `${ON}: soft`).to.deep.equal([]);
+    expect(read.length, `${ON}: CONTROL, read`).to.equal(10);
   });
 
   it("the author's hue replaces the tone, and a page's theme token sets it", async () => {

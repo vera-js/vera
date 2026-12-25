@@ -49,7 +49,17 @@
       "development": "./dist/development/vera-color-picker-structure.js",
       "default": "./dist/vera-color-picker-structure.min.js"
     },
-    "./color-picker.css": "./dist/vera-color-picker.css"
+    "./color-picker.css": "./dist/vera-color-picker.css",
+    "./plain": {
+      "types": "./dist/development/vera-color-picker-plain.d.ts",
+      "development": "./dist/development/vera-color-picker-plain.js",
+      "default": "./dist/vera-color-picker-plain.min.js"
+    },
+    "./plain-oklch": {
+      "types": "./dist/development/vera-color-picker-plain-oklch.d.ts",
+      "development": "./dist/development/vera-color-picker-plain-oklch.js",
+      "default": "./dist/vera-color-picker-plain-oklch.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-color-picker.js",
@@ -58,12 +68,20 @@
     "./dist/vera-color-picker-oklch.min.js",
     "./dist/development/vera-color-picker-structure.js",
     "./dist/vera-color-picker-structure.min.js",
-    "./dist/vera-color-picker.css"
+    "./dist/vera-color-picker.css",
+    "./dist/development/vera-color-picker-plain.js",
+    "./dist/vera-color-picker-plain.min.js",
+    "./dist/development/vera-color-picker-plain-oklch.js",
+    "./dist/vera-color-picker-plain-oklch.min.js"
   ],
   "vera": {
     "registers": [
       "./oklch",
       "./structure"
+    ],
+    "installs": [
+      "./plain",
+      "./plain-oklch"
     ]
   },
   "peerDependencies": {

@@ -39,12 +39,26 @@
       "development": "./dist/development/vera-spinner-element.js",
       "default": "./dist/vera-spinner-element.min.js"
     },
-    "./preupgrade.css": "./dist/preupgrade.css"
+    "./plain": {
+      "types": "./dist/development/vera-spinner-plain.d.ts",
+      "development": "./dist/development/vera-spinner-plain.js",
+      "default": "./dist/vera-spinner-plain.min.js"
+    },
+    "./preupgrade.css": "./dist/preupgrade.css",
+    "./spinner.css": "./dist/vera-spinner.css"
   },
   "sideEffects": [
     "./dist/development/vera-spinner.js",
-    "./dist/vera-spinner.min.js"
+    "./dist/vera-spinner.min.js",
+    "./dist/development/vera-spinner-plain.js",
+    "./dist/vera-spinner-plain.min.js",
+    "./dist/vera-spinner.css"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -66,7 +80,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -109,7 +124,7 @@
       "output": [
         "dist/*.min.js",
         "dist/*.min.js.map",
-        "dist/*.css"
+        "dist/preupgrade.css"
       ]
     },
     "build:types": {
@@ -130,6 +145,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/spinner",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/vera-spinner.css"
       ]
     }
   },

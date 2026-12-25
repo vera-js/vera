@@ -8,6 +8,16 @@ import type { Prose } from '@verajs/shared-utils';
  * once per element.
  */
 export const PROSE: Record<string, Prose> = {
+  'menu-tag-goes': () => [
+    'does nothing that marks on your own elements do not, and goes away in the next minor version.',
+    `Import '@vera-components/menu/plain', link menu.css, and write <button type="button" popovertarget="actions" aria-haspopup="menu"> and <div id="actions" popover data-vera-menu> around the items, a submenu's the same way among them, with data-vera-keep-open and data-vera-placement for data-keep-open and data-placement. For a context menu, write data-vera-context-menu="actions" on each element that has it.`,
+  ],
+  'menu-no-popover': () => ['has no popover attribute, so nothing opens it and it is not served.', 'Write popover on it, and popovertarget with its id on the button that opens it.'],
+  'menu-no-haspopup': () => [
+    'opens a menu and does not say so, so a screen reader says a button only.',
+    'Write aria-haspopup="menu" on the button: nothing of the menu runs before its first opening.',
+  ],
+  'menu-context-nothing': (id) => [`names ${id}, and there is no element with that id, popover and data-vera-menu in the same document or shadow root, so the browser's own menu shows.`, 'Write the id of the menu.'],
   'menu-no-list': () => [
     'has no direct child marked slot="menu", so there are no items to wire and nothing opens.',
     'Put the items in one container, such as <div slot="menu">.',

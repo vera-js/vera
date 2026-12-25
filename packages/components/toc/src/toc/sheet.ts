@@ -10,11 +10,13 @@ import { ACCENT, FG, FG_MUTED, FOCUS, RADIUS } from '@verajs/components-utils';
 export const SHEET = '_$veraTocLook$';
 
 const on = (inside: string): string => `:where([data-vera-toc]:not([data-vera-look="none"]) ${inside})`;
+/** The page's own `<nav>` with the mark on itself. */
+const NAV = ':where(nav[data-vera-toc]:not([data-vera-look="none"])';
 const LINK = 'a[href*="#"]';
 
-export const LOOK =
-  `${on('nav :is(ol,ul)')}{margin:0;padding:0;list-style:none}` +
-  `${on('nav li :is(ol,ul)')}{padding-inline-start:1em}` +
+export const RULES =
+  `${on('nav :is(ol,ul)')},${NAV} :is(ol,ul)){margin:0;padding:0;list-style:none}` +
+  `${on('nav li :is(ol,ul)')},${NAV} li :is(ol,ul)){padding-inline-start:1em}` +
   `${on(LINK)}{display:block;box-sizing:border-box;min-block-size:24px;padding:.25em .75em;border-inline-start:2px solid transparent;color:${FG_MUTED};text-decoration:none;overflow-wrap:anywhere}` +
   `${on(`${LINK}:hover`)}{color:${FG}}` +
   `${on(`${LINK}[aria-current="true"]`)}{border-color:${ACCENT};color:${FG}}` +

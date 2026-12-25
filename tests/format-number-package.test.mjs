@@ -23,7 +23,8 @@ if (SCENARIO === 'ssr') {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
   const said = [];
-  console.warn = (...args) => said.push(String(args[0]));
+  /** But for the line that the tag goes away, which `format-number.test.mjs` holds. */
+  console.warn = (...args) => String(args[0]).trim().endsWith('(format-number-tag-goes)') || said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);
@@ -107,9 +108,9 @@ if (SCENARIO === 'ssr') {
     assert.equal(marks, 0);
     assert.deepEqual(formatNumberSurface.parts, []);
     assert.deepEqual(observed, []);
-    const source = readFileSync(new URL('../packages/components/format-number/src/element.ts', import.meta.url), 'utf8');
+    const source = ['element.ts', 'format-number/text.ts'].map((file) => readFileSync(new URL(`../packages/components/format-number/src/${file}`, import.meta.url), 'utf8')).join('\n');
     /** The lists the observer is given (HEARD, and the lists spread into it), read as text: each is one array of strings. */
-    const lists = [...source.matchAll(/^const (?:HEARD|DATE|TIME|HOW|NAMED) = \[([^\]]*)\];$/gm)];
+    const lists = [...source.matchAll(/^(?:export )?const (?:HEARD|DATE|TIME|HOW|NAMED|NAMES) = \[([^\]]*)\];$/gm)];
     const heard = new Set(lists.flatMap(([, list]) => [...list.matchAll(/'([a-z-]+)'/g)].map((match) => match[1])));
     /** Heard on the author's own element, and the platform's `lang`: neither is this element's to declare. */
     for (const theirs of ['value', 'lang']) assert.ok(heard.delete(theirs), `CONTROL: ${theirs} is in the lists read`);

@@ -12,7 +12,9 @@ import { isProduction, load } from './dist.mjs';
 const said = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(radio-group-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });
@@ -371,4 +373,9 @@ test('its listeners go with the element (CONTROL: before removal an arrow moves)
   await settle();
   key(get(el, 'c'), 'ArrowDown');
   assert.equal(chosen(el), 'c');
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<fieldset data-vera-radio-group>/);
 });

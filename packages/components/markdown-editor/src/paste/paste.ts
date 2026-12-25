@@ -8,7 +8,7 @@
 import { written } from '../markdown-editor/address.js';
 import { fencesOf, lineAt } from '../markdown-editor/lines.js';
 import { spansOf } from '../markdown-editor/inline.js';
-import type { MarkdownChange, MarkdownPlugin, MarkdownState } from '../element.js';
+import type { MarkdownChange, MarkdownPlugin, MarkdownState } from '../types.js';
 
 /** Words of one look. `raw` is Markdown already: a picture, or a line break. */
 type Run = { text: string; marks: string; href: string; raw: boolean };

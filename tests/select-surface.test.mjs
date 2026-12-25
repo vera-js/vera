@@ -48,6 +48,7 @@ test('the rendered DOM carries exactly the declared parts — no more, no fewer'
   /** Feature-complete options, so conditionally rendered parts (icon, description, group) exist. */
   element.setAttribute('multi', ''); // pills render only in multi with a selection
   element.setAttribute('clearable', ''); // the clear control renders only when clearable, with a selection
+  element.setAttribute('searchable', ''); // the search line renders only where something is searched
   element.options = [
     { label: 'A', value: 'a', group: 'Letters', iconBefore: '★', description: 'the first one' },
     { label: 'B', value: 'b', group: 'Letters', iconAfter: '✦' },

@@ -371,6 +371,45 @@ describe('vera-button', () => {
     await emulateMedia({ reducedMotion: 'no-preference' });
   });
 
+  it('at the pointer the words of every variant and fill stay above 4.5 to 1, in light and dark', async function () {
+    this.timeout(30000);
+    const wrap = await mount(['neutral', 'brand', 'danger'].flatMap((variant) => ['outlined', 'filled', 'plain'].map((fill) => `<vera-button variant="${variant}" appearance="${fill}"><button type="button">Mute</button></vera-button>`)).join(' '));
+    const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    /** What is seen: the colors one over the other, as the engine draws them. */
+    const seen = (...colors) => {
+      for (const color of colors) {
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, 1, 1);
+      }
+      return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (rgb) => {
+      const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (one, other) => {
+      const [high, low] = [light(one), light(other)].sort((a, b) => b - a);
+      return (high + 0.05) / (low + 0.05);
+    };
+    expect(contrast([0, 0, 0], [255, 255, 255]), `${ON}: CONTROL, black on white`).to.be.closeTo(21, 0.01);
+    /** At the pointer all are read before any is judged. */
+    const under = [];
+    for (const [scheme, page] of [['light', '#fff'], ['dark', '#17171c']]) {
+      wrap.style.colorScheme = scheme;
+      for (const button of wrap.querySelectorAll('button')) {
+        const name = `${ON}: ${scheme}, ${button.getAttribute('data-vera-variant')} ${button.getAttribute('data-vera-appearance')}`;
+        const { left, top, width, height } = button.getBoundingClientRect();
+        await sendMouse({ type: 'move', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
+        expect(button.matches(':hover'), `${name}: CONTROL, the pointer is on it`).to.equal(true);
+        const { color, backgroundColor } = getComputedStyle(button);
+        under.push([name, Number(contrast(seen(page, color), seen(page, backgroundColor)).toFixed(2))]);
+      }
+    }
+    await sendMouse({ type: 'move', position: [0, 0] });
+    expect(under.length, `${ON}: CONTROL, read`).to.equal(18);
+    expect(under.filter(([, is]) => is < 4.5), `${ON}: at the pointer`).to.deep.equal([]);
+  });
+
   it('forced colors: the boundary is drawn in ButtonText (emulated where the engine can; WebKit reads the rule)', async () => {
     const wrap = await mount('<vera-button><button type="button">Go</button></vera-button>');
     const button = wrap.querySelector('button');

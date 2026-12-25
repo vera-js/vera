@@ -12,6 +12,14 @@ export const PROSE: Record<string, Prose> = {
     'has no direct child <dialog>, so there is nothing to open: the element wires the author\'s own <dialog> and renders none.',
     'Put a <dialog> inside it, as its direct child.',
   ],
+  'dialog-tag-goes': (markup, press) => [
+    'does nothing that your own <dialog> cannot do with a mark on it, and goes away in the next minor version.',
+    `Import '@vera-components/dialog/plain', link '@vera-components/dialog/dialog.css', and write ${markup}, opened by a button with ${press}.`,
+  ],
+  'dialog-plain-no-ask': () => [
+    'opened with data-vera-dismiss="ask", which this entry does not know: canceling cancel holds one Escape, and the next closes it unasked.',
+    "Import '@vera-components/dialog/plain-ask' in place of '@vera-components/dialog/plain'.",
+  ],
   'dialog-no-label': () => [
     'has a dialog with no aria-label, no aria-labelledby and no heading, so a screen reader announces an unnamed dialog.',
     'Start the dialog with a heading (it becomes the name), or give the <dialog> an aria-label.',
@@ -33,8 +41,8 @@ export const PROSE: Record<string, Prose> = {
     'Call it in the browser, in answer to something the user did.',
   ],
   'dialog-confirm-no-element': () => [
-    '<vera-dialog> is not registered, and the question is one.',
-    "Import it too: import '@vera-components/dialog'.",
+    'nothing serves a dialog there, so the question would neither lock the page nor close at a press outside.',
+    "Import '@vera-components/dialog/plain' too, link '@vera-components/dialog/dialog.css', and in a shadow root call its adopt(root) first.",
   ],
   'dialog-stays-no-button': () => [
     'opened with dismiss="none" and no button in it, so nobody can close it.',

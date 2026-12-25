@@ -41,6 +41,24 @@
       "@vera-components/*/element": [
         "./packages/components/*/src/index.ts"
       ],
+      "@vera-components/*/plain": [
+        "./packages/components/*/src/plain.ts"
+      ],
+      "@vera-components/*/plain-ask": [
+        "./packages/components/*/src/plain-ask.ts"
+      ],
+      "@vera-components/*/plain-filter": [
+        "./packages/components/*/src/plain-filter.ts"
+      ],
+      "@vera-components/*/plain-form": [
+        "./packages/components/*/src/plain-form.ts"
+      ],
+      "@vera-components/*/plain-oklch": [
+        "./packages/components/*/src/plain-oklch.ts"
+      ],
+      "@vera-components/*/plain-stepper": [
+        "./packages/components/*/src/plain-stepper.ts"
+      ],
       "@vera-components/*/elements": [
         "./packages/components/*/src/elements.ts"
       ],

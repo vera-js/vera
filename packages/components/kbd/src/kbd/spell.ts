@@ -22,6 +22,11 @@ export type Platform = SharedPlatform;
  */
 export const platformOf = (nav: Parameters<typeof sharedPlatformOf>[0]): Platform => sharedPlatformOf(nav);
 
+const PLATFORMS: readonly string[] = ['apple', 'windows', 'other'];
+export const isPlatform = (given: string | null): given is Platform => PLATFORMS.includes(given as string);
+/** The platform an attribute names, else the reader's, read anew each time. */
+export const readerOr = (given: string | null, doc: Document): Platform => (isPlatform(given) ? given : platformOf(doc.defaultView?.navigator ?? {}));
+
 /** One key as shown: its visible text, and the word to speak when that text is a symbol (`null` when it is a word). */
 export type SpelledKey = { readonly text: string; readonly word: string | null };
 

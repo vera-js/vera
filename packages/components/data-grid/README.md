@@ -1,28 +1,45 @@
 # @vera-components/data-grid
 
-`<vera-data-grid>`: your own `<table>`, its cells gone through by the arrow keys and edited in place.
+Your own `<table>`, by a mark on it: its cells gone through by the arrow keys and edited in place. The tag, `<vera-data-grid>`, does the same around the table. **It goes away in the next minor
+version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/data-grid';
+import '@vera-components/data-grid/plain';
 
 document.body.innerHTML = `
-  <vera-data-grid>
-    <table>
-      <caption>Orders</caption>
-      <thead><tr><th data-key="name">Customer</th><th data-key="total" data-editable="number">Total</th></tr></thead>
-      <tbody>
-        <tr data-key="1"><th scope="row">Ada</th><td data-value="1204.5">$1,204.50</td></tr>
-        <tr data-key="2"><th scope="row">Grace</th><td data-value="99">$99.00</td></tr>
-      </tbody>
-    </table>
-  </vera-data-grid>`;
+  <table data-vera-data-grid>
+    <caption>Orders</caption>
+    <thead><tr><th data-vera-key="name">Customer</th><th data-vera-key="total" data-vera-editable="number">Total</th></tr></thead>
+    <tbody>
+      <tr data-vera-key="1"><th scope="row">Ada</th><td data-vera-value="1204.5">$1,204.50</td></tr>
+      <tr data-vera-key="2"><th scope="row">Grace</th><td data-vera-value="99">$99.00</td></tr>
+    </tbody>
+  </table>`;
 
-document.querySelector('vera-data-grid').addEventListener('celledit', ({ detail }) => {
-  detail.cell.setAttribute('data-value', detail.value);
+document.querySelector('table').addEventListener('celledit', ({ detail }) => {
+  detail.cell.setAttribute('data-vera-value', detail.value);
   detail.cell.textContent = `$${detail.value}`;
 });
 ```
+
+## On your own table
+
+The look of the open field and of the focus is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/data-grid/dist/vera-data-grid.css" />`, or import
+`@vera-components/data-grid/data-grid.css` with a bundler. **Link it:** without it the field is not laid over its cell. The import adds the rest, with no core, a frame after the table is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), the table is served only as the focus or a press comes to it, and a screen reader finds a plain table until then: call `adopt(document)`, from the same import, after you add one.
+
+| `<vera-data-grid>` | On your own `<table>` |
+| --- | --- |
+| around it | `data-vera-data-grid` on it, or on an element of yours around it |
+| `@vera-components/data-grid/filter` | `@vera-components/data-grid/plain-filter`, in place of `/plain` |
+| a search field or a "nothing found" beside the table | the mark on your element around them, such as a `<section>`. On the table itself, what is in it is found: a search in a header, a row |
+| `count-label`, `empty-label` | `data-vera-count-label`, `data-vera-empty-label`, where the mark is |
+| `data-key`, `data-editable`, `data-value` on a row, a header and a cell | `data-vera-key`, `data-vera-editable`, `data-vera-value` |
+| the events, on the element | the same, where the mark is |
+| the open field, last in the element | with the mark on the table, right after it, or after its `data-vera-table-scroll`. Its own `input` and `change` reach what is around the table, not the table |
+| works in any shadow root | link `data-grid.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **When to use it:** where cells are gone through and edited. For records that are read, use `@vera-components/table` alone: in a grid a
 screen reader gives the arrow keys to the page, and its own ways of reading a table stop. The look, sorting and row selection are that
@@ -170,3 +187,26 @@ The field's own `input` and `change` reach your listeners on the element too. It
 - Virtual rows, ranges of cells, copy and paste.
 - A filter under a tag of your own (`./element`), and one by a number or a date: hide the rows yourself, by `hidden`.
 - **If you scroll while a cell is open**, its field follows the cell and is not cut off at the edge of the scroller.
+
+## The tag, `<vera-data-grid>`, until the next minor version
+
+```js
+import '@vera-components/data-grid';
+
+document.body.innerHTML = `
+  <vera-data-grid>
+    <table>
+      <caption>Orders</caption>
+      <thead><tr><th data-key="name">Customer</th><th data-key="total" data-editable="number">Total</th></tr></thead>
+      <tbody>
+        <tr data-key="1"><th scope="row">Ada</th><td data-value="1204.5">$1,204.50</td></tr>
+        <tr data-key="2"><th scope="row">Grace</th><td data-value="99">$99.00</td></tr>
+      </tbody>
+    </table>
+  </vera-data-grid>`;
+
+document.querySelector('vera-data-grid').addEventListener('celledit', ({ detail }) => {
+  detail.cell.setAttribute('data-value', detail.value);
+  detail.cell.textContent = `$${detail.value}`;
+});
+```

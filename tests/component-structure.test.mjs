@@ -30,15 +30,20 @@ const pairs = await Promise.all(dirs.flatMap((dir) => globSync(`${dir}/src/**/*.
 const rulesOf = (css) => blocksOf(css).filter(({ head }) => !head.startsWith('@')).map(({ head, body, under }) => `${under.join(' ')} ${head}{${body}}`);
 
 test('the packages were found, and each has one pair of sheets', () => {
-  assert.deepEqual(dirs.map((dir) => dir.split('/').at(-1)).sort(), ['button', 'calendar', 'carousel', 'checkbox', 'color-picker', 'combobox', 'command-palette', 'date-picker', 'dialog', 'field', 'gradient-editor', 'input', 'kanban', 'lightbox', 'listbox', 'menu', 'menubar', 'notification-center', 'otp-input', 'radio-group', 'rating', 'repeater', 'signature-pad', 'sortable-list', 'split-view', 'switch', 'tabs', 'tag-input', 'time-picker', 'toast', 'transfer-list']);
+  assert.deepEqual(dirs.map((dir) => dir.split('/').at(-1)).sort(), ['button', 'calendar', 'carousel', 'checkbox', 'color-picker', 'combobox', 'command-palette', 'date-picker', 'dialog', 'field', 'file-input', 'gradient-editor', 'image-cropper', 'inline-edit', 'input', 'kanban', 'lightbox', 'listbox', 'menu', 'menubar', 'notification-center', 'otp-input', 'progress', 'radio-group', 'rating', 'repeater', 'signature-pad', 'sortable-list', 'split-view', 'switch', 'tabs', 'tag-input', 'time-picker', 'toast', 'toc', 'toolbar', 'tour', 'transfer-list']);
   assert.deepEqual(pairs.map(({ dir }) => dir).sort(), [...dirs].sort());
 });
 
+/** What the sheet has more is what the page's own form is made of: `sheet.plain.ts` alone takes it, and never the element, which would find nothing in the twin. */
 test('the twin exports what the element takes from the sheet, under a key of its own', () => {
-  for (const { twin, works, all } of pairs) {
-    assert.deepEqual(Object.keys(all).filter((name) => !Object.hasOwn(works, name)), [], twin);
+  let taken = 0;
+  for (const { dir, twin, full, works, all } of pairs) {
+    const others = globSync(`${dir}/src/**/*.ts`, { cwd: ROOT }).map(posix).filter((file) => file !== full && !file.endsWith('/sheet.plain.ts')).map((file) => readFileSync(ROOT + file, 'utf8')).flatMap((text) => [...text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'[^']*\/(?:sheet|styles)\.js'/g)].flatMap(([, names]) => names.split(',').map((name) => name.trim().split(' ')[0])));
+    assert.deepEqual(Object.keys(all).filter((name) => others.includes(name) && !Object.hasOwn(works, name)), [], twin);
+    taken += others.length;
     assert.notEqual(works.SHEET, all.SHEET, `${twin}: with one key, the first of the two on a page would be both`);
   }
+  assert.ok(taken >= pairs.length, `CONTROL: ${taken} names taken from ${pairs.length} sheets`);
 });
 
 test('the rules left out are the look and nothing else, and those kept stand last', () => {
@@ -51,7 +56,7 @@ test('the rules left out are the look and nothing else, and those kept stand las
     left += out.length;
   }
   /** Exact, so that a rule it stops seeing is seen. */
-  assert.equal(left, 500);
+  assert.equal(left, 578);
 });
 
 test('the built files: no look in the structure, and the file is the sheet', { skip: !existsSync(`${ROOT}packages/core/dist`) && 'nothing is built' }, async () => {

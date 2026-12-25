@@ -37,10 +37,13 @@ const stepOff = (name: string): string =>
  */
 const BAR = 'linear-gradient(currentColor,currentColor)';
 
-export const LOOK =
+/** What the look is written over: the number input, the holder, a step part, and one whose input is off. */
+type Steps = { stepped: string; stepper: string; stepPart: (name: string, more?: string) => string; stepOff: (name: string) => string };
+
+export const stepLook = ({ stepped, stepper, stepPart, stepOff }: Steps): string =>
   `${stepped}{appearance:textfield}` +
   `${stepped}::-webkit-inner-spin-button{appearance:none;margin:0}` +
-  `${part('stepper')}{display:contents}` +
+  `${stepper}{display:contents}` +
   `${stepPart('step-down', SHOWN)},${stepPart('step-up', SHOWN)}{display:block;flex:none;inline-size:1.5em;block-size:1.5em;` +
   `border-radius:calc(${RADIUS} * .5);cursor:pointer;touch-action:none}` +
   `${stepPart('step-down')}:hover,${stepPart('step-up')}:hover{background-color:${HOVER}}` +
@@ -49,3 +52,5 @@ export const LOOK =
   /** At a limit: faded, and no hover. Not the box's cursor, which says the whole input is off. */
   `${stepPart('step-down', '[data-limit]')},${stepPart('step-up', '[data-limit]')}{opacity:.4;cursor:default;background-color:transparent}` +
   `${stepOff('step-down')},${stepOff('step-up')}{cursor:inherit;background-color:transparent}`;
+
+export const LOOK = stepLook({ stepped, stepper: part('stepper'), stepPart, stepOff });

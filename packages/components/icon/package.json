@@ -37,12 +37,26 @@
       "types": "./dist/development/vera-icon-element.d.ts",
       "development": "./dist/development/vera-icon-element.js",
       "default": "./dist/vera-icon-element.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-icon-plain.d.ts",
+      "development": "./dist/development/vera-icon-plain.js",
+      "default": "./dist/vera-icon-plain.min.js"
+    },
+    "./icon.css": "./dist/vera-icon.css"
   },
   "sideEffects": [
     "./dist/development/vera-icon.js",
-    "./dist/vera-icon.min.js"
+    "./dist/vera-icon.min.js",
+    "./dist/development/vera-icon-plain.js",
+    "./dist/vera-icon-plain.min.js",
+    "./dist/vera-icon.css"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3",
     "@verajs/renderer": "^0.3.6"
@@ -61,7 +75,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -124,6 +139,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/icon",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

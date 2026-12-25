@@ -8,3 +8,5 @@ import { options, setup } from './element.js';
 
 /** Registers the element under `tag` and returns the class that serves it. */
 export const defineAs = (tag: string) => define({ ...options, tag }, setup);
+
+export type * from './types.js';

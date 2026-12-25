@@ -17,7 +17,9 @@ const virtualConsole = new VirtualConsole();
 virtualConsole.on('error', (...args) => said.push(String(args[0])));
 virtualConsole.on('warn', (...args) => said.push(String(args[0])));
 virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(tree-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/files', pretendToBeVisual: true, virtualConsole });
@@ -85,6 +87,84 @@ test('at connect: roles, all three position attributes, collapsed groups hidden,
   assert.equal([...el.querySelectorAll('[role="treeitem"]')].filter((item) => item.tabIndex === 0).length, 1, 'one tab stop');
   assert.deepEqual(said.splice(0), []);
   drop(el);
+});
+
+test('isOpen: asked once for each folder with no aria-expanded, before it is seen; a lazy one it opens is loaded', async () => {
+  const el = doc.createElement('vera-tree');
+  el.setAttribute('aria-label', 'Files');
+  const asked = [];
+  const log = [];
+  const answers = { a: false, a1: true, lazy: true, shut: false, late: true, none: undefined };
+  el.isOpen = function (item) {
+    asked.push([item.id, this === el, item.hasAttribute('aria-expanded')].join(' '));
+    return answers[item.id];
+  };
+  el.addEventListener('treetoggle', () => log.push('toggle'));
+  el.addEventListener('treeload', ({ detail: { item } }) => {
+    log.push(`load ${item.id}`);
+    if (item.id === 'lazy') item.querySelector('ul').innerHTML = '<li id="in"><span>in</span><ul><li id="deep"><span>deep</span></li></ul></li>';
+  });
+  const folder = (id, inner, more = '') => `<li id="${id}"${more}><span>${id}</span><ul${inner === '' ? ' data-vera-lazy' : ''}>${inner}</ul></li>`;
+  const leaf = (id) => `<li id="${id}"><span>${id}</span></li>`;
+  el.innerHTML = `<ul>${folder('a', folder('a1', leaf('x')))}${folder('lazy', '')}${folder('shut', '')}${folder('mine', leaf('y'), ' aria-expanded="false"')}${folder('none', leaf('z'))}${leaf('leaf')}</ul>`;
+  const holder = doc.createElement('div');
+  holder.append(el);
+  doc.body.append(holder);
+  await settle();
+  const state = (id) => byId(el, id).getAttribute('aria-expanded');
+  const hidden = (id) => byId(el, id).querySelector('ul').hasAttribute('hidden');
+  assert.deepEqual(asked.splice(0), ['a true false', 'a1 true false', 'lazy true false', 'shut true false', 'none true false', 'in true false']);
+  assert.deepEqual(['a', 'a1', 'lazy', 'shut', 'mine', 'none', 'in', 'leaf'].map(state), ['false', 'true', 'true', 'false', 'false', 'true', 'true', null]);
+  assert.deepEqual(['a', 'a1', 'lazy', 'shut'].map(hidden), [true, false, false, true]);
+  assert.deepEqual([log.splice(0), byId(el, 'lazy').hasAttribute('aria-busy')], [['load lazy'], false]);
+
+  /** What a person did stands, and so does an answer given: the last item out and one in again is not a new folder. */
+  key(byId(el, 'none'), 'ArrowLeft');
+  assert.equal(state('none'), 'false');
+  byId(el, 'z').remove();
+  await settle();
+  assert.equal(state('none'), null, 'CONTROL: a leaf now');
+  byId(el, 'none').querySelector('ul').innerHTML = leaf('z2');
+  el.querySelector('ul').insertAdjacentHTML('beforeend', folder('late', ''));
+  await settle();
+  assert.deepEqual([asked.splice(0), state('none'), state('late'), byId(el, 'late').getAttribute('aria-busy')], [['late true false'], 'true', 'true', 'true']);
+  assert.deepEqual(log, ['toggle', 'load late'], 'the press alone is a toggle');
+
+  /** An empty folder that gets the mark later is closed, unless it is opened by the answer. */
+  answers.mark = true;
+  el.querySelector('ul').insertAdjacentHTML('beforeend', '<li id="mark"><span>mark</span><ul></ul></li><li id="mark2"><span>mark2</span><ul></ul></li>');
+  await settle();
+  assert.deepEqual(asked.splice(0), [], 'nothing to open: not asked about');
+  for (const id of ['mark', 'mark2']) byId(el, id).querySelector('ul').setAttribute('data-vera-lazy', '');
+  await settle();
+  assert.deepEqual([asked, state('mark'), state('mark2'), log.at(-1)], [['mark true false', 'mark2 true false'], 'true', 'false', 'load mark']);
+  assert.deepEqual(said.splice(0), []);
+  drop(el);
+});
+
+test('isOpen that throws, or is no function: heard once, and each folder starts as it would without it', async () => {
+  for (const [isOpen, words] of [[() => { throw new Error('planted'); }, 'planted'], ['src', 'function']]) {
+    const el = doc.createElement('vera-tree');
+    el.setAttribute('aria-label', 'Files');
+    el.isOpen = isOpen;
+    el.innerHTML = FILES.replace('</ul></li><li id="readme">', '</ul></li><li id="two"><span>two</span><ul><li><span>x</span></li></ul></li><li id="readme">');
+    const holder = doc.createElement('div');
+    holder.append(el);
+    const heard = [];
+    const uncaught = globalThis.reportError;
+    globalThis.reportError = (error) => heard.push(error.message);
+    try {
+      doc.body.append(holder);
+      await settle();
+    } finally {
+      globalThis.reportError = uncaught;
+    }
+    assert.deepEqual(['src', 'components', 'two'].map((id) => byId(el, id).getAttribute('aria-expanded')), ['true', 'false', 'true']);
+    assert.deepEqual([heard.length, heard[0]?.includes(words)], [1, true], heard.join(' | '));
+    if (isProduction) assert.deepEqual(said.splice(0), []);
+    else saidOnce(/tree-is-open/);
+    drop(el);
+  }
 });
 
 test('a change to the tree writes again only what differs (CONTROL: a new item is written)', async () => {
@@ -495,4 +575,9 @@ test('items that come into a lazy branch by themselves: the count is said once, 
   ear.disconnect();
   assert.deepEqual(heard, ['alone: 2']);
   drop(el);
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<ul data-vera-tree/);
 });

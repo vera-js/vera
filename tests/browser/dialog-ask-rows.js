@@ -78,7 +78,7 @@ export const rows = (without) =>
       await until(() => !plain.dialog.open, `${ON}: CONTROL`, 2000);
     });
 
-    it('a press outside asks by both its ends, and one from inside does not; an alert dialog is asked by Escape alone', async () => {
+    it('a press outside asks by both its ends, and one from inside does not', async () => {
       const { asked, dialog } = await opened('dismiss="ask"');
       const box = dialog.getBoundingClientRect();
       const middle = [Math.round(box.left + box.width / 2), Math.round(box.top + 4)];
@@ -92,14 +92,32 @@ export const rows = (without) =>
       await sendMouse({ type: 'up' });
       await sendMouse({ type: 'click', position: middle });
       expect(asked.length, `${ON}: from inside, and inside`).to.equal(2);
-      dialog.parentElement.remove();
+    });
 
-      const alert = await opened('dismiss="ask"', () => false, '<dialog role="alertdialog" aria-label="A" aria-description="b"><button autofocus>No</button></dialog>');
+    it('an alert dialog is asked by a press outside and by each Escape, and stays; a yes closes it (CONTROL: without it a press outside asks nothing)', async () => {
+      const ALERT = '<dialog role="alertdialog" aria-label="A" aria-description="b"><button autofocus>No</button></dialog>';
+      const { el, asked, dialog } = await opened('dismiss="ask"', (time) => time === 5, ALERT);
+      const tries = [
+        ['a press outside', () => sendMouse({ type: 'click', position: [5, 5] })],
+        ['Escape', () => sendKeys({ press: 'Escape' })],
+        ['Escape again', () => sendKeys({ press: 'Escape' })],
+        ['a press outside again', () => sendMouse({ type: 'click', position: [5, 5] })],
+      ];
+      for (const [at, [by, leave]] of tries.entries()) {
+        await leave();
+        await until(() => asked.length > at, `${ON}: asked by ${by}`, 2000);
+        await frame();
+        expect([asked.length, dialog.open, modal(el), el.hasAttribute('open')], `${ON}: ${by}`).to.deep.equal([at + 1, true, true, true]);
+      }
       await sendMouse({ type: 'click', position: [5, 5] });
-      expect([alert.asked.length, alert.dialog.open], ON).to.deep.equal([0, true]);
-      await sendKeys({ press: 'Escape' });
-      await until(() => alert.asked.length === 1, `${ON}: the alert dialog`, 2000);
-      expect(alert.dialog.open, ON).to.equal(true);
+      await until(() => !dialog.open && !el.hasAttribute('open'), `${ON}: a yes`, 2000);
+      el.remove();
+
+      const plain = await opened('', () => true, ALERT);
+      await sendMouse({ type: 'click', position: [5, 5] });
+      await frame();
+      await frame();
+      expect([plain.asked.length, plain.dialog.open], `${ON}: CONTROL`).to.deep.equal([0, true]);
     });
 
     it('a popover open in it, and a dialog over it, take the key first; what the page closes is not asked about', async () => {

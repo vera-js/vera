@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-date-picker-structure.js",
       "default": "./dist/vera-date-picker-structure.min.js"
     },
-    "./date-picker.css": "./dist/vera-date-picker.css"
+    "./date-picker.css": "./dist/vera-date-picker.css",
+    "./plain": {
+      "types": "./dist/development/vera-date-picker-plain.d.ts",
+      "development": "./dist/development/vera-date-picker-plain.js",
+      "default": "./dist/vera-date-picker-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-date-picker.js",
     "./dist/vera-date-picker.min.js",
     "./dist/development/vera-date-picker-structure.js",
     "./dist/vera-date-picker-structure.min.js",
-    "./dist/vera-date-picker.css"
+    "./dist/vera-date-picker.css",
+    "./dist/development/vera-date-picker-plain.js",
+    "./dist/vera-date-picker-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {

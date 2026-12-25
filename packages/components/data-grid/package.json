@@ -44,17 +44,37 @@
       "types": "./dist/development/vera-data-grid-filter.d.ts",
       "development": "./dist/development/vera-data-grid-filter.js",
       "default": "./dist/vera-data-grid-filter.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-data-grid-plain.d.ts",
+      "development": "./dist/development/vera-data-grid-plain.js",
+      "default": "./dist/vera-data-grid-plain.min.js"
+    },
+    "./plain-filter": {
+      "types": "./dist/development/vera-data-grid-plain-filter.d.ts",
+      "development": "./dist/development/vera-data-grid-plain-filter.js",
+      "default": "./dist/vera-data-grid-plain-filter.min.js"
+    },
+    "./data-grid.css": "./dist/vera-data-grid.css"
   },
   "sideEffects": [
     "./dist/development/vera-data-grid.js",
     "./dist/vera-data-grid.min.js",
     "./dist/development/vera-data-grid-filter.js",
-    "./dist/vera-data-grid-filter.min.js"
+    "./dist/vera-data-grid-filter.min.js",
+    "./dist/development/vera-data-grid-plain.js",
+    "./dist/vera-data-grid-plain.min.js",
+    "./dist/development/vera-data-grid-plain-filter.js",
+    "./dist/vera-data-grid-plain-filter.min.js",
+    "./dist/vera-data-grid.css"
   ],
   "vera": {
     "registers": [
       "./filter"
+    ],
+    "installs": [
+      "./plain",
+      "./plain-filter"
     ]
   },
   "dependencies": {
@@ -77,7 +97,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -140,6 +161,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/data-grid",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

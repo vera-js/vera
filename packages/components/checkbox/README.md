@@ -1,19 +1,41 @@
 # @vera-components/checkbox
 
-`<vera-checkbox>`: a checkbox around your own `<input type="checkbox">`. The input stays the form participant, so
-submit, reset, `<fieldset disabled>`, autofill and back/forward restore are the platform's, and it works before the
-script runs. An on/off setting is a switch, its own package: `@vera-components/switch`.
+A look and a mixed state for your own `<input type="checkbox">`, by a mark on it, with no element around it. The input stays the form participant, so submit,
+reset, `<fieldset disabled>`, autofill and back/forward restore are the platform's, and it works before the script runs. An on/off setting is a switch, its own
+package: `@vera-components/switch`. The tag, `<vera-checkbox>`, does the same around your input. **It goes away in the next minor version**, and in development it
+prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/checkbox';
+import '@vera-components/checkbox/plain';
 
 document.body.innerHTML = `
-  <vera-checkbox><label><input type="checkbox" name="terms"> I accept the terms</label></vera-checkbox>
-  <vera-checkbox indeterminate><label><input type="checkbox" name="all"> Select all</label></vera-checkbox>`;
+  <label><input type="checkbox" data-vera-checkbox name="terms"> I accept the terms</label>
+  <label><input type="checkbox" data-vera-checkbox data-vera-indeterminate name="all"> Select all</label>`;
 ```
 
-## Your input, required
+## On your own input
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/checkbox/dist/vera-checkbox.css" />`, or import `@vera-components/checkbox/checkbox.css`
+with a bundler. A page with no mixed box needs nothing else. The import adds mixed and the development checks. It needs no core.
+
+| `<vera-checkbox>` | On your own input |
+| --- | --- |
+| the look, 24 × 24 CSS px to press | `data-vera-checkbox`, and `checkbox.css` |
+| `indeterminate` | `data-vera-indeterminate`. `"false"` is not mixed, as a framework writes it |
+| `shape="circle"` | `data-vera-shape="circle"` |
+| `data-vera-look="none"` | the same, on the input |
+| the name checked in development | the same, and a mark on something that is no checkbox is named |
+| works in any shadow root | link `checkbox.css` in it; for mixed, call `adopt(root)` from the same import, once for each root |
+
+The attribute is heard a frame after it is written or added, by the start of an animation of nothing in `checkbox.css`: an `animation` of your own on that input,
+or `animation: none !important`, takes that away, and then set the property itself, `input.indeterminate = true`. A box that stands in the page at the import is mixed at once.
+
+## The tag, `<vera-checkbox>`, until the next minor version
+
+What follows is of the tag. What it says of mixed, of names and of the look holds for a marked input too.
+
+### Your input, required
 
 There is no default render: a control made by the script would be no control before the script runs. Write the input
 inside the element and label it yourself, with a wrapping `<label>`, a `<label for>`, or `<vera-field>`. In
@@ -68,10 +90,8 @@ root.innerHTML = '<label><input type="checkbox" data-vera-checkbox name="news"> 
 What it gives up, against the element:
 
 - **Two ways to write one checkbox.** Pick one per app, so its markup reads the same everywhere.
-- **Nothing checks the markup.** There is no development line for an input with no label or a box with no input; the
-  element's `checkbox-no-control` and `checkbox-no-name` come only with the element.
-- **No mixed without script.** There is no `indeterminate` attribute: mixed is the input's property, so the dash needs
-  your own `input.indeterminate = true`, and what a click on a mixed box means is yours to follow.
+- **Nothing checks the markup.** The development lines come with `@vera-components/checkbox/plain`.
+- **No mixed from the look alone.** Mixed is the input's property: import `@vera-components/checkbox/plain` for it as an attribute, or set `input.indeterminate = true`.
 - **The mark is yours to keep.** An input a framework swaps in needs the mark written again; the element follows a swap.
 
 ## Your own tags

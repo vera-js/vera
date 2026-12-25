@@ -19,7 +19,9 @@ virtualConsole.on('warn', (...args) => said.push(String(args[0])));
 virtualConsole.on('jsdomError', (error) => {
   if (!/^Could not parse CSS stylesheet/.test(error.message)) said.push(String(error.stack ?? error));
 });
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(menu-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });
@@ -323,15 +325,19 @@ test('the document hears a press\'s end only from the press to its end, and noth
 test('opened by a key, it is placed at the focused element\'s block end, at the line\'s start: its right edge right to left (CONTROL: left to right, its left)', async () => {
   for (const [direction, left] of [['ltr', '10px'], ['rtl', '90px']]) {
     const el = await mount('<div slot="target"><button>Here</button></div><div slot="menu" aria-label="Area"><button>One</button></div>', 'opener="context"');
-    menuOf(el).showPopover = () => {};
+    /** Read as it opens: jsdom has no popovers, so nothing stays open, and the point is taken out again. */
+    let at = null;
+    menuOf(el).showPopover = () => {
+      const { left, top } = el.querySelector('[data-vera-part="point"]').style;
+      at = [left, top];
+    };
     const keyed = el.querySelector('[slot="target"] button');
     keyed.style.direction = direction;
     keyed.getBoundingClientRect = () => ({ left: 10, right: 90, top: 20, bottom: 30, width: 80, height: 10, x: 10, y: 20 });
     keyed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
     keyed.dispatchEvent(new KeyboardEvent('keyup', { key: 'ContextMenu', bubbles: true, cancelable: true }));
     await settle();
-    const point = el.querySelector('[data-vera-part="point"]');
-    assert.deepEqual([point?.style.left, point?.style.top], [left, '30px'], direction === 'ltr' ? 'CONTROL' : 'rtl');
+    assert.deepEqual(at, [left, '30px'], direction === 'ltr' ? 'CONTROL' : 'rtl');
     drop(el);
   }
 });
@@ -339,7 +345,12 @@ test('opened by a key, it is placed at the focused element\'s block end, at the 
 test('a touch held opens it at the finger, though its contextmenu says button -1 as a key\'s does; -1 with no press before it, a key\'s or an assistive technology\'s, is placed at the element (CONTROL: the ContextMenu key)', async () => {
   for (const by of ['key', 'touch', 'none', 'after one the page took']) {
     const el = await mount('<div slot="target"><button>Here</button></div><div slot="menu" aria-label="Area"><button>One</button></div>', 'opener="context"');
-    menuOf(el).showPopover = () => {};
+    /** Read as it opens: jsdom has no popovers, so nothing stays open, and the point is taken out again. */
+    let at = null;
+    menuOf(el).showPopover = () => {
+      const { left, top } = el.querySelector('[data-vera-part="point"]').style;
+      at = [left, top];
+    };
     const keyed = el.querySelector('[slot="target"] button');
     keyed.getBoundingClientRect = () => ({ left: 10, right: 90, top: 20, bottom: 30, width: 80, height: 10, x: 10, y: 20 });
     if (by === 'key') keyed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
@@ -355,9 +366,8 @@ test('a touch held opens it at the finger, though its contextmenu says button -1
     if (by === 'key') keyed.dispatchEvent(new KeyboardEvent('keyup', { key: 'ContextMenu', bubbles: true, cancelable: true }));
     if (by === 'touch') doc.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
     await settle();
-    const point = el.querySelector('[data-vera-part="point"]');
     const where = { key: 'CONTROL: the key', touch: 'the finger', none: 'no press: the element', 'after one the page took': 'no mark left by a contextmenu not ours' }[by];
-    assert.deepEqual([point?.style.left, point?.style.top], by === 'touch' ? ['55px', '66px'] : ['10px', '30px'], where);
+    assert.deepEqual(at, by === 'touch' ? ['55px', '66px'] : ['10px', '30px'], where);
     drop(el);
   }
 });
@@ -503,8 +513,8 @@ test("a menu among the items is a submenu: its trigger is an item, and its items
   assert.equal(item(el, 'share').getAttribute('aria-haspopup'), 'menu', 'and opens a menu');
   assert.equal(item(el, 'mail').getAttribute('role'), 'menuitem');
   for (const each of [menuOf(sub), menuOf(el)]) each.dispatchEvent(Object.assign(new Event('beforetoggle'), { oldState: 'closed', newState: 'open' }));
-  assert.equal(menuOf(sub).getAttribute('data-placement'), 'inline-end', 'the submenu opens beside its item');
-  assert.equal(menuOf(el).hasAttribute('data-placement'), false, 'CONTROL: the outer menu under its trigger');
+  assert.equal(menuOf(sub).getAttribute('data-vera-placement'), 'inline-end', 'the submenu opens beside its item');
+  assert.equal(menuOf(el).hasAttribute('data-vera-placement'), false, 'CONTROL: the outer menu under its trigger');
   assert.deepEqual([item(el, 'small'), item(el, 'share'), item(el, 'large')].map((each) => each.getAttribute('tabindex')), ['0', '-1', '-1'], 'one tab stop in the outer menu');
   assert.deepEqual([item(el, 'mail'), item(el, 'inner')].map((each) => each.getAttribute('tabindex')), ['0', '-1'], 'and one of its own in the submenu');
   item(el, 'large').click();
@@ -517,7 +527,7 @@ test("a menu among the items is a submenu: its trigger is an item, and its items
   const list = menuOf(sub);
   sub.remove();
   await settle();
-  assert.deepEqual([list.hasAttribute('data-placement'), trigger.hasAttribute('aria-haspopup')], [false, false], 'given back when the submenu goes');
+  assert.deepEqual([list.hasAttribute('data-vera-placement'), trigger.hasAttribute('aria-haspopup')], [false, false], 'given back when the submenu goes');
   drop(el);
 });
 
@@ -530,4 +540,9 @@ test('a menu whose items are all disabled opens with the tab stops it had, in bo
   assert.deepEqual(stops(), before);
   said.splice(0);
   drop(el);
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /popovertarget="actions"/);
 });

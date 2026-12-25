@@ -44,18 +44,28 @@
       "development": "./dist/development/vera-rating-structure.js",
       "default": "./dist/vera-rating-structure.min.js"
     },
-    "./rating.css": "./dist/vera-rating.css"
+    "./rating.css": "./dist/vera-rating.css",
+    "./plain": {
+      "types": "./dist/development/vera-rating-plain.d.ts",
+      "development": "./dist/development/vera-rating-plain.js",
+      "default": "./dist/vera-rating-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-rating.js",
     "./dist/vera-rating.min.js",
     "./dist/development/vera-rating-structure.js",
     "./dist/vera-rating-structure.min.js",
-    "./dist/vera-rating.css"
+    "./dist/vera-rating.css",
+    "./dist/development/vera-rating-plain.js",
+    "./dist/vera-rating-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "peerDependencies": {

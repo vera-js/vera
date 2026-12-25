@@ -16,13 +16,13 @@ import { withoutCssComments } from './source-comments.mjs';
 /** By sheet, the end of the selector: what is out of forcing by a rule for the same element at rest, or by its parent, since the property is inherited. */
 const TAKES = {
   'command-palette': [' :where(kbd)'],
-  menu: [':focus :where(kbd,vera-kbd)'],
+  menu: [':focus :where(kbd,vera-kbd,[data-vera-keys])'],
   suggestion: ['="option-label"])'],
   switch: [':checked)'],
 };
 
-const SHEETS = 14;
-const RULES = 19;
+const SHEETS = 15;
+const RULES = 20;
 
 const WRITES = /(?:^|;)\s*color\s*:\s*HighlightText\b/i;
 const OUT = /(?:^|;)\s*forced-color-adjust\s*:\s*none\b/i;

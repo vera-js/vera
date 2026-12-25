@@ -41,19 +41,42 @@ You can also write the class yourself and call `init` in `connectedCallback`, as
 
 ## Put components in their own files
 
-Import them after `wire` has run. A static `import` always runs first, wherever you write it, so this is wrong:
+Import them after `wire` has run. A static `import` runs before the rest of its file, wherever you write it, so this is wrong:
 
 ```js
 wire([renderer]);
 import './components/app.js';
 ```
 
-Use a dynamic import instead:
+Put the wiring in a file of its own, `wire.js`:
 
 ```js
+import { wire } from '@verajs/core';
+import { renderer } from '@verajs/renderer';
+
 wire([renderer]);
+```
+
+Then import that file first:
+
+```js
+import './wire.js';
+import './components/app.js';
+```
+
+Static imports run in the order you write them, and your build puts them in one file. `await import('./components/app.js')` after `wire` works too, but it makes a separate file, which the browser asks for later. Keep it for parts of your app that a page may never need.
+
+An app that must wait for something before its components load, such as saved settings, keeps an `import()` after that wait:
+
+```js
+import './wire.js';
+import { loadSettings } from './settings.js';
+
+await loadSettings();
 await import('./components/app.js');
 ```
+
+If your `package.json` has `"sideEffects": false`, name these files in it, as in `"sideEffects": ["./src/wire.js", "./src/components/*.js"]`. A build may leave them out otherwise.
 
 A component defined too early draws nothing, and the console says `no-renderer`.
 

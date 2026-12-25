@@ -22,7 +22,8 @@ if (SCENARIO === 'ssr') {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
   for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSStyleSheet', 'Node', 'Element', 'DocumentFragment', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'MutationObserver']) globalThis[key] = dom.window[key];
   const said = [];
-  console.warn = (...args) => said.push(String(args[0]));
+  /** But for the line that the tag goes away, which `dialog.test.mjs` holds. */
+  console.warn = (...args) => /-tag-goes\)\s*$/.test(String(args[0])) || said.push(String(args[0]));
   console.error = (...args) => said.push(String(args[0]));
   const { flush, wire } = await load('core');
   wire([(await load('renderer')).renderer]);

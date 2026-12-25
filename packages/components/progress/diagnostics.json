@@ -7,13 +7,13 @@
         "unit"
       ],
       "message": "has a unit Intl.NumberFormat does not know ({unit}), so its value text is a plain number.",
-      "fix": "Use a unit name such as unit=\"megabyte\", unit=\"second\" or unit=\"kilometer-per-hour\", or remove it for a percentage."
+      "fix": "Use a unit name such as \"megabyte\", \"second\" or \"kilometer-per-hour\", or remove it for a percentage."
     },
     {
       "code": "progress-live-value",
       "params": [],
       "message": "has its value text inside a live region (aria-live, role=\"status\", role=\"alert\", role=\"log\" or <output>), so a screen reader speaks every change.",
-      "fix": "Move the data-vera-part=\"value\" out of it. For the end alone, write done-label=\"Upload complete\" on the element."
+      "fix": "Move the text out of it. For the end alone, write done-label=\"Upload complete\" on the tag, or data-vera-done on your own <progress>."
     },
     {
       "code": "progress-no-control",
@@ -24,14 +24,39 @@
     {
       "code": "progress-no-name",
       "params": [],
-      "message": "holds a <progress> with no accessible name (its labels, aria-label, aria-labelledby and title give no text), so a screen reader says a percentage of nothing.",
+      "message": "has no accessible name on its <progress> (its labels, aria-label, aria-labelledby and title give no text), so a screen reader says a percentage of nothing.",
       "fix": "Give it a <label for>, wrap it in a <label>, or write aria-label=\"Upload\" on it."
+    },
+    {
+      "code": "progress-no-value",
+      "params": [
+        "id"
+      ],
+      "message": "has data-vera-value-in=\"{id}\", and nothing in its root has that id, so its value is written nowhere.",
+      "fix": "Give the element that shows the value that id."
+    },
+    {
+      "code": "progress-tag-goes",
+      "params": [
+        "markup",
+        "more"
+      ],
+      "message": "does nothing that your own <progress> cannot do with a mark on it, and goes away in the next minor version.",
+      "fix": "Link '@vera-components/progress/progress.css', import '@vera-components/progress/plain' for a ring, a buffer, a value text or a done label, and write {markup}</progress>{more}."
     },
     {
       "code": "progress-value-markup",
       "params": [],
-      "message": "has a value part that holds elements, which are yours, so its text is left as written.",
-      "fix": "Keep only text inside data-vera-part=\"value\"; put an icon beside it."
+      "message": "has a value text that holds elements, which are yours, so its text is left as written.",
+      "fix": "Keep only text inside it; put an icon beside it."
+    },
+    {
+      "code": "progress-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}>, which has no value a screen reader could say.",
+      "fix": "Write the mark on a <progress>."
     }
   ]
 }

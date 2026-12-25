@@ -12,7 +12,9 @@ import { isProduction, load } from './dist.mjs';
 const said = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', (error) => said.push(String(error.stack ?? error)));
-console.warn = (...args) => said.push(String(args[0]));
+/** The line that the tag goes away, once for a page, has a row of its own. */
+const goes = [];
+console.warn = (...args) => (String(args[0]).trim().endsWith('(file-input-tag-goes)') ? goes : said).push(String(args[0]));
 console.error = (...args) => said.push(String(args[0]));
 
 const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole });
@@ -179,12 +181,12 @@ test("an author's list that is swapped for another is given back as written, and
   const el = await mount('', 'multiple', '<ul data-vera-part="list" id="one"></ul>');
   drop(el, [file('a')]);
   const one = el.querySelector('#one');
-  assert.deepEqual([one.getAttribute('role'), one.hasAttribute('data-vera-file-input')], ['list', true], 'CONTROL');
+  assert.deepEqual([one.getAttribute('role'), one.hasAttribute('data-vera-file-input-part')], ['list', true], 'CONTROL');
   const two = doc.createElement('ul');
   two.setAttribute('data-vera-part', 'list');
   one.replaceWith(two);
   await settle();
-  assert.deepEqual([one.hasAttribute('role'), one.hasAttribute('data-vera-file-input')], [false, false]);
+  assert.deepEqual([one.hasAttribute('role'), one.hasAttribute('data-vera-file-input-part')], [false, false]);
   assert.deepEqual([two.getAttribute('role'), two.children.length], ['list', 1]);
   el.closest('form').remove();
 });
@@ -289,7 +291,7 @@ test('the author\'s list is filled and left; a nested component\'s input is not 
   const el = await mount('', 'multiple', '<ul data-vera-part="list" id="mine"></ul><x-other><input type="file" id="other"></x-other>');
   drop(el, [file('a')]);
   assert.equal(el.querySelector('li').parentElement.id, 'mine');
-  assert.equal(el.querySelector('#other').hasAttribute('data-vera-file-input'), false);
+  assert.equal(el.querySelector('#other').hasAttribute('data-vera-file-input-part'), false);
   el.closest('form').remove();
 });
 
@@ -317,6 +319,11 @@ test('its listeners and marks go with the element (CONTROL: before, a drop is ta
   el.remove();
   await settle();
   assert.equal(drop(el, [file('b')]).defaultPrevented, false);
-  assert.equal(el.querySelector('[data-vera-file-input]'), null);
+  assert.equal(el.querySelector('[data-vera-file-input-part]'), null);
   dom.window.close();
+});
+
+test('development says once for a page that the tag goes, with the markup to write in its place; production says nothing', () => {
+  assert.equal(goes.length, isProduction ? 0 : 1);
+  if (!isProduction) assert.match(goes[0], /<div data-vera-file-input>/);
 });

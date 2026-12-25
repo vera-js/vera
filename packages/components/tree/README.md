@@ -1,8 +1,9 @@
 # @vera-components/tree
 
-`<vera-tree>`: a tree view over your own nested lists, wired in place.
+A tree view over your own nested lists, by a mark on the first. The tag, `<vera-tree>`, does the same around it. **It goes away in the next minor version**, and in development it prints the
+markup to write in its place.
 
-**Write a nested list.** The direct child `<ul>` (or `<ol>`) is the tree; each `<li>` is an item, and its label is its
+**Write a nested list.** The outer `<ul>` (or `<ol>`) is the tree; each `<li>` is an item, and its label is its
 first child element that is not a list: a `<span>`, or an `<a href>` for a link. A nested `<ul>` inside an `<li>` makes
 that item a branch. The element writes `role="tree"`, `treeitem` and `group`, `aria-expanded` on branches with something in them, and
 `aria-level`, `aria-posinset` and `aria-setsize` on every item, kept current as you add, remove or move items. It
@@ -10,29 +11,64 @@ never moves your nodes, and puts one of its own among them only while an item is
 
 <!-- recipe -->
 ```js
-import '@vera-components/tree';
+import '@vera-components/tree/plain';
 
 document.body.innerHTML = `
-  <vera-tree aria-label="Files">
-    <ul>
-      <li><span>src</span>
-        <ul>
-          <li><a href="/src/index.ts">index.ts</a></li>
-          <li aria-expanded="false"><span>components</span>
-            <ul><li><span>tree.ts</span></li></ul>
-          </li>
-        </ul>
-      </li>
-      <li><span>README.md</span></li>
-    </ul>
-  </vera-tree>`;
+  <ul data-vera-tree aria-label="Files">
+    <li><span>src</span>
+      <ul>
+        <li><a href="/src/index.ts">index.ts</a></li>
+        <li aria-expanded="false"><span>components</span>
+          <ul><li><span>tree.ts</span></li></ul>
+        </li>
+      </ul>
+    </li>
+    <li><span>README.md</span></li>
+  </ul>`;
 ```
+
+## On your own list
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/tree/dist/vera-tree.css" />`, or import `@vera-components/tree/tree.css` with a bundler. The import adds the
+rest, with no core, a frame after the list is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds no roles until then: call `adopt(document)`, from the same import, after you add one.
+
+| `<vera-tree>` | On your own `<ul>` or `<ol>` |
+| --- | --- |
+| around it | `data-vera-tree` on it |
+| `selection`, `movable`, `accepts-files`, `renamable` | `data-vera-selection`, `data-vera-movable`, `data-vera-accepts-files`, `data-vera-renamable`. `"false"` is none |
+| `rename-label`, `loaded-message` and every other word | the same with `data-vera-` before it |
+| `tree.filter(text)`, `rename`, `expand`, `moveInto`, `takeDrag` | functions of the same import, the list first: `filter(list, text)` |
+| `tree.mayMove = may` | `allowMoves(list, may)` |
+| `tree.isOpen` | write `aria-expanded="false"` or `"true"` on the item, in the markup |
+| the events, `data-vera-guides`, `data-vera-look="none"` | the same, on the list |
+| works in any shadow root | link `tree.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+**In a form:** import `@vera-components/tree/plain-form` too, beside `/plain`, in place of `/form`. `data-vera-name`, `data-vera-required` and `data-vera-required-message` are `name`, `required` and
+`required-message`, and `data-vera-value` is an item's `data-value`. The values are the same and come after the form's other fields. A submit that a required one blocks shows the message in a line after the list, `data-vera-part="error"`, since the
+list is no control the browser could show one at; `requestSubmit()` from a script is blocked with no word. The browser does not put a choice back after a reload, as it does for the tag.
+
+What follows is written with the tag's names, and holds for both.
 
 **Before the script runs** the tree is a readable nested list of real links, every branch shown.
 
 **Branches start open** unless the item is served with `aria-expanded="false"`. A closed branch's group is
 `hidden="until-found"` where the engine has it, so find-in-page reaches its items and opens the branch; elsewhere it is
 `hidden`. Safari's support is partial (it opens the branch but may not scroll to the match).
+
+**Your say in how one starts:** `tree.isOpen = (item) => boolean`, such as from what was open the last time. It is asked once for each folder that has something to open and no `aria-expanded`, before it is first drawn, and never
+again for one it was asked about: what a person opens or closes stays. An `aria-expanded` you wrote wins, a server render's too. `undefined` leaves the folder as it would be, and so does a function that throws, whose first error the page hears. A lazy one that starts open
+fires `treeload` as one opened by hand does; no `treetoggle` is fired. Set it before the items are there, on the element you are about to put in the page or before you fill its list: a folder that is drawn already is not asked about.
+
+```js
+/** Your items carry ids of their own. */
+const wasOpen = new Set(JSON.parse(localStorage.getItem('open') ?? '[]'));
+const tree = document.createElement('vera-tree');
+tree.isOpen = (item) => wasOpen.has(item.id);
+tree.addEventListener('treetoggle', ({ detail: { item, expanded } }) => {
+  wasOpen[expanded ? 'add' : 'delete'](item.id);
+  localStorage.setItem('open', JSON.stringify([...wasOpen]));
+});
+```
 
 **A branch with nothing in it** (`<ul></ul>`) looks and acts as an item that is no branch: no arrow, no `aria-expanded`, nothing to open. It is still a place to put items in. With its first item it
 is an open branch, also where it was closed when its last one left, and with its last one gone it is a leaf again. An `aria-expanded` of yours on an empty one is taken off, at the start and at each change of
@@ -52,10 +88,10 @@ its next sibling, else the previous one, else its parent item.
 item whose link is the current page `aria-current="page"`, read when the tree is wired (a page that navigates without
 loading a new document sets or clears `aria-current` itself). `selection="single"` or `"multiple"` makes a press, Enter or
 Space choose the item (Ctrl or Cmd with a press, or Space, adds in multiple), with `aria-selected` on each item. The host
-fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason }` (the selection it would make), then
-`treeselect` after. In multiple, **Shift** with a press, Up, Down, Home, End or Space chooses the range from the item last chosen (with an arrow,
+fires `beforetreeselect`, bubbling and cancelable, with `detail: { items, reason, kind, from }` (`items` is the selection it would make), then
+`treeselect` after, with the same detail. `kind` says what was asked for: `'one'` in place of what was chosen, `'toggle'` for one item put in or taken out (Ctrl or Cmd with a press, or Space), `'range'` for Shift, `'all'` for Ctrl+A. `from` is the item a range began at, and `null` for the others. In multiple, **Shift** with a press, Up, Down, Home, End or Space chooses the range from the item last chosen (with an arrow,
 Home or End, from where focus was), among the items that can be seen; going back shrinks it, and what was chosen before it stays. Ctrl+A (Cmd+A) chooses every item that can be seen, and an item chosen out of sight, in a closed branch or filtered away, no longer is.
-The item reached is the last of `items`. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held.
+The item reached is the last of `items`: with `from`, that is what a page needs to choose a range in its own way. Shift with a press on a link item chooses and opens no window. A drag may not start from a press with Shift held.
 An item with `aria-disabled="true"`, or inside a branch with it, is reached by the arrows and cannot be chosen, by itself or in a range.
 One you serve chosen stays chosen in multiple, whatever else is; in single, choosing another item replaces it.
 
@@ -86,7 +122,7 @@ One you serve chosen stays chosen in multiple, whatever else is; in single, choo
   an unchecked item out of sight is mixed. The items of a branch that is only closed are changed with it.
 - **`aria-disabled="true"`** on an item keeps its state, and on a branch that of everything in it. Disabled items count too: a branch with an unchecked one is mixed at most.
 - **The events** are `beforetreeselect`, to cancel, and `treeselect`. `items` is every checked item that has no items in it, in document order, hidden and disabled ones too. A branch is not among them,
-  since its items are; one that is empty or not loaded yet is, when it is checked.
+  since its items are; one that is empty or not loaded yet is, when it is checked. `kind` is `'toggle'`, `'range'` or `'all'`, and `from` the item a range began at.
 - **A lazy branch** can be checked before it is loaded, and the items that come are then checked, but for one that says `aria-checked="false"`. Serve it with `aria-checked="mixed"` where you know that some of its items are.
 - **Items you add** say their own state, or take that of the branch they are put in. An item that moves keeps its state, and the branches it left and came to are counted again. A branch left with no items stays checked if it was.
 - **A script** may write `aria-checked`: on an item, or on a branch for everything in it, hidden and disabled items too. The branches around it follow by the next microtask, and no event is fired, nor for items that come or go.
@@ -103,6 +139,7 @@ the items whose values were chosen when the tree became a field (the markup's `a
 `<fieldset disabled>` a field (a tree with `name` or `required`) is `aria-disabled` and its selection stays as it is,
 while it can still be moved through and opened; a tree that is not a field selects there as it always has. Under this
 entry every tree inside a `<form>` is listed in `form.elements`, as every form-associated element is, `name` or not.
+A press on the words of its `<label>` goes to the item that Tab goes to.
 **Import the form entry before any other tree import**: the tag is defined once per page, so a plain entry imported first
 keeps every tree plain (development says `tree-form-too-late`), and one imported after the form entry stands down to it
 without a warning. The form reads the tree through its own events and the items' `aria-selected`: a press is in the form within its own
@@ -208,7 +245,8 @@ moved one's), `cut-message` ("{count} to move") and `unmoved-message` ("Not move
 arrow. A refused place takes no mark and no drop; refused by a key, "Not moved" is said, and what Ctrl+X marked stays marked. A closed branch that is refused still opens under a drag that stays on it, for the ones in it. The arguments are
 what `beforetreemove` would tell, and that event comes after it, so a refusal fires none. To tell a person why, do it in your function where `reason` is `'keyboard'`: a key asks once (held down, Alt with an up or down arrow asks again), and a drag, `'pointer'`, at every place it comes to. `moveInto` does not ask: your script knows. Answer at once, not with a promise.
 
-While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`.
+While a drag is over the tree `data-vera-drop` is on the branch it would go into, empty, or on the item it would go beside, as `before` or `after`. Each item being dragged has `data-vera-dragging`, from just after the drag starts, so that
+what you draw by it is not in the picture under the pointer, to its end. An item that is dragged because it is inside another has none of its own. No look of ours uses it, and a drag from elsewhere (below) marks none.
 
 **A drag from elsewhere on the page**, such as a list of a folder's contents beside the tree. In that node's `dragstart` call `tree.takeDrag(event, data, may)`: `data` is anything of yours, and `may(to, before)`, which you can leave out, answers
 whether a branch (or `null`, the top level) may take it, in front of `before` (or at the end for `null`); it is asked at each place entered and again at the drop, and a function that ignores `items` can be `mayMove` too. Branches are marked and open as under the tree's own drag, and the drop fires `treedrop`, bubbling, with `detail: { data, to, before }`. The tree
@@ -226,27 +264,23 @@ for typing, the filter and what is announced. A form's value is still the whole 
 
 <!-- recipe -->
 ```js
-import '@vera-components/menu';
-import '@vera-components/tree';
+import '@vera-components/menu/plain';
+import { moveInto, rename } from '@vera-components/tree/plain';
 
 document.body.innerHTML = `
-  <vera-menu opener="context">
-    <vera-tree slot="target" aria-label="Files" renamable movable accepts-files>
-      <ul>
-        <li data-path="src"><span>src</span><ul><li data-path="src/index.ts"><span>index.ts</span></li></ul></li>
-        <li data-path="README.md"><span>README.md</span></li>
-      </ul>
-    </vera-tree>
-    <div slot="menu" id="files-menu" popover="auto" aria-label="File actions">
-      <button value="file">New file</button>
-      <button value="folder">New folder</button>
-      <button value="rename">Rename <kbd>F2</kbd></button>
-      <button value="top">Move to the top level</button>
-      <button value="delete">Delete</button>
-    </div>
-  </vera-menu>`;
+  <ul data-vera-tree data-vera-context-menu="files-menu" aria-label="Files" data-vera-renamable data-vera-movable data-vera-accepts-files>
+    <li data-path="src"><span>src</span><ul><li data-path="src/index.ts"><span>index.ts</span></li></ul></li>
+    <li data-path="README.md"><span>README.md</span></li>
+  </ul>
+  <div id="files-menu" popover data-vera-menu aria-label="File actions">
+    <button type="button" value="file">New file</button>
+    <button type="button" value="folder">New folder</button>
+    <button type="button" value="rename">Rename <kbd>F2</kbd></button>
+    <button type="button" value="top">Move to the top level</button>
+    <button type="button" value="delete">Delete</button>
+  </div>`;
 
-const tree = document.querySelector('vera-tree');
+const tree = document.querySelector('[data-vera-tree]');
 let current = null;
 let fresh = null;
 /** The item with focus too: an engine may send no `contextmenu` for the keys that open a menu. */
@@ -256,19 +290,19 @@ const add = (item, folder) => {
   if (branch) branch.setAttribute('aria-expanded', 'true');
   fresh = document.createElement('li');
   fresh.innerHTML = folder ? '<span>New folder</span><ul></ul>' : '<span>untitled.txt</span>';
-  (branch ?? tree).querySelector(':scope > ul').append(fresh);
+  (branch?.querySelector(':scope > ul') ?? tree).append(fresh);
   /** After the tree has opened the branch: a field in a closed one takes no focus. */
-  queueMicrotask(() => tree.rename(fresh) || (fresh = null));
+  queueMicrotask(() => rename(tree, fresh) || (fresh = null));
 };
 const actions = {
   file: (item) => add(item, false),
   folder: (item) => add(item, true),
-  rename: (item) => item && tree.rename(item),
-  top: (item) => item && tree.moveInto([item], null),
+  rename: (item) => item && rename(tree, item),
+  top: (item) => item && moveInto(tree, [item], null),
   delete: (item) => item?.remove(),
 };
 /** The item as the menu is chosen from: the focus that comes back when it closes is another `focusin`. */
-document.querySelector('vera-menu').addEventListener('menuaction', ({ detail }) => {
+document.getElementById('files-menu').addEventListener('menuaction', ({ detail }) => {
   const item = current;
   setTimeout(() => actions[detail.value](item));
 });
@@ -300,6 +334,31 @@ served: change the items in it, or put in a new `<vera-tree>`.
 **Look.** Depth indents by nesting, a chevron turns on each branch, and `data-vera-guides` on the host draws a line down
 each group. In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops the look.
 
+**With the look off, these are yours to draw:** the row with the focus (`[role="treeitem"]:focus-visible`), the chosen one (`[aria-selected="true"]`) and the one that is this page (`[aria-current="page"]`),
+a checkbox's states (`aria-checked`, `mixed` too), where a drag would go (`[data-vera-drop]`: empty, `before` or `after`), a branch's chevron and a lazy one's wait (`aria-busy`).
+In forced colors, which a high contrast theme turns on, a background and a shadow are not drawn: use an outline or a border there. `@vera-components/base` draws the focus, and in forced colors the chosen row and the drop marks.
+
 **Not in this version:** interactive content of yours inside items that the keyboard reaches (put actions in a `<vera-menu opener="context">` over the tree
 or a toolbar), and a flat or virtualized mode for very large trees. Every name is in
 `custom-elements.json`.
+
+## The tag, `<vera-tree>`, until the next minor version
+
+```js
+import '@vera-components/tree';
+
+document.body.innerHTML = `
+  <vera-tree aria-label="Files">
+    <ul>
+      <li><span>src</span>
+        <ul>
+          <li><a href="/src/index.ts">index.ts</a></li>
+          <li aria-expanded="false"><span>components</span>
+            <ul><li><span>tree.ts</span></li></ul>
+          </li>
+        </ul>
+      </li>
+      <li><span>README.md</span></li>
+    </ul>
+  </vera-tree>`;
+```

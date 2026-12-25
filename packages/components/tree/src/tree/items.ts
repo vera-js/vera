@@ -109,3 +109,8 @@ export const focusNear = (wired: Wired, item: Element): void => {
 export const put = (node: Element, name: string, value: string): void => {
   if (node.getAttribute(name) !== value) node.setAttribute(name, value);
 };
+/** An option or a word written on the host, by its name on the tag. `"false"` on the page's own list is off, as a framework writes it. */
+export const told = ({ host, way }: Wired, name: string): string | null => {
+  const text = host.getAttribute(way.prefix + name);
+  return way.prefix !== '' && text === 'false' ? null : text;
+};

@@ -23,6 +23,8 @@ export default [
   /** `.` registers (`src/register.ts`); `./element` is the options and setup with no side effect (`src/index.ts`). */
   defaultRollupConfig(pkg.filename, external, mangle, { input: 'src/register.ts', alwaysExternal: external }),
   defaultRollupConfig(`${pkg.filename}-element`, external, mangle, { input: 'src/index.ts', alwaysExternal: external }),
+  /** `./plain`: a box of the page, with no element and no core. */
+  defaultRollupConfig(`${pkg.filename}-plain`, external, mangle, { input: 'src/plain.ts', alwaysExternal: external }),
   /** `./live`: CodeMirror over the textarea, loaded by the element when it is near. */
   defaultRollupConfig(`${pkg.filename}-live`, external, mangle, { input: 'src/live/live.ts', alwaysExternal: external }),
   /** `./search`: find and replace, for a page's plugin. */

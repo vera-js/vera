@@ -14,7 +14,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { posix } from '../scripts/fs-path.mjs';
-import { blocksOf, closeOf, functions, SIMPLE, split, strength, weigh } from './css-rules.mjs';
+import { blocksOf, compounds, expand, functions, SIMPLE, split, strength, weigh } from './css-rules.mjs';
 import { withoutComments, withoutCssComments } from './source-comments.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -23,12 +23,13 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const OWN = [
   ['avatar', '[data-vera-avatar-fallback]:not([data-vera-look="none"])', 'element.ts writes the initials'],
   ['calendar', '[data-vera-part="header"]', 'element.ts writes the header'],
+  ['calendar', '[data-vera-part="icon"]', "element.ts writes the box around a page's own icon; the icon in it is the page's and hides as it likes"],
   ['calendar', '[data-vera-part="menus"]', 'element.ts writes the two menus'],
   ['calendar', '[data-vera-part="months"]', 'element.ts writes the months side by side'],
   ['carousel', '[data-vera-part="page"]', 'element.ts writes a dot a page'],
   ['error-summary', 'ul>li>a', 'index.ts writes a link an error'],
   ['error-summary', 'ol>li>a', 'index.ts writes a link an error'],
-  ['kbd', '[data-vera-part="key"][data-vera-kbd]:not([data-vera-look="none"],vera-kbd[data-vera-look="none"] *,vera-kbd [data-vera-look="none"] *)', 'element.ts writes a key a name'],
+  ...['vera-kbd', 'kbd[data-vera-kbd][data-vera-keys]'].flatMap((outer, _, both) => both.map((inner) => ['kbd', `[data-vera-part="key"][data-vera-kbd]:not([data-vera-look="none"],${outer}[data-vera-look="none"] *,${inner} [data-vera-look="none"] *)`, 'element.ts writes a key a name'])),
   ['lightbox', '[data-vera-lightbox-slides]', 'element.ts writes the viewer; its sheet ends by hiding any [hidden] inside it'],
   ['lightbox', '[data-vera-lightbox-slides]>li', 'element.ts writes a slide a link'],
   ['lightbox', '[data-vera-lightbox-slides]>li>img', 'element.ts writes the picture'],
@@ -39,11 +40,15 @@ const OWN = [
   ['table', '>tbody>tr[data-vera-part="detail"][hidden]', 'shown only where scripting is off, and nothing there could open it'],
   ['toast', ':popover-open', 'shown and hidden as a popover by the element'],
   ...['trigger', 'value', 'pill', 'pill-icon', 'pill-remove', 'clear', 'menu', 'option', 'option-icon', 'option-label', 'group-label'].map((part) => ['select', `[part='${part}']`, 'in the shadow root, drawn by select/element.ts']),
+  ['select', '[data-longest]', 'on the value, in the shadow root, drawn by select/element.ts'],
 ];
 
 /** Files that write `display:` and hold no sheet, with what it is. */
 const NO_SHEET = {
   'color-picker/src/color-picker/demo.ts': 'the inline style of a swatch the demo page writes',
+  'combobox/src/combobox/demo.ts': 'the inline style of a box of the page around the input',
+  'dialog/src/dialog/look.ts': 'the look by form, read in styles.ts and css.ts, which are made of it',
+  'input/src/input/look.ts': "the look by its boxes, read in sheet.ts and sheet.plain.ts, which are made of it",
   'markdown-editor/src/pictures/pictures.ts': "an editor's own theme: the picture it draws",
   'markdown-editor/src/suggest/suggest.ts': "an editor's own theme: the box around the list, whose sheet is look.ts's",
   'markdown-editor/src/uploads/uploads.ts': "an editor's own theme: the line it draws for a file",
@@ -51,16 +56,6 @@ const NO_SHEET = {
   'select/src/fonts.ts': 'the inline style of a font preview, a node it makes',
   'tabs/src/diagnostics.ts': 'the words of a warning',
 };
-
-/** Every plain selector one stands for: each `:where()` and `:is()` list distributed, but for one inside `:not()` or `:has()`. */
-const expand = (selector) => {
-  const found = /:(?:where|is)\(/.exec(selector);
-  if (found === null) return [selector];
-  const open = found.index + found[0].length - 1;
-  const close = closeOf(selector, open);
-  return split(selector.slice(open + 1, close), (c) => c === ',').flatMap((one) => expand(selector.slice(0, found.index) + one + selector.slice(close + 1)));
-};
-const compounds = (selector) => split(selector, (c) => /[\s>+~]/.test(c));
 
 /** Everything a compound asks for, each on its own: attributes, type, classes, states, and each thing it must not be. */
 const asks = (compound) => {
@@ -136,7 +131,8 @@ const bundle = (options) =>
 const exportedBy = async ({ text }) => {
   const module = await import(`data:text/javascript;base64,${Buffer.from(text).toString('base64')}`);
   return Object.keys(module)
-    .filter((name) => typeof module[name] === 'string' && name !== 'IMPORTANT')
+    /** A look that is only the start of the sheet beside it is read there, with the rules that end it. */
+    .filter((name) => typeof module[name] === 'string' && name !== 'IMPORTANT' && !(name === 'LOOK' && module.RULES?.startsWith(module.LOOK)))
     .map((name) => (name === 'LOOK' ? module.LOOK + (module.IMPORTANT ?? '') : module[name]))
     .filter(isSheet);
 };
@@ -187,7 +183,7 @@ test('every file that writes a display gives this test a sheet, or is listed wit
 });
 
 test('kbd\'s sheet, not exported, is seen to be missing', async () => {
-  const file = `${root}/packages/components/kbd/src/element.ts`;
+  const file = `${root}/packages/components/kbd/src/kbd/sheet.ts`;
   const source = readFileSync(file, 'utf8');
   const contents = source.replace('export const LOOK', 'const LOOK');
   assert.notEqual(contents, source);
@@ -231,5 +227,5 @@ test('the shipped tabs sheet with its key taken out is named', () => {
 });
 
 /** Sheets read, and selectors in them that show something and let `hidden` hide it. */
-const SHEETS = 95;
-const COVERED = 256;
+const SHEETS = 100;
+const COVERED = 285;

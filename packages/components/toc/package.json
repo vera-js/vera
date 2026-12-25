@@ -38,12 +38,36 @@
       "types": "./dist/development/vera-toc-element.d.ts",
       "development": "./dist/development/vera-toc-element.js",
       "default": "./dist/vera-toc-element.min.js"
+    },
+    "./structure": {
+      "types": "./dist/development/vera-toc-structure.d.ts",
+      "development": "./dist/development/vera-toc-structure.js",
+      "default": "./dist/vera-toc-structure.min.js"
+    },
+    "./toc.css": "./dist/vera-toc.css",
+    "./plain": {
+      "types": "./dist/development/vera-toc-plain.d.ts",
+      "development": "./dist/development/vera-toc-plain.js",
+      "default": "./dist/vera-toc-plain.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-toc.js",
-    "./dist/vera-toc.min.js"
+    "./dist/vera-toc.min.js",
+    "./dist/development/vera-toc-structure.js",
+    "./dist/vera-toc-structure.min.js",
+    "./dist/vera-toc.css",
+    "./dist/development/vera-toc-plain.js",
+    "./dist/vera-toc-plain.min.js"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ],
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@verajs/core": "^0.5.3"
   },
@@ -61,7 +85,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -124,6 +149,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/toc",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

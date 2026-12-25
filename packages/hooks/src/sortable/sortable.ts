@@ -108,8 +108,9 @@ export const sortable = (host: HTMLElement, options: SortableOptions): (() => vo
     const within = lists();
     let item: HTMLElement | null = null;
     for (const node of event.composedPath()) {
-      if (node === host) return null;
+      /** First: the host may be its own list. */
       if (within.includes(node as Element)) return { item, list: node as Element };
+      if (node === host) return null;
       item = (node as Element).localName === 'li' ? (node as HTMLElement) : null;
     }
     return null;

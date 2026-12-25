@@ -27,6 +27,15 @@ it('a component, by its bare specifier, is the minified bundle', () => {
   expect(select.every((path) => path.endsWith('/dist/vera-select.min.js')), `select loaded from ${select.join(', ')}`).to.equal(true);
 });
 
+/** A page that reads these imports them by the path itself, where the runner rewrites nothing. */
+it('the paths /demo-markups answers with are the minified bundles', async () => {
+  const demos = await (await fetch('/demo-markups')).json();
+  const paths = demos.flatMap(({ modules, wires }) => [...modules, ...wires.map(({ from }) => from)]);
+  expect(paths.length, 'no path was answered, so the check reads nothing').to.be.greaterThan(80);
+  expect(demos.some(({ wires }) => wires.length > 0), 'no demo wires a module of its own, so that half is not read').to.equal(true);
+  expect(paths.filter((path) => !/^packages\/components\/[a-z-]+\/dist\/[a-z-]+\.min\.js$/.test(path))).to.deep.equal([]);
+});
+
 it("a test's own dist/development import is served minified", () => {
   expect(minified(keyframeRegistry.ensureProperty), 'vera-motion-internal came from dist/development').to.equal(true);
 });

@@ -38,12 +38,26 @@
       "types": "./dist/development/vera-chip-group-element.d.ts",
       "development": "./dist/development/vera-chip-group-element.js",
       "default": "./dist/vera-chip-group-element.min.js"
-    }
+    },
+    "./plain": {
+      "types": "./dist/development/vera-chip-group-plain.d.ts",
+      "development": "./dist/development/vera-chip-group-plain.js",
+      "default": "./dist/vera-chip-group-plain.min.js"
+    },
+    "./chip-group.css": "./dist/vera-chip-group.css"
   },
   "sideEffects": [
     "./dist/development/vera-chip-group.js",
-    "./dist/vera-chip-group.min.js"
+    "./dist/vera-chip-group.min.js",
+    "./dist/development/vera-chip-group-plain.js",
+    "./dist/vera-chip-group-plain.min.js",
+    "./dist/vera-chip-group.css"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -64,7 +78,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -130,6 +145,18 @@
       ],
       "dependencies": [
         "../../hooks:build:types"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/chip-group",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

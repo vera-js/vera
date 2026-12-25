@@ -7,9 +7,14 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
-  'kbd-no-keys': () => ['has no keys, so it shows nothing.', 'Give it keys, such as keys="Mod+K".'],
-  'kbd-unknown-platform': (given) => [
-    `has platform=${given}, which is not apple, windows or other, so the reader's own platform is used.`,
-    'Use one of the three, or remove platform to follow the reader.',
+  'kbd-tag-goes': (markup) => [
+    'does nothing that a mark on your own <kbd> does not, and goes away in the next minor version.',
+    `Import '@vera-components/kbd/plain', link kbd.css, and write ${markup}, with the keys as text to show with no script.`,
+  ],
+  'kbd-wrong-element': (tag) => [`is on a <${tag}>, which nothing reads as keys.`, 'Write the mark on a <kbd>.'],
+  'kbd-no-keys': (name) => ['has no keys, so there is nothing to spell.', `Give it keys, such as ${name}="Mod+K".`],
+  'kbd-unknown-platform': (name, given) => [
+    `has ${name}=${given}, which is not apple, windows or other, so the reader's own platform is used.`,
+    'Use one of the three, or leave it out to follow the reader.',
   ],
 };

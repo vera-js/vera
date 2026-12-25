@@ -46,10 +46,14 @@ const make = async (text, { card = CARD, box = { left: 10, right: 60, top: 100, 
   const no = () => false;
   const live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await linkCard().extensions() });
   const asked = [];
-  host.format = (name, value) => {
-    asked.push([name, value]);
-    const change = live.format(name, value);
-    return change !== null && live.apply(change);
+  /** As the element serves it, for the entry that finds it there. */
+  host._$veraMarkdown$ = {
+    prefix: '',
+    format: (name, value) => {
+      asked.push([name, value]);
+      const change = live.format(name, value);
+      return change !== null && live.apply(change);
+    },
   };
   field.after(live.view.dom);
   live.view.coordsAtPos = () => box;

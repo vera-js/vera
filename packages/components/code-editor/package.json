@@ -63,12 +63,24 @@
       "types": "./dist/development/vera-code-editor-place.d.ts",
       "development": "./dist/development/vera-code-editor-place.js",
       "default": "./dist/vera-code-editor-place.min.js"
+    },
+    "./plain": {
+      "types": "./dist/development/vera-code-editor-plain.d.ts",
+      "development": "./dist/development/vera-code-editor-plain.js",
+      "default": "./dist/vera-code-editor-plain.min.js"
     }
   },
   "sideEffects": [
     "./dist/development/vera-code-editor.js",
-    "./dist/vera-code-editor.min.js"
+    "./dist/vera-code-editor.min.js",
+    "./dist/development/vera-code-editor-plain.js",
+    "./dist/vera-code-editor-plain.min.js"
   ],
+  "vera": {
+    "installs": [
+      "./plain"
+    ]
+  },
   "peerDependencies": {
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",

@@ -45,18 +45,28 @@
       "development": "./dist/development/vera-tag-input-structure.js",
       "default": "./dist/vera-tag-input-structure.min.js"
     },
-    "./tag-input.css": "./dist/vera-tag-input.css"
+    "./tag-input.css": "./dist/vera-tag-input.css",
+    "./plain": {
+      "types": "./dist/development/vera-tag-input-plain.d.ts",
+      "development": "./dist/development/vera-tag-input-plain.js",
+      "default": "./dist/vera-tag-input-plain.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-tag-input.js",
     "./dist/vera-tag-input.min.js",
     "./dist/development/vera-tag-input-structure.js",
     "./dist/vera-tag-input-structure.min.js",
-    "./dist/vera-tag-input.css"
+    "./dist/vera-tag-input.css",
+    "./dist/development/vera-tag-input-plain.js",
+    "./dist/vera-tag-input-plain.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain"
     ]
   },
   "dependencies": {

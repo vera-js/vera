@@ -10,16 +10,28 @@
       "fix": "Write one key, alone or after modifiers joined by \"+\": \"/\", \"Mod+K\", \"F2\". A named key is spelled as ARIA spells it, such as \"ArrowDown\"."
     },
     {
+      "code": "input-bare-button",
+      "params": [],
+      "message": "has a clear or a reveal part that is no <button type=\"button\"> with a name, so it sends the form, or a screen reader says only \"button\".",
+      "fix": "Write <button type=\"button\" data-vera-part=\"reveal\" aria-label=\"Show password\" aria-pressed=\"false\"></button>."
+    },
+    {
       "code": "input-inner-border",
       "params": [],
       "message": "draws a border on the input inside its box, from a rule of the page that wins over the look, so the box shows a box inside it.",
-      "fix": "Put that rule in a cascade layer named before \"vera\", or keep it off inputs inside <vera-input>, or set data-vera-look=\"none\" on the host to style the input yourself."
+      "fix": "Put that rule in a cascade layer named before \"vera\", or keep it off inputs in such a box, or set data-vera-look=\"none\" on the box to style the input yourself."
     },
     {
       "code": "input-no-name",
       "params": [],
-      "message": "holds an input with no accessible name (no label, aria-label, aria-labelledby or title with text in it), so a screen reader announces only its type.",
+      "message": "has an input with no accessible name (no label, aria-label, aria-labelledby or title with text in it), so a screen reader announces only its type.",
       "fix": "Put it in a <label>, give it a <label for>, or wrap it in <vera-field> with a <label>."
+    },
+    {
+      "code": "input-no-placeholder",
+      "params": [],
+      "message": "has a clear button and no placeholder, so nothing in the page says that it is empty, and the button is always there.",
+      "fix": "Write placeholder=\" \" (one space) on the <input> where it has no words of its own."
     },
     {
       "code": "input-reveal-not-password",
@@ -34,6 +46,22 @@
       "params": [],
       "message": "has a size attribute, which <vera-input> does not read (on <input> it means a width in characters).",
       "fix": "Use scale=\"sm|md|lg\" for the size, or put size on the <input> itself."
+    },
+    {
+      "code": "input-tag-goes",
+      "params": [
+        "markup"
+      ],
+      "message": "does nothing that marks on your own <input> do not, and goes away in the next minor version.",
+      "fix": "Import '@vera-components/input/plain', link input.css, and write {markup}. Where something stands beside it, put both in an element of yours with data-vera-input-box: <button type=\"button\" data-vera-part=\"clear\" aria-label=\"Clear\" tabindex=\"-1\"></button>, and the README has the others."
+    },
+    {
+      "code": "input-wrong-element",
+      "params": [
+        "tag"
+      ],
+      "message": "is on a <{tag}>.",
+      "fix": "Write the mark on the <input>; the element around it has data-vera-input-box."
     }
   ]
 }

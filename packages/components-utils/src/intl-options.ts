@@ -1,10 +1,10 @@
 import type { IntlOptions } from './types.js';
 
-/** The host's attributes among `names`, as options. */
-export const optionsOf = (host: Element, names: readonly string[]): IntlOptions => {
+/** The element's attributes among `names`, as options. On an element of the page's own each has `prefix` before it, `data-vera-`. */
+export const optionsOf = (host: Element, names: readonly string[], prefix = ''): IntlOptions => {
   const options: IntlOptions = {};
   for (const name of names) {
-    const value = host.getAttribute(name);
+    const value = host.getAttribute(prefix + name);
     if (value !== null) options[name.replace(/-./g, (dash) => dash[1].toUpperCase())] = value;
   }
   return options;

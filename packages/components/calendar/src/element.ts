@@ -25,6 +25,10 @@ export interface CalendarHost extends HTMLElement {
   month: string | null;
   today: string | null;
   firstDay: string | null;
+  /** `narrow`; anything else is short. */
+  weekdayFormat: string | null;
+  /** `fit`: only the rows a month needs; anything else is six. */
+  weeks: string | null;
   previousLabel: string | null;
   nextLabel: string | null;
   name: string | null;
@@ -37,6 +41,9 @@ export interface CalendarHost extends HTMLElement {
   /** Not null: the title is two menus, of months and of years. */
   monthMenus: string | null;
   unavailable: ((date: string) => boolean) | null;
+  /** The page's own in the two buttons: a node or a template. Null: ours, a character. */
+  previousIcon: unknown;
+  nextIcon: unknown;
   /** Asked with each shown date; null for a day with nothing to say. */
   note: ((date: string) => CalendarNote | null | undefined) | null;
   isDisabled: boolean;
@@ -53,8 +60,8 @@ const giveUp = ({ _$calendarFrom$: from }: CalendarHost): void => {
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = {
   tag: 'vera-calendar',
-  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
-  props: { unavailable: null, note: null, isDisabled: false },
+  attributes: ['value', 'min', 'max', 'month', 'today', 'first-day', 'weekday-format', 'weeks', 'previous-label', 'next-label', 'name', 'selection', 'week-numbers', 'months', 'month-menus'],
+  props: { unavailable: null, note: null, previousIcon: null, nextIcon: null, isDisabled: false },
   /** There is no native control under it to submit. */
   formAssociated: true,
   /** It renders no `<slot>`. */
@@ -82,6 +89,8 @@ export type CalendarReason = 'pointer' | 'keyboard';
 export type CalendarSelectDetail = { value: string; previous: string | null; reason: CalendarReason };
 /** `calendarmonth`'s detail: the month now shown, `YYYY-MM`. */
 export type CalendarMonthDetail = { month: string };
+/** `calendarday`'s detail: the day pressed, `YYYY-MM-DD`. */
+export type CalendarDayDetail = { date: string; reason: CalendarReason };
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** A day in milliseconds: what `Intl` is given for a day number. */
@@ -120,6 +129,7 @@ const selectable = (day: number, low: number, high: number, unavailable: Calenda
 /** What one language needs: kept until the language changes, since a formatter is costly to make. */
 type Words = {
   language: string | undefined;
+  narrow: boolean;
   week: Week;
   heading: Intl.DateTimeFormat;
   spoken: Intl.DateTimeFormat;
@@ -133,12 +143,13 @@ type Words = {
 /** Gregorian and UTC whatever the language's own calendar and the reader's zone: the dates are day numbers. */
 const formatter = (language: string | undefined, parts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
   new Intl.DateTimeFormat(language, { calendar: 'gregory', timeZone: 'UTC', ...parts });
-const wordsIn = (language: string | undefined): Words => ({
+const wordsIn = (language: string | undefined, narrow: boolean): Words => ({
   language,
+  narrow,
   week: weekIn(language),
   heading: formatter(language, { month: 'long', year: 'numeric' }),
   spoken: formatter(language, { dateStyle: 'full' }),
-  weekday: formatter(language, { weekday: 'short' }),
+  weekday: formatter(language, { weekday: narrow ? 'narrow' : 'short' }),
   digits: new Intl.NumberFormat(language),
 });
 
@@ -149,6 +160,9 @@ const menusIn = (words: Words): NonNullable<Words['menus']> =>
     year: formatter(words.language, { year: 'numeric' }),
     yearFirst: words.heading.formatToParts(0).find(({ type }) => type === 'year' || type === 'month')?.type === 'year',
   });
+
+/** A page's icon, else our character. The button has its name already, so a title or a text in the icon is not read. */
+const glyph = (icon: unknown, ours: string): unknown => (icon == null ? ours : html`<span data-vera-part="icon" aria-hidden="true">${icon}</span>`);
 
 /** Development: what the attributes hold that cannot be read. Each code is named literally at its call. */
 const warn = (host: CalendarHost): void => {
@@ -161,6 +175,9 @@ const warn = (host: CalendarHost): void => {
   if (host.month && parseMonth(host.month) === null) console.warn(diagnostic('calendar', subject, 'calendar-bad-month', __DEV__ && PROSE['calendar-bad-month'](String(host.month))));
   if (host.firstDay !== null && !DAYS.includes(host.firstDay))
     console.warn(diagnostic('calendar', subject, 'calendar-bad-first-day', __DEV__ && PROSE['calendar-bad-first-day'](String(host.firstDay))));
+  if (host.weekdayFormat !== null && host.weekdayFormat !== 'narrow' && host.weekdayFormat !== 'short')
+    console.warn(diagnostic('calendar', subject, 'calendar-bad-weekday-format', __DEV__ && PROSE['calendar-bad-weekday-format'](host.weekdayFormat)));
+  if (host.weeks !== null && host.weeks !== 'fit') console.warn(diagnostic('calendar', subject, 'calendar-bad-weeks', __DEV__ && PROSE['calendar-bad-weeks'](String(host.weeks))));
   if (host.months !== null && host.months !== '1' && countOf(host) === 1) console.warn(diagnostic('calendar', subject, 'calendar-bad-months', __DEV__ && PROSE['calendar-bad-months'](String(host.months))));
   const low = parseDay(host.min);
   const high = parseDay(host.max);
@@ -215,7 +232,8 @@ export const setup = (host: CalendarHost) => {
   let words: Words | undefined;
   const speech = (): Words => {
     const language = languageOf(host);
-    if (words === undefined || words.language !== language) words = wordsIn(language);
+    const narrow = host.weekdayFormat === 'narrow';
+    if (words === undefined || words.language !== language || words.narrow !== narrow) words = wordsIn(language, narrow);
     return words;
   };
   /** The first day of the week, Sunday 0. */
@@ -280,8 +298,9 @@ export const setup = (host: CalendarHost) => {
     if (typeof unavailable === 'function') for (let day = Math.min(start, other) + 1; day < Math.max(start, other); day++) if (unavailable(isoOf(day))) return false;
     return true;
   };
-  const choose = (day: number, reason: CalendarReason): void => {
-    if (host.isDisabled || !selectable(day, lowest(), highest(), host.unavailable)) return;
+  /** False for a day that is refused, by us or by the page. */
+  const take = (day: number, reason: CalendarReason): boolean => {
+    if (host.isDisabled || !selectable(day, lowest(), highest(), host.unavailable)) return false;
     const previous = host.value;
     let value = isoOf(day);
     if (host.selection === 'range') {
@@ -289,7 +308,7 @@ export const setup = (host: CalendarHost) => {
       /** The first press, or one past a day that cannot be chosen, which starts again there. */
       if (start === null || !clear(start, day)) {
         from.value = day;
-        return;
+        return true;
       }
       value = `${isoOf(Math.min(start, day))}/${isoOf(Math.max(start, day))}`;
     } else if (host.selection === 'multiple') {
@@ -298,15 +317,20 @@ export const setup = (host: CalendarHost) => {
     }
     if (value === previous) {
       from.value = null;
-      return;
+      return true;
     }
     const detail: CalendarSelectDetail = { value, previous, reason };
-    if (!host.dispatchEvent(new (own().CustomEvent)('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return;
+    if (!host.dispatchEvent(new (own().CustomEvent)('beforecalendarselect', { detail, bubbles: true, cancelable: true }))) return false;
     from.value = null;
     seen = value;
     host.value = value;
     host.dispatchEvent(new (own().Event)('input', { bubbles: true }));
     host.dispatchEvent(new (own().Event)('change', { bubbles: true }));
+    return true;
+  };
+  /** Each press is said, the chosen day's again too: a page that shows the calendar in a popup closes it by this. */
+  const choose = (day: number, reason: CalendarReason): void => {
+    if (take(day, reason)) host.dispatchEvent(new (own().CustomEvent)('calendarday', { detail: { date: isoOf(day), reason } satisfies CalendarDayDetail, bubbles: true }));
   };
 
   /** The day cell an event happened in. */
@@ -335,6 +359,11 @@ export const setup = (host: CalendarHost) => {
     if (from.value !== null) over.value = parseDay(cellOf(event)?.getAttribute('data-date'));
   };
   const onClick = (event: MouseEvent): void => {
+    /** A press on the words of a `<label>`, or beside the days: to the day Tab goes to, unless the focus is in here. A script's click moves none, as in a native field. */
+    if (event.composedPath()[0] === host) {
+      if (event.isTrusted && !host.matches(':focus-within')) host.querySelector<HTMLElement>('td[tabindex="0"]')?.focus();
+      return;
+    }
     const cell = cellOf(event);
     if (cell !== null) {
       const day = parseDay(cell.getAttribute('data-date'));
@@ -473,13 +502,16 @@ export const setup = (host: CalendarHost) => {
     /** Day 3, 1970-01-04, was a Sunday. */
     for (let i = 0; i < 7; i++) names.push(html`<th scope="col" data-vera-part="weekday">${weekday.format((3 + start + i) * MS)}</th>`);
 
+    const fit = host.weeks === 'fit';
+    /** The row that holds the focus may go, with no word from the engine: the day the tab stop is on takes it. */
+    if (fit && !server) taken = host.querySelector('td:focus') !== null;
     const rowsOf = (month: number): unknown[] => {
       const first = monthStart(month);
       const last = dayIn(month, 31);
-      /** Six rows whatever the month, so turning a page never moves what is under the calendar. */
+      /** Six rows whatever the month, so turning a page never moves what is under the calendar, unless the page asks for those the month needs. */
       const rows: unknown[] = [];
       let day = first - ((weekdayOf(first) - start + 7) % 7);
-      for (let row = 0; row < 6; row++) {
+      for (let row = 0; row < 6 && !(fit && day > last); row++) {
         const empty = day > last;
         const cells: unknown[] = [];
         if (weekName !== null) {
@@ -537,9 +569,11 @@ export const setup = (host: CalendarHost) => {
       return html`<span data-vera-part="menus">${yearFirst ? both.reverse() : both}</span>`;
     };
     const menued = host.monthMenus !== null;
-    /** The two glyphs are mirrored characters: right to left, the text layout turns them. */
+    /** Ours are mirrored characters: right to left, the text layout turns them, and the sheet turns an icon. */
+    const back = glyph(host.previousIcon, '‹');
+    const on = glyph(host.nextIcon, '›');
     if (count > 1 || menued)
-      return html`<div data-vera-part="header" ?data-several=${!menued} ?data-menus=${menued}><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div>${menued ? menus() : null}<button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div>${tables()}`;
-    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>‹</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>›</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(shown)}</tbody></table>`;
+      return html`<div data-vera-part="header" ?data-several=${!menued} ?data-menus=${menued}><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>${back}</button><div data-vera-part="heading" aria-live="polite">${title}</div>${menued ? menus() : null}<button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>${on}</button></div>${tables()}`;
+    return html`<div data-vera-part="header"><button type="button" data-vera-part="previous" aria-label=${host.previousLabel ?? 'Previous month'} ?disabled=${disabled} aria-disabled=${shown <= monthOf(low) ? 'true' : null}>${back}</button><div data-vera-part="heading" aria-live="polite">${title}</div><button type="button" data-vera-part="next" aria-label=${host.nextLabel ?? 'Next month'} ?disabled=${disabled} aria-disabled=${shown >= ending() ? 'true' : null}>${on}</button></div><table role="grid" data-vera-part="grid" aria-label=${title} aria-multiselectable=${range || host.selection === 'multiple' ? 'true' : null} aria-disabled=${disabled ? 'true' : null}><thead aria-hidden="true"><tr>${names}</tr></thead><tbody>${rowsOf(shown)}</tbody></table>`;
   };
 };

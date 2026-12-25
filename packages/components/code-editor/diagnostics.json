@@ -22,6 +22,12 @@
       "params": [],
       "message": "holds no <textarea>, so it does nothing.",
       "fix": "Write one in it, with its label: it is the editor, and the form's."
+    },
+    {
+      "code": "code-editor-tag-goes",
+      "params": [],
+      "message": "does nothing that a mark on your own <div> around the textarea does not, and goes away in the next minor version.",
+      "fix": "Import { setPlugins, ready } from '@vera-components/code-editor/plain', and write <div data-vera-code-editor> in its place. Its options are data-vera-tab-indents, data-vera-no-line-numbers, data-vera-folding, data-vera-wrap and data-vera-load, and its methods are functions with the box first."
     }
   ]
 }

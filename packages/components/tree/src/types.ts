@@ -1,13 +1,22 @@
 /** **@vera-components/tree's cross-file types.** */
 import type { RovingFocus } from '@verajs/hooks/roving-focus';
 
+/** `treetoggle`: the branch, and whether it is open now. */
+export type TreeToggleDetail = { item: Element; expanded: boolean; reason: TreeReason };
+
 /** Why the tree changed. */
 export type TreeReason = 'pointer' | 'keyboard' | 'find' | 'script';
 /**
+ * What was asked for: `one` item in place of what was chosen, `toggle` for one put in or taken out (Ctrl or Cmd with a press, Space, a
+ * checkbox), a `range` (Shift), or `all` (Ctrl+A).
+ */
+export type TreeSelectKind = 'one' | 'toggle' | 'range' | 'all';
+/**
  * The detail of `beforetreeselect` and `treeselect`: every item that is chosen, and with `selection="checkbox"` every checked
  * item that has no items in it, in document order. A branch is in it only while it is empty or not loaded: its state is its items'.
+ * `from` is the item a range began at, and null for the other kinds.
  */
-export type TreeSelectDetail = { items: Element[]; reason: TreeReason };
+export type TreeSelectDetail = { items: Element[]; reason: TreeReason; kind: TreeSelectKind; from: Element | null };
 
 /** The detail of `beforetreerename` and `treerename`: the item, the name it was given and the one it had. */
 export type TreeRenameDetail = { item: Element; name: string; previous: string };
@@ -61,10 +70,28 @@ export type Checks = {
   readonly release: () => void;
 };
 
-/** One connected tree, as its two methods find it on the host. */
+/** How a host is served: its options, which are the tag's attributes and properties, or the attributes of the page's own list. */
+export type Way = {
+  /** How development names the host. */
+  readonly subject: string;
+  /** What the names of its attributes start with. */
+  readonly prefix: '' | 'data-vera-';
+  readonly selection: () => string | null;
+  readonly movable: () => string | null;
+  readonly acceptsFiles: () => string | null;
+  readonly isOpen: () => TreeIsOpen | null | undefined;
+  /** The page's own word, whatever it wrote there. */
+  readonly mayMove: () => unknown;
+  /** Hears of the tree before anything of it can call the page. */
+  readonly keep: (wired: Wired) => void;
+};
+
+/** One connected tree, as its methods find it on the host. */
 export type Wired = {
+  /** The tree itself, where the page marked its own list. */
   readonly host: HTMLElement;
   readonly tree: HTMLElement;
+  readonly way: Way;
   /** The items a user can reach now, in document order: outside every closed branch, not `hidden` and not inside one that is. */
   readonly visible: () => HTMLElement[];
   /** The roles and positions, over a list and all below it. */
@@ -88,6 +115,9 @@ export type Wired = {
   /** The key that closed a rename: its repeats, while it is still held, are not the item's. */
   pressed: string;
 };
+
+/** The page's `isOpen`: whether `item`, a folder with no `aria-expanded` of its own, starts open; `undefined` leaves it as it would be. */
+export type TreeIsOpen = (item: Element) => boolean | null | undefined;
 
 /** `treeload`: the empty lazy branch the user opened, to put its items in. */
 export type TreeLoadDetail = { item: Element };

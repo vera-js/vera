@@ -1,18 +1,37 @@
 # @vera-components/combobox
 
-`<vera-combobox>`: a text field with suggestions, over your own `<input list>` and `<datalist>`. What is submitted is the text.
+A text field with suggestions, by a mark on the box around your own `<input list>` and `<datalist>`. What is submitted is the text. The tag,
+`<vera-combobox>`, does the same in the box's place. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
 ```js
-import '@vera-components/combobox';
+import '@vera-components/combobox/plain';
 
 document.body.innerHTML = `
-  <vera-combobox>
+  <div data-vera-combobox>
     <label>City <input name="city" list="cities"></label>
     <datalist id="cities"><option>Oslo</option><option value="Paris">France</option></datalist>
-  </vera-combobox>`;
-document.querySelector('vera-combobox').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
+  </div>`;
+document.querySelector('[data-vera-combobox]').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
 ```
+
+## On your own box
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/combobox/dist/vera-combobox.css" />`, or import `@vera-components/combobox/combobox.css` with a
+bundler. The import adds the rest, with no core, a frame after the box is added, or as the focus or a press comes to it. Until then, and with no script, the list is the platform's own.
+
+| `<vera-combobox>` | On your own box |
+| --- | --- |
+| around the input | `data-vera-combobox` on a `<div>`, or any element of yours that is around it. Not on the `<label>`: the list opens inside, and its rows would be in the input's name |
+| `filter`, `start-at` | `data-vera-filter`, `data-vera-start-at` |
+| `strict`, `auto-highlight`, `complete-inline` | `data-vera-strict`, `data-vera-auto-highlight`, `data-vera-complete-inline`. `"false"` is none of them, as a framework writes it |
+| `count-label` and every other word | the same with `data-vera-` before it: `data-vera-count-label` |
+| `data-value` on an `<li>` of your own | `data-vera-value` |
+| the events, from the element | the same, from the box |
+| `data-vera-look="none"`, `data-vera-part` on what is yours | the same |
+| works in any shadow root | link `combobox.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+What follows is written with the tag's names, and holds for both.
 
 **When to use `<vera-select>` instead:** when the user must choose one of known options, or what is submitted is not what
 is read (a country's code for its name). Here any text is allowed, and the suggestions only help to write it.
@@ -53,15 +72,18 @@ With `auto-highlight` too, the row that becomes active is the one the text was c
 
 | Key | Does |
 | --- | --- |
-| Down, Up | opens the list, and moves: from the last row through the input to the first |
+| Down, Up | opens the list, and moves: first to the row that is the field's own text, where there is one, and from the last row through the input to the first |
 | Alt+Down, Alt+Up | opens without moving, closes |
 | Enter | takes the active row; with none active, it is the form's |
 | Escape | closes the list; closed, it is the field's or the dialog's around it |
 | Tab | closes, and leaves the text as it is |
 | Left, Right, Home, End | the caret's; nothing is active any more |
 
-A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: Down still goes to the first. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
+A press on the input opens the list too; one on its label only focuses the input. A list that opens with the input's own text among its values is scrolled to that row, which is not active: the first Down or Up makes it so, and the next moves on from it. Once something is typed, the arrows start from the input again, until the list closes. A disabled `<option>` is shown and can be reached, and cannot be chosen. Keys are
 left alone during a composition (an IME), and the suggestions follow the text all the same.
+
+**`start-at="9:00 AM"`** is where the list of an empty field starts: it opens scrolled to the row of that value, and the first Down or Up goes there. It chooses nothing
+and writes nothing, and a field with a text starts at its own. With no such row the list starts at its top.
 
 **Groups**: an `<optgroup label="Europe">` around options in the datalist is a group with that heading (`role="group"`, named by the label).
 The arrows go past a heading, it is not in the count, and its text is not searched; a group with no match is not shown. `disabled` on the
@@ -81,6 +103,19 @@ list with no script. Whether an engine shows the headings there is not measured.
 `<button data-vera-part="trigger" aria-label="Show cities">▾</button>`. It shows every suggestion, whatever the text, and is
 not a tab stop.
 
+**What the list is placed by**: the input, or the whole `<vera-input>` it is in. Where you draw the border around more than the input, an icon or the
+open button, mark that box: the list is then under it, and as wide at least. It is an ancestor of the input, inside the element:
+
+```html
+<vera-combobox>
+  <div data-vera-part="box">
+    <svg aria-hidden="true">…</svg>
+    <input name="city" list="cities" aria-label="City">
+  </div>
+  <datalist id="cities"><option>Oslo</option></datalist>
+</vera-combobox>
+```
+
 **A choice** replaces the whole text as the user's own edit, so one undo brings the typed text back where the engine
 keeps that edit (a value longer than `maxlength` is set by script instead, and then undo has nothing). Events, in order:
 
@@ -90,6 +125,31 @@ keeps that edit (a value longer than `maxlength` is set by script instead, and t
 
 There is no `change` of ours: the platform fires it when the input is left, once, as for typing. Where the value had to be set by
 script, one may or may not come then, by engine: `comboboxselect` is the one to listen to.
+
+**A page that saves on both `comboboxselect` and `change`** hears a chosen value twice, at the choice and as the input is left, so compare
+with what was saved last (and set `saved` too where your own code writes the input's value):
+
+<!-- recipe -->
+```js
+import '@vera-components/combobox';
+
+document.body.innerHTML = `
+  <vera-combobox>
+    <label>City <input name="city" list="cities"></label>
+    <datalist id="cities"><option>Oslo</option><option>Paris</option></datalist>
+  </vera-combobox>`;
+
+const combobox = document.querySelector('vera-combobox');
+const input = combobox.querySelector('input');
+let saved = input.value;
+const save = () => {
+  if (input.value === saved) return;
+  saved = input.value;
+  console.log('save', saved); // send it here
+};
+combobox.addEventListener('comboboxselect', save);
+combobox.addEventListener('change', save);
+```
 
 **Rows of your own**: a list in place of the datalist, outside the `<label>`. Each `<li>` is a row, and `data-value` is its value
 where its text is not. Write `popover="manual"` so that it is not shown before the script runs:
@@ -215,3 +275,16 @@ them in `<mark>` as you write each row, on the input's `input` event.
 
 **Not yet:** groups in a list of your own. Several values are a tag input's (`<vera-tag-input>`), which suggests
 nothing yet. No screen reader and no IME has been tried.
+
+## The tag, `<vera-combobox>`, until the next minor version
+
+```js
+import '@vera-components/combobox';
+
+document.body.innerHTML = `
+  <vera-combobox>
+    <label>City <input name="city" list="cities"></label>
+    <datalist id="cities"><option>Oslo</option><option value="Paris">France</option></datalist>
+  </vera-combobox>`;
+document.querySelector('vera-combobox').addEventListener('comboboxselect', (event) => console.log(event.detail.value));
+```

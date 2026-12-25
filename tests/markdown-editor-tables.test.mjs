@@ -319,7 +319,8 @@ const frames = async () => {
 
 test('in the editor: one undo step, and the page\'s buttons say what is on and what has nothing to do, and are given back', async () => {
   const host = win.document.body.appendChild(win.document.createElement('div'));
-  host.format = () => false;
+  /** As the element serves it, for the entry that finds it there. */
+  host._$veraMarkdown$ = { prefix: '', command: 'data-format', around: 'div' };
   host.innerHTML =
     '<button data-format="align-left" aria-pressed="mixed"></button><button data-format="row-up" aria-disabled="true"></button><button data-format="row-down"></button><button data-format="bold" aria-pressed="mixed" aria-disabled="mixed"></button><textarea></textarea>';
   const was = host.innerHTML;

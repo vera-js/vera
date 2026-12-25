@@ -1,27 +1,55 @@
 # @vera-components/avatar
 
-`<vera-avatar>`: your own `<img>`, with initials in a color from the name when there is no picture or it fails to
-load. The name is announced exactly once.
+Your own `<img>`, with initials in a color from the name when there is no picture or it fails to load, by a mark on the element around it. The name is announced exactly once. The tag,
+`<vera-avatar>`, does the same. **It goes away in the next minor version**, and in development it prints the markup to write in its place.
 
 <!-- recipe -->
+```js
+import '@vera-components/avatar/plain';
+
+document.body.innerHTML = `
+  <span data-vera-avatar><img src="/ada.jpg" alt="Ada Lovelace"></span>
+  <span data-vera-avatar data-vera-name="Grace Hopper"></span>
+  <span data-vera-avatar="lg" data-vera-shape="rounded" data-vera-name="Alan Turing">
+    <span data-vera-part="status" data-vera-status="online">Online</span>
+  </span>`;
+```
+
+## On your own element
+
+The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/avatar/dist/vera-avatar.css" />`, or import `@vera-components/avatar/avatar.css` with a bundler. With it a
+picture has its size and crop before any script runs. The import adds the initials, and needs no core.
+
+| `<vera-avatar>` | On your own element |
+| --- | --- |
+| `scale` | the value of the mark: `data-vera-avatar="sm"`, `"lg"` |
+| `name`, `shape`, `fallback-delay` | `data-vera-name`, `data-vera-shape`, `data-vera-fallback-delay` |
+| `data-vera-look="none"` | the same |
+| `data-status` on the status part | `data-vera-status` |
+| the status part, the tokens, who says the name | the same |
+| what is missing named in development | the same, and a mark on the `<img>` itself, which nothing can be drawn over |
+| works in any shadow root | link `avatar.css` in it, and call `adopt(root)` from the same import, once for each root |
+
+One that stands in the page at the import is served at once. One that is added later is heard a frame after it, by the start of an animation of nothing on it; an `animation` of your own on
+it, or `animation: none !important`, takes that away. From then on its picture and its name are followed.
+
+## The tag, `<vera-avatar>`, until the next minor version
+
+What follows is of the tag. What it says of the picture, the initials, the name, the status and the look holds for a marked element too.
+
 ```js
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import '@vera-components/avatar';
 
 wire([renderer]);
-document.body.innerHTML = `
-  <vera-avatar><img src="/ada.jpg" alt="Ada Lovelace"></vera-avatar>
-  <vera-avatar name="Grace Hopper"></vera-avatar>
-  <vera-avatar name="Alan Turing" scale="lg" shape="rounded">
-    <span data-vera-part="status" data-status="online">Online</span>
-  </vera-avatar>`;
+document.body.innerHTML = '<vera-avatar name="Grace Hopper"></vera-avatar>';
 ```
 
 This element draws, so it needs the renderer. Where `<vera-avatar>` is in the page's HTML already, put the `wire` line in a file
 of its own and import that file first: imports run before the lines under them.
 
-## Your picture
+### Your picture
 
 Write the `<img>` inside the element, in a `<picture>` or a link if you like. It is never made, moved or copied, so
 it shows before the script runs, and `srcset`, `loading="lazy"` and caching are the platform's. The element writes one
@@ -33,7 +61,7 @@ script ran, or has no `src`, the initials show. Give it a new `src` and it is tr
 On a slow network, `fallback-delay="600"` shows the initials over a picture still loading after 600 milliseconds,
 until it loads or fails; a new picture or `src` waits again. A fast load never shows them, so nothing flashes.
 
-## Initials
+### Initials
 
 From `name`, else from the picture's `alt`. Write `name` when the `alt` is a sentence ("Portrait of Ada").
 
@@ -42,7 +70,7 @@ From `name`, else from the picture's `alt`. Write `name` when the `alt` is a sen
 - A letter keeps its accents, and an emoji is never split. The look shows them in capitals.
 - With no name at all, a person is drawn.
 
-## Who says the name
+### Who says the name
 
 - **An `<img>` with an `alt`** names the avatar, loaded or failed, and the initials are `aria-hidden`.
 - **`alt=""`** says the name is written beside it: the avatar is silent.
@@ -52,13 +80,13 @@ From `name`, else from the picture's `alt`. Write `name` when the `alt` is a sen
 In development, an avatar with no `<img>` and no `name` warns `avatar-no-name`, an `<img>` with no `alt` warns
 `avatar-no-alt`, and a status with no text warns `avatar-status-silent`.
 
-## Status
+### Status
 
 A child of the element marked `data-vera-part="status"` becomes a dot at the corner. Write the word in it: the look
 hides it and a screen reader speaks it. `data-status` picks a shape as well as a color, so it is never told by color
 alone: `online` is a disc, `away` a crescent, `busy` has a bar, `offline` is a ring.
 
-## The look
+### The look
 
 - `scale`: `sm` or `lg`; none is `--vera-avatar-size` (2.5em). `shape`: `circle`, `rounded` or `square`; none is
   `--vera-avatar-radius` (a circle).
@@ -72,13 +100,13 @@ alone: `online` is a disc, `away` a crescent, `busy` has a bar, `offline` is a r
   browser's own `alt` text beside the initials, until you hide one (`img[data-vera-avatar="failed"]`). On the `<img>`
   or the status it drops that node's alone.
 
-## Before the script, and on a server
+### Before the script, and on a server
 
 Your `<img>` shows as the page styles it; a failed one shows its `alt`, as any picture does. `@verajs/ssr` renders the
 initials of an avatar that has no picture. It cannot know whether a picture will fail, so those initials come with the
 script, and so does the look.
 
-## Your own tag
+### Your own tag
 
 `@vera-components/avatar/element` registers nothing at import: `defineAs(tag)` registers the avatar under a tag of your
 own and returns its class.

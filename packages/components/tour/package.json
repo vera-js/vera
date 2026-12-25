@@ -39,12 +39,26 @@
       "types": "./dist/development/vera-tour-element.d.ts",
       "development": "./dist/development/vera-tour-element.js",
       "default": "./dist/vera-tour-element.min.js"
-    }
+    },
+    "./structure": {
+      "types": "./dist/development/vera-tour-structure.d.ts",
+      "development": "./dist/development/vera-tour-structure.js",
+      "default": "./dist/vera-tour-structure.min.js"
+    },
+    "./tour.css": "./dist/vera-tour.css"
   },
   "sideEffects": [
     "./dist/development/vera-tour.js",
-    "./dist/vera-tour.min.js"
+    "./dist/vera-tour.min.js",
+    "./dist/development/vera-tour-structure.js",
+    "./dist/vera-tour-structure.min.js",
+    "./dist/vera-tour.css"
   ],
+  "vera": {
+    "registers": [
+      "./structure"
+    ]
+  },
   "dependencies": {
     "@verajs/hooks": "^0.2.2"
   },
@@ -65,7 +79,8 @@
       "dependencies": [
         "build:development",
         "build:production",
-        "build:types"
+        "build:types",
+        "build:css"
       ]
     },
     "build:development": {
@@ -128,6 +143,18 @@
       "output": [
         "dist/development/*.d.ts",
         "dist/development/*.d.ts.map"
+      ]
+    },
+    "build:css": {
+      "command": "node ../../../scripts/component-css.mjs packages/components/tour",
+      "files": [
+        "src/**/*{.js,.ts}",
+        "../../components-utils/src/**/*{.js,.ts}",
+        "../../shared-utils/src/**/*{.js,.ts}",
+        "../../../scripts/component-css.mjs"
+      ],
+      "output": [
+        "dist/*.css"
       ]
     }
   },

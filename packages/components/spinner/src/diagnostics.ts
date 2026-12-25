@@ -7,8 +7,12 @@ import type { Prose } from '@verajs/shared-utils';
  * The subject (the tag) is printed by `diagnostic` before each message, so a message never repeats it.
  */
 export const PROSE: Record<string, Prose> = {
+  'spinner-tag-goes': (markup) => [
+    'does nothing that your own element cannot do with a mark on it, and goes away in the next minor version.',
+    `Link '@vera-components/spinner/spinner.css', import '@vera-components/spinner/plain', and write ${markup}.`,
+  ],
   'spinner-silent': () => [
-    'has no label and no aria-busy owner, so a screen reader is told nothing while it spins.',
-    'Give it a label, such as label="Loading", or set aria-busy="true" on the element that is loading.',
+    'has no words, and nothing around it says that it is busy, so a screen reader is told nothing while it spins.',
+    'Give it some, label="Loading" on the tag or data-vera-wait="Loading" on your own element, set aria-busy="true" on the element that is loading, or put it in a button that waits.',
   ],
 };

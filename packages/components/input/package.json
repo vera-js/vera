@@ -51,18 +51,36 @@
       "development": "./dist/development/vera-input-structure.js",
       "default": "./dist/vera-input-structure.min.js"
     },
-    "./input.css": "./dist/vera-input.css"
+    "./input.css": "./dist/vera-input.css",
+    "./plain": {
+      "types": "./dist/development/vera-input-plain.d.ts",
+      "development": "./dist/development/vera-input-plain.js",
+      "default": "./dist/vera-input-plain.min.js"
+    },
+    "./plain-stepper": {
+      "types": "./dist/development/vera-input-plain-stepper.d.ts",
+      "development": "./dist/development/vera-input-plain-stepper.js",
+      "default": "./dist/vera-input-plain-stepper.min.js"
+    }
   },
   "sideEffects": [
     "./dist/development/vera-input.js",
     "./dist/vera-input.min.js",
     "./dist/development/vera-input-structure.js",
     "./dist/vera-input-structure.min.js",
-    "./dist/vera-input.css"
+    "./dist/vera-input.css",
+    "./dist/development/vera-input-plain.js",
+    "./dist/vera-input-plain.min.js",
+    "./dist/development/vera-input-plain-stepper.js",
+    "./dist/vera-input-plain-stepper.min.js"
   ],
   "vera": {
     "registers": [
       "./structure"
+    ],
+    "installs": [
+      "./plain",
+      "./plain-stepper"
     ]
   },
   "dependencies": {
