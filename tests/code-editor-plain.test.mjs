@@ -109,6 +109,12 @@ test('a box in another has its own textarea, and the outer one its own', async (
   assert.equal(inner.querySelectorAll('[data-vera-part="editor"]').length, 1);
 });
 
+test('a tag of the same kind in the box keeps its own textarea', async () => {
+  document.body.innerHTML = '<div data-vera-code-editor><vera-code-editor><textarea aria-label="I"></textarea></vera-code-editor><textarea aria-label="O"></textarea></div>';
+  assert.equal(await ready(document.body.firstChild), true);
+  assert.deepEqual([...document.querySelectorAll('textarea')].map((field) => field.hasAttribute('aria-hidden')), [false, true]);
+});
+
 test('a shadow root is served once it is adopted', async () => {
   const outside = document.body.appendChild(document.createElement('div'));
   const root = outside.attachShadow({ mode: 'open' });

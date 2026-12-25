@@ -166,7 +166,7 @@ export const serve = (host: CodeHost, subject: string, prefix: '' | 'data-vera-'
     ...(gone && { left: gone }),
   };
   /** The first textarea in it that is not a nested editor's. */
-  const around = prefix === '' ? host.localName : MARK;
+  const around = prefix === '' ? host.localName : `${MARK},vera-code-editor`;
   const later = /*@__NOINLINE__*/ afterPaint(host, read.eager, () =>
     serveFound(
       host,

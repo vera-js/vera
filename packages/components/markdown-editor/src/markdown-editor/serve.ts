@@ -333,7 +333,7 @@ export const serve = (host: MarkdownHost, subject: string, prefix: '' | 'data-ve
   const way: Way =
     prefix === ''
       ? { subject, prefix, command: 'data-format', around: host.localName, plugins: () => host.plugins ?? [] }
-      : { subject, prefix, command: 'data-vera-command', around: subject, plugins: () => host[PLUGINS] ?? [] };
+      : { subject, prefix, command: 'data-vera-command', around: `${subject},vera-markdown-editor`, plugins: () => host[PLUGINS] ?? [] };
   const eager = host.getAttribute(`${prefix}load`) === 'eager';
   const later = /*@__NOINLINE__*/ afterPaint(host, eager, () =>
     serveFound(
