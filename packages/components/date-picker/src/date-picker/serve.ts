@@ -315,41 +315,28 @@ const serveInputs = (host: HTMLElement, inputs: readonly HTMLInputElement[], { t
     }
   };
 
-  /**
-   * A day was chosen, the one already chosen included, which the calendar says nothing about: after its own listener, the
-   * day pressed is its value. A refused or canceled one is not.
-   */
-  const onChoose = (event: Event) => {
-    const { key } = event as KeyboardEvent;
-    /** The calendar took the key, so it was one that chooses, with no modifier. */
-    if (event.type === 'keydown' && (!event.defaultPrevented || (key !== 'Enter' && key !== ' ') || (event as KeyboardEvent).repeat)) return;
-    /** The button's own press, by any key too, is a click. */
-    const clear = event.type === 'click' ? (event.target as Element).closest?.<HTMLButtonElement>('button[data-vera-part="clear"]') : null;
-    if (clear) {
-      if (off()) return;
-      /** Safari focuses no button at a press, and focus goes back only from inside. */
-      clear.focus();
-      popup.hidePopover();
-      return write(inputs.map(() => ''));
-    }
-    const preset = event.type === 'click' ? (event.target as Element).closest?.<HTMLButtonElement>('button[data-vera-part="preset"]') : null;
-    if (preset) {
-      const days = presetDays(preset.value, inputs.length);
-      if (off() || days === null || preset.getAttribute('aria-disabled') === 'true') return;
-      preset.focus();
-      popup.hidePopover();
-      return write(days);
-    }
+  /** The page's own two kinds of button. One's own press, by any key too, is a click. */
+  const onPress = (event: Event) => {
+    const button = (event.target as Element).closest?.<HTMLButtonElement>('button:is([data-vera-part="clear"],[data-vera-part="preset"])');
+    if (!button || off()) return;
+    const days = button.getAttribute('data-vera-part') === 'clear' ? inputs.map(() => '') : presetDays(button.value, inputs.length);
+    if (days === null || button.getAttribute('aria-disabled') === 'true') return;
+    /** Safari focuses no button at a press, and focus goes back only from inside. */
+    button.focus();
+    popup.hidePopover();
+    write(days);
+  };
+
+  /** A day was pressed, the one already chosen included; one that is refused or canceled is not said. */
+  const onDayPressed = (event: Event) => {
     const to = calendar();
-    const cell = event.composedPath().find((node) => (node as Element).matches?.('td[data-date]')) as Element | undefined;
-    if (to === null || cell === undefined || !to.contains(cell) || off()) return;
+    if (to === null || event.target !== to || !to.value || off()) return;
     if (range) {
-      /** A refused day, or a range with only its first: the calendar marks that one as not made yet. */
-      if (cell.getAttribute('aria-disabled') === 'true' || !to.value) return;
+      /** A range with only its first day: the calendar marks it as not made yet. */
       flush();
       if (to.querySelector('[data-range~="preview"]') !== null) return;
-    } else if (cell.getAttribute('data-date') !== to.value) return;
-    const days = to.value!.split('/');
+    }
+    const days = to.value.split('/');
     /** First, so a focus the page moves in its `change` listener stays. */
     popup.hidePopover();
     write(days);
@@ -374,8 +361,8 @@ const serveInputs = (host: HTMLElement, inputs: readonly HTMLInputElement[], { t
   undo.push(onReset(host, () => input.form, refresh, listenFor));
   popup.addEventListener('beforetoggle', onBeforeToggle);
   popup.addEventListener('toggle', onToggle);
-  popup.addEventListener('click', onChoose);
-  popup.addEventListener('keydown', onChoose);
+  popup.addEventListener('click', onPress);
+  popup.addEventListener('calendarday', onDayPressed);
   popup.addEventListener('input', onOwn);
   popup.addEventListener('change', onOwn);
   trigger.addEventListener('click', onTriggerClick);
@@ -403,8 +390,8 @@ const serveInputs = (host: HTMLElement, inputs: readonly HTMLInputElement[], { t
       if (shown()) popup.hidePopover();
       popup.removeEventListener('beforetoggle', onBeforeToggle);
       popup.removeEventListener('toggle', onToggle);
-      popup.removeEventListener('click', onChoose);
-      popup.removeEventListener('keydown', onChoose);
+      popup.removeEventListener('click', onPress);
+      popup.removeEventListener('calendarday', onDayPressed);
       popup.removeEventListener('input', onOwn);
       popup.removeEventListener('change', onOwn);
       trigger.removeEventListener('click', onTriggerClick);
