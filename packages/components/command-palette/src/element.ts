@@ -19,7 +19,7 @@ import { parseShortcut } from './command-palette/shortcut.js';
 import type { Command, CommandDetail } from './types.js';
 
 /** What `define` hands the setup: the element, with the opening its method calls while it is connected. `_$`, so no build mangles it. */
-export interface PaletteHost extends HTMLElement {
+interface PaletteHost extends HTMLElement {
   _$paletteShow$?: (() => void) | undefined;
 }
 

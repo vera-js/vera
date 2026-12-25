@@ -500,7 +500,7 @@ const sameShown = (a: Shown[], b: Shown[] | undefined): boolean =>
   a.every((row, i) => row.every((field, k) => (k < 5 ? field === b[i][k] : sameIcon(field, b[i][k]))));
 
 /** `create`: the label typed, and the option that joins the list unless the event is canceled. */
-export type SelectCreateDetail = { label: string; option: SelectOption };
+type SelectCreateDetail = { label: string; option: SelectOption };
 /**
  * Whether a close gives the focus back to the trigger: from in the select, from nowhere (the body), and from a box around it, where WebKit on macOS puts it
  * for a press on a `<button>` of the page's. Anywhere else it stays: the user was there all along, or a listener of `change` or `toggle` has gone there.
@@ -528,7 +528,7 @@ const onLabelPress = (event: Event): void => {
 };
 
 /** `filter`: the search line's text, after its debounce. */
-export type SelectFilterDetail = { query: string };
+type SelectFilterDetail = { query: string };
 
 export class VeraSelect extends HTMLElement {
   /**

@@ -18,7 +18,7 @@ import type { Pane, SplitViewReason, SplitViewResizeDetail } from './types.js';
 export const options = { tag: 'vera-split-view', attributes: ['orientation', 'sizes', 'disabled'], ownsChildren: true } as const;
 
 /** The element, with its attributes as properties. */
-export interface SplitViewHost extends HTMLElement { orientation: string | null; sizes: string | null; disabled: string | null }
+interface SplitViewHost extends HTMLElement { orientation: string | null; sizes: string | null; disabled: string | null }
 
 const MARK = 'data-vera-split-view';
 /** The page's to write and ours: the pane is collapsed. What it is to be collapsed to is `data-vera-collapsible`'s value. */

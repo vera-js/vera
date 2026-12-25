@@ -16,10 +16,10 @@ import { RULES, SHEET } from './calendar/sheet.js';
 import type { CalendarDayDetail, CalendarMonthDetail, CalendarReason, CalendarSelectDetail } from './types.js';
 
 /** What a page says of one day: a few characters drawn under the number (none: a dot), and the words added to the day's spoken name. */
-export type CalendarNote = { text?: string; label: string };
+type CalendarNote = { text?: string; label: string };
 
 /** What `define` hands the setup: the element, with its declared attributes and properties. */
-export interface CalendarHost extends HTMLElement {
+interface CalendarHost extends HTMLElement {
   value: string | null;
   min: string | null;
   max: string | null;

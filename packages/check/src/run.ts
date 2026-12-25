@@ -10,7 +10,7 @@ import { grouped } from './report.js';
 import type { Found, Known, Module, Page, Read, Report, Standing } from './types.js';
 
 /** What a run is given, beside the folder it checks. */
-export type Setup = {
+type Setup = {
   version: string;
   known: Known;
   /** Undefined without the parser. */

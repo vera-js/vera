@@ -2,8 +2,6 @@ import type { Extension } from '@codemirror/state';
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
 import type { Tree } from '@lezer/common';
 
-export type { MarkdownCommand } from './markdown-editor/commands.js';
-
 /** What a plugin is: an object with any of these. `commands` and `paste` are pure, and answer null to leave it to the next one or the browser. */
 export type MarkdownPlugin = {
   name: string;
