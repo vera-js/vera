@@ -160,6 +160,54 @@ it('a menu we open has the focus at once: an ArrowDown in the same task is its o
   expect(document.activeElement, `${ON}: and is at its toggle`).to.equal(menuOf(el));
 });
 
+it('a page that opens the menu from its own keydown: the press that opened it chooses nothing, and the next one does', async () => {
+  for (const shadow of [false, true])
+    for (const press of ['Enter', 'Space'])
+      for (const row of ['<div tabindex="0">Row</div>', '<button type="button">Row</button>']) {
+        const what = `${ON}, ${press} on ${row.slice(0, 7)}${shadow ? ' in a shadow root' : ''}`;
+        const el = await mount();
+        const holder = el.parentNode;
+        if (shadow) {
+          const host = document.createElement('div');
+          host.attachShadow({ mode: 'open' }).append(el);
+          holder.append(host);
+          await frame();
+        }
+        const root = el.getRootNode();
+        el.insertAdjacentHTML('beforebegin', row);
+        const opener = el.previousElementSibling;
+        opener.addEventListener('keydown', (event) => event.key === (press === 'Space' ? ' ' : press) && el.show());
+        const chosen = [];
+        el.addEventListener('menuaction', (event) => chosen.push(event.detail.value));
+        opener.focus();
+        const done = toggled(menuOf(el));
+        await sendKeys({ press });
+        await done;
+        await frame();
+        expect([isOpen(el), root.activeElement?.getAttribute('value'), ...chosen], `${what}: open, on its first item, nothing chosen`).to.deep.equal([true, 'rename']);
+        await sendKeys({ press });
+        await until(() => chosen.length > 0, `${what}: CONTROL: the next press chooses`, 2000);
+        await until(() => !isOpen(el), `${what}: and closes`, 2000);
+        expect(chosen, what).to.deep.equal(['rename']);
+      }
+});
+
+it('a real right click on an element that takes the focus itself: after the release and the toggle the menu has it, and ArrowDown goes to its first item', async () => {
+  for (const row of ['<div slot="target" tabindex="0" style="block-size:80px;inline-size:200px">Row</div>', '<button type="button" slot="target">Row</button>']) {
+    const el = await mount(`${row}<div slot="menu" aria-label="Acts">${ITEMS}</div>`, 'opener="context"');
+    const done = toggled(menuOf(el));
+    await sendMouse({ type: 'move', position: center(el.querySelector('[slot="target"]')) });
+    await sendMouse({ type: 'down', button: 'right' });
+    await sendMouse({ type: 'up', button: 'right' });
+    await done;
+    await frame();
+    expect([isOpen(el), document.activeElement === menuOf(el)], `${ON}, ${row.slice(0, 7)}: open and focused (focus: ${focused()})`).to.deep.equal([true, true]);
+    await sendKeys({ press: 'ArrowDown' });
+    expect(focused(), `${ON}, ${row.slice(0, 7)}: the first item`).to.equal('rename');
+    el.parentNode.remove();
+  }
+});
+
 it('pointer: a click opens with the menu itself focused, and the first ArrowDown reaches the first item, ArrowUp the last', async () => {
   const el = await mount();
   await sendMouse({ type: 'click', position: center(triggerOf(el)) });
