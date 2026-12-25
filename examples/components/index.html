@@ -711,6 +711,7 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
       <div class="title-row"><h2>Calendar</h2><span class="pill" data-size="@vera-components/calendar">gzip …</span></div>
       <p class="lede">A month grid for picking a date. The value is an ISO date, never a Date, and no time zone moves it. Names, digits, the first day of the week and the weekend come from the page's language; one tab stop with the APG's keys, min, max and unavailable days, and it submits in a form.</p>
       <p class="try"><strong>Try it</strong> Judge the chosen day, today and the days that cannot be chosen, beside each other. Tab in once, then try the arrows, Home, End, PageUp and PageDown, and Shift with those two.</p>
+      <p class="try"><strong>Reached by doing</strong> icon (Look at the two buttons of the state with the page's own icons: a script gives them.).</p>
       <code class="install">npm i @vera-components/calendar</code>
     </header>
     <div class="grid">
@@ -761,6 +762,36 @@ dialog :where(input, textarea):not(:where(vera-input *, [data-vera-input])) { fo
         <footer>
           <h3>Month and year menus</h3><p>For a date far away, as a birthday.</p>
           <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>&lt;vera-calendar aria-label=&quot;Birthday&quot; min=&quot;1926-01-01&quot; max=&quot;2026-12-31&quot; month=&quot;1990-06&quot; month-menus&gt;&lt;/vera-calendar&gt;</code></pre></details>
+        </footer>
+      </article>
+      <article class="card">
+        <div class="preview"><vera-calendar aria-label="Small" month="2027-02" first-day="mon" weekday-format="narrow" weeks="fit"></vera-calendar></div>
+        <footer>
+          <h3>One letter a day, and only the weeks of the month</h3><p>February 2027 needs four rows from Monday.</p>
+          <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>&lt;vera-calendar aria-label=&quot;Small&quot; month=&quot;2027-02&quot; first-day=&quot;mon&quot; weekday-format=&quot;narrow&quot; weeks=&quot;fit&quot;&gt;&lt;/vera-calendar&gt;</code></pre></details>
+        </footer>
+      </article>
+      <article class="card">
+        <div class="preview" data-root="calendar-9"><vera-calendar aria-label="Flight" month="2026-12"></vera-calendar></div><script type="text/plain" data-example="calendar-9">const icon = (points) => {
+  const box = document.createElement('template');
+  box.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="' + points + '"/></svg>';
+  return box.content.firstElementChild;
+};
+const calendar = root.querySelector('vera-calendar');
+calendar.previousIcon = icon('M10 3 5 8l5 5');
+calendar.nextIcon = icon('m6 3 5 5-5 5');</script>
+        <footer>
+          <h3>The page's own icons</h3><p>Drawn pointing left and right; right to left the calendar turns them.</p>
+          <details class="code"><summary>Code</summary><button type="button" class="copy" data-copy>Copy</button><pre><code>&lt;vera-calendar aria-label=&quot;Flight&quot; month=&quot;2026-12&quot;&gt;&lt;/vera-calendar&gt;
+
+const icon = (points) =&gt; {
+  const box = document.createElement('template');
+  box.innerHTML = '&lt;svg viewBox=&quot;0 0 16 16&quot; width=&quot;16&quot; height=&quot;16&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;&lt;path d=&quot;' + points + '&quot;/&gt;&lt;/svg&gt;';
+  return box.content.firstElementChild;
+};
+const calendar = root.querySelector('vera-calendar');
+calendar.previousIcon = icon('M10 3 5 8l5 5');
+calendar.nextIcon = icon('m6 3 5 5-5 5');</code></pre></details>
         </footer>
       </article>
       <article class="card">
