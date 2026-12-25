@@ -44,7 +44,7 @@ const PINS = {
   'packages/directives/dist/vera-directives-sensors.min.js': 3,
   'packages/directives/dist/vera-directives-standalone.min.js': 23, // 24 → 23 (2026-12-22): the same, deactivateElement; 23 → 24 (2026-12-05): the same, runAttrAssignments inline; 25 → 23 (2026-12-01): the same, adopt and listen; 26 → 25 (2026-11-26): core's pause timer (inlined here) is one shared timersOf
   'packages/directives/dist/vera-directives-allow-refresh.min.js': 1, // new 2026-12-23: refreshTarget in the gate, run when a page writes a refresh's content
-  'packages/directives/dist/vera-directives-compile.min.js': 3, // new (2026-12-24), read by source line, not raced: what a text compiles to, the refusal of an unknown action and the reader of calls, each once a compile
+  'packages/directives/dist/vera-directives-compile.min.js': 4, // 3 → 4 (2026-12-25), read in the bundle, not raced: what a `missing` is asked for, made once a compile that has one; new (2026-12-24), read by source line, not raced: what a text compiles to, the refusal of an unknown action and the reader of calls, each once a compile
   'packages/directives/dist/vera-directives-each.min.js': 2, // new (2026-12-24), read by source line, not raced: the rows already on the page, once a list, and which rows stay, once a draw; the move of a row is marked to stay a call: it runs for each row that is new or moves
   'packages/directives/dist/vera-directives-core.min.js': 2, // new 2026-11-29: the kernel's own entry, counted at its port
   'packages/directives/dist/vera-directives.min.js': 33, // 34 → 33 (2026-12-22): the same, deactivateElement; 35 → 34 (2026-12-09): remote's resolveUrl judges the address that answered too, its second caller; 81 → 35 (2026-12-05): the motion pack left the root (directives carries no motion), and runAttrAssignments stays inline as before; 82 → 81 (2026-11-28): the same, motion's createRuntimeElement; 83 → 82 (2026-11-26): core's timersOf
@@ -170,8 +170,8 @@ const PINS = {
   'packages/components/avatar/dist/vera-avatar-element.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: whose initials they are, once per avatar
   'packages/components/avatar/dist/vera-avatar.min.js': 7, // 6 → 7 (2026-12-25), read in the bundle, not raced: whose initials they are, once per avatar
   'packages/components/breadcrumb/dist/vera-breadcrumb.min.js': 0,
-  'packages/components/calendar/dist/vera-calendar-element.min.js': 5, // 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
-  'packages/components/calendar/dist/vera-calendar.min.js': 5, // 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
+  'packages/components/calendar/dist/vera-calendar-element.min.js': 6, // 5 → 6 (2026-12-25), read in the bundle, not raced: whether a day is taken, asked once a press; 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
+  'packages/components/calendar/dist/vera-calendar.min.js': 6, // 5 → 6 (2026-12-25), read in the bundle, not raced: whether a day is taken, asked once a press; 1 → 5 (2026-12-23): a language's words (once each language), a PageUp step, the month and year menus and the list of months (once a draw, never once a day)
   'packages/components/chip/dist/vera-chip.min.js': 0,
   'packages/components/color-swatch/dist/vera-color-swatch.min.js': 0,
   'packages/components/combobox/dist/vera-combobox-element.min.js': 12, // 11 → 12 (2026-12-25), read in the bundle, not raced: its serving, shared with the plain form, once per box; 14 → 11 (2026-12-23): a helper left, or got a second caller
@@ -227,10 +227,10 @@ const PINS = {
   'packages/components/file-browser/dist/vera-file-browser-element.min.js': 16,
   'packages/components/file-browser/dist/vera-file-browser.min.js': 16,
   'packages/components/scheduler/dist/vera-scheduler-days-of.min.js': 1,
-  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 23, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
+  'packages/components/scheduler/dist/vera-scheduler-element.min.js': 22, // 23 → 22 (2026-12-25), the finder of the page's list has more than one caller, so it is a kept function; 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
   'packages/components/scheduler/dist/vera-scheduler-views.min.js': 3,
   'packages/components/scheduler/dist/vera-scheduler-week.min.js': 5,
-  'packages/components/scheduler/dist/vera-scheduler.min.js': 23, // 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
+  'packages/components/scheduler/dist/vera-scheduler.min.js': 22, // 23 → 22 (2026-12-25), the finder of the page's list has more than one caller, so it is a kept function; 20 → 21 (2026-12-24), read by source line, not raced: what a press on an event takes hold of, once a press; 21 → 20 (2026-12-24): what end edge a point is on is asked by the press after a drag too, its second caller; 21 → 23 (2026-12-24), read by source line, not raced: what hears a finger, once an element, and the scroll around the list, once a frame while a held finger is near its edge
   'packages/components/kanban/dist/vera-kanban-element.min.js': 3,
   'packages/components/kanban/dist/vera-kanban.min.js': 3,
   'packages/components/mention-input/dist/vera-mention-input-element.min.js': 18, // 17 → 18 (2026-12-24): the sheet's lookedUnder, once at load
@@ -253,7 +253,7 @@ const PINS = {
   'packages/components/switch/dist/vera-switch-structure.min.js': 6, // the whole switch has one more: the selector builder of its look
   'packages/components/tabs/dist/vera-tabs-structure.min.js': 1, // 2 → 1 (2026-12-24): the scroll that brings the chosen tab whole into its list has a second caller, a press, so it is no longer pasted in; 1 → 2 (2026-12-24), read by source line, not raced: the slide of the line under the chosen tab, once a change of tab
   /** New (2026-12-24): the ./structure of 23 more, read the same way: each has its whole element's sites, or one fewer. */
-  'packages/components/calendar/dist/vera-calendar-structure.min.js': 5,
+  'packages/components/calendar/dist/vera-calendar-structure.min.js': 6, // 5 → 6 (2026-12-25), read in the bundle, not raced: whether a day is taken, asked once a press
   'packages/components/checkbox/dist/vera-checkbox-structure.min.js': 7, // the whole checkbox has one more
   'packages/components/color-picker/dist/vera-color-picker-structure.min.js': 12, // 10 → 12 (2026-12-25), read in the bundle, not raced: what is to run while the element lives, kept on it, once per picker, and the reset it follows
   'packages/components/command-palette/dist/vera-command-palette-structure.min.js': 14,

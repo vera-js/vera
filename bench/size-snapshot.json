@@ -135,8 +135,8 @@
       "gzip": 672
     },
     "directives-expressions": {
-      "raw": 6122,
-      "gzip": 2568
+      "raw": 6187,
+      "gzip": 2594
     },
     "directives-interactions": {
       "raw": 14428,
@@ -147,8 +147,8 @@
       "gzip": 982
     },
     "directives-compile": {
-      "raw": 5481,
-      "gzip": 2397
+      "raw": 5671,
+      "gzip": 2484
     },
     "directives-each": {
       "raw": 3800,
@@ -251,12 +251,12 @@
       "gzip": 909
     },
     "components/select": {
-      "raw": 37166,
-      "gzip": 11696
+      "raw": 37515,
+      "gzip": 11821
     },
     "select-elements": {
-      "raw": 36960,
-      "gzip": 11632
+      "raw": 37309,
+      "gzip": 11759
     },
     "select-fonts": {
       "raw": 2203,
