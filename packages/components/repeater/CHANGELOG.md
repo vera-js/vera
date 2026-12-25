@@ -1,5 +1,11 @@
 # @vera-components/repeater
 
+## 0.2.2
+
+### Patch Changes
+
+- No change in what it does. The code that waits for a form's reset, which it shares with other components, was rewritten, and this release carries it.
+
 ## 0.2.1
 
 ### Patch Changes
