@@ -18,8 +18,8 @@
  * only callers it could ever have (a pack cannot import the engine at runtime) and therefore dead
  * bytes in every engine build, while three packs each hand-rolled the same four lines of cast soup.
  */
-import { bridge, type BridgeItem, type Bridged } from './bridge.js';
-import type { EngineSeams, KernelSeams } from './types.js';
+import { bridge } from './bridge.js';
+import type { Bridged, BridgeItem, EngineSeams, KernelSeams } from './types.js';
 
 /**
  * Both forms go through `bridge`, so either host can call them: bare, the host's seams arrive here and the defaults

@@ -3,9 +3,7 @@
  * markdown-editor take Mod as Meta (⌘) where it is `'apple'`. The hints write "macOS" and the older name "MacIntel", so
  * the test is in any case; it is anchored, so no other platform's name that holds these letters is taken for Apple's.
  */
-
-/** Which spelling: Apple's symbols, Windows' words, or everyone else's words. */
-export type Platform = 'apple' | 'windows' | 'other';
+import type { Platform } from './types.js';
 
 /**
  * The reader's platform, from what the browser reports: `userAgentData.platform` where it exists (Chromium), else the

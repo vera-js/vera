@@ -13,7 +13,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './signature-pad/sheet.js';
 import { HEIGHT, outline, strokesIn, WIDTH } from './signature-pad/stroke.js';
-import type { Point } from './signature-pad/stroke.js';
+import type { Point } from './types.js';
 
 /** What outlives a setup, which runs again at every reconnect: `attachInternals` may be called once per element. */
 export type Kept = { form?: ElementInternals; disabled: boolean; touched: boolean; draw?: () => void; forget?: () => void };

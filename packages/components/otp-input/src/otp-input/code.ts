@@ -2,7 +2,7 @@
  * **What is done to one code input**, the tag's or the page's own (`./plain`): a paste is cleaned before `maxlength` cuts it, a code is told once it is complete, and the form is sent then
  * where that is asked for. Its value changes only where a paste or a drop is cleaned, through the browser's own editing.
  */
-import type { OtpCompleteDetail } from '../types.js';
+import type { Code, OtpCompleteDetail } from '../types.js';
 import { clean } from './clean.js';
 
 /** The types with both a caret to read and a `maxlength` that holds. */
@@ -20,8 +20,6 @@ const busy = (form: HTMLFormElement, button: HTMLElement | undefined): boolean =
 
 /** The events of the input that `on` takes. A `reset` of its form is the fifth. */
 export const EDITS = ['beforeinput', 'input', 'compositionstart', 'compositionend'] as const;
-/** A code's field, served. */
-export type Code = { on: (event: Event) => void; stop: () => void };
 
 /**
  * `told` is where `otpcomplete` is sent, and `light` is called where the caret may have moved with no `selectionchange` yet. `held` is the value before the edit under way, so an edit that

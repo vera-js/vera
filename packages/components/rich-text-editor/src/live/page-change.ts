@@ -3,13 +3,11 @@
  * as a step of its own. Pure: it knows no view and no textarea.
  */
 import { Slice } from 'prosemirror-model';
-import type { Attrs, Node as ProseNode } from 'prosemirror-model';
+import type { Node as ProseNode } from 'prosemirror-model';
 import { Selection } from 'prosemirror-state';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import type { Mapping } from 'prosemirror-transform';
-
-/** One replacement on a document, what was typed on it since the page wrote, as places in it, and the document's own attributes that are others now. */
-export type PageChange = { from: number; to: number; slice: Slice; typed: readonly (readonly [from: number, to: number])[]; whole?: Attrs };
+import type { PageChange } from '../types.js';
 
 /**
  * The smallest replacement that makes `now` of `doc`; null where they are the same. It is one: of two far edits it holds what is between them too. The

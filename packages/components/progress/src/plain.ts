@@ -6,7 +6,8 @@
 import { listenIn } from '@verajs/components-utils';
 import { watchMarks } from './progress/checks.js';
 import { ANIMATION, SERVED, VALUE_IN } from './progress/mark.js';
-import { draw, follow, seenNone, write, type Seen } from './progress/value.js';
+import { draw, follow, seenNone, write } from './progress/value.js';
+import type { Seen } from './types.js';
 
 /** On a root: it is listened to. On a bar: what was seen of it. Either by whichever copy of this file came first. */
 const LISTENING = '_$veraProgressPlain$';

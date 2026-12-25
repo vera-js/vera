@@ -1,16 +1,11 @@
 /** **The picture and when the fallback stands in for it**, for the tag and for an element of the page's own. */
+import type { Fallback } from '../types.js';
 
 /** An avatar of the page's own. On an `<img>` the same mark is its state, which the script writes. */
 export const PLAIN = '[data-vera-avatar]:not(img)';
 
 /** What the picture is doing: its mark's value. */
 type State = 'loading' | 'loaded' | 'failed';
-
-/**
- * **What the render shows**: `null` while the picture stands for itself (loaded, or still on its way), else the
- * fallback, with the `alt` beside it (`null` when there is no `<img>` or it has no `alt`, so nothing else speaks).
- */
-export type Fallback = { readonly alt: string | null } | null;
 
 /**
  * **The picture: the first `<img>` in the host, in tree order, that is not in the status part or inside another custom

@@ -21,10 +21,8 @@ import { acquire, release, ensureProperty, setTails, STAGGER_PROPERTY, STAGGER_B
 
 import { syncTo, rampTo, dispose } from './drive.js';
 
-
-
 import { emit, EVENTS } from './events.js';
-import type { ElementMotion, Generated, ParsedElement, RawKeyframe, RuntimeElement, RuntimeSettings, SheetRoot, WindowSize } from './types.js';
+import type { ElementMotion, Generated, GenerateMemo, ParsedElement, RawKeyframe, RuntimeElement, RuntimeSettings, SheetRoot, WindowSize } from './types.js';
 import { thrownMessage } from '@verajs/shared-utils';
 import { SEEK_REST, REST_PROPERTY, centeredRest } from './rest.js';
 
@@ -420,7 +418,6 @@ const flatTrouble = (element: RuntimeElement, settings: RuntimeSettings): string
     : 'translate-z: no perspective';
 };
 
-
 const pinTrouble = (element: RuntimeElement, settings: RuntimeSettings): string | null => {
   if (element.parsed.settings['pin'] === undefined) return null;
   const node = element.node as HTMLElement;
@@ -453,7 +450,6 @@ const pinTrouble = (element: RuntimeElement, settings: RuntimeSettings): string 
   }
   return null;
 };
-
 
 /**
  * Activation runs in PHASES across a batch (every element of one engine callback), because one element at a time
@@ -506,23 +502,6 @@ const frozen = (value: unknown): void => {
   Object.freeze(value);
   for (const key of Object.keys(value)) frozen((value as Record<string, unknown>)[key]);
 };
-
-/**
- * **One activation batch's generated values, by their text** (a region's `add` calls between two flushes, group.ts).
- * A list of a hundred `fade-up`s generates once, as the server's render already does: measured on Chromium, 100
- * elements wired at once, kinetics' synchronous activation read 8.6 → 6.7 ms with one value and 8.2 → 6.5 ms with seven,
- * and 9.0 against 8.9 ms when every value differs.
- *
- * The text alone is the key because nothing else reaches the generator: `generateSimple` reads only `parsed`, and
- * `parsed` differs between two elements carrying one text only in what the generator never reads (the node, its
- * stagger offsets, its refusals). The region's parse context is fixed for the region's life, and a registration that
- * could parse the text differently moves `vocabularyEpoch`, which bypasses the memo. Kept: only a non-null result, so a
- * refusal regenerates and is reported for every element. A value with a length keyframe position is not kept either, to
- * save work rather than for correctness: the flush regenerates such an element at its own size (`finishRuntimeElements`),
- * so a shared record would only be delivered and replaced. The record is shared, so nothing writes to it (frozen in
- * development).
- */
-export type GenerateMemo = { readonly _epoch: number; readonly _byText: Map<string, Generated> };
 
 /**
  * The element's generated values: the batch's memo when it holds `text` (and the vocabulary has not moved since it was
@@ -644,7 +623,6 @@ export const beginRuntimeElement = (
       if (had) restore.push(name, had);
     }
   }
-
 
   /**
    * THE FLIP (write-path stage 4). In-scope elements are driven through generated CSS — the rule
@@ -971,7 +949,6 @@ export const animateElement = (element: RuntimeElement): void => {
   }
 };
 
-
 /**
  * Recomputes the timeline position from the current scroll window.
  *
@@ -1046,7 +1023,6 @@ export const resolveRange = (
 ): void => {
   let anchorStart = element.start;
   let anchorSize = element.size;
-
 
   const selector = element.parsed.settings['anchor'];
   /**
@@ -1145,7 +1121,6 @@ export const updateTimelinePosition = (element: RuntimeElement, win: WindowSize)
   element.timelinePosition =
     element.rangeSize === 0 ? 0 : (win.start - element.rangeStart) / element.rangeSize;
 };
-
 
 /** Recomputes position, screen type and timeline position, then writes. */
 export const updateElement = (
@@ -1371,7 +1346,6 @@ export const setElementStyles = (element: RuntimeElement, settings: RuntimeSetti
   }
 };
 
-
 /**
  * Clears the *animated* styles and re-measures.
  *
@@ -1543,7 +1517,6 @@ export const clearElement = (element: RuntimeElement, settings: RuntimeSettings)
       if (child.localName === 'style' && child.getAttribute('data-vm-sheet') === 'inline') child.remove();
     }
   }
-
 
   /**
    * **No re-measure here.** It used to call `resetElement`, three lines after

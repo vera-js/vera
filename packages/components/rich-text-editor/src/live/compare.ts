@@ -3,7 +3,7 @@
  * may differ is what a browser shows alike: white space that collapses or stands between two blocks. Anything else is named, so none of it goes with no word said.
  */
 import { WORDS } from './own.js';
-import type { Tags } from './bag.js';
+import type { Loss, Tags } from '../types.js';
 
 type Alike = {
   tags: Tags;
@@ -80,9 +80,6 @@ const lostOf = (page: Element, ours: Element): string | null => {
   }
   return null;
 };
-
-/** What is lost, in a few words for development, and the page's element it is or is in. */
-export type Loss = { what: string; at: Element | null };
 
 /** The element that is open at a token. */
 const around = (tokens: readonly Token[], index: number): Element | null => {

@@ -1,18 +1,4 @@
-/**
- * **Attributes written on nodes the author owns, and given back.** Each goes back to what it was only where it is still as it was
- * written: a value the page wrote meanwhile is the page's. One record an attribute, however often it is written: with two values in turn a
- * record a write could not tell the page's from an older one of ours.
- */
-export type Borrowed = {
-  /** Writes the attribute where it differs; null takes it off. */
-  write: (node: Element, name: string, value: string | null) => void;
-  /** Whether the attribute is written and still as it was left. */
-  isOurs: (node: Element, name: string) => boolean;
-  /** Gives one attribute back. */
-  undo: (node: Element, name: string) => void;
-  /** Gives back what was written, on the nodes `which` answers true for or on all. */
-  giveBack: (which?: (node: Element) => boolean) => void;
-};
+import type { Borrowed } from './types.js';
 
 const put = (node: Element, name: string, value: string | null): void => {
   if (value === null) node.removeAttribute(name);

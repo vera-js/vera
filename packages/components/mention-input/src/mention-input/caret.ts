@@ -4,11 +4,9 @@
  * is made for one reading and taken away. On Chromium 159, Firefox 159 and Playwright's WebKit 27 (Windows) real presses
  * 2 px short of half a letter from what it says put the caret at that letter, in a scrolled field too.
  */
+import type { Spot } from '../types.js';
 
 export const COPIED = ['direction', 'fontFamily', 'fontFeatureSettings', 'fontKerning', 'fontSize', 'fontStretch', 'fontStyle', 'fontVariant', 'fontVariationSettings', 'fontWeight', 'letterSpacing', 'lineHeight', 'overflowWrap', 'paddingBottom', 'paddingLeft', 'paddingRight', 'paddingTop', 'borderBottomWidth', 'borderLeftWidth', 'borderRightWidth', 'borderTopWidth', 'tabSize', 'textAlign', 'textIndent', 'textTransform', 'wordBreak', 'wordSpacing'] as const;
-
-/** From the field's border box, in its own unscaled pixels, as if the field were not scrolled. */
-export type Spot = { x: number; y: number; width: number; height: number };
 
 /** The letter at `index`. `holder` is where the box is put: a positioned element of ours. */
 export const spotOf = (field: HTMLTextAreaElement | HTMLInputElement, index: number, holder: Element): Spot => {

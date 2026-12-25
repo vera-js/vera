@@ -7,6 +7,7 @@
  * protocol: a later copy reads an earlier one's, so members are only ever added.
  */
 import { composing } from './composing.js';
+import type { HoverLayer } from './types.js';
 
 /** What a document knows of its hovered layers: one is open at a time. */
 export type HoverState = {
@@ -23,30 +24,6 @@ export type HoverState = {
   gone?: MutationObserver | undefined;
   /** The document's window: its timers, clock and observer, so a layer in a frame's document is that frame's. */
   win: Window & typeof globalThis;
-};
-
-/** One kind of layer that a hover or a focus opens: its times, how it is found, and how it is shown. */
-export type HoverLayer = {
-  /** The document's key for the state, and a root's key for "listening": `_$…$` names the minifier leaves alone. */
-  state: string;
-  listening: string;
-  /** Milliseconds: before a hover opens (a layer's own `data-delay` wins, over `focusDelay` too), while the next opens at once after a close, and before a leave closes. */
-  delay: number;
-  warm: number;
-  linger: number;
-  /** The nearest trigger of an event's node, and the layer it opens. */
-  triggerOf: (node: Element) => Element | undefined;
-  layerOf: (trigger: Element) => HTMLElement | undefined;
-  /** Shows it, the trigger as its source; false where it cannot be shown. */
-  show: (layer: HTMLElement, trigger: Element) => boolean;
-  /** Hides it and takes off what `show` wrote. */
-  hide: (layer: HTMLElement) => void;
-  /** Whether something the layer opened holds it open (a list, a dialog, a selection). Absent: never. */
-  holds?: (layer: HTMLElement, trigger: Element) => boolean;
-  /** Whether focus may go on into the layer, which then closes only when focus leaves both. Absent: focus closes it. */
-  enters?: boolean;
-  /** Milliseconds a keyboard focus waits. Absent: none. */
-  focusDelay?: number;
 };
 
 type Holder = Record<string, unknown>;

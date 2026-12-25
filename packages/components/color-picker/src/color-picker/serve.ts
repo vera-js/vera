@@ -3,10 +3,9 @@ import { borrow, borrowStyle, dragOn, labelName, listenFor, onReset, serveFound,
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { toText } from './color.js';
-import type { Format, Hsva, Rgba } from './color.js';
 import { parse } from './parse.js';
 import { HSV } from './space.js';
-import type { Space } from './space.js';
+import type { Format, Hsva, Rgba, Space } from '../types.js';
 
 /** On the host: the tag, or the page's own box, which writes it. */
 const MARK = 'data-vera-color-picker';

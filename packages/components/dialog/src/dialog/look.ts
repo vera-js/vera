@@ -1,6 +1,7 @@
 /** **The dialog's look, by form** (`Form`): `styles.ts` is the element's, and `dialog.css` has the plain form's beside it. */
 import { BORDER, FG, RADIUS, SHADOW, SHOWN, SURFACE } from '@verajs/components-utils';
-import { type Form, HANDLE, sided } from './styles.structure.js';
+import { HANDLE, sided } from './styles.structure.js';
+import type { Form } from '../types.js';
 
 const LOOK = ':not([data-vera-look="none"])';
 

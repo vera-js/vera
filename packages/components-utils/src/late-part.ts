@@ -1,5 +1,5 @@
-/** `effect`, as a setup hands it on: core's own, or one that starts at once and belongs to the host. */
-export type Begin = (fn: () => (() => void) | void | undefined, options?: { timing?: 'layout' }) => unknown;
+import type { Begin } from './types.js';
+
 /** Core's `effect`, given in: this package depends on nothing. */
 type Effect = (fn: () => (() => void) | void | undefined, options?: { timing?: 'layout'; owner?: object }) => { run(): void } | undefined;
 

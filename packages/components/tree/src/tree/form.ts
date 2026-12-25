@@ -8,28 +8,8 @@
  * record is the field's, beside the tree's.
  */
 import { untrack } from '@verajs/core';
-import { chooseValues, type Mark, markOf, valuesIn, warnText, warnTwice } from './values.js';
-
-/** What the form reads of its element. JSX writes these as properties, and a property is not always on the attribute, so no attribute is read. */
-export type FieldHost = HTMLElement & {
-  readonly selection: string | null;
-  /** The field's name in a form; null: the tree submits nothing. */
-  readonly name: string | null;
-  /** The attribute's text, or a boolean given as a property. */
-  readonly required: string | boolean | null;
-  /** The valueMissing message; null: "Choose an item". */
-  readonly requiredMessage: string | null;
-};
-
-/** One tree's form side, kept on the element for its life. `last`: the name, rule and values last written. */
-export type Field = {
-  readonly host: FieldHost;
-  /** The author's list; taken again at each connect, since a framework may have swapped it. */
-  tree: HTMLElement;
-  /** The state it wrote first, when it became a field: what a form's reset goes back to. Undefined: not a field yet. */
-  defaults: string | undefined;
-  last: string | undefined;
-};
+import { chooseValues, markOf, valuesIn, warnText, warnTwice } from './values.js';
+import type { Field, FieldHost, Mark } from '../types.js';
 
 /** `undefined` is what JSX gives for a property left out. */
 export const fieldName = (host: FieldHost): string | null => host.name ?? null;

@@ -7,9 +7,9 @@ import { isPopoverOpen, listenIn } from '@verajs/components-utils';
 import { watchMenus } from './menu/checks.js';
 import { contextOf } from './menu/context.js';
 import { CONTEXT, contextBy, isOwn, MENU, menuBy } from './menu/mark.js';
-import { type Served, serve } from './menu/serve.js';
-import { listOf, type StackHost } from './menu/submenu.js';
-import type { MenuFocus } from './types.js';
+import { serve } from './menu/serve.js';
+import { listOf } from './menu/submenu.js';
+import type { MenuFocus, Served, StackHost } from './types.js';
 
 type Root = Document | ShadowRoot;
 /** On a menu, by whichever copy of this file served it: what it is served for now, and how that ends. */
@@ -105,4 +105,4 @@ export const adopt = (root: Root): void => {
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { BeforeMenuOpenDetail, MenuActionDetail, MenuActionReason, MenuFocus } from './types.js';

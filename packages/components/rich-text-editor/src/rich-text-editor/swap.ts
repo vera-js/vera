@@ -4,7 +4,8 @@
  */
 import { borrow, borrowStyle, swapField } from '@verajs/components-utils';
 import type { Swap, SwapOptions } from '@verajs/components-utils';
-import type { Live, LiveOptions } from '../live/live.js';
+import type { LiveOptions } from '../live/live.js';
+import type { Live } from '../types.js';
 
 type Given = Omit<LiveOptions, 'field' | 'host' | 'label' | 'lend' | 'plugins' | 'refuse'> & Pick<SwapOptions<Live>, 'eager' | 'left'> & {
   /** Asked as the editor is made. */

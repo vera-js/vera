@@ -1,5 +1,4 @@
-/** One reading of the pointer, in the pad's own units, with the event's time in ms and its pressure. */
-export type Point = { readonly x: number; readonly y: number; readonly t: number; readonly p: number };
+import type { Point } from '../types.js';
 
 /** The pad's units: every signature is drawn in this box, whatever size the pad has on a screen. */
 export const WIDTH = 1000;

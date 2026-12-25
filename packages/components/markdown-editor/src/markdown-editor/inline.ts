@@ -1,14 +1,5 @@
 /** **What is styled on one line of Markdown**: the spans with their marks. Pure: text in, positions out. */
-
-/** What a span is. */
-export type InlineKind = 'bold' | 'italic' | 'strike' | 'code' | 'link';
-
-/** A styled stretch: its two marks as `[from, to]`, and the words between them. */
-export type Span = {
-  kind: InlineKind;
-  open: [from: number, to: number];
-  close: [from: number, to: number];
-};
+import type { Span } from '../types.js';
 
 /** A run of `*`, `_` or `~` that may open or close a span; `left` is how much of it no span has taken. */
 type Run = {

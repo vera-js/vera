@@ -1,5 +1,4 @@
-/** A file, and the folder it was dropped in: `''`, or `'Trip/Day 1/'`. */
-export type DroppedFile = { file: File; folder: string };
+import type { DroppedFile } from './types.js';
 
 /**
  * Every file under the dropped entries, in tree order. A folder answers in batches (a hundred in Chromium), and an empty batch is its end. Where

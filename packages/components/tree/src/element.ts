@@ -12,33 +12,9 @@ import { filterTree } from './tree/filter.js';
 import { renameItem } from './tree/rename.js';
 import { serve } from './tree/serve.js';
 import { LOOK, SHEET } from './tree/styles.js';
-import type { TreeIsOpen, TreeMayMove, Way, Wired } from './types.js';
+import type { TreeHost, Way, Wired } from './types.js';
 
 export type { TreeToggleDetail } from './types.js';
-
-/** The element, with its methods and its properties. */
-export interface TreeHost extends HTMLElement {
-  selection: string | null;
-  /** Shows the items whose label holds `text` and the branches around them; answers how many match. Empty: no filter. */
-  filter(text?: string): number;
-  /** Opens a field for the item's name; answers whether it is open. */
-  rename(item: Element): boolean;
-  /** Opens or closes a branch; answers whether it is as asked. */
-  expand(item: Element, open?: boolean): boolean;
-  movable: string | null;
-  /** Yours: whether a person may move `items` there, by a drag or by the keys. Absent: wherever they can go. `moveInto` does not ask it. */
-  mayMove?: TreeMayMove | null;
-  /** Yours: whether a folder with no `aria-expanded` starts open. Asked once for each, before it is drawn; `undefined`, or no function: as it would be. */
-  isOpen?: TreeIsOpen | null;
-  acceptsFiles: string | null;
-  /**
-   * Moves items into a branch, or to the top level for null: in front of `before`, an item directly there, or to the end for null; answers whether they
-   * moved. With no `before` it is the branch that is meant: they go to its end, and one that is in it already stays where it is.
-   */
-  moveInto(items: Iterable<Element>, to: Element | null, before?: Element | null): boolean;
-  /** Gives the tree a drag that began outside it, in its `dragstart`; answers whether the tree took it. */
-  takeDrag(event: DragEvent, data: unknown, may?: (to: Element | null, before: Element | null) => boolean): boolean;
-}
 
 /** On a host: its connected tree, for the methods. Private to this copy: one class serves an element. */
 const WIRED = Symbol('tree.wired');

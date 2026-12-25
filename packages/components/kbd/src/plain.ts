@@ -11,7 +11,7 @@ import { readerOr, spellKeys } from './kbd/spell.js';
 import { COMBO, WORDS } from './kbd/words.js';
 
 export { platformOf, spellKeys } from './kbd/spell.js';
-export type { Platform, SpelledKey } from './kbd/spell.js';
+export type { Platform, SpelledKey } from './types.js';
 
 const MARK = 'data-vera-kbd';
 const KEYS = 'data-vera-keys';

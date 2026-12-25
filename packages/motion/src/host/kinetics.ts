@@ -29,15 +29,13 @@ import { PLAINLY, keyframesPlay } from './compile.js';
 import { WAIT } from '../events.js';
 import { regrouping } from './regroup.js';
 import { KINETICS } from '../options.js';
-import type { VocabularyItem, VocabularyRegistrar } from './vocabulary.js';
 import type { RegionOptions } from '../group.js';
-import type { MotionKernelSeams, MotionKinetics, MotionWaitDetail, ParsedElement, Range, Region } from '../types.js';
+import type { MotionKernelSeams, MotionKinetics, MotionWaitDetail, ParsedElement, Range, Region, VocabularyItem, VocabularyRegistrar } from '../types.js';
 import { needsKernel } from './kernel.js';
 
 declare const __DEV__: boolean;
 
 const CONFIG_ATTR = 'data-vd-motion-group';
-
 
 /* ── factory options and page defaults ────────────────────────────────────── */
 

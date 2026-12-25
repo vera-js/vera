@@ -12,6 +12,7 @@
  * stand-in must be in the top layer BEFORE the popup (one shown after it anchors nothing, on all three), so while a
  * transform was found it stays shown, and only the name the popup uses changes.
  */
+import type { StandIn } from './types.js';
 
 /** The properties that move what an element paints without moving its layout box. */
 const MOVES = ['transform', 'translate', 'scale', 'rotate', 'offsetPath', 'perspective'] as const;
@@ -23,21 +24,6 @@ export const isPopoverOpen = (node: Element): boolean => {
   } catch {
     return false;
   }
-};
-
-/** A node that a popup is anchored to in place of its trigger. */
-export type StandIn = {
-  /** What it serves: a caller whose render replaced either makes a new one. */
-  readonly popup: HTMLElement;
-  readonly trigger: HTMLElement | null;
-  /** Before the popup opens from its trigger: placed over the trigger, where a transform makes that necessary. */
-  over(): void;
-  /** Before the popup opens at a point, in viewport pixels. */
-  at(x: number, y: number): void;
-  /** The popup closed: hidden, and out of the page, once its exit transition is over, so a fading popup does not jump. */
-  closed(): void;
-  /** Hides it and takes its node out. */
-  release(): void;
 };
 
 /** What a `StandIn` is made for. */

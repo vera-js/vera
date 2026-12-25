@@ -4,7 +4,7 @@ import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { gridNext, rovingFocus, type RovingNext } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from '../diagnostics.js';
-import type { ListboxReason, ListboxSelectDetail } from '../types.js';
+import type { ListboxReason, ListboxSelectDetail, Served } from '../types.js';
 import { written } from './written.js';
 
 const LIST = /^(?:ul|ol)$/;
@@ -44,8 +44,6 @@ type Way = {
   /** Called where a host that has left the page is found out by what the page around it hears: nothing tells the page's own list. */
   gone: () => void;
 };
-/** What a served host hands back. `read` reads the controls: a value a script wrote to `checked` raises no event. */
-export type Served = { read: () => void; disable: (disabled: boolean) => void; release: () => void };
 
 export const serve = (host: HTMLElement, way: Way): Served => {
   const option = (name: string): string | null => host.getAttribute(way.prefix + name);

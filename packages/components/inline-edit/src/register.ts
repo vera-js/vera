@@ -24,4 +24,4 @@ declare global {
   }
 }
 
-export type * from './types.js';
+export type { InlineEditSaveDetail } from './types.js';

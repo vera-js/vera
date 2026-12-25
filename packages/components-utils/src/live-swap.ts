@@ -10,26 +10,7 @@
 import { borrow, borrowStyle } from './borrow.js';
 import { labelName } from './control-name.js';
 import { onReset } from './on-reset.js';
-
-/** What is asked of the live editor. No editor's own types: this module imports none. */
-export type LiveField = {
-  readonly view: { readonly dom: HTMLElement; readonly scrollDOM: HTMLElement; focus: () => void };
-  set: (text: string) => void;
-  /** Reads the textarea's own attributes again. */
-  follow: () => void;
-  /** Takes a value the page wrote on the textarea since the last one. */
-  adopt: () => void;
-  release: () => void;
-};
-
-/** An editor that takes a textarea's place once it is wanted. */
-export type Swap<L extends LiveField> = {
-  /** The editor, once it is in the textarea's place. */
-  readonly live: L | null;
-  /** Loads it; the same promise for every ask, so a load that failed is tried again only by a new page. Answers false where the textarea stays. */
-  load: () => Promise<boolean>;
-  release: () => void;
-};
+import type { LiveField, Swap } from './types.js';
 
 /** How a `Swap` makes its editor, and what it tells. */
 export type SwapOptions<L extends LiveField> = {

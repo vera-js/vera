@@ -11,9 +11,9 @@
  */
 import { effect, isServer, untrack } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { type Served, serve } from './listbox/serve.js';
+import { serve } from './listbox/serve.js';
 import { IMPORTANT, RULES, SHEET } from './listbox/sheet.js';
-import type { ListboxHost } from './types.js';
+import type { ListboxHost, Served } from './types.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = {

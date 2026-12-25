@@ -25,4 +25,4 @@ export const receive = (box: HTMLElement, text: string, options?: ReceiveOptions
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { CodeEditor, CodePlugin, CodeProblem } from './types.js';

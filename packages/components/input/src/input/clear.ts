@@ -1,6 +1,6 @@
 /** **Clearing an input**, the tag's or the page's own. */
 import { writeField } from '@verajs/components-utils';
-import type { ClearState } from './decide.js';
+import type { ClearState } from '../types.js';
 
 /** The clear decision's view of the input, read now. `:disabled` covers a disabled `<fieldset>` around it. */
 export const stateOf = (input: HTMLInputElement): ClearState => ({

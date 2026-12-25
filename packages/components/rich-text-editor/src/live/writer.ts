@@ -11,15 +11,7 @@ import type { DOMOutputSpec, Mark, Node as ProseNode } from 'prosemirror-model';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { WORDS, isBetween, isKeepable, joined, keepsOf, ownOf, refusedIn } from './own.js';
-import type { Pair } from './own.js';
-
-/** Writes the document back as HTML. */
-export type Writer = {
-  /** One block, as HTML; its tags too where it is words the page had none around. */
-  html: (node: ProseNode) => string;
-  /** All of it, in an element of the document no window shows. */
-  tree: (content: Fragment) => HTMLElement;
-};
+import type { Pair, Writer } from '../types.js';
 
 /** The engine's own, its last argument too, which its types leave out: a drawing that is an array out of the attributes is refused there. */
 const render = DOMSerializer.renderSpec as (doc: Document, drawing: DOMOutputSpec, namespace: null, attributes: Readonly<Record<string, unknown>>) => { dom: HTMLElement; contentDOM?: HTMLElement };

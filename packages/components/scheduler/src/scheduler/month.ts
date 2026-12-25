@@ -4,7 +4,7 @@
 import { borrowStyle } from '@verajs/components-utils';
 import { linesOf, painter, partsOf } from './later.js';
 import { AGENDA, MONTH, weekStart } from './views.js';
-import type { SchedulerFrame, SchedulerServed, SchedulerView } from './views.js';
+import type { SchedulerFrame, SchedulerServed, SchedulerView } from '../types.js';
 
 /** A view whose places are days: the day under a point, and its box. By the boxes, since an event of an earlier day may lie over this one. */
 const byDays = ({ days }: SchedulerFrame): Pick<SchedulerServed, 'placeAt' | 'rectOf' | 'next'> => ({

@@ -4,14 +4,8 @@
  * The platform keeps the menu around it open: a popover inside an open one is part of its stack.
  */
 
-import type { MenuFocus } from '../types.js';
 import { isOwn, MENU, menuBy } from './mark.js';
-
-/** The menu host around a submenu's host, as it closes and opens the whole stack. `_$`, so no build mangles them. */
-export interface StackHost extends HTMLElement {
-  _$menuShow$?: ((focus: MenuFocus) => void) | undefined;
-  _$menuClose$?: (() => void) | undefined;
-}
+import type { StackHost } from '../types.js';
 
 /** The menu list a node belongs to: the nearest above it, so a submenu's items are its own and never the outer menu's. */
 export const listOf = (node: Element | null): Element | null => node?.closest(`[slot="menu"],${MENU}`) ?? null;

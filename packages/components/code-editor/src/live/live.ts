@@ -11,35 +11,13 @@ import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { createFieldEditor } from '@verajs/field-editor';
-import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
+import type { FieldOptions } from '@verajs/field-editor';
 import { LOOK, WORDS } from './look.js';
-
-/** A problem in the text. A place past its end is the end; a `from` that is no number is the start, a `to` that is none is `from`. */
-export type CodeProblem = {
-  from: number;
-  to: number;
-  severity: 'error' | 'warning' | 'info' | 'hint';
-  message: string;
-};
-/** What the host's attributes ask for. */
-export type Shown = {
-  numbers: boolean;
-  folding: boolean;
-  wrap: boolean;
-};
+import type { CodeProblem, Live, Shown } from '../types.js';
+export type { CodeProblem, Live, Shown } from '../types.js';
 
 /** What the live editor is made with. */
 export type LiveOptions = Omit<FieldOptions, 'language' | 'code'> & { shown: Shown };
-
-/** The live editor, once it is loaded. */
-export type Live = FieldEditor & {
-  /** Indents the lines of the selection by one step, or takes one off. False where nothing may be written. */
-  indent: (less: boolean) => boolean;
-  show: (shown: Shown) => void;
-  problems: (list: readonly CodeProblem[]) => void;
-  /** The plugins' extensions, in place of those before. */
-  plug: (extensions: Extension) => void;
-};
 
 /** Said to a screen reader while an error is marked: the eighth function key then goes to it. */
 const WRONG = EditorView.contentAttributes.of({ 'aria-invalid': 'true' });

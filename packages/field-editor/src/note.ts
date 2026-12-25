@@ -7,7 +7,7 @@ import type { EditorState, Extension, StateEffectType } from '@codemirror/state'
 import { EditorView, hoverTooltip, keymap, showTooltip } from '@codemirror/view';
 import type { Tooltip } from '@codemirror/view';
 import { BORDER, BORDER_CONTROL, FG, FOCUS, HOVER, RADIUS, SHADOW, SURFACE } from '@verajs/components-utils';
-import type { TextRange } from './merge.js';
+import type { TextRange } from './types.js';
 
 type NoteButton = { label: string; press: (view: EditorView) => void };
 /** What is said of one thing at a place. Text, never markup. */

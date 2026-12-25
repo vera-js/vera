@@ -10,7 +10,7 @@ import { adoptOwnSheet } from '@verajs/components-utils';
 import { serve } from './color-picker/serve.js';
 import { RULES, SHEET } from './color-picker/sheet.js';
 import { HSV } from './color-picker/space.js';
-import type { Space } from './color-picker/space.js';
+import type { Space } from './types.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-color-picker', ownsChildren: true } as const;

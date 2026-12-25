@@ -5,8 +5,7 @@
 import { announce } from '@verajs/hooks/announce';
 import { flatText, nextId } from '@verajs/components-utils';
 import { headerOf, valueOf } from './cells.js';
-import type { Cell, Data } from './cells.js';
-import type { DataGridEditDetail } from '../types.js';
+import type { Cell, Data, DataGridEditDetail } from '../types.js';
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 

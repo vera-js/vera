@@ -18,8 +18,9 @@ import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { LOOK } from './kbd/sheet.js';
 import { WORDS } from './kbd/words.js';
-import { isPlatform, readerOr, spellKeys, type Platform } from './kbd/spell.js';
+import { isPlatform, readerOr, spellKeys } from './kbd/spell.js';
 import { warn } from './kbd/checks.js';
+import type { Platform } from './types.js';
 
 /** What `define` hands the setup: the element, with its two declared attributes as props. */
 interface KbdHost extends HTMLElement {

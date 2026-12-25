@@ -3,13 +3,12 @@
  * event with a time, where a view draws its hours, ends at a time; any other ends on a day. A finger's way is the page's form: its drag is a scroll.
  */
 import { dragOn, isoOf, parseDay } from '@verajs/components-utils';
-import type { SchedulerPlace, SchedulerReason } from '../types.js';
+import type { Length, SchedulerPlace, SchedulerReason, SchedulerServed } from '../types.js';
 import { FIELD, focusable, lastDay } from './days.js';
 import { eatClick, eatRelease } from './eat.js';
 import { serveEdge } from './edge.js';
 import { LEAST, minutesOf, timeOf } from './hours.js';
 import { eventOf } from './later.js';
-import type { SchedulerServed } from './views.js';
 
 type LengthCalls = {
   host: HTMLElement;
@@ -23,15 +22,6 @@ type LengthCalls = {
   draw: (box: { left: number; top: number; width: number; height: number } | null) => void;
   isClosed: (day: string) => boolean;
   ask: (item: HTMLElement, end: SchedulerPlace, was: SchedulerPlace, reason: SchedulerReason) => boolean;
-};
-
-/** Makes an event longer or shorter, by its edge, by keys or by the page's own form. */
-export type Length = {
-  /** A key: true where it was this one's. */
-  key: (event: KeyboardEvent, item: HTMLElement) => boolean;
-  /** The page's own way, such as a form's. */
-  to: (item: HTMLElement, end: SchedulerPlace) => boolean;
-  release: () => void;
 };
 
 /** How far a press goes before it is a drag. */

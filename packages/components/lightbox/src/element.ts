@@ -22,11 +22,7 @@ import { adoptOwnSheet, borrow, nextId, wheelPixels, words } from '@verajs/compo
 import { diagnostic } from '@verajs/shared-utils';
 import { RULES, SHEET } from './lightbox/sheet.js';
 import { PROSE } from './diagnostics.js';
-
-/** `lightboxchange`'s detail: the picture now shown, from 0, of how many, once the list is still. */
-export type LightboxChangeDetail = { index: number; count: number };
-/** `lightboxaction`'s detail: the action's `value` (else its text), the picture shown, from 0, and that picture's link. */
-export type LightboxActionDetail = { value: string; index: number; item: HTMLAnchorElement };
+import type { LightboxActionDetail, LightboxChangeDetail } from './types.js';
 
 /** Where a served host keeps its opener: a `_$…$` name the minifier leaves alone. */
 const OPEN = '_$veraLightboxOpen$';

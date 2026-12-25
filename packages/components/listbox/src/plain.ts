@@ -3,7 +3,8 @@
  * links. Importing this serves the document (its one side effect); `adopt(root)` a shadow root.
  */
 import { adoptMarked, type Marked, observerFor, type Refused, refused, serveMarked } from '@verajs/components-utils';
-import { type Served, serve } from './listbox/serve.js';
+import { serve } from './listbox/serve.js';
+import type { Served } from './types.js';
 
 type Own = HTMLElement & { _$veraListboxServed$?: (Served & Pick<Refused, 'report'>) | undefined };
 
@@ -58,4 +59,4 @@ export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(roo
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { ListboxHost, ListboxReason, ListboxSelectDetail } from './types.js';

@@ -26,6 +26,7 @@ import { rovingFocus, type RovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { overflow } from './toolbar/overflow.js';
 import { IMPORTANT, OUT, RULES, SHEET } from './toolbar/styles.js';
+import type { ToolbarReason, ToolbarToggleDetail } from './types.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-toolbar', attributes: ['orientation', 'toggles'], ownsChildren: true } as const;
@@ -34,11 +35,6 @@ interface ToolbarHost extends HTMLElement {
   orientation: string | null;
   toggles: string | null;
 }
-
-/** Why a control toggled. */
-export type ToolbarReason = 'pointer' | 'keyboard';
-/** The detail of the toggle events: the item, whether it is on, and what did it. */
-export type ToolbarToggleDetail = { item: Element; on: boolean; reason: ToolbarReason };
 
 /** The roles a control can have; by role alone (no NATIVE match) the browser does not focus it. */
 const ROLES = '[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="spinbutton"],[role="combobox"],[role="menuitem"]';

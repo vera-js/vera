@@ -6,7 +6,8 @@
 import { adoptRules, listenAbove, listenIn, ownNodes } from '@verajs/components-utils';
 import { watchRanges } from './range/checks.js';
 import { BOX, END, partOf, RANGE, VALUE_IN } from './range/mark.js';
-import { clear, EVENTS, mover, none, type Served, show, ticks, writes } from './range/value.js';
+import { clear, EVENTS, mover, none, show, ticks, writes } from './range/value.js';
+import type { Served } from './types.js';
 
 /** On a root: it is listened to. On an input, and on the box around two: what serves it. Either by whichever copy of this file came first. */
 const KEY = '_$veraRangePlain$';

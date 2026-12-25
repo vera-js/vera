@@ -13,30 +13,8 @@ import { keyed } from '@verajs/renderer/keyed';
 import type { SelectOption } from '@verajs/hooks/selectable';
 import { createVirtualRange } from '@verajs/hooks/virtual-range';
 import type { VirtualRange } from '@verajs/hooks/virtual-range';
-
-/** Consecutive options that share a group, with each one's index in the filtered rows. */
-export type Segment = { group: string | null; rows: { option: SelectOption; index: number }[] };
-/** Rows `start` to `end` (not included), drawn after `gap` pixels of empty list. */
-export type Run = { gap: number; start: number; end: number };
-/** What to draw: one or two runs, then `tail` pixels of empty list. */
-export type Span = { runs: Run[]; tail: number };
-
-/** Which rows of a long list are drawn, by what is seen of it. */
-export type SelectWindow = {
-  /** The rows to draw for `count` rows; `keep` (the active row, or -1) is among them. */
-  span: (count: number, keep: number) => Span;
-  /** The span's rows in their segments, between gaps. `uid` prefixes the ids, as a short list's rows do. */
-  draw: (segments: Segment[], span: Span, active: number, uid: string, chosen: (option: SelectOption) => boolean) => unknown[];
-  /** After a draw: measures the rows drawn and keeps the first row in view where it was. */
-  settle: (list: HTMLElement) => void;
-  /**
-   * The draw's span, with the select's bookkeeping kept here so the eager bundle carries one call: at an open, the view
-   * moves to `active` (the chosen row) before the menu paints; while open, the rows are measured once drawn. `active`
-   * past the rows (the create row) keeps none. `options` are the rows, in order (a search's matches); `root` is where the
-   * list is.
-   */
-  view: (options: readonly SelectOption[], active: number, open: boolean, root: ParentNode) => Span;
-};
+import type { SelectWindow } from '../types.js';
+export type { Run, Segment, SelectWindow, Span } from '../types.js';
 
 /** A row's size before any is measured, and the list's height before it is laid out (a closed menu has none). */
 const ROW = 32;

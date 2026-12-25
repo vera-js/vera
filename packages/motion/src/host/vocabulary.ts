@@ -11,23 +11,8 @@
  *
  * A pure function in its own module, pasted into each pack bundle: it holds no state (the list lives in the seams).
  */
-import type { MotionFunction, MotionFunctionModule, MotionKernelSeams, WirableTree } from '../types.js';
+import type { MotionKernelSeams, VocabularyItem, VocabularyRegistrar } from '../types.js';
 import { needsKernel } from './kernel.js';
-
-/** One pack's contribution: its rows, and the tick functions it registers under the names its values use. */
-export type VocabularyItem = {
-  readonly rows: WirableTree;
-  readonly functions?: Readonly<Record<string, MotionFunction | MotionFunctionModule>>;
-  /**
-   * A preset table (`presets`): each name's motion value as TEXT, the lean host's own rows. The scroll driver answers
-   * classic's preset lookups from it, so an element the classic runtime takes (`{ preset: 'fade-up', play: 'scroll' }`)
-   * resolves the same names the host does: one table, read where it was wired.
-   */
-  readonly presets?: Readonly<Record<string, string>>;
-};
-
-/** What `seam('motion-vocabulary')` answers: the driver's registrar, or the list of packs waiting for one. */
-export type VocabularyRegistrar = { push: (item: VocabularyItem) => unknown };
 
 /** The seam's name, one spelling for both sides. */
 export const VOCABULARY = 'motion-vocabulary';

@@ -3,18 +3,7 @@
  * nodes a command carries.
  */
 import { flatText } from '@verajs/components-utils';
-
-/** One command. */
-export type Command = {
-  /** The author's own link or button. */
-  node: HTMLElement;
-  /** It, and each `<li>` around it inside the list: what is hidden when nothing in it is found. */
-  boxes: Element[];
-  /** Its `value`, else its name. */
-  value: string;
-  /** Its name and its keywords, folded, with a line break between: a typed word holds none, so it never matches across. */
-  text: string;
-};
+import type { Command } from '../types.js';
 
 /** The words in a node. A shown shortcut's `<kbd>` is left out, or "ctrl" would find every command that has one. */
 const wordsIn = (node: Element): string => {

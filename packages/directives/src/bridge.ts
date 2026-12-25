@@ -22,21 +22,9 @@
  */
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import type { Directive, EngineConnector, EngineSeams, KernelSeams } from './types.js';
+import type { Bridged, BridgeItem, BridgeRegistrar, KernelSeams } from './types.js';
 
 declare const __DEV__: boolean;
-
-/** What a pack hands the engine layer: its descriptors, or its engine connector. */
-export type BridgeItem = Directive | readonly Directive[] | EngineConnector;
-
-/**
- * What `seam('reactivity')` answers: the engine layer's registrar, or the kernel's list of packs waiting for one (an
- * array, whose own `push` the engine layer later points at its registrar).
- */
-export type BridgeRegistrar = { push: (item: BridgeItem) => unknown };
-
-/** A connector either host can call. */
-export type Bridged = (seams: EngineSeams | KernelSeams) => void;
 
 /**
  * Wrap a pack's engine `item` as a connector for either host. `name` is the pack's name, for the development

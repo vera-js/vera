@@ -10,7 +10,7 @@ import { Fragment, Slice } from 'prosemirror-model';
 import type { Attrs, DOMOutputSpec, Mark, Node as ProseNode, TagParseRule } from 'prosemirror-model';
 import { LOADS } from './markup-check.js';
 import { WORDS, isBetween, isShown, joined, keepsOf, ownOf } from './own.js';
-import type { Keeps, Own, Pair } from './own.js';
+import type { Bagging, Keeps, Own, Pair, Tags } from '../types.js';
 
 const BLANK = /^[\t\n\f\r ]*$/;
 const NONE: readonly Pair[] = [];
@@ -59,37 +59,11 @@ const leftOf = (attributes: readonly Pair[], drawing: readonly unknown[] | null)
   return left;
 };
 
-/** What the schema reads, by tag. */
-export type Tags = { readonly inline: ReadonlySet<string>; readonly blocks: ReadonlySet<string>; readonly texts: ReadonlySet<string>; readonly atoms: ReadonlySet<string> };
-
 /** The tag of the block a holder begins with, or null where it begins with words, or with nothing. */
 const firstBlockOf = (holder: Element, { inline }: Tags): string | null => {
   let node = holder.firstChild;
   while (node !== null && betweenOf(node) !== null) node = node.nextSibling;
   return node !== null && node.nodeType === 1 && !inline.has((node as Element).localName) ? (node as Element).localName : null;
-};
-
-/** One reading of the page's text, with what the rules note as they go. */
-export type Reading = {
-  tags: () => Tags;
-  /** Tags that became another by a plugin's drawing: `mark>strong`. What its drawing writes is its own. */
-  drawn: Set<string>;
-  /**
-   * Where a first reading would not write a text back as it was: the blocks in a holder, read each by itself; and each mark has a number of its own, in the page's
-   * order, so two alike side by side stay two.
-   */
-  careful?: { inside: (holder: Element, kind: 'blocks' | 'item') => Fragment; count: () => number };
-};
-/** How the content of one node or mark is read, so that nothing of it is lost. */
-export type Bagging = {
-  reading: Reading;
-  keeps: Keeps;
-  /** A holder of blocks, and whether it is one that begins with a paragraph: null for one of text, and for a mark. */
-  holds: 'blocks' | 'item' | null;
-  /** A mark, whose order among those around it is noted; what stands between two blocks is no mark's. */
-  mark: boolean;
-  /** What would be drawn for these attributes, or null where the plugin's drawing cannot say without its content. */
-  drawing: (attrs: Attrs | null) => DOMOutputSpec | null;
 };
 
 /** The rule, handing over what is the page's own of an element of the page's. A rule that makes nothing itself has none to hand to, and HTML that is held has it all. */

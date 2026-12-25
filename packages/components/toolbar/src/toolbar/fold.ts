@@ -2,9 +2,7 @@
  * **What of a row goes behind the More button**, from where each thing stands when everything is shown on one line. It reads
  * no DOM and is told nothing of what was hidden before, so the same row in the same room always folds the same way.
  */
-
-/** A child of the toolbar on that line: its two sides, and whether it is a separator. */
-export type Place = { left: number; right: number; separator: boolean };
+import type { Place } from '../types.js';
 
 /**
  * @param row Everything on the line, the More button's child too, in document order

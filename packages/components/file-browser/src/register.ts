@@ -8,7 +8,8 @@ import '@vera-components/listbox';
 import '@vera-components/menu';
 import '@vera-components/tree';
 import { options, setup } from './element.js';
-import type { FileBrowserHost, FileBrowserActionDetail, FileBrowserErrorDetail, FileBrowserOpenDetail, FileBrowserPathDetail } from './element.js';
+import type { FileBrowserActionDetail, FileBrowserErrorDetail, FileBrowserHost, FileBrowserOpenDetail, FileBrowserPathDetail } from './types.js';
+export type { FileAction, FileAnswer, FileBrowserActionDetail, FileBrowserHost, FileConflict, FileItem, FileSource, FileUploadOptions } from './types.js';
 
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
@@ -16,8 +17,6 @@ else if (__DEV__ && typeof console !== 'undefined')
 
 /** The class that serves the tag: the registered one, so `instanceof` tells the truth under a stand-down and under hot. */
 export const element = customElements.get(options.tag);
-
-export type { FileAction, FileAnswer, FileBrowserActionDetail, FileBrowserHost, FileConflict, FileItem, FileSource, FileUploadOptions } from './element.js';
 
 declare global {
   /**

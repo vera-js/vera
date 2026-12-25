@@ -18,8 +18,9 @@ import { PROSE } from './diagnostics.js';
 import { admitted, axisOf, durationOf, LEAST_MS, parseDuration, parseMax, paused, swiped } from './toast/decide.js';
 import { asksOf, behindModal, firstControl, isToast, REGION } from './toast/dom.js';
 import { CLOSE, MADE, STATE } from './toast/protocol.js';
-import type { ToastCloseDetail, ToastCloseReason, ToastRegion } from './toast/protocol.js';
+import type { ToastRegion } from './toast/protocol.js';
 import { IMPORTANT, RULES, SHEET } from './toast/sheet.js';
+import type { ToastCloseDetail, ToastCloseReason } from './types.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
@@ -63,7 +64,6 @@ const setState = (toast: Element, entry: Entry, state: Entry['state']): void => 
   entry.state = state;
   toast.setAttribute(STATE, state);
 };
-
 
 export const setup = (host: ToastHost) => {
   if (isServer()) return undefined;

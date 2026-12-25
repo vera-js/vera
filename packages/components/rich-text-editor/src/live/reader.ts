@@ -13,15 +13,11 @@ import type { DOMParser as ProseParser, Node as ProseNode } from 'prosemirror-mo
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { betweenOf } from './bag.js';
-import type { Reading } from './bag.js';
 import { lossOf } from './compare.js';
-import type { Loss } from './compare.js';
 import { ownOf } from './own.js';
-import type { Own } from './own.js';
 import { HELD } from './page-elements.js';
-import type { Made } from './schema.js';
 import { htmlOf } from './writer.js';
-import type { Writer } from './writer.js';
+import type { Loss, Made, Own, Reading, Writer } from '../types.js';
 
 /** Nodes side by side that are read as one: an element that is a block, or a run of words; and what stood before them. */
 type Part = { nodes: Node[]; isRun: boolean; before: string };

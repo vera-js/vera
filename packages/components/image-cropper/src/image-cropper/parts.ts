@@ -1,6 +1,6 @@
 /** **The author's parts**, as the element and the export both find them. */
 import { quarter } from './rect.js';
-import type { Crop } from './rect.js';
+import type { Crop } from '../types.js';
 
 export const SIDES = ['left', 'top', 'width', 'height'] as const;
 type Side = (typeof SIDES)[number];

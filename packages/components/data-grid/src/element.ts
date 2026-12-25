@@ -7,8 +7,9 @@
  */
 import { effect, isServer } from '@verajs/core';
 import { adoptOwnSheet } from '@verajs/components-utils';
-import { type Extra, gridding } from './data-grid/serve.js';
+import { gridding } from './data-grid/serve.js';
 import { LOOK, SHEET } from './data-grid/sheet.js';
+import type { Extra } from './types.js';
 
 export type { DataGridCancelDetail, DataGridEditDetail } from './types.js';
 

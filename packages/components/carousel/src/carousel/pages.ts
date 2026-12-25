@@ -1,5 +1,4 @@
-/** A slide along the scrolling direction, in px from the start of what scrolls. */
-export type Extent = { readonly start: number; readonly size: number };
+import type { Extent } from '../types.js';
 
 /** Engines give scroll positions to a device pixel and boxes to a fraction of one. */
 export const ROUNDING = 1;

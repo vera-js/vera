@@ -38,12 +38,11 @@ import { insert, pageProblem, vocabularyEpoch } from './schema.js';
 import { setForcing, RANGE_START_PROPERTY, RANGE_SIZE_PROPERTY } from './registry.js';
 
 import { forgetStagger } from './parse.js';
-import type { DroppedElement, InsertMap, Range, Region, RegionParseContext, RuntimeElement, RuntimeSettings } from './types.js';
-import type { GenerateMemo, PendingElement } from './runtime.js';
+import type { DroppedElement, GenerateMemo, InsertMap, Range, Region, RegionParseContext, RuntimeElement, RuntimeSettings } from './types.js';
+import type { PendingElement } from './runtime.js';
 
 /** Whether `motion-module-threw` has been reported: once per page, in every build, through motion's reporter seam (a warning that ships to production keeps its memory at its site: the shared memory costs +80–145 B gz per bundle, measured 2026-11-12). */
 let printedModuleThrew = false;
-
 
 /**
  * One scroll context's configuration, **fully resolved**: the embedder validates and defaults
@@ -70,7 +69,6 @@ export type RegionOptions = {
   /** `true` = inline delivery (the cache-escape hatch); see RuntimeSettings.inline. */
   readonly inline?: boolean;
 };
-
 
 /**
  * Runs one insert point's chain, and keeps going if a link throws. Two
@@ -199,7 +197,6 @@ export const disableMotion = (): void => {
   setForcing(false);
   resolvePreferences();
 };
-
 
 export const createRegion = (options: RegionOptions, breakpoints: ReadonlyMap<string, Range>): Region => {
   const runtimeSettings: RuntimeSettings = {

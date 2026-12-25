@@ -20,7 +20,8 @@ import { PROSE } from './diagnostics.js';
 import { warn } from './range/checks.js';
 import { END, PAIR } from './range/mark.js';
 import { IMPORTANT, LOOK, SHEET } from './range/sheet.js';
-import { clear, EVENTS, mover, none, type Served, show, ticks, writes } from './range/value.js';
+import { clear, EVENTS, mover, none, show, ticks, writes } from './range/value.js';
+import type { Served } from './types.js';
 
 /**
  * The tag, handed to core's `define` by `register.ts`. No declared attribute: each would be a reactive prop every

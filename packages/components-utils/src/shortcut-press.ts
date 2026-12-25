@@ -2,10 +2,8 @@
  * **A shortcut as an author writes it ("Mod+K", "/"), read two ways**: what assistive technology is told, and whether a key
  * press is it. Pure. The modifiers' words are `shortcut-words.ts`', so every component takes the same ones.
  */
-import { shortcutModifier, type ShortcutModifier } from './shortcut-words.js';
-
-/** Whether a key press is the shortcut. */
-export type Shortcut = (event: KeyboardEvent) => boolean;
+import { shortcutModifier } from './shortcut-words.js';
+import type { Shortcut, ShortcutModifier } from './types.js';
 
 /** Each modifier by ARIA's name. */
 const ARIA_MODIFIER: Readonly<Record<ShortcutModifier, string>> = { ctrl: 'Control', alt: 'Alt', shift: 'Shift', meta: 'Meta' };

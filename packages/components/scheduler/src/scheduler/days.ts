@@ -3,7 +3,7 @@
  * are read where they are and never moved; ours carry `data-vera-own` and are taken out again.
  */
 import { isoOf, parseDay } from '@verajs/components-utils';
-import type { SchedulerDay } from './views.js';
+import type { SchedulerDay } from '../types.js';
 
 /** Empty on a day of ours; a view may put a node of its own into the list with a name in it, and takes that out itself. */
 const OWN = 'data-vera-own';

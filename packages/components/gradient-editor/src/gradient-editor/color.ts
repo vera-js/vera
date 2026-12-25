@@ -1,12 +1,11 @@
 /** **What the engine says of a color's text**: whether a native color input can hold it, and the color between two. */
+import type { Canvas } from '../types.js';
 
 /** What an empty field starts with. */
 export const START = 'linear-gradient(#000000, #ffffff)';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** What a color is written on to be read back. Made once: a drag asks at each move. */
-export type Canvas = CanvasRenderingContext2D | null;
 export const canvas = (doc: Document): Canvas => doc.createElement('canvas').getContext('2d');
 
 /** As a canvas writes it back: "#rrggbb" and "rgba(" are the older, sRGB colors. '' where it is none, or one that depends on where it stands. */

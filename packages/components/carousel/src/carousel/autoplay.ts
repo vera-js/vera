@@ -1,4 +1,5 @@
 import type { Borrowed } from '@verajs/components-utils';
+import type { Autoplay } from '../types.js';
 
 /** How long a page stays with no number in the attribute, and the least it stays with any: under it a page is gone before it is read. */
 const USUAL_MS = 5000;
@@ -9,15 +10,6 @@ const MOST_MS = 2 ** 31 - 1;
 /** On the host once the user has stopped it: kept there, so slides or buttons the page swaps do not start it again. A `_$…$` name the minifier leaves alone. */
 const STOPPED = '_$veraCarouselStopped$';
 type Stoppable = HTMLElement & { [STOPPED]?: boolean };
-
-/** The clock that turns a carousel's pages. */
-export type Autoplay = {
-  /** The list is at rest, or something it depends on changed: the page shown has its whole time again. */
-  rest: () => void;
-  /** The user moved it by hand: it stops for good. */
-  stop: () => void;
-  release: () => void;
-};
 
 /**
  * **The carousel turned by a timer, while `autoplay` is set and the author's pause button is there** (the ARIA Authoring Practices'

@@ -1,6 +1,7 @@
 /** **The page's own grids found by their mark**, for `./plain` and `./plain-filter`. */
 import { adoptMarked } from '@verajs/components-utils';
-import { type Extra, gridding } from './serve.js';
+import { gridding } from './serve.js';
+import type { Extra } from '../types.js';
 
 /** Serves `root`, once for both entries: false where one of them has it. */
 export const adoptGrids = (root: Document | ShadowRoot, extra?: Extra): boolean =>

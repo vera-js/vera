@@ -11,19 +11,14 @@ import { adoptOwnSheet, borrow, borrowStyle, dragOn, nextId, opensByFind, RESIZE
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { even, flexes, moved, parse, resized, snapped } from './split-view/sizes.js';
-import type { Pane } from './split-view/sizes.js';
 import { IMPORTANT, RULES, SHEET } from './split-view/sheet.js';
+import type { Pane, SplitViewReason, SplitViewResizeDetail } from './types.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-split-view', attributes: ['orientation', 'sizes', 'disabled'], ownsChildren: true } as const;
 
 /** The element, with its attributes as properties. */
 export type SplitViewHost = HTMLElement & { orientation: string | null; sizes: string | null; disabled: string | null };
-
-/** What changed it: a drag or a double click, a key, or find-in-page. */
-export type SplitViewReason = 'pointer' | 'keyboard' | 'find';
-/** Of both events. `sizes` is the attribute's new text (what a drag's end would write, while it goes on), `collapsed` which panes are, `pane` the one before the bar. */
-export type SplitViewResizeDetail = { sizes: string; collapsed: boolean[]; pane: HTMLElement; reason: SplitViewReason };
 
 const MARK = 'data-vera-split-view';
 /** The page's to write and ours: the pane is collapsed. What it is to be collapsed to is `data-vera-collapsible`'s value. */

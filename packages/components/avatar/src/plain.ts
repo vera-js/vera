@@ -6,7 +6,8 @@
 import { adoptRules, listenIn } from '@verajs/components-utils';
 import { watchAvatars } from './avatar/checks.js';
 import { hueOf, initialsOf } from './avatar/initials.js';
-import { following, PLAIN, namingOf, type Fallback } from './avatar/picture.js';
+import { following, PLAIN, namingOf } from './avatar/picture.js';
+import type { Fallback } from './types.js';
 
 /** On a root: it is listened to. On an avatar: it is served. Either by whichever copy of this file came first. */
 const KEY = '_$veraAvatarPlain$';

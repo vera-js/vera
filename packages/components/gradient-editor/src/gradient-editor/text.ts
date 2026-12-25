@@ -1,25 +1,7 @@
-/**
- * **A gradient's text, edited by token.** What the author typed is the truth: it is cut into spans, and an edit writes only the ones it is
- * about. So a hint, px, `var()`, `in oklch`, a corner, a comment and other layers come through as they were. Nothing here touches a page.
- */
-type Span = { from: number; to: number };
-/** A gradient's function, without `repeating-` and `-gradient`. */
-export type Kind = 'linear' | 'radial' | 'conic';
-/** One entry of a gradient's list: a color with its places, or a hint. */
-export type Item = Span & {
-  /** Null for a hint. */
-  color: Span | null;
-  /** None where the engine spaces it, two for a band. */
-  places: Span[];
-  /** A `var()` alone could be a color, a hint or the direction: nothing is written beside it. */
-  locked: boolean;
-};
-/** A gradient's text, read: where each part stands in it. */
-export type Gradient = { text: string; kind: Kind; repeating: boolean; name: Span; line: Span | null; items: Item[] };
+import type { Gradient, Item, Kind, Moved, Span } from '../types.js';
+
 /** A part of the first argument, by the word it starts with; '' is an angle, a shape or a size. */
 type Clause = '' | 'to' | 'from' | 'at' | 'in';
-/** The text after a stop was moved or added, and the stop's place in the list. */
-export type Moved = { text: string; index: number };
 
 const NUMBER = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|[a-z]*)$/i;
 const MATH = /^(?:calc|min|max|clamp|round|mod|rem|abs|sign)\(/i;

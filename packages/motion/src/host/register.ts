@@ -8,7 +8,7 @@
  */
 import { parseValue } from '@verajs/shared-utils';
 import { insert, registerVocabulary } from '../schema.js';
-import type { VocabularyItem } from './vocabulary.js';
+import type { VocabularyItem } from '../types.js';
 
 /**
  * Classic's preset lookup answered from the lean table: a name's row is the same motion text the host compiles, parsed

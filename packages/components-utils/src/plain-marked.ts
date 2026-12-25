@@ -1,20 +1,6 @@
 import { listenIn } from './plain-form.js';
 import { adoptRules } from './plain-text.js';
-
-/** The plain form of a component whose container has to be ready before it is used: its roles, its one tab stop. */
-export type Marked = {
-  /** A `_$…$` name on the root and on each container: whichever copy of the package came first serves it. */
-  key: string;
-  /** The name of the animation. */
-  heard: string;
-  /** The attribute it is found by. */
-  mark: string;
-  /**
-   * Serves one, as the tag's setup does, and answers the release. Nothing tells us that one has left the page: a component that listens beyond its own element calls `gone` where it finds
-   * it out, and one that comes back is served anew.
-   */
-  serve: (element: HTMLElement, gone: () => void) => () => void;
-};
+import type { Marked } from './types.js';
 
 /** Serves one at once, where it has the mark and is not served yet: for a function of the page's own call, which may come before the frame. A custom element with the mark is a tag of ours, and serves itself. */
 export const serveMarked = (element: HTMLElement, { key, mark, serve }: Pick<Marked, 'key' | 'mark' | 'serve'>): void => {

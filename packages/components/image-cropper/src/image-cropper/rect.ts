@@ -1,9 +1,5 @@
 /** **The crop's arithmetic**, in percent of the upright picture, with no DOM: what a drag and a typed number make of it. */
-
-/** A part of the picture, each in percent of its width or height. */
-export type Crop = { left: number; top: number; width: number; height: number };
-/** `aspect` is the width in percent over the height in percent (null: free); `width` and `height` are the least of each. */
-export type Limits = { aspect: number | null; width: number; height: number };
+import type { Crop, Limits, Point } from '../types.js';
 
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), Math.max(low, high));
 
@@ -115,8 +111,6 @@ export const zoomTo = (from: Crop, zoom: number, limits: Limits): Crop => {
   };
 };
 
-/** A point of the picture, in percent of its width and height. */
-export type Point = { x: number; y: number };
 /** The crop zoomed about a point instead: what lay at `at` when the fingers came down has the same place in the crop at `to`, where they are now. */
 export const pinched = (from: Crop, zoom: number, at: Point, to: Point, limits: Limits): Crop => {
   const { width, height } = zoomTo(from, zoom, limits);

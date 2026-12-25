@@ -13,7 +13,7 @@
  * `refusesUrl` runs on the authored value here and on the serialized value where the rule is written.
  */
 import { refusesUrl } from '@verajs/shared-utils';
-import type { MotionCompiled, MotionDeclaration, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionLoop, MotionVocabulary } from '../types.js';
+import type { MotionCompiled, MotionDeclaration, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionLoop, MotionStop, MotionVocabulary, Stop } from '../types.js';
 
 declare const __DEV__: boolean;
 
@@ -89,9 +89,6 @@ export const num = (text: string): number | null => {
   const m = /^\s*(-?[\d.]+)/.exec(text);
   return m ? +m[1]! : null;
 };
-
-/** One keyframe stop. */
-type Stop = { at: number; value: string };
 
 /**
  * A keyframe list's stops: all positioned (`'0% 0, 100% 1'`) or all bare (`'0, 1'`, spread evenly), at least two.
@@ -559,9 +556,6 @@ export const compile = (
 };
 
 /* ── for `./keyframes`: exports a page without that module does not carry ──── */
-
-/** One stop of a list: its place in percent, and its value as written. */
-export type MotionStop = Stop;
 
 /** A keyframe's stops and the CSS property it writes, or null when it is no list (and `problem` has said why). */
 export const stopsOf = (key: string, raw: string, problem: Problem): { readonly css: string; readonly list: readonly MotionStop[] } | null => {

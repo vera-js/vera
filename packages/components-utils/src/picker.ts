@@ -16,14 +16,7 @@ import { createStandIn, isPopoverOpen } from './stand-in.js';
 import { nextId } from './next-id.js';
 import { onReset } from './on-reset.js';
 import { listenFor } from './outlives.js';
-
-/**
- * Why a picker closed, so the caller can decide what to keep. `chosen` is the caller's own `close()`; `trigger` a press on
- * the button; `outside` a press elsewhere; `focus` focus leaving the element; `off` an input that was disabled or made
- * read-only, or a caller with nothing left to offer; `released` a picker let go. `unknown` is anything that cannot be seen from a page: a script's `hidePopover()`,
- * another popover opening, a phone's back gesture.
- */
-export type PickerClosed = 'chosen' | 'escape' | 'trigger' | 'outside' | 'focus' | 'off' | 'released' | 'unknown';
+import type { Picker, PickerClosed } from './types.js';
 
 /** What a picker needs from its caller. */
 export type PickerOptions = {
@@ -49,35 +42,6 @@ export type PickerOptions = {
   follow: () => void;
   /** It is closing, after focus went back. Not called for an opening that was refused. */
   closed?: (why: PickerClosed) => void;
-};
-
-/** A picker being served. */
-export type Picker = {
-  readonly trigger: HTMLButtonElement;
-  readonly popup: HTMLElement;
-  /** Showing now, as the popover itself says. */
-  shown: () => boolean;
-  /** Not to be edited now: disabled (a `<fieldset>`'s too) or read-only. */
-  off: () => boolean;
-  /** The input's accessible name with the button and the popover left out. */
-  label: () => string;
-  /**
-   * Closes it. Give the key event that chose: the rest of that press is kept from the node focus goes back to, where a
-   * held Enter would submit the form or press the button again.
-   */
-  close: (why: PickerClosed, event?: Event) => void;
-  /**
-   * Writes the input as a user's edit does, then says the events named, also where the value is the same: a color says
-   * `input` at each move and `change` once at the end. False, and nothing, while the input is off.
-   */
-  write: (value: string, events: readonly ('input' | 'change')[]) => boolean;
-  /** After a change of the input's attributes. Writes only what differs, so an observer may call it. */
-  refresh: () => void;
-  /** Its button or popover was taken out, or the author's own button came: release it and make another. */
-  stale: () => boolean;
-  /** Says the button's name again, once something else may have labeled the input. */
-  rename: () => void;
-  release: () => void;
 };
 
 const SVG = 'http://www.w3.org/2000/svg';

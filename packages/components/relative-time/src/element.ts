@@ -10,7 +10,9 @@ import { effect, isServer } from '@verajs/core';
 import { plainStart, servingText } from '@verajs/components-utils';
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { createWords, NAMES, update, warn, type Asking } from './relative-time/words.js';
+import { createWords, NAMES, update, warn } from './relative-time/words.js';
+import type { Asking } from './types.js';
+export type { Asking as RelativeTimeHost } from './types.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute: the one observer hears the host's too. */
 export const options = {
@@ -26,7 +28,6 @@ export const options = {
 } as const;
 
 /** What `define` hands the setup. */
-export type { Asking as RelativeTimeHost } from './relative-time/words.js';
 
 /** What the observer hears, on the host and on the `<time>`. */
 const HEARD = ['datetime', 'lang', ...NAMES];

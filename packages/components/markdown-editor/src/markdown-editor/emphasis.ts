@@ -7,10 +7,8 @@
  */
 /* eslint-disable no-bitwise -- each position keeps its three styles in one byte, so a text is one array and a try compares a byte a letter */
 import type { SyntaxNode, Tree } from '@lezer/common';
-import type { MarkdownChange } from './commands.js';
+import type { EmphasisKind, MarkdownChange } from '../types.js';
 
-/** The emphases a command puts on or takes off. */
-export type EmphasisKind = 'bold' | 'italic' | 'strike';
 type Parse = (text: string) => Tree;
 
 const BIT: Record<EmphasisKind, number> = { bold: 1, italic: 2, strike: 4 };

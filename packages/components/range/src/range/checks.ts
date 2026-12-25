@@ -3,7 +3,8 @@ import { isNews, labelName, ownNodes, watchMarked } from '@verajs/components-uti
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { BOX, partOf, RANGE, VALUE_IN } from './mark.js';
-import { numberOf, type Served, subjectOf } from './value.js';
+import { numberOf, subjectOf } from './value.js';
+import type { Served } from '../types.js';
 
 /** The live regions that would speak a value text at every step. An `<output>` is one unless it says `aria-live="off"`. */
 const LIVE = '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output:not([aria-live="off"])';

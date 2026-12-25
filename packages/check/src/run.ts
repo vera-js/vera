@@ -1,13 +1,13 @@
 import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, sep } from 'node:path';
-import { oldInit, unknownOptions, wireFromInserts, type Found, type Module, type Standing } from './checks.js';
+import { oldInit, unknownOptions, wireFromInserts } from './checks.js';
 import { PROSE } from './diagnostics.js';
 import { placeOf, tagsOf } from './html.js';
 import { copiesOf, namesOf } from './lockfile.js';
-import { bundlesOf, veraIn, type Known } from './known.js';
-import { importMaps, type Page } from './pages.js';
-import { grouped, type Report } from './report.js';
-import type { Read } from './source.js';
+import { bundlesOf, veraIn } from './known.js';
+import { importMaps } from './pages.js';
+import { grouped } from './report.js';
+import type { Found, Known, Module, Page, Read, Report, Standing } from './types.js';
 
 /** What a run is given, beside the folder it checks. */
 export type Setup = {

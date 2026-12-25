@@ -12,9 +12,8 @@ import type { EditorState, Extension, Range, SelectionRange } from '@codemirror/
 import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { TaskBox } from './task-box.js';
+import type { Symbols } from '../types.js';
 
-/** When the signs are in sight, by the host's `symbols`: where the caret is, always, or never. */
-export type Symbols = 'caret' | 'always' | 'never';
 export const symbolsShown = Facet.define<Symbols, Symbols>({ combine: ([given = 'caret']) => given });
 
 const words = (part: string): Decoration => Decoration.mark({ class: `vera-markdown-${part}`, attributes: { 'data-vera-part': part } });

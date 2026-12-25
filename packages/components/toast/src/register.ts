@@ -5,11 +5,10 @@
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
-import type { ToastCloseDetail } from './toast/protocol.js';
+import type { ToastCloseDetail } from './types.js';
 
 export { toast } from './toast/toast.js';
-export type { ToastCall, ToastContent, ToastHandle, ToastLook, ToastOptions, ToastUntil, ToastVariant } from './toast/toast.js';
-export type { ToastCloseDetail, ToastCloseReason } from './toast/protocol.js';
+export type { ToastCall, ToastCloseDetail, ToastCloseReason, ToastContent, ToastHandle, ToastLook, ToastOptions, ToastUntil, ToastVariant } from './types.js';
 
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')

@@ -4,29 +4,8 @@
  */
 import { isOpenable, shownAs, written } from './address.js';
 import { spansOf } from './inline.js';
-import type { InlineKind, Span } from './inline.js';
 import { endOf, fencesOf, frontOf, lineAt, linesOf, startOf } from './lines.js';
-import type { Line, ListKind } from './lines.js';
-
-/** A text and what is selected in it. */
-export type MarkdownState = {
-  text: string;
-  from: number;
-  to: number;
-};
-/** One replacement, and the selection after it. */
-export type MarkdownChange = {
-  from: number;
-  to: number;
-  insert: string;
-  select: [from: number, to: number];
-};
-/** One replacement in the text. */
-export type Edit = {
-  from: number;
-  to: number;
-  insert: string;
-};
+import type { Edit, InlineKind, Line, ListKind, MarkdownChange, MarkdownMarks, MarkdownState, Span } from '../types.js';
 
 /** Where `at` is after the edits; an insertion right at it is before it where `after` is true. */
 export const moved = (edits: Edit[], at: number, after: boolean): number => {
@@ -343,12 +322,6 @@ const IN_CODE: ReadonlySet<string> = new Set(['code', 'indent', 'outdent']);
 /** What `name` makes of the state, or null. */
 export const formatted = (state: MarkdownState, name: MarkdownCommand, value?: string): MarkdownChange | null =>
   !IN_CODE.has(name) && inside(fencesOf(state.text), state.from) !== undefined ? null : COMMANDS[name](state, value);
-
-/** What the caret's line says of each command: true where a press would take it off. `heading` is the level. */
-export type MarkdownMarks = {
-  heading: number;
-  on: ReadonlySet<string>;
-};
 
 /** A line longer than this has no marks read: it would be read again each frame. */
 const LONG = 10000;

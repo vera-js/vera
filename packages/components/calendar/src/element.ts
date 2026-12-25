@@ -13,6 +13,7 @@ import { adoptOwnSheet, dateOf, dayIn, dayOf, FIRST_DAY, isoOf, languageOf, LAST
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './calendar/sheet.js';
+import type { CalendarDayDetail, CalendarMonthDetail, CalendarReason, CalendarSelectDetail } from './types.js';
 
 /** What a page says of one day: a few characters drawn under the number (none: a dot), and the words added to the day's spoken name. */
 export type CalendarNote = { text?: string; label: string };
@@ -82,15 +83,6 @@ export const options = {
     },
   },
 } as const;
-
-/** Why the value is about to change. */
-export type CalendarReason = 'pointer' | 'keyboard';
-/** `beforecalendarselect`'s detail: both are values as the element holds them, a range as `first/last`, several dates with spaces between. */
-export type CalendarSelectDetail = { value: string; previous: string | null; reason: CalendarReason };
-/** `calendarmonth`'s detail: the month now shown, `YYYY-MM`. */
-export type CalendarMonthDetail = { month: string };
-/** `calendarday`'s detail: the day pressed, `YYYY-MM-DD`. */
-export type CalendarDayDetail = { date: string; reason: CalendarReason };
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** A day in milliseconds: what `Intl` is given for a day number. */

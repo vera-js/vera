@@ -25,8 +25,7 @@ import { PROSE } from './diagnostics.js';
 import { contextOf } from './menu/context.js';
 import { serve } from './menu/serve.js';
 import { RULES, SHEET } from './menu/styles.js';
-import type { StackHost } from './menu/submenu.js';
-import type { MenuFocus } from './types.js';
+import type { MenuFocus, StackHost } from './types.js';
 
 /** The tag, the element's declared attributes and its method, handed to core's `define` by `register.ts`. */
 export const options = {

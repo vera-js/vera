@@ -4,8 +4,8 @@
  * one replacement out.
  */
 import { moved } from './commands.js';
-import type { Edit, MarkdownChange, MarkdownState } from './commands.js';
 import { endOf, fencesOf, frontOf, lineAt, startOf } from './lines.js';
+import type { Edit, MarkdownChange, MarkdownState } from '../types.js';
 
 type Kind = 'blank' | 'quote' | 'item' | 'heading' | 'divider' | 'fence' | 'words';
 /** A line as one inside `level` quotes sees it; a whole fence is one. */

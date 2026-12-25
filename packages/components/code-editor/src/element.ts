@@ -11,7 +11,7 @@ import { ready, receive, reveal, select, selectionOf, serve, setPlugins, setProb
 import type { CodeHost } from './code-editor/serve.js';
 import type { CodePlugin, CodeProblem } from './types.js';
 
-export type * from './types.js';
+export type { CodeEditor, CodePlugin, CodeProblem } from './types.js';
 
 /** The tag and the methods, handed to core's `define` by `register.ts`. No declared attribute: the setup watches its own. Each is the function of its name. */
 export const options = {

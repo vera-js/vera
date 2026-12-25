@@ -1,21 +1,6 @@
 /** **The input's look, by what its box and its parts are called** (`Names`): `sheet.ts` is the element's, and `sheet.plain.ts` the page's own. Why each rule is there is in `sheet.ts`. */
 import { BORDER_CONTROL, DANGER, FG, FG_MUTED, FOCUS, RADIUS, SURFACE } from '@verajs/components-utils';
-
-type Select = (more?: string) => string;
-/** How the look's selectors are written for one form: the element's, or the page's own input's. */
-export type Names = {
-  box: Select;
-  /** The input in the box, above a page's ordinary input rules. */
-  inner: string;
-  part: (name: string, more?: string) => string;
-  served: (value: string, more?: string) => string;
-  /** The box's attribute whose value is the size. */
-  size: string;
-  /** What a part beside the input carries, beside its name. */
-  mark: string;
-  /** Where a button gets a glyph of ours: the element's always, the page's own only while it is empty. */
-  glyph: string;
-};
+import type { Names } from '../types.js';
 
 /** The edge a field has, around a box and alone. */
 export const EDGE = `border-style:solid;border-width:max(.0625em,1px);border-color:${BORDER_CONTROL};border-radius:${RADIUS};background:${SURFACE};color:${FG};transition:border-color .15s,outline-color .15s`;

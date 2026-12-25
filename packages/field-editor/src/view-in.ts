@@ -1,6 +1,6 @@
 /** **The live editor in an element**, for an entry a page calls beside it: they share CodeMirror and nothing of ours. Null before it is there. */
 import { EditorView } from '@codemirror/view';
-import type { TextRange } from './merge.js';
+import type { TextRange } from './types.js';
 
 export const viewIn = (editor: Element): EditorView | null => {
   const dom = editor.querySelector<HTMLElement>('[data-vera-part="editor"]');

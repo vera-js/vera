@@ -2,15 +2,7 @@
  * **<vera-input>'s decisions, pure: what shows and what follows, from values read off the input and the host** (no
  * DOM read, no state). The element reads, these decide, the element writes.
  */
-
-/** What the clear decision reads of the input. */
-export type ClearState = {
-  readonly value: string;
-  readonly disabled: boolean;
-  readonly readOnly: boolean;
-  /** The input's `aria-expanded`: a composite (a combobox) owns Escape and clearing while its list is open. */
-  readonly expanded: string | null;
-};
+import type { ClearState } from '../types.js';
 
 /**
  * **Clear shows when there is something the user may clear**: a value, on an input that is neither disabled nor

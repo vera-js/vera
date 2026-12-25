@@ -7,8 +7,7 @@
 import { motionHost } from './host.js';
 import { intersection } from './intersection.js';
 import { presets } from './presets.js';
-import type { MotionHostOptions, MotionKernelSeams } from '../types.js';
-import type { MotionBundle } from './bundle.js';
+import type { MotionBundle, MotionHostOptions, MotionKernelSeams } from '../types.js';
 
 /** The host first, so the driver finds it. */
 const connect = (seams: MotionKernelSeams): void => {

@@ -3,20 +3,9 @@ import { borrow, composing, hasSpans, SPANS } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { along, cellIn, cellOf, endRow, headerOf, inSight, isEditable, nextRow, shown } from './cells.js';
-import type { Cell, Data } from './cells.js';
 import { createEditor, TYPES } from './editor.js';
+import type { Cell, Data, Extra, Way } from '../types.js';
 
-/** How a host is served. */
-export type Way = {
-  /** How development names the host. */
-  subject: string;
-  /** What the names of its words start with. */
-  prefix: '' | 'data-vera-';
-  /** Called where a host that has left the page is found out by what the page around it hears: nothing tells the page's own element. */
-  gone: () => void;
-};
-/** What an entry adds to a table while it is served. Answers its release. */
-export type Extra = (host: HTMLElement, table: HTMLTableElement, way: Way) => () => void;
 /** On a table while a host serves it, whichever copy: the mark is also what the page's own table is found by. */
 type Served = HTMLTableElement & { _$veraDataGridServed$?: boolean | undefined };
 

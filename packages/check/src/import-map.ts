@@ -1,7 +1,4 @@
-/** Specifier → address, `null` where the map blocks it. */
-type Names = Map<string, URL | null>;
-/** A page's import maps, joined as the browser joins them. Scopes are kept longest first, the order they are asked in. */
-export type ImportMap = { imports: Names; scopes: [prefix: string, names: Names][] };
+import type { ImportMap, Names } from './types.js';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 

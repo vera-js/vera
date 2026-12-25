@@ -19,3 +19,12 @@ declare global {
     menuaction: CustomEvent<MenuActionDetail>;
   }
 }
+
+/** A menu that is served: shown from its trigger, or at a point. */
+export type Served = { show: (focus: MenuFocus) => void; at: (keyed: Element | null, x: number, y: number) => void; release: () => void };
+
+/** The menu host around a submenu's host, as it closes and opens the whole stack. `_$`, so no build mangles them. */
+export interface StackHost extends HTMLElement {
+  _$menuShow$?: ((focus: MenuFocus) => void) | undefined;
+  _$menuClose$?: (() => void) | undefined;
+}

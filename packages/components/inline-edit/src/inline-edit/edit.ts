@@ -5,10 +5,7 @@ import { announce } from '@verajs/hooks/announce';
 import { borrow, composing, tellField, writeField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { InlineEditSaveDetail } from '../types.js';
-
-/** The page's own field. */
-export type Field = HTMLInputElement | HTMLTextAreaElement;
+import type { Edit, Field, InlineEditSaveDetail } from '../types.js';
 
 /** The input types a value typed as text belongs to. A date, a checkbox or a select is "left" in another sense, and is not served. */
 const TEXT = /^(?:text|search|url|tel|email|number)$/;
@@ -35,19 +32,6 @@ const put = (field: Field, value: string): void => {
 
 /** The events of the field that `on` takes. */
 export const EDITS = ['focusin', 'input', 'keydown'] as const;
-/** A field served as one that is edited in place. */
-export type Edit = {
-  on: (event: Event) => void;
-  /** A press on the page's save or cancel button, or on what else belongs to the field, is down: focus leaving the field for it is not "leaving". */
-  press: () => void;
-  /** Focus left the field, or what is around it. */
-  left: () => void;
-  part: (name: string | null) => void;
-  /** The field's value is the saved one, after a reset. */
-  settle: () => void;
-  unfail: () => void;
-  stop: () => void;
-};
 
 /**
  * `host` has the states, sends the event and is what a save is said for: the tag, or the field itself. `option` reads an attribute of the page's by its name on the tag, and `within` says

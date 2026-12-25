@@ -3,10 +3,10 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { Known } from './known.js';
 import { exitCodeOf, plain, printed } from './report.js';
 import { run } from './run.js';
 import { sourceReader } from './source.js';
+import type { Known } from './types.js';
 
 const USAGE = `Usage: vera-check [folder] [--root <dir>] [--json]
   --root  the folder the site's / is, inside the one checked: --root public`;

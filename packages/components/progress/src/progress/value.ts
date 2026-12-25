@@ -3,14 +3,13 @@ import { announce } from '@verajs/hooks/announce';
 import { languageOf, writeText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
+import type { Seen } from '../types.js';
 
 /** The ring's angle, as a share of a turn: a private property on the bar, which only the ring's rule reads. */
 export const ANGLE = '--_vera-progress-at';
 /** How far the bar has buffered, as a share of it: a private property only the bar's track reads. */
 export const BUFFER = '--_vera-progress-buffer';
 
-/** What is kept of a bar: whether it was seen incomplete and whether it has completed since, and the last text's formatter with the language and unit it was made for. */
-export type Seen = { started: boolean; completed: boolean; key: string | undefined; format: Intl.NumberFormat | undefined };
 export const seenNone = (): Seen => ({ started: false, completed: false, key: undefined, format: undefined });
 
 /** Only where it differs: a value written many times a second need not restyle the bar each time. */

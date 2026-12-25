@@ -5,12 +5,10 @@
  * no DOM, so one instance serves every key path of one control (the trigger and the open menu share it: two buffers
  * would split a word typed across a focus move).
  */
+import type { TypeaheadRow } from './types.js';
 
 /** How long a buffer stays warm after its last character: the native `<select>`'s window. */
 const WINDOW_MS = 500;
-
-/** A row as typeahead reads it: its label, and whether it may take the highlight. */
-export type TypeaheadRow = { readonly label: string; readonly disabled?: boolean | undefined };
 
 /**
  * `doubled`: the same character twice is first looked for as a prefix ("22" finds 22:00), and cycles only where no row has

@@ -12,10 +12,9 @@ import { askFor } from './directives.js';
 import { parsedBy } from './markup-check.js';
 import { isBetween, ownOf, refusedIn } from './own.js';
 import { readerOf, trimmed, withOwn } from './reader.js';
-import type { Made } from './schema.js';
 import { placesOf } from './source.js';
-import type { Places } from './source.js';
 import { htmlOf, writerOf } from './writer.js';
+import type { Known, Made, Piece, Places, Written } from '../types.js';
 
 type Value = {
   /** The text as a document. Throws `kept` where something in it could run, and it may not be left out. */
@@ -26,16 +25,6 @@ type Value = {
 /** What `read` throws: the textarea stays, and the host says why. */
 type Kept = Error & { kept: string[] };
 export const isKept = (error: unknown): error is Kept => error instanceof Error && Array.isArray((error as Partial<Kept>).kept);
-
-/** A block of the page's: the editor's HTML for it, the page's characters, and the editor's HTML for the block before it, where the page had nothing between the two. */
-type Piece = { ours: string; page: string; beside: string | null };
-/**
- * A block as the editor writes it. `words` is the same with no tag, where it is a paragraph with nothing of its own on it, and `isLoose` says that the page wrote it so.
- * `piece` is the page's, on the very block that was read.
- */
-type Written = { before: string | undefined; ours: string; words: string | null; isLoose: boolean; piece?: Piece };
-/** What is known of the text last read: another window's editor over the same text goes on with it. */
-export type Known = { nodes: WeakMap<ProseNode, Written>; pieces: Map<string, Piece> };
 
 /** A whole document, or a tag of one: the parser takes these for its own and none of them is in what it makes. A comment has one end here: with a second way to read it on, two dozen of them would hang the page. */
 const WHOLE = /^(?:\s|<!--(?:(?!-->)[^])*-->)*<(!doctype|html|head|body)\b/i;

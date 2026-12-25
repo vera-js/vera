@@ -2,8 +2,7 @@
 import { borrow, serveFound } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { Live } from '../live/live.js';
-import type { RichTextFormatDetail, RichTextMethods, RichTextPlugin } from '../types.js';
+import type { Live, RichTextFormatDetail, RichTextMethods, RichTextPlugin, Upload, Way } from '../types.js';
 import { swapping } from './swap.js';
 
 /** Not mangled: what the box has is found by its functions, in whichever entry they are. */
@@ -12,7 +11,6 @@ const CONTROLS = '_$veraRichText$';
 export const WAKE = '_$veraRichTextWake$';
 const PLUGINS = '_$veraRichTextPlugins$';
 const UPLOAD = '_$veraRichTextUpload$';
-type Upload = (file: File) => Promise<string>;
 type Controls = RichTextMethods & {
   /** The toolbar attribute changed: the toolbar is placed again, at the next frame. */
   moved: () => void;
@@ -24,28 +22,6 @@ export interface RichTextHost extends HTMLElement {
   [PLUGINS]?: RichTextPlugin[];
   [UPLOAD]?: Upload;
 }
-/** How a host is served: by the tag, or by a mark on the page's own box. */
-export type Way = {
-  /** How development names the host. */
-  subject: string;
-  /** The attribute of a button that says its command. */
-  command: 'data-format' | 'data-vera-command';
-  /** What finds it, and one in it. */
-  around: string;
-  /** What the names of its options start with. */
-  prefix: '' | 'data-vera-';
-  /** Where the note of a text that is kept, or of an editor that did not load, is written, before `kept-note`. */
-  noted: 'data-' | 'data-vera-';
-  plugins: () => RichTextPlugin[] | undefined;
-  /** The page's own words; undefined for ours. */
-  prompt: () => string | undefined;
-  keptNote: () => string | undefined;
-  failedNote: () => string | undefined;
-  upload: () => Upload | undefined;
-  toolbar: () => string | null;
-  /** For the page's own box, which nothing tells that it left the page. */
-  left?: () => void;
-};
 /** The page's own box, by its mark: every option is an attribute, and what is no text is given by a function. */
 export const plainWay = (host: RichTextHost, left: () => void): Way => {
   const said = (name: string) => () => host.getAttribute(`data-vera-${name}`) ?? undefined;
@@ -243,7 +219,6 @@ const check = (host: RichTextHost, live: Live, { subject, command, around }: Way
     break;
   }
 };
-
 
 /** Finds the textarea and serves it, now and when another takes its place, and follows the toolbar attribute. */
 export const wire = (host: RichTextHost, way: Way): (() => void) => {

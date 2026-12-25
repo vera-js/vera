@@ -11,9 +11,9 @@ import { Decoration, EditorView, keymap, WidgetType } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { asHeld, DANGER, SUCCESS } from '@verajs/components-utils';
 import { changesBetween, mergeOf } from './merge.js';
-import type { TextEdit, TextRange } from './merge.js';
 import { createNote, tell } from './note.js';
 import { placesIn, viewIn } from './view-in.js';
+import type { TextEdit, TextRange } from './types.js';
 
 /** A change somebody proposes: other words for a stretch of the text, or none. */
 export type Suggestion = {

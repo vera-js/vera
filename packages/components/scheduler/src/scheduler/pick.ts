@@ -3,7 +3,7 @@
  * and in Ctrl+X. Held by the nodes: a page that renders an event anew picks it again, and hears that it was lost. What is not on show is not picked, or a drag would
  * move what nobody sees.
  */
-import type { SchedulerReason } from '../types.js';
+import type { Picking, SchedulerReason } from '../types.js';
 import { serveBox } from './box.js';
 import { FIELD, isOwn } from './days.js';
 import { eventOf } from './later.js';
@@ -21,22 +21,6 @@ type PickCalls = {
   pickedText: () => string;
   /** Others are picked than before, told once a batch. */
   changed: (items: HTMLElement[], reason: SchedulerReason) => void;
-};
-
-/** Which events are picked. */
-export type Picking = {
-  picked: () => HTMLElement[];
-  /** The events that go with `item`: those picked where it is one of them, itself first. */
-  withIt: (item: HTMLElement) => HTMLElement[];
-  /** Exactly these, of those on show; the page's own call tells nobody. */
-  set: (items: Iterable<HTMLElement>, reason: SchedulerReason) => void;
-  toggle: (item: HTMLElement, reason: SchedulerReason) => void;
-  /** From the last one picked without Shift, or `from`, to `item`. */
-  widen: (item: HTMLElement, from: HTMLElement, reason: SchedulerReason) => void;
-  /** After each time the days were read. Answers whether some are no longer picked; `told` is called once the page's changes are heard again. */
-  refresh: () => boolean;
-  told: () => void;
-  release: () => void;
 };
 
 /** The event before or after one in its day's list. A hidden one is passed over, and so is a box of ours. */

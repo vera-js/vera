@@ -1,9 +1,4 @@
-import type { Found, Module } from './checks.js';
-import type { Bundle } from './known.js';
-import type { Source } from './source.js';
-
-/** What a page loads, one module or bundle each, with the static imports it runs after. `at` and `by`: the first import that reached it. */
-export type Loaded = { module?: Module; bundle?: Bundle; needs: Loaded[]; by?: Loaded; at?: number; isUnread?: boolean };
+import type { Found, Loaded, Source } from './types.js';
 
 /** Our packages known to wire no renderer and to load nothing by a name of the page's, as the autoloader does. */
 export const NO_RENDERER = /^@verajs\/(?:core|inserts|store|router|styles|directives|hooks)$/;

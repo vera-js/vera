@@ -3,9 +3,7 @@
  * it passes, however many there are. A table with spans is refused before any of this runs, so a column is a cell's index in its row.
  */
 import { flatText } from '@verajs/components-utils';
-
-/** A cell of the page's own table. */
-export type Cell = HTMLTableCellElement;
+import type { Cell, Data } from '../types.js';
 
 /** The table's own cell around `node`, never one of a table inside a cell. */
 export const cellOf = (table: HTMLTableElement, node: EventTarget | null): Cell | null => {
@@ -69,8 +67,6 @@ export const headerOf = (table: HTMLTableElement, cell: Cell): Cell | null => {
   return rows === undefined || rows.length === 0 ? null : (rows[rows.length - 1].cells[cell.cellIndex] ?? null);
 };
 
-/** What the names on a row, a header and a cell start with: under the tag, and in a table of the page's own. */
-export type Data = 'data-' | 'data-vera-';
 /** What is edited: the cell's own value, else its text. */
 export const valueOf = (cell: Cell, data: Data): string => cell.getAttribute(`${data}value`) ?? flatText(cell.textContent ?? '');
 

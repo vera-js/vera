@@ -2,8 +2,9 @@
 import { isNews, labelName, watchMarked } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import { type Field, isField } from './edit.js';
+import { isField } from './edit.js';
 import { BUTTON, MARK } from './mark.js';
+import type { Field } from '../types.js';
 
 export const warnName = (subject: string, field: Field): void => {
   if (labelName(field) === '') console.warn(diagnostic('inline-edit', subject, 'inline-edit-no-name', __DEV__ && PROSE['inline-edit-no-name']()));

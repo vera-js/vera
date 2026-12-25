@@ -21,3 +21,6 @@ export interface ListboxHost extends HTMLElement {
   /** The connected setup's own reading of the controls, for the two validity methods. */
   _$listboxRead$?: () => void;
 }
+
+/** What a served host hands back. `read` reads the controls: a value a script wrote to `checked` raises no event. */
+export type Served = { read: () => void; disable: (disabled: boolean) => void; release: () => void };

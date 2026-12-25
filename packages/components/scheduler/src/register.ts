@@ -5,8 +5,7 @@
 import { define } from '@verajs/core';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { options, setup } from './element.js';
-import type { SchedulerHost } from './element.js';
-import type { SchedulerMoveDetail, SchedulerPickDetail, SchedulerResizeDetail, SchedulerSelectDetail, SchedulerDropDetail, SchedulerRangeDetail } from './types.js';
+import type { SchedulerDropDetail, SchedulerHost, SchedulerMoveDetail, SchedulerPickDetail, SchedulerRangeDetail, SchedulerResizeDetail, SchedulerSelectDetail } from './types.js';
 
 if (!customElements.get(options.tag) || (__DEV__ && (customElements.get(options.tag) as unknown as Record<symbol, unknown>)[Symbol.for('vera.hot')] === true)) define(options, setup);
 else if (__DEV__ && typeof console !== 'undefined')
@@ -15,8 +14,7 @@ else if (__DEV__ && typeof console !== 'undefined')
 /** The class that serves the tag: the registered one, so `instanceof` tells the truth under a stand-down and under hot. */
 export const element = customElements.get(options.tag);
 
-export type { SchedulerHost } from './element.js';
-export type { SchedulerDropDetail, SchedulerMoveDetail, SchedulerPickDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerResizeDetail, SchedulerSelectDetail } from './types.js';
+export type { SchedulerDropDetail, SchedulerHost, SchedulerMoveDetail, SchedulerPickDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerResizeDetail, SchedulerSelectDetail } from './types.js';
 
 declare global {
   /**

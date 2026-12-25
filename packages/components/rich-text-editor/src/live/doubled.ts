@@ -11,7 +11,7 @@ import { Plugin, PluginKey } from 'prosemirror-state';
 import type { Transaction } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { ownOf } from './own.js';
-import type { Own, Pair } from './own.js';
+import type { Own, Pair } from '../types.js';
 
 /** Set on a transaction that puts in what the page wrote on the textarea. */
 export const fromPage = new PluginKey<undefined>('vera-from-page');

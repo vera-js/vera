@@ -1,24 +1,8 @@
-import type { Found, Module } from './checks.js';
-import { joined, readImportMap, resolveIn, type ImportMap } from './import-map.js';
-import { veraIn, type Bundle } from './known.js';
-import { NO_RENDERER, couldWire, drawsAt, takes, wireOrder, type Loaded } from './order.js';
+import { joined, readImportMap, resolveIn } from './import-map.js';
+import { veraIn } from './known.js';
+import { NO_RENDERER, couldWire, drawsAt, takes, wireOrder } from './order.js';
+import type { Bundle, Found, ImportMap, Loaded, Module, Page } from './types.js';
 
-/** A page as the import-map check reads it. */
-export type Page = {
-  file: string;
-  /** Each import map's text, and where it starts. */
-  maps: { text: string; at: number }[];
-  /** `<base href>`, as written. */
-  base: string | undefined;
-  /** Its module scripts in order: the address one loads, as written, or the module written in the page itself. */
-  scripts: (string | Module)[];
-  /** The custom tags written in it, outside a `<template>`. */
-  tags: Set<string>;
-  /** It holds what does not run in the page's order (an `async` module, a JSX block), or a shadow root the server drew. */
-  unordered: boolean;
-  /** It also holds what this did not follow: a script that is no module and may load one, or a module that could not be read. */
-  open: boolean;
-};
 type Site = {
   /** The folder a site's `/` is, as a path from the one checked, with its slash: `''` or `'public/'`. */
   root: string;

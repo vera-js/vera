@@ -18,35 +18,12 @@ import { clearOwn, continuing, controlsOf, eventsOf, FIELD, focusable, isOwn, li
 import { minutesOf, timeOf } from './scheduler/hours.js';
 import { eventOf } from './scheduler/later.js';
 import { serveLength } from './scheduler/length.js';
-import type { Length } from './scheduler/length.js';
 import { agenda, month } from './scheduler/month.js';
 import { serveMove } from './scheduler/move.js';
-import type { Moving } from './scheduler/move.js';
 import { servePick } from './scheduler/pick.js';
-import type { Picking } from './scheduler/pick.js';
 import { IMPORTANT, LOOK, SHEET } from './scheduler/sheet.js';
-import type { SchedulerDay, SchedulerRules, SchedulerServed, SchedulerView } from './scheduler/views.js';
 import { isWords } from './scheduler/words-on.js';
-import type { SchedulerDropDetail, SchedulerMoveDetail, SchedulerPickDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerResizeDetail, SchedulerSelectDetail } from './types.js';
-
-/** What `define` hands the setup: the element, with its declared attributes and properties. */
-export interface SchedulerHost extends HTMLElement {
-  view: string | null;
-  date: string | null;
-  today: string | null;
-  firstDay: string | null;
-  monthOnly: string | null;
-  from: string | null;
-  to: string | null;
-  selectable: string | null;
-  multiple: string | null;
-  views: Readonly<Record<string, SchedulerView>> | null;
-  unavailable: ((date: string) => boolean) | null;
-  moveTo(items: Iterable<HTMLElement>, to: { day: string; time?: string | null }): boolean;
-  pick(items: Iterable<HTMLElement>): void;
-  resizeTo(item: HTMLElement, end: { day: string; time?: string | null }): boolean;
-  takeDrag(event: DragEvent | TouchEvent, data: unknown, may?: (to: SchedulerPlace) => boolean): boolean;
-}
+import type { Length, Moving, Picking, SchedulerDay, SchedulerDropDetail, SchedulerHost, SchedulerMoveDetail, SchedulerPickDetail, SchedulerPlace, SchedulerRangeDetail, SchedulerReason, SchedulerResizeDetail, SchedulerRules, SchedulerSelectDetail, SchedulerServed, SchedulerView } from './types.js';
 
 /** What the methods reach while the element is connected. */
 type Live = { ask: (items: HTMLElement[], to: SchedulerPlace, reason: SchedulerReason) => boolean; length: Length; moving: Moving; picking: Picking };

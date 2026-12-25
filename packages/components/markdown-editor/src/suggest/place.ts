@@ -5,20 +5,8 @@ import type { EditorState } from '@codemirror/state';
 import { BEFORE_TRIGGER, fold, matching } from '@verajs/components-utils';
 import { lineAt } from '../markdown-editor/lines.js';
 import { isLiteral } from '../markdown-editor/literal.js';
+import type { SuggestSign } from '../types.js';
 
-/** What opens a menu, and where it may. */
-export type SuggestSign = {
-  /** The sign: `/`, `:`, `@`, `[[`. */
-  open: string;
-  /** What it must begin: a word (the default), the line's words, or nothing. */
-  begins?: 'word' | 'line' | 'anywhere' | undefined;
-  /** Also in code, an address, an HTML tag and front matter. */
-  inCode?: boolean | undefined;
-  /** What is typed after it may have spaces in it. */
-  spaces?: boolean | undefined;
-  /** How many characters after it open the menu. Default: 0. */
-  min?: number | undefined;
-};
 /** A sign in the text: where it begins, and what stands between it and the caret. */
 type SuggestPlace<Sign> = { trigger: Sign; from: number; text: string };
 

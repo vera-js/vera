@@ -2,6 +2,7 @@
  * **<vera-button>'s decisions, as pure functions of what was read**, so each is a node row with no DOM: the values a
  * look attribute may take, and the accessible-name warnings a control calls for.
  */
+import type { NameReading } from '../types.js';
 
 /** The values each look attribute takes; anything else is no value (the base look), never a guess. */
 export const VARIANTS = ['neutral', 'brand', 'danger'] as const;
@@ -15,16 +16,6 @@ export const pick = <T extends string>(allowed: readonly T[], value: string | nu
 
 /** Whitespace collapsed and trimmed, as the accessible-name computation flattens text. */
 export const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
-
-/** What the name check read from one control. */
-export type NameReading = {
-  /** The computed accessible name, flattened. */
-  name: string;
-  /** The text a sighted user sees on the control, flattened. */
-  visible: string;
-  /** The name came from `aria-label` or `aria-labelledby` (written by the author), not from the content. */
-  explicit: boolean;
-};
 
 type NameWarning = 'button-no-name' | 'button-empty-name' | 'button-name-mismatch';
 

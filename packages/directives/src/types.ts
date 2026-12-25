@@ -377,3 +377,57 @@ export type KernelConnector = (seams: KernelSeams) => void;
 
 /** What `wireDirectives` accepts: a directive, a connector, or an array of either. */
 export type KernelWirable = KernelDirective | KernelConnector | ReadonlyArray<KernelDirective | KernelConnector>;
+
+/** What is read of an element: any object with these two answers, so a tool needs no browser. */
+export type BindTarget = { readonly localName: string; getAttributeNames(): readonly string[] };
+
+/** What a pack hands the engine layer: its descriptors, or its engine connector. */
+export type BridgeItem = Directive | readonly Directive[] | EngineConnector;
+
+/**
+ * What `seam('reactivity')` answers: the engine layer's registrar, or the kernel's list of packs waiting for one (an
+ * array, whose own `push` the engine layer later points at its registrar).
+ */
+export type BridgeRegistrar = { push: (item: BridgeItem) => unknown };
+
+/** A connector either host can call. */
+export type Bridged = (seams: EngineSeams | KernelSeams) => void;
+
+/** Answers a state path by its segments; `global` for one written with `@`. */
+export type Read = (segments: string[], global: boolean) => unknown;
+
+/** A compiled expression, run with what reads its paths. */
+export type Thunk = (read: Read) => unknown;
+
+/** `./compile.ts`'s part: what stands at a call the language has no function for, from its name to where reading goes on. */
+export type AtCall = (name: string, at: number, args: readonly Thunk[], source: string, from: number) => { thunk: Thunk; end: number };
+
+/** `./compile.ts`'s part too: may wrap an operand of `name`, any operator of two sides, the unary `-` or a function, at `at`. No name: the function isn't the language's. */
+export type AtOperand = (name: string | undefined, at: number, operand: Thunk) => Thunk;
+
+/** One apply's request, as a polling module needs it. */
+export type PolledFetch = {
+  readonly element: Element;
+  readonly context: Ctx;
+  /** The directive's value, its entries still to be evaluated. */
+  readonly cfg: Readonly<Record<string, unknown>>;
+  readonly method: string;
+  readonly href: string;
+  /** Asks again, as a tick; nothing while a request is under way. */
+  readonly call: () => unknown;
+};
+
+/**
+ * What `poll` answers for one apply. After `stop` the other two do nothing: a request that outlives its apply (`on:
+ * 'load'` is not aborted) says nothing about the next one.
+ */
+export type Polling = {
+  /** An answer's body, before it is applied; true when a tick brought what is there already, so it is left alone. */
+  readonly answer: (body: string, tick?: boolean) => boolean;
+  /** The request is over, answered or not. */
+  readonly end: () => void;
+  readonly stop: () => void;
+};
+
+/** `poll`: called once per element, then once per apply; what outlives an apply (the step, the last body) is kept between. */
+export type Poll = () => (request: PolledFetch) => Polling | undefined;

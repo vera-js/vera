@@ -4,19 +4,7 @@
  */
 import { scrollWhole } from './scroll-whole.js';
 import { ACCENT, BORDER, FG, FG_MUTED, HOVER, RADIUS, SHADOW, SURFACE } from './tokens.js';
-
-/** One suggestion. */
-export type Suggestion = {
-  value: string;
-  label: string;
-  disabled: boolean;
-  /** The value and the label, folded, with a line break between: a typed text holds none, so it never matches across. */
-  text: string;
-  /** The author's own `<option>` or row: the newest one, where the page wrote an equal one again. */
-  source: HTMLElement;
-  /** What is shown for it: the author's own row, or ours, made when it is first drawn. */
-  node: HTMLElement | null;
-};
+import type { Suggestion } from './types.js';
 
 /** The place after a move of `by` among `count` rows, wrapping through the input itself, which is -1. */
 export const placeAfter = (at: number, by: 1 | -1, count: number): number => ((at + 1 + by + count + 1) % (count + 1)) - 1;

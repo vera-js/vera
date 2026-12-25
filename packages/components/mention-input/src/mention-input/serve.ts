@@ -7,12 +7,10 @@ import { flatText, fold, giveAttribute, isPopoverOpen, labelName, languageOf, ma
 import type { Suggestion } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { MentionQueryDetail, MentionSelectDetail } from '../types.js';
+import type { MentionQueryDetail, MentionSelectDetail, Query, Spot } from '../types.js';
 import { spotOf } from './caret.js';
-import type { Spot } from './caret.js';
 import { createMarks } from './marks.js';
 import { mentionsIn, queryAt } from './query.js';
-import type { Query } from './query.js';
 import { MARK, PART } from './sheet.js';
 
 type Field = HTMLTextAreaElement | HTMLInputElement;

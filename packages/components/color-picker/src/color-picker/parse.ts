@@ -1,6 +1,6 @@
 /** **Any CSS color the engine knows, read by the engine.** A hex is read without it, and keeps its last digit. */
 import { fromHex } from './color.js';
-import type { Rgba } from './color.js';
+import type { Rgba } from '../types.js';
 
 /** Null where the text is no color of its own: a word that takes one from elsewhere is none. */
 export const parse = (doc: Document, text: string): Rgba | null => {

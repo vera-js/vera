@@ -13,7 +13,8 @@ import { adoptOwnSheet, borrow, holdsMarkup, labelName, ownNodes, plainStart } f
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './progress/sheet.js';
-import { ANGLE, BUFFER, draw, follow, LIVE, seenNone, write, type Seen } from './progress/value.js';
+import { ANGLE, BUFFER, draw, follow, LIVE, seenNone, write } from './progress/value.js';
+import type { Seen } from './types.js';
 
 /**
  * The tag, handed to core's `define` by `register.ts`. No declared attribute: each would be a reactive prop every

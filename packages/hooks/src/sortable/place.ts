@@ -1,37 +1,5 @@
 /** **Where the rows are and where each goes: arithmetic over boxes read once.** Nothing here reads or writes the page. */
-
-/** One shown item, as it was when the move began. */
-export type Row = {
-  item: HTMLElement;
-  /** Its index among all the list's items, hidden ones counted. */
-  index: number;
-  top: number;
-  bottom: number;
-  /** How far it stands aside now. */
-  aside: number;
-  /** Its own inline `translate`, put back at the end. */
-  own: string;
-};
-
-/** A list as it was when the move began, and where it is now. */
-export type Zone = {
-  list: Element;
-  rows: Row[];
-  /** It takes no item of another list's. */
-  closed: boolean;
-  /** Its corner when the rows were read, its own scrolling taken off. */
-  left: number;
-  top: number;
-  /** Of its content, then. */
-  height: number;
-  /** Its box now, and how far its rows have scrolled since. */
-  box: DOMRect;
-  dx: number;
-  dy: number;
-  /** What scrolls it up and down, and sideways: itself, and what is around it. */
-  scrollers: Element[];
-  across: Element[];
-};
+import type { Row, Zone } from './types.js';
 
 const middle = (row: Row): number => (row.top + row.bottom) / 2;
 

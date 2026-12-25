@@ -11,16 +11,15 @@ import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
 import { COMMANDS, entered, formatted, marksAt, pastedLink } from '../markdown-editor/commands.js';
-import type { MarkdownChange, MarkdownCommand, MarkdownMarks, MarkdownState } from '../markdown-editor/commands.js';
+import type { MarkdownCommand } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
-import type { EmphasisKind } from '../markdown-editor/emphasis.js';
 import { fencesOf } from '../markdown-editor/lines.js';
 import { movedBlock } from '../markdown-editor/move.js';
 import { NAMES } from '../markdown-editor/names.js';
 import { styling, symbolsShown, unseenAt } from './styling.js';
-import type { Symbols } from './styling.js';
 import { drawnTables, stepCell } from './tables.js';
 import type { unseen } from '../unseen/unseen.js';
+import type { EmphasisKind, MarkdownChange, MarkdownMarks, MarkdownState, Symbols } from '../types.js';
 
 /** What `./unseen` gives, for `never`: the caller has loaded it. */
 export type Rules = typeof unseen | null;

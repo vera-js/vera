@@ -12,9 +12,10 @@ import { adoptOwnSheet, borrow, onReset, plainStart } from '@verajs/components-u
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { warnName, warnSubmits } from './inline-edit/checks.js';
-import { type Edit, EDITS, editOf, type Field, isField } from './inline-edit/edit.js';
+import { EDITS, editOf, isField } from './inline-edit/edit.js';
 import { KEY, MARK } from './inline-edit/mark.js';
 import { RULES, SHEET } from './inline-edit/sheet.js';
+import type { Edit, Field } from './types.js';
 
 /** The tag, handed to core's `define` by `register.ts`. No declared attribute: each is read when it is used. */
 export const options = {

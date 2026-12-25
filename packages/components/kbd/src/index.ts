@@ -8,7 +8,7 @@ import { define } from '@verajs/core';
 import { options, setup } from './element.js';
 
 export { spellKeys, platformOf } from './kbd/spell.js';
-export type { Platform, SpelledKey } from './kbd/spell.js';
+export type { Platform, SpelledKey } from './types.js';
 
 /** Registers the element under `tag` and returns the class that serves it. */
 export const defineAs = (tag: string) => define({ ...options, tag }, setup);

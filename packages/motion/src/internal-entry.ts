@@ -22,6 +22,6 @@ export { wireFunctions } from './functions.js';
 export { renderMotion } from './ssr.js';
 export * as keyframeRegistry from './registry.js';
 export * as writePath from './generate.js';
-export * from './types.js';
+export type { Band, Category, Driven, DroppedElement, ElementMotion, Generated, GeneratedGroup, GeometryContext, Insert, InsertMap, MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionEventDetail, MotionFunction, MotionFunctionModule, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionLoop, MotionPointerSource, MotionServed, MotionServerPage, MotionServerTree, MotionVocabulary, MotionWaitDetail, MotionWrite, ParseContext, ParsedElement, PositionUnit, PropertyDef, Range, RawKeyframe, Refusal, Region, RegionParseContext, RejectedElement, RenderMotionOptions, RenderMotionReport, RuntimeElement, RuntimeSettings, SettingDef, SheetRoot, Unit, WindowSize, Wirable, WirableFactory, WirableTree } from './types.js';
 /** The reduced-motion rest's arithmetic (`rest.ts`), for the shared fixture's suite and the twin's conformance. */
 export { centeredRest, staticRest } from './rest.js';

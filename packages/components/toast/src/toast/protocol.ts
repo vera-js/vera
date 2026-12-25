@@ -2,12 +2,7 @@
  * **What the region and `toast()` share, by name on the element**, so a `toast()` from one copy of this package works
  * with a region another copy serves. `_$…$` names are left alone by the minifier.
  */
-
-/** Why a toast closed. `api` is the handle's `close()`. */
-export type ToastCloseReason = 'timeout' | 'close' | 'action' | 'swipe' | 'escape' | 'api';
-
-/** The detail of `beforetoastclose` (cancelable) and `toastclose`, both fired on the toast and bubbling. */
-export type ToastCloseDetail = { reason: ToastCloseReason };
+import type { ToastCloseReason } from '../types.js';
 
 /** On the region: closes one of its toasts. */
 export const CLOSE = '_$veraToastClose$';

@@ -13,14 +13,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { nameAt } from './repeater/names.js';
 import { RULES, SHEET } from './repeater/sheet.js';
-
-/** What was done to the rows. */
-export type RepeaterKind = 'add' | 'copy' | 'remove' | 'move' | 'undo';
-/**
- * `beforerepeaterchange`'s and `repeaterchange`'s detail: the row, and its place after the change, or before a removal, from 0.
- * A copy is a new row, and `from` the row it was copied from.
- */
-export type RepeaterChangeDetail = { kind: RepeaterKind; row: HTMLElement; index: number; from?: HTMLElement };
+import type { RepeaterChangeDetail, RepeaterKind } from './types.js';
 
 /** Where a served host keeps its `add`: a `_$…$` name the minifier leaves alone. */
 const ADD = '_$veraRepeaterAdd$';

@@ -18,26 +18,7 @@
  * state, which shows once motion is allowed again.
  */
 import { WAIT } from './events.js';
-import type { MotionWaitDetail } from './types.js';
-
-/** A play in the page's hands. Each call but `seek` goes on from where it is. */
-export type Playback = {
-  /** Play to the end, from where it is; from the start when it is at its end. */
-  play(): Playback;
-  /** Hold it where it is. A loop stays held until `play`: scrolling, a gate or motion allowed again does not start it. */
-  pause(): Playback;
-  /** Play back to the start, from where it is. */
-  reverse(): Playback;
-  /** Go to a place in the play, from 0 to 1, and hold there. In an endless loop, a place in one pass, its gap counted. */
-  seek(progress: number): Playback;
-  /** How fast it plays: 1 as written, 2 twice as fast. A number above 0. It holds for what is playing and for what these
-   *  calls start; a play that scrolling starts later runs as written. */
-  rate: number;
-  /** Settles when nothing is left to play, or the element is gone; at once with no motion or under reduced motion. It never
-   *  rejects. An endless loop settles when it is stopped. A way back turned round before it is done is still the same run,
-   *  so it settles at the end of that; read it again for the next one. A loop held at its start has no run: at once. */
-  readonly finished: Promise<void>;
-};
+import type { MotionWaitDetail, Playback } from './types.js';
 
 const ON = 'data-vm-on';
 

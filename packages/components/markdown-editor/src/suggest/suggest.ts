@@ -12,14 +12,12 @@ import type { Tooltip, TooltipView } from '@codemirror/view';
 import { adoptOwnSheet, asHeld, composing, languageOf, nextId, optionNode, revealIn, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { MarkdownChange, MarkdownFormatDetail, MarkdownPlugin } from '../types.js';
+import type { MarkdownChange, MarkdownFormatDetail, MarkdownPlugin, SuggestSign } from '../types.js';
 import { controlsOf, hostOf, liveIn } from '../markdown-editor/host-of.js';
 import { endOf } from '../markdown-editor/lines.js';
 import { LOOK, MARK, SHEET } from './look.js';
 import { foundIn, placeAt } from './place.js';
-import type { SuggestSign } from './place.js';
-
-export type { SuggestSign } from './place.js';
+export type { SuggestSign } from '../types.js';
 
 /** One row. Everything in it is text, never markup. It writes `insert`, or runs `command`. */
 export type SuggestItem = {

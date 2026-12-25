@@ -6,7 +6,7 @@
  * Limit: an alert added by script to a page that only then loads this package is upgraded inside `define` as well, and
  * says nothing; `announce="polite"` says it.
  */
-import type { AlertHost } from '../element.js';
+import type { AlertHost } from '../types.js';
 
 /** `setup` for one registration, told whether each host was served, and `done` for when that registration's `define` has returned. */
 export const upgrading = (setup: (host: AlertHost, served: boolean) => undefined) => {

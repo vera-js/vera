@@ -2,7 +2,8 @@ import { SHOWN } from '@verajs/components-utils';
 import { lookOf } from './dialog/look.js';
 import { ANIMATION, BESIDE, PLAIN, WANTED } from './dialog/plain-names.js';
 import { GUTTER, RULES } from './dialog/styles.js';
-import { type Form, worksOf } from './dialog/styles.structure.js';
+import { worksOf } from './dialog/styles.structure.js';
+import type { Form } from './types.js';
 
 const FORM: Form = { at: (guard = '', rest = '') => `:where(${PLAIN}${guard})${rest}`, placement: 'data-vera-placement', narrow: 'data-vera-placement-narrow', nonmodal: BESIDE };
 /**

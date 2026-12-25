@@ -24,16 +24,8 @@
 import { bridge } from './bridge.js';
 import type { Parsed, ParsedObject } from './parse.js';
 import { startsCustomProperty, FORBIDDEN_KEYS } from './parse.js';
-import type { EngineConnector, EngineSeams } from './types.js';
+import type { AtCall, AtOperand, EngineConnector, EngineSeams, Read, Thunk } from './types.js';
 
-/** Answers a state path by its segments; `global` for one written with `@`. */
-export type Read = (segments: string[], global: boolean) => unknown;
-/** A compiled expression, run with what reads its paths. */
-export type Thunk = (read: Read) => unknown;
-/** `./compile.ts`'s part: what stands at a call the language has no function for, from its name to where reading goes on. */
-export type AtCall = (name: string, at: number, args: readonly Thunk[], source: string, from: number) => { thunk: Thunk; end: number };
-/** `./compile.ts`'s part too: may wrap an operand of `name`, any operator of two sides, the unary `-` or a function, at `at`. No name: the function isn't the language's. */
-export type AtOperand = (name: string | undefined, at: number, operand: Thunk) => Thunk;
 /** Without one an operand is the very closure it was, so evaluating asks nothing more. */
 const asIs: AtOperand = (_name, _at, operand) => operand;
 type ExprNode = { kind: 'expr'; thunk: Thunk; src: string };

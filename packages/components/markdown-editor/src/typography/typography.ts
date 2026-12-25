@@ -16,7 +16,8 @@ import { isLiteral } from '../markdown-editor/literal.js';
 import { signAt } from './signs.js';
 import type { TypographyOptions } from './signs.js';
 
-export type { TypographyOptions, TypographyQuotes } from './signs.js';
+export type { TypographyOptions } from './signs.js';
+export type { TypographyQuotes } from '../types.js';
 
 type Known = {
   /** The last sign that was written for others. `fresh` until anything else is done. */

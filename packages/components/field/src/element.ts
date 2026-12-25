@@ -16,10 +16,10 @@ import { labeled } from '@verajs/hooks/labeled';
 import type { LabeledWiring } from '@verajs/hooks/labeled';
 import { PROSE } from './diagnostics.js';
 import { choose, VALIDITY_KEYS } from './field/choose.js';
-import type { ErrorPart, Validity } from './field/choose.js';
+import type { Validity } from './field/choose.js';
 import { RULES, SHEET } from './field/sheet.js';
 import { step } from './field/count.js';
-import type { Spoken } from './field/count.js';
+import type { ErrorPart, Spoken } from './types.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`, and ownsChildren: its children are the author's (a label, a control, hints and errors), so a page wiring light-DOM slots must not park them. */
 export const options = { tag: 'vera-field', ownsChildren: true } as const;

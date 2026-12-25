@@ -1,11 +1,4 @@
-/**
- * Per package: the version read; for each of its bundles by file name, the names it still imports; and for each call that takes
- * options, which argument they are and their names (`schema.json`). `draws`: the tag its main bundle defines, where that
- * component puts nothing on a page without a renderer. `known.json`.
- */
-export type Known = Record<string, { version: string; files: Record<string, string[]>; draws?: { tag: string; files: string[] }; calls?: Record<string, { argument: number; options: string[] }> }>;
-/** A file of a package's `dist`, as the release has it: what it needs, and the element it draws, if any. */
-export type Bundle = { package: string; version: string; needs: string[]; draws?: string | undefined };
+import type { Bundle, Known } from './types.js';
 
 /** Every bundle we publish, by its file name. No two packages share one (`scripts/build-known.mjs` refuses it). */
 export const bundlesOf = (known: Known): Map<string, Bundle> =>

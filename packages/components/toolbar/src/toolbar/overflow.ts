@@ -11,8 +11,9 @@
  *   The observer's callback only asks for a frame: hiding what it watches from inside it is reported by the engines as a loop.
  */
 import { composing, type Borrowed } from '@verajs/components-utils';
-import { foldRow, type Place } from './fold.js';
+import { foldRow } from './fold.js';
 import { OUT, ROW } from './styles.js';
+import type { Place } from '../types.js';
 
 /** What the toolbar knows of its controls. */
 type Controls = {

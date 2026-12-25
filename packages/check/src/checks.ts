@@ -1,11 +1,4 @@
-import type { Known } from './known.js';
-import type { Problem } from './report.js';
-import type { Source } from './source.js';
-
-/** A module as the checks read it. `jsx`: a block the JSX loader compiles in the page. */
-export type Module = { file: string; source: Source; jsx: boolean };
-/** A problem before its sentence and its place are written: what the code's sentence takes, and where in the file it is. */
-export type Found = { code: string; level: Problem['level']; file: string; at: number; subject: string; args: string[] };
+import type { Found, Known, Module, Problem, Standing } from './types.js';
 
 const imports = (modules: Module[], from: string): boolean => modules.some(({ source }) => source.imports.some((each) => each.from === from));
 
@@ -25,9 +18,6 @@ export const oldInit = (modules: Module[], level: Problem['level']): Found[] =>
 
 /** `@verajs/renderer/slots` is of `@verajs/renderer`. */
 const packageOf = (from: string): string => from.split('/').slice(0, 2).join('/');
-
-/** Which version of a package an app uses, against the one in `known.json`: that one, another, or nothing here says. */
-export type Standing = 'known' | 'other' | 'unsaid';
 
 /** An option its call does not have, in an object written where the call takes its options. Another version is not judged, and an unsaid one is a warning. */
 export const unknownOptions = (modules: Module[], known: Known, standing: (name: string) => Standing): Found[] =>

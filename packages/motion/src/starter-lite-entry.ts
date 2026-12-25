@@ -11,8 +11,7 @@
  */
 export { deactivate, namespace, observe, strict, trust, wireDirectives } from '@verajs/directives/core';
 export { motionLite } from './host/lite.js';
-export type { MotionBundle } from './host/bundle.js';
 export { enableMotion } from './host/host.js';
 export { intersection } from './host/intersection.js';
 export { presets } from './host/presets.js';
-export type { MotionHostOptions, MotionDriver, MotionCompiled, MotionDelivery, MotionDeclaration, MotionWrite, MotionVocabulary, MotionKernelSeams } from './types.js';
+export type { MotionBundle, MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionVocabulary, MotionWrite } from './types.js';

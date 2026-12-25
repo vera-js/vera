@@ -11,8 +11,9 @@ import { watchInputs } from './input/checks.js';
 import { clear, stateOf } from './input/clear.js';
 import { clearShown, escapeClears } from './input/decide.js';
 import { BOX, INPUT, SHORTCUT } from './input/mark.js';
-import { type Revealer, revealer } from './input/reveal.js';
+import { revealer } from './input/reveal.js';
 import { takesFocus, typedIn } from './input/shortcut.js';
+import type { Revealer } from './types.js';
 
 const KEY = '_$veraInputPlain$';
 /** On an input, by whichever copy of this file served it: what shows its password, whether Caps Lock was said in this focus, and the `aria-keyshortcuts` we wrote. */

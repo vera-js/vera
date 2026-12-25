@@ -30,13 +30,10 @@ import { STAGGER_PROPERTY } from './registry.js';
 import { SEEK_REST } from './rest.js';
 
 import { pageProblem, problemLine, registerVocabulary, setProblemReporter } from './schema.js';
-import type { DroppedElement, Generated, MotionServerPage, MotionServerTree, Range, RenderMotionOptions, RenderMotionReport } from './types.js';
+import type { DroppedElement, Generated, MotionServerPage, MotionServerTree, Range, RenderMotionOptions, RenderMotionReport, VocabularyItem } from './types.js';
 import { accept } from './host/register.js';
-import type { VocabularyItem } from './host/vocabulary.js';
 
 declare const __DEV__: boolean;
-
-
 
 /** The seams a connector needs to register vocabulary, with everything engine-shaped inert. */
 const ssrSeams = (problems: { code: string; args: readonly string[] }[]): object => {

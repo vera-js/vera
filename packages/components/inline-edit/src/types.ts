@@ -10,3 +10,20 @@ declare global {
     inlineeditsave: CustomEvent<InlineEditSaveDetail>;
   }
 }
+
+/** The page's own field. */
+export type Field = HTMLInputElement | HTMLTextAreaElement;
+
+/** A field served as one that is edited in place. */
+export type Edit = {
+  on: (event: Event) => void;
+  /** A press on the page's save or cancel button, or on what else belongs to the field, is down: focus leaving the field for it is not "leaving". */
+  press: () => void;
+  /** Focus left the field, or what is around it. */
+  left: () => void;
+  part: (name: string | null) => void;
+  /** The field's value is the saved one, after a reset. */
+  settle: () => void;
+  unfail: () => void;
+  stop: () => void;
+};

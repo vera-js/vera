@@ -3,10 +3,9 @@ import { borrow, dragOn, labelName, listenFor, onReset, serveFound, tellField, w
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { between, canvas, opaque, START, withAlpha } from './color.js';
-import type { Canvas } from './color.js';
 import { CHECKS } from './sheet.structure.js';
 import { along, around, clause, drawable, insert, isToken, move, positions, read, remove, setClause, setColor, setKind, setPlace, slice, widest } from './text.js';
-import type { Gradient, Item, Kind, Moved } from './text.js';
+import type { Canvas, Gradient, Item, Kind, Moved } from '../types.js';
 
 /** On the host: the tag, or the page's own box, which writes it. */
 const MARK = 'data-vera-gradient-editor';

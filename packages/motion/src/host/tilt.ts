@@ -9,8 +9,8 @@
  * toward its target by the pointer driver's time constant and writes `--vm-p` as that driver does. A window's listeners
  * are attached with its first element and removed with its last, and while the visitor asks for less motion.
  */
-import { readTilt, tilt as reading, tiltValue, type Tilt } from '../tilt.js';
-import type { MotionKernelSeams, MotionPointerSource } from '../types.js';
+import { readTilt, tilt as reading, tiltValue } from '../tilt.js';
+import type { MotionKernelSeams, MotionPointerSource, Tilt } from '../types.js';
 import { whileAllowed } from './allowed.js';
 import { needsKernel } from './kernel.js';
 

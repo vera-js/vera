@@ -1,14 +1,4 @@
-/** One mistake found. `code` names it for good; `level` decides the exit code. */
-export type Problem = { code: string; level: 'error' | 'warning'; file: string; line: number; column: number; subject: string; message: string; fix: string };
-/** What a run read, and what it could not, so a silence is never taken for an answer. */
-export type Report = {
-  version: string;
-  problems: Problem[];
-  /** Vera's packages met in the pages, the modules or the lockfile. */
-  packages: string[];
-  read: { pages: number; modules: number; lockfile: string | null };
-  notRead: { file: string; line: number; why: string }[];
-};
+import type { Problem, Report } from './types.js';
 
 /** By key, in the order each key is met. (`Map.groupBy` is newer than the library this repository's own type check reads.) */
 export const grouped = <Item>(items: Item[], keyOf: (item: Item) => string): Map<string, Item[]> => {

@@ -9,8 +9,7 @@ import { intersection } from './intersection.js';
 import { pointer } from './pointer.js';
 import { presets } from './presets.js';
 import { scroll } from './scroll.js';
-import type { MotionHostOptions, MotionKernelSeams } from '../types.js';
-import type { MotionBundle } from './bundle.js';
+import type { MotionBundle, MotionHostOptions, MotionKernelSeams } from '../types.js';
 
 /** The host first, so each driver finds it, then the parts in the order a page lists them. */
 const connect = (seams: MotionKernelSeams): void => {

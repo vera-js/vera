@@ -8,11 +8,8 @@
 
 import { misuse } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
+import type { MarkupCheck, MarkupElement, MarkupKind } from '../types.js';
 
-/** Kinds of a value: any text, or an address whose scheme is looked at. */
-type MarkupKind = 'text' | 'url';
-/** An element that a plugin allows beside ours: a name, or one with attributes of its own. */
-export type MarkupElement = string | { readonly tag: string; readonly attributes: Readonly<Record<string, MarkupKind>> };
 type Names = Readonly<Record<string, MarkupKind>>;
 
 const EVERY: Names = { class: 'text', dir: 'text', lang: 'text', title: 'text', role: 'text' };
@@ -82,18 +79,6 @@ const isStyle = (text: string, passed: (value: string) => boolean): boolean =>
   });
 
 export const isPlain = (value: unknown): value is string | number | boolean | null => value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
-
-/** What keeps a plugin's drawing and a pasted text from running anything. */
-export type MarkupCheck = {
-  /** What is wrong with a drawing, or null: words for the plugin's author, in production an empty text. `passed` answers for a value that the node's own `validate` let through. */
-  refused: (answer: unknown, passed?: (value: string) => boolean) => string | null;
-  /**
-   * The body of a document that loads and runs nothing, with only what is allowed in it. It is for an editor's parser, whose schema drops what it does not name, and
-   * never for a page: `class` and `data-…` are kept, and a page's styles and libraries listen to them. Parsed by `doc`'s own window, the
-   * field's: a global `DOMParser` is another realm's in a frame, and there is none in a server's DOM.
-   */
-  clean: (html: string, doc: Document) => HTMLElement;
-};
 
 /** The body of `html` in a document that loads and runs nothing, parsed by `doc`'s own window. */
 export const parsedBy = (html: string, doc: Document): HTMLElement => {

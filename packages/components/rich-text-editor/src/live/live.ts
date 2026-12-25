@@ -9,8 +9,7 @@ import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Command, Plugin, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { scrollerOf, shownOf, tellField, writeField } from '@verajs/components-utils';
-import type { LiveField } from '@verajs/components-utils';
-import type { RichTextPlugin } from '../types.js';
+import type { Known, Live, PageChange, RichTextPlugin } from '../types.js';
 import { clipboard } from './clipboard.js';
 import { fromPage, once } from './doubled.js';
 import { BASE_KEYS, FEATURES, undoing } from './features.js';
@@ -22,17 +21,17 @@ import { tools } from './tools.js';
 import { linking } from './linking.js';
 import { keyTable } from './key-table.js';
 import { uploading } from './image.js';
-import { pageChange, past, putIn, type PageChange } from './page-change.js';
+import { pageChange, past, putIn } from './page-change.js';
 import { schemaOf } from './schema.js';
 import { isUntrusted } from './directives.js';
 import { isKept, valueOf } from './value.js';
-import type { Known } from './value.js';
 
 export { isKept } from './value.js';
 /** A block's move, for another entry (the List View) to import by `./live`'s name, so the page loads one copy of the engine. */
 export { dropAt, moved } from './features.js';
 /** The keys by command, for the shortcuts panel, by the same name. */
-export { keysOf, type KeyRow } from './key-table.js';
+export { keysOf } from './key-table.js';
+export type { KeyRow, Live } from '../types.js';
 
 /** What the live editor is made with. */
 export type LiveOptions = {
@@ -57,28 +56,6 @@ export type LiveOptions = {
   upload?: (file: File) => Promise<string> | null;
   /** Where the editor keeps its durable preferences (the blocks used last), read when one is read or written: null where the page names none. */
   remember?: () => string | null;
-};
-
-/** The live editor, once it is loaded. */
-export type Live = LiveField & {
-  /** The engine's own view, for this package's tests: the element never hands it out. */
-  prose: EditorView;
-  /** Runs a command by its name; false where none has that name, it had nothing to do, the page refused it, or nothing may be written. */
-  format: (name: string, value?: string) => boolean;
-  /** Whether `name` is on at the selection, by the plugin that knows; false where none does. */
-  isOn: (name: string, value?: string) => boolean;
-  /** Whether a plugin has a command of that name. */
-  has: (name: string) => boolean;
-  /** Draws the placeholder and prompt again. */
-  redraw: () => void;
-  /**
-   * Where the selection is drawn, in viewport pixels: the box around its two ends, or null where nothing is selected, the editor has no focus,
-   * or the selection is out of what its scroller shows. Where a floating toolbar goes: in the top layer no pane clips it, so it is shown only
-   * while what it is for is seen.
-   */
-  selectionBox: () => { left: number; right: number; top: number; bottom: number } | null;
-  /** The toolbar that floats on the selection now (`toolbar="floating"`), or null for none: placed again, or given back. */
-  float: (toolbar: HTMLElement | null) => void;
 };
 
 /**

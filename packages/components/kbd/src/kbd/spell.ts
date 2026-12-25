@@ -8,10 +8,8 @@
  * list serves both. Other keys keep the order written.
  */
 
-import { platformOf as sharedPlatformOf, shortcutModifier, type Platform as SharedPlatform, type ShortcutModifier } from '@verajs/components-utils';
-
-/** Which spelling: Apple's symbols, Windows' words, or everyone else's words. */
-export type Platform = SharedPlatform;
+import { platformOf as sharedPlatformOf, shortcutModifier, type ShortcutModifier } from '@verajs/components-utils';
+import type { Platform, SpelledKey } from '../types.js';
 
 /**
  * The reader's platform, by the one check every Vera component shares: `userAgentData.platform`
@@ -26,9 +24,6 @@ const PLATFORMS: readonly string[] = ['apple', 'windows', 'other'];
 export const isPlatform = (given: string | null): given is Platform => PLATFORMS.includes(given as string);
 /** The platform an attribute names, else the reader's, read anew each time. */
 export const readerOr = (given: string | null, doc: Document): Platform => (isPlatform(given) ? given : platformOf(doc.defaultView?.navigator ?? {}));
-
-/** One key as shown: its visible text, and the word to speak when that text is a symbol (`null` when it is a word). */
-export type SpelledKey = { readonly text: string; readonly word: string | null };
 
 /** What an author may write for each modifier is components-utils' (`shortcutModifier`), the words menu and command-palette read too. */
 type Modifier = ShortcutModifier;

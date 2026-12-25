@@ -24,11 +24,7 @@ import { deliveryFor, enableMotion as forceRoots, mediaBlock, unforced, writeKey
 import { vocabulary } from './host.js';
 import { gated } from './intersection.js';
 import { STAGGER_BACK_PROPERTY, STAGGER_PROPERTY } from './properties.js';
-import type { MotionStop } from './compile.js';
-import type {
-  MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionLoop,
-  MotionServed, MotionVocabulary,
-} from '../types.js';
+import type { MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionLoop, MotionServed, MotionStop, MotionVocabulary } from '../types.js';
 import { needsKernel } from './kernel.js';
 
 declare const __DEV__: boolean;

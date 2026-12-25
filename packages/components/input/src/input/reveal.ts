@@ -1,4 +1,5 @@
 import { place } from './place.js';
+import type { Revealer } from '../types.js';
 
 /** While the text can be read, nothing may send it out to be checked, or change it. */
 const KEPT = [
@@ -7,8 +8,6 @@ const KEPT = [
   ['autocorrect', 'off'],
 ] as const;
 
-/** Switches a password input to text and back, and says which on `button`. `hide` does nothing to a hidden one. */
-export type Revealer = { set: (shown: boolean) => void; hide: () => void };
 export const revealer = (input: HTMLInputElement, button: Element): Revealer => {
   let before: (string | null)[] | null = null;
   const set = (shown: boolean): void => {

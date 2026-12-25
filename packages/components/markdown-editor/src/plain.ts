@@ -24,4 +24,4 @@ export const receive = (box: HTMLElement, text: string, options?: ReceiveOptions
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { MarkdownChange, MarkdownCommand, MarkdownCommandState, MarkdownEditor, MarkdownFilesDetail, MarkdownFormatDetail, MarkdownMethods, MarkdownPlugin, MarkdownState } from './types.js';

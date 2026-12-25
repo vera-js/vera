@@ -78,4 +78,4 @@ export const adopt = (root: Document | ShadowRoot): void => {
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { OtpCompleteDetail } from './types.js';

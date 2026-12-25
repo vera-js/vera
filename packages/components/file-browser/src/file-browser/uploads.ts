@@ -4,11 +4,8 @@
  */
 import { words } from '@verajs/components-utils';
 import type { DroppedFile } from '@verajs/components-utils';
+import type { FileConflict, FileUploadOptions } from '../types.js';
 
-/** What is done where a name is there already. */
-export type FileConflict = 'replace' | 'keep';
-/** What a source's `upload` is handed beside the file. */
-export type FileUploadOptions = { signal: AbortSignal; onprogress: (share: number) => void; conflict: FileConflict | null };
 type Send = (file: File, to: string, options: FileUploadOptions) => Promise<unknown>;
 
 /** `base` is the folder the whole drop went to: `to` may be deeper. */

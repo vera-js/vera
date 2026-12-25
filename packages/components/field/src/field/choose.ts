@@ -5,6 +5,7 @@
  * the browser's `validationMessage` (its own words, localized), so an empty catch-all part shows the browser's message.
  * A part `data-when="server"` is never chosen here: it is a server's standing error, which the element shows itself.
  */
+import type { ErrorPart } from '../types.js';
 
 /** The `ValidityState` keys a `data-when` may name (every one but `valid`, which is never an error). */
 export const VALIDITY_KEYS = [
@@ -24,9 +25,6 @@ type ValidityKey = (typeof VALIDITY_KEYS)[number];
 
 /** What the chooser reads of the control: its validity flags and the browser's message. */
 export type Validity = { readonly valid: boolean; readonly validationMessage: string } & Readonly<Partial<Record<ValidityKey, boolean>>>;
-
-/** One error part as the chooser sees it: its `data-when` (null when absent) and its own trimmed text. */
-export type ErrorPart = { readonly when: string | null; readonly text: string };
 
 /** The part to show (its index in the parts given) and the text to show in it; null when nothing shows. */
 type Choice = { readonly index: number; readonly text: string } | null;

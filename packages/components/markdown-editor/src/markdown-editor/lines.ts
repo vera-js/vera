@@ -1,29 +1,10 @@
 /** **What a line of Markdown starts with**, and where the code fences are. Pure: text in, positions out. */
+import type { Line } from '../types.js';
 
 export const startOf = (text: string, at: number): number => (at === 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1);
 export const endOf = (text: string, at: number): number => {
   const end = text.indexOf('\n', at);
   return end < 0 ? text.length : end;
-};
-
-/** What a list's line is. */
-export type ListKind = 'bullets' | 'numbers' | 'tasks';
-
-/** A line's parts, as positions in the text: the quote's marks, then the indent and the item's mark, then a heading's, then the words. */
-export type Line = {
-  from: number;
-  to: number;
-  /** After the quote's marks; `from` with none. */
-  quoted: number;
-  list: ListKind | null;
-  /** The item's mark with the space after it, its box included; both at the indent's end with none. */
-  mark: [from: number, to: number];
-  /** `-`, `12.` and so on, with no space and no box. */
-  sign: string;
-  heading: number;
-  words: number;
-  /** The end of the line of `===` or `---` that makes it a heading; `to` with none. */
-  under: number;
 };
 
 const QUOTE = /^ {0,3}>(?: ?>)* ?/;

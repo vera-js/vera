@@ -1,15 +1,4 @@
-/**
- * **A list of a text's headings in a nav the page owns**, for the editors' outlines: an ordered list nested by level, a button for each heading, and the one the caret is
- * under marked `aria-current="location"`. It is written only where the headings' levels or words changed, and the mark only where it moves.
- */
-export type OutlineHeading = { at: number; level: number; text: string };
-/** A nav that lists a text's headings, kept in step with it. */
-export type OutlineList = {
-  /** The headings as they are now, in order, and where the caret is. */
-  set: (headings: OutlineHeading[], from: number) => void;
-  /** The nav as it was found. */
-  release: () => void;
-};
+import type { OutlineHeading, OutlineList } from './types.js';
 
 /** Two outlines alike: the same levels and words. Positions are not compared: they move with every key above them. */
 const same = (a: OutlineHeading[], b: OutlineHeading[]): boolean =>

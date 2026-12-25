@@ -31,3 +31,33 @@ export interface InputElement extends InputHost {
   /** The input's current text, `''` with no input inside. A write fires no event, as on a plain input. */
   value: string;
 }
+
+/** What the clear decision reads of the input. */
+export type ClearState = {
+  readonly value: string;
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+  /** The input's `aria-expanded`: a composite (a combobox) owns Escape and clearing while its list is open. */
+  readonly expanded: string | null;
+};
+
+/** Writes a selector; `more` goes on what it finds. */
+export type Select = (more?: string) => string;
+
+/** How the look's selectors are written for one form: the element's, or the page's own input's. */
+export type Names = {
+  box: Select;
+  /** The input in the box, above a page's ordinary input rules. */
+  inner: string;
+  part: (name: string, more?: string) => string;
+  served: (value: string, more?: string) => string;
+  /** The box's attribute whose value is the size. */
+  size: string;
+  /** What a part beside the input carries, beside its name. */
+  mark: string;
+  /** Where a button gets a glyph of ours: the element's always, the page's own only while it is empty. */
+  glyph: string;
+};
+
+/** Switches a password input to text and back, and says which on `button`. `hide` does nothing to a hidden one. */
+export type Revealer = { set: (shown: boolean) => void; hide: () => void };

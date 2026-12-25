@@ -12,7 +12,7 @@ import { commands, format, insert, ready, receive, reveal, select, selectionOf, 
 import type { MarkdownHost } from './markdown-editor/serve.js';
 import type { MarkdownCommandState } from './types.js';
 
-export type * from './types.js';
+export type { MarkdownChange, MarkdownCommand, MarkdownCommandState, MarkdownEditor, MarkdownFilesDetail, MarkdownFormatDetail, MarkdownMethods, MarkdownPlugin, MarkdownState } from './types.js';
 
 /** The tag and the methods, handed to core's `define` by `register.ts`. No declared attribute: each is read when it is used. Each method is the function of its name. */
 export const options = {

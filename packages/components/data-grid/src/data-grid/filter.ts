@@ -6,7 +6,7 @@
 import { announce } from '@verajs/hooks/announce';
 import { borrow, composing, fold, languageOf, listenFor, matching, onReset, words } from '@verajs/components-utils';
 import { cellOf, shown } from './cells.js';
-import type { Way } from './serve.js';
+import type { Way } from '../types.js';
 
 const FIELD = 'input[data-vera-part="search"]';
 /** How long typing rests before the count is said: a message in the middle of it talks over the typed letters. */

@@ -5,11 +5,7 @@
  * what differs.
  */
 import { ChangeSet } from '@codemirror/state';
-
-/** A stretch of a text, by the places of its two ends. */
-export type TextRange = { from: number; to: number };
-/** A stretch, and what is put in its place. */
-export type TextEdit = TextRange & { insert: string };
+import type { TextEdit, TextRange } from './types.js';
 
 /** The most lines put in or taken out that are looked for one by one: the work grows with its square. Past it the whole run is one edit. */
 const MOST = 500;

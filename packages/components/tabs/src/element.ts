@@ -21,6 +21,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { PROSE } from './diagnostics.js';
 import { RULES, SHEET } from './tabs/styles.js';
+import type { TabChangeDetail, TabChangeReason } from './types.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = { tag: 'vera-tabs', attributes: ['value', 'activation', 'orientation', 'findable'], ownsChildren: true } as const;
@@ -32,11 +33,6 @@ interface TabsHost extends HTMLElement {
   orientation: string | null;
   findable: string | null;
 }
-
-/** Why the selected tab changed: a press, a key, find-in-page reaching a hidden panel, or the selected tab disabled. */
-export type TabChangeReason = 'pointer' | 'keyboard' | 'find' | 'disabled';
-/** `beforetabchange` and `tabchange`'s detail. */
-export type TabChangeDetail = { value: string; previous: string | null; reason: TabChangeReason };
 
 /** A tab's key: its `value`, else its position. */
 const keyOf = (tab: Element, index: number): string => tab.getAttribute('value') || String(index);

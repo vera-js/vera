@@ -6,8 +6,8 @@
 import { borrowStyle, parseDay } from '@verajs/components-utils';
 import { eventsOf, lastDay } from './days.js';
 import { columnsOf } from './hours.js';
-import type { SchedulerDay } from './views.js';
 import { ownName } from './words-on.js';
+import type { SchedulerDay } from '../types.js';
 
 /** A part over `span` days from the day `at`, in a line that no other part of its row has. `first`: the page's own node; `last`: the event ends in it. */
 type Part = { event: HTMLElement; at: number; span: number; line: number; first: boolean; last: boolean };

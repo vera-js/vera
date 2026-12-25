@@ -121,3 +121,51 @@ export type TreeIsOpen = (item: Element) => boolean | null | undefined;
 
 /** `treeload`: the empty lazy branch the user opened, to put its items in. */
 export type TreeLoadDetail = { item: Element };
+
+/** The element, with its methods and its properties. */
+export interface TreeHost extends HTMLElement {
+  selection: string | null;
+  /** Shows the items whose label holds `text` and the branches around them; answers how many match. Empty: no filter. */
+  filter(text?: string): number;
+  /** Opens a field for the item's name; answers whether it is open. */
+  rename(item: Element): boolean;
+  /** Opens or closes a branch; answers whether it is as asked. */
+  expand(item: Element, open?: boolean): boolean;
+  movable: string | null;
+  /** Yours: whether a person may move `items` there, by a drag or by the keys. Absent: wherever they can go. `moveInto` does not ask it. */
+  mayMove?: TreeMayMove | null;
+  /** Yours: whether a folder with no `aria-expanded` starts open. Asked once for each, before it is drawn; `undefined`, or no function: as it would be. */
+  isOpen?: TreeIsOpen | null;
+  acceptsFiles: string | null;
+  /**
+   * Moves items into a branch, or to the top level for null: in front of `before`, an item directly there, or to the end for null; answers whether they
+   * moved. With no `before` it is the branch that is meant: they go to its end, and one that is in it already stays where it is.
+   */
+  moveInto(items: Iterable<Element>, to: Element | null, before?: Element | null): boolean;
+  /** Gives the tree a drag that began outside it, in its `dragstart`; answers whether the tree took it. */
+  takeDrag(event: DragEvent, data: unknown, may?: (to: Element | null, before: Element | null) => boolean): boolean;
+}
+
+/** What the form reads of its element. JSX writes these as properties, and a property is not always on the attribute, so no attribute is read. */
+export type FieldHost = HTMLElement & {
+  readonly selection: string | null;
+  /** The field's name in a form; null: the tree submits nothing. */
+  readonly name: string | null;
+  /** The attribute's text, or a boolean given as a property. */
+  readonly required: string | boolean | null;
+  /** The valueMissing message; null: "Choose an item". */
+  readonly requiredMessage: string | null;
+};
+
+/** One tree's form side, kept on the element for its life. `last`: the name, rule and values last written. */
+export type Field = {
+  readonly host: FieldHost;
+  /** The author's list; taken again at each connect, since a framework may have swapped it. */
+  tree: HTMLElement;
+  /** The state it wrote first, when it became a field: what a form's reset goes back to. Undefined: not a field yet. */
+  defaults: string | undefined;
+  last: string | undefined;
+};
+
+/** The attribute that says of an item whether it is chosen, by the tree's `selection`; null where nothing is chosen. */
+export type Mark = 'aria-selected' | 'aria-checked' | null;

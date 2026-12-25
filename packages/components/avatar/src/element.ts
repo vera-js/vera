@@ -19,8 +19,9 @@ import { quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { warn } from './avatar/checks.js';
 import { hueOf, initialsOf } from './avatar/initials.js';
-import { fallbackFor, following, hasSource, pictureOf, same, namingOf, type Fallback } from './avatar/picture.js';
+import { fallbackFor, following, hasSource, pictureOf, same, namingOf } from './avatar/picture.js';
 import { LOOK, SHEET } from './avatar/sheet.js';
+import type { Fallback } from './types.js';
 
 /** The tag and the element's declared attribute, handed to core's `define` by `register.ts`. */
 export const options = {

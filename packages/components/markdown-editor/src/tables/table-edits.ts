@@ -4,9 +4,9 @@
  *
  * Each command makes a new list of rows. A row is written in the place of the line it lands on, so the signs of a quote or a list in front of each line stay.
  */
-import type { SyntaxNode, Tree } from '@lezer/common';
-import type { MarkdownChange, MarkdownState } from '../markdown-editor/commands.js';
+import type { SyntaxNode } from '@lezer/common';
 import { BLOCK, SEGMENTER } from '../markdown-editor/emphasis.js';
+import type { MarkdownChange, MarkdownState, TreeOf } from '../types.js';
 
 /** What is written of a line: `lead`, the cells with a bar between, `tail`. A table with no bars at its sides has '' and spaces there. */
 type Cells = { lead: string; cells: string[]; tail: string };
@@ -17,9 +17,6 @@ type Spot = { row: number; column: number; at: number };
 type TableAt = { rows: Row[]; first: Spot; last: Spot };
 /** The rows a command makes, and where the selection's ends are in them. */
 type Made = [rows: Cells[], first: Spot, last?: Spot];
-
-/** The tree of the text, read at least as far as `upto`; null where that is not known yet. */
-export type TreeOf = (upto: number) => Tree | null;
 
 const rowOf = (text: string, { from, to }: SyntaxNode): Row => {
   /** A bar after a backslash is the cell's own, in code too. */

@@ -4,8 +4,7 @@ import { afterPaint, composing, receiveInField, serveFound, swapField } from '@v
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
-import type { Live, Shown } from '../live/live.js';
-import type { CodePlugin, CodeProblem } from '../types.js';
+import type { CodePlugin, CodeProblem, Live, Shown } from '../types.js';
 
 /** Not mangled: what the box has is found by its functions, in whichever entry they are. */
 const CONTROLS = '_$veraCode$';
@@ -146,7 +145,6 @@ const serveField = (host: CodeHost, field: HTMLTextAreaElement, { subject, has, 
     swap.release();
   };
 };
-
 
 /** On the page's own box. */
 const MARK = '[data-vera-code-editor]';

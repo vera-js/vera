@@ -6,8 +6,7 @@
  * chroma there is at its lightness, and the thumb stands on that one. So what is shown, said and written is always one color.
  */
 import { toOklch, toText } from './color.js';
-import type { Hsva, Rgba } from './color.js';
-import type { Space } from './space.js';
+import type { Hsva, Rgba, Space } from '../types.js';
 
 /** The chroma at the right edge: a little over the most that sRGB has, 0.3225, a magenta's. */
 const MOST = 0.33;

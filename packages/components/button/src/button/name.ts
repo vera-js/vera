@@ -7,7 +7,7 @@
  */
 import { contentName, ownLabel } from '@verajs/components-utils';
 import { flat } from './decide.js';
-import type { NameReading } from './decide.js';
+import type { NameReading } from '../types.js';
 
 /** The text a sighted user sees: every text node not under a hidden subtree or the pending mark (aria-hidden shows). */
 const seen = (node: Node): string => {

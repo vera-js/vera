@@ -12,9 +12,10 @@ import { adoptOwnSheet, borrow, type Borrowed, ownNodes, plainStart } from '@ver
 import { diagnostic, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { lacks, warnLacks } from './otp-input/checks.js';
-import { type Code, codeOf, EDITS, isFocused, litAt, TYPED } from './otp-input/code.js';
+import { codeOf, EDITS, isFocused, litAt, TYPED } from './otp-input/code.js';
 import { LENGTH, LIT, SHOWN } from './otp-input/mark.js';
 import { RULES, SHEET } from './otp-input/sheet.js';
+import type { Code } from './types.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-otp-input', ownsChildren: true } as const;

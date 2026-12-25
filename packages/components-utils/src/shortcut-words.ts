@@ -3,9 +3,7 @@
  * them to `aria-keyshortcuts`, command-palette matches a key press by them. Each had its own table and they had drifted
  * ("Win+K" named a menu shortcut that a palette's grammar refused and kbd showed as a plain key).
  */
-
-/** A modifier key, by its role. */
-export type ShortcutModifier = 'ctrl' | 'alt' | 'shift' | 'meta';
+import type { ShortcutModifier } from './types.js';
 
 /** Every word an author may write for a modifier, lower-cased. `mod` is not here: it depends on the platform. */
 const WORDS: Readonly<Record<string, ShortcutModifier>> = {

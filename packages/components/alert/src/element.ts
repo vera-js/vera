@@ -15,6 +15,7 @@ import { markWord, nameBy, say, warn, WORD } from './alert/box.js';
 import { CLOSE, closeAlert, ENTERING } from './alert/close.js';
 import { wordOf } from './alert/decide.js';
 import { IMPORTANT, LOOK, SHEET } from './alert/sheet.js';
+import type { AlertHost } from './types.js';
 
 /** The tag and the element's declared attributes, handed to core's `define` by `register.ts`. */
 export const options = {
@@ -24,12 +25,6 @@ export const options = {
   foreignNodes: 'preserve',
   ownsChildren: true,
 } as const;
-
-/** What `define` hands the setup: the element, with its declared attributes as props. */
-export interface AlertHost extends HTMLElement {
-  variant: string | null;
-  variantLabel: string | null;
-}
 
 /** What the host's attributes are on an element of the page's own. */
 const MARKS = [['variant', 'data-vera-variant'], ['variant-label', 'data-vera-variant-label'], ['announce', 'data-vera-say'], ['data-vera-look', 'data-vera-look']] as const;

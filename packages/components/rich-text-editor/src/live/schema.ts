@@ -6,16 +6,13 @@
  * plugin draw what can run or load: a refused drawing is drawn as a plain box around its content, and development names the plugin.
  */
 import { DOMParser as ProseParser, Schema } from 'prosemirror-model';
-import type { AttributeSpec, Attrs, DOMSerializer, MarkSpec, Node as ProseNode, NodeSpec, NodeType, ParseRule, TagParseRule, Mark, DOMOutputSpec } from 'prosemirror-model';
+import type { AttributeSpec, Attrs, MarkSpec, Node as ProseNode, NodeSpec, NodeType, ParseRule, TagParseRule, Mark, DOMOutputSpec } from 'prosemirror-model';
 import { misuse, warnOnce } from '@verajs/shared-utils';
-import type { RichTextPlugin } from '../types.js';
+import type { Bagging, Drawings, Keeps, Made, MarkupCheck, RichTextPlugin } from '../types.js';
 import { PROSE } from '../diagnostics.js';
 import { isPlain, markupCheck } from './markup-check.js';
-import type { MarkupCheck } from './markup-check.js';
 import { bagged, dressed, styling } from './bag.js';
-import type { Bagging, Reading, Tags } from './bag.js';
 import { isBetween, isOwn, keepsOf, ownOf } from './own.js';
-import type { Keeps } from './own.js';
 
 /** The three the core cannot be without. `paragraph` is first of `block`, so it is the default block whatever a plugin adds. */
 const CORE: Record<string, NodeSpec> = {
@@ -56,8 +53,6 @@ const refusedDrawing = (owner: string, name: string, why: string): void => {
 type Making = { check: MarkupCheck; styleOf: ReturnType<typeof styling>; drawings: Drawings; pages: Pages; schema: () => Schema };
 /** What the page's own text is read by: each node's and mark's rules as they were given, and what it takes to have them hand over a bag. */
 type Pages = Record<'nodes' | 'marks', Record<string, { rules: readonly ParseRule[]; bagging: Omit<Bagging, 'reading'> }>>;
-/** What each node and mark draws of itself, checked: the writer's, which puts all that is the page's own on it, where `toDOM` puts what the editor shows. */
-type Drawings = Pick<DOMSerializer, 'nodes' | 'marks'>;
 
 /** What the spec keeps, less a tag that no drawing may have. The spec in the schema has this one, so the writer reads the same list. */
 const kept = (check: MarkupCheck, spec: NodeSpec | MarkSpec): Keeps => {
@@ -131,19 +126,6 @@ const blank = (draw: (attrs: Attrs | null) => DOMOutputSpec) => (attrs: Attrs | 
 
 /** The engine's own, which its types leave out: the rules of these specs in the order it asks them. */
 const { schemaRules } = ProseParser as unknown as { schemaRules: (of: Record<'nodes' | 'marks', object>) => ParseRule[] };
-
-/** A schema made of ours and the plugins', with all that reads and draws by it. */
-export type Made = {
-  schema: Schema;
-  check: MarkupCheck;
-  harmless: ReadonlySet<string>;
-  drawings: Drawings;
-  tags: Tags;
-  /** What a plugin's rule says is nothing, as one selector; empty where there is none. */
-  ignored: string;
-  /** The parser of the page's own text, for one way of reading it. */
-  parserOf: (reading: Reading) => ProseParser;
-};
 
 /** Throws where two plugins name one node, mark or command, or a plugin allows an element that can never be. */
 export const schemaOf = (plugins: readonly RichTextPlugin[]): Made => {

@@ -8,6 +8,7 @@
  */
 import { isDirective } from './directives.js';
 import { NEVER, isPictureData, isSafeAddress } from './markup-check.js';
+import type { Keeps, Own } from '../types.js';
 
 /**
  * What a value is held to: `refused` whatever it is, `any` at all, an `address` a link may have, a `picture`'s (that, or one written in the address), `candidates`
@@ -17,35 +18,6 @@ type Held = 'refused' | 'any' | 'address' | 'picture' | 'candidates' | 'addresse
 /** Whether the editor shows it: on every element, on a list and its items alone, or some of its declarations. */
 type Shown = 'yes' | 'lists' | 'some';
 
-/** An attribute as the page wrote it. */
-export type Pair = readonly [name: string, value: string];
-/**
- * **What the schema does not name of an element of the page's**, on the node or the mark it became. Each part is there only where it says something:
- *
- * - `attributes`, in their order; and on the elements the drawing has inside, by tag, `inner`.
- * - `tag`, where the drawing has another (`b` for `strong`).
- * - `bare`: a holder's first words had no `<p>` around them; on a paragraph, its own words.
- * - `lacks`: elements of the drawing the page did not write (a `pre` with no `code`).
- * - `before` a block, and `after` the last one in a holder: what stood there, in the page's characters.
- * - `nth`: of two marks over the same words, the one with the lower number is the outer one; and two alike with a number each stay two.
- */
-export type Own = {
-  readonly attributes: readonly Pair[];
-  readonly inner?: Readonly<Record<string, readonly Pair[]>>;
-  readonly tag?: string;
-  readonly bare?: true;
-  readonly lacks?: readonly string[];
-  readonly before?: string;
-  readonly after?: string;
-  readonly nth?: number;
-};
-
-/**
- * What a node's or a mark's spec says of what it keeps, under `keeps`: the other tags it may be written with (`b` for a drawing of `strong`), and the elements its
- * drawing has inside whose attributes are kept too (a figure's `img`). With `pageOnly` it is read from the page's own text and from nothing else, and
- * with `source` it is written as its `html` says. One list for the reader, for `validate`, for the editor's drawing and for the writer.
- */
-export type Keeps = { readonly tags?: readonly string[]; readonly inner?: readonly string[]; readonly pageOnly?: true; readonly source?: true };
 export const keepsOf = (spec: object): Keeps => (spec as { keeps?: Keeps }).keeps ?? {};
 /** The bag of a node or a mark, by its attributes. */
 export const ownOf = (attrs: Readonly<Record<string, unknown>>): Own | null => (attrs.own ?? null) as Own | null;

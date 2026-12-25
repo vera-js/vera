@@ -6,8 +6,8 @@
  * The input is REQUIRED and read where it is, never moved: there is no default render, because a control the script
  * made would be no control before the script runs.
  */
-import { borrow, type Borrowed } from './borrow.js';
-import type { CheckableServed } from './types.js';
+import { borrow } from './borrow.js';
+import type { Borrowed, CheckableServed } from './types.js';
 
 /**
  * **The input served: the first `<input>` of type checkbox in the host, in tree order, not inside another custom

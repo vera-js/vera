@@ -37,7 +37,7 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { parseLightOptions } from './parse-options.js';
 import { createTrigger } from './trigger.js';
-import type { Segment, SelectWindow } from '../window/window.js';
+import type { Segment, SelectWindow } from '../types.js';
 
 /**
  * **Past this many options a select draws only the rows in view**, and loads `./window` to do it. Most selects have a

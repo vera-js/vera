@@ -9,10 +9,10 @@
 import { effect, isServer } from '@verajs/core';
 import { afterPaint } from '@verajs/components-utils';
 import { format, ready, WAKE, wire } from './rich-text-editor/serve.js';
-import type { RichTextHost, Way } from './rich-text-editor/serve.js';
-import type { RichTextEditor } from './types.js';
+import type { RichTextHost } from './rich-text-editor/serve.js';
+import type { RichTextEditor, Way } from './types.js';
 
-export type * from './types.js';
+export type { RichTextEditor, RichTextFormatDetail, RichTextInsert, RichTextMethods, RichTextPlugin } from './types.js';
 
 /** The tag as its setup has it: with its properties. */
 type RichTextTag = RichTextHost & Pick<RichTextEditor, 'plugins' | 'prompt' | 'keptNote' | 'failedNote' | 'upload' | 'toolbar'>;

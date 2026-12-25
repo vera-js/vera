@@ -2,14 +2,13 @@
 import { warnOnce } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { holdsItems, labelOf } from './items.js';
+import type { Mark } from '../types.js';
 
 /** The attribute an item's value is in: under the tag, and under a list of the page's own. */
 type ValueName = 'data-value' | 'data-vera-value';
 /** What an item submits: that attribute's value, else its label's text. */
 const valueOf = (item: Element, by: ValueName): string => item.getAttribute(by) ?? (labelOf(item)?.textContent ?? '').trim();
 
-/** The attribute that says of an item whether it is chosen, by the tree's `selection`; null where nothing is chosen. */
-export type Mark = 'aria-selected' | 'aria-checked' | null;
 export const markOf = (selection: string | null): Mark =>
   selection === 'checkbox' ? 'aria-checked' : selection === 'single' || selection === 'multiple' ? 'aria-selected' : null;
 

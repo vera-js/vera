@@ -5,8 +5,9 @@
  */
 import { listenIn } from '@verajs/components-utils';
 import { watchFields } from './inline-edit/checks.js';
-import { type Edit, EDITS, editOf, type Field, isField } from './inline-edit/edit.js';
+import { EDITS, editOf, isField } from './inline-edit/edit.js';
 import { BUTTON, INSIDE, KEY, MARK } from './inline-edit/mark.js';
+import type { Edit, Field } from './types.js';
 
 type Served = Field & { [KEY]?: Edit };
 
@@ -78,4 +79,4 @@ export const adopt = (root: Document | ShadowRoot): void => {
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { InlineEditSaveDetail } from './types.js';

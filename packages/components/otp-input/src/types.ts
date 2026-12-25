@@ -10,3 +10,6 @@ declare global {
     otpcomplete: CustomEvent<OtpCompleteDetail>;
   }
 }
+
+/** A code's field, served. */
+export type Code = { on: (event: Event) => void; stop: () => void };

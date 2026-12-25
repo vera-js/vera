@@ -7,18 +7,11 @@
  * the list opens, so two editors given the same name share them. Without the name nothing is stored. Storage that is refused (a private
  * window, a sandboxed frame, a full quota) leaves the list to the visit.
  */
+import type { Recent } from '../types.js';
 
 /** How many blocks the list remembers. */
 const KEEP = 3;
 const PREFIX = 'vera-rich-text-editor:';
-
-/** The blocks used last, for the inserter. */
-export type Recent = {
-  /** The blocks used last, newest first, by their keys. */
-  keys: () => readonly string[];
-  /** `key` was used: it goes first. */
-  use: (key: string) => void;
-};
 
 /** The stored preferences under `name`: an object, or an empty one where there is none or it is not one. */
 const preferencesOf = (storage: Storage, name: string): Record<string, unknown> => {

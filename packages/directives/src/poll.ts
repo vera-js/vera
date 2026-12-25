@@ -19,7 +19,8 @@
  * - **GET only**: a request that changes something would change it again on every tick.
  */
 import { cappedWait, catchUpWait, nextStep, rhythmOf, span } from './poll-rhythm.js';
-import type { Poll } from './remote.js';
+import type { Poll } from './types.js';
+export type { Poll } from './types.js';
 
 /** What a reader does with a page in front of them. */
 const INPUT = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
@@ -134,4 +135,3 @@ export const poll: Poll = () => {
     };
   };
 };
-export type { Poll } from './remote.js';

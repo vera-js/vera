@@ -2,13 +2,7 @@
  * **A color's arithmetic**, with no DOM. The working color is kept in channels and text is output only: gray has no hue and black no
  * saturation, so a color read back from its own text would lose them in the middle of a drag.
  */
-
-/** Hue 0 to 360, the others 0 to 1. */
-export type Hsva = { h: number; s: number; v: number; a: number };
-/** sRGB, each 0 to 1. */
-export type Rgba = { r: number; g: number; b: number; a: number };
-/** How a color is written. */
-export type Format = 'hex' | 'rgb' | 'oklch';
+import type { Format, Hsva, Rgba } from '../types.js';
 
 export const toRgba = ({ h, s, v, a }: Hsva): Rgba => {
   const channel = (n: number): number => {

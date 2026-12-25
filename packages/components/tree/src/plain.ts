@@ -93,4 +93,4 @@ export const adopt = (root: Document | ShadowRoot): void => void adoptMarked(roo
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { Checks, RenameField, Sifted, TreeDropDetail, TreeFilesDetail, TreeIsOpen, TreeLoadDetail, TreeMayMove, TreeMoveDetail, TreeReason, TreeRenameDetail, TreeRenameEndDetail, TreeSelectDetail, TreeSelectKind, TreeToggleDetail, Way, Wired } from './types.js';

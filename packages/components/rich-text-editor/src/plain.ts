@@ -38,4 +38,4 @@ export const format = (box: HTMLElement, name: string, value?: string): boolean 
 
 if (typeof document !== 'undefined') adopt(document);
 
-export type * from './types.js';
+export type { RichTextEditor, RichTextFormatDetail, RichTextInsert, RichTextMethods, RichTextPlugin } from './types.js';

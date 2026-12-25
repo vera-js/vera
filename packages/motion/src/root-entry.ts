@@ -11,11 +11,10 @@
  * À la carte, each part has its own entry too (`./host`, `./intersection`, `./scroll`, `./pointer`, `./presets`).
  */
 export { motion } from './host/whole.js';
-export type { MotionBundle } from './host/bundle.js';
 /** Show motion while the system asks for less, in development only; a no-op in production. */
 export { enableMotion } from './host/host.js';
 export { intersection } from './host/intersection.js';
 export { scroll } from './host/scroll.js';
 export { pointer } from './host/pointer.js';
 export { presets } from './host/presets.js';
-export type { MotionHostOptions, MotionDriver, MotionCompiled, MotionDelivery, MotionDeclaration, MotionWrite, MotionVocabulary, MotionKernelSeams } from './types.js';
+export type { MotionBundle, MotionCompiled, MotionDeclaration, MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionVocabulary, MotionWrite } from './types.js';

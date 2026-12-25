@@ -10,5 +10,5 @@
 import { serveWith } from './host/serve.js';
 
 export const renderHostMotion = serveWith();
-export type { RenderHostMotionOptions, RenderHostMotionReport } from './host/serve.js';
-export type { MotionServerPage } from './types.js';
+export type { RenderHostMotionOptions } from './host/serve.js';
+export type { MotionServerPage, RenderHostMotionReport } from './types.js';

@@ -39,8 +39,8 @@ import { REMOTE } from './options.js';
 import { PROSE } from './remote-diagnostics.js';
 import { claimCommit, commitFlip } from './flip.js';
 import { isObject } from './parse.js';
-import type { Directive, Ctx, EngineConnector, ListChange } from './types.js';
-
+import type { Ctx, Directive, EngineConnector, ListChange, Poll } from './types.js';
+export type { Poll, PolledFetch, Polling } from './types.js';
 
 /**
  * The pack's PAGE POLICY — `remote({ … })`, applied before any element activates.
@@ -92,31 +92,6 @@ export type RemoteOptions = {
   readonly poll?: Poll;
 };
 
-/** One apply's request, as a polling module needs it. */
-export type PolledFetch = {
-  readonly element: Element;
-  readonly context: Ctx;
-  /** The directive's value, its entries still to be evaluated. */
-  readonly cfg: Readonly<Record<string, unknown>>;
-  readonly method: string;
-  readonly href: string;
-  /** Asks again, as a tick; nothing while a request is under way. */
-  readonly call: () => unknown;
-};
-/**
- * What `poll` answers for one apply. After `stop` the other two do nothing: a request that outlives its apply (`on:
- * 'load'` is not aborted) says nothing about the next one.
- */
-export type Polling = {
-  /** An answer's body, before it is applied; true when a tick brought what is there already, so it is left alone. */
-  readonly answer: (body: string, tick?: boolean) => boolean;
-  /** The request is over, answered or not. */
-  readonly end: () => void;
-  readonly stop: () => void;
-};
-/** `poll`: called once per element, then once per apply; what outlives an apply (the step, the last body) is kept between. */
-export type Poll = () => (request: PolledFetch) => Polling | undefined;
-
 /** Page-level policy, set by the factory before any element activates. */
 let allowedOrigins: string[] = [];
 let headers: Record<string, string> = {};
@@ -167,7 +142,6 @@ const resolveUrl = (raw: unknown): { href: string; sameOrigin: boolean } | null 
 
 /** GET responses held for `cache:` replay — keyed by resolved URL, shared across elements. Only an answer that may be applied is held. */
 const responseCache = new Map<string, { at: number; json: boolean; body: string }>();
-
 
 /**
  * Development only: swapped markup carrying a refresh meta. Script does not run in markup set with `innerHTML`, but a

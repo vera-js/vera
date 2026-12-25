@@ -9,10 +9,3 @@
  * Wiring a part beside a bundle that holds it is the kernel's one-holder rule's to refuse (`kernel-seam-taken`, naming
  * the seam): the part is already connected.
  */
-import type { MotionHostOptions, MotionKernelSeams } from '../types.js';
-
-/** A set of motion modules as one: wired as it is, or called with options first. */
-export type MotionBundle = {
-  (options?: MotionHostOptions): (seams: MotionKernelSeams) => void;
-  (seams: MotionKernelSeams): void;
-};

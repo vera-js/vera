@@ -1,4 +1,5 @@
 /** Which attributes no `data-vd-bind-*` writes: one answer, for the directive and for a tool that offers them (`./compile.ts`). */
+import type { BindTarget } from './types.js';
 
 /**
  * Sinks a bound expression may never reach. Navigation and script: `href`, `src`, `srcdoc`, `xlink:href`, every `on*`;
@@ -32,9 +33,6 @@ const REFUSED_BIND = new Set([
 ]);
 /** A directive's own attribute in any namespace (`data-vd-x`, `data-acme-vd-x`), tested on the lower-cased name. */
 const DIRECTIVE_ATTR = /^data-(?:.+-)?vd-/;
-
-/** What is read of an element: any object with these two answers, so a tool needs no browser. */
-export type BindTarget = { readonly localName: string; getAttributeNames(): readonly string[] };
 
 /**
  * Whether `data-vd-bind-<name>` is refused. By name alone, but for two that depend on the element:

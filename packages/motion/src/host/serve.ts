@@ -22,7 +22,7 @@ import { compile, isSetting, kindOf, leavesOpen, loopLeftOut, read } from './com
 import { writeRule } from './deliver.js';
 import { vocabulary } from './host.js';
 import { textSheet } from './text-sheet.js';
-import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionServerPage, MotionServerTree } from '../types.js';
+import type { MotionDelivery, MotionDriver, MotionHostOptions, MotionKernelSeams, MotionKinetics, MotionServerPage, MotionServerTree, RenderHostMotionReport } from '../types.js';
 
 declare const __DEV__: boolean;
 
@@ -38,16 +38,6 @@ export type RenderHostMotionOptions = {
    * sheet**, and the first paint shows no motion state until the client delivers its own rules.
    */
   readonly nonce?: string;
-};
-
-/** What `renderHostMotion()` did, and what it could not. */
-export type RenderHostMotionReport = {
-  /** Elements marked and given rules. */
-  readonly rendered: number;
-  /** Elements this pass owns that could not be served (a refused value, no play driver wired). */
-  readonly skipped: number;
-  /** Every problem, as code and arguments, in the order met. */
-  readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[];
 };
 
 /** This call's sheet in a tree from an earlier run: its host sheet (`data-vm-sheet="host"`), or kinetics' sheet that

@@ -15,9 +15,7 @@
  *   `DeviceOrientationEvent.requestPermission()` in a tap; the drivers never ask, so until a page does, a tilt source
  *   rests at its center.
  */
-
-/** The device's last reading in the screen's frame, its neutral pose, and whether that pose is taken. */
-export type Tilt = { x: number; y: number; bx: number; by: number; set: boolean };
+import type { Tilt } from './types.js';
 
 export const tilt = (): Tilt => ({ x: 0, y: 0, bx: 0, by: 0, set: false });
 

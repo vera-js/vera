@@ -14,14 +14,10 @@ import { announce, underBusy } from '@verajs/hooks/announce';
 import { PROSE } from './diagnostics.js';
 import { serveLayer } from './notification-center/layer.js';
 import { RULES, SHEET } from './notification-center/sheet.js';
+import type { NotificationReadDetail, NotificationReadReason } from './types.js';
 
 /** The tag and the element's declared options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-notification-center', ownsChildren: true } as const;
-
-/** What marked the rows: their own button, "mark all", a link that was followed, or the opening (`read-on="open"`). */
-export type NotificationReadReason = 'button' | 'all' | 'link' | 'open';
-/** The detail of `beforenotificationread` and `notificationread`: the rows, each unread until the second. */
-export type NotificationReadDetail = { items: Element[]; reason: NotificationReadReason };
 
 const MARK = 'data-vera-notification-center';
 /** How long rows that arrive are counted together. */

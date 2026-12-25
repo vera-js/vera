@@ -5,11 +5,10 @@
  * attribute has neither, so no page should carry it.
  */
 import { compile, fail, FORBIDDEN_SEGMENTS, isId } from './expression-tier.js';
-import type { AtCall, AtOperand, Read, Thunk } from './expression-tier.js';
+import type { AtCall, AtOperand, Read, Thunk } from './types.js';
 
 export { bindRefuses } from './bind-refuses.js';
-export type { BindTarget } from './bind-refuses.js';
-export { directiveRefuses } from './directive-refuses.js';
+export type { BindTarget } from './types.js';
 
 /** Answers each call the language has no function for: its name as written, dots and all, and what its arguments came to. */
 export type ExpressionCall = (name: string, args: unknown[]) => unknown;

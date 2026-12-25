@@ -5,7 +5,7 @@
  * A mouse's drag is the platform's own, so Escape and the picture under the pointer are the engine's; a finger's is `hold.ts`. What is dragged is kept here and not read from the event: during
  * a `dragover` most engines let no data be read. The clipboard is never read or written: the two keys are heard, no more.
  */
-import type { SchedulerPlace, SchedulerReason } from '../types.js';
+import type { Moving, SchedulerPlace, SchedulerReason } from '../types.js';
 import { FIELD } from './days.js';
 import { serveEdge, within } from './edge.js';
 import { serveHold } from './hold.js';
@@ -30,19 +30,6 @@ type MoveCalls = {
   point: (to: SchedulerPlace | null) => void;
   /** What a cut event says of itself when a reader comes back to it. */
   cutText: () => string;
-};
-
-/** Moves events, by a drag or by cut and paste. */
-export type Moving = {
-  /** What Ctrl+X marked and the page still has. */
-  cut: () => HTMLElement[];
-  /** Whether the page took away all that was marked. */
-  lost: () => boolean;
-  mark: (items: readonly HTMLElement[]) => void;
-  takeDrag: (event: DragEvent | TouchEvent, data: unknown, may: (to: SchedulerPlace) => boolean) => boolean;
-  /** What `movable` asks of the list. */
-  refresh: () => void;
-  release: () => void;
 };
 
 const DROP = 'data-vera-drop';

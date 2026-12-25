@@ -12,8 +12,8 @@ import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { NUMBERS, partsIn, quartersOf, read, SIDES } from './image-cropper/parts.js';
 import { drag, fit, pinched, quarter, turnedCrop, zoomOf, zoomTo } from './image-cropper/rect.js';
-import type { Crop, Limits, Point } from './image-cropper/rect.js';
 import { ACROSS, RULES, SHEET, UPRIGHT } from './image-cropper/sheet.js';
+import type { Crop, Limits, Point } from './types.js';
 
 /** The tag and the element's options, handed to core's `define` by `register.ts`. Every attribute is read at use. */
 export const options = { tag: 'vera-image-cropper', ownsChildren: true } as const;

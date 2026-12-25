@@ -3,6 +3,7 @@ import { holdsMarkup, languageOf, tellField } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import { CUT, FROM, TICKS, TO, tickStops } from './mark.js';
+import type { NumberTexts, Served } from '../types.js';
 
 /**
  * When the value is read again. `input` and `change` are the user's, or a script's own after it wrote the value; heard in
@@ -13,33 +14,6 @@ import { CUT, FROM, TICKS, TO, tickStops } from './mark.js';
 export const EVENTS = ['input', 'change', 'focusin'];
 /** What ends a drag, and a key's press; a touch the browser takes for a scroll ends in a `pointercancel`. */
 const LET_GO = ['pointerup', 'pointercancel', 'keyup'];
-
-/** `formatRange` is in every engine the look is for, and in TypeScript's library from ES2023, one above this repo's. */
-interface NumberTexts extends Intl.NumberFormat {
-  formatRange(start: number, end: number): string;
-}
-
-/** What the element serves now. */
-export type Served = {
-  /** What its options begin with: nothing on the tag, `data-vera-` on the page's own. */
-  prefix: string;
-  /** The slider; of two, the low end. */
-  control: HTMLInputElement | null;
-  /** The high end, where the author wrote a second. */
-  high: HTMLInputElement | null;
-  value: Element | null;
-  release: (() => void) | undefined;
-  /** `aria-valuetext` is ours to write: a unit is asked, and the author wrote none. */
-  speaks: boolean;
-  /** The same for the high end's. */
-  speaksHigh: boolean;
-  /** The last text's formatter, and the language and unit it was made for. */
-  key: string | undefined;
-  format: NumberTexts | undefined;
-  timer: number | undefined;
-  /** Development: `range-value-markup` was said for this host. Never set in production. */
-  saidMarkup?: boolean;
-};
 
 /** An attribute written onto an author's node for as long as it is served, then put back to what it was, where it is still ours. */
 export const writes = (node: Element, name: string, value: string): (() => void) => {

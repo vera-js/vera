@@ -8,9 +8,8 @@
  * reader's press often sends only the first.
  */
 import { asideOf, offsetAt, offsetIn, placeAt, placeIn, roomFor, zoneAt } from './place.js';
-import type { Row, Zone } from './place.js';
 import { scrollersOf, scrollStep } from './scroll.js';
-import type { SortableChange, SortableOptions, SortablePlace, SortableReason } from './types.js';
+import type { Row, SortableChange, SortableOptions, SortablePlace, SortableReason, Zone } from './types.js';
 
 /** A button of the author's that can be pressed. Written out, since jsdom's selector engine refuses an `:is()` before a `:not()`. */
 const enabled = (part: string): string => `button[data-vera-part="${part}"]:not(:disabled,[aria-disabled="true"])`;

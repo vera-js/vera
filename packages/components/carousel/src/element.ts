@@ -10,15 +10,11 @@ import { effect, isServer } from '@verajs/core';
 import { announce } from '@verajs/hooks/announce';
 import { adoptOwnSheet, borrow, serveFound, words } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
-import { type Autoplay, autoplaying } from './carousel/autoplay.js';
-import { type Extent, nearest, pagesOf, ROUNDING } from './carousel/pages.js';
+import { autoplaying } from './carousel/autoplay.js';
+import { nearest, pagesOf, ROUNDING } from './carousel/pages.js';
 import { RULES, SHEET } from './carousel/sheet.js';
 import { PROSE } from './diagnostics.js';
-
-/** Why the page changed: a button of the element's, the user's own scroll, `goTo`, or the timer. */
-export type CarouselReason = 'button' | 'scroll' | 'script' | 'autoplay';
-/** `carouselchange`'s detail: the page now shown, from 0, of how many. */
-export type CarouselChangeDetail = { index: number; pages: number; reason: CarouselReason };
+import type { Autoplay, CarouselChangeDetail, CarouselReason, Extent } from './types.js';
 
 /** Where a served host keeps its `goTo`: a `_$…$` name the minifier leaves alone. */
 const GO = '_$veraCarouselGo$';

@@ -11,10 +11,9 @@ import { type Begin, latePart } from '@verajs/components-utils';
 import { diagnostic, SHARED } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { listOf, options, setup } from './element.js';
-import type { TreeHost } from './element.js';
 import { fieldName, fromHost, isRequired, resetForm, restoreForm, syncForm } from './tree/form.js';
 import { markOf } from './tree/values.js';
-import type { Field, FieldHost } from './tree/form.js';
+import type { Field, FieldHost, TreeHost } from './types.js';
 
 /** A tree that may be a field: the attributes and the state the form adds. */
 export interface TreeFieldHost extends TreeHost {

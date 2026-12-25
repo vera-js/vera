@@ -8,9 +8,7 @@
  * writes it.
  */
 import { isBetween } from './own.js';
-
-/** Where each top-level node of the page's own HTML begins and ends in its text. */
-export type Places = ReadonlyMap<Node, readonly [from: number, to: number]>;
+import type { Places } from '../types.js';
 
 const NONE: Places = new Map();
 /** A tag as the parser reads one, with quotes where a value may have them. A value with none is taken to its end: at each `/` in it there would be a second way to read on, and twenty of them would hang the page. */

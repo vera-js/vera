@@ -8,9 +8,7 @@
  * the next committed input judges from its own length (a reset and retype warns again with no reset hook), and text
  * still being composed (an IME) is judged once, at `compositionend`.
  */
-
-/** What the count has already said: nothing, the near-the-limit warning, or the limit itself. */
-export type Spoken = 0 | 1 | 2;
+import type { Spoken } from '../types.js';
 
 /** The count's next state, and what to say now (null: say nothing). */
 type Step = { readonly spoken: Spoken; readonly say: { readonly left: number } | null };

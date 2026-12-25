@@ -7,8 +7,8 @@ import { diagnostic } from '@verajs/shared-utils';
 import { rovingFocus } from '@verajs/hooks/roving-focus';
 import { createTypeahead } from '@verajs/hooks/typeahead';
 import { PROSE } from '../diagnostics.js';
-import type { BeforeMenuOpenDetail, MenuActionDetail, MenuActionReason, MenuFocus } from '../types.js';
-import { hoverOpens, listOf, opensMenu, outerOf, type StackHost, topOf } from './submenu.js';
+import type { BeforeMenuOpenDetail, MenuActionDetail, MenuActionReason, MenuFocus, Served, StackHost } from '../types.js';
+import { hoverOpens, listOf, opensMenu, outerOf, topOf } from './submenu.js';
 
 const ITEM = 'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
 const inert = (item: Element): boolean => item.getAttribute('aria-disabled') === 'true';
@@ -27,8 +27,6 @@ type Seat = {
   /** The items, each time they are read anew. */
   dressed?: (items: readonly HTMLElement[]) => void;
 };
-/** A menu that is served: shown from its trigger, or at a point. */
-export type Served = { show: (focus: MenuFocus) => void; at: (keyed: Element | null, x: number, y: number) => void; release: () => void };
 
 /** One menu with its trigger or its target. Everything written on the author's nodes is given back at the release. */
 export const serve = ({ host, menu, trigger, target, subject, parent, dressed }: Seat): Served => {

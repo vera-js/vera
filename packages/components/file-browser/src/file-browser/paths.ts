@@ -2,9 +2,7 @@
  * **The arithmetic of paths and pairs, with no DOM in it.** A folder's path ends in `/` and the top is `''`; what is before the last name is the
  * folder around it. Nothing else of a path is read, so `%`, `#` and any letter are a name's own.
  */
-
-/** What has another path now. A folder's pair is for all below it too. */
-export type FilePairs = readonly (readonly [from: string, to: string])[];
+import type { FilePairs } from '../types.js';
 
 /** `'a/b/'` to `'a/'`, `'a/b.txt'` to `'a/'`, `'a/'` to `''`. */
 export const parentOf = (path: string): string => path.slice(0, path.lastIndexOf('/', path.length - 2) + 1);

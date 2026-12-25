@@ -1,8 +1,7 @@
 /** **A text from outside for a component over a textarea**: what it says of it, and what is done where no live editor is there to put two texts together. */
 import { writeField } from './field-value.js';
+import type { Received } from './types.js';
 
-/** Where the person changed the same lines meanwhile, `clashes` are those in `now`, the text as it is, and nothing is written. */
-export type Received = { taken: true } | { taken: false; now: string; clashes: readonly { from: number; to: number }[] };
 /** How a text from outside is put in the field. */
 export type ReceiveOptions = {
   /** The text it was made from. Left out, the text as it is now. */

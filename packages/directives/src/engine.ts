@@ -17,8 +17,7 @@ import type { Hook, HookCallback } from '@verajs/core';
 import { parseValue, parseLiteral, isPath, isObject, sameValue } from './parse.js';
 import type { ValueError } from './parse.js';
 import type { Parsed, ParsedObject, Path } from './parse.js';
-import type { AnyDirective, Ctx, Directive, Rejection, EngineSeams, EngineConnector, KernelDirective, KernelSeams, ProvidedWrite } from './types.js';
-import type { BridgeItem, BridgeRegistrar } from './bridge.js';
+import type { AnyDirective, BridgeItem, BridgeRegistrar, Ctx, Directive, EngineConnector, EngineSeams, KernelDirective, KernelSeams, ProvidedWrite, Rejection } from './types.js';
 import type { Prose } from '@verajs/shared-utils';
 /**
  * Referenced ONLY inside `__DEV__` branches, which is what lets the whole module leave the
@@ -666,8 +665,6 @@ const writeKey = (el: Element, key: string, value: unknown) => {
   if (onServer() && !sameValue(raw[key], value)) serverWrites++;
   owner[key] = value;
 };
-
-
 
 /** Writes made during the current server pass that actually changed a value. */
 let serverWrites = 0;

@@ -5,6 +5,7 @@
  *
  * Not `momentOf` (the date and date-time parser): that one gives an instant, and refuses years before 1000.
  */
+import type { Week } from './types.js';
 
 const MS = 864e5;
 /** 0001-01-01 and 9999-12-31. */
@@ -42,9 +43,6 @@ export const dayIn = (month: number, date: number): number => Math.min(monthStar
 
 /** The day of the week, Sunday 0. */
 export const weekdayOf = (day: number): number => (((day + 4) % 7) + 7) % 7;
-
-/** The week's shape in a language: its first day and its weekend, Sunday 0. */
-export type Week = { first: number; weekend: readonly number[] };
 
 type WeekInfo = { firstDay: number; weekend: number[] };
 type WeekLocale = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };

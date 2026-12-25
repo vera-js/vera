@@ -8,10 +8,10 @@ import type { Extension } from '@codemirror/state';
 import type { EditorView, PluginValue } from '@codemirror/view';
 import type { Tree } from '@lezer/common';
 import { borrow } from '@verajs/components-utils';
-import type { MarkdownPlugin } from '../types.js';
+import type { MarkdownPlugin, TreeOf } from '../types.js';
 import { controlsOf, hostOf } from '../markdown-editor/host-of.js';
 import { canEdit, editedTable, isOn, TABLE_COMMANDS, tableAt } from './table-edits.js';
-import type { TableCommand, TreeOf } from './table-edits.js';
+import type { TableCommand } from './table-edits.js';
 
 /** The longest the text may be read for the buttons in one frame. */
 const MOST = 20;

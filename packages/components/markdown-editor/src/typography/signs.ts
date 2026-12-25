@@ -3,9 +3,8 @@
  * `isLiteral` is asked for those.
  */
 import { lineAt } from '../markdown-editor/lines.js';
+import type { TypographyQuotes } from '../types.js';
 
-/** The quotes around words, and those of a quote in a quote. A space in one is written with it. */
-export type TypographyQuotes = readonly [open: string, close: string, innerOpen: string, innerClose: string];
 /** Which signs `typography()` puts for what is typed. */
 export type TypographyOptions = {
   /** In place of the language's own; false leaves `"` and `'` as they are, but for an apostrophe inside a word. */

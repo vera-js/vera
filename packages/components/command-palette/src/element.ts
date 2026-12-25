@@ -14,9 +14,9 @@ import { adoptOwnSheet, borrow, borrowStyle, fold, isPopoverOpen, labelName, lan
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { best, nameOf, ranked } from './command-palette/commands.js';
-import type { Command } from './command-palette/commands.js';
 import { RULES, SHEET } from './command-palette/sheet.js';
 import { parseShortcut } from './command-palette/shortcut.js';
+import type { Command, CommandDetail } from './types.js';
 
 /** What `define` hands the setup: the element, with the opening its method calls while it is connected. `_$`, so no build mangles it. */
 export interface PaletteHost extends HTMLElement {
@@ -34,9 +34,6 @@ export const options = {
     },
   },
 } as const;
-
-/** `beforecommand`'s detail: the author's own link or button, and its `value`, else its name. */
-export type CommandDetail = { value: string; item: HTMLElement };
 
 const MARK = 'data-vera-command-palette';
 const COMMAND = 'a[href], button';

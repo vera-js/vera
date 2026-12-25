@@ -736,7 +736,6 @@ export type RuntimeElement = {
    */
   readonly geometryDependent: boolean;
 
-
   timelinePosition: number;
 
   /** Pointer-as-source (SPEC-POINTER): the sanitized chain, or null when scroll drives. */
@@ -1102,8 +1101,6 @@ export type MotionDelivery = {
 export type MotionWrite = (parent: CSSStyleSheet | CSSGroupingRule, selector: string,
   declarations: readonly MotionDeclaration[]) => void;
 
-
-
 /**
  * **`motion-kinetics`: the full runtime, wired as a module** (`@verajs/motion/kinetics`). The CSS drivers never import
  * it: an element whose value names a key its driver cannot play (`MotionDriver.needs`) is handed to it whole, looked up
@@ -1242,3 +1239,79 @@ export type MotionServed = {
   /** Writes the motion's rules, or none and answers false, where its gate leaves something open: the element is left out. */
   readonly rules: (delivery: MotionDelivery) => boolean;
 };
+
+/** A play in the page's hands. Each call but `seek` goes on from where it is. */
+export type Playback = {
+  /** Play to the end, from where it is; from the start when it is at its end. */
+  play(): Playback;
+  /** Hold it where it is. A loop stays held until `play`: scrolling, a gate or motion allowed again does not start it. */
+  pause(): Playback;
+  /** Play back to the start, from where it is. */
+  reverse(): Playback;
+  /** Go to a place in the play, from 0 to 1, and hold there. In an endless loop, a place in one pass, its gap counted. */
+  seek(progress: number): Playback;
+  /** How fast it plays: 1 as written, 2 twice as fast. A number above 0. It holds for what is playing and for what these
+   *  calls start; a play that scrolling starts later runs as written. */
+  rate: number;
+  /** Settles when nothing is left to play, or the element is gone; at once with no motion or under reduced motion. It never
+   *  rejects. An endless loop settles when it is stopped. A way back turned round before it is done is still the same run,
+   *  so it settles at the end of that; read it again for the next one. A loop held at its start has no run: at once. */
+  readonly finished: Promise<void>;
+};
+
+/**
+ * **One activation batch's generated values, by their text** (a region's `add` calls between two flushes, group.ts).
+ * A list of a hundred `fade-up`s generates once, as the server's render already does: measured on Chromium, 100
+ * elements wired at once, kinetics' synchronous activation read 8.6 → 6.7 ms with one value and 8.2 → 6.5 ms with seven,
+ * and 9.0 against 8.9 ms when every value differs.
+ *
+ * The text alone is the key because nothing else reaches the generator: `generateSimple` reads only `parsed`, and
+ * `parsed` differs between two elements carrying one text only in what the generator never reads (the node, its
+ * stagger offsets, its refusals). The region's parse context is fixed for the region's life, and a registration that
+ * could parse the text differently moves `vocabularyEpoch`, which bypasses the memo. Kept: only a non-null result, so a
+ * refusal regenerates and is reported for every element. A value with a length keyframe position is not kept either, to
+ * save work rather than for correctness: the flush regenerates such an element at its own size (`finishRuntimeElements`),
+ * so a shared record would only be delivered and replaced. The record is shared, so nothing writes to it (frozen in
+ * development).
+ */
+export type GenerateMemo = { readonly _epoch: number; readonly _byText: Map<string, Generated> };
+
+/** The device's last reading in the screen's frame, its neutral pose, and whether that pose is taken. */
+export type Tilt = { x: number; y: number; bx: number; by: number; set: boolean };
+
+/** A set of motion modules as one: wired as it is, or called with options first. */
+export type MotionBundle = {
+  (options?: MotionHostOptions): (seams: MotionKernelSeams) => void;
+  (seams: MotionKernelSeams): void;
+};
+
+/** One keyframe stop. */
+export type Stop = { at: number; value: string };
+
+/** One stop of a list: its place in percent, and its value as written. */
+export type MotionStop = Stop;
+
+/** What `renderHostMotion()` did, and what it could not. */
+export type RenderHostMotionReport = {
+  /** Elements marked and given rules. */
+  readonly rendered: number;
+  /** Elements this pass owns that could not be served (a refused value, no play driver wired). */
+  readonly skipped: number;
+  /** Every problem, as code and arguments, in the order met. */
+  readonly problems: readonly { readonly code: string; readonly args: readonly string[] }[];
+};
+
+/** One pack's contribution: its rows, and the tick functions it registers under the names its values use. */
+export type VocabularyItem = {
+  readonly rows: WirableTree;
+  readonly functions?: Readonly<Record<string, MotionFunction | MotionFunctionModule>>;
+  /**
+   * A preset table (`presets`): each name's motion value as TEXT, the lean host's own rows. The scroll driver answers
+   * classic's preset lookups from it, so an element the classic runtime takes (`{ preset: 'fade-up', play: 'scroll' }`)
+   * resolves the same names the host does: one table, read where it was wired.
+   */
+  readonly presets?: Readonly<Record<string, string>>;
+};
+
+/** What `seam('motion-vocabulary')` answers: the driver's registrar, or the list of packs waiting for one. */
+export type VocabularyRegistrar = { push: (item: VocabularyItem) => unknown };

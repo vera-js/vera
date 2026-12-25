@@ -3,9 +3,10 @@
  * box. None of them needs the script: what there is to clear, a busy input and a size are asked of the page's own attributes.
  */
 import { DANGER, FG_MUTED, FOCUS, lookedUnder } from '@verajs/components-utils';
-import { EDGE, lookOf, type Names, turning } from './look.js';
+import { EDGE, lookOf, turning } from './look.js';
 import { stepLook } from '../stepper/sheet.js';
 import { BOX, INPUT } from './mark.js';
+import type { Names } from '../types.js';
 
 const LOOKED = ':not([data-vera-look="none"])';
 const box = (more = ''): string => `:where(${BOX}${LOOKED}${more})`;

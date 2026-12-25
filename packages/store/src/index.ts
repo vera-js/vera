@@ -12,4 +12,5 @@
  */
 export { collections } from './collections.js';
 export { resource } from './resource.js';
-export type { Resource, ResourceOptions } from './resource.js';
+export type { ResourceOptions } from './resource.js';
+export type { Resource } from './types.js';

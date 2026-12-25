@@ -1,24 +1,7 @@
 import { LIGHT } from './own-sheet.js';
 import { isNews, listenIn, watchMarked } from './plain-form.js';
 import { holdsMarkup } from './served-text.js';
-
-/**
- * **The plain form of a component that keeps a text** (local-time, format-number, relative-time): the page's own marked element, its text written now and after each
- * change to it while it has its mark. There is no look to link, so the rule it is heard by, an animation of nothing, is adopted here. Our own writes are taken back out of the observer.
- */
-export type PlainText<T extends HTMLElement> = {
-  /** A `_$…$` name on the root and on each element: whichever copy of the package came first serves it. */
-  key: string;
-  /** The name of the animation. */
-  heard: string;
-  selector: string;
-  /** The tag that serves such an element itself. */
-  tag: string;
-  names: readonly string[];
-  write: (element: T) => void;
-  /** Takes out what `write` put beside the page's own, once the mark is off. */
-  gone?: (element: T) => void;
-};
+import type { PlainText } from './types.js';
 
 /**
  * Development: `look` at each element with the attribute `mark` as it comes and as an attribute of it changes, and not as its text does, which is ours. One on another

@@ -4,13 +4,12 @@
  * `./structure` puts this file in its place (`defaultRollupConfig`), so it exports the same names.
  */
 import { NARROW } from './narrow.js';
+import type { Form } from '../types.js';
 
 export const SHEET = '_$veraDialogStructure$';
 /** The document's sheet: the scroll lock. */
 export const LOCK_SHEET = '_$veraDialogLock$';
 
-/** Where the marks stand: on the element around the `<dialog>`, or on the page's own `<dialog>`. `at` is the dialog, with a guard on what carries the marks, and what follows it. */
-export type Form = { at: (guard?: string, rest?: string) => string; placement: string; narrow: string; nonmodal: string };
 const D = ':where(dialog[data-vera-part="dialog"])';
 export const TAG: Form = { at: (guard = '', rest = '') => `:where([data-vera-dialog]${guard}) > ${D}${rest}`, placement: 'placement', narrow: 'placement-narrow', nonmodal: '[nonmodal]' };
 

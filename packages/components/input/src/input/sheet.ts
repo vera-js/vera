@@ -28,9 +28,10 @@
  */
 
 import { lookedUnder } from '@verajs/components-utils';
-import { lookOf, type Names, turning } from './look.js';
+import { lookOf, turning } from './look.js';
 import { box, inner, part } from './selectors.js';
 import { RULES as WORKS } from './sheet.structure.js';
+import type { Names } from '../types.js';
 
 /** The root's key for the input's rules (`adoptOwnSheet`), a `_$…$` name the minifier leaves alone. */
 export const SHEET = '_$veraInputLook$';

@@ -10,9 +10,9 @@ import { adoptOwnSheet, borrowStyle, parseDay } from '@verajs/components-utils';
 import { eventsOf, lastDay } from './days.js';
 import { columnsOf, LEAST, minutesOf, spanOf, timeOf } from './hours.js';
 import { painter, partsOf, putStyle } from './later.js';
-import type { SchedulerFrame, SchedulerServed, SchedulerSpan, SchedulerView } from './views.js';
 import { weekStart } from './views.js';
 import { WEEK_LOOK, WEEK_SHEET } from './week-sheet.js';
+import type { SchedulerFrame, SchedulerServed, SchedulerSpan, SchedulerView } from '../types.js';
 
 /** What a press, a drag and an arrow go by, in minutes. */
 const STEP = 30;

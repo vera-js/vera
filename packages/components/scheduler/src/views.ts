@@ -7,5 +7,4 @@ export const parseDay = (text: string): number | null => dates.parseDay(text);
 export const isoOf = (day: number): string => dates.isoOf(day);
 export { daysBetween } from './scheduler/days-of.js';
 export { AGENDA, MONTH, weekStart } from './scheduler/views.js';
-export type { SchedulerPlace } from './types.js';
-export type { SchedulerDay, SchedulerFrame, SchedulerRules, SchedulerServed, SchedulerSpan, SchedulerView } from './scheduler/views.js';
+export type { SchedulerDay, SchedulerFrame, SchedulerPlace, SchedulerRules, SchedulerServed, SchedulerSpan, SchedulerView } from './types.js';

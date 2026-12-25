@@ -6,8 +6,9 @@
 import { adoptText, watchText, type PlainText } from '@verajs/components-utils';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-import { createWords, NAMES, update, warn, type Asking } from './relative-time/words.js';
+import { createWords, NAMES, update, warn } from './relative-time/words.js';
 import { unfollow } from './relative-time/clock.js';
+import type { Asking } from './types.js';
 
 export { update };
 

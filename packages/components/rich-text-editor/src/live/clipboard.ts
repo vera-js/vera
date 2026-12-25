@@ -6,7 +6,7 @@
 import type { Slice } from 'prosemirror-model';
 import type { EditorProps, EditorView } from 'prosemirror-view';
 import { bagless } from './bag.js';
-import type { MarkupCheck } from './markup-check.js';
+import type { MarkupCheck } from '../types.js';
 
 /** What a browser puts around the HTML it was given. */
 const AROUND = /<!--[^]*?-->|<\/?(?:html|head|body|meta)\b[^>]*>|\s+/gi;

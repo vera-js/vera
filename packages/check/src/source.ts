@@ -1,23 +1,4 @@
-/** A module's own imports, and the calls it makes to what it imported. `open`: an `import()` of a computed name, which may load anything. `tags`: the elements it defines, by a name written out. */
-export type Source = { imports: Import[]; calls: Call[]; open: boolean; tags: string[] };
-/** One `import`, `import()` or re-export of a module. */
-export type Import = {
-  from: string;
-  /** Where the statement or the `import()` starts. */
-  at: number;
-  /** `import('…')`: run when the line is, where a static one runs before the module. */
-  dynamic: boolean;
-  /** `*` for a whole namespace, `default` for the default. None for a re-export, or an import for its effect alone. */
-  names: Name[];
-};
-/** `onlyCalled`: the file does nothing with it but call it, so its calls are all there is. */
-export type Name = { imported: string; local: string; onlyCalled: boolean };
-/** `init(this, { mode: 'open' })`, by what it was imported as and from where. `list`: where the first argument is an array of imported names alone, each as it is or called with nothing but objects written there, what each is. */
-export type Call = { from: string; name: string; at: number; args: (Options | undefined)[]; list: { from: string; name: string }[] | undefined };
-/** An object literal passed to a call. `open`: it also holds a spread or a computed key, which cannot be read. */
-export type Options = { at: number; open: boolean; keys: { name: string; at: number }[] };
-/** Reads one module's text, or throws what the parser throws. */
-export type Read = (text: string, file: string) => Source;
+import type { Call, Import, Options, Read } from './types.js';
 
 type Node = { type: string; start: number; [key: string]: unknown };
 type Parser = { parse(text: string, options: object): unknown };

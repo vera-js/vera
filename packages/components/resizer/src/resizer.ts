@@ -9,11 +9,7 @@
 import { dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, shutsAt, words } from '@verajs/components-utils';
 import { quoted, warnOnce } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
-
-/** What moved it: a drag or a double click, a key, or find-in-page. */
-export type ResizerReason = 'pointer' | 'keyboard' | 'find';
-/** The target's size in whole pixels, 0 while it is collapsed. */
-export type ResizerResizeDetail = { size: number; collapsed: boolean; reason: ResizerReason };
+import type { ResizerReason, ResizerResizeDetail } from './types.js';
 
 const BAR = '[data-vera-resizer]';
 /** On a bar: its drag is listened for. On a root: it is. */

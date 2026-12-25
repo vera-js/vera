@@ -24,4 +24,4 @@ declare global {
   }
 }
 
-export type * from './types.js';
+export type { OtpCompleteDetail } from './types.js';

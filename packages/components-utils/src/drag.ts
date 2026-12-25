@@ -1,15 +1,4 @@
-/**
- * **One pointer's drag on a node**: capture, a second finger left out, Escape and a canceled pointer put back, and a scroll or a button
- * released outside missed by none of it. What is moved is the caller's.
- */
-export type DragCalls = {
-  /** Whether the press starts one. */
-  start: (event: PointerEvent) => boolean;
-  /** False ends it where it is. */
-  move: (event: PointerEvent) => boolean;
-  /** `back`: Escape, or the pointer was taken away. */
-  end: (back: boolean) => void;
-};
+import type { DragCalls } from './types.js';
 
 /** Answers the release: a drag that is under way is dropped with no call. */
 export const dragOn = (node: HTMLElement, { start, move, end }: DragCalls): (() => void) => {
