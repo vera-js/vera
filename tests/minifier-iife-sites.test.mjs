@@ -377,7 +377,7 @@ const PINS = {
    * (2026-12-17): when a styled element moved into another tree became restylable there, held gained a call to deliver
    * on its carried branch, so deliver has two callers (use and held) and stays a call, once per distinct hash per tree.
    */
-  'packages/styles/dist/vera-styles-css.min.js': 10, // 11 → 10 (2026-12-26): a helper left, or got a second caller
+  'packages/styles/dist/vera-styles-css.min.js': 10, // 11 → 10 (2026-12-26): what puts a page's css on has a second caller, the smaller directive engine's
   /**
    * treeOf, held and count (use's one call each), and since moved elements are restyled in their new tree, deliver
    * (held's carried branch) and styleFor (deliver's fallback without adopted sheets): 3 → 5 (2026-12-17). Those two run
