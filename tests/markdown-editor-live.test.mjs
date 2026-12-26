@@ -31,6 +31,7 @@ win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, 
 
 const { EditorState, EditorSelection } = await import('@codemirror/state');
 const { undo } = await import('@codemirror/commands');
+const { runScopeHandlers } = await import('@codemirror/view');
 const { ensureSyntaxTree, forceParsing } = await import('@codemirror/language');
 const { markdown, markdownLanguage } = await import('@codemirror/lang-markdown');
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
@@ -138,6 +139,47 @@ test('a table is drawn while the caret is not in it, its place is the cell\'s af
   assert.equal(field.value, `more ${text}`);
   live.showSymbols('always', null);
   assert.equal(drawn(), null, 'symbols: all is text');
+});
+
+test('Enter in a cell goes to the cell below, and from the last row to a line under the table; the row is never cut', () => {
+  const press = (more = {}) => runScopeHandlers(live.view, new win.KeyboardEvent('keydown', { key: 'Enter', ...more }), 'editor');
+  /** `¦` is the caret. */
+  const at = (marked) => {
+    open(marked.replace('¦', ''));
+    live.view.dispatch({ selection: { anchor: marked.indexOf('¦') } });
+  };
+  const shown = () => `${doc().slice(0, live.state.from)}¦${doc().slice(live.state.from)}`;
+  const table = (a, b, c, d, line = ' - | -- ') => `| ${a} | ${b} |\n|${line}|\n| ${c} | ${d} |`;
+  const plain = table('a', 'bc', '1', '**2**');
+  for (const symbols of ['caret', 'always'])
+    for (const [text, want] of [
+      [table('a¦', 'bc', '1', '**2**'), table('a', 'bc', '1¦', '**2**')],
+      [table('a', '¦bc', '1', '**2**'), table('a', 'bc', '1', '**2**¦')],
+      [table('a', 'b¦c', '1', ''), table('a', 'bc', '1', '¦')],
+      [table('a', 'bc', '1', '2', ' -¦ | -- '), table('a', 'bc', '1', '2¦')],
+      [table('a', 'bc', '1', '2').replace('| a', '|¦ a'), table('a', 'bc', '1¦', '2')],
+      [table('a', 'bc', '1', '2').replace('| 1', '¦| 1'), `${table('a', 'bc', '1', '2')}\n\n¦`],
+      [table('a', 'bc', '1', '**2¦**'), `${plain}\n\n¦`],
+      [`${plain}¦`, `${plain}\n\n¦`],
+      [`${table('a', 'bc', '¦1', '2')}\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\n\nafter`],
+      [`${table('a', 'bc', '¦1', '2')}\n# b`, `${table('a', 'bc', '1', '2')}\n\n¦\n# b`],
+      [`${table('a', 'bc', '¦1', '2')}\n\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\nafter`],
+      [`${plain}\n\naf¦ter`, `${plain}\n\naf\n¦ter`],
+      [`¦${plain}`, `\n¦${plain}`],
+    ])
+      for (const more of [{}, { shiftKey: true }]) {
+        at(text);
+        live.showSymbols(symbols, null);
+        assert.equal(press(more), true, 'CONTROL: the key is taken');
+        assert.equal(shown(), want, `${symbols}, ${JSON.stringify(text)}`);
+        if (doc() !== text.replace('¦', '')) undo(live.view);
+        assert.equal(doc(), text.replace('¦', ''), 'one step back');
+      }
+  const [from, to] = [plain.indexOf('a'), plain.indexOf('1')];
+  open(plain);
+  live.view.dispatch({ selection: { anchor: from, head: to } });
+  press();
+  assert.equal(doc(), plain, 'cells that are chosen stay');
 });
 
 test('the README\'s focus mode, as it is written there: the line of the caret alone has its class', async () => {

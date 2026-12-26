@@ -211,6 +211,23 @@ export const stepCell = (view: EditorView, back: boolean): boolean => {
   return true;
 };
 
+/** Enter with the caret in a table: to the end of the cell below, and from the last row to a line of its own under the table, which an empty one ends. Its row would be cut in two. */
+const enterCell = (view: EditorView): boolean => {
+  const { state } = view;
+  const { from, to, empty } = state.selection.main;
+  const table = state.field(drawing).tables.find((each) => each.from <= from && each.to >= to);
+  /** Right before the table there is room for a line. */
+  if (table === undefined || state.readOnly || (empty && from === table.from)) return false;
+  const { rows } = contentOf(state, table);
+  const now = rows.filter(([first]) => first !== undefined && state.doc.lineAt(table.from + first.at).from <= from).pop() ?? [];
+  const below = rows[rows.indexOf(now) + 1];
+  const cell = below?.[Math.max(0, now.filter(({ at }) => table.from + at <= from).length - 1)] ?? below?.[below.length - 1];
+  const at = cell === undefined ? table.to + 2 : table.from + cell.to;
+  const isThere = cell !== undefined || /^\n\n(?:\n|$)/.test(state.sliceDoc(table.to, table.to + 3));
+  view.dispatch({ ...(!isThere && { changes: { from: table.to, insert: '\n\n' } }), selection: { anchor: at }, scrollIntoView: true, userEvent: isThere ? 'select' : 'input' });
+  return true;
+};
+
 /** The editor's own step by a line goes over a block that is drawn: it ends at the table's near edge, which shows its text. */
 const into = (forward: boolean, extend: boolean) => (view: EditorView): boolean => {
   const { main } = view.state.selection;
@@ -228,6 +245,7 @@ const keys = Prec.high(
   keymap.of([
     { key: 'ArrowDown', run: into(true, false), shift: into(true, true) },
     { key: 'ArrowUp', run: into(false, false), shift: into(false, true) },
+    { key: 'Enter', run: enterCell, shift: enterCell },
   ]),
 );
 
