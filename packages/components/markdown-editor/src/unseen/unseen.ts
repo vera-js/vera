@@ -45,13 +45,13 @@ const past = (signs: readonly Range[], at: number, forward: boolean): number => 
 /** Those the signs belong to, the inner ones first. */
 const ownersOf = (signs: readonly Sign[]): [from: number, to: number][] =>
   [...new Map(signs.map(({ owner }) => [owner.join(), owner])).values()].sort((a, b) => a[1] - a[0] - (b[1] - b[0]));
-/** Those an edit may touch: on its first line and its last, and on the lines beside these, which a key may join, or bring to a line across. */
+/** Those an edit may touch: on its first line and its last, and on the lines beside these, which a key may join, over a gap too. */
 const near = (state: EditorState, signsOf: SignsOf, from: number, to: number): ReturnType<SignsOf> => {
   const { doc } = state;
   const [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
   const found = [...new Set([first - 2, first - 1, first, last, last + 1, last + 2, last + 3])]
-    .filter((number) => number > 0 && number <= doc.lines)
-    .flatMap((number) => signsOf(state, doc.line(number).from).filter(({ isRule }) => isRule === true || (number >= first - 1 && number <= last + 1) || (number > last && isGap(state, number - 1)) || (number === first - 2 && isGap(state, first - 1))));
+    .filter((number) => number > 0 && number <= doc.lines && ((number >= first - 1 && number <= last + 1) || isGap(state, number > last ? number - 1 : first - 1)))
+    .flatMap((number) => signsOf(state, doc.line(number).from));
   /** An underline is told of by the two lines it stands between. */
   return found.filter((sign, index) => sign.isUnder !== true || found.findIndex(({ from: its }) => its === sign.from) === index);
 };
@@ -98,19 +98,16 @@ const cutOf = (state: EditorState, given: ReturnType<SignsOf>, from: number, to:
       /** Of more than one empty line in sight the last goes, and the one before it is the gap then. */
       if (!isEmpty(doc.line(over).text) || over === 1 || isGap(state, over - 1) || !isEmpty(doc.line(over - 1).text)) from = doc.line(over).to;
     } else if (isGone) to = doc.line(aside(state, right - 1, 1)).from;
-    /** A line across goes itself before it stands at words. */
-    if (isGone && doc.lineAt(to).length > 0) from = given.find(({ isRule, to: end }) => isRule === true && end === from)?.from ?? from;
   }
+  const isWords = (number: number): boolean => number > 0 && !isEmpty(doc.line(number).text);
   for (const rule of given) {
     if (rule.isRule !== true) continue;
     /** A line across goes whole. */
     if (rule.from < to && rule.to > from) [from, to] = [Math.min(from, rule.from), Math.max(to, rule.to)];
-    /** The line break beside it is not taken out where words would come to stand at it: under them it would be the sign of a heading. It goes itself. */
+    /** A line break is not taken out where words would come to stand at it, or right over it: under them it would be the sign of a heading. It goes itself. */
     else if (met < 0) continue;
-    else if (rule.to === met && doc.lineAt(met + 1).length > 0) from = rule.from;
-    else if (rule.from === met + 1 && (doc.lineAt(from).length > 0 || (from > 0 && doc.lineAt(from - 1).length > 0))) to = rule.to;
-    /** Nor the empty line that keeps it from the words over it. */
-    else if (rule.from === met + 2 && doc.lineAt(met + 1).length === 0 && doc.lineAt(from).length > 0) to = rule.to;
+    else if (rule.to === from && isWords(doc.lineAt(to).number)) from = rule.from;
+    else if (rule.from === to && (isWords(doc.lineAt(from).number) || isWords(doc.lineAt(from).number - 1))) to = rule.to;
   }
   const [first, last] = [doc.lineAt(from), doc.lineAt(to)];
   const kept: Range[] = [];
@@ -385,12 +382,12 @@ const tableAt = (state: EditorState, at: number): SyntaxNode | null => {
   return node;
 };
 
-/** Enter where no list or quote takes it. */
+/** Enter where no list, quote or cell takes it. Behind a row of a table that is written by hand the next one is written. */
 const paragraph: Command = (view) => {
   const { state } = view;
   const { main, ranges } = state.selection;
   const { from, text } = state.doc.lineAt(main.from);
-  if (state.readOnly || ranges.length > 1 || isRaw(state, from)) return false;
+  if (state.readOnly || ranges.length > 1 || isRaw(state, from) || /^ {0,3}\|.*\|\s*$/.test(text)) return false;
   view.dispatch(state.replaceSelection(isEmpty(text) ? '\n' : '\n\n'), { scrollIntoView: true, userEvent: 'input' });
   return true;
 };
@@ -465,9 +462,9 @@ export const unseen = (words: SignsOf, freed: Freed): Extension => {
     Prec.high(
       keymap.of([
         { key: 'Enter', run: paragraph, shift: softBreak },
-      { key: 'ArrowDown', run: byLine(true, false), shift: byLine(true, true) },
-      { key: 'ArrowUp', run: byLine(false, false), shift: byLine(false, true) },
-      { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },
+        { key: 'ArrowDown', run: byLine(true, false), shift: byLine(true, true) },
+        { key: 'ArrowUp', run: byLine(false, false), shift: byLine(false, true) },
+        { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },
         { key: 'ArrowRight', run: beyond(signsOf, 'right', cursorCharRight), shift: beyond(signsOf, 'right', selectCharRight, true) },
         { key: 'Mod-Backspace', mac: 'Alt-Backspace', run: beyond(signsOf, 'back', deleteGroupBackward) },
         { key: 'Mod-Delete', mac: 'Alt-Delete', run: beyond(signsOf, 'on', deleteGroupForward) },

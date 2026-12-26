@@ -10,7 +10,7 @@ import type { EditorState, Extension, Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import type { Sign } from '../live/styling.js';
-import { frontAt, isGap } from './gaps.js';
+import { front as frontField, frontAt, isGap } from './gaps.js';
 
 /** A line's own sign. For the keys a task's is `- [ ] ` in one, though its box is drawn by itself: `ends` is where what is drawn here ends. */
 export type LineSign = Sign & {
@@ -196,4 +196,4 @@ const LOOK = EditorView.theme({
   '[data-vera-part=divider]': { display: 'inline-block', inlineSize: 'calc(100% - 4px)', margin: '0', verticalAlign: 'middle', border: '0', borderBlockStart: '1px solid currentcolor' },
 });
 
-export const drawn: Extension = [underlines, plugin, LOOK];
+export const drawn: Extension = [frontField, underlines, plugin, LOOK];

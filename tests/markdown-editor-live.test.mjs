@@ -36,6 +36,7 @@ const { ensureSyntaxTree, forceParsing } = await import('@codemirror/language');
 const { markdown, markdownLanguage } = await import('@codemirror/lang-markdown');
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
 const { hiddenSigns, marksOf } = await import(new URL('live/styling.ts', SRC).href);
+const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
 const { contentOf, tablesOf } = await import(new URL('live/tables.ts', SRC).href);
 const { EditorView } = await import('@codemirror/view');
 const { autoCloseTags } = await import('@codemirror/lang-html');
@@ -152,7 +153,7 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
   const table = (a, b, c, d, line = ' - | -- ') => `| ${a} | ${b} |\n|${line}|\n| ${c} | ${d} |`;
   const plain = table('a', 'bc', '1', '**2**');
   for (const symbols of ['caret', 'always', 'never'])
-    for (const [text, want] of [
+    for (const [text, soft, hard = soft] of [
       [table('a¦', 'bc', '1', '**2**'), table('a', 'bc', '1¦', '**2**')],
       [table('a', '¦bc', '1', '**2**'), table('a', 'bc', '1', '**2**¦')],
       [table('a', 'b¦c', '1', ''), table('a', 'bc', '1', '¦')],
@@ -169,21 +170,22 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
       [`${table('a', 'bc', '¦1', '2')}\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\n\nafter`],
       [`${table('a', 'bc', '¦1', '2')}\n# b`, `${table('a', 'bc', '1', '2')}\n\n¦\n# b`],
       [`${table('a', 'bc', '¦1', '2')}\n\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\nafter`],
-      [`${plain}\n\naf¦ter`, `${plain}\n\naf\n¦ter`],
+      [`${plain}\n\naf¦ter`, `${plain}\n\naf\n¦ter`, symbols === 'never' ? `${plain}\n\naf\n\n¦ter` : undefined],
       [`¦${plain}`, `\n¦${plain}`],
     ])
       for (const more of [{}, { shiftKey: true }]) {
         at(text);
-        live.showSymbols(symbols, null);
+        live.showSymbols(symbols, symbols === 'never' ? unseen : null);
+        whole();
         assert.equal(press(more), true, 'CONTROL: the key is taken');
-        assert.equal(shown(), want, `${symbols}, ${JSON.stringify(text)}`);
+        assert.equal(shown(), more.shiftKey ? soft : hard, `${symbols}, ${JSON.stringify(text)}`);
         if (doc() !== text.replace('¦', '')) undo(live.view);
         assert.equal(doc(), text.replace('¦', ''), 'one step back');
       }
   /** A whole table by hand. In `never` Enter after its first row leaves it: another row is a command's there. */
   const written = (symbols, more) => {
     open('');
-    live.showSymbols(symbols, null);
+    live.showSymbols(symbols, symbols === 'never' ? unseen : null);
     for (const letter of '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |') {
       const { head } = live.view.state.selection.main;
       if (letter === '\n') press(more);

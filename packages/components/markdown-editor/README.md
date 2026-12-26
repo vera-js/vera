@@ -59,7 +59,7 @@ What follows is written with the tag's names, and holds for both.
   - **At the edge of bold** the caret stays in what it came from. Written on from the last letter, words are bold; from the space after it, plain; Right at the very end of the text leads out. A space typed at the
     end of bold stands outside the signs, and the next letter goes in with it. Enter ends bold and begins it again in the next paragraph.
   - **A link's address** is not seen, so give people the link card (`./link-card`, below), which shows it, opens it and takes another one. An address one types by hand is in sight while the caret is in it.
-  - **An input method** (a phone's keyboard, Japanese, an accent of two keys) writes undisturbed, since a change beside its letters would end them. So after a space it writes at the end of bold the signs are seen
+  - **An input method** (a phone's keyboard, Japanese, an accent of two keys) writes undisturbed, since a change beside its letters would end them. What it writes on an empty line right over words is one paragraph with them. So after a space it writes at the end of bold the signs are seen
     until the next letter. Not tried by hand on a phone.
   - **Enter begins a paragraph** and writes the empty line Markdown needs for one. That line is drawn as a small gap, and no key or press puts the caret in it; Backspace at a paragraph's start joins the two. An
     Enter counts two characters to `maxlength`. **Shift+Enter** is a single line break, which a page shows as a space unless its renderer keeps breaks. A text that comes with single breaks shows them as lines and is

@@ -464,6 +464,16 @@ test('Enter begins a paragraph, with an empty line the caret never stands in; Sh
   }
 });
 
+test('a table written by hand has its first row; Enter goes on from there under it', () => {
+  const view = open('|');
+  for (const letter of '| a | b |\n| - | - |\n| 1 | 2 |\nx') {
+    if (letter === '\n') press('Enter')(view);
+    else type(view, letter);
+    parsed(view);
+  }
+  assert.equal(view.state.doc.toString(), '| a | b |\n| - | - |\n| 1 | 2 |\n\nx');
+});
+
 test('which empty lines are gaps', () => {
   /** `g` a gap, `.` an empty line to stand on, `w` words. */
   const kinds = (text) => {
@@ -485,6 +495,9 @@ test('which empty lines are gaps', () => {
     ['<pre>\na\n\nb\n</pre>', 'ww.ww'],
     ['a\n\n    b\n\n    c', 'wgw.w'],
     ['---\na: b\n\nc: d\n---\n\ne', 'ww.wwgw'],
+    ['---\na: b\n\nc: d\n...\n\ne', 'ww.wwgw'],
+    ['---\na: b\n\nc', 'wwgw'],
+    ['---\nab\n\nc: d\n---\n\ne', 'wwgwwgw'],
   ])
     assert.equal(kinds(text), want, JSON.stringify(text));
   const view = open('a\n\n|\nb');

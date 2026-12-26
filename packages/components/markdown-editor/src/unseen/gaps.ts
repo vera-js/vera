@@ -3,16 +3,27 @@
  * something follows it, and the last one over words where there is a line left between to stand on. So a text with more of them shows them, and is saved as it is.
  */
 import { syntaxTree } from '@codemirror/language';
-import type { EditorState } from '@codemirror/state';
+import { StateField } from '@codemirror/state';
+import type { EditorState, Text } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
-import { frontOf } from '../markdown-editor/lines.js';
 
 /** What a quote's line begins with. */
 export const quoteOf = (text: string): string => /^(?: {0,3}>)*(?: |$)?/.exec(text)![0].replace(/^ $/, '');
 export const isEmpty = (text: string): boolean => text.slice(quoteOf(text).length).trim() === '';
 
-/** Where the front matter ends; 0 with none. Its text is no Markdown. */
-export const frontAt = ({ doc }: EditorState): number => (doc.lines > 2 && doc.line(1).text.startsWith('---') ? frontOf(doc.toString()) : 0);
+/** Where the front matter ends: from `---` on the first line, with a `key:` or a comment after it, to the next `---` or `...`. 0 with none. Its text is no Markdown. */
+const frontIn = (doc: Text): number => {
+  if (doc.lines < 3 || !/^---[ \t]*$/.test(doc.line(1).text) || !/^(?:[^:]+:|#)/.test(doc.line(2).text)) return 0;
+  let at = 0;
+  for (const text of doc.iterLines(2)) {
+    at += text.length + 1;
+    if (/^(?:---|\.\.\.)[ \t]*$/.test(text)) return doc.line(1).to + at;
+  }
+  return 0;
+};
+/** Read once for each edit, down to its last line. */
+export const front = StateField.define<number>({ create: ({ doc }) => frontIn(doc), update: (was, { docChanged, newDoc }) => (docChanged ? frontIn(newDoc) : was) });
+export const frontAt = (state: EditorState): number => state.field(front, false) ?? frontIn(state.doc);
 
 /** Where an empty line is a line of the text's own: in code, in HTML and in the front matter. */
 export const isRaw = (state: EditorState, at: number): boolean => {
