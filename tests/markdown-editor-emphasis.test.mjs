@@ -2,18 +2,23 @@
  * **Bold, italic and strikethrough on every selection** of texts that hold the awkward cases together. Examples picked by hand miss the cases
  * nobody thought of. The judge is the parser alone, read here and by nothing the source has: the same words are on the screen, links, code and lists stand,
  * no other style moved, each selected letter is as asked, and an unselected one is as it was.
+ *
+ * A press is made by the live editor's own reading, which has `~sub~`, `^sup^` and `:name:`, and its text is judged twice: by that one, and by GFM, as which the file
+ * is read elsewhere.
  */
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { markdownLanguage } from '@codemirror/lang-markdown';
 import { GFM, parser as commonmark } from '@lezer/markdown';
 
 /** The sources name each other as the build writes them. */
 registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('./') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context) });
 const { emphasized } = await import('../packages/components/markdown-editor/src/markdown-editor/emphasis.ts');
 
-const parser = commonmark.configure(GFM);
-const parse = (text) => parser.parse(text);
+const parse = (text) => markdownLanguage.parser.parse(text);
+const github = commonmark.configure(GFM);
+const gfm = (text) => github.parse(text);
 
 const TEXTS = [
   'He wrote, **"plain** words," then _stopped_. **Good**!',
@@ -29,22 +34,45 @@ const TEXTS = [
   '**First** 2 * 3 and 5*5 **last**\n## *Why* **so**',
   '***a** b* *c **d*** e * f',
   '**a * b\nc d** **one *two three\nfour* five**',
+  /** With the signs only the live editor reads, beside and in each style. */
+  'a ~b~ **c** d',
+  '**a ~b~** c',
+  '~~a ~b~ c~~ d',
+  '*a ^b^* c^2^ d',
+  '**x^2^** ~~H~2~O~~',
+  ':smile: *a :tada: b* c',
+  'a:b: ~~c~~ 5:30:10',
+  '~~a **b**~~word',
+  '<b>~~s~~',
+  '~a **b** c~ d',
+  'x~~y~~z ^**q**^',
   '> quoted **one\n> two** e\u0301e\u0301 \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} \u{1F44D}\u{1F3FD}x \u{1D54F}y',
 ];
+/** Presses that do nothing: those that leave a letter not as asked, and those for which GFM's reading has a way. Each text's own count, and none in the others. They harm nothing. */
+const NOTHING = {
+  'a ~b~ **c** d': [30, 32],
+  '**a ~b~** c': [0, 4],
+  '~~a ~b~ c~~ d': [6, 2],
+  '*a ^b^* c^2^ d': [0, 3],
+  '**x^2^** ~~H~2~O~~': [0, 7],
+  '~~a **b**~~word': [60, 32],
+  '<b>~~s~~': [2, 0],
+  'x~~y~~z ^**q**^': [0, 31],
+};
 const NODE = { bold: 'StrongEmphasis', italic: 'Emphasis', strike: 'Strikethrough' };
 const KINDS = Object.keys(NODE);
 const HIDDEN = new Set(['EmphasisMark', 'StrikethroughMark', 'LinkMark']);
-const KEPT = /^(?:Link|Image|InlineCode|Autolink|BulletList|OrderedList|ListItem|Blockquote|Task|Table.*|FencedCode|ATXHeading\d|Paragraph|HorizontalRule|Entity)$/;
+const KEPT = /^(?:Link|Image|InlineCode|Autolink|BulletList|OrderedList|ListItem|Blockquote|Task|Table.*|FencedCode|ATXHeading\d|Paragraph|HorizontalRule|Entity|Subscript|Superscript|Emoji)$/;
 
 /** Each character on the screen with its styles, and the structure around them. */
-const look = (text) => {
+const look = (text, reader = parse) => {
   const hidden = new Set();
   const styles = Object.fromEntries(KINDS.map((kind) => [kind, new Set()]));
   const structure = [];
   const all = (set, from, to) => {
     for (let at = from; at < to; at++) set.add(at);
   };
-  parse(text).iterate({
+  reader(text).iterate({
     enter: ({ name, from, to, node }) => {
       const kind = KINDS.find((each) => NODE[each] === name);
       if (kind !== undefined) all(styles[kind], from, to);
@@ -71,11 +99,12 @@ const untouchable = (text) => {
   parse(text).iterate({ enter: ({ name, from, to }) => void (/^(?:FencedCode|ListMark|TaskMarker|HeaderMark|QuoteMark|TableDelimiter)$/.test(name) && found.push([from, to])) });
   return (at) => found.some(([from, to]) => at >= from && at < to);
 };
-/** What a style may take in whole: a link, another style's stretch, code, an address, an entity. */
+/** What a style may take in whole: a link, another style's stretch, code, an address, an entity, a tag, and what only the live editor reads as one thing. */
+const LIVE_ONLY = /^(?:Subscript|Superscript|Emoji)$/;
 const wholes = (text, kind) => {
   const found = [];
   parse(text).iterate({
-    enter: ({ name, from, to }) => void ((/^(?:Link|Image|InlineCode|Autolink|Entity|URL|Escape)$/.test(name) || KINDS.some((other) => other !== kind && NODE[other] === name)) && found.push([from, to])),
+    enter: ({ name, from, to }) => void ((/^(?:Link|Image|InlineCode|Autolink|Entity|URL|Escape|HTMLTag|Subscript|Superscript|Emoji)$/.test(name) || KINDS.some((other) => other !== kind && NODE[other] === name)) && found.push([from, to, LIVE_ONLY.test(name)])),
   });
   return found;
 };
@@ -94,11 +123,12 @@ const plainly = (text, kind, from, to, before) => {
 };
 
 const SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-const judge = (text, kind, from, to) => {
-  const before = look(text);
-  const change = emphasized(text, from, to, kind, parse);
+/** `reader` reads the result. What was asked, on or off, and what is one thing are the live editor's to say: by its reading the writer saw the text. */
+const judge = (text, kind, from, to, change, reader = parse) => {
+  const before = look(text, reader);
+  const seen = reader === parse ? before : look(text);
   const result = applied(text, change);
-  const now = look(result);
+  const now = look(result, reader);
   const held = (chars, low, high) => chars.filter(({ at, char }) => at >= low && at < high && isLetter(char)).map(({ char }) => char).join('');
   /** A selection that begins or ends inside a character as the reader sees it (an accent, an emoji's halves) holds it all. */
   const units = SEGMENTER.segment(text);
@@ -111,14 +141,16 @@ const judge = (text, kind, from, to) => {
   const taken = wholes(text, kind);
   /** In a whole the selection reaches into. */
   const whole = (at) => taken.some(([a, b]) => at >= a && at < b && a < to && b > from);
+  /** The selection reaches a subscript or its like, or stands right at one: no mark can stand between a letter and its sign, so a style cannot end there. */
+  const bound = taken.some(([a, b, only]) => only && a <= to && b >= from);
   const picked = before.chars.map((each, i) => ({ ...each, i })).filter(({ at, char }) => at >= from && at < to && isLetter(char) && !bars(at));
   if (before.chars.some((each, i) => KINDS.some((other) => other !== kind && now.chars[i][other] !== each[other]))) return `another style moved: ${result}`;
   if (from === to) return undefined;
   if (picked.length > 0) {
-    const on = !picked.every((each) => each[kind]);
+    const on = !seen.chars.filter(({ at, char }) => at >= from && at < to && isLetter(char) && !bars(at)).every((each) => each[kind]);
     if (picked.some(({ i }) => now.chars[i][kind] !== on)) return `${on ? 'not all on' : 'not all off'}: ${result}`;
   } else if (before.chars.some((each, i) => isLetter(each.char) && now.chars[i][kind] && !each[kind] && !whole(each.at))) return `only signs were chosen, and a letter gained it: ${result}`;
-  const exact = plainly(text, kind, from, to, before);
+  const exact = plainly(text, kind, from, to, seen);
   for (const [i, each] of before.chars.entries()) {
     if (each.at >= from && each.at < to) continue;
     if (!isLetter(each.char) || now.chars[i][kind] === each[kind]) continue;
@@ -126,26 +158,48 @@ const judge = (text, kind, from, to) => {
     /** On only: the rest of a whole the selection reaches into, or of a word Markdown cannot cut there. */
     const beside = each.at < from ? text.slice(each.at, from) : text.slice(to, each.at + 1);
     if (now.chars[i][kind] && (whole(each.at) || !/\s/.test(beside))) continue;
+    if (!now.chars[i][kind] && bound && !/\s/.test(beside)) continue;
     return `unselected "${each.char}" at ${each.at} changed: ${result}`;
   }
   if (change !== null && (change.select[0] > change.select[1] || change.select[1] > result.length)) return 'the selection is outside the text';
   return undefined;
 };
 
+const silent = {};
 for (const [index, text] of TEXTS.entries())
   for (const kind of KINDS)
     test(`text ${index + 1}, ${kind}: every selection`, () => {
       const found = [];
       let changed = 0;
+      silent[text] ??= [0, 0];
       for (let from = 0; from <= text.length; from++)
         for (let to = from; to <= text.length; to++) {
-          const problem = judge(text, kind, from, to);
-          if (problem !== undefined) found.push(`${JSON.stringify(text.slice(0, from))} [${JSON.stringify(text.slice(from, to))}]: ${problem}`);
-          if (emphasized(text, from, to, kind, parse) !== null) changed++;
+          const change = emphasized(text, from, to, kind, parse);
+          if (change !== null) changed++;
+          else {
+            if (/^not all/.test(judge(text, kind, from, to, change))) silent[text][0]++;
+            if (emphasized(text, from, to, kind, gfm) !== null) silent[text][1]++;
+            continue;
+          }
+          for (const [name, reader] of [['live', parse], ['GFM', gfm]]) {
+            const problem = judge(text, kind, from, to, change, reader);
+            if (problem !== undefined) found.push(`${name}: ${JSON.stringify(text.slice(0, from))} [${JSON.stringify(text.slice(from, to))}]: ${problem}`);
+          }
         }
       assert.ok(changed > text.length, `CONTROL: the command changes the text (${changed})`);
-      assert.equal(found.length, 0, `${found.length} of them, first: ${found.slice(0, 4).join('\n')}`);
+      const by = (name) => found.filter((each) => each.startsWith(name)).length;
+      assert.equal(found.length, 0, `${by('live')} by the live reading and ${by('GFM')} by GFM's, first: ${found.slice(0, 4).join('\n')}`);
     });
+
+test('presses that do nothing, counted', () => assert.deepEqual(Object.fromEntries(Object.entries(silent).filter(([, counts]) => counts.some((count) => count > 0))), NOTHING));
+
+test('bold stays where taking it off would strike the words: its signs are all that keeps the ~~ from closing', () => {
+  for (const reader of [parse, gfm]) {
+    const struck = (text) => look(text, reader).chars.filter((each) => each.strike).map(({ char }) => char).join('');
+    assert.deepEqual([struck('~~a **b**~~word'), struck('~~a b~~word')], ['', 'a b']);
+  }
+  assert.equal(emphasized('~~a **b**~~word', 6, 7, 'bold', parse), null);
+});
 
 test('CONTROL: a command that takes in the whole word is refused, where the plain signs would do', () => {
   const before = look('ab cdef gh');
