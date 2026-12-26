@@ -4,6 +4,7 @@
  *
  * Only a table at the top level: one in a quote or a list has signs of its own at the start of each line.
  */
+import { isolateHistory } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
 import { ChangeSet, EditorSelection, EditorState, Prec, RangeSet, StateField, Transaction } from '@codemirror/state';
 import type { Extension, Range, TransactionSpec } from '@codemirror/state';
@@ -278,4 +279,13 @@ const LOOK = EditorView.baseTheme({
   '[role=columnheader]': { fontWeight: 'bold' },
 });
 
-export const cells = ({ typedIn }: Given): Extension => [typedIn.of(true), drawing, stands, takes, Prec.highest(keys), press, LOOK];
+/** Tab in the last cell: with bars at its sides, as an empty cell needs them. */
+const addRow: Command = (view) => {
+  const { state } = view;
+  const grid = gridAt(state, state.selection.main.head);
+  if (grid === undefined || state.readOnly) return false;
+  view.dispatch({ changes: { from: grid.to, insert: `\n|${'  |'.repeat(grid.rows[0].cells.length)}` }, selection: { anchor: grid.to + 3 }, annotations: isolateHistory.of('full'), scrollIntoView: true, userEvent: 'input.format' });
+  return true;
+};
+
+export const cells = ({ typedIn }: Given): Extension => [typedIn.of(addRow), drawing, stands, takes, Prec.highest(keys), press, LOOK];

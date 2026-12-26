@@ -116,7 +116,7 @@ What follows is written with the tag's names, and holds for both.
 - **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
   after it are not changed: Markdown counts from the first. In a table Enter, with Shift too, goes to the cell below, and from the last row to a line of its own under the table: it never cuts a row in two. At the end of a row's line it is a line break, for
   the next row; with `symbols="never"` it goes on as in the cell.
-- **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block and goes from cell to cell in a table, until the last, and Escape lets the next Tab leave.
+- **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block and goes from cell to cell in a table, until the last, where it writes a new row with `symbols="never"`, and Escape lets the next Tab leave.
 - **Paste:** a web or mail address pasted over words is their link. Ctrl+Shift+V pastes as text.
 - **Focus:** a pointer press on a button leaves focus in the editor, or moves it there. A press by key moves it there too.
 - **Undo** takes each command back in one step, and goes on where the element moves to another window, or is taken out and put back, with the same text. A command that would go over `maxlength` does nothing. A text that arrives in an empty editor nobody has written in, such as one

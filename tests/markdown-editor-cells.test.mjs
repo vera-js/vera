@@ -116,6 +116,37 @@ test('the caret goes from cell to cell, and no key takes a bar', async () => {
   }
 });
 
+test('Tab in the last cell writes a row and goes in it, one step to undo; anywhere else it goes to the next cell', async () => {
+  for (const [text, want] of [
+    ['| a | b |\n| - | - |\n| c | d |', '| a | b |\n| - | - |\n| c | d |\n| ¦ |  |'],
+    ['a\n\n| a | b |\n| - | - |\n| c | d |\n\nafter', 'a\n\n| a | b |\n| - | - |\n| c | d |\n| ¦ |  |\n\nafter'],
+    /** Without bars at the sides, with the header alone, with a cell less in the last row, and one column. */
+    ['a | b\n-- | --\nc | d', 'a | b\n-- | --\nc | d\n| ¦ |  |'],
+    ['| a | d |\n| - | - |', '| a | d |\n| - | - |\n| ¦ |  |'],
+    ['| a | b |\n| - | - |\n| d |', '| a | b |\n| - | - |\n| d |\n| ¦ |  |'],
+    ['| a |\n| - |\n| d |', '| a |\n| - |\n| d |\n| ¦ |'],
+  ]) {
+    const view = await open(text, text.lastIndexOf('d'));
+    assert.equal(live.stepCell(false), true, text);
+    parsed(view);
+    const { head } = view.state.selection.main;
+    const all = view.state.doc.toString();
+    assert.equal(`${all.slice(0, head)}¦${all.slice(head)}`, want);
+    view.dispatch({ changes: { from: head, insert: 'x' }, selection: { anchor: head + 1 }, userEvent: 'input.type' });
+    assert.equal(view.state.doc.toString(), want.replace('¦', 'x'), 'and one types in it');
+    undo(view);
+    undo(view);
+    assert.equal(view.state.doc.toString(), text, 'one step for the letter, one for the row');
+  }
+  const TEXT = '| a | b |\n| - | - |\n| c | d |';
+  const view = await open(TEXT, TEXT.indexOf('b'));
+  assert.equal(live.stepCell(false), true);
+  assert.deepEqual([view.state.doc.toString(), view.state.selection.main.from], [TEXT, TEXT.indexOf('c')], 'CONTROL: the next cell');
+  view.dispatch({ selection: { anchor: TEXT.indexOf('a') } });
+  assert.equal(live.stepCell(true), false, 'back from the first the key moves on');
+  assert.equal(view.state.doc.toString(), TEXT);
+});
+
 test('over several cells their words go and the bars stay; with the whole table chosen it goes', async () => {
   const over = async (from, to, act) => {
     const view = await open(T, 0);

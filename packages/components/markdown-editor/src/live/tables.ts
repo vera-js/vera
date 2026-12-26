@@ -8,7 +8,7 @@ import { syntaxTree } from '@codemirror/language';
 import { EditorSelection, Facet, Prec, StateEffect, StateField } from '@codemirror/state';
 import type { EditorState, Extension, Range } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType } from '@codemirror/view';
-import type { DecorationSet } from '@codemirror/view';
+import type { Command, DecorationSet } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { marksOf, partOf, symbolsShown } from './styling.js';
 
@@ -163,8 +163,8 @@ class Drawn extends WidgetType {
 /** Without focus there is no caret, and every table is drawn. */
 const focused = StateEffect.define<boolean>();
 
-/** Whether tables are typed in as tables: then none is drawn here. */
-export const typedIn = Facet.define<boolean, boolean>({ combine: (given) => given.length > 0 });
+/** Where tables are typed in as tables none is drawn here, and what is given writes a row under the last one. */
+export const typedIn = Facet.define<Command, Command | undefined>({ combine: ([addRow]) => addRow });
 
 type Drawing = {
   tables: Table[];
@@ -172,7 +172,7 @@ type Drawing = {
   set: DecorationSet;
 };
 const draw = (state: EditorState, tables: Table[], focus: boolean): DecorationSet =>
-  state.facet(symbolsShown) === 'always' || state.facet(typedIn)
+  state.facet(symbolsShown) === 'always' || state.facet(typedIn) !== undefined
     ? Decoration.none
     : Decoration.set(
         tables
@@ -199,7 +199,7 @@ const drawing = StateField.define<Drawing>({
   provide: (field) => EditorView.decorations.from(field, ({ set }) => set),
 });
 
-/** Selects what stands in the next cell, or the one before. False with the caret in no table, or in the last cell that way. */
+/** Selects what stands in the next cell, or the one before. False with the caret in no table, or in the last cell that way where no row is written. */
 export const stepCell = (view: EditorView, back: boolean): boolean => {
   const { state } = view;
   const { from, to } = state.selection.main;
@@ -209,7 +209,7 @@ export const stepCell = (view: EditorView, back: boolean): boolean => {
   /** The one the selection begins in, or the last one before it: its bar is not told from its end. */
   const now = cells.filter(({ at }) => table.from + at <= from).length - 1;
   const next = cells[now + (back ? -1 : 1)];
-  if (next === undefined) return false;
+  if (next === undefined) return !back && state.facet(typedIn)?.(view) === true;
   view.dispatch({ selection: EditorSelection.single(table.from + next.at, table.from + next.to), scrollIntoView: true, userEvent: 'select' });
   return true;
 };
