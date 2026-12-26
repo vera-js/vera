@@ -72,7 +72,9 @@ const draw = (state: EditorState, grids: Grid[]): Drawing => {
   for (const { from, to, rows, dashes, widths, aligned } of grids) {
     boxes.push(BOX.range(from, to));
     hide(...dashes);
-    let before = Math.max(0, from - 1);
+    /** With the gap beside the table: without it the words there would be the table's, or it theirs. */
+    const [over, under] = [/(?:\n[ \t]*)?\n?$/.exec(state.sliceDoc(Math.max(0, from - 80), from))![0].length, /^\n?(?:[ \t]*\n)?/.exec(state.sliceDoc(to, to + 80))![0].length];
+    let before = from - over;
     rows.forEach((row, i) => {
       set.push(Decoration.line({ attributes: { 'data-vera-part': 'row', role: 'row' } }).range(row.from));
       row.cells.forEach((cell, column) => {
@@ -88,7 +90,7 @@ const draw = (state: EditorState, grids: Grid[]): Drawing => {
       /** The bar that ends the line. */
       hide(row.cells[row.cells.length - 1]?.end ?? row.from, row.to);
     });
-    if (Math.min(to + 1, state.doc.length) > before) atoms.push(HIDDEN.range(before, Math.min(to + 1, state.doc.length)));
+    if (to + under > before) atoms.push(HIDDEN.range(before, to + under));
   }
   return { grids, set: Decoration.set(set, true), boxes: RangeSet.of(boxes, true), atoms: RangeSet.of(atoms, true) };
 };
@@ -150,7 +152,7 @@ const takes = EditorState.transactionFilter.of((transaction): TransactionSpec | 
     const cut: [number, number][] = [[from, to]];
     if (to > from)
       state.field(drawing).atoms.between(from, to, (start, end) => {
-        const grid = gridAt(state, Math.min(Math.max(start, 0) + 1, end));
+        const grid = state.field(drawing).grids.find((each) => start <= each.to && end >= each.from);
         if (end <= from || start >= to || (grid !== undefined && from <= grid.from && to >= grid.to)) return;
         const [low, high] = cut.pop()!;
         cut.push([low, Math.max(low, Math.min(high, start))], [Math.min(high, Math.max(low, end)), high]);
@@ -211,6 +213,11 @@ const byLine =
     const other = grid.rows[row + (forward ? 1 : -1)]?.cells;
     if (other === undefined) {
       const out = forward ? grid.to + 1 : grid.from - 1;
+      /** Over a table that begins the text there is no line, and no other key would write one: Enter in the last row writes the one under it. */
+      if (out < 0 && !isExtended && !state.readOnly) {
+        view.dispatch({ changes: { from: 0, insert: '\n\n' }, selection: { anchor: 0 }, scrollIntoView: true, userEvent: 'input' });
+        return true;
+      }
       return out < 0 || out > state.doc.length ? true : goes(view, out, isExtended);
     }
     const next = other[column] ?? other[other.length - 1];
