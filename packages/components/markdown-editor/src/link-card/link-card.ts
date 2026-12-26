@@ -14,6 +14,11 @@ import { isOpenable, readAddress } from '../markdown-editor/address.js';
 import { controlsOf, hostOf } from '../markdown-editor/host-of.js';
 
 type Link = { from: number; to: number; address: string };
+/** What the page asks for. */
+export type LinkCardOptions = {
+  /** Whether the card opens this address, as the text has it. Asked only of one that opens a page, a mail or a call; every such one, where it is left out. */
+  opens?: ((address: string) => boolean) | undefined;
+};
 
 /** Between the link and the card, and between the card and the window's edge. */
 const GAP = 4;
@@ -34,7 +39,7 @@ const linkIn = (state: EditorState, inner: (at: number, side: -1 | 1) => SyntaxN
 
 type LinkOf = (state: EditorState) => Link | null;
 /** The card, wired: `later` places it anew in a frame, `release` gives back all that is the page's. */
-const wired = (view: EditorView, linkOf: LinkOf, host: HTMLElement, card: HTMLElement): { later: () => void; release: () => void } => {
+const wired = (view: EditorView, linkOf: LinkOf, opens: LinkCardOptions['opens'], host: HTMLElement, card: HTMLElement): { later: () => void; release: () => void } => {
   const doc = card.ownerDocument;
   const win = doc.defaultView as Window;
   const anchor = card.querySelector<HTMLAnchorElement>('[data-vera-part="link-address"]');
@@ -55,8 +60,8 @@ const wired = (view: EditorView, linkOf: LinkOf, host: HTMLElement, card: HTMLEl
     if (address === shown) return;
     shown = address;
     if (anchor !== null) {
-      /** One that would run something is shown, and does not open. */
-      lent.write(anchor, 'href', isOpenable(address) ? address : null);
+      /** One that would run something is shown, and does not open, whatever the page says of it. */
+      lent.write(anchor, 'href', isOpenable(address) && (opens === undefined || opens(address)) ? address : null);
       anchor.textContent = shortOf(address);
     }
     if (input !== null) input.value = address;
@@ -132,7 +137,7 @@ const wired = (view: EditorView, linkOf: LinkOf, host: HTMLElement, card: HTMLEl
   return { later, release };
 };
 
-const cardOf = (view: EditorView, linkOf: LinkOf): PluginValue => {
+const cardOf = (view: EditorView, linkOf: LinkOf, opens: LinkCardOptions['opens']): PluginValue => {
   let card: ReturnType<typeof wired> | null = null;
   let isGone = false;
   /** The view is made before it is put in the page. */
@@ -140,7 +145,7 @@ const cardOf = (view: EditorView, linkOf: LinkOf): PluginValue => {
     const host = isGone ? null : hostOf(view);
     const found = host?.querySelector<HTMLElement>('[data-vera-part="link-card"]') ?? null;
     /** One that is a popover already is the page's to open. */
-    if (host !== null && found !== null && typeof found.showPopover === 'function' && !found.hasAttribute('popover')) card = /*@__NOINLINE__*/ wired(view, linkOf, host, found);
+    if (host !== null && found !== null && typeof found.showPopover === 'function' && !found.hasAttribute('popover')) card = /*@__NOINLINE__*/ wired(view, linkOf, opens, host, found);
   });
   return {
     update: ({ docChanged, selectionSet, focusChanged, geometryChanged }: ViewUpdate) => {
@@ -154,10 +159,10 @@ const cardOf = (view: EditorView, linkOf: LinkOf): PluginValue => {
 };
 
 /** The plugin: `editor.plugins = [linkCard()]`, before the live editor loads. CodeMirror comes with the editor, not with this. */
-export const linkCard = (): MarkdownPlugin => ({
+export const linkCard = ({ opens }: LinkCardOptions = {}): MarkdownPlugin => ({
   name: 'link-card',
   extensions: async (): Promise<Extension> => {
     const [{ ViewPlugin }, { syntaxTree }] = await Promise.all([import('@codemirror/view'), import('@codemirror/language')]);
-    return ViewPlugin.define((view) => cardOf(view, (state) => linkIn(state, (at, side) => syntaxTree(state).resolveInner(at, side))));
+    return ViewPlugin.define((view) => cardOf(view, (state) => linkIn(state, (at, side) => syntaxTree(state).resolveInner(at, side)), opens));
   },
 });

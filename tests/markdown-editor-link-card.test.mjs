@@ -38,13 +38,13 @@ const CARD = '<div data-vera-part="link-card" hidden=""><a data-vera-part="link-
 const settled = async () => {
   for (let i = 0; i < 3; i++) await new Promise((resolve) => win.requestAnimationFrame(resolve));
 };
-const make = async (text, { card = CARD, box = { left: 10, right: 60, top: 100, bottom: 120 } } = {}) => {
+const make = async (text, { card = CARD, box = { left: 10, right: 60, top: 100, bottom: 120 }, options } = {}) => {
   const host = win.document.body.appendChild(win.document.createElement('div'));
   host.innerHTML = `<textarea></textarea>${card}`;
   const field = host.querySelector('textarea');
   field.value = text;
   const no = () => false;
-  const live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await linkCard().extensions() });
+  const live = createLive({ field, label: 'Text', symbols: 'caret', rules: null, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: await linkCard(options).extensions() });
   const asked = [];
   /** As the element serves it, for the entry that finds it there. */
   host._$veraMarkdown$ = {
@@ -92,6 +92,29 @@ test('an address that would run something is shown and does not open', async () 
     else assert.deepEqual([it.isOpen(), it.input.value, it.anchor.getAttribute('href')], [true, address, href], address);
     it.done();
   }
+});
+
+test('`opens` says which addresses open, each as the text has it: one it refuses is shown, and one that would run something is never asked about (CONTROL: left out, all open)', async () => {
+  const text = '[a](https://q.r) [b](tel:1) [c](/in) [d](javascript:x) [e](mailto:a@b.c) [f](< tel:2>) [g](/x?a=1&amp;b=2) end';
+  const addresses = ['https://q.r', 'tel:1', '/in', 'javascript:x', 'mailto:a@b.c', ' tel:2', '/x?a=1&b=2'];
+  /** The caret goes from each link to the next, so an address that opens follows one that does not, and the other way round. */
+  const through = async (options) => {
+    const it = await make(text, { options });
+    const found = [];
+    for (const name of 'abcdefg') {
+      await it.at(text.indexOf(`[${name}]`) + 1);
+      found.push([it.isOpen(), it.input.value, it.anchor.textContent !== '', it.anchor.getAttribute('href')]);
+    }
+    it.done();
+    return found;
+  };
+  const shown = (opening) => addresses.map((address) => [true, address, true, opening(address) ? address : null]);
+  assert.deepEqual(await through(undefined), shown((address) => address !== 'javascript:x'), 'CONTROL');
+  assert.deepEqual(await through({}), shown((address) => address !== 'javascript:x'));
+  assert.deepEqual(await through({ opens: (address) => /^(?:https?|mailto):/i.test(address) }), shown((address) => /^(?:https|mailto)/.test(address)));
+  const asked = [];
+  assert.deepEqual(await through({ opens: (address) => asked.push(address) > 0 }), shown((address) => address !== 'javascript:x'));
+  assert.deepEqual(asked, addresses.filter((address) => address !== 'javascript:x'));
 });
 
 /** What a renderer makes of a link's address, by CommonMark's own rules (2.4, 2.5 and 6.3), with every named sign the platform knows. */

@@ -169,7 +169,9 @@ What follows is written with the tag's names, and holds for both.
 
   While the caret is in a link and the editor or the card has the focus, it is in the top layer under the link, or over it where there is no room below. The anchor opens the link, and is shown without
   its scheme or `www.`. Enter in the field changes the address, an empty one takes the link off, and Escape goes back to the text. Leave out any part you do not want, and give the field no `name`, or your form sends it. An address that
-  would run something (`javascript:`) is shown and does not open. Not for a link whose address is elsewhere in the text (`[words][1]`).
+  would run something (`javascript:`) is shown and does not open. `linkCard({ opens: (address) => /^(?:https?|mailto):/i.test(address) })` says which of the others do, here the web and mail, and no call or address of
+  your own site; one it refuses is shown too. It gets the address as the text has it, so name what may open and not what may not: a test for `tel:` is passed by one with a space before it. It is about the card alone: the
+  `link` command still writes any of them. Not for a link whose address is elsewhere in the text (`[words][1]`).
 - **An outline** is a plugin in an entry of its own: `import { outline } from '@vera-components/markdown-editor/outline'`, then `editor.plugins = [outline(document.querySelector('#outline'))]`. In a `<nav id="outline" aria-label="Outline">`
   of yours, anywhere in the page, it writes an ordered list of the headings, nested by level: each a `<button type="button" data-vera-part="outline-item" data-level="2">`, the one the caret is under
   with `aria-current="location"`. A press goes to the heading. An empty one says "Empty heading" and carries `data-empty`; `outline(nav, { empty })` gives the words. The look is yours, and the nav is given back when the editor goes.
