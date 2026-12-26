@@ -47,14 +47,8 @@ const NOT_EXTENDED = [
   'packages/ssr/src/vera/shim.ts Linked',
 ];
 
-/** Types nothing uses, and one without its comment. An entry goes when its type does; none is added. */
+/** One without its comment. An entry goes when its type does; none is added. */
 const KNOWN = {
-  unused: [
-    'packages/components/kanban/src/types.ts KanbanPlace',
-    'packages/components/kanban/src/types.ts KanbanReason',
-    'packages/renderer/src/types.ts LightRun',
-    'packages/renderer/src/types.ts Part',
-  ],
   undocumented: ['packages/core/src/store/store.ts Mine'],
 };
 

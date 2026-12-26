@@ -45,18 +45,6 @@ export type TemplateResult = {
 };
 
 /**
- * The one method every part kind implements, as the instance loop sees it.
- *
- * Deliberately structural rather than a base class: the part kinds share no implementation, and a
- * shape costs nothing at runtime where a class would add a prototype link on the hottest path in
- * the package. `_commit` returns the next value index, so a part that consumes several values
- * advances the loop by more than one.
- */
-export type Part = {
-  _commit(values: unknown[], index: number): number;
-};
-
-/**
  * **An instance hook: per-template behavior for every instance, with nothing on the hot path.**
  *
  * A `'template'` hook sets one as the template's `_$inst$` while the template is built — only
@@ -212,12 +200,6 @@ export type ServedHost = { readonly carrier: Node | null };
  * server's carrier, when given, becoming the holding.
  */
 export type LightCapture = (host: Element, before: Node | null, nodes?: Node[], carrier?: HTMLElement | null, wait?: boolean) => unknown;
-
-/**
- * A RUN a template wrote among a light host's children, as hydration found it: its part's two anchors (still detached) and
- * the light nodes between them, in order — wherever the server distributed them.
- */
-export type LightRun = [start: Comment, nodes: Node[], end: Comment];
 
 /**
  * Slots' seam (`_$capture$`), stamped with the package's seam protocol: its `capture` (light children, or runs, in light
