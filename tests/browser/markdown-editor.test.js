@@ -320,9 +320,11 @@ it('the words look like what they are with no rule of the page\'s, a rule at zer
   expect(getComputedStyle(made.host.querySelector('.cm-line')).fontWeight, 'CONTROL').to.equal('400');
   expect(looks(made), ON).to.deep.equal(['700', 'italic', 'line-through', true, '700', true]);
   const own = document.head.appendChild(document.createElement('style'));
-  own.textContent = ':where([data-vera-part="bold"]) { font-weight: 500 }';
+  own.textContent = ':where([data-vera-part="bold"]) { font-weight: 500 } [data-vera-part="editor"] .cm-content { font-family: serif }';
   const bold = looks(made)[0];
+  const fonts = ['.cm-line', '[data-vera-part="code"]'].map((one) => getComputedStyle(made.host.querySelector(`.cm-content ${one}`)).fontFamily);
   own.remove();
+  expect(fonts, `${ON}: a font of the page's for the text, and code's own`).to.deep.equal(['serif', 'monospace']);
   expect(bold, `${ON}: the page's own`).to.equal('500');
   expect(looks(await place(text, 'data-vera-look="none"')), ON).to.deep.equal(['400', 'normal', 'none', false, '400', false]);
 });

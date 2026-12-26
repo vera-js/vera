@@ -49,6 +49,7 @@ What follows is written with the tag's names, and holds for both.
   once. A press on a button before the editor is there waits for it: each button once, in the order they were pressed.
 - **The look of the words** is small: bold, italic, strikethrough, headings by size, and code in the page's `monospace` on a pale ground. Each is a `data-vera-part` to style: `bold`, `italic`, `strike`, `code`, `link`,
   `heading-1` to `heading-6`, `code-block`, `quote`, as in `[data-vera-part="heading-1"] { font-size: 2em }`. `data-vera-look="none"` on the box leaves it out.
+  The text is in `monospace`, as CodeMirror has it: `[data-vera-part="editor"] .cm-content { font-family: system-ui }` gives it a font of yours, and code keeps its own.
 - **Its CSS.** In a document that look and the menu of `./suggest` are in `@layer vera`, as every component's sheet is, so your own CSS changes it. The rest (the
   notes, the marks, a file's line) is a CodeMirror theme, in no cascade layer, as CodeMirror's own is: a rule of yours in no layer wins over it by
   specificity, and a class of a layer (a Tailwind utility) does not. Change those inner parts through the `--vera-*` tokens.
