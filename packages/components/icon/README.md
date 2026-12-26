@@ -41,7 +41,7 @@ import '@vera-components/icon';
 
 wire([renderer]);
 document.body.innerHTML = `
-  <vera-icon><svg viewBox="0 0 20 20"><path d="M4 10l4 4 8-8"/></svg></vera-icon>
+  <vera-icon><svg viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M4 10l4 4 8-8"/></svg></vera-icon>
   <svg hidden><symbol id="check" viewBox="0 0 20 20"><path d="M4 10l4 4 8-8"/></symbol></svg>
   <vera-icon src="#check" label="Saved"></vera-icon>`;
 ```

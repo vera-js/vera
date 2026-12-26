@@ -1,6 +1,6 @@
 /** Which directives do nothing on which elements, answered from markup alone. For tools: no page loads it. */
 import { bindRefuses } from './bind-refuses.js';
-import type { BindTarget } from './bind-refuses.js';
+import type { BindTarget } from './types.js';
 
 /**
  * The elements `text` refuses: `RAW_TEXT` of `./interactions.ts`, written again because that file is a page's entry and
