@@ -256,8 +256,10 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
     const edits: (Range & { insert: string })[] = [];
     transaction.changes.iterChanges((from, to, _start, _end, inserted) => {
       const insert = inserted.toString();
-      /** A bar typed in a cell would end it. */
-      edits.push({ from, to, insert: insert === '|' && event.startsWith('input.type') && isInCell(state, from) ? '\\|' : insert });
+      /** A bar typed or pasted in a cell would end it, but for one that has its `\` already. */
+      const own = /\\*$/.exec(state.sliceDoc(state.doc.lineAt(from).from, from))![0];
+      const isCell = insert.includes('|') && !insert.includes('\n') && /^input\.(?:type|paste)$/.test(event) && isInCell(state, from);
+      edits.push({ from, to, insert: isCell ? (own + insert).replace(/(\\*)\|/g, (all: string, signs: string) => (signs.length % 2 === 1 ? all : `${signs}\\|`)).slice(own.length) : insert });
     });
     const [{ from, to, insert }] = edits;
     const isOne = edits.length === 1 && ranges.length === 1;

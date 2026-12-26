@@ -355,11 +355,12 @@ test('what a line begins with is one thing: Backspace takes it whole, a letter g
 
 test('a bar typed in a cell of a table is a letter of it, and where a row is written by hand it is a bar', () => {
   /** `¦` is the caret: the bars are the table's here. */
-  const typed = (marked, symbols) => {
+  const typed = (marked, symbols, insert = '|') => {
     const view = open('|', symbols);
     view.dispatch({ changes: { from: 0, insert: marked.replace('¦', '') }, selection: { anchor: marked.indexOf('¦') } });
     parsed(view);
-    type(view, '|');
+    if (insert === '|') type(view, insert);
+    else view.dispatch({ ...view.state.replaceSelection(insert), userEvent: 'input.paste' });
     const { head } = view.state.selection.main;
     return `${view.state.sliceDoc(0, head)}¦${view.state.sliceDoc(head)}`;
   };
@@ -373,8 +374,13 @@ test('a bar typed in a cell of a table is a letter of it, and where a row is wri
     [`${table('c')}\n¦`, `${table('c')}\n|¦`],
     [`${table('c')}\n| e¦`, `${table('c')}\n| e|¦`],
     ['a¦', 'a|¦'],
+    /** One who writes the \\ by hand has written it; two are a backslash. */
+    [table('c\\¦'), table('c\\|¦')],
+    [table('c\\\\¦'), table('c\\\\\\|¦')],
   ])
     assert.equal(typed(text), want, text);
+  assert.equal(typed(table('c¦'), 'never', 'x|y\\|z'), table('cx\\|y\\|z¦'), 'pasted');
+  assert.equal(typed('c¦', 'never', 'x|y'), 'cx|y¦', 'CONTROL: pasted in no table');
   assert.equal(typed(table('c¦'), 'always'), table('c|¦'), 'CONTROL: where the signs are seen, a bar is what was typed');
 });
 
