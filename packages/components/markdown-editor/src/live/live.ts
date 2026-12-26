@@ -37,6 +37,7 @@ export type Given = {
   /** Bold, italic or strikethrough on these letters of a text and on no other, on or off. */
   restyle: (kind: EmphasisKind, state: MarkdownState) => MarkdownChange | null;
   looks: typeof looks;
+  sumOf: typeof sumOf;
 };
 /** What `./unseen` gives, for `never`: the caller has loaded it. */
 export type Rules = typeof unseen | null;
@@ -56,7 +57,7 @@ export interface Live extends FieldEditor {
   /** Enter in a list or a quote; null where it is the editor's own. */
   entered: () => MarkdownChange | null;
   /** An address pasted over words, as their link. */
-  linked: (pasted: string) => MarkdownChange | null;
+  linked: (data: DataTransfer) => MarkdownChange | null;
   showSymbols: (when: Symbols, rules: Rules) => void;
   /** Goes to the next cell of the table the caret is in, or the one before. */
   stepCell: (back: boolean) => boolean;
@@ -79,11 +80,16 @@ const MARKDOWN = [language, Prec.low([asTyped, support])];
 const isEmphasis = (name: string): name is EmphasisKind => name === 'bold' || name === 'italic' || name === 'strike';
 const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMANDS, name);
 
+/** What `./unseen` writes on a copy: its Markdown, behind the sum of its letters. */
+const KEPT = 'data-vera-markdown';
+/** The words of a copy, as a number: a page may keep our element around words that were changed since, and its Markdown is not theirs. */
+const sumOf = (text: string): string => String([...text.replace(/[^\p{L}\p{N}]/gu, '')].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)!) % 1000000007, 7));
+
 const { parser } = markdownLanguage;
 const parse = (text: string) => parser.parse(text);
 const restyle: Given['restyle'] = (kind, { text, from, to }) => emphasized(text, from, to, kind, parse, undefined, true);
 
-const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules({ words: unseenAt, freed, restyle, looks })];
+const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules({ words: unseenAt, freed, restyle, looks, sumOf })];
 
 export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live => {
   const signs = new Compartment();
@@ -132,7 +138,18 @@ export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live =>
       return its === undefined ? marks : { ...marks, on: new Set([...[...marks.on].filter((name) => !isEmphasis(name)), ...its]) };
     },
     entered: () => entered(editor.state),
-    linked: (pasted: string) => pastedLink(editor.state, pasted),
+    linked: (data: DataTransfer) => {
+      const { state } = editor;
+      const { from, to } = state;
+      const html = data.getData('text/html');
+      /** Out of an editor of ours: read in a document that runs and loads nothing. */
+      const kept = html.includes(KEPT) ? (new DOMParser().parseFromString(html, 'text/html').querySelector(`[${KEPT}]`)?.getAttribute(KEPT) ?? '') : '';
+      const plain = data.getData('text/plain');
+      const sum = `${sumOf(plain)} `;
+      const insert = kept.startsWith(sum) ? kept.slice(sum.length) : '';
+      const end = from + insert.length;
+      return pastedLink(state, plain) ?? (insert === '' || fencesOf(state.text).some(([start, last]) => from > start && from <= last) ? null : { from, to, insert, select: [end, end] });
+    },
     showSymbols: (when: Symbols, rules: Rules) => view.dispatch({ effects: signs.reconfigure(symbolsOf(when, rules)) }),
     stepCell: (back: boolean) => stepCell(view, back),
   });

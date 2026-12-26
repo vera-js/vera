@@ -19,6 +19,7 @@ import type { Command, EditorView } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import type { Sign } from '../live/styling.js';
 import type { Given } from '../live/live.js';
+import { copied } from './copied.js';
 import { nextLooks } from './next.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';
@@ -455,13 +456,14 @@ const withLines =
 
 export const unseen = (given: Given): Extension => {
   const signsOf = withLines(given.words);
+  const other = (state: EditorState, at: number, forward: boolean): number => past(signsOf(state, at), at, forward);
   return [
     drawn,
     GOING,
     /** Before the filter: of two, the first is asked last. */
     nextLooks(
       given,
-      (state, at, forward) => past(signsOf(state, at), at, forward),
+      other,
       (state) => {
         const { head } = state.selection.main;
         const all = signsOf(state, head);
@@ -469,6 +471,7 @@ export const unseen = (given: Given): Extension => {
       },
     ),
     filterOf(signsOf, given.freed),
+    copied(other, (state, at) => wordsAt(signsOf(state, at), at), given.sumOf),
     Prec.high(
       keymap.of([
         { key: 'Enter', run: paragraph, shift: softBreak },

@@ -122,3 +122,13 @@ it('bold pressed with nothing chosen is for the words typed next, over a space a
     await sendKeys({ press: bold });
     await reads({ type: 'f' }, 'a **b c** d\n\n**e**\n\nf', 'a b c d\n\ne\n\nf');
   }));
+
+it('a copy goes out with its looks and comes back with them, and as words where words are asked for', () =>
+  over('a **bold** c', 4, async ({ view, reads }) => {
+    const mod = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
+    view.dispatch({ selection: { anchor: 6, head: 11 } });
+    await sendKeys({ press: `${mod}+c` });
+    view.dispatch({ selection: { anchor: 12 } });
+    await reads({ press: `${mod}+v` }, 'a **bold** c**ld** ', 'a bold cld ');
+    await reads({ press: `${mod}+Shift+v` }, 'a **bold** c**ld** ld ', 'a bold cld ld ');
+  }));

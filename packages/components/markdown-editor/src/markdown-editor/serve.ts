@@ -218,7 +218,7 @@ const serveField = (host: MarkdownHost, field: HTMLTextAreaElement, way: Way, ea
     const { state } = live;
     let change: MarkdownChange | null = null;
     for (const { paste } of plugins()) change ??= paste?.(data, state) ?? null;
-    change ??= live.linked(data.getData('text/plain'));
+    change ??= live.linked(data);
     if (change !== null && live.apply(change)) event.preventDefault();
   };
   /** With `accepts-files` a file never opens in place of the page, whoever takes it: at the `dragover` nobody can be asked yet. */

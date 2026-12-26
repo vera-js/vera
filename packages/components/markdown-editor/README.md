@@ -58,6 +58,10 @@ What follows is written with the tag's names, and holds for both.
   - **Bold, italic and strikethrough before the words:** pressed with nothing chosen and the caret in no word, they are for what is typed next, over spaces and Enter too. The button is on
     from the press. A move of the caret gives it up, and in a word the press is still the word's. `beforeformat` fires at the press, with a change that changes nothing, and canceled there is no look to come. A
     look that Markdown cannot write right against the letter beside it is left off: no other letter is changed.
+  - **A copy keeps its looks:** a mail, a page or a word processor gets headings, lists, quotes, tables, links and the rest as HTML, and a plain text the words as they are seen, with `- ` and `1. ` before
+    items and tabs between cells. A choice that begins in the middle of a bold word is bold. An editor of ours gets the Markdown itself, in every mode of `symbols` and without the entry for rich pastes:
+    it is on the HTML's outer element, `data-vera-markdown`, and counts only while the words are the same. Ctrl+Shift+V takes the words alone. Code is copied as plain text, and a drag still moves the
+    Markdown as it stands.
   - **A key takes out what is seen:** Backspace behind a bold word takes its last letter, and the signs go with the last letter of what they are about. Backspace at the start of a heading makes it plain words.
   - **At the edge of bold** the caret stays in what it came from. Written on from the last letter, words are bold; from the space after it, plain; Right at the very end of the text leads out. A space typed at the
     end of bold stands outside the signs, and the next letter goes in with it. Enter ends bold and begins it again in the next paragraph.

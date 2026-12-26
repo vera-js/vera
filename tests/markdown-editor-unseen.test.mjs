@@ -19,7 +19,7 @@ globalThis.__DEV__ = true;
 
 const dom = new JSDOM('<!doctype html><body><textarea></textarea><div></div></body>', { url: 'http://localhost/', pretendToBeVisual: true });
 const win = dom.window;
-for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DocumentFragment', 'ShadowRoot', 'Range', 'Window'])
+for (const key of ['window', 'document', 'HTMLElement', 'Node', 'Element', 'Text', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'DOMParser', 'DocumentFragment', 'ShadowRoot', 'Range', 'Window'])
   globalThis[key] = win[key];
 if (globalThis.navigator === undefined) globalThis.navigator = win.navigator;
 win.Range.prototype.getClientRects = () => [];
@@ -33,6 +33,7 @@ const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.u
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 const { unseenAt } = await import(new URL('live/styling.ts', SRC).href);
 const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
+const { richPaste } = await import(new URL('paste/paste.ts', SRC).href);
 const { isGap } = await import(new URL('unseen/gaps.ts', SRC).href);
 const { lineSignsOf, underlineSigns } = await import(new URL('unseen/drawn.ts', SRC).href);
 
@@ -539,6 +540,82 @@ test('bold, italic and strikethrough for what is typed next, on and off, with th
   assert.deepEqual([live.format('bold'), live.waits('bold')], [null, null], 'CONTROL: where the signs are seen');
 });
 
+/** What a copy, or a cut, puts on the clipboard; null where it leaves it to the editor. */
+const copyFrom = (view, kind = 'copy') => {
+  const held = {};
+  const event = new win.Event(kind, { bubbles: true, cancelable: true });
+  event.clipboardData = { clearData: () => {}, setData: (type, value) => void (held[type] = value), getData: (type) => held[type] ?? '', types: [] };
+  view.contentDOM.dispatchEvent(event);
+  if (held['text/html'] === undefined) return null;
+  const outer = new win.DOMParser().parseFromString(held['text/html'], 'text/html').body.firstChild;
+  /** `page`: the clipboard's own. */
+  return { html: outer.innerHTML, plain: held['text/plain'], markdown: outer.getAttribute('data-vera-markdown').replace(/^-?\d+ /, ''), page: { getData: (type) => held[type] ?? '' } };
+};
+
+test('a copy has the looks as HTML, the words as they are seen, and the choice as Markdown of its own', () => {
+  for (const [text, html, plain, markdown] of [
+    ['a ‹b› c', 'b', 'b', 'b'],
+    ['a **‹bold›** c', '<strong>bold</strong>', 'bold', '**bold**'],
+    ['a ‹**bold**› c', '<strong>bold</strong>', 'bold', '**bold**'],
+    ['a **bo‹ld** c›', '<strong>ld</strong> c', 'ld c', '**ld** c'],
+    ['a **bold‹** c›', ' c', ' c', ' c'],
+    ['a **one‹ two› three**', '<strong> two</strong>', ' two', ' **two**'],
+    ['‹_a **b** c_ ~~d~~ `e<f`›', '<em>a <strong>b</strong> c</em> <s>d</s> <code>e&lt;f</code>', 'a b c d e<f', '_a **b** c_ ~~d~~ `e<f`'],
+    ['a _b **c‹d** e_ f›', '<em><strong>d</strong> e</em> f', 'd e f', '_**d** e_ f'],
+    ['‹see [the page](https://a.b/?c=1&d=2 "t") now›', 'see <a href="https://a.b/?c=1&amp;d=2">the page</a> now', 'see the page now', 'see [the page](https://a.b/?c=1&d=2 "t") now'],
+    ['see [the ‹page›](/p) now', '<a href="/p">page</a>', 'page', '[page](/p)'],
+    ['‹[x](javascript:alert) y›', 'x y', 'x y', '[x](javascript:alert) y'],
+    ['‹2 \\* 3 <b>›', '2 * 3 &lt;b&gt;', '2 * 3 <b>', '2 \\* 3 <b>'],
+    ['‹# A title›', 'A title', 'A title', 'A title'],
+    ['# ‹A title\n\nand *words*›', '<h1>A title</h1><p>and <em>words</em></p>', 'A title\n\nand words', '# A title\n\nand *words*'],
+    ['# A ‹title\n\nand› words', '<h1>title</h1><p>and</p>', 'title\n\nand', 'title\n\nand'],
+    ['‹one\ntwo›', 'one<br>two', 'one\ntwo', 'one\ntwo'],
+    ['‹- one\n- **two**\n  - three\n- [x] four›', '<ul><li>one</li><li><strong>two</strong><ul><li>three</li></ul></li><li>☑ four</li></ul>', '- one\n- two\n  - three\n- ☑ four', '- one\n- **two**\n  - three\n- [x] four'],
+    ['1. one\n2. ‹two\n3. three›', '<ol start="2"><li>two</li><li>three</li></ol>', '2. two\n3. three', '2. two\n3. three'],
+    ['> a\n> ‹b\n\nc›', '<blockquote><p>b</p></blockquote><p>c</p>', 'b\n\nc', '> b\n\nc'],
+    ['‹a\n\n---\n\nb›', '<p>a</p><hr><p>b</p>', 'a\n\n---\n\nb', 'a\n\n---\n\nb'],
+    ['‹a\n\n```js\nlet x;\n```\n\nb›', '<p>a</p><pre><code>let x;</code></pre><p>b</p>', 'a\n\nlet x;\n\nb', 'a\n\n```js\nlet x;\n```\n\nb'],
+    ['‹![a cat](/c.png) x›', '<img src="/c.png" alt="a cat"> x', 'a cat x', '![a cat](/c.png) x'],
+    ['‹at www.a.b and c@d.e›', 'at <a href="http://www.a.b">www.a.b</a> and <a href="mailto:c@d.e">c@d.e</a>', 'at www.a.b and c@d.e', 'at www.a.b and c@d.e'],
+  ])
+    assert.deepEqual({ ...copyFrom(open(text)), page: 0 }, { html, plain, markdown, page: 0 }, text);
+  const TABLE = 'a\n\n| h | *i* |\n| - | - |\n| 1 |  |\n\nb';
+  const table = open('|');
+  table.dispatch({ changes: { from: 0, insert: TABLE } });
+  parsed(table);
+  table.dispatch({ selection: { anchor: 0, head: TABLE.length } });
+  assert.deepEqual(
+    { ...copyFrom(table), page: 0 },
+    { html: '<p>a</p><table><tbody><tr><th>h</th><th><em>i</em></th></tr><tr><td>1</td><td></td></tr></tbody></table><p>b</p>', plain: 'a\n\nh\ti\n1\t\n\nb', markdown: TABLE, page: 0 },
+    'an empty cell is one too',
+  );
+  assert.equal(copyFrom(open('a |b')), null, 'with nothing chosen the line is the editor\'s to copy');
+  assert.equal(copyFrom(open('```\n‹let x;›\n```')), null, 'code is plain text');
+  assert.equal(copyFrom(open('a **‹b›**', 'always')), null, 'CONTROL: where the signs are seen they are copied');
+  const view = open('a **b‹o›ld** c');
+  assert.equal(copyFrom(view, 'cut').markdown, '**o**');
+  assert.equal(show(view), 'a **b|ld** c');
+});
+
+test('what was copied comes back with its looks in every mode, and as words where words were asked for', () => {
+  for (const symbols of ['never', 'caret', 'always']) {
+    const held = copyFrom(open('a **bo‹ld** c›'));
+    const view = open('x |y', symbols);
+    live.apply(live.linked(held.page));
+    assert.equal(show(view), 'x **ld** c|y', symbols);
+    open('```\nx|\n```', symbols);
+    assert.equal(live.linked(held.page), null, 'code takes the plain words');
+    /** Bold taken into a rich text of a page, which keeps the element around the words, and changed there. */
+    const changed = { getData: (type) => held.page.getData(type).replace('ld', 'lt') };
+    open('x|', symbols);
+    assert.equal(live.linked(changed), null, 'the Markdown is of other words');
+    const own = Object.assign({ types: ['text/html'] }, held.page);
+    assert.equal(richPaste().paste(own, { text: 'x', from: 1, to: 1 }), null, 'the entry for rich pastes leaves it to the editor');
+    assert.notEqual(richPaste().paste({ types: ['text/html'], getData: () => '<p><b>ld</b> c</p>' }, { text: 'x', from: 1, to: 1 }), null, 'CONTROL');
+    assert.equal(live.linked({ getData: (type) => (type === 'text/plain' ? 'ld c' : '<span><b>ld</b> c</span>') }), null, 'CONTROL: with no Markdown beside them');
+  }
+});
+
 test('which empty lines are gaps', () => {
   /** `g` a gap, `.` an empty line to stand on, `w` words. */
   const kinds = (text) => {
@@ -616,6 +693,7 @@ const plainly = (a, at, isBack, isApart, isUnderGap) => {
 };
 const seeds = extendSeeds(Array.from({ length: 150 }, (_, i) => i + 1));
 const nextSeeds = seeds;
+const copySeeds = seeds;
 /** A caret in the middle of a sign shows it: a person cannot put one there. */
 const outOfSigns = (view) => {
   const { head } = view.state.selection.main;
@@ -636,6 +714,51 @@ const lookedAt = (view, end = view.state.doc.length) => {
   });
 };
 const LOOKS = { StrongEmphasis: 'bold', Emphasis: 'italic', Strikethrough: 'strike' };
+
+test('seeded copies: pasted into an empty text they are the same letters with the same looks, and the HTML and the plain text have them too', () => {
+  let copies = 0;
+  for (const seed of copySeeds) {
+    let state = seed;
+    const next = (below) => {
+      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+      return Math.floor((state / 0x80000000) * below);
+    };
+    const view = open(`|${textOf(next)}`);
+    for (let step = 0; step < 8; step++) {
+      const [from, to] = [next(view.state.doc.length + 1), next(view.state.doc.length + 1)].sort((a, b) => a - b);
+      /** Nobody ends a choice in the middle of a sign. */
+      const away = view.state.update({ selection: { anchor: 0 } }).state;
+      const signs = [...hiddenIn(away), ...lineSignsOf(away, 0, away.doc.length), ...underlineSigns(away)];
+      if (signs.some((sign) => [from, to].some((at) => at > sign.from && at < sign.to))) continue;
+      view.dispatch({ selection: { anchor: from, head: to } });
+      const held = copyFrom(view);
+      if (held === null) continue;
+      const { main } = view.state.selection;
+      const isLetter = (each) => /^\p{L}/u.test(each);
+      const want = lookedAt(view, main.to).slice(lookedAt(view, main.from).length).filter(isLetter);
+      const was = show(view);
+      const message = `seed ${seed}, step ${step}: ${JSON.stringify(was)} gave ${JSON.stringify(held)}`;
+      const letters = want.map((each) => each[0]).join('');
+      const only = (text) => text.replace(/\P{L}/gu, '');
+      const page = new win.DOMParser().parseFromString(held.html, 'text/html').body;
+      assert.equal(only(held.plain), letters, message);
+      assert.equal(only(page.textContent), letters, message);
+      const looks = [];
+      const walk = page.ownerDocument.createTreeWalker(page, 4);
+      for (let text = walk.nextNode(); text !== null; text = walk.nextNode())
+        for (const letter of only(text.data)) looks.push(`${letter} ${['strong bold', 'em italic', 's strike'].map((each) => each.split(' ')).filter(([tag]) => text.parentElement.closest(tag) !== null).map(([, look]) => look).join(' ')}`);
+      assert.deepEqual(looks, want, message);
+      const back = open('|');
+      live.apply(live.linked(held.page));
+      parsed(back);
+      assert.equal(back.state.doc.toString(), held.markdown, message);
+      assert.deepEqual(lookedAt(back).filter(isLetter), want, message);
+      copies++;
+      break;
+    }
+  }
+  assert.ok(copies > copySeeds.length / 2, `CONTROL: ${copies} copies`);
+});
 
 test('seeded presses with nothing chosen: the next letter has the looks the buttons say, and no other letter loses or gains one', () => {
   let typed = 0;

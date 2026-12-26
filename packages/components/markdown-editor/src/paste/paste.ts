@@ -411,7 +411,8 @@ const placed = ({ text, from, to }: MarkdownState, markdown: string): MarkdownCh
 export const richPaste = (): MarkdownPlugin => ({
   name: 'paste',
   paste: (data, state) => {
-    if (data.types.includes('vscode-editor-data') || fencesOf(state.text).some(([from, to]) => state.from > from && state.from <= to)) return null;
+    /** Out of an editor of ours the Markdown itself is there, and goes in as it is. */
+    if (data.types.includes('vscode-editor-data') || data.getData('text/html').includes('data-vera-markdown=') || fencesOf(state.text).some(([from, to]) => state.from > from && state.from <= to)) return null;
     const html = data.getData('text/html');
     const markdown = html === '' ? null : markdownOf(html);
     return markdown === null ? null : placed(state, markdown);
