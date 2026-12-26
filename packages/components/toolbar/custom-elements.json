@@ -65,10 +65,10 @@
           ],
           "cssProperties": [
             {
-              "name": "--vera-border"
+              "name": "--vera-accent"
             },
             {
-              "name": "--vera-hover"
+              "name": "--vera-border"
             }
           ],
           "vera-states": [

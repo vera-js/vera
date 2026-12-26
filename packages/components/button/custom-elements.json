@@ -98,6 +98,18 @@
               ]
             }
           ],
+          "vera-markup": [
+            {
+              "on": "your <button>",
+              "name": "aria-pressed",
+              "description": "\"true\" or \"false\": it is a toggle, which you change. A filled one is soft while off and full while on; any other gets a tint and a full edge while on."
+            },
+            {
+              "on": "your <button role=\"radio\"> or <button role=\"switch\">",
+              "name": "aria-checked",
+              "description": "\"true\" or \"false\": drawn as aria-pressed is."
+            }
+          ],
           "vera-custom-states": []
         }
       ]

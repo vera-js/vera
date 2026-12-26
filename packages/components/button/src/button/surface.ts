@@ -35,5 +35,9 @@ export const buttonSurface = {
     { on: 'the control, while pending with a pending-label', attribute: 'data-vera-speaks', values: ['(present: a spinner in it says nothing)'] },
   ],
   customStates: [],
+  markup: [
+    { on: 'your <button>', name: 'aria-pressed', description: '"true" or "false": it is a toggle, which you change. A filled one is soft while off and full while on; any other gets a tint and a full edge while on.' },
+    { on: 'your <button role="radio"> or <button role="switch">', name: 'aria-checked', description: '"true" or "false": drawn as aria-pressed is.' },
+  ],
   tokens: ['--vera-accent', '--vera-accent-fg', '--vera-danger', '--vera-fg', '--vera-focus', '--vera-radius', '--vera-surface'],
 } as const satisfies ComponentSurface;

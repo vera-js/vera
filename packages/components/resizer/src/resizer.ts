@@ -111,7 +111,8 @@ const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, pa
   target.style.cssText = had ?? '';
   if (moves) {
     set('transition', 'none');
-    void win.getComputedStyle(target).opacity;
+    /** Asked by a call: the production build drops a read of a property that nothing uses (`tests/no-dropped-reads.test.mjs`), and the way back would then move. */
+    win.getComputedStyle(target).getPropertyValue('opacity');
     target.style.cssText = had ?? '';
   }
   if (had === null) target.removeAttribute('style');

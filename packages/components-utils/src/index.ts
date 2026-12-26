@@ -5,6 +5,7 @@ export * from './begins-alone.js';
 export * from './borrow.js';
 export * from './checkable-input.js';
 export * from './checkable-look.js';
+export * from './chosen-look.js';
 export * from './composing.js';
 export * from './control-name.js';
 export * from './date-math.js';

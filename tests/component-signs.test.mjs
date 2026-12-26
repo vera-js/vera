@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import ts from 'typescript';
+import { posix } from '../scripts/fs-path.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 /** Text of ordinary fonts: spaces, dashes, quotes, the bullet, the dots and the small angle marks. */
@@ -22,7 +23,7 @@ const LISTED = {
 const sources = (at) =>
   readdirSync(join(ROOT, at), { recursive: true, withFileTypes: true })
     .filter((one) => one.isFile() && /(?<!\.d|demo|surface|surface\.plain|diagnostics)\.ts$/.test(one.name))
-    .map((one) => relative(ROOT, join(one.parentPath, one.name)).replaceAll('\\', '/'));
+    .map((one) => posix(relative(ROOT, join(one.parentPath, one.name))));
 const FILES = [...readdirSync(join(ROOT, 'packages/components')).map((name) => `packages/components/${name}/src`), 'packages/components-utils/src', 'packages/field-editor/src'].flatMap(sources);
 
 /** Each sign in the code's strings and templates, a CSS escape (`\2713`) included. */

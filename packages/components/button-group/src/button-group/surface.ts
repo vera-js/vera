@@ -18,5 +18,5 @@ export const buttonGroupSurface = {
   ],
   parts: [],
   states: [],
-  tokens: [],
+  tokens: ['--vera-accent'],
 } as const satisfies AttributeSurface;

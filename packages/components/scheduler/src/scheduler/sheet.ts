@@ -28,6 +28,8 @@ export const LOOK =
   `${on(`${MONTH}${LIST}`)}{flex:1 0 auto;grid-auto-rows:minmax(7em,1fr);border:1px solid ${BORDER};border-radius:${RADIUS};overflow:hidden}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]`)}{padding:0 1px 4px;font-size:.8em;text-align:center;color:${FG_MUTED}}` +
   `${on(`${MONTH}>[data-vera-part="weekdays"]>span`)}{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` +
+  /** The page's buttons straight in the host: a column would stretch each to the calendar's width. */
+  `${on(`${MONTH}>:is(button,[data-vera-part="previous"],[data-vera-part="next"],[data-vera-part="today"])`)}{align-self:flex-start}` +
   /** Hairlines by the cells' own start edges; those on the first column and row lie under the list's. */
   `${on(`${MONTH}${DAY}${SHOWN}`)}{display:flex;flex-direction:column;box-sizing:border-box;min-inline-size:0;padding:4px;border:0 solid ${BORDER};border-block-start-width:1px;border-inline-start-width:1px;border-inline-end-width:var(--_vera-scheduler-end,0);margin:-1px 0 0 -1px}` +
   `${on(`${MONTH}${DAY}:dir(rtl)`)}{margin:-1px -1px 0 0}` +
@@ -72,8 +74,6 @@ export const LOOK =
   `:where(${ROOT}${MONTH}>[data-vera-part="weekdays"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}` +
   /** A host with a height of its own shares it among the weeks. */
   `${on(MONTH + SHOWN)}{display:flex;flex-direction:column}` +
-  /** The page's buttons straight in the host: a column would stretch each to the calendar's width. */
-  `${on(`${MONTH}>:is(button,[data-vera-part="previous"],[data-vera-part="next"],[data-vera-part="today"])`)}{align-self:flex-start}` +
   `${on(`${MONTH}${DAY}>:is(h2,h3,h4,h5,h6)`)},:where(${ROOT} :is([data-vera-part="cut"],[data-vera-part="picked"])){position:absolute;inline-size:1px;block-size:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}` +
   /**
    * An event over days: the page's own node out of its day's list, over the days to its week's end, in a line that every day under it keeps free. Its box is the

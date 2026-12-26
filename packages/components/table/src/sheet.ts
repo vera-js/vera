@@ -70,8 +70,8 @@ const RULES =
   `${buttons(':focus-visible')}{outline:2px solid ${FOCUS};outline-offset:2px}` +
   `${buttons(DISABLED)}{color:${FG_MUTED};text-decoration:none;cursor:default}` +
   `${at(SORT)}::after{flex:none;${drawn(UP_DOWN, '.9em')};inline-size:.45em;opacity:.6}` +
-  `${at(sorted('ascending'))}::after{background:linear-gradient(currentColor 50%,#0000 0);opacity:1}` +
-  `${at(sorted('descending'))}::after{background:linear-gradient(#0000 50%,currentColor 0);opacity:1}` +
+  `${at(sorted('ascending'))}::after{background:linear-gradient(currentColor 50%,transparent 0);opacity:1}` +
+  `${at(sorted('descending'))}::after{background:linear-gradient(transparent 50%,currentColor 0);opacity:1}` +
   `${at(EXPAND)}::before{content:"+";content:"+" / "";flex:none;inline-size:1em;text-align:center}` +
   `${at(`${EXPAND}[aria-expanded="true"]`)}::before{content:"\u2013";content:"\u2013" / ""}` +
   /** Stripes and a row's tint go with every other background, so each row keeps a line; the checked box says which is selected. */

@@ -34,6 +34,7 @@ const INSIDE = {
   'split-view': { 'data-vera-pane': 'a child the element took for a pane', 'data-vera-shut': "how a collapsed pane is hidden; a page reads data-vera-collapsed" },
   'tag-input': { 'data-vera-tag-input-part': 'beside data-vera-part on what this component serves, so a part of another one in it is not drawn' },
   toast: { 'data-vera-entering': 'on while a toast comes in' },
+  toolbar: { 'data-vera-button': "on the control of a <vera-button>, which draws its own pressed look" },
   'virtual-list': {
     'data-vera-virtual-rows': 'the list the element took for the rows',
     'data-vera-virtual-axis': 'whether the rows go across or in a grid',

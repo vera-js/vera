@@ -47,5 +47,5 @@ export const toolbarSurface = {
     { on: 'a control', name: 'aria-disabled', values: ['true'], description: 'The arrow keys reach it, and a press changes nothing. A disabled one is passed over.' },
   ],
   customStates: [],
-  tokens: ['--vera-border', '--vera-hover'],
+  tokens: ['--vera-accent', '--vera-border'],
 } as const satisfies ComponentSurface;

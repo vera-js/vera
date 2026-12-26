@@ -31,6 +31,7 @@ const packages = components.filter((dir) => manifestOf(dir).vera?.kind === 'attr
 
 /** Names in a package's code that no page writes or reads, or should write any more, each with whose it is. Refused when no package has it any more. */
 const NOT_THEIRS = {
+  'data-vera-button': "a <vera-button>'s own mark on its control, which a pressed look of ours leaves out",
   'data-vera-announce': "the announce hook's own live region",
   'data-vera-crossed': 'the mark of a popup that runs the other way than its page, for its own sheet',
   'data-vera-placed': 'the mark of a popup its sheet places by its anchor, from before it shows until it has closed',

@@ -150,7 +150,7 @@ const DATA = new Map([
 const READS_OF = { 'avatar-group': ['avatar-size'] };
 
 /** An attribute that only places what others draw, so it reads no token. */
-const DRAWS_NOTHING = ['button-group'];
+const DRAWS_NOTHING = [];
 
 /** Each component's look sources: every .ts under src except its demo and surface (data) and diagnostics (prose). */
 const lookFiles = (name) => {
@@ -165,8 +165,10 @@ const lookFiles = (name) => {
   };
   walk(join(ROOT, 'packages/components', name, 'src'));
   /** A look that components share, in components-utils, is read with each that imports it. */
-  const shared = 'packages/components-utils/src/suggestion.ts';
-  if (files.some(([, text]) => /suggestionLook/.test(text))) files.push([shared, withoutComments(readFileSync(join(ROOT, shared), 'utf8'), 'suggestion.ts')]);
+  for (const [name, file] of [['suggestionLook', 'suggestion.ts'], ['CHOSEN', 'chosen-look.ts']]) {
+    const shared = `packages/components-utils/src/${file}`;
+    if (files.some(([, text]) => new RegExp(`\\b${name}\\b`).test(text))) files.push([shared, withoutComments(readFileSync(join(ROOT, shared), 'utf8'), file)]);
+  }
   return files;
 };
 

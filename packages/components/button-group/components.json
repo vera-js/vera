@@ -70,7 +70,9 @@
       ],
       "parts": [],
       "states": [],
-      "tokens": []
+      "tokens": [
+        "--vera-accent"
+      ]
     }
   ]
 }

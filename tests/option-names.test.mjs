@@ -8,6 +8,7 @@ import { globSync } from 'node:fs';
 import { buildSync } from 'esbuild';
 import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
+import { posix } from '../scripts/fs-path.mjs';
 import { ROOT } from '../scripts/packages.mjs';
 
 /** By package: each name before, and the one now where it is more than `data-vera-` before the rest. */
@@ -41,7 +42,7 @@ test('each sheet asks for an option by both names, and for one of a script alone
   let read = 0;
   for (const [name, options] of Object.entries(OPTIONS)) {
     let sheets = '';
-    for (const file of globSync(`packages/components/${name}/src/**/sheet.ts`, { cwd: ROOT })) sheets += (await module(built(file.replaceAll('\\', '/')))).LOOK;
+    for (const file of globSync(`packages/components/${name}/src/**/sheet.ts`, { cwd: ROOT })) sheets += (await module(built(posix(file)))).LOOK;
     for (const [before, now] of options.map(pair)) {
       const [old, fresh] = [count(sheets, before), count(sheets, now)];
       if (SCRIPTED.has(before)) assert.deepEqual([old, fresh], [0, 0], `${name}: ${before} is in a sheet`);
