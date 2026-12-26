@@ -156,8 +156,8 @@ const drawing = ({ address: given = (written) => written }: PictureOptions): Ext
           else if (!isRested && !selectionSet && !focusChanged && !transactions.some(({ reconfigured }) => reconfigured)) return;
           pick(docChanged, isRested);
         },
-        /** The picture that ends at a place, or begins at it, with its text in sight only because the caret is there. */
-        beside: (at: number, forward: boolean): Picture | undefined => (/*@__NOINLINE__*/ symbolsOf(/*@__NOINLINE__*/ hostOf(view)) === 'always' ? undefined : [...behind.values()].find(({ from, to }) => (forward ? from : to) === at)),
+        /** The picture that ends at a place, or begins at it, where its signs are never seen. In the text that is in sight a key takes a letter. */
+        beside: (at: number, forward: boolean): Picture | undefined => (/*@__NOINLINE__*/ symbolsOf(/*@__NOINLINE__*/ hostOf(view)) !== 'never' ? undefined : [...behind.values()].find(({ from, to }) => (forward ? from : to) === at)),
         destroy: (): void => win.clearTimeout(timer),
       };
       const pick = (isTyped: boolean, isRested: boolean): void => {
@@ -197,7 +197,7 @@ const drawing = ({ address: given = (written) => written }: PictureOptions): Ext
     },
     { decorations: ({ looks }) => looks },
   );
-  /** A picture is one thing to the eye: the key right beside it takes it whole. */
+  /** With `never` a picture is one thing: the key right beside it takes it whole. */
   const take = (forward: boolean) => (view: EditorView): boolean => {
     const { main, ranges } = view.state.selection;
     const its = view.state.readOnly || !main.empty || ranges.length > 1 ? undefined : view.plugin(plugin)?.beside(main.head, forward);

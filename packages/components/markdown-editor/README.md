@@ -64,7 +64,7 @@ What follows is written with the tag's names, and holds for both.
   - **What a line begins with is drawn:** a list has bullets, or its numbers, a quote a bar at its side, `---` is a line across the text, and the `===` under a heading is out of sight. Each is one thing to the
     keys: the caret stands behind it, and Backspace there takes it whole. What a letter would turn into something else goes beside it: a word typed at a line across is on a line of its own. The bullet is
     hidden from a screen reader, and a number is text.
-  - **A bar typed in a cell** of a table is a letter of it, written `\|`, and does not end the cell.
+  - **A bar typed in a cell** of a table, or pasted with no line break, is a letter of it, written `\|`, and does not end the cell.
   - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines.
   - **Still seen:** the signs of code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
@@ -93,7 +93,8 @@ What follows is written with the tag's names, and holds for both.
   key it is the `tick` command. In a read-only text the box is disabled.
 - **Two directions:** a line goes the way of its own first letter, so Arabic and English lines stand each at their own side. A `dir` on the textarea decides for all.
 - **Enter** in a list, a task or a quote starts the next one. On an empty one it goes out one level, or ends the list. Shift+Enter is a line break. The numbers of the items
-  after it are not changed: Markdown counts from the first. In a table Enter, with Shift too, goes to the cell below, and from the last row to a line of its own under the table: it never cuts a row in two.
+  after it are not changed: Markdown counts from the first. In a table Enter, with Shift too, goes to the cell below, and from the last row to a line of its own under the table: it never cuts a row in two. At the end of a row's line it is a line break, for
+  the next row; with `symbols="never"` it goes on as in the cell.
 - **Tab leaves the editor.** With `tab-indents` it indents in a list or a code block and goes from cell to cell in a table, until the last, and Escape lets the next Tab leave.
 - **Paste:** a web or mail address pasted over words is their link. Ctrl+Shift+V pastes as text.
 - **Focus:** a pointer press on a button leaves focus in the editor, or moves it there. A press by key moves it there too.
@@ -105,7 +106,7 @@ What follows is written with the tag's names, and holds for both.
 - **Files:** pasted files fire `beforefiles`, and with `accepts-files` dropped ones too. Cancel it to take them, then `insert()` what you want in the
   text, at `detail.at`: the caret, or where they were dropped. `detail.text` is what was pasted beside them: Excel and Word copy a picture of the words too. With `accepts-files` a dropped file nobody takes does nothing.
 - **Pictures** of the text are drawn in it by a plugin in an entry of its own: `import { pictures } from '@vera-components/markdown-editor/pictures'`, then `editor.plugins = [pictures()]`. `![words](address)` is its picture while the caret is
-  not in it; with the caret in it the text stands there, and the picture behind it. A press selects the whole, so Backspace takes it out, and so does Backspace right behind it, or Delete right before it, as one step to undo. With `symbols`, where the text is always in sight, these take a letter. An address one types is loaded when typing rests, not at each letter. One that
+  not in it; with the caret in it the text stands there, and the picture behind it. A press selects the whole, so Backspace takes it out. With `symbols="never"` Backspace right behind it, or Delete right before it, does too, as one step to undo; elsewhere these take a letter of its text. An address one types is loaded when typing rests, not at each letter. One that
   cannot be loaded is shown as its text, and is asked for again once its text was gone into and left.
   - `pictures({ address: (written) => … })` gives the address to load for the one in the text, for a path that is relative to the page the text becomes, or `null` for none. Where it throws, as `new URL` does for the `http://` of an address half typed, that one picture is not drawn and the console has the error. A picture from another site tells that site that the text
     was opened, so refuse those where people write texts for each other.
