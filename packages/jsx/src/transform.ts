@@ -129,6 +129,8 @@ class JsxError extends Error {
 
 /** `<input type=…>` values a person does not type into: no `value` warning for them. */
 const UNTYPED_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'hidden', 'image', 'file']);
+/** An `<input>` one types in: it tells of `change` only as it is left. Of the other types (a date, a slider, a color) `change` tells of each choice. */
+const TEXT_INPUTS = new Set(['text', 'search', 'email', 'password', 'url', 'tel', 'number']);
 /** What makes a controlled form control the author's to keep in step — or deliberately fixed. */
 const KEEPS_IN_STEP = new Set(['onInput', 'onChange', 'oninput', 'onchange', '@input', '@change', 'readOnly', 'readonly']);
 
@@ -866,14 +868,20 @@ export const transformJsx = (code: string, fileName = 'module.jsx', options: Ver
    * **A controlled form control nothing keeps in step** — `value`/`checked` on an `<input>`, `<textarea>` or `<select>`
    * with no input handler and no `readOnly`: every render writes the bound value back over what was typed or ticked, as
    * React's do (React warns at runtime; this says it at compile time, at no runtime cost). Silent where the compiler
-   * cannot know — a spread may carry the handler, a bound `type` may make it a checkbox.
+   * cannot know — a spread may carry the handler, a bound `type` may make it a checkbox. In a field one types in, `onChange`
+   * alone keeps nothing in step: it comes as the field is left, and any render before that replaces what is being typed.
    */
   const warnUncontrolled = (node: ElementNode, name: string, at: number) => {
     const { tag, attrs } = node;
     if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') return;
     let type: string | null = null;
+    let isLate = false;
     for (const attribute of attrs) {
-      if (attribute.spread || KEEPS_IN_STEP.has(attribute.name)) return;
+      if (attribute.spread) return;
+      if (KEEPS_IN_STEP.has(attribute.name)) {
+        if (!/change$/i.test(attribute.name)) return;
+        isLate = true;
+      }
       if (attribute.name === 'type') {
         if (attribute.kind !== 'str') return;
         type = attribute.text.toLowerCase();
@@ -882,9 +890,10 @@ export const transformJsx = (code: string, fileName = 'module.jsx', options: Ver
     const typesValue = name === 'value' && (tag !== 'input' || type === null || !UNTYPED_INPUTS.has(type));
     const ticksChecked = name === 'checked' && tag === 'input' && (type === 'checkbox' || type === 'radio');
     if (!typesValue && !ticksChecked) return;
+    if (isLate && (name === 'checked' || tag === 'select' || (type !== null && !TEXT_INPUTS.has(type)))) return;
     options.onWarning!(
       located(
-        coded('jsx-uncontrolled', __DEV__ && PROSE['jsx-uncontrolled'](name, tag, name === 'value' ? 'typed text is replaced' : 'a tick is undone', name === 'value' ? 'defaultValue' : 'defaultChecked')),
+        isLate ? coded('jsx-late-change', __DEV__ && PROSE['jsx-late-change'](tag)) : coded('jsx-uncontrolled', __DEV__ && PROSE['jsx-uncontrolled'](name, tag, name === 'value' ? 'typed text is replaced' : 'a tick is undone', name === 'value' ? 'defaultValue' : 'defaultChecked')),
         code,
         fileName,
         at

@@ -37,6 +37,10 @@ export const PROSE: Record<string, Prose> = {
     `${name} needs a value.`,
     `Write ${name}={…}.`,
   ],
+  'jsx-late-change': (tag) => [
+    `value={…} makes this <${tag}> controlled: every render writes it back, and onChange comes only when the field is left, so what is being typed is replaced by any render before that.`,
+    'Use onInput. To read it when it is left, write .value={…} (in TSX a spread with the key ".value"), which is written only when the bound value changes.',
+  ],
   'jsx-uncontrolled': (name, tag, undone, initial) => [
     `${name}={…} makes this <${tag}> controlled: every render writes it back, so ${undone} unless onInput/onChange keeps the bound value in step.`,
     `For an initial value use ${initial}; for a fixed one, add readOnly.`,

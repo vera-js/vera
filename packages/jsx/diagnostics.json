@@ -24,6 +24,14 @@
       "fix": "Move it to the element the callback returns."
     },
     {
+      "code": "jsx-late-change",
+      "params": [
+        "tag"
+      ],
+      "message": "value={…} makes this <{tag}> controlled: every render writes it back, and onChange comes only when the field is left, so what is being typed is replaced by any render before that.",
+      "fix": "Use onInput. To read it when it is left, write .value={…} (in TSX a spread with the key \".value\"), which is written only when the bound value changes."
+    },
+    {
       "code": "jsx-sigil-value",
       "params": [
         "name"

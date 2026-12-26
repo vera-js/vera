@@ -245,7 +245,7 @@ const CLAIMS = new Map([
   ['packages/components/command-palette/README.md#68c11eda14', 'command-palette-no-name'], // Development says so where a `<div>` has none: a popover that is a <div> with no role has no name — tests/command-palette.test.mjs
   ['packages/jsx/README.md#5a8aa12e19', 'jsx-helper-missing'], // If the renderer's helper files are missing from beside it, the error names the file, where
   ['packages/jsx/README.md#5f9c8908e7', 'jsx-circular-import'], // **One thing it cannot do is a circular import** — it is reported, naming the loop; the Vit
-  ['packages/jsx/README.md#039bf7676f', 'jsx-uncontrolled'], // | `value` / `checked` | `!value=` / `!checked=` | controlled, as React's are: compared wit
+  ['packages/jsx/README.md#482f6562e1', 'jsx-late-change'], // | `value` / `checked` | `!value=` / `!checked=` | controlled, as React's are: compared wit
   ['packages/jsx/README.md#63768c1671', 'boolean-child'], // A **hand-written** template has the same hazard and no compiler to fix it, so `@verajs/ren
   ['packages/jsx/README.md#83e11d96f6', 'boolean-child'], // A hand-written template renders the word **"false"** there, matching lit — and `@verajs/re
   ['packages/jsx/README.md#c448649b3c', 'boolean-child'], // Development names each one, and `{rows.filter((r) => r.ok).map(…)}` is the fix.

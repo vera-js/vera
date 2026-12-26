@@ -35,6 +35,21 @@ for (const [label, source] of [
     assert.match(said[0], /default(Value|Checked)/);
   });
 
+/** `change` comes as a text field is left, so any render before that replaces what is being typed. */
+for (const [label, source] of [
+  ['an input', 'const a = (s) => <input value={s.v} onChange={s.save} />;'],
+  ['a search input', 'const a = (s) => <input type="search" value={s.v} onChange={s.save} />;'],
+  ['a textarea', 'const a = (s) => <textarea value={s.v} onChange={s.save} />;'],
+  ['a textarea, in lower case', 'const a = (s) => <textarea value={s.v} onchange={s.save} />;'],
+])
+  test(`warns: ${label} with onChange alone`, () => {
+    const said = warnings(source);
+    assert.equal(said.length, 1, said.join(' | '));
+    if (isProduction) return assert.match(said[0], /^app\.tsx:1:\d+ — https:\/\/verajs\.dev\/e\/jsx-late-change$/);
+    assert.match(said[0], /onChange comes only when the field is left/);
+    assert.match(said[0], /Use onInput\. .*\.value=\{…\}/);
+  });
+
 test('the position is the attribute\'s: line and column', () => {
   const [said] = warnings('const a = (s) => (\n  <form>\n    <input value={s.v} />\n  </form>\n);');
   assert.match(said, /^app\.tsx:3:12 — /);
@@ -43,6 +58,10 @@ test('the position is the attribute\'s: line and column', () => {
 for (const [label, source] of [
   ['onInput', 'const a = (s) => <input value={s.v} onInput={(e) => (s.v = e.target.value)} />;'],
   ['onChange', 'const a = (s) => <input type="checkbox" checked={s.on} onChange={() => (s.on = !s.on)} />;'],
+  ['onChange beside onInput', 'const a = (s) => <textarea value={s.v} onChange={s.save} onInput={s.typed} />;'],
+  ['onChange on a select', 'const a = (s) => <select value={s.v} onChange={s.save}><option>1</option></select>;'],
+  ['onChange on a date', 'const a = (s) => <input type="date" value={s.v} onChange={s.save} />;'],
+  ['onChange on a field read when it is left', 'const a = (s) => <textarea .value={s.v} onChange={s.save} />;'],
   ['readOnly', 'const a = (s) => <input value={s.v} readOnly />;'],
   ['defaultValue (uncontrolled)', 'const a = (s) => <input defaultValue={s.v} />;'],
   ['a spread, which may carry the handler', 'const a = (s, p) => <input value={s.v} {...p} />;'],
