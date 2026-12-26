@@ -228,4 +228,4 @@ test('the shipped tabs sheet with its key taken out is named', () => {
 
 /** Sheets read, and selectors in them that show something and let `hidden` hide it. */
 const SHEETS = 100;
-const COVERED = 285;
+const COVERED = 302;

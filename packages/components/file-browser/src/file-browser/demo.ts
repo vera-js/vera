@@ -73,6 +73,8 @@ root.querySelector('vera-file-browser').source = {
     { title: 'Unstyled', markup: '<vera-file-browser data-vera-look="none"></vera-file-browser>' },
   ],
   interactive: [
+    { part: 'folder', how: 'Give it a source with a folder in it.' },
+    { part: 'file', how: 'Give it a source with a file in it.' },
     { part: 'thumbnail', how: 'Give it a source whose items have a thumbnail.' },
     { part: 'description', how: 'Give it a source: each item has one.' },
   ],

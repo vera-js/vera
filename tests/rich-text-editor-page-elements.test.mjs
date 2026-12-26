@@ -166,7 +166,7 @@ const textOf = (seed) => {
   let id = 0;
   const words = () => `w${id++}`;
   const attributes = () => {
-    const pool = ['class="a b"', 'style="color:red;position:absolute"', 'title="&quot;a&quot; &amp; <b>"', '@click="go()"', ':class="{ a }"', 'data-vd-motion="fade"', 'hidden=""', 'dir="rtl"', 'data-x="a>b"', 'aria-label="é"', 'v-if="x"'];
+    const pool = ['class="a b"', 'style="color:red;position:absolute"', 'title="&quot;a&quot; &amp; &lt;b&gt;"', '@click="go()"', ':class="{ a }"', 'data-vd-motion="fade"', 'hidden=""', 'dir="rtl"', 'data-x="a&gt;b"', 'aria-label="é"', 'v-if="x"'];
     return ` id="i${id++}"${pool.filter(() => next(5) === 0).map((each) => ` ${each}`).join('')}`;
   };
   const element = (tag, inside, first = '') => `<${tag}${first}${attributes()}>${inside}</${tag}>`;
