@@ -5,8 +5,8 @@
  */
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxTree } from '@codemirror/language';
-import { Compartment, Prec } from '@codemirror/state';
-import type { Extension } from '@codemirror/state';
+import { Compartment, Facet, Prec } from '@codemirror/state';
+import type { EditorState, Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
@@ -22,6 +22,22 @@ import { drawnTables, stepCell } from './tables.js';
 import type { unseen } from '../unseen/unseen.js';
 import type { EmphasisKind, MarkdownChange, MarkdownMarks, MarkdownState, Symbols } from '../types.js';
 
+/** The looks of what is typed next, where a press can change them with nothing chosen. */
+export type NextLooks = {
+  /** Whether the caret stands in no word: in one, the word is meant. */
+  isBetween: (state: EditorState) => boolean;
+  on: (state: EditorState) => ReadonlySet<EmphasisKind>;
+  toggle: (view: EditorView, kind: EmphasisKind) => void;
+};
+const looks = Facet.define<NextLooks, NextLooks | undefined>({ combine: ([given]) => given });
+/** What `./unseen` works with and is this module's, handed in so that it is not there twice. */
+export type Given = {
+  words: typeof unseenAt;
+  freed: typeof freed;
+  /** Bold, italic or strikethrough on these letters of a text and on no other, on or off. */
+  restyle: (kind: EmphasisKind, state: MarkdownState) => MarkdownChange | null;
+  looks: typeof looks;
+};
 /** What `./unseen` gives, for `never`: the caller has loaded it. */
 export type Rules = typeof unseen | null;
 /** What the element hands over. */
@@ -33,6 +49,8 @@ export interface Live extends FieldEditor {
   readonly names: readonly string[];
   /** What a command makes of the text, or of another one, or null: also for a name that is none of ours. */
   format: (name: string, value?: string, given?: MarkdownState) => MarkdownChange | null;
+  /** A press that changes no text yet: bold, italic or strikethrough for what is typed next. False where there is none. */
+  waits: (name: string) => boolean;
   /** What the caret's line says of each command. */
   marks: () => MarkdownMarks;
   /** Enter in a list or a quote; null where it is the editor's own. */
@@ -61,10 +79,11 @@ const MARKDOWN = [language, Prec.low([asTyped, support])];
 const isEmphasis = (name: string): name is EmphasisKind => name === 'bold' || name === 'italic' || name === 'strike';
 const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMANDS, name);
 
-const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules(unseenAt, freed)];
-
 const { parser } = markdownLanguage;
 const parse = (text: string) => parser.parse(text);
+const restyle: Given['restyle'] = (kind, { text, from, to }) => emphasized(text, from, to, kind, parse, undefined, true);
+
+const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules({ words: unseenAt, freed, restyle, looks })];
 
 export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live => {
   const signs = new Compartment();
@@ -87,19 +106,31 @@ export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live =>
     const tree = syntaxTree(view.state);
     return emphasized(text, from, to, kind, parse, given !== undefined || tree.length < text.length ? undefined : tree);
   };
+  /** Those of the next letter, with the caret in no word. */
+  const next = (): NextLooks | undefined => {
+    const its = view.state.facet(looks);
+    return its?.isBetween(view.state) === true ? its : undefined;
+  };
   /** Not spread: `state` is read anew at each use. */
   return Object.assign(editor, {
     names: NAMES,
     format: (name: string, value?: string, given?: MarkdownState) => {
-      if (isEmphasis(name)) return emphasis(name, given);
+      if (isEmphasis(name)) return given === undefined && next() !== undefined ? null : emphasis(name, given);
       const state = given ?? editor.state;
       if (name === 'move-up' || name === 'move-down') return movedBlock(state, name === 'move-up');
       return isCommand(name) ? formatted(state, name, value) : null;
     },
+    waits: (name: string) => {
+      const its = isEmphasis(name) ? next() : undefined;
+      if (its !== undefined) its.toggle(view, name as EmphasisKind);
+      return its !== undefined;
+    },
     marks: () => {
       const { state } = editor;
       if (known.text !== state.text) known = { text: state.text, fences: fencesOf(state.text) };
-      return /*@__NOINLINE__*/ marksAt(state, known.fences);
+      const marks = /*@__NOINLINE__*/ marksAt(state, known.fences);
+      const its = next()?.on(view.state);
+      return its === undefined ? marks : { ...marks, on: new Set([...[...marks.on].filter((name) => !isEmphasis(name)), ...its]) };
     },
     entered: () => entered(editor.state),
     linked: (pasted: string) => pastedLink(editor.state, pasted),

@@ -26,7 +26,7 @@ win.Range.prototype.getClientRects = () => [];
 win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
 
 const { EditorState } = await import('@codemirror/state');
-const { forceParsing, indentUnit } = await import('@codemirror/language');
+const { forceParsing, indentUnit, syntaxTree } = await import('@codemirror/language');
 const { runScopeHandlers } = await import('@codemirror/view');
 const { deleteCharBackward, deleteCharForward, insertNewline, undo } = await import('@codemirror/commands');
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
@@ -474,6 +474,57 @@ test('a table written by hand has its first row; Enter goes on from there under 
   assert.equal(view.state.doc.toString(), '| a | b |\n| - | - |\n| 1 | 2 |\n\nx');
 });
 
+test('bold, italic and strikethrough for what is typed next, on and off, with the caret in no word', () => {
+  /** Letters are typed; `B`, `I` and `S` press, `<` is Backspace, `>` the right arrow. */
+  const KEYS = { B: 'bold', I: 'italic', S: 'strike' };
+  const go = (text, keys) => {
+    const view = open(text);
+    for (const key of keys) {
+      if (KEYS[key] !== undefined) {
+        const change = live.format(KEYS[key]);
+        if (change !== null) live.apply(change);
+        else assert.equal(live.waits(KEYS[key]), true);
+      } else if (key === '\n') press('Enter')(view);
+      else if (key === '<') deleteCharBackward(view);
+      else if (key === '>') right(view);
+      else type(view, key);
+      parsed(view);
+    }
+    return view;
+  };
+  for (const [text, keys, want] of [
+    ['a |', 'Bbo ld', 'a **bo ld|**'],
+    ['a |', 'BboB no', 'a **bo** no|'],
+    ['a |', 'Bbo Bno', 'a **bo** no|'],
+    ['a |', 'BB no', 'a  no|'],
+    ['a|', 'B bo', 'a **bo|**'],
+    ['|', 'Bbo', '**bo|**'],
+    ['a |', 'BIbo', 'a ***bo|***'],
+    ['a |', 'IxIy', 'a *x*y|'],
+    ['a |', 'SxS y', 'a ~~x~~ y|'],
+    ['a |', 'BxIy', 'a **x*y|***'],
+    ['**one|**', 'B two', '**one** two|'],
+    ['**one**|', 'B two', '**one** **two|**'],
+    ['**one |two**', 'Bx ', '**one** x |**two**'],
+    ['one|', 'B\nx', 'one\n\n**x|**'],
+    /** In a word the word is meant, and the caret stays where it was: nothing is left chosen. */
+    ['a wo|rd', 'Bx', 'a **wox|rd**'],
+    ['a **wo|rd**', 'B', 'a wo|rd'],
+    /** What goes elsewhere has left it. */
+    ['a |b', 'B>x', 'a bx|'],
+    ['ab |', 'B<x', 'abx|'],
+    ['- |', 'Bx', '- **x|**'],
+  ])
+    assert.equal(show(go(text, keys)), want, JSON.stringify([text, keys]));
+  const on = (view) => (parsed(view), [...live.marks().on]);
+  assert.deepEqual([on(go('a |', '')), on(go('a |', 'B')), on(go('a |', 'BI')), on(go('a |', 'BB')), on(go('**one|**', '')), on(go('**one|**', 'B')), on(go('**one**|', '')), on(go('**one|**', ' '))], [[], ['bold'], ['bold', 'italic'], [], ['bold'], [], [], ['bold']], 'what the buttons say');
+  const view = go('a |', 'Bx');
+  undo(view);
+  assert.equal(view.state.doc.toString(), 'a ', 'the letter and its look are one step');
+  open('a |', 'always');
+  assert.deepEqual([live.format('bold'), live.waits('bold')], [null, false], 'CONTROL: where the signs are seen');
+});
+
 test('which empty lines are gaps', () => {
   /** `g` a gap, `.` an empty line to stand on, `w` words. */
   const kinds = (text) => {
@@ -550,6 +601,71 @@ const plainly = (a, at, isBack, isApart, isUnderGap) => {
   return /[^\n]$/.test(before) ? before + after.replace(new RegExp(`^[${GLYPHS}]+`), '') : out;
 };
 const seeds = extendSeeds(Array.from({ length: 150 }, (_, i) => i + 1));
+const nextSeeds = seeds;
+/** A caret in the middle of a sign shows it: a person cannot put one there. */
+const outOfSigns = (view) => {
+  const { head } = view.state.selection.main;
+  const away = view.state.update({ selection: { anchor: 0 } }).state;
+  const isIn = ({ from, to, isRule, isUnder }) => (isRule && head > from && head < to) || (isUnder && head > from && head <= to);
+  if (hiddenIn(view.state).length !== hiddenIn(away).length || [...lineSignsOf(away, 0, away.doc.length), ...underlineSigns(away)].some(isIn)) view.dispatch({ selection: { anchor: 0 } });
+};
+
+/** Each letter that is seen, with its looks. */
+const lookedAt = (view, end = view.state.doc.length) => {
+  const tree = syntaxTree(view.state);
+  const hidden = hiddenIn(view.state);
+  return [...view.state.doc.toString()].flatMap((letter, at) => {
+    if (at >= end || !/[\p{L}\p{N}]/u.test(letter) || hidden.some(({ from, to }) => at >= from && at < to)) return [];
+    const looks = [];
+    for (let node = tree.resolveInner(at + 1, -1); node !== null; node = node.parent) if (LOOKS[node.name] !== undefined) looks.push(LOOKS[node.name]);
+    return [`${letter} ${[...new Set(looks)].sort().join(' ')}`];
+  });
+};
+const LOOKS = { StrongEmphasis: 'bold', Emphasis: 'italic', Strikethrough: 'strike' };
+
+test('seeded presses with nothing chosen: the next letter has the looks the buttons say, and no other letter loses or gains one', () => {
+  let typed = 0;
+  let limits = 0;
+  for (const seed of nextSeeds) {
+    let state = seed;
+    const next = (below) => {
+      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+      return Math.floor((state / 0x80000000) * below);
+    };
+    const view = open(`|${textOf(next)}`);
+    for (let step = 0; step < 8; step++) {
+      view.dispatch({ selection: { anchor: next(view.state.doc.length + 1) } });
+      outOfSigns(view);
+      const was = show(view);
+      const before = lookedAt(view);
+      const kinds = Array.from({ length: 1 + next(2) }, () => ['bold', 'italic', 'strike'][next(3)]);
+      if (live.format(kinds[0]) !== null) continue;
+      if (!kinds.every((kind) => live.waits(kind))) continue;
+      const isSpaced = next(3) === 0;
+      if (isSpaced) type(view, ' ');
+      parsed(view);
+      const on = [...live.marks().on].filter((name) => Object.values(LOOKS).includes(name)).sort().join(' ');
+      type(view, 'x');
+      parsed(view);
+      const now = lookedAt(view);
+      const text = view.state.doc.toString();
+      const { head } = view.state.selection.main;
+      /** Four signs side by side, and code by its spaces, are read otherwise with any letter beside them. */
+      if (/[*_]{4}|^[\s>]*(?:-|\d+\.) {5}/m.test(text)) break;
+      const message = `seed ${seed}, step ${step}, ${kinds} ${isSpaced ? 'space ' : ''}x in ${JSON.stringify(was)} made ${JSON.stringify(show(view))}`;
+      const nth = [...lookedAt(view, head)].length - 1;
+      assert.match(now[nth], /^x /, message);
+      assert.deepEqual(now.toSpliced(nth, 1), before, message);
+      typed++;
+      if (now[nth] === `x ${on}`) continue;
+      /** Against a letter two signs that differ, and against code, a link or a sign any, may have no way to be written: then a look is left off. */
+      assert.match(`${text.slice(0, head)}|${text.slice(head)}`, /[^\s*_~][*_~]*x\||x\|[*_~]*[^\s*_~]/, `${message}: x is not ${on}`);
+      limits++;
+    }
+  }
+  assert.ok(typed > nextSeeds.length * 2 && limits < typed / 8, `CONTROL: ${typed} letters, and ${limits} at Markdown's own limit`);
+});
+
 test('seeded keys: what is seen loses and gains what the key says and nothing else, and no sign comes in sight', () => {
   let edits = 0;
   let limits = 0;
@@ -563,11 +679,7 @@ test('seeded keys: what is seen loses and gains what the key says and nothing el
     for (let step = 0; step < 25; step++) {
       const text = view.state.doc.toString();
       if (next(4) === 0) view.dispatch({ selection: { anchor: next(text.length + 1) } });
-      /** A caret in the middle of a sign shows it: a person cannot put one there. */
-      const { head } = view.state.selection.main;
-      const away = view.state.update({ selection: { anchor: 0 } }).state;
-      const isIn = ({ from, to, isRule, isUnder }) => (isRule && head > from && head < to) || (isUnder && head > from && head <= to);
-      if (hiddenIn(view.state).length !== hiddenIn(away).length || [...lineSignsOf(away, 0, text.length), ...underlineSigns(away)].some(isIn)) view.dispatch({ selection: { anchor: 0 } });
+      outOfSigns(view);
       const before = seen(view);
       const was = show(view);
       let key = next(5);

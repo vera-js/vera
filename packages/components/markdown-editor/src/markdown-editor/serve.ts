@@ -159,7 +159,11 @@ const serveField = (host: MarkdownHost, field: HTMLTextAreaElement, way: Way, ea
     if (live === null) void swap.load();
     if (live === null || isOff()) return false;
     const change = changeOf(live, name, value);
-    if (change === null) return false;
+    if (change === null) {
+      const isWaiting = live.waits(name);
+      if (isWaiting) later();
+      return isWaiting;
+    }
     const detail: MarkdownFormatDetail = { name, value, change };
     return host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true })) && live.apply(change);
   };

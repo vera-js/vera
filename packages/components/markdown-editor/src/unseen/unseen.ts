@@ -18,7 +18,8 @@ import { Direction, keymap } from '@codemirror/view';
 import type { Command, EditorView } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import type { Sign } from '../live/styling.js';
-import type { Edit } from '../types.js';
+import type { Given } from '../live/live.js';
+import { nextLooks } from './next.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';
 import { isEmpty, isGap, isRaw, quoteOf } from './gaps.js';
@@ -30,9 +31,6 @@ const LOOK_OR_CODE = /^(?:[*_~]+|`+)$/;
 const LETTER = /^[\p{L}\p{N}\p{M}]/u;
 /** The signs out of sight on the line of a place. */
 export type SignsOf = (state: EditorState, at: number) => (Sign & Partial<LineSign>)[];
-
-/** The edits that make a line's words a paragraph of their own: `commands.ts`'s, handed in, so it is not here twice. */
-export type Freed = (text: string, from: number, to: number) => Edit[];
 
 /** Whether these signs are all there is between two places. */
 const isOnly = (signs: readonly Range[], from: number, to: number): boolean =>
@@ -188,6 +186,10 @@ const besideOf = (doc: Text, signs: readonly Sign[], at: number, insert: string)
   return at;
 };
 
+const isBeside = ({ opens, isRule }: ReturnType<SignsOf>[number]): boolean => opens !== true && isRule !== true;
+/** What is typed before what a line begins with goes behind it, and so does the caret: there is one place to the eye. */
+const wordsAt = (signs: readonly Sign[], at: number): number => signs.reduce((now, sign) => (sign.opens === true && sign.from === now ? sign.to : now), at);
+
 /** The words of a look go on at `at`, over the signs that end at `to` and the space after them, when the next letter is typed there. */
 interface Going extends Range { at: number }
 
@@ -257,7 +259,7 @@ const PERSONS = /^(?:delete|move|input$|input\.(?:type|paste|drop)$)/;
 /** Enter in a list or a quote is the element's own, and goes by the name of its commands; one that ends them begins before the words, and breaks nothing. */
 const NEXT_LINE = /^\n[\s>*+\-\d.)[\]]*$/;
 
-const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
+const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
   EditorState.transactionFilter.of((transaction): TransactionSpec | readonly TransactionSpec[] => {
     const { startState: state, docChanged, effects } = transaction;
     const event = transaction.annotation(Transaction.userEvent) ?? '';
@@ -334,12 +336,10 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
 
     const all = near(state, signsOf, from, edits[edits.length - 1].to);
     const cuts = edits.map((edit) => (edit.from === edit.to ? [] : cutOf(state, all, edit.from, edit.to, main.head, edit.insert !== '')));
-    const signs = all.filter(({ opens, isRule }) => opens !== true && isRule !== true);
+    const signs = all.filter(isBeside);
     const [cut] = cuts[0];
     const under = isOne && insert === '' && cuts[0].length === 1 && cut !== undefined && cut.to > state.doc.lineAt(cut.from).to ? all.find(({ isUnder, to: end }) => isUnder === true && end === cut.from) : undefined;
     const rule = isOne && from === to && insert !== '' && !insert.includes('\n') ? all.find((sign) => sign.isRule === true && (sign.from === from || sign.to === from || (sign.from === from + 1 && state.doc.lineAt(from).length === 0))) : undefined;
-    /** What is typed before what a line begins with goes behind it, and so does the caret: there is one place to the eye. */
-    const wordsAt = (at: number): number => all.reduce((now, sign) => (sign.opens === true && sign.from === now ? sign.to : now), at);
     let made: Made;
     /** A line that Delete brought to an empty one. */
     let isBrought = false;
@@ -357,13 +357,13 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
       made = { changes: state.changes({ from, insert: isAfter ? `\n${insert}` : `${insert}${rule.from === from ? '\n\n' : '\n'}` }), caret: from + insert.length + (isAfter ? 1 : 0) };
     } else if (isBreak) made = broken(state, signs, cuts[0][0]?.from ?? from, cuts[0].at(-1)?.to ?? to, cuts[0], insert);
     else {
-      const placeOf = (at: number, typed: string): number => besideOf(state.doc, signs, wordsAt(at), typed);
+      const placeOf = (at: number, typed: string): number => besideOf(state.doc, signs, wordsAt(all, at), typed);
       const places = edits.map((edit, index) => (edit.insert === '' || edit.insert.includes('\n') ? edit.from : placeOf(cuts[index][0]?.from ?? edit.from, edit.insert)));
       const changes = state.changes(edits.flatMap((edit, index) => [...cuts[index], { from: places[index], insert: edit.insert }]));
       const end = cuts[0].at(-1)?.to ?? to;
-      isBrought = isOne && insert === '' && main.empty && main.head === from && wordsAt(end) > end && state.doc.lineAt(end).from === end;
+      isBrought = isOne && insert === '' && main.empty && main.head === from && wordsAt(all, end) > end && state.doc.lineAt(end).from === end;
       /** Delete leaves the caret where it is; after Backspace it is behind the letter before, in that one's look. */
-      made = { changes, caret: isBrought ? changes.mapPos(wordsAt(end), 1) : insert === '' && main.empty && main.head === from ? changes.mapPos(from, -1) : insert === '' ? (cuts[0][0]?.from ?? from) : places[0] + insert.length };
+      made = { changes, caret: isBrought ? changes.mapPos(wordsAt(all, end), 1) : insert === '' && main.empty && main.head === from ? changes.mapPos(from, -1) : insert === '' ? (cuts[0][0]?.from ?? from) : places[0] + insert.length };
     }
     /** Words on an empty line right over others would be one paragraph with them, unless they are a line of it. */
     const line = doc.lineAt(from);
@@ -453,12 +453,22 @@ const withLines =
     return [...lineSignsOf(state, from, to), ...signsOf(state, at), ...underlineSigns(state).filter((under) => under.from === to || under.to === to)];
   };
 
-export const unseen = (words: SignsOf, freed: Freed): Extension => {
-  const signsOf = withLines(words);
+export const unseen = (given: Given): Extension => {
+  const signsOf = withLines(given.words);
   return [
     drawn,
     GOING,
-    filterOf(signsOf, freed),
+    /** Before the filter: of two, the first is asked last. */
+    nextLooks(
+      given,
+      (state, at, forward) => past(signsOf(state, at), at, forward),
+      (state) => {
+        const { head } = state.selection.main;
+        const all = signsOf(state, head);
+        return state.field(GOING)?.from ?? besideOf(state.doc, all.filter(isBeside), wordsAt(all, head), 'x');
+      },
+    ),
+    filterOf(signsOf, given.freed),
     Prec.high(
       keymap.of([
         { key: 'Enter', run: paragraph, shift: softBreak },

@@ -436,9 +436,9 @@ const onLeaf = (leaf: Leaf, before: Reading, from: number, to: number, kind: Emp
 
 /**
  * The change a press makes: off where every selected letter has the style, else on. With no selection it is the stretch the caret is in, or the
- * word, or nothing: an empty pair of marks would show as stars.
+ * word, or nothing: an empty pair of marks would show as stars. `alone`: null rather than a letter that was not selected.
  */
-export const emphasized = (text: string, from: number, to: number, kind: EmphasisKind, parse: Parse, tree: Tree = parse(text)): MarkdownChange | null => {
+export const emphasized = (text: string, from: number, to: number, kind: EmphasisKind, parse: Parse, tree: Tree = parse(text), alone = false): MarkdownChange | null => {
   const bit = BIT[kind];
   const caret = from === to;
   const parts = leavesOf(text, tree, from, to)
@@ -475,7 +475,7 @@ export const emphasized = (text: string, from: number, to: number, kind: Emphasi
   const styled = letters ?? all(/\S/);
   if (styled === undefined) return null;
 
-  const budget: Budget = { left: PRESS_TRIES, chars: PRESS_CHARS, letters: letters !== undefined };
+  const budget: Budget = { left: PRESS_TRIES, chars: PRESS_CHARS, letters: letters !== undefined && !alone };
   const edits: Edit[] = [];
   let select: Range | null = null;
   /** The first and the last leaf with words in the selection. */
