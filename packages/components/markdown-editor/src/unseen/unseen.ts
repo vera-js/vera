@@ -306,7 +306,7 @@ const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
     const written = ({ changes, caret }: Made, going: Going | null = null): TransactionSpec => ({
       changes,
       /** With several carets, or words dragged elsewhere, each goes with its text. */
-      ...(isOne && event !== 'move' ? { selection: { anchor: caret } } : {}),
+      ...(ranges.length === 1 && event !== 'move' ? { selection: { anchor: caret } } : {}),
       effects: going === null ? effects : [...effects, goes.of(going)],
       scrollIntoView: true,
       userEvent: event,

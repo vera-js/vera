@@ -5,7 +5,7 @@
  * Only a table at the top level: one in a quote or a list has signs of its own at the start of each line.
  */
 import { syntaxTree } from '@codemirror/language';
-import { EditorSelection, Prec, StateEffect, StateField } from '@codemirror/state';
+import { EditorSelection, Facet, Prec, StateEffect, StateField } from '@codemirror/state';
 import type { EditorState, Extension, Range } from '@codemirror/state';
 import { Decoration, EditorView, keymap, WidgetType } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
@@ -163,13 +163,16 @@ class Drawn extends WidgetType {
 /** Without focus there is no caret, and every table is drawn. */
 const focused = StateEffect.define<boolean>();
 
+/** Whether tables are typed in as tables: then none is drawn here. */
+export const typedIn = Facet.define<boolean, boolean>({ combine: (given) => given.length > 0 });
+
 type Drawing = {
   tables: Table[];
   focus: boolean;
   set: DecorationSet;
 };
 const draw = (state: EditorState, tables: Table[], focus: boolean): DecorationSet =>
-  state.facet(symbolsShown) === 'always'
+  state.facet(symbolsShown) === 'always' || state.facet(typedIn)
     ? Decoration.none
     : Decoration.set(
         tables

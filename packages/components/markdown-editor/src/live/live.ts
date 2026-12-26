@@ -19,7 +19,7 @@ import { NAMES } from '../markdown-editor/names.js';
 import { adoptLook } from './look.js';
 import { styling, symbolsShown, unseenAt } from './styling.js';
 import { kept } from './kept.js';
-import { drawnTables, stepCell } from './tables.js';
+import { drawnTables, stepCell, typedIn } from './tables.js';
 import type { unseen } from '../unseen/unseen.js';
 import type { EmphasisKind, MarkdownChange, MarkdownMarks, MarkdownState, Symbols } from '../types.js';
 
@@ -41,6 +41,7 @@ export type Given = {
   restyle: (kind: EmphasisKind, state: MarkdownState) => MarkdownChange | null;
   parse: typeof parse;
   looks: typeof looks;
+  typedIn: typeof typedIn;
 };
 /** What `./unseen` gives, for `never`: the caller has loaded it. */
 export type Rules = typeof unseen | null;
@@ -89,7 +90,7 @@ const { parser } = markdownLanguage;
 const parse = (text: string) => parser.parse(text);
 const restyle: Given['restyle'] = (kind, { text, from, to }) => emphasized(text, from, to, kind, parse, undefined, true);
 
-const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules({ words: unseenAt, freed, restyle, parse, looks })];
+const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules({ words: unseenAt, freed, restyle, parse, looks, typedIn })];
 
 export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live => {
   const signs = new Compartment();
