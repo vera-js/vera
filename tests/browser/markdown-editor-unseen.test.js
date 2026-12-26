@@ -10,10 +10,11 @@ import '../../packages/components/markdown-editor/dist/development/vera-markdown
 import { ON } from './engine.js';
 import { until } from './until.js';
 
-it('real keys: words written on in bold, over a space and Enter, taken out again, and an arrow over each letter; no sign is ever seen', async () => {
+/** The live editor over `value`, the caret at `at`: `reads` presses, and says what is saved and what is seen. */
+const over = async (value, at, run) => {
   const host = document.createElement('vera-markdown-editor');
   host.setAttribute('symbols', 'never');
-  const field = Object.assign(document.createElement('textarea'), { rows: 6, cols: 40, value: '# Tea\n\na **b** c' });
+  const field = Object.assign(document.createElement('textarea'), { rows: 6, cols: 40, value });
   field.setAttribute('aria-label', 'Text');
   host.append(field);
   document.body.append(host);
@@ -27,12 +28,20 @@ it('real keys: words written on in bold, over a space and Enter, taken out again
     const view = EditorView.findFromDOM(host.querySelector('[data-vera-part="editor"]'));
     const text = () => [...view.contentDOM.querySelectorAll('.cm-line')].map((line) => line.textContent).join('\n');
     view.focus();
-    view.dispatch({ selection: { anchor: 12 } });
+    view.dispatch({ selection: { anchor: at } });
     const reads = async (keys, want, sight) => {
       await sendKeys(keys);
       await until(() => field.value === want, () => `${ON}: ${JSON.stringify(want)}, and it is ${JSON.stringify(field.value)}`, 2000);
       expect(text(), `${ON}: ${want}`).to.equal(sight);
     };
+    await run({ view, text, reads });
+  } finally {
+    host.remove();
+  }
+};
+
+it('real keys: words written on in bold, over a space and Enter, taken out again, and an arrow over each letter; no sign is ever seen', () =>
+  over('# Tea\n\na **b** c', 12, async ({ view, text, reads }) => {
     expect(text(), ON).to.equal('Tea\n\na b c');
     await reads({ type: ' x' }, '# Tea\n\na **b x** c', 'Tea\n\na b x c');
     await reads({ press: 'Enter' }, '# Tea\n\na **b x**\n c', 'Tea\n\na b x\n c');
@@ -48,7 +57,33 @@ it('real keys: words written on in bold, over a space and Enter, taken out again
       places.push(view.state.selection.main.head - 7);
     }
     expect(places, `${ON}: a letter a press`).to.deep.equal([1, 4, 5, 8]);
-  } finally {
-    host.remove();
-  }
-});
+  }));
+
+it('what lines begin with is drawn, words under words, and the keys take it whole', () =>
+  over(`- one ${'more words '.repeat(12)}\n- two\n\n> said\n\n---\n\nend`, 0, async ({ view, text, reads }) => {
+    const long = `one ${'more words '.repeat(12)}`;
+    const part = (name) => [...view.contentDOM.querySelectorAll(`[data-vera-part="${name}"]`)];
+    expect(text(), ON).to.equal(`•${long}\n•two\n\nsaid\n\n\n\nend`);
+    expect(part('bullet').map((bullet) => bullet.getAttribute('aria-hidden')), `${ON}: a bullet is not read`).to.deep.equal(['true', 'true']);
+    const [line, rule] = [view.contentDOM.querySelector('.cm-line'), part('divider')[0].getBoundingClientRect()];
+    expect(rule.width > line.clientWidth / 2 && rule.height > 0, `${ON}: the line across is ${rule.width} by ${rule.height}`).to.equal(true);
+    /** The words of an item's second row begin where those of its first do. */
+    const range = document.createRange();
+    range.selectNodeContents(line);
+    range.setStartAfter(part('bullet')[0]);
+    const rows = [...range.getClientRects()].filter(({ width }) => width > 0);
+    const [top, below] = [rows[0], rows.find(({ top: its }) => its > rows[0].bottom - 2)];
+    expect(below !== undefined && Math.abs(below.left - top.left) < 1, `${ON}: ${top.left} over ${below?.left}`).to.equal(true);
+    const two = view.state.doc.line(2).from;
+    /** There is no place before a bullet. */
+    view.dispatch({ selection: { anchor: two } });
+    const rest = '\n\n> said\n\n---\n\nend';
+    const seen = '\n\nsaid\n\n\n\nend';
+    await reads({ type: 'x' }, `- ${long}\n- xtwo${rest}`, `•${long}\n•xtwo${seen}`);
+    await reads({ press: 'Backspace' }, `- ${long}\n- two${rest}`, `•${long}\n•two${seen}`);
+    view.dispatch({ selection: { anchor: view.state.doc.line(4).from } });
+    await reads({ press: 'Backspace' }, `- ${long}\n- two\n\nsaid\n\n---\n\nend`, `•${long}\n•two${seen}`);
+    view.dispatch({ selection: { anchor: view.state.doc.line(6).to } });
+    await reads({ press: 'Backspace' }, `- ${long}\n- two\n\nsaid\n\n\n\nend`, `•${long}\n•two${seen}`);
+    expect(part('divider').length, `${ON}: the line across is gone`).to.equal(0);
+  }));

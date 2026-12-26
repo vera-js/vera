@@ -5,15 +5,18 @@
  *
  * - `**a **` is not bold. A space at the edge stands outside the signs, and the next letter typed goes in with it.
  * - Bold does not go on in the next paragraph. Enter in it ends it there, and begins it again.
+ * - What a line begins with, a heading's sign, a bullet, a number, a quote's bar, is one thing (`drawn.ts`): the caret stands behind it, and Backspace there takes it whole.
  *
  * It is a filter on what the editor is about to do, so a key, a touch keyboard, a cut and a drag all come by here, and each is one undo step.
  */
 import { cursorCharLeft, cursorCharRight, deleteGroupBackward, deleteGroupForward, isolateHistory, selectCharLeft, selectCharRight } from '@codemirror/commands';
-import { ChangeSet, EditorSelection, EditorState, findClusterBreak, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { Annotation, ChangeSet, EditorSelection, EditorState, findClusterBreak, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
 import type { AnnotationType, Extension, Text, TransactionSpec } from '@codemirror/state';
 import { Direction, keymap } from '@codemirror/view';
 import type { Command, EditorView } from '@codemirror/view';
 import type { Sign } from '../live/styling.js';
+import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
+import type { LineSign } from './drawn.js';
 
 type Range = { from: number; to: number };
 /** The signs of bold, italic and strikethrough: the ones a space or a letter beside them can undo. */
@@ -21,7 +24,7 @@ const LOOK = /^[*_~]+$/;
 const LOOK_OR_CODE = /^(?:[*_~]+|`+)$/;
 const LETTER = /^[\p{L}\p{N}\p{M}]/u;
 /** The signs out of sight on the line of a place. */
-export type SignsOf = (state: EditorState, at: number) => Sign[];
+export type SignsOf = (state: EditorState, at: number) => (Sign & Partial<LineSign>)[];
 
 /** Whether these signs are all there is between two places. */
 const isOnly = (signs: readonly Range[], from: number, to: number): boolean =>
@@ -34,19 +37,26 @@ const past = (signs: readonly Range[], at: number, forward: boolean): number => 
 /** Those the signs belong to, the inner ones first. */
 const ownersOf = (signs: readonly Sign[]): [from: number, to: number][] =>
   [...new Map(signs.map(({ owner }) => [owner.join(), owner])).values()].sort((a, b) => a[1] - a[0] - (b[1] - b[0]));
-/** Those an edit may touch: on its first line and its last, and on the lines beside these, which a key may join. */
-const near = (state: EditorState, signsOf: SignsOf, from: number, to: number): Sign[] => {
+/** Those an edit may touch: on its first line and its last, and on the lines beside these, which a key may join, or bring to a line across. */
+const near = (state: EditorState, signsOf: SignsOf, from: number, to: number): ReturnType<SignsOf> => {
   const { doc } = state;
   const [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
-  return [...new Set([first - 1, first, last, last + 1])].filter((number) => number > 0 && number <= doc.lines).flatMap((number) => signsOf(state, doc.line(number).from));
+  const found = [...new Set([first - 1, first, last, last + 1, last + 2, last + 3])]
+    .filter((number) => number > 0 && number <= doc.lines)
+    .flatMap((number) => signsOf(state, doc.line(number).from).filter(({ isRule }) => number <= last + 1 || isRule === true));
+  /** An underline is told of by the two lines it stands between. */
+  return found.filter((sign, index) => sign.isUnder !== true || found.findIndex(({ from: its }) => its === sign.from) === index);
 };
 const isOf = ([from, to]: readonly [number, number]) => ({ owner }: Sign): boolean => owner[0] === from && owner[1] === to;
 
 /** What goes when a person takes out `from` to `to` with the caret at `caret`, typing over it or not. */
-const cutOf = ({ doc }: EditorState, all: readonly Sign[], from: number, to: number, caret: number, isTyped: boolean): Range[] => {
+const cutOf = ({ doc }: EditorState, given: ReturnType<SignsOf>, from: number, to: number, caret: number, isTyped: boolean): Range[] => {
+  const all = given.filter(({ isRule }) => isRule !== true);
   const openers = all.filter(({ opens }) => opens === true);
-  /** Backspace at the start of a heading makes it words again. */
-  if (caret >= to && openers.some((sign) => sign.from <= from && sign.to >= to)) return [{ from, to }];
+  /** Backspace at the start of a heading makes it words again, and of an item too. A quote that went on is one line with the one before. */
+  const own = caret >= to && to > from ? openers.find((sign) => sign.from <= from && sign.to >= to) : undefined;
+  const wholeOf = ({ from: start, to: end, goesOn }: (typeof openers)[number]): Range[] => [{ from: goesOn === true ? doc.lineAt(start).from - 1 : start, to: end }];
+  if (own !== undefined) return wholeOf(own);
   const signs = all.filter(({ opens }) => opens !== true);
   if (!isTyped && isOnly(all, from, to)) {
     /** A key that met a sign: the letter behind that is what was meant. */
@@ -55,11 +65,25 @@ const cutOf = ({ doc }: EditorState, all: readonly Sign[], from: number, to: num
     const met = all.find((sign) => sign.from < (forward ? to : from) && sign.to > (forward ? to : from));
     const at = past(forward ? all : signs, met === undefined ? (forward ? to : from) : forward ? met.to : met.from, forward);
     const opener = forward ? undefined : openers.find((sign) => sign.to === at);
-    if (opener !== undefined) return [{ from: opener.from, to: opener.to }];
+    if (opener !== undefined) return wholeOf(opener);
     const line = doc.lineAt(at);
     const next = at === (forward ? line.to : line.from) ? at + (forward ? 1 : -1) : line.from + findClusterBreak(line.text, at - line.from, forward);
     if (forward) to = Math.min(doc.length, next);
     else from = Math.max(0, next);
+  }
+  /** The line break that is all that goes, but for signs. */
+  const end = doc.lineAt(to).from - 1;
+  const met = end >= from && isOnly(all, from, end) && isOnly(all, end + 1, to) ? end : -1;
+  for (const rule of given) {
+    if (rule.isRule !== true) continue;
+    /** A line across goes whole. */
+    if (rule.from < to && rule.to > from) [from, to] = [Math.min(from, rule.from), Math.max(to, rule.to)];
+    /** The line break beside it is not taken out where words would come to stand at it: under them it would be the sign of a heading. It goes itself. */
+    else if (met < 0) continue;
+    else if (rule.to === met && doc.lineAt(met + 1).length > 0) from = rule.from;
+    else if (rule.from === met + 1 && (doc.lineAt(from).length > 0 || (from > 0 && doc.lineAt(from - 1).length > 0))) to = rule.to;
+    /** Nor the empty line that keeps it from the words over it. */
+    else if (rule.from === met + 2 && doc.lineAt(met + 1).length === 0 && doc.lineAt(from).length > 0) to = rule.to;
   }
   const [first, last] = [doc.lineAt(from), doc.lineAt(to)];
   const kept: Range[] = [];
@@ -206,7 +230,13 @@ const filterOf = (signsOf: SignsOf): Extension =>
   EditorState.transactionFilter.of((transaction): TransactionSpec | readonly TransactionSpec[] => {
     const { startState: state, docChanged, effects } = transaction;
     const event = transaction.annotation(Transaction.userEvent) ?? '';
-    if (!docChanged) return transaction;
+    if (!docChanged) {
+      const { selection } = transaction;
+      if (selection === undefined || !selection.main.empty || selection.ranges.length > 1 || transaction.annotation(stepping) === true) return transaction;
+      const { head } = selection.main;
+      const at = standing(signsOf(state, head), head);
+      return at === head ? transaction : [transaction, { selection: { anchor: at }, sequential: true }];
+    }
     const composes = event.startsWith('input.type.compose');
     if (!composes && !PERSONS.test(event) && event !== 'input.format') return transaction;
     const { main, ranges } = state.selection;
@@ -250,22 +280,46 @@ const filterOf = (signsOf: SignsOf): Extension =>
 
     const all = near(state, signsOf, from, edits[edits.length - 1].to);
     const cuts = edits.map((edit) => (edit.from === edit.to ? [] : cutOf(state, all, edit.from, edit.to, main.head, edit.insert !== '')));
-    const signs = all.filter(({ opens }) => opens !== true);
+    const signs = all.filter(({ opens, isRule }) => opens !== true && isRule !== true);
+    const [cut] = cuts[0];
+    const under = isOne && insert === '' && cuts[0].length === 1 && cut !== undefined && cut.to > state.doc.lineAt(cut.from).to ? all.find(({ isUnder, to: end }) => isUnder === true && end === cut.from) : undefined;
+    const rule = isOne && from === to && insert !== '' && !insert.includes('\n') ? all.find((sign) => sign.isRule === true && (sign.from === from || sign.to === from || (sign.from === from + 1 && state.doc.lineAt(from).length === 0))) : undefined;
+    /** What is typed before what a line begins with goes behind it, and so does the caret: there is one place to the eye. */
+    const wordsAt = (at: number): number => all.reduce((now, sign) => (sign.opens === true && sign.from === now ? sign.to : now), at);
     let made: Made;
-    if (isBreak) made = broken(state, signs, cuts[0][0]?.from ?? from, cuts[0].at(-1)?.to ?? to, cuts[0], insert);
+    /** A line that Delete brought to an empty one. */
+    let isBrought = false;
+    if (under !== undefined && cut !== undefined) {
+      /** The line after an underlined heading comes to its words, and the underline stays under them. */
+      const end = state.doc.lineAt(cut.to).to;
+      made = { changes: state.changes([{ from: under.from, to: cut.to }, { from: end, insert: state.sliceDoc(under.from, under.to) }]), caret: under.from };
+    } else if (rule !== undefined && (rule.from > from || !DIVIDER.test(state.sliceDoc(rule.from, from) + insert + state.sliceDoc(from, rule.to)))) {
+      /** Beside a line across, words are a line of their own; with none between, they would be a heading over it. */
+      const isAfter = rule.to === from;
+      made = { changes: state.changes({ from, insert: isAfter ? `\n${insert}` : `${insert}${rule.from === from ? '\n\n' : '\n'}` }), caret: from + insert.length + (isAfter ? 1 : 0) };
+    } else if (isBreak) made = broken(state, signs, cuts[0][0]?.from ?? from, cuts[0].at(-1)?.to ?? to, cuts[0], insert);
     else {
-      /** What is typed before a heading's sign goes behind it: there is one place to the eye. */
-      const placeOf = (at: number, typed: string): number => besideOf(state.doc, signs, all.find((sign) => sign.opens === true && sign.from === at)?.to ?? at, typed);
+      const placeOf = (at: number, typed: string): number => besideOf(state.doc, signs, wordsAt(at), typed);
       const places = edits.map((edit, index) => (edit.insert === '' || edit.insert.includes('\n') ? edit.from : placeOf(cuts[index][0]?.from ?? edit.from, edit.insert)));
       const changes = state.changes(edits.flatMap((edit, index) => [...cuts[index], { from: places[index], insert: edit.insert }]));
+      const end = cuts[0].at(-1)?.to ?? to;
+      isBrought = isOne && insert === '' && main.empty && main.head === from && wordsAt(end) > end && state.doc.lineAt(end).from === end;
       /** Delete leaves the caret where it is; after Backspace it is behind the letter before, in that one's look. */
-      made = { changes, caret: insert === '' && main.empty && main.head === from ? changes.mapPos(from, -1) : insert === '' ? (cuts[0][0]?.from ?? from) : places[0] + insert.length };
+      made = { changes, caret: isBrought ? changes.mapPos(wordsAt(end), 1) : insert === '' && main.empty && main.head === from ? changes.mapPos(from, -1) : insert === '' ? (cuts[0][0]?.from ?? from) : places[0] + insert.length };
     }
     const last = settled(made, signs, state.doc);
     /** Most edits are none of this one's: they go on as they came. */
-    if (JSON.stringify(last.changes) === JSON.stringify(transaction.changes)) return transaction;
+    if (!isBrought && JSON.stringify(last.changes) === JSON.stringify(transaction.changes)) return transaction;
     return written(last, isOne ? last.going : null);
   });
+
+/** A step that a key's own command goes on from. */
+const stepping = Annotation.define<boolean>();
+/** Where the caret stands that is put at `at`: behind what the line begins with, as there is nothing to write before a bullet, and at the end of an underlined heading's words. */
+const standing = (signs: ReturnType<SignsOf>, at: number): number => {
+  for (const { from, to, ends, isRule, opens } of signs) if (ends !== undefined && isRule !== true && opens === true && at >= from && at < to) at = to;
+  return signs.find(({ to, isUnder }) => isUnder === true && to === at)?.from ?? at;
+};
 
 /** Two places on the two sides of a sign are one to the eye: a key goes on from the one it leads to. */
 const beyond =
@@ -276,21 +330,41 @@ const beyond =
     const { anchor, head } = main;
     if (ranges.length === 1 && (extend || main.empty)) {
       const forward = way === 'on' || (way !== 'back' && (way === 'right') === (view.textDirectionAt(head) === Direction.LTR));
-      const at = past(signsOf(state, head), head, forward);
-      if (at !== head) view.dispatch({ selection: EditorSelection.single(extend ? anchor : at, at) });
+      const signs = signsOf(state, head);
+      const at = past(signs.filter(({ isRule }) => isRule !== true), head, forward);
+      if (at !== head) {
+        view.dispatch({ selection: EditorSelection.single(extend ? anchor : at, at), annotations: stepping.of(true) });
+        const done = run(view);
+        /** At the text's start or end there was no further to go. */
+        const { main: now } = view.state.selection;
+        if (now.empty && now.head === at) view.dispatch({ selection: { anchor: standing(signs, at) } });
+        return done;
+      }
     }
     return run(view);
   };
 
-export const unseen = (signsOf: SignsOf): Extension => [
-  GOING,
-  filterOf(signsOf),
-  Prec.high(
-    keymap.of([
-      { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },
-      { key: 'ArrowRight', run: beyond(signsOf, 'right', cursorCharRight), shift: beyond(signsOf, 'right', selectCharRight, true) },
-      { key: 'Mod-Backspace', mac: 'Alt-Backspace', run: beyond(signsOf, 'back', deleteGroupBackward) },
-      { key: 'Mod-Delete', mac: 'Alt-Delete', run: beyond(signsOf, 'on', deleteGroupForward) },
-    ]),
-  ),
-];
+/** With what the line begins with, and the underline it is the words of, or is. */
+const withLines =
+  (signsOf: SignsOf): SignsOf =>
+  (state, at) => {
+    const { from, to } = state.doc.lineAt(at);
+    return [...lineSignsOf(state, from, to), ...signsOf(state, at), ...underlineSigns(state).filter((under) => under.from === to || under.to === to)];
+  };
+
+export const unseen = (words: SignsOf): Extension => {
+  const signsOf = withLines(words);
+  return [
+    drawn,
+    GOING,
+    filterOf(signsOf),
+    Prec.high(
+      keymap.of([
+        { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },
+        { key: 'ArrowRight', run: beyond(signsOf, 'right', cursorCharRight), shift: beyond(signsOf, 'right', selectCharRight, true) },
+        { key: 'Mod-Backspace', mac: 'Alt-Backspace', run: beyond(signsOf, 'back', deleteGroupBackward) },
+        { key: 'Mod-Delete', mac: 'Alt-Delete', run: beyond(signsOf, 'on', deleteGroupForward) },
+      ]),
+    ),
+  ];
+};

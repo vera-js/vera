@@ -61,7 +61,11 @@ What follows is written with the tag's names, and holds for both.
   - **A link's address** is not seen, so give people the link card (`./link-card`, below), which shows it, opens it and takes another one. An address one types by hand is in sight while the caret is in it.
   - **An input method** (a phone's keyboard, Japanese, an accent of two keys) writes undisturbed, since a change beside its letters would end them. So after a space it writes at the end of bold the signs are seen
     until the next letter. Not tried by hand on a phone.
-  - **Still seen:** the signs of lists, quotes and code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
+  - **What a line begins with is drawn:** a list has bullets, or its numbers, a quote a bar at its side, `---` is a line across the text, and the `===` under a heading is out of sight. Each is one thing to the
+    keys: the caret stands behind it, and Backspace there takes it whole. What a letter would turn into something else goes beside it: a word typed at a line across is on a line of its own. The bullet is
+    hidden from a screen reader, and a number is text.
+  - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines.
+  - **Still seen:** the signs of code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the
   `live` entry in the page's import map.

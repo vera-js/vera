@@ -8,6 +8,7 @@ export const markdownEditorPlainSurface = {
     { name: 'data-vera-command', on: 'a button in the box', description: "The command its press runs: any text that names one, with its value in the button's own value. Without it the button is yours alone." },
     { name: 'data-vera-tab-indents', on: 'the box', description: 'Tab and Shift+Tab indent in a list or a code block, and go from cell to cell in a table. Escape lets the next Tab leave. It only has to be there. Without it Tab always leaves.' },
     { name: 'data-vera-symbols', on: 'the box', values: ['never'], description: 'The Markdown signs are always in sight, or with never not at the caret either. Without it they are where the caret is.' },
+    { name: 'data-vera-look', on: 'the box', values: ['none'], description: 'Drops the look of the text and of the menu of ./suggest. Without it, the look.' },
     { name: 'data-vera-load', on: 'the box', values: ['eager'], description: 'Loads the live editor at once. Without it, as the textarea is in view, pointed at or focused.' },
     { name: 'data-vera-accepts-files', on: 'the box', description: "A file dropped on the textarea fires beforefiles, and never opens in place of the page. It only has to be there. Without it the drop is the browser's." },
     { name: 'data-vera-upload-label', on: 'the box', description: 'With the ./uploads entry: shown and said while a file is on its way: any text. Without it, "Uploading {name}".' },
@@ -41,6 +42,8 @@ export const markdownEditorPlainSurface = {
     { name: 'editor', description: 'The live editor, in the place of the textarea.' },
     { name: 'table', description: 'A table of the text, drawn while the caret is not in it.' },
     { name: 'task', description: 'The box of a task, a checkbox drawn over its [ ] while the caret is not on it.' },
+    { name: 'bullet', description: 'With data-vera-symbols="never": the bullet of a list, or its number.' },
+    { name: 'divider', description: 'With data-vera-symbols="never": the line that --- draws, an hr.' },
   ],
   states: [
     { on: 'a button with aria-pressed', attribute: 'aria-pressed', values: ['true', 'false'] },

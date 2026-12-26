@@ -33,6 +33,7 @@ const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.u
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 const { unseenAt } = await import(new URL('live/styling.ts', SRC).href);
 const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
+const { lineSignsOf, underlineSigns } = await import(new URL('unseen/drawn.ts', SRC).href);
 
 /** Backspace takes one space at a line's start too, where a heading's sign stands before it or does not. */
 const BY_ONE = indentUnit.of(' ');
@@ -74,12 +75,23 @@ const type = (view, text) => {
   }
 };
 const hiddenIn = (state) => Array.from({ length: state.doc.lines }, (_, n) => state.doc.line(n + 1).from).flatMap((from) => unseenAt(state, from));
+/** What a line begins with, one letter each: `•` a bullet, `#` a number, `▌` a quote's bar, `☐` a task's box, `―` a line across. */
+const glyphOf = (state, { from, ends, drawn, isRule, to }) => (isRule ? '―' : ends < to ? '☐' : drawn === '•' ? '•' : drawn !== '' ? '#' : state.sliceDoc(from, to).includes('>') ? '▌' : '');
 /** The text as it is seen, and the caret's place in it. */
 const seen = ({ state }) => {
   const text = state.doc.toString();
-  const hidden = hiddenIn(state);
-  const cut = (end) => hidden.reduceRight((rest, { from, to }) => rest.slice(0, from) + rest.slice(Math.min(to, end)), text.slice(0, end));
-  return { text: cut(text.length), at: cut(state.selection.main.head).length };
+  const { head } = state.selection.main;
+  const signs = [...hiddenIn(state), ...underlineSigns(state), ...lineSignsOf(state, 0, text.length).map((sign) => ({ ...sign, glyph: glyphOf(state, sign) }))].sort((a, b) => a.from - b.from || a.to - b.to);
+  let [out, last, at] = ['', 0, -1];
+  const isOpener = (glyph) => glyph !== '' && glyph !== '―';
+  for (const { from, to, glyph = '' } of signs) {
+    /** Behind all that the line begins with: there is one place at it. */
+    if (at < 0 && head < last && !(from === last && isOpener(glyph))) at = out.length;
+    if (at < 0 && head < to && !(head >= from && isOpener(glyph)) && head >= last) at = out.length + Math.max(0, Math.min(head, from) - last);
+    out += text.slice(last, Math.max(last, from)) + glyph;
+    last = Math.max(last, to);
+  }
+  return { text: out + text.slice(last), at: at < 0 ? out.length + Math.max(0, head - last) : at };
 };
 
 test('a key takes out what is seen, and signs go with the last of their words', () => {
@@ -103,7 +115,7 @@ test('a key takes out what is seen, and signs go with the last of their words', 
     ['# |a', deleteCharBackward, '|a'],
     ['# a|', deleteCharBackward, '# |'],
     ['b|\n# a', deleteCharForward, 'b|a'],
-    ['|\n# a', deleteCharForward, '|# a'],
+    ['|\n# a', deleteCharForward, '# |a'],
     ['|# ab', deleteCharForward, '|# b'],
     ['# **|a**', deleteCharBackward, '|**a**'],
     ['b\n|c', deleteCharBackward, 'b|c'],
@@ -269,7 +281,7 @@ test('what is typed over words takes their look; what is not words yet is seen',
   const view = open('**‹ab›** c');
   type(view, 'x');
   assert.equal(show(view), '**x|** c');
-  for (const [text, want] of [['#|', '#'], ['# |', ''], ['****|', '****'], ['[](/a)|', '[](/a)'], ['[a](/|b)', '[a](/b)'], ['[**a**](/|b)', '[a](/b)'], ['[a](/b)|', 'a'], ['**a**|', 'a'], ['## a|', 'a'], ['- [ ] a|', '- [ ] a']])
+  for (const [text, want] of [['#|', '#'], ['# |', ''], ['**|**', '****'], ['****|', '―'], ['[](/a)|', '[](/a)'], ['[a](/|b)', '[a](/b)'], ['[**a**](/|b)', '[a](/b)'], ['[a](/b)|', 'a'], ['**a**|', 'a'], ['## a|', 'a'], ['- [ ] a|', '☐a'], ['> 1. a|', '▌#a'], ['a|\n===', 'a'], ['---|', '―'], ['-|', '-'], ['- |', '•']])
     assert.equal(seen(open(text)).text, want, text);
 });
 
@@ -287,6 +299,47 @@ test("a task's box is drawn, also at the caret, and a press ticks it; half a sig
   assert.equal(box().checked, true);
 });
 
+test('what a line begins with is one thing: Backspace takes it whole, a letter goes behind it, and a line across is never the sign of a heading', () => {
+  const x = (view) => type(view, 'x');
+  for (const [text, run, want] of [
+    ['- one\n\n- |two', deleteCharBackward, '- one\n\n|two'],
+    ['12. |a', deleteCharBackward, '|a'],
+    ['- [ ] |a', deleteCharBackward, '|a'],
+    ['- # |a', deleteCharBackward, '- |a'],
+    ['> |a', deleteCharBackward, '|a'],
+    ['> a\n> |b', deleteCharBackward, '> a|b'],
+    ['> a\n> **|b**', deleteCharBackward, '> a|**b**'],
+    ['> a\n\n> > |b', deleteCharBackward, '> a\n\n> |b'],
+    ['- a|\n- b', deleteCharForward, '- a|b'],
+    ['|\n> - b', deleteCharForward, '> - |b'],
+    ['|- a', x, '- x|a'],
+    ['> 1. |a', x, '> 1. x|a'],
+    ['a\n\n---|', deleteCharBackward, 'a\n\n|'],
+    ['a\n\n---\n|b', deleteCharBackward, 'a\n\n|b'],
+    ['a|\n\n---\n\nb', deleteCharForward, 'a|\n\nb'],
+    ['a\n|\n---', deleteCharForward, 'a\n|'],
+    ['a **b|**\n\n---', deleteCharForward, 'a **b|**'],
+    ['---|', x, '---\nx|'],
+    ['|---', x, 'x|\n\n---'],
+    ['a\n\n|\n---', x, 'a\n\nx|\n\n---'],
+    ['--|', (view) => type(view, '-'), '---|'],
+    ['---|', (view) => type(view, '-'), '----|'],
+    ['ab\n===\n|c', deleteCharBackward, 'ab|c\n==='],
+    ['ab|\n===\n- c', deleteCharForward, 'ab|c\n==='],
+    ['a|\n===', deleteCharBackward, '|'],
+  ]) {
+    const view = open(text);
+    run(view);
+    assert.equal(show(view), want, text);
+    undo(view);
+    assert.equal(view.state.doc.toString(), text.replace('|', ''), `${text}: one step back`);
+  }
+  const end = open('ab|\n===');
+  right(end);
+  assert.equal(show(end), 'ab|\n===', 'an underline at the end of the text is never gone into');
+  assert.equal(show(open('|- a')), '- |a', 'nor is there a place before a bullet');
+});
+
 /** Lines of words with looks in one another. */
 const textOf = (next) => {
   const inside = (depth) => {
@@ -299,7 +352,38 @@ const textOf = (next) => {
     }
     return out;
   };
-  return Array.from({ length: 1 + next(3) }, () => ['', '', '# ', '## ', '- '][next(5)] + inside(0)).join('\n\n');
+  const block = () => {
+    const kind = next(14);
+    if (kind === 9) return `- ${inside(0)}\n- ${inside(0)}`;
+    if (kind === 10) return `> ${inside(0)}\n> ${inside(0)}`;
+    if (kind === 11) return '---';
+    if (kind === 12) return `${inside(0)}\n===`;
+    if (kind === 13) return `- ${inside(0)}\n  - ${inside(0)}`;
+    return ['', '', '# ', '## ', '- ', '1. ', '> ', '- [ ] ', '> - '][kind] + inside(0);
+  };
+  return Array.from({ length: 1 + next(3) }, block).join('\n\n');
+};
+const GLYPHS = '•#▌☐―';
+/** The spaces behind a sign are its own, as on a page. The same key in an editor that knows no Markdown, over what was seen: what a line begins with is one letter there. */
+const plainly = (a, at, isBack) => {
+  /** Backspace at a line of a quote after its first brings the two lines together. */
+  if (isBack && a[at - 1] === '▌') {
+    const start = a.lastIndexOf('\n', at - 1);
+    const bars = (line) => /^▌*/.exec(line)[0].length;
+    if (start >= 0 && bars(a.slice(a.lastIndexOf('\n', start - 1) + 1, start)) >= at - start - 1) return a.slice(0, start) + a.slice(at);
+  }
+  let state = EditorState.create({ doc: a, selection: { anchor: at }, extensions: BY_ONE });
+  (isBack ? deleteCharBackward : deleteCharForward)({ state, dispatch: (transaction) => (state = transaction.state) });
+  const out = state.doc.toString();
+  const met = state.selection.main.head;
+  if (a[met] !== '\n' || out.length !== a.length - 1) return out;
+  const [before, after] = [out.slice(0, met), out.slice(met)];
+  /** A line across goes itself where words would come to stand at it. */
+  if (before.endsWith('―') && /^[^\n]/.test(after)) return before.slice(0, -1) + after;
+  if (after.startsWith('―') && /[^\n]\n?$/.test(before)) return before + after.slice(1);
+  if (after.startsWith('\n―') && /[^\n]$/.test(before)) return before + after.slice(2);
+  /** What a line began with goes where the line goes on from the one before. */
+  return /[^\n]$/.test(before) ? before + after.replace(new RegExp(`^[${GLYPHS}]+`), '') : out;
 };
 const seeds = extendSeeds(Array.from({ length: 150 }, (_, i) => i + 1));
 test('seeded keys: what is seen loses and gains what the key says and nothing else, and no sign comes in sight', () => {
@@ -316,12 +400,15 @@ test('seeded keys: what is seen loses and gains what the key says and nothing el
       const text = view.state.doc.toString();
       if (next(4) === 0) view.dispatch({ selection: { anchor: next(text.length + 1) } });
       /** A caret in the middle of a sign shows it: a person cannot put one there. */
-      if (hiddenIn(view.state).length !== hiddenIn(view.state.update({ selection: { anchor: 0 } }).state).length) view.dispatch({ selection: { anchor: 0 } });
+      const { head } = view.state.selection.main;
+      const away = view.state.update({ selection: { anchor: 0 } }).state;
+      const isIn = ({ from, to, isRule, isUnder }) => (isRule && head > from && head < to) || (isUnder && head > from && head <= to);
+      if (hiddenIn(view.state).length !== hiddenIn(away).length || [...lineSignsOf(away, 0, text.length), ...underlineSigns(away)].some(isIn)) view.dispatch({ selection: { anchor: 0 } });
       const before = seen(view);
       const was = show(view);
       let key = next(5);
       /** Four spaces at a line's start are a code block, whose signs are its text. */
-      if (key === 3 && /(?:^|\n)[\s#-]*$/.test(before.text.slice(0, before.at))) key = 2;
+      if (key === 3 && /(?:^|\n)[\s•#▌☐―]*$/.test(before.text.slice(0, before.at))) key = 2;
       const said = `seed ${seed}, step ${step}, ${['Backspace', 'Delete', 'x', 'space', 'ArrowRight'][key]} in ${JSON.stringify(was)} made ${'{now}'}`;
       if (key === 0) deleteCharBackward(view);
       else if (key === 1) deleteCharForward(view);
@@ -333,21 +420,28 @@ test('seeded keys: what is seen loses and gains what the key says and nothing el
       const message = said.replace('{now}', JSON.stringify(show(view)));
       edits++;
       /** A letter brought against such a look by taking out what stood between: Markdown has no way to write that. */
-      if (key < 2 && /[*_~`\]]/.test(now.text) && /[\p{L}\p{N}](?:[*~_]*_|[*~]+[^\p{L}\p{N}\s*~])|(?:_[*~_]*|[^\p{L}\p{N}\s*~][*~]+)[\p{L}\p{N}]|~\*|\*~|^(?: {4}|\t)/mu.test(view.state.doc.toString())) {
+      if (key < 2 && /[*_~`\]]/.test(now.text) && /[\p{L}\p{N}](?:[*~_]*_|[*~]+[^\p{L}\p{N}\s*~])|(?:_[*~_]*|[^\p{L}\p{N}\s*~][*~]+)[\p{L}\p{N}]|~\*|\*~|^(?: {4}|\t)|^[\s>]*(?:-|\d+\.) {5}|^(?:> ?)+ {4}/mu.test(view.state.doc.toString())) {
         limits++;
         break;
       }
-      assert.doesNotMatch(now.text, /[*_~`\]]/, message);
+      /** Blocks with no empty line between them, which one more line of words, or an item with none left, brings together. */
+      if (/^(?:==+|-|\d+\.) *$/m.test(now.text)) {
+        limits++;
+        break;
+      }
+      assert.match(now.text, /^[a-kx\s•#▌☐―]*$/, message);
       const { text: a, at } = before;
-      if (key === 2 || key === 3) assert.equal(now.text, a.slice(0, at) + (key === 2 ? 'x' : ' ') + a.slice(at), message);
+      const trim = (shown) => shown.replace(key === 2 ? /([•#☐]x?) +/g : /([•#☐]) +/g, '$1');
+      /** Words beside a line across are a line of their own. */
+      if (key === 2 && a[at - 1] === '―') assert.equal(now.text, `${a.slice(0, at)}\nx${a.slice(at)}`, message);
+      else if (key === 2 && a[at] === '\n' && a[at + 1] === '―' && /(?:^|\n)$/.test(a.slice(0, at))) assert.equal(now.text, `${a.slice(0, at)}x\n${a.slice(at)}`, message);
+      else if (key === 2 && a[at] === '―') assert.equal(now.text, `${a.slice(0, at)}x\n\n${a.slice(at)}`, message);
+      else if (key === 2 || key === 3) assert.equal(trim(now.text), trim(a.slice(0, at) + (key === 2 ? 'x' : ' ') + a.slice(at)), message);
       else if (key === 4) assert.equal(now.text, a, message);
       else {
-        /** The same key in an editor that knows no Markdown, over what was seen. */
-        let plain = EditorState.create({ doc: a, selection: { anchor: at }, extensions: BY_ONE });
-        (key === 0 ? deleteCharBackward : deleteCharForward)({ state: plain, dispatch: (transaction) => (plain = transaction.state) });
         /** At the start of a heading Backspace takes the heading. */
-        const isHeading = key === 0 && /(?:^|\n)#+ [*_~`[]*\|/.test(was);
-        assert.equal(now.text, isHeading ? a : plain.doc.toString(), message);
+        const isHeading = key === 0 && /(?:^|\n)[\s>]*(?:(?:-|\d+\.) )?#+ [*_~`[]*\|/.test(was);
+        assert.equal(trim(now.text), trim(isHeading ? a : plainly(a, at, key === 0)), message);
       }
     }
   }

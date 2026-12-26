@@ -11,6 +11,7 @@ export const markdownEditorSurface = {
   attributes: [
     { name: 'tab-indents', description: 'Tab and Shift+Tab indent in a list or a code block, and go from cell to cell in a table. Escape lets the next Tab leave. Without it Tab always leaves.' },
     { name: 'symbols', description: 'When the Markdown signs are in sight: with no value always, with `never` not at the caret either. Without the attribute they are where the caret is.' },
+    { name: 'data-vera-look', description: '"none" drops the look of the text and of the menu of ./suggest. Read by the sheet.' },
     { name: 'load', description: '"eager" loads the live editor at once. Otherwise when the textarea is in view, pointed at or focused.' },
     { name: 'accepts-files', description: 'A file dropped on the textarea fires beforefiles, and never opens in place of the page.' },
     { name: 'upload-label', description: 'With the ./uploads entry: shown and said while a file is on its way. Default "Uploading {name}".' },
@@ -44,6 +45,8 @@ export const markdownEditorSurface = {
     { name: 'editor', description: 'The live editor, in the place of the textarea.' },
     { name: 'table', description: 'A table of the text, drawn while the caret is not in it.' },
     { name: 'task', description: 'The box of a task, a checkbox drawn over its [ ] while the caret is not on it.' },
+    { name: 'bullet', description: 'With symbols="never": the bullet of a list, or its number.' },
+    { name: 'divider', description: 'With symbols="never": the line that --- draws, an hr.' },
     { name: 'picture', description: 'A picture of the text, with the ./pictures plugin: an img in it, or, with data-state="failed", its text.' },
     { name: 'upload', description: 'A file on its way, with the ./uploads plugin: its data-state is waiting or failed.' },
     { name: 'mark', description: 'Words marked with the ./marks plugin, such as a comment\'s; its data-kind is the kind the mark was given.' },
