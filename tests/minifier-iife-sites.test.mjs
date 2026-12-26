@@ -60,7 +60,7 @@ const PINS = {
   /** The tenth is borrow(), called once, where an input with a clear button is wired: once per such input, never per key (by reading the bundle). */
   'packages/components/input/dist/vera-input-element.min.js': 18, // 12 → 18 (2026-12-25), read in the bundle, not raced: six of its serving's, once per input, and of a shortcut's key; 7 → 12 (2026-12-23): a shortcut's reading, once per input that has one, and whether a key is composing; 8 → 7 (2026-12-23): the default input's attribute copy, with one caller, is gone; what serves `value` stays calls
   /** New (2026-12-03): one-caller helpers of a press, a key or a focus on the bar; none runs in a move but the write itself. Not raced yet. */
-  'packages/components/resizer/dist/vera-resizer.min.js': 8, // 7 → 8 (2026-12-26), read in the bundle, not raced: the room of its flex row, once a press or a key that begins a move
+  'packages/components/resizer/dist/vera-resizer.min.js': 6, // 7 → 6 (2026-12-26): its flex row's room is met in a step, not asked for at a press
   /** New (2026-12-03): one-caller helpers of a connect, a change of the panes or a gesture's end. Not raced yet. */
   'packages/components/split-view/dist/vera-split-view-element.min.js': 14,
   'packages/components/split-view/dist/vera-split-view.min.js': 14,

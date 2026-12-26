@@ -20,7 +20,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/spread` | 3.68 KB | 1.78 KB |
 | `@verajs/renderer/tag` | 5.62 KB | 2.71 KB |
 | `@verajs/store` | 1.80 KB | 925 B |
-| `@verajs/jsx` | 15.74 KB | 6.05 KB |
+| `@verajs/jsx` | 15.93 KB | 6.13 KB |
 | `@verajs/jsx/standalone` | 4.46 KB | 2.09 KB |
 | `@verajs/store/collections` | 1.26 KB | 672 B |
 | `@verajs/store/resource` | 634 B | 396 B |

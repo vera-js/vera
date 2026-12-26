@@ -134,7 +134,7 @@ describing the bytes honestly.)*
 | `@verajs/renderer/spread` | 1 823 B | `${spread(props)}` — runtime-named bindings |
 | `@verajs/renderer/tag` | 2 774 B | `<${tag}>` — runtime tag names, in templates and JSX |
 | `@verajs/store` | 925 B | the standalone store — subscriptions without components |
-| `@verajs/jsx` | 6 192 B | the JSX transform + Vite plugin — build-time, never shipped to a page |
+| `@verajs/jsx` | 6 281 B | the JSX transform + Vite plugin — build-time, never shipped to a page |
 | `@verajs/jsx/standalone` | 2 138 B | JSX in the browser with no build — the CodePen path |
 | `@verajs/store/collections` | 672 B | reactive `Map` and `Set` in a store |
 | `@verajs/store/resource` | 396 B | async data as a reactive cell |
