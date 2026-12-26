@@ -33,10 +33,12 @@ const DEEP = 100;
 const styleOf = (node: Element): string => node.getAttribute('style') ?? '';
 /** Word writes a list's sign into the text, marked so. An svg's tag name is in small letters. */
 const isNoWords = (node: Element): boolean => LEFT_OUT.has(node.tagName.toUpperCase()) || /mso-list:\s*ignore/i.test(styleOf(node));
-/** The questions of an FAQ are buttons in its headings: where a heading has no other words, its button's are the heading. */
+const TITLES = 'h1,h2,h3,h4,h5,h6,dt';
+/** The questions of an FAQ are buttons in its headings, or around them: where a heading has no other words, its button's are the heading. */
 const isTitle = (node: Element): boolean => {
-  const title = node.tagName === 'BUTTON' ? node.closest('h1,h2,h3,h4,h5,h6,dt') : null;
-  if (title === null) return false;
+  if (node.tagName !== 'BUTTON') return false;
+  const title = node.closest(TITLES);
+  if (title === null) return node.querySelector(TITLES) !== null;
   const rest = title.cloneNode(true) as Element;
   for (const el of rest.querySelectorAll('*')) if (isNoWords(el)) el.remove();
   return !/\p{L}/u.test(rest.textContent ?? '');
@@ -209,7 +211,7 @@ const runsOf = (node: Node, marks: string, href: string, read: Read, runs: Run[]
   const to = ADDRESS.test(address) ? address : href;
   if (own !== '' || to !== '') read.rich = true;
   /** A block's words stand apart from those before it and after it; `inline` makes one space of several. */
-  const apart = BLOCK.has(tag);
+  const apart = BLOCK.has(tag) || tag === 'BUTTON';
   if (apart) runs.push({ text: ' ', marks: '', href: '', raw: false });
   for (const child of el.childNodes) runsOf(child, own, to, read, runs, depth + 1);
   if (apart) runs.push({ text: ' ', marks: '', href: '', raw: false });
@@ -222,19 +224,44 @@ const wordsOf = (node: Element, read: Read, depth: number, marks = ''): string =
   return inline(runs);
 };
 
-/** A code block's text: its line breaks may be elements. */
+/** A code block's text as a page draws it: a block in it begins a line and ends one, and a tab stands between the cells of a table's row. */
+const linesOf = (pre: Element): string => {
+  let text = '';
+  /** What comes before the next words, unless they begin a line already. */
+  let gap = '';
+  const say = (words: string): void => {
+    if (words === '') return;
+    if (text !== '' && !text.endsWith('\n')) text += gap;
+    gap = '';
+    text += words;
+  };
+  const walk = (parent: Element): void => {
+    for (const node of parent.childNodes) {
+      const words = node.nodeType === 3 ? (node.nodeValue ?? '') : '';
+      /** White space between a table's rows and cells is not drawn. */
+      if (!/^(?:TABLE|T(?:HEAD|BODY|FOOT|R))$/.test(parent.tagName) || /\S/.test(words)) say(words.replace(/\r\n?/g, '\n'));
+      if (node.nodeType !== 1 || leftOut(node as Element)) continue;
+      const el = node as Element;
+      if (el.tagName === 'BR') say('\n');
+      else if (/^T[DH]$/.test(el.tagName)) {
+        const [before, length] = [gap, text.length];
+        if (gap === '') gap = '\t';
+        walk(el);
+        gap = text.length === length ? before : '';
+      } else {
+        const isBlock = BLOCK.has(el.tagName);
+        /** One that begins a cell stays on the cell's line. */
+        if (isBlock && gap === '') gap = '\n';
+        walk(el);
+        if (isBlock) gap = '\n';
+      }
+    }
+  };
+  walk(pre);
+  return text;
+};
 const codeOf = (pre: Element): string => {
-  const copy = pre.cloneNode(true) as Element;
-  for (const el of copy.querySelectorAll('*')) if (leftOut(el)) el.remove();
-  for (const br of copy.querySelectorAll('br')) br.replaceWith('\n');
-  /** The inner ones first, so a line in two blocks ends once. A table's cells are one line. */
-  for (const el of [...copy.querySelectorAll('*')].reverse()) {
-    if (!BLOCK.has(el.tagName) || /^T[DH]$/.test(el.tagName) || el.textContent === '') continue;
-    const before = el.previousSibling;
-    if (before !== null && !BLOCK.has(before.nodeName) && /[^\n]$/.test(before.textContent ?? '')) el.before('\n');
-    if (!el.textContent!.endsWith('\n')) el.append('\n');
-  }
-  const text = (copy.textContent ?? '').replace(/\r\n?/g, '\n').replace(/^\n|\n$/g, '');
+  const text = linesOf(pre).replace(/^\n|\n+$/g, '');
   const sign = '`'.repeat(Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length)) + 1);
   const named = [pre, pre.querySelector('code'), pre.parentElement].map((node) => /(?:^|\s)(?:lang(?:uage)?|highlight-source)-([\w+#-]+)/.exec(node?.getAttribute('class') ?? '')?.[1]).find(Boolean);
   return `${sign}${named ?? ''}\n${text}\n${sign}`;
@@ -327,7 +354,7 @@ const blocksOf = (parent: Element, marks: string, read: Read, depth: number): Bl
   for (const node of parent.childNodes) {
     const el = node.nodeType === 1 ? (node as Element) : null;
     const tag = el?.tagName.toUpperCase() ?? '';
-    if (el === null || depth > DEEP || LEFT_OUT.has(tag) || (!BLOCK.has(tag) && el.querySelector(BLOCKS) === null)) {
+    if (el === null || depth > DEEP || leftOut(el) || (!BLOCK.has(tag) && el.querySelector(BLOCKS) === null)) {
       runsOf(node, marks, '', read, runs, depth);
       continue;
     }
