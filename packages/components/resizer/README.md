@@ -36,14 +36,13 @@ as the bar goes toward the other side; right to left needs nothing.
 **The axis is `aria-orientation`**, which is the line's own: `vertical` stands between left and right and changes the width, `horizontal`, a separator's
 default, changes the height.
 
-**The bounds are your CSS:** `min-width` and `max-width` (or the heights) of the element. A percentage holds too; outside a flex row the bar does not say it as its limit.
-In a flex row, or a column with a height, the room there is bounds it too: it stops where the others are at their own minimum, so give those a `min-width`. The bar asks for that room at
-a press, a key and the focus, and puts back what is scrolled in the row, a frame's own page with it. A neighbor that hides content when it is narrow (a container query) hides it for that moment: nothing
-is drawn of it, but a CSS animation in that content starts again. It can't see what scrolls in a neighbor's own shadow root, inside a
-frame's page, or in a frame of another origin. A row
-that scrolls, wraps or grows with its content has no such limit, and a grid or a block has none either: give the element a maximum there.
+**The bounds are your CSS:** `min-width` and `max-width` (or the heights) of the element. A percentage holds too, and the bar does not say it as its limit.
+In a flex row, or a column with a height, the room there is bounds it too: it stops where the others are at their own minimum, so give those a `min-width`. The bar finds that limit when
+it gets there, and says it as `aria-valuemax` from then until the next change; before that it says a `max-width` in pixels, or none. A row
+that scrolls, wraps or grows with its content has no such limit, and a grid or a block has none either: give the element a maximum there. In such a row a `transition` of yours on the element does not run
+while it grows under a hand.
 
-**Keys.** The arrows move it 10 pixels, with Shift 50; `data-vera-step-sizes="16 64"`, on the bar or on anything around it, gives your own two. Home and End go to the bounds; with neither a `max-width` nor a limit from its row, End does nothing. Enter collapses the element to nothing and
+**Keys.** The arrows move it 10 pixels, with Shift 50; `data-vera-step-sizes="16 64"`, on the bar or on anything around it, gives your own two. Home and End go to the bounds; with neither a maximum nor a limit from its row, End does nothing. Enter collapses the element to nothing and
 brings it back at the size it had; a bar inside the element it resizes does not collapse it. In a drag, Escape puts it back. A double click gives the size back to your CSS; on the bar of a collapsed element it opens it.
 `data-vera-collapsible` on the bar, split-view's word for a pane, lets a drag collapse it too: past half its minimum width (or within 12 pixels of nothing where it has none) it collapses under the hand, and dragged back out it opens. Let go collapsed, it opens later at the size it had before the drag. Without it a drag never collapses. The rule and the usual steps are split-view's, so both feel the same under one hand.
 

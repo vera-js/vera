@@ -4,7 +4,8 @@
  * property on a pane of 5,000 nodes cost 3 ms a write in Chromium (2026-12-02).
  *
  * The arithmetic is the screen's: the target grows as the bar goes away from it, whichever side it is on and whichever way the page
- * reads. The bounds are the target's own CSS, and what the engine made of a size is read after it was written.
+ * reads. The bounds are the target's own CSS, and what the engine made of a size is read after it was written: so is whether a flex row runs over by it, and then as
+ * much is taken back before anything is painted. Nothing is asked at the press, and no neighbor is made narrower than a hand makes it.
  */
 import { dragOn, opensByFind, RESIZE_FAR, RESIZE_STEP, rimsOf, shutsAt, words, writtenAs } from '@verajs/components-utils';
 import { quoted, warnOnce } from '@verajs/shared-utils';
@@ -14,7 +15,7 @@ import type { ResizerReason, ResizerResizeDetail } from './types.js';
 const BAR = '[data-vera-resizer]';
 /** On a bar: its drag is listened for. On a root: it is. */
 const WIRED = '_$veraResizer$';
-/** On a bar: the room its last key found. A key that is held down asks once. */
+/** On a bar: the room its last key met. A key that is held down goes no further. */
 const ROOM = '_$veraResizerRoom$';
 type Wired = { [WIRED]?: true; [ROOM]?: number };
 
@@ -31,8 +32,14 @@ type Held = {
   from: number;
   min: number;
   max: number;
-  /** The part of `max` that is its row's. */
+  /** The flex container the target has to fit in: none where that scrolls along or wraps. */
+  row: Element | null;
+  /** The target's own maximum. */
+  most: number;
+  /** The largest size its row has room for, while the hand is at it or past it. */
   room: number;
+  /** A transition of the page's: a size read after a write would be the old one. */
+  moves: boolean;
   /** 1 where the target is left of the bar or above it, else -1. */
   side: 1 | -1;
   /** What of the size is no part of the property: the padding and border of a content box. */
@@ -62,66 +69,21 @@ const itemsOf = (win: Window, nodes: Iterable<Element>): { box: DOMRect; style: 
     return style.display === 'none' || /^(absolute|fixed)$/.test(style.position) ? [] : [{ box: node.getBoundingClientRect(), style }];
   });
 
-/** Far past any row, and small enough that no engine rounds it. */
-const FAR = 1e5;
-
-/**
- * The largest size of the target that its flex row (or column) has room for, asked of the engine: it stands fixed at the size it has, with a margin far too
- * large, so the others are at their least, and what then runs over is known. The margin and not the size: the target's own content is not laid
- * out for it, and keeps where it is scrolled to. All of it is put back before anything is painted. No limit where the container scrolls along or wraps; one that
- * grows with its content runs over by nothing, and has none either.
- */
-const roomOf = (win: Window, target: HTMLElement, style: CSSStyleDeclaration, parent: Element, around: CSSStyleDeclaration, tall: boolean, from: number, frame: number): number => {
-  if (around.flexWrap !== 'nowrap' || /auto|scroll/.test(tall ? around.overflowY : around.overflowX)) return Infinity;
-  const [start, end, sideStart, sideEnd] = tall ? (['top', 'bottom', 'Top', 'Bottom'] as const) : (['left', 'right', 'Left', 'Right'] as const);
-  const px = (of: CSSStyleDeclaration, name: string): number => parseFloat(of[name as 'width']) || 0;
-  /** A transition of the page's would read the old margin, and then run back from the far one. */
-  const moves = /[1-9]/.test(style.transitionDuration);
-  /** Whole, so a shorthand of the page's with a `var()` in it comes back as it was. */
-  const had = target.hasAttribute('style') ? target.style.cssText : null;
-  const own = px(style, `margin${sideEnd}`);
-  const set = (name: string, value: string): void => target.style.setProperty(name, value, 'important');
-  /**
-   * A neighbor whose content hides at a narrow width (a container query) loses the scroll it had, and may take the page's with it; in WebKit a frame's
-   * page does too. Not reached: a scroller in a neighbor's own shadow root or inside a frame's page, and a frame of another origin.
-   */
-  const scrolled: (readonly [Element, number, number])[] = [];
-  const note = (one: Element | null | undefined): void => {
-    if (one && (one.scrollTop || one.scrollLeft)) scrolled.push([one, one.scrollLeft, one.scrollTop]);
-  };
-  for (let one: Element | null = parent; one !== null; one = one.parentElement) note(one);
-  for (const one of parent.querySelectorAll('*')) {
-    note(one);
-    note((one as HTMLIFrameElement).contentDocument?.scrollingElement);
-  }
-  if (moves) set('transition', 'none');
-  set('flex', `0 0 ${from - frame}px`);
-  set(`margin-${end}`, `${FAR}px`);
+/** By how much the items of the target's flex row (or column) are longer than the room in it. */
+const overOf = (row: Element, target: HTMLElement, tall: boolean): number => {
+  const win = row.ownerDocument.defaultView!;
+  const [start, end, before, after] = tall ? (['top', 'bottom', 'marginTop', 'marginBottom'] as const) : (['left', 'right', 'marginLeft', 'marginRight'] as const);
   let first = Infinity;
   let last = -Infinity;
-  for (const item of itemsOf(win, target.assignedSlot === null && target.parentElement === null ? (target.getRootNode() as ShadowRoot).children : parent.children)) {
-    first = Math.min(first, item.box[start] - px(item.style, `margin${sideStart}`));
-    last = Math.max(last, item.box[end] + px(item.style, `margin${sideEnd}`));
+  for (const { box, style } of itemsOf(win, target.assignedSlot === null && target.parentElement === null ? (target.getRootNode() as ShadowRoot).children : row.children)) {
+    first = Math.min(first, box[start] - (parseFloat(style[before]) || 0));
+    last = Math.max(last, box[end] + (parseFloat(style[after]) || 0));
   }
-  const box = parent[tall ? 'clientHeight' : 'clientWidth'] - px(around, `padding${sideStart}`) - px(around, `padding${sideEnd}`);
-  const over = last - first - box;
-  /** A maximum in percent is of that box. */
-  const most = style[tall ? 'maxHeight' : 'maxWidth'];
-  const share = most.endsWith('%') ? (parseFloat(most) / 100) * box + frame : Infinity;
-  target.style.cssText = had ?? '';
-  if (moves) {
-    set('transition', 'none');
-    /** Asked by a call: the production build drops a read of a property that nothing uses (`tests/no-dropped-reads.test.mjs`), and the way back would then move. */
-    win.getComputedStyle(target).getPropertyValue('opacity');
-    target.style.cssText = had ?? '';
-  }
-  if (had === null) target.removeAttribute('style');
-  for (const [one, left, top] of scrolled) one.scrollTo({ left, top, behavior: 'instant' });
-  return over > 0.5 ? Math.floor(Math.min(share, from + FAR - own - over)) : Infinity;
+  return last - first - sizeOf(row, tall) + rimsOf(win.getComputedStyle(row), tall);
 };
 
-/** `kept`: the room as it was found a moment ago. */
-const hold = (bar: HTMLElement, target: HTMLElement, kept?: number): Held => {
+/** `kept`: the room as it was met a moment ago. */
+const hold = (bar: HTMLElement, target: HTMLElement, room = Infinity): Held => {
   const win = bar.ownerDocument.defaultView!;
   const tall = isTall(bar);
   const style = win.getComputedStyle(target);
@@ -134,9 +96,9 @@ const hold = (bar: HTMLElement, target: HTMLElement, kept?: number): Held => {
   const frame = style.boxSizing === 'border-box' ? 0 : rimsOf(style, tall);
   /** A percentage is no number here: the engine holds it, and the size is read after. */
   const bound = (value: string, none: number): number => (value.endsWith('px') ? parseFloat(value) + frame : none);
+  const most = bound(tall ? style.maxHeight : style.maxWidth, Infinity);
   const name = along ? 'flex' : tall ? 'height' : 'width';
   const min = bound(tall ? style.minHeight : style.minWidth, frame);
-  const room = kept ?? (along ? roomOf(win, target, style, parent!, around!, tall, from, frame) : Infinity);
   return {
     target,
     tall,
@@ -145,17 +107,56 @@ const hold = (bar: HTMLElement, target: HTMLElement, kept?: number): Held => {
     stood: around?.display.endsWith('grid') === true ? (tall ? line.top : line.left) : null,
     from,
     min,
+    most,
     room,
+    row: along && around!.flexWrap === 'nowrap' && !/auto|scroll/.test(tall ? around!.overflowY : around!.overflowX) ? parent : null,
+    moves: /[1-9]/.test(style.transitionDuration),
     /** One that is too large already stays as it is until it is made smaller: the first move does not jump. */
-    max: Math.min(Math.max(from, min, room), bound(tall ? style.maxHeight : style.maxWidth, Infinity)),
+    max: Math.min(Math.max(from, min, room), most),
     side: (tall ? box.top + box.bottom > line.top + line.bottom : box.left + box.right > line.left + line.right) ? -1 : 1,
     frame,
   };
 };
 
-const write = ({ target, name, min, max, frame }: Held, size: number): void => {
+const put = ({ target, name, min, max, frame }: Held, size: number): void => {
   const px = `${Math.round(Math.min(max, Math.max(min, size)) - frame)}px`;
   target.style.setProperty(name, name === 'flex' ? `0 0 ${px}` : px);
+};
+/** Writes a size, looks whether the row runs over by it, and takes that much back. Past the room there is nothing more to look at; back within
+ * it the room is forgotten, since the window or a neighbor may have changed by the time the hand comes there again. */
+const write = (held: Held, size: number): void => {
+  const { target, tall, row, from, min, moves } = held;
+  if (size < held.room) {
+    held.room = Infinity;
+    held.max = held.most;
+  }
+  if (row === null || size <= from || held.room !== Infinity) return put(held, size);
+  /** Whole, so a shorthand of the page's with a `var()` in it comes back as it was. */
+  const had = target.style.cssText;
+  const force = (name: string, value: string): void => target.style.setProperty(name, value, 'important');
+  if (moves) force('transition', 'none');
+  put(held, size);
+  const runs = overOf(row, target, tall) > 0.5;
+  if (runs) {
+    /** A row that grows with its content is as long as its items' own sizes, and Firefox and WebKit leave a flex basis out of those (2026-12-26). A least size counts in all three. */
+    force(tall ? 'min-height' : 'min-width', `${sizeOf(target, tall)}px`);
+    const over = overOf(row, target, tall);
+    if (over > 0.5) {
+      /** A hair more: an engine may read 472.99 where there is room for 473. */
+      held.room = Math.floor(sizeOf(target, tall) - over + 0.02);
+      held.max = Math.min(held.max, Math.max(from, min, held.room));
+    }
+  }
+  if (!moves && !runs) return;
+  target.style.cssText = had;
+  if (moves) {
+    force('transition', 'none');
+    put(held, size);
+    /** Asked by a call: the production build drops a read of a property that nothing uses (`tests/no-dropped-reads.test.mjs`), and the size would then move. */
+    target.ownerDocument.defaultView!.getComputedStyle(target).getPropertyValue('flex-basis');
+    target.style.cssText = had;
+  }
+  put(held, size);
 };
 
 const putBack = ({ target, had }: Held): void => {
@@ -192,7 +193,7 @@ const settle = (bar: HTMLElement, held: Held, reason: ResizerReason, keep: boole
   const size = sizeOf(target, tall);
   const line = bar.getBoundingClientRect();
   if (Math.abs(size - held.from) < 0.5 || (stood !== null && Math.abs((tall ? line.top : line.left) - stood) < 0.5)) return putBack(held);
-  if (keep) write(held, size);
+  if (keep) put(held, size);
   tell(bar, target, held, reason);
 };
 
@@ -232,6 +233,15 @@ const onPress = (event: Event): void => {
   let held: Held | null = null;
   let at = 0;
   let moved = false;
+  /** The size the hand asks for, and the frame it is looked at in: once for each, before it is painted, since several moves may come in one. */
+  let want: number | null = null;
+  let frame = 0;
+  const fit = (): void => {
+    bar.ownerDocument.defaultView?.cancelAnimationFrame(frame);
+    frame = 0;
+    if (held !== null && want !== null) write(held, want);
+    want = null;
+  };
   /** Collapsed when the hand came: `data-vera-collapsible` lets a drag open it. */
   let wasShut = false;
   /** Whether this drag may collapse the target and open it: not one the bar is in, which would go with it. */
@@ -247,6 +257,7 @@ const onPress = (event: Event): void => {
       held = hold(bar, target);
       at = held.tall ? down.clientY : down.clientX;
       moved = false;
+      want = null;
       /** The press is canceled, so no focus comes of it. A mouse gets no ring where the engine can be told. */
       bar.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
       return true;
@@ -255,21 +266,30 @@ const onPress = (event: Event): void => {
       /** The button came up where nobody heard it. */
       if (held === null || event.buttons === 0) return false;
       moved = true;
-      const want = held.from + ((held.tall ? event.clientY : event.clientX) - at) * held.side;
+      want = held.from + ((held.tall ? event.clientY : event.clientX) - at) * held.side;
       /** The rule split-view's panes follow: shut past half the way to the minimum, and open again dragged back. */
       if (folds) {
         const shut = shutsAt(want, held.min);
         if (shut !== isCollapsed(held.target)) {
           collapse(held.target, shut);
           /** Closed, it had no margin and no padding to reckon with. */
-          if (!shut) held.max = hold(bar, held.target).max;
+          if (!shut) {
+            held.max = held.most = hold(bar, held.target).most;
+            held.room = Infinity;
+          }
         }
-        if (shut) return true;
+        if (shut) {
+          want = null;
+          return true;
+        }
       }
-      write(held, want);
+      put(held, want);
+      frame ||= bar.ownerDocument.defaultView!.requestAnimationFrame(fit);
       return true;
     },
     end: (back) => {
+      if (back) want = null;
+      fit();
       const was = held;
       held = null;
       if (was === null || !moved) return;
@@ -332,10 +352,15 @@ const onKey = (event: KeyboardEvent): void => {
   if (isCollapsed(target)) return;
   const marked = bar as Wired;
   const held = hold(bar, target, event.repeat ? marked[ROOM] : undefined);
-  marked[ROOM] = held.room;
   const size = key === 'Home' ? held.min : key === 'End' ? held.max : held.from + step * held.side * /*@__NOINLINE__*/ stepOf(bar, event.shiftKey);
-  if (size === Infinity) return;
-  write(held, size);
+  if (size === Infinity) {
+    if (held.row === null) return;
+    /** More than the row can have: what it is cut to, by the row or by a maximum in percent, is the end. A row that grew with it has none. */
+    const all = Math.max(held.from, held.row[tall ? 'clientHeight' : 'clientWidth']) + 1;
+    write(held, all);
+    if (held.room === Infinity && sizeOf(target, tall) > all - 1) return putBack(held);
+  } else write(held, size);
+  marked[ROOM] = held.room;
   settle(bar, held, 'keyboard', true);
 };
 

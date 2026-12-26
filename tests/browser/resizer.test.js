@@ -116,7 +116,7 @@ it('a percentage holds it too, and the bar says the size it got', async () => {
   await drag(bar, 300, 0);
   near(aside.getBoundingClientRect().width, 320, '40% of 800');
   expect(bar.getAttribute('aria-valuenow'), ON).to.equal('320');
-  expect(bar.getAttribute('aria-valuemax'), `${ON}: and its limit`).to.equal('320');
+  expect(bar.hasAttribute('aria-valuemax'), `${ON}: a percentage is no number here`).to.equal(false);
   holder.firstChild.style.width = '1200px';
   near(aside.getBoundingClientRect().width, 320, 'what it got is kept, with more room too');
 });
@@ -319,16 +319,27 @@ describe('no larger than its flex row has room for', () => {
       expect(bar.hasAttribute('aria-valuemax'), `${ON}: ${name}`).to.equal(false);
       await drag(bar, 300, 0);
       near(aside.getBoundingClientRect().width, 500, name);
+      bar.focus();
+      await sendKeys({ press: 'End' });
+      near(aside.getBoundingClientRect().width, 500, `${name}: End has no end to go to`);
     });
 
-  it('End goes to the limit, and an arrow at it does nothing', async () => {
+  it('End goes to the limit, which is said once it was met, and an arrow at it does nothing', async () => {
     const { aside, bar, heard } = row(ROW);
     bar.focus();
-    expect(bar.getAttribute('aria-valuemax'), `${ON}: said at the first focus`).to.equal(String(800 - BAR - 320));
+    expect(bar.hasAttribute('aria-valuemax'), `${ON}: nobody knows it yet`).to.equal(false);
     await sendKeys({ press: 'End' });
     near(aside.getBoundingClientRect().width, 800 - BAR - 320, 'End');
+    expect(bar.getAttribute('aria-valuemax'), ON).to.equal(String(800 - BAR - 320));
     await sendKeys({ press: 'ArrowRight' });
     expect(heard.length, `${ON}: told once`).to.equal(1);
+  });
+
+  it('End goes to a maximum in percent', async () => {
+    const { aside, bar } = row(ROW, { pane: 'width:200px;max-width:40%' });
+    bar.focus();
+    await sendKeys({ press: 'End' });
+    near(aside.getBoundingClientRect().width, 320, '40% of 800');
   });
 
   it('one that is too large already does not jump: a small move back is a small move, and then the room is the limit', async () => {
@@ -340,7 +351,7 @@ describe('no larger than its flex row has room for', () => {
     near(aside.getBoundingClientRect().width, 580, 'by the hand');
   });
 
-  it('a neighbor that is scrolled stays where it is, though it is at its least for the question', async () => {
+  it('a press, the focus and a drag short of the limit leave the neighbor where it is scrolled, a list and a frame (CONTROL: at its least the list hides its rows)', async () => {
     const { aside, bar } = row(ROW, { rest: '<div style="flex:1;min-width:200px;height:200px;overflow:auto;container-type:inline-size"><style>@container (width < 300px){.row{display:none}}</style></div>' });
     const list = bar.nextElementSibling;
     list.insertAdjacentHTML('beforeend', '<div class="row" style="height:50px">Row</div>'.repeat(40));
@@ -349,34 +360,19 @@ describe('no larger than its flex row has room for', () => {
     await frame();
     const heard = [];
     list.addEventListener('scroll', () => heard.push(list.scrollTop));
-    expect([list.scrollTop, aside.offsetWidth], `${ON}: CONTROL: scrolled`).to.deep.equal([400, 200]);
-    await grab(bar, 0, 0);
-    await sendMouse({ type: 'up' });
+    bar.focus();
+    await drag(bar, 100, 0);
     await frame();
     await frame();
-    expect([list.scrollTop, bar.getAttribute('aria-valuemax')], `${ON}: still, and it was asked`).to.deep.equal([400, String(800 - BAR - 200)]);
-    expect(heard.filter((at) => at !== 400), `${ON}: and heard nowhere else (${heard.length} heard)`).to.deep.equal([]);
-  });
+    expect([list.scrollTop, aside.offsetWidth, heard.filter((at) => at !== 400)], `${ON}: the list`).to.deep.equal([400, 300, []]);
+    /** Not past the window: a move out there is not heard in Firefox. */
+    await drag(bar, 420, 0);
+    await frame();
+    expect([list.scrollTop, aside.offsetWidth], `${ON}: CONTROL`).to.deep.equal([0, 800 - BAR - 200]);
+    holder.remove();
 
-  it('sideways too, and the page itself, where the neighbor makes it as tall as it is', async () => {
-    const { bar } = row('display:flex;width:800px', { rest: '<div style="flex:1;min-width:200px;container-type:inline-size"><style>@container (width < 300px){.row{display:none}}</style><div class="row" style="height:3000px"></div><div class="wide" style="overflow:auto"><div class="row" style="width:2000px;height:50px"></div></div></div>' });
-    const wide = holder.querySelector('.wide');
-    wide.scrollLeft = 300;
-    scrollTo(0, 900);
-    await frame();
-    const before = [Math.round(scrollY), wide.scrollLeft];
-    expect(before, `${ON}: CONTROL: scrolled`).to.deep.equal([900, 300]);
-    bar.focus({ preventScroll: true });
-    expect(bar.hasAttribute('aria-valuemax'), `${ON}: CONTROL: it was asked`).to.equal(true);
-    await frame();
-    await frame();
-    expect([Math.round(scrollY), wide.scrollLeft], `${ON}: still`).to.deep.equal(before);
-    scrollTo(0, 0);
-  });
-
-  it('a neighbor that is a frame keeps its place', async () => {
-    const { bar } = row(ROW, { rest: '<iframe title="Canvas" style="flex:1;min-width:200px;height:200px;border:0"></iframe>' });
-    const canvas = bar.nextElementSibling;
+    const framed = row(ROW, { rest: '<iframe title="Canvas" style="flex:1;min-width:200px;height:200px;border:0"></iframe>' });
+    const canvas = framed.bar.nextElementSibling;
     const loaded = new Promise((resolve) => canvas.addEventListener('load', resolve, { once: true }));
     canvas.srcdoc = `<!doctype html><style>body{margin:0}div{height:50px}@media (width < 300px){div{display:none}}</style>${'<div>Row</div>'.repeat(40)}`;
     await loaded;
@@ -384,49 +380,45 @@ describe('no larger than its flex row has room for', () => {
     await until(() => inside.document.querySelectorAll('div').length === 40, `${ON}: the frame's own page`, 3000);
     inside.scrollTo(0, 400);
     await frame();
-    const heard = [];
-    inside.addEventListener('scroll', () => heard.push(Math.round(inside.scrollY)));
-    expect(Math.round(inside.scrollY), `${ON}: CONTROL: scrolled`).to.equal(400);
-    await grab(bar, 0, 0);
+    framed.bar.focus();
+    await grab(framed.bar, 0, 0);
     await sendMouse({ type: 'up' });
     await frame();
     await frame();
-    expect([Math.round(inside.scrollY), bar.hasAttribute('aria-valuemax')], `${ON}: still, and it was asked`).to.deep.equal([400, true]);
-    expect(heard.filter((at) => at !== 400), `${ON}: heard`).to.deep.equal([]);
+    expect(Math.round(inside.scrollY), `${ON}: the frame`).to.equal(400);
   });
 
-  it('a frame of another origin is let be: nothing throws, and the room is asked for', async () => {
-    const { bar } = row(ROW, { rest: '<iframe title="Other" sandbox srcdoc="<p>x</p>" style="flex:1;min-width:200px;height:200px;border:0"></iframe>' });
-    const other = bar.nextElementSibling;
-    await until(() => other.contentDocument === null, `${ON}: CONTROL: its page is out of reach`, 3000);
-    const thrown = [];
-    const hear = (event) => thrown.push(event.message);
-    addEventListener('error', hear);
-    bar.focus();
-    removeEventListener('error', hear);
-    expect([thrown, bar.getAttribute('aria-valuemax')], ON).to.deep.equal([[], String(800 - BAR - 200)]);
-  });
-
-  it('a key held down asks for the room once, and the next press asks again', async () => {
+  it('a key held down stops at the room, and the next press has the room there is then', async () => {
     const { around, aside, bar } = row(ROW);
     bar.focus();
-    let asked = 0;
-    const watch = new MutationObserver((list) => (asked += list.filter(({ oldValue }) => /margin-right: 100000px/.test(oldValue ?? '')).length));
-    watch.observe(aside, { attributes: true, attributeFilter: ['style'], attributeOldValue: true });
-    const key = async (repeat) => {
-      asked = 0;
-      bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true, repeat }));
-      await Promise.resolve();
-      return asked;
-    };
-    expect((await key(false)) > 0, `${ON}: CONTROL: the first asks`).to.equal(true);
-    for (let i = 0; i < 8; i++) expect(await key(true), `${ON}: repeat ${i}`).to.equal(0);
-    near(aside.getBoundingClientRect().width, 800 - BAR - 320, 'and stops at the room');
+    const key = (repeat) => bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true, repeat }));
+    key(false);
+    near(aside.getBoundingClientRect().width, 250, 'CONTROL: a step');
+    for (let i = 0; i < 8; i++) key(true);
+    near(aside.getBoundingClientRect().width, 800 - BAR - 320, 'stops at the room');
     around.style.width = '900px';
-    expect((await key(false)) > 0, `${ON}: a new press asks`).to.equal(true);
-    await key(true);
+    for (let i = 0; i < 4; i++) key(i > 0);
     near(aside.getBoundingClientRect().width, 800 - BAR - 320 + 100, 'and has the room there is now');
-    watch.disconnect();
+  });
+
+  it('back within the limit and out again in one drag, it finds the room there is by then, more or less (CONTROL: past it nothing moves)', async () => {
+    const { around, aside, bar } = row(ROW);
+    const [x, y] = center(bar);
+    const to = async (by) => {
+      await sendMouse({ type: 'move', position: [x + by, y] });
+      await frame();
+      return Math.round(aside.getBoundingClientRect().width);
+    };
+    const limit = 800 - BAR - 320;
+    await grab(bar, 400, 0);
+    await frame();
+    expect([Math.round(aside.getBoundingClientRect().width), await to(500)], `${ON}: CONTROL`).to.deep.equal([limit, limit]);
+    for (const width of [760, 850]) {
+      expect(await to(50), `${ON}: back`).to.equal(250);
+      around.style.width = `${width}px`;
+      expect(await to(550), `${ON}: ${width}`).to.equal(limit + width - 800);
+    }
+    await sendMouse({ type: 'up' });
   });
 
   it('opened by a drag from collapsed, it stops at the room it has with its own margin and padding', async () => {
@@ -437,26 +429,33 @@ describe('no larger than its flex row has room for', () => {
     await drag(holder.querySelector('[data-vera-resizer]'), 700, 0);
     near(aside.getBoundingClientRect().width, 800 - BAR - 320 - 24, 'opened, and at the room');
   });
-
-  it('asking leaves no trace: the style is as written, the pane is still scrolled, no size is heard and nothing moves', async () => {
-    const written = 'flex:0 0 var(--w);--w:200px;margin:0 4px;overflow:auto;height:100px;transition:all 1s';
-    const { aside, bar } = row(ROW, { pane: written });
-    aside.innerHTML = '<div style="width:900px;height:900px"></div>';
-    aside.scrollTo(150, 120);
-    let sizes = 0;
-    const watch = new ResizeObserver(() => sizes++);
+  it('one step far past the limit is never drawn too wide, runs no transition, and leaves the rest of the style as written', async () => {
+    const { aside, bar } = row(ROW, { pane: 'flex:0 0 var(--w);--w:200px;margin:0 4px;overflow:auto;height:100px;transition:all var(--t);--t:1s' });
+    const widths = [];
+    const watch = new ResizeObserver(([{ contentRect }]) => widths.push(Math.round(contentRect.width)));
     watch.observe(aside);
-    watch.observe(bar.nextElementSibling);
     await frame();
     await frame();
-    const before = [aside.style.cssText, sizes, aside.scrollLeft, aside.scrollTop];
-    expect(sizes > 0, 'CONTROL: the observer hears').to.equal(true);
-    bar.focus();
-    expect(bar.hasAttribute('aria-valuemax'), `${ON}: CONTROL: it was asked`).to.equal(true);
-    expect([aside.getAnimations().length, getComputedStyle(aside).marginRight], `${ON}: nothing runs back`).to.deep.equal([0, '4px']);
+    expect(widths, `${ON}: CONTROL: the observer hears`).to.deep.equal([200]);
+    await grab(bar, 0, 0);
+    const box = bar.getBoundingClientRect();
+    bar.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, composed: true, pointerId: 1, buttons: 1, clientX: box.left + 600, clientY: box.top + 5 }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const now = [aside.offsetWidth, aside.getAnimations().length];
     await frame();
     await frame();
-    expect([aside.style.cssText, sizes, aside.scrollLeft, aside.scrollTop], `${ON}: as it was`).to.deep.equal(before);
+    await sendMouse({ type: 'up' });
+    const limit = 800 - BAR - 320 - 8;
+    expect(now, `${ON}: before the paint`).to.deep.equal([limit, 0]);
+    expect(widths.filter((width) => width > limit), `${ON}: heard ${widths}`).to.deep.equal([]);
+    expect([aside.style.transition, aside.style.getPropertyValue('--w')], `${ON}: as written`).to.deep.equal(['all var(--t)', '200px']);
     watch.disconnect();
+    /** Halfway, and put back by Escape. */
+    const before = aside.style.cssText;
+    await grab(bar, -60, 0);
+    await frame();
+    expect(aside.style.cssText, `${ON}: CONTROL: it was written`).to.not.equal(before);
+    await sendKeys({ press: 'Escape' });
+    expect(aside.style.cssText, `${ON}: canceled`).to.equal(before);
   });
 });
