@@ -99,6 +99,20 @@ describe('vera-file-browser', () => {
     expect([document.activeElement === top, top.getAttribute('aria-current')], ON).to.deep.equal([true, 'page']);
   });
 
+  it('a page\'s own CSS colors the icons, and gives a kind of file its own picture (CONTROL: with none they are shapes in the text color)', async () => {
+    await mount();
+    const read = (name) => {
+      const { backgroundColor, backgroundImage, clipPath, opacity, inlineSize } = getComputedStyle(row(name).querySelector('[data-vera-part="folder"],[data-vera-part="file"]'), '::before');
+      return { color: backgroundColor, picture: backgroundImage.startsWith('linear-gradient'), shape: clipPath.startsWith('polygon'), opacity, size: Math.round(parseFloat(inlineSize)) };
+    };
+    const [folderBefore, fileBefore] = [read('Notes'), read('README.md')];
+    expect([folderBefore, fileBefore].map(({ color, picture, shape }) => [color, picture, shape]), `${ON}: CONTROL`).to.deep.equal([[getComputedStyle(row('Notes')).color, false, true], [getComputedStyle(row('README.md')).color, false, true]]);
+    fixture.insertAdjacentHTML('beforeend', `<style>[data-vera-part="folder"]::before { background: rgb(218, 165, 32); opacity: 1 }
+      [data-path$=".MD" i] > [data-vera-part="file"]::before { clip-path: none; background: linear-gradient(red, blue); inline-size: 30px }</style>`);
+    expect(read('Notes'), `${ON}: a color`).to.deep.equal({ ...folderBefore, color: 'rgb(218, 165, 32)', opacity: '1' });
+    expect(read('README.md'), `${ON}: a picture`).to.deep.equal({ ...fileBefore, color: 'rgba(0, 0, 0, 0)', picture: true, shape: false, size: 30 });
+  });
+
   it('a folder that answers after a later one was opened is thrown away (CONTROL: alone it is shown)', async () => {
     await mount();
     slow = (path) => (path === 'Notes/' ? 400 : 10);

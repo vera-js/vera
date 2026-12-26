@@ -73,6 +73,17 @@ language first: `removed-message-one`, `removed-message-few`.
 
 **Look.** In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. `data-vera-look="none"` drops it. Below 36rem of its own width the folders stand above the contents.
 
+**The icons are yours to style.** The folder and the file are shapes in the text color, each drawn as the `::before` of its part while the item has no `thumbnail`. Give them a color or a size, or
+take the shape away and put your own picture there, for every file or by the end of its path:
+
+```css
+[data-vera-part="folder"]::before { background: goldenrod; opacity: 1; }
+[data-vera-part="file"]::before { inline-size: 1.5em; block-size: 1.5em; }
+[data-path$=".pdf" i] > [data-vera-part="file"]::before { clip-path: none; background: url(/icons/pdf.svg) center / contain no-repeat; opacity: 1; }
+```
+
+A change of `background` to a color keeps the shape. `data-vera-look="none"` keeps the icons.
+
 **What a page downloads.** It is made of `<vera-tree>`, `<vera-listbox>`, `<vera-menu>` and the breadcrumb, each its own package. Under a tag of
 your own (`./element`), import those yourself.
 
