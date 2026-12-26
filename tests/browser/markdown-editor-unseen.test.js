@@ -7,7 +7,7 @@ import { expect } from '@esm-bundle/chai';
 import { EditorView } from '@codemirror/view';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/markdown-editor/dist/development/vera-markdown-editor.js';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
 /** The live editor over `value`, the caret at `at`: `reads` presses, and says what is saved and what is seen. */
@@ -123,12 +123,68 @@ it('bold pressed with nothing chosen is for the words typed next, over a space a
     await reads({ type: 'f' }, 'a **b c** d\n\n**e**\n\nf', 'a b c d\n\ne\n\nf');
   }));
 
-it('a copy goes out with its looks and comes back with them, and as words where words are asked for', () =>
-  over('a **bold** c', 4, async ({ view, reads }) => {
-    const mod = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
+const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
+/** Whether what a page itself puts on the clipboard comes back: not in Playwright's WebKit on Windows, with no editor in the page (docs/BROWSER-LEDGER.md). */
+const isClipboardKept = async () => {
+  const box = Object.assign(document.createElement('div'), { contentEditable: 'true', textContent: 'word' });
+  document.body.append(box);
+  let came = null;
+  box.addEventListener('copy', (event) => {
+    event.clipboardData.setData('text/plain', 'of the page');
+    event.preventDefault();
+  });
+  box.addEventListener('paste', (event) => {
+    came = event.clipboardData.getData('text/plain');
+    event.preventDefault();
+  });
+  try {
+    box.focus();
+    getSelection().selectAllChildren(box);
+    await sendKeys({ press: `${MOD}+c` });
+    await sendKeys({ press: `${MOD}+v` });
+    await until(() => came !== null, `${ON}: the control's paste is heard`, 2000);
+    return came === 'of the page';
+  } finally {
+    box.remove();
+  }
+};
+it('a copy goes out with its looks and comes back with them, and as words where words are asked for', async function () {
+  if (!(await isClipboardKept())) {
+    expect(ENGINE?.name, 'the one engine known to lose it').to.equal('WebKit');
+    this.skip();
+  }
+  await over('a **bold** c', 4, async ({ view, reads }) => {
+    const mod = MOD;
     view.dispatch({ selection: { anchor: 6, head: 11 } });
     await sendKeys({ press: `${mod}+c` });
     view.dispatch({ selection: { anchor: 12 } });
     await reads({ press: `${mod}+v` }, 'a **bold** c**ld** ', 'a bold cld ');
     await reads({ press: `${mod}+Shift+v` }, 'a **bold** c**ld** ld ', 'a bold cld ld ');
+  });
+});
+
+it('typed signs stay as typed, over a line too, and what is finished turns; one undo brings the signs back', () =>
+  over('', 0, async ({ reads }) => {
+    await reads({ type: '2*3*4' }, '2*3\\*4', '2*3*4');
+    await reads({ press: 'Enter' }, '2*3\\*4\n\n', '2*3*4\n\n');
+    await reads({ type: '2024. A <b> **bold**' }, '2*3\\*4\n\n2024\\. A <b\\> **bold**', '2*3*4\n\n2024. A <b> bold');
+    await reads({ press: `${MOD}+z` }, '2*3\\*4\n\n2024\\. A <b\\> **bold\\*\\*', '2*3*4\n\n2024. A <b> **bold**');
+    await reads({ type: ' x' }, '2*3\\*4\n\n2024\\. A <b\\> **bold\\*\\* x', '2*3*4\n\n2024. A <b> **bold** x');
+  }));
+
+it('a table is typed in as one: rows and cells to a screen reader, an arrow goes from cell to cell, and a bar is a letter', () =>
+  over('a\n\n| b | c |\n| - | - |\n| d | e |', 0, async ({ view }) => {
+    const { contentDOM: box } = view;
+    await until(() => box.querySelector('[role="table"]') !== null, `${ON}: ./cells is there`, 5000);
+    const cells = [...box.querySelectorAll('[role="table"] > [role="row"] > :is([role="columnheader"], [role="cell"])')];
+    expect(cells.map((cell) => [cell.getAttribute('role'), cell.textContent.trim()]), ON).to.deep.equal([['columnheader', 'b'], ['columnheader', 'c'], ['cell', 'd'], ['cell', 'e']]);
+    /** One under the other, and not a line of text with bars. */
+    const left = (index) => Math.round(cells[index].getBoundingClientRect().left);
+    expect([left(0), left(1)], ON).to.deep.equal([left(2), left(3)]);
+    const { doc } = view.state;
+    view.dispatch({ selection: { anchor: doc.toString().indexOf('d') + 1 } });
+    await sendKeys({ press: 'ArrowRight' });
+    await until(() => view.state.selection.main.head === doc.toString().indexOf('e'), `${ON}: the next cell`, 2000);
+    await sendKeys({ type: 'f|' });
+    await until(() => view.state.doc.toString().endsWith('| d | f\\|e |'), () => `${ON}: ${view.state.doc}`, 2000);
   }));

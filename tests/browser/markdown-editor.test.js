@@ -147,7 +147,8 @@ it('Mod+B formats; Enter starts the next item and ends an empty one; Shift+Enter
   write(view, field, '- one\n- ');
   select(view, 8);
   await sendKeys({ press: 'Enter' });
-  expect(field.value, `${ON}: an empty one`).to.equal('- one\n');
+  /** With the empty line that makes what is written next a paragraph of its own. */
+  expect(field.value, `${ON}: an empty one`).to.equal('- one\n\n');
 });
 
 /** CodeMirror lets Tab go for 2 s after Escape by itself; the element's own promise has no clock, so it is read after that. */
