@@ -151,7 +151,7 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
   const shown = () => `${doc().slice(0, live.state.from)}¦${doc().slice(live.state.from)}`;
   const table = (a, b, c, d, line = ' - | -- ') => `| ${a} | ${b} |\n|${line}|\n| ${c} | ${d} |`;
   const plain = table('a', 'bc', '1', '**2**');
-  for (const symbols of ['caret', 'always'])
+  for (const symbols of ['caret', 'always', 'never'])
     for (const [text, want] of [
       [table('a¦', 'bc', '1', '**2**'), table('a', 'bc', '1¦', '**2**')],
       [table('a', '¦bc', '1', '**2**'), table('a', 'bc', '1', '**2**¦')],
@@ -160,7 +160,12 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
       [table('a', 'bc', '1', '2').replace('| a', '|¦ a'), table('a', 'bc', '1¦', '2')],
       [table('a', 'bc', '1', '2').replace('| 1', '¦| 1'), `${table('a', 'bc', '1', '2')}\n\n¦`],
       [table('a', 'bc', '1', '**2¦**'), `${plain}\n\n¦`],
-      [`${plain}¦`, `${plain}\n\n¦`],
+      /** At the end of a row's line the text that is in sight has its line break: the next row is written there. */
+      [`${plain}¦`, symbols === 'never' ? `${plain}\n\n¦` : `${plain}\n¦`],
+      [`${plain} ¦`, symbols === 'never' ? `${plain} \n\n¦` : `${plain} \n¦`],
+      ['a | b\n-- | --\n1 | 2¦', symbols === 'never' ? 'a | b\n-- | --\n1 | 2\n\n¦' : 'a | b\n-- | --\n1 | 2\n¦'],
+      [table('a', 'bc¦', '1', '2').replace(' |\n| -', '\n| -'), symbols === 'never' ? table('a', 'bc', '1', '2¦').replace(' |\n| -', '\n| -') : table('a', 'bc\n¦', '1', '2').replace(' |\n| -', '\n| -')],
+      ['| a | b |\n| - | - |¦', '| a | b |\n| - | - |\n¦'],
       [`${table('a', 'bc', '¦1', '2')}\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\n\nafter`],
       [`${table('a', 'bc', '¦1', '2')}\n# b`, `${table('a', 'bc', '1', '2')}\n\n¦\n# b`],
       [`${table('a', 'bc', '¦1', '2')}\n\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\nafter`],
@@ -175,6 +180,20 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
         if (doc() !== text.replace('¦', '')) undo(live.view);
         assert.equal(doc(), text.replace('¦', ''), 'one step back');
       }
+  /** A whole table by hand. In `never` Enter after its first row leaves it: another row is a command's there. */
+  const written = (symbols, more) => {
+    open('');
+    live.showSymbols(symbols, null);
+    for (const letter of '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |') {
+      const { head } = live.view.state.selection.main;
+      if (letter === '\n') press(more);
+      else live.view.dispatch({ changes: { from: head, insert: letter }, selection: { anchor: head + 1 }, userEvent: 'input.type' });
+      whole();
+    }
+    return doc();
+  };
+  for (const more of [{}, { shiftKey: true }])
+    assert.deepEqual(['caret', 'always', 'never'].map((symbols) => written(symbols, more)), ['| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', '| a | b |\n| - | - |\n| 1 | 2 |\n\n| 3 | 4 |']);
   const [from, to] = [plain.indexOf('a'), plain.indexOf('1')];
   open(plain);
   live.view.dispatch({ selection: { anchor: from, head: to } });

@@ -219,6 +219,9 @@ const enterCell = (view: EditorView): boolean => {
   /** Right before the table there is room for a line. */
   if (table === undefined || state.readOnly || (empty && from === table.from)) return false;
   const { rows } = contentOf(state, table);
+  /** At the end of a row that is in sight as text the next one is written, and so is the first, under the line of a table's dashes. */
+  const line = state.doc.lineAt(from);
+  if (empty && line.text.slice(from - line.from).trim() === '' && (state.facet(symbolsShown) !== 'never' || (rows.length < 2 && line.to === table.to))) return false;
   const now = rows.filter(([first]) => first !== undefined && state.doc.lineAt(table.from + first.at).from <= from).pop() ?? [];
   const below = rows[rows.indexOf(now) + 1];
   const cell = below?.[Math.max(0, now.filter(({ at }) => table.from + at <= from).length - 1)] ?? below?.[below.length - 1];
