@@ -5,9 +5,10 @@
  * What an address in the text means to the page, and whether it is loaded at all, is the page's to say.
  */
 import { syntaxTree } from '@codemirror/language';
-import { RangeSet, StateEffect } from '@codemirror/state';
+import { isolateHistory } from '@codemirror/commands';
+import { Prec, RangeSet, StateEffect } from '@codemirror/state';
 import type { Extension, Range } from '@codemirror/state';
-import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
+import { Decoration, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import type { MarkdownPlugin } from '../types.js';
 import { readAddress, unescaped } from '../markdown-editor/address.js';
@@ -155,6 +156,8 @@ const drawing = ({ address: given = (written) => written }: PictureOptions): Ext
           else if (!isRested && !selectionSet && !focusChanged && !transactions.some(({ reconfigured }) => reconfigured)) return;
           pick(docChanged, isRested);
         },
+        /** The picture that ends at a place, or begins at it, with its text in sight only because the caret is there. */
+        beside: (at: number, forward: boolean): Picture | undefined => (/*@__NOINLINE__*/ symbolsOf(/*@__NOINLINE__*/ hostOf(view)) === 'always' ? undefined : [...behind.values()].find(({ from, to }) => (forward ? from : to) === at)),
         destroy: (): void => win.clearTimeout(timer),
       };
       const pick = (isTyped: boolean, isRested: boolean): void => {
@@ -194,8 +197,17 @@ const drawing = ({ address: given = (written) => written }: PictureOptions): Ext
     },
     { decorations: ({ looks }) => looks },
   );
+  /** A picture is one thing to the eye: the key right beside it takes it whole. */
+  const take = (forward: boolean) => (view: EditorView): boolean => {
+    const { main, ranges } = view.state.selection;
+    const its = view.state.readOnly || !main.empty || ranges.length > 1 ? undefined : view.plugin(plugin)?.beside(main.head, forward);
+    if (its === undefined) return false;
+    view.dispatch({ changes: { from: its.from, to: its.to }, scrollIntoView: true, userEvent: forward ? 'delete.forward' : 'delete.backward', annotations: isolateHistory.of('full') });
+    return true;
+  };
   return [
     plugin,
+    Prec.high(keymap.of([{ key: 'Backspace', run: take(false) }, { key: 'Delete', run: take(true) }])),
     EditorView.decorations.of((view) => view.plugin(plugin)?.over ?? Decoration.none),
     EditorView.atomicRanges.of((view) => view.plugin(plugin)?.over ?? RangeSet.empty),
     EditorView.theme({

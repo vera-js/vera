@@ -80,6 +80,36 @@ test('it stands in place of its text, and with the caret in that, behind it; the
   assert.equal((await open(TEXT, {}, { symbols: '' })).seen(), 'a ![b](/c "d"){/c} e', 'with symbols its text is always there');
 });
 
+test('Backspace right behind a picture and Delete right before it take it whole, as one step; with its signs always in sight they take a letter', async () => {
+  const { runScopeHandlers } = await import('@codemirror/view');
+  const { undo } = await import('@codemirror/commands');
+  const press = (view, key) => runScopeHandlers(view, new win.KeyboardEvent('keydown', { key }), 'editor');
+  const end = TEXT.indexOf(' e');
+  for (const [key, at, want, attributes = {}] of [
+    ['Backspace', end, 'a  e'],
+    ['Delete', 2, 'a  e'],
+    ['Backspace', end, 'a  e', { symbols: 'never' }],
+    ['Delete', 2, 'a  e', { symbols: 'never' }],
+    ['Backspace', end + 1, 'a ![b](/c "d")e'],
+    ['Backspace', 4, 'a !b](/c "d") e'],
+    ['Backspace', end, 'a ![b](/c "d" e', { symbols: '' }],
+  ]) {
+    const one = await open(TEXT, {}, attributes);
+    one.view.focus();
+    one.put(at);
+    assert.equal(press(one.view, key), true, 'CONTROL: the key is taken');
+    assert.equal(one.field.value, want, `${key} at ${at} ${JSON.stringify(attributes)}`);
+    undo(one.view);
+    assert.equal(one.field.value, TEXT, 'one step back');
+  }
+  const locked = await open(TEXT);
+  locked.field.readOnly = true;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  locked.put(end);
+  press(locked.view, 'Backspace');
+  assert.equal(locked.field.value, TEXT, 'a read-only text stays');
+});
+
 test('only a picture with an address of its own is one: not a link, code, a list of addresses or one over two lines', async () => {
   const none = ['[b](/c)', '`![b](/c)`', '    ![b](/c)', '![b][1]\n\n[1]: /c', '![b\nx](/c)', '![b]()', '\\![b](/c)'];
   for (const text of none) assert.equal((await open(text)).drawn().length, 0, text);
