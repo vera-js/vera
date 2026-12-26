@@ -46,7 +46,7 @@ const WANTED = StateField.define<Wanted | null>({
 export const nextLooks = (given: Given, past: (state: EditorState, at: number, forward: boolean) => number, placeOf: (state: EditorState) => number): Extension => {
   const { restyle, looks: facet } = given;
   const own: NextLooks = {
-    place: (state, markdown) => placeIn(state, markdown, given, past),
+    place: (state, markdown, plain) => placeIn(state, markdown, plain, given, past),
     isBetween: (state) => {
       const { main, ranges } = state.selection;
       if (!main.empty || ranges.length > 1) return false;

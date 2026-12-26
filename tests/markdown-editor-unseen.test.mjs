@@ -624,7 +624,9 @@ test('a copy keeps its looks where it comes back, and what is around it keeps it
     ['‹**one**›', '[a |b](/c)', '[a **one|**b](/c)'],
     ['‹[one](/x)›', '[a |b](/c)', '[a one|b](/c)'],
     ['‹[one](/x)›', 'a **b |c**', 'a **b** [one](/x)|**c**'],
-    ['‹**one**›', '`a |b`', null],
+    ['‹**one**›', '`a |b`', '`a one|b`'],
+    ['‹- one\n- **two**›', '`a |b`', '`a one two|b`'],
+    ['> a‹\n> one **two**›', '`a|b`', '`a one two|b`'],
     ['‹**one**›', '# a |b', '# a **one|**b'],
     ['‹one\n\n**two**›', '# a|b', '# aone\n\n**two|**b'],
     ['‹**one**›', '- a |b', '- a **one|**b'],
@@ -810,8 +812,7 @@ const LOOKS = { StrongEmphasis: 'bold', Emphasis: 'italic', Strikethrough: 'stri
 
 test('seeded copies: pasted into an empty text they are the same letters with the same looks, and the HTML and the plain text have them too', () => {
   let copies = 0;
-  /** As words, outside of code, where only words go in; and Markdown has no way to write every look against every letter. */
-  let refused = 0;
+  /** Outside of code, where only words go in: Markdown has no way to write every look against every letter. */
   let lost = 0;
   for (const seed of copySeeds) {
     let state = seed;
@@ -845,7 +846,7 @@ test('seeded copies: pasted into an empty text they are the same letters with th
         for (const letter of only(text.data)) looks.push(`${letter} ${['strong bold', 'em italic', 's strike'].map((each) => each.split(' ')).filter(([tag]) => text.parentElement.closest(tag) !== null).map(([, look]) => look).join(' ')}`);
       assert.deepEqual(looks, want, message);
       const back = open('|');
-      if (held.plain.trim() === '') continue;
+      if (want.length === 0) continue;
       assert.equal(live.kept(held.page), true, message);
       parsed(back);
       assert.equal(back.state.doc.toString(), held.markdown, message);
@@ -859,23 +860,19 @@ test('seeded copies: pasted into an empty text they are the same letters with th
       const [all, over] = [lookedAt(into).filter(isLetter), lookedAt(into, head).filter(isLetter)];
       let inCode = false;
       for (let node = syntaxTree(into.state).resolveInner(head, 0); node !== null; node = node.parent) inCode ||= node.name === 'InlineCode';
-      const isTaken = live.kept(held.page);
+      assert.equal(live.kept(held.page), true, 'nothing goes on to a plugin, which knows nothing of the signs around it');
       parsed(into);
       copies++;
-      if (!isTaken) {
-        if (!inCode) refused++;
-        break;
-      }
       const now = lookedAt(into).filter(isLetter);
       const where = `seed ${seed}: ${JSON.stringify(held.markdown)} into ${JSON.stringify(place)} made ${JSON.stringify(show(into))}`;
       assert.deepEqual([...now.slice(0, over.length), ...now.slice(over.length + want.length)], all, where);
       const pasted = now.slice(over.length, over.length + want.length);
       assert.equal(pasted.map((each) => each[0]).join(''), letters, where);
-      if (pasted.join() !== want.join()) lost++;
+      if (!inCode && pasted.join() !== want.join()) lost++;
       break;
     }
   }
-  assert.ok(copies > copySeeds.length / 2 && refused < copies / 20 && lost < copies / 10, `CONTROL: ${copies} copies, ${refused} as words, ${lost} with a look less`);
+  assert.ok(copies > copySeeds.length / 2 && lost < copies / 10, `CONTROL: ${copies} copies, ${lost} with a look less`);
 });
 
 test('seeded presses with nothing chosen: the next letter has the looks the buttons say, and no other letter loses or gains one', () => {

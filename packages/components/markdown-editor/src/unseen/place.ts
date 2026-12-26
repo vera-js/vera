@@ -44,7 +44,11 @@ const endOf = (text: string, at: number, pasted: string): number => {
   return space === 0 ? at : at + /^[*_~]*/.exec(rest)![0].length + space;
 };
 
-export const placeIn = (state: EditorState, markdown: string, { parse, restyle }: Given, past: (state: EditorState, at: number, forward: boolean) => number): TransactionSpec | null => {
+/** All of a text in one line, without what each line begins with. */
+const inLine = (text: string): string => text.replace(/(?:\s*\n\s*|^)(?:(?:[-+*>]|#+|\d+[.)])\s+)*/g, (sign, at: number) => (at === 0 && !sign.includes('\n') ? '' : ' '));
+
+/** Null where only the words may go in. */
+const withLooks = (state: EditorState, markdown: string, { parse, restyle }: Given, past: (state: EditorState, at: number, forward: boolean) => number): TransactionSpec | null => {
   const { from, to } = state.selection.main;
   const text = state.doc.toString();
   let leaf: SyntaxNode | null = syntaxTree(state).resolveInner(from, -1);
@@ -56,7 +60,7 @@ export const placeIn = (state: EditorState, markdown: string, { parse, restyle }
   }
   const isCell = leaf?.name.startsWith('Table') === true;
   if (isCell && /^\|/m.test(markdown)) return null;
-  const words = isCell ? markdown.replace(/(?:^|\s*\n\s*)(?:(?:[-+*>]|#+|\d+[.)])\s+)*/g, (sign, at: number) => (at === 0 && !sign.includes('\n') ? '' : ' ')).replace(/\\?\|/g, '\\|') : markdown;
+  const words = isCell ? inLine(markdown).replace(/\\?\|/g, '\\|') : markdown;
   /** The rules for a person's paste close what is open around a line break, and begin it again. */
   if (!isCell && isBlocks(words)) {
     const all = read(parse, text, '');
@@ -136,4 +140,18 @@ export const placeIn = (state: EditorState, markdown: string, { parse, restyle }
     if (said(now.slice(0, over.length)) === said(over) && said(now.slice(end)) === said(under) && lettersIn(now.slice(over.length, end)) === lettersIn(own)) return done(next, now, at);
   }
   return null;
+};
+
+/** `plain`: the words alone, for where the looks cannot go: they take the look of where they stand. */
+export const placeIn = (state: EditorState, markdown: string, plain: string, given: Given, past: (state: EditorState, at: number, forward: boolean) => number): TransactionSpec => {
+  const { from, to } = state.selection.main;
+  const made = withLooks(state, markdown, given, past);
+  if (made !== null) return made;
+  let isLine = false;
+  /** A cell is one line, and code between ticks ends at a paragraph's end. */
+  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(from, -1); node !== null; node = node.parent) isLine ||= node.name === 'InlineCode' || node.name === 'Table';
+  const words = plain.replace(/\r/g, '');
+  /** The last of more lines right against a sign would keep it from opening its look. */
+  const insert = isLine ? inLine(words) : words.includes('\n') && /[*_~[]/.test(state.sliceDoc(to, to + 1)) ? `${words}\n\n` : words;
+  return { changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input.paste' };
 };

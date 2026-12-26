@@ -29,8 +29,8 @@ export type NextLooks = {
   isBetween: (state: EditorState) => boolean;
   on: (state: EditorState) => ReadonlySet<EmphasisKind>;
   toggle: (view: EditorView, kind: EmphasisKind) => void;
-  /** A copy that comes back, in its place; null where only its words may go in. */
-  place: (state: EditorState, markdown: string) => TransactionSpec | null;
+  /** A copy that comes back, in its place: its words alone where its looks cannot go in. */
+  place: (state: EditorState, markdown: string, plain: string) => TransactionSpec;
 };
 const looks = Facet.define<NextLooks, NextLooks | undefined>({ combine: ([given]) => given });
 /** What `./unseen` works with and is this module's, handed in so that it is not there twice. */
@@ -146,8 +146,7 @@ export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live =>
       if (markdown === null) return false;
       const own = view.state.facet(looks);
       const end = from + markdown.length;
-      const change = own === undefined ? { changes: { from, to, insert: markdown }, selection: { anchor: end }, userEvent: 'input.paste' } : own.place(view.state, markdown);
-      if (change === null) return false;
+      const change = own === undefined ? { changes: { from, to, insert: markdown }, selection: { anchor: end }, userEvent: 'input.paste' } : own.place(view.state, markdown, data.getData('text/plain'));
       view.dispatch(change, { scrollIntoView: true });
       return true;
     },
