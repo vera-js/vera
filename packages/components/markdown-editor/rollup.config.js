@@ -48,6 +48,8 @@ export default [
   defaultRollupConfig(`${pkg.filename}-suggest`, external, mangle, { input: 'src/suggest/suggest.ts', alwaysExternal: external }),
   /** `./tables`: commands for the rows and columns of the table the caret is in. */
   defaultRollupConfig(`${pkg.filename}-tables`, external, mangle, { input: 'src/tables/tables.ts', alwaysExternal: external }),
+  /** `./raw`: stretches of the page's own language, left as they are. */
+  defaultRollupConfig(`${pkg.filename}-raw`, external, mangle, { input: 'src/raw/raw.ts', alwaysExternal: external }),
   /** `./typography`: the quotes of the text's language, dashes and an ellipsis, as one types. */
   defaultRollupConfig(`${pkg.filename}-typography`, external, mangle, { input: 'src/typography/typography.ts', alwaysExternal: external }),
   /** `./unseen`: editing beside signs that are never seen, loaded by the element for `symbols="never"`. */

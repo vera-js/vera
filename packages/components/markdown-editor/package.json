@@ -98,6 +98,11 @@
       "development": "./dist/development/vera-markdown-editor-typography.js",
       "default": "./dist/vera-markdown-editor-typography.min.js"
     },
+    "./raw": {
+      "types": "./dist/development/vera-markdown-editor-raw.d.ts",
+      "development": "./dist/development/vera-markdown-editor-raw.js",
+      "default": "./dist/vera-markdown-editor-raw.min.js"
+    },
     "./cells": {
       "types": "./dist/development/vera-markdown-editor-cells.d.ts",
       "development": "./dist/development/vera-markdown-editor-cells.js",

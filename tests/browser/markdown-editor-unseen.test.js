@@ -7,12 +7,14 @@ import { expect } from '@esm-bundle/chai';
 import { EditorView } from '@codemirror/view';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/markdown-editor/dist/development/vera-markdown-editor.js';
+import { raw } from '../../packages/components/markdown-editor/dist/development/vera-markdown-editor-raw.js';
 import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 
 /** The live editor over `value`, the caret at `at`: `reads` presses, and says what is saved and what is seen. */
-const over = async (value, at, run) => {
+const over = async (value, at, run, plugins = []) => {
   const host = document.createElement('vera-markdown-editor');
+  host.plugins = plugins;
   host.setAttribute('symbols', 'never');
   const field = Object.assign(document.createElement('textarea'), { rows: 6, cols: 40, value });
   field.setAttribute('aria-label', 'Text');
@@ -188,3 +190,17 @@ it('a table is typed in as one: rows and cells to a screen reader, an arrow goes
     await sendKeys({ type: 'f|' });
     await until(() => view.state.doc.toString().endsWith('| d | f\\|e |'), () => `${ON}: ${view.state.doc}`, 2000);
   }));
+
+it('a stretch of the page\'s own is typed as it is, the caret goes over it in a step, and Backspace takes it whole', () =>
+  over(
+    '',
+    0,
+    async ({ view, reads }) => {
+      await reads({ type: '{{ 2*3*4 }} *a*' }, '{{ 2*3*4 }} *a*', '{{ 2*3*4 }} a');
+      view.dispatch({ selection: { anchor: 0 } });
+      await sendKeys({ press: 'ArrowRight' });
+      await until(() => view.state.selection.main.head === 11, () => `${ON}: behind it, and it is ${view.state.selection.main.head}`, 2000);
+      await reads({ press: 'Backspace' }, ' *a*', ' a');
+    },
+    [raw({ opens: '{{', end: (text, from) => (text.includes('}}', from) ? text.indexOf('}}', from) + 2 : null) })],
+  ));

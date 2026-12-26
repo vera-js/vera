@@ -26,7 +26,14 @@ registerHooks({
     }
     return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
   },
+  /** The table's entry comes when the row about it says so. */
+  load: (url, context, next) => {
+    const loaded = next(url, context);
+    return url.endsWith('/cells/cells.ts') ? { ...loaded, source: `await globalThis.cellsMayCome;\n${loaded.source}` } : loaded;
+  },
 });
+let letCells;
+globalThis.cellsMayCome = new Promise((resolve) => (letCells = resolve));
 globalThis.__DEV__ = true;
 
 const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/', pretendToBeVisual: true });
@@ -254,6 +261,31 @@ test('symbols="never" brings its rules, at once or later, and any other value ta
     await turn();
     assert.equal(backspace(), want, String(value));
   }
+});
+
+test("a table's entry is there before the editor is drawn; one that is slow holds nothing up for long, and is drawn when it comes", async () => {
+  const drawn = () => [editor()?.querySelector('[role="table"]') != null, editor()?.querySelector('table') != null];
+  const opened = async (text) => {
+    open({ symbols: 'never' });
+    field.value = text;
+    const from = performance.now();
+    await swap.load();
+    /** What an import that is there already takes: no frame of the page comes between. */
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return performance.now() - from;
+  };
+  const TEXT = 'a\n\n| b | c |\n| - | - |\n| d | e |';
+  /** Held for the first import alone, which every later one shares. */
+  const took = await opened(TEXT);
+  assert.deepEqual(drawn(), [false, true], 'the way without it, meanwhile');
+  assert.ok(took >= 290 && took < 1500, `it waited ${took} ms`);
+  letCells();
+  for (let i = 0; i < 100 && !drawn()[0]; i++) await turn();
+  assert.deepEqual(drawn(), [true, false], 'and drawn when it came');
+  assert.ok((await opened(TEXT)) < 290);
+  assert.deepEqual(drawn(), [true, false], 'at once');
+  await opened('a | b\n\nc');
+  assert.deepEqual(drawn(), [false, false], 'CONTROL: no table');
 });
 
 test('a composition in the textarea is waited out, and one released meanwhile brings no editor', async () => {

@@ -81,7 +81,7 @@ What follows is written with the tag's names, and holds for both.
     hidden from a screen reader, and a number is text.
   - **A bar typed in a cell** of a table, or pasted with no line break, is a letter of it, written `\|`, and does not end the cell.
   - **What is typed stays as typed:** `2*3*4`, `2024. A year` and `<b>` are seen as they were meant. Where Markdown would read a sign, a `\` is written before it, out of sight; never in code or in an address.
-    One that is no longer needed may stay, and one that was in the text is never taken out. What is pasted is read as Markdown, so a pasted `**bold**` is bold and a pasted `2*3*4` loses its stars.
+    In a paragraph of more than about 2,500 letters fewer places are tried, and a sign may be read as one. One that is no longer needed may stay, and one that was in the text is never taken out. What is pasted is read as Markdown, so a pasted `**bold**` is bold and a pasted `2*3*4` loses its stars.
     A fourth space at the start of a line is not taken, where it would make code of it.
   - **What is finished turns:** `**bold**`, `*italic*`, `_italic_`, `~~struck~~` and code between two backticks, and at a line's start `- `, `* `, `1. `, `# ` to `###### ` and `---`. One undo brings the signs back, and they stay.
     A quote, a link, a task and a table come by their commands.
@@ -247,6 +247,12 @@ What follows is written with the tag's names, and holds for both.
   - **The look** follows the shared tokens (`--vera-surface`, `--vera-fg`, `--vera-fg-muted`, `--vera-border`, `--vera-hover`, `--vera-accent`, `--vera-radius`, `--vera-shadow`). In a document a rule of yours in no layer wins, a `:where()` one too, except over an `!important` of ours. In a shadow root it wins by specificity, so a `:where()` one does not. By part:
     `[data-vera-part="suggest-list"]`, and in it `option`, `option-icon`, `option-value`, `option-label` (the note), `group`, `group-label` and `more` (the line of what is found, or not).
   - Not tried by hand: a screen reader, an input method, and a phone, where its keyboard may cover the list.
+- **Stretches of your own language** in the text, such as `{{ title }}`, are left as they are by a plugin in an entry of its own: `import { raw } from '@vera-components/markdown-editor/raw'`, then
+  `editor.plugins = [raw({ opens: '{{', end: (text, from) => … })]`. `end` is asked where `{{` stands, at `from` in the text of a paragraph or a cell, and answers the place behind the stretch's last character, or `null` where it is
+  none. So a `}}` in quotes, or a stretch in a stretch, is yours to read. In one nothing is Markdown, no `\` is written, the caret goes over it in one step and Backspace takes it whole. A `\` right before `{{` belongs to it.
+  - **In a table's cell a `|` is written `\|`,** as everywhere in a cell. `end` gets the text without that `\`, and nobody sees it; your own reader has to take `\|` for `|` too. A bare `|` that a file has there ends the cell.
+  - **In a link's address** it stands in angle brackets where it has a space, `[words](<{{ a b }}>)`, and can have no `<` or `>` in it.
+  - One is never longer than its line. An answer that is no such place is `null`, and a reader that throws is told of once in the console. After 200 openings of one paragraph that were none, no more are asked about.
 - **Typographic signs** as one types, `“` for `"` and `—` for `---`, are a plugin in an entry of its own: `import { typography } from '@vera-components/markdown-editor/typography'`, then `editor.plugins = [typography()]`.
   It brings CodeMirror with it: `extensions: async () => (await import('@vera-components/markdown-editor/typography')).typography().extensions()` loads it with the editor.
   - **What is typed becomes** `--` an en dash, `---` an em dash, `...` an ellipsis, `"` a quote and `'` a quote in a quote or an apostrophe. A quote opens at the start, and after a space, an opening bracket, a dash or

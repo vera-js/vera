@@ -22,6 +22,7 @@ import type { Given } from '../live/live.js';
 import { copied } from './copied.js';
 import { nextLooks } from './next.js';
 import { tables } from './tables.js';
+export { tablesReady } from './tables.js';
 import { OWN, typedSigns } from './typed.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';

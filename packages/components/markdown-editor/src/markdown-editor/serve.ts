@@ -293,6 +293,7 @@ const serveField = (host: MarkdownHost, field: HTMLTextAreaElement, way: Way, ea
       return event.defaultPrevented;
     },
     onMove: later,
+    syntax: () => plugins().flatMap(({ syntax }) => (syntax === undefined ? [] : [syntax])),
     extensions: () => Promise.all(plugins().map((plugin) => plugin.extensions?.() ?? [])),
     failed: (error) => {
       /** They would do nothing from now on. */

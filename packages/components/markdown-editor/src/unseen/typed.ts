@@ -155,11 +155,15 @@ const asked = Prec.lowest(
   }),
 );
 
-const WRITTEN = StateEffect.define<number>();
-/** The last `\` written here, while it stands: one that was in the text is never taken out. */
-const lastWritten = StateField.define<number | null>({
-  create: () => null,
-  update: (at, { changes, effects }) => effects.find((each) => each.is(WRITTEN))?.value ?? (at === null ? null : changes.mapPos(at, 1, MapMode.TrackAfter)),
+const WRITTEN = StateEffect.define<number[]>();
+/** The `\` written here, while they stand: one that was in the text is never taken out. */
+const allWritten = StateField.define<number[]>({
+  create: () => [],
+  update: (all, { changes, docChanged, effects }) => {
+    const kept = docChanged ? all.flatMap((at) => changes.mapPos(at, 1, MapMode.TrackAfter) ?? []) : all;
+    const more = effects.flatMap((each) => (each.is(WRITTEN) ? each.value : []));
+    return more.length === 0 ? kept : [...kept, ...more];
+  },
 });
 
 type Pending = { doc: Text; changes: ChangeSet };
@@ -215,18 +219,24 @@ const stays = (parse: Parse): Extension =>
     /** No `\` helps against the fourth space, which makes code of what comes behind it. */
     const [lead] = /^ */.exec(line.text)!;
     if (typed === ' ' && over.trim() === '' && lead.length > 3) return read(parse, `${newDoc.sliceString(low, line.from) + lead}x`).at(-1)?.includes('CodeBlock') === true ? [] : transaction;
+    const mine = state.field(allWritten).map((each) => changes.mapPos(each, 1));
+    /** A stretch of the page's own (`./raw`) that this letter closed: nothing in it is a sign, and what was written before one while it was open goes. */
+    const reading = read(parse, text);
+    const isIn = (each: number): boolean => reading[each - low]?.includes('Entity') === true;
+    if (isIn(to - 1) && newDoc.sliceString(to - 1, to) !== ';') {
+      const off = mine.filter((each) => isIn(each) && newDoc.sliceString(each, each + 1) === '\\');
+      return off.length === 0 ? made : [made, { changes: off.map((each) => ({ from: each, to: each + 1 })), sequential: true }];
+    }
+    const escapes = escapesFor(parse, state, state.doc, newDoc, own ?? changes, [from, to]);
+    if (escapes.length > 0) return [made, { changes: escapes.map((at) => ({ from: at, insert: '\\' })), effects: WRITTEN.of(escapes.map((at, i) => at + i)), sequential: true }];
     /** A sign alone at a line's start is one, and is none before a letter: `#1`, `-5`, `3.14`. */
     const lone = /^\s*\d*(?=\\[#+*.)=-]+$)/.exec(over);
     const at = line.from + (lone?.[0].length ?? 0);
-    const mine = state.field(lastWritten);
-    if (lone !== null && /^[\p{L}\p{N}]/u.test(typed) && mine !== null && changes.mapPos(mine, 1) === at) {
-      const without = { from: at, to: at + 1 };
-      const reading = read(parse, text.slice(0, at - low) + text.slice(at + 1 - low));
-      const was = read(parse, text);
-      if (was[at - low] === null && reading.every((each, index) => each === was[index < at - low ? index : index + 1])) return [transaction, { changes: without, sequential: true }];
+    if (lone !== null && /^[\p{L}\p{N}]/u.test(typed) && mine.includes(at)) {
+      const without = read(parse, text.slice(0, at - low) + text.slice(at + 1 - low));
+      if (reading[at - low] === null && without.every((each, index) => each === reading[index < at - low ? index : index + 1])) return [made, { changes: { from: at, to: at + 1 }, sequential: true }];
     }
-    const escapes = escapesFor(parse, state, state.doc, newDoc, own ?? changes, [from, to]);
-    return escapes.length === 0 ? made : [made, { changes: escapes.map((at) => ({ from: at, insert: '\\' })), effects: WRITTEN.of(escapes[0]), sequential: true }];
+    return made;
   });
 
 const WORDS = /(?:^|[\s([{"'“‘«])(\*\*|~~|\*|_|`)((?:(?!\1)[^\s]|[^\s](?:(?!\1).)*[^\s]))\1$/;
@@ -298,7 +308,7 @@ const turn = (view: EditorView, parse: Parse): void => {
 };
 
 export const typedSigns = ({ parse }: Given): Extension => [
-  lastWritten,
+  allWritten,
   PENDING,
   asked,
   stays(parse),

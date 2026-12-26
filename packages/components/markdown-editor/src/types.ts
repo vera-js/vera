@@ -1,6 +1,10 @@
+import type { markdown } from '@codemirror/lang-markdown';
 import type { Extension } from '@codemirror/state';
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
 import type { Tree } from '@lezer/common';
+
+/** Rules for the parser of Markdown, as `@lezer/markdown` takes them. */
+export type MarkdownSyntax = NonNullable<NonNullable<Parameters<typeof markdown>[0]>['extensions']>;
 
 /** What a plugin is: an object with any of these. `commands` and `paste` are pure, and answer null to leave it to the next one or the browser. */
 export type MarkdownPlugin = {
@@ -12,6 +16,8 @@ export type MarkdownPlugin = {
   paste?: (data: DataTransfer, state: MarkdownState) => MarkdownChange | null;
   /** CodeMirror extensions, asked once, as the live editor loads: it may import them then. One that throws leaves the textarea. */
   extensions?: () => Extension | Promise<Extension>;
+  /** What the editor's Markdown has beside its own, read as the live editor loads. */
+  syntax?: MarkdownSyntax;
 };
 
 /** `beforeformat`'s detail. */
