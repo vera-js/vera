@@ -2403,6 +2403,10 @@ from another machine, or after that is undone, has a variable changed.
   removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
   **2026-12-26, Linux (CI, WebKit 27 by Playwright): it comes with every frame left in the page too,** in 2 of the file's 6 such rows in one run: five modules fetched within 11 ms, 15 s later nothing had run, no error.
   Consequence: a test that writes frame after frame takes them away when its last row has ended, and on WebKit begins a row anew whose script never ran (`tests/browser/select-late-options.test.js`).
+- **On Windows, a drag in Playwright's WebKit replaces what is on the clipboard.** A plain page: `lis` copied by keys, a `draggable` element dragged with the mouse and dropped, then a paste by keys. After a dragged link the
+  paste gave the link's address, after a dragged `<span>` nothing, and `lis` with no drag between, twice each. Chromium and Firefox gave `lis` each time (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-26; not tried on
+  macOS). The clipboard is the machine's, so a drag in one test page changes what another pastes. Consequence: a row that pastes by keys copies right before, and says what the clipboard holds when the paste is another
+  (`tests/browser/select-first-letters.test.js`).
 
 ## Competitors, as their own benchmark entries write them
 

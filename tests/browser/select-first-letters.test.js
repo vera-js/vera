@@ -160,21 +160,34 @@ it('opened, closed and opened again before the first frame: every letter is in t
   expect([part('search').value, focused(part('search'))], `${ON}: after the last`).to.deep.equal(['lis', true]);
 });
 
+/**
+ * The clipboard is the machine's, one for every page and program: a page tested beside this one can write to it between the copy and the paste (WebKit on Windows
+ * does at every drag: the search once held the address of a link dragged in another file). So the copy is the last thing before the list opens, and a paste that did not land says what the clipboard holds.
+ */
 it('a paste before the frame lands in the search, and takes no value away', async () => {
+  await mount('searchable multi clearable');
+  element.value = ['oslo', 'paris'];
+  await frames();
   const from = document.body.appendChild(Object.assign(document.createElement('input'), { value: 'lis' }));
+  const pasted = async () => {
+    from.value = '';
+    from.focus();
+    await sendKeys({ press: 'ControlOrMeta+v' });
+    return from.value;
+  };
   try {
     from.focus();
     await sendKeys({ press: 'ControlOrMeta+a' });
     await sendKeys({ press: 'ControlOrMeta+c' });
-    from.value = '';
-    await sendKeys({ press: 'ControlOrMeta+v' });
-    expect(from.value, `${ON}: CONTROL, the engine copies and pastes here`).to.equal('lis');
-    await mount('searchable multi clearable');
-    element.value = ['oslo', 'paris'];
-    await frames();
+    expect(await pasted(), `${ON}: CONTROL, the engine copies and pastes here`).to.equal('lis');
     await openHeld();
     await sendKeys({ press: 'ControlOrMeta+v' });
-    await until(() => part('search').value === 'lis', () => `${ON}: the paste, "${part('search').value}"`, 2000);
+    try {
+      await until(() => part('search').value === 'lis', () => `${ON}: the paste, "${part('search').value}"`, 2000);
+    } catch (error) {
+      const holds = await pasted();
+      throw holds === 'lis' ? error : new Error(`${error.message}; the clipboard was changed after the copy: it holds "${holds}"`, { cause: error });
+    }
     expect(element.value, ON).to.deep.equal(['oslo', 'paris']);
   } finally {
     from.remove();
