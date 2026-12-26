@@ -129,8 +129,8 @@ describing the bytes honestly.)*
 | `@verajs/router` | 4 900 B | nested routes, params, wildcards, redirects, scroll memory |
 | `@verajs/autoloader` | 1 911 B | lazy component discovery |
 | `@verajs/styles` | 1 570 B | `static styles` adoption, shadow and light DOM |
-| `@verajs/styles/css` | 4 061 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
-| `@verajs/styles/css-served` | 887 B | `data-vd-css` for rules a server wrote: counted and removed after the last user |
+| `@verajs/styles/css` | 4 094 B | `data-vd-css`: scoped CSS written in markup, sanitized, hashed and delivered once per tree |
+| `@verajs/styles/css-served` | 916 B | `data-vd-css` for rules a server wrote: counted and removed after the last user |
 | `@verajs/renderer/spread` | 1 823 B | `${spread(props)}` — runtime-named bindings |
 | `@verajs/renderer/tag` | 2 774 B | `<${tag}>` — runtime tag names, in templates and JSX |
 | `@verajs/store` | 925 B | the standalone store — subscriptions without components |
@@ -184,8 +184,8 @@ describing the bytes honestly.)*
 | `@verajs/motion/keyframes` | 6 637 B | multi-step plays and loops for the lean host |
 | `@verajs/motion/tween` | 1 082 B | a number over time |
 | `@verajs/motion/playback` | 909 B | an element's motion from script |
-| `@vera-components/select` | 11 821 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
-| `@vera-components/select/elements` | 11 759 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
+| `@vera-components/select` | 11 892 B | `<vera-select>` — a styled, accessible, form-associated select; its own file, which imports core, three renderer modules and @verajs/hooks/selectable |
+| `@vera-components/select/elements` | 11 829 B | the select class without registering it — for a page that defines its own tag; its own file, which imports what select's does |
 | `@vera-components/select/fonts` | 1 216 B | a select of fonts: each option previewed in its own font, loaded once in sight; its own file, which imports nothing |
 | `@vera-components/select/window` | 2 837 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
 | `@verajs/hooks/anchor` | 2 944 B | a layer placed on its target while open, headless |

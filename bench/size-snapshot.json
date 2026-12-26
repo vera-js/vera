@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-25",
+  "taken": "2026-12-26",
   "method": "esbuild bundle, minified, NODE_ENV=production, tree-shaken, zlib.gzipSync",
   "modules": {
     "core": {
@@ -31,12 +31,12 @@
       "gzip": 1570
     },
     "styles-css": {
-      "raw": 9240,
-      "gzip": 4061
+      "raw": 9301,
+      "gzip": 4094
     },
     "styles-css-served": {
-      "raw": 1636,
-      "gzip": 887
+      "raw": 1690,
+      "gzip": 916
     },
     "spread": {
       "raw": 3768,
@@ -251,12 +251,12 @@
       "gzip": 909
     },
     "components/select": {
-      "raw": 37515,
-      "gzip": 11821
+      "raw": 37600,
+      "gzip": 11892
     },
     "select-elements": {
-      "raw": 37309,
-      "gzip": 11759
+      "raw": 37394,
+      "gzip": 11829
     },
     "select-fonts": {
       "raw": 2203,
