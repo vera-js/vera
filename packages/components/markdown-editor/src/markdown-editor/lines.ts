@@ -18,7 +18,8 @@ const UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/;
 const FRONT = /^---[ \t]*\n(?:[^\n:]+:|#)[^]*?\n(?:---|\.\.\.)[ \t]*(?=\n|$)/;
 /** Where the front matter ends; 0 with none. It is no Markdown: its closing `---` underlines nothing. */
 export const frontOf = (text: string): number => FRONT.exec(text)?.[0].length ?? 0;
-const depthOf = (quote: string): number => quote.replace(/[^>]/g, '').length;
+/** How many quotes a line's start is in. */
+export const depthOf = (quote: string): number => quote.replace(/[^>]/g, '').length;
 
 export const lineAt = (text: string, at: number): Line => {
   const [from, to] = [startOf(text, at), endOf(text, at)];

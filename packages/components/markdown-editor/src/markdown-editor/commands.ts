@@ -4,7 +4,7 @@
  */
 import { isOpenable, shownAs, written } from './address.js';
 import { spansOf } from './inline.js';
-import { endOf, fencesOf, frontOf, lineAt, linesOf, startOf } from './lines.js';
+import { depthOf, endOf, fencesOf, frontOf, lineAt, linesOf, startOf } from './lines.js';
 import type { Edit, InlineKind, Line, ListKind, MarkdownChange, MarkdownMarks, MarkdownState, Span } from '../types.js';
 
 /** Where `at` is after the edits; an insertion right at it is before it where `after` is true. */
@@ -278,6 +278,50 @@ const outerOf = (text: string, line: Line): Line | null => {
   return null;
 };
 
+/** What cannot begin right under words: a number other than 1 is read as one of them, and an underline makes them a heading. */
+const JOINS = /^[ \t]*(?:(?!1[.)])\d+[.)][ \t]|[=-]+[ \t]*$)/;
+
+/**
+ * **What a line begins with, from `from` to `to`, taken off, so that its words are a paragraph of their own.** Words right under an item or in a quote's next line are read
+ * into it, so an empty line comes between, with the signs of the quote they stay in. What hung under an item loses the item's width, and what stood in the same list its
+ * indent: four spaces under a paragraph are code.
+ */
+export const freed = (text: string, from: number, to: number): Edit[] => {
+  const line = lineAt(text, from);
+  const quote = text.slice(line.from, Math.min(line.quoted, from));
+  const depth = depthOf(quote);
+  const blank = `${quote.trimEnd()}\n`;
+  const edits: Edit[] = [drop([from, to])];
+  if (line.from > 0 && text.slice(line.from + quote.length, from).trim() === '') {
+    const above = lineAt(text, line.from - 1);
+    if (above.heading === 0 && depthOf(text.slice(above.from, above.quoted)) >= depth && text.slice(above.quoted, above.to).trim() !== '') edits.unshift({ from: line.from, to: line.from, insert: blank });
+  }
+  const { sign, mark: [own] } = lineAt(text.slice(from, to), 0);
+  let width = sign === '' ? 0 : own + sign.length + 1;
+  /** Whether the next line stands under words it was not in one list with. */
+  let isMet = true;
+  let wasEmpty = false;
+  for (let at = line.to; at < text.length; ) {
+    const { from: start, quoted, to: end } = lineAt(text, at + 1);
+    if (depthOf(text.slice(start, quoted)) !== depth) break;
+    const words = text.slice(quoted, end);
+    const isEmpty = words.trim() === '';
+    const inset = words.length - words.trimStart().length;
+    /** Out of the item: from here on by no more than a line has, so that what is deeper stays deeper. */
+    if (!isEmpty && inset < width && words[0] !== '\t') {
+      width = Math.min(own, inset);
+      isMet = !wasEmpty;
+    }
+    const space = words[0] === '\t' ? Math.min(width, 1) : width;
+    if (isMet && JOINS.test(words.slice(space))) edits.push({ from: start, to: start, insert: blank });
+    if (width === 0) break;
+    [isMet, wasEmpty] = [false, isEmpty];
+    if (!isEmpty) edits.push(drop([quoted, quoted + space]));
+    at = end;
+  }
+  return edits;
+};
+
 /** Enter in an item or a quote: the next one, or on an empty one the end of it. Null: the browser's own line break. */
 export const entered = ({ text, from, to }: MarkdownState): MarkdownChange | null => {
   const line = lineAt(text, from);
@@ -291,7 +335,9 @@ export const entered = ({ text, from, to }: MarkdownState): MarkdownChange | nul
     }
     /** The item's mark goes and the quote stays; a quote with nothing in it ends. */
     const start = line.list === null ? line.from : line.quoted;
-    return { from: start, to: line.to, insert: '', select: [start, start] };
+    const edits = freed(text, start, line.to);
+    const at = moved(edits, start, true);
+    return joined(text, edits, [at, at]);
   }
   const insert = `\n${text.slice(line.from, line.mark[0])}${line.list === null ? '' : nextOf(line)}`;
   return { from, to, insert, select: [from + insert.length, from + insert.length] };

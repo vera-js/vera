@@ -10,9 +10,11 @@ import { extendSeeds } from './fuzz-seeds.mjs';
 
 /** The sources name each other as the build writes them. */
 registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('./') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context) });
-const { entered, formatted, marksAt, pastedLink } = await import('../packages/components/markdown-editor/src/markdown-editor/commands.ts');
+const { entered, formatted, freed, marksAt, pastedLink } = await import('../packages/components/markdown-editor/src/markdown-editor/commands.ts');
 const { COMMANDS } = await import('../packages/components/markdown-editor/src/markdown-editor/commands.ts');
 const { NAMES: LISTED } = await import('../packages/components/markdown-editor/src/markdown-editor/names.ts');
+const { GFM, parser: markdown } = await import('@lezer/markdown');
+const GFM_PARSER = markdown.configure(GFM);
 const { fencesOf } = await import('../packages/components/markdown-editor/src/markdown-editor/lines.ts');
 
 const read = (marked) => {
@@ -99,7 +101,17 @@ const ENTERS = [
   ["- [x] a|", "- [x] a\n- [ ] |"],
   ["> a|", "> a\n> |"],
   ["> - a|", "> - a\n> - |"],
-  ["- a\n- |", "- a\n|"],
+  ["- a\n- |", "- a\n\n|"],
+  ["- a\n\n- |", "- a\n\n|"],
+  ["# a\n- |", "# a\n|"],
+  ["> a\n> |", "> a\n\n|"],
+  ["> - a\n> - |", "> - a\n>\n> |"],
+  ["1. a\n2. |\n3. c", "1. a\n\n|\n\n3. c"],
+  ["- a\n- |\n- c", "- a\n\n|\n- c"],
+  ["- a\n- |\n  - b\n\n    c\n- d", "- a\n\n|\n- b\n\n  c\n- d"],
+  ["1. a\n2. |\n   2. b", "1. a\n\n|\n\n2. b"],
+  ["- |\n---", "|\n\n---"],
+  ["> 1. a\n> 2. |\n> 3. c", "> 1. a\n>\n> |\n>\n> 3. c"],
   ["> |", "|"],
   ["> - |", "> |"],
   ["a|", "a|"],
@@ -124,6 +136,70 @@ test('the list of names has every command once, and no other', () => {
 
 test('Enter starts the next item or line of a quote, ends an empty one, and is the browser\'s anywhere else', () => {
   for (const [before, want] of ENTERS) assert.equal(show(after(read(before), entered(read(before)))), want, before);
+});
+
+/** The blocks a page makes of a text: each with its words, the sign of the item it is in, and how many quotes. */
+const blocksOf = (text) => {
+  const found = [];
+  const walk = (node, item, quotes) => {
+    const { name, from, to } = node;
+    if (/^(?:Paragraph|Task|(?:ATX|Setext)Heading\d|FencedCode|CodeBlock|HorizontalRule)$/.test(name)) found.push({ from, says: `${name === 'Task' ? 'Paragraph' : name}|${text.slice(from, to).replace(/^\[ \] /, '').replace(/\n[ >]*/g, '\n')}|${item}|${quotes}` });
+    else for (let child = node.firstChild; child !== null; child = child.nextSibling) walk(child, name === 'ListItem' ? text.slice(node.from, node.getChild('ListMark').to).replace(/\d+/, '1') : name === 'Blockquote' ? '' : item, quotes + (name === 'Blockquote' ? 1 : 0));
+  };
+  walk(GFM_PARSER.parse(text).topNode, '', 0);
+  return found;
+};
+test('words an item or a quote is taken off are a paragraph of their own on a page, and every other block is what it was', () => {
+  const seeds = extendSeeds([3, 1911, 70707]);
+  const seen = { above: 0, under: 0, beside: 0, quoted: 0 };
+  for (const seed of seeds) {
+    let state = seed;
+    const below = (n) => (state = (state * 48271) % 2147483647) % n;
+    for (let i = 0; i < 1500; i++) {
+      let word = 0;
+      const lines = [];
+      const items = [];
+      /** Items at up to three depths, each after its own kind's sign, some with a paragraph under them, in no quote or in one. */
+      const quote = below(3) === 0 ? '> ' : '';
+      const list = (inset, depth) => {
+        const kind = below(3);
+        for (let count = 1 + below(3), number = depth === 0 ? 1 + below(2) : 1; count > 0; count--, number++) {
+          const sign = kind === 0 ? '- ' : kind === 1 ? `${number}. ` : '- [ ] ';
+          items.push([lines.length, quote.length, quote.length + inset.length + sign.length]);
+          lines.push(`${quote}${inset}${sign}w${word++}`);
+          const within = inset + ' '.repeat(kind === 1 ? 3 : 2);
+          if (below(5) === 0) lines.push(quote.trimEnd(), `${quote}${within}w${word++}`);
+          if (depth < 2 && below(3) === 0) list(within, depth + 1);
+        }
+      };
+      if (below(2) === 0) lines.push(`${quote}${below(2) === 0 ? '# ' : ''}w${word++}`, quote.trimEnd());
+      list('', 0);
+      if (below(2) === 0) lines.push(quote.trimEnd(), `${quote}w${word++}`);
+      const text = lines.join('\n');
+      const [at, from, to] = items[below(items.length)];
+      const start = lines.slice(0, at).join('\n').length + (at > 0 ? 1 : 0);
+      const its = lines[at].slice(to);
+      const edits = freed(text, start + from, start + to);
+      let made = text;
+      for (const edit of [...edits].reverse()) made = made.slice(0, edit.from) + edit.insert + made.slice(edit.to);
+      if (edits[0].insert !== '') seen.above++;
+      if (edits.some((edit) => edit.from > start + to && edit.insert === '')) seen.under++;
+      if (edits.some((edit) => edit.from > start + to && edit.insert !== '')) seen.beside++;
+      if (quote !== '') seen.quoted++;
+      const says = (blocks) => blocks.map((block) => block.says);
+      const was = says(blocksOf(text));
+      const now = says(blocksOf(made));
+      const which = `seed ${seed}: ${JSON.stringify(text)} freed of ${its} made ${JSON.stringify(made)}`;
+      const words = (block) => block.split('|')[1];
+      assert.deepEqual(now.map(words), was.map(words), which);
+      const own = now.find((block) => words(block) === its);
+      assert.equal(own, `Paragraph|${its}||${quote === '' ? 0 : 1}`, which);
+      /** An item stays an item of its kind; a second paragraph of the freed one is in no item now. */
+      const isItem = (block) => lines.some((line) => /(?:-|\d\.|\]) w\d+$/.test(line) && line.endsWith(` ${words(block)}`));
+      for (const [index, block] of was.entries()) if (words(block) !== its && isItem(block)) assert.equal(now[index], block, which);
+    }
+  }
+  assert.ok(Object.values(seen).every((count) => count > 100 * seeds.length), `CONTROL: ${JSON.stringify(seen)}`);
 });
 
 const PASTES = [

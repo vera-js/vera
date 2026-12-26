@@ -15,6 +15,7 @@ import type { AnnotationType, Extension, Text, TransactionSpec } from '@codemirr
 import { Direction, keymap } from '@codemirror/view';
 import type { Command, EditorView } from '@codemirror/view';
 import type { Sign } from '../live/styling.js';
+import type { Edit } from '../types.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';
 
@@ -25,6 +26,9 @@ const LOOK_OR_CODE = /^(?:[*_~]+|`+)$/;
 const LETTER = /^[\p{L}\p{N}\p{M}]/u;
 /** The signs out of sight on the line of a place. */
 export type SignsOf = (state: EditorState, at: number) => (Sign & Partial<LineSign>)[];
+
+/** The edits that make a line's words a paragraph of their own: `commands.ts`'s, handed in, so it is not here twice. */
+export type Freed = (text: string, from: number, to: number) => Edit[];
 
 /** Whether these signs are all there is between two places. */
 const isOnly = (signs: readonly Range[], from: number, to: number): boolean =>
@@ -226,7 +230,7 @@ const PERSONS = /^(?:delete|move|input$|input\.(?:type|paste|drop)$)/;
 /** Enter in a list or a quote is the element's own, and goes by the name of its commands. */
 const NEXT_LINE = /^\n[\s>*+\-\d.)[\]]*$/;
 
-const filterOf = (signsOf: SignsOf): Extension =>
+const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
   EditorState.transactionFilter.of((transaction): TransactionSpec | readonly TransactionSpec[] => {
     const { startState: state, docChanged, effects } = transaction;
     const event = transaction.annotation(Transaction.userEvent) ?? '';
@@ -293,6 +297,10 @@ const filterOf = (signsOf: SignsOf): Extension =>
       /** The line after an underlined heading comes to its words, and the underline stays under them. */
       const end = state.doc.lineAt(cut.to).to;
       made = { changes: state.changes([{ from: under.from, to: cut.to }, { from: end, insert: state.sliceDoc(under.from, under.to) }]), caret: under.from };
+    } else if (isOne && insert === '' && cut !== undefined && cuts[0].length === 1 && all.some((sign) => sign.opens === true && sign.ends !== undefined && sign.goesOn !== true && sign.from === cut.from && sign.to === cut.to)) {
+      /** An item or a quote that Backspace made words. */
+      const changes = state.changes(freed(state.doc.toString(), cut.from, cut.to));
+      made = { changes, caret: changes.mapPos(cut.to, 1) };
     } else if (rule !== undefined && (rule.from > from || !DIVIDER.test(state.sliceDoc(rule.from, from) + insert + state.sliceDoc(from, rule.to)))) {
       /** Beside a line across, words are a line of their own; with none between, they would be a heading over it. */
       const isAfter = rule.to === from;
@@ -352,12 +360,12 @@ const withLines =
     return [...lineSignsOf(state, from, to), ...signsOf(state, at), ...underlineSigns(state).filter((under) => under.from === to || under.to === to)];
   };
 
-export const unseen = (words: SignsOf): Extension => {
+export const unseen = (words: SignsOf, freed: Freed): Extension => {
   const signsOf = withLines(words);
   return [
     drawn,
     GOING,
-    filterOf(signsOf),
+    filterOf(signsOf, freed),
     Prec.high(
       keymap.of([
         { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },

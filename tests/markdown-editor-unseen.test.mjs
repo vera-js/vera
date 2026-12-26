@@ -441,7 +441,9 @@ test('seeded keys: what is seen loses and gains what the key says and nothing el
       else {
         /** At the start of a heading Backspace takes the heading. */
         const isHeading = key === 0 && /(?:^|\n)[\s>]*(?:(?:-|\d+\.) )?#+ [*_~`[]*\|/.test(was);
-        assert.equal(trim(now.text), trim(isHeading ? a : plainly(a, at, key === 0)), message);
+        /** Words made of an item or a quote are a paragraph of their own: the empty lines that takes are `freed`'s, whose rows are the commands'. */
+        const lines = (shown) => (key === 0 && /[•#▌☐]/.test(a[at - 1] ?? '') ? shown.replace(/(?:\n▌*(?=\n))+/g, '') : shown);
+        assert.equal(lines(trim(now.text)), lines(trim(isHeading ? a : plainly(a, at, key === 0))), message);
       }
     }
   }

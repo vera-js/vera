@@ -10,7 +10,7 @@ import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
-import { COMMANDS, entered, formatted, marksAt, pastedLink } from '../markdown-editor/commands.js';
+import { COMMANDS, entered, formatted, freed, marksAt, pastedLink } from '../markdown-editor/commands.js';
 import type { MarkdownCommand } from '../markdown-editor/commands.js';
 import { emphasized } from '../markdown-editor/emphasis.js';
 import { fencesOf } from '../markdown-editor/lines.js';
@@ -61,7 +61,7 @@ const MARKDOWN = [language, Prec.low([asTyped, support])];
 const isEmphasis = (name: string): name is EmphasisKind => name === 'bold' || name === 'italic' || name === 'strike';
 const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMANDS, name);
 
-const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules(unseenAt)];
+const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules(unseenAt, freed)];
 
 const { parser } = markdownLanguage;
 const parse = (text: string) => parser.parse(text);
