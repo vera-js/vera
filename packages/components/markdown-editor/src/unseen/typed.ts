@@ -21,8 +21,9 @@ const HIDDEN = /Mark$|^(?:TableDelimiter|TaskMarker|LinkTitle|LinkLabel|Horizont
 const LOOKS = /^(?:StrongEmphasis|Emphasis|Strikethrough|InlineCode|CodeBlock|FencedCode|Link|Image|LinkReference|HTMLTag|HTMLBlock|Comment|CommentBlock|ProcessingInstruction|Entity|(?:ATX|Setext)Heading\d|Table|Blockquote|ListItem)$/;
 
 /** Each character with the looks and blocks it is in; null out of sight. */
-const read = (parse: Parse, text: string): (string | null)[] => {
-  const found: (string | null)[] = Array.from({ length: text.length }, () => '');
+type Reading = (string | null)[];
+const read = (parse: Parse, text: string): Reading => {
+  const found: Reading = Array.from({ length: text.length }, () => '');
   parse(text).iterate({
     enter: ({ name, from, to, node }) => {
       if (LOOKS.test(name)) for (let at = from; at < to; at++) found[at] = found[at] === null ? null : `${found[at]}${name} `;
@@ -53,7 +54,7 @@ const linesAround = (state: EditorState, doc: Text, from: number, to: number): [
  * The places a `\` goes to, so that nothing but the edit is seen; none where nothing has to, or nothing helps. `own` is what the person did, `place` where the text changed: a
  * letter may have come with the signs of its look, or been brought into one.
  */
-const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, own: ChangeSet, place: readonly [from: number, to: number]): number[] => {
+const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, own: ChangeSet, place: readonly [from: number, to: number], reading?: Reading): number[] => {
   const [low, high] = linesAround(state, doc, ...place);
   const [now, old] = [doc.sliceString(low, high), oldDoc.sliceString(low, high - doc.length + oldDoc.length)];
   const before = read(parse, old);
@@ -73,6 +74,8 @@ const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, o
     at = Math.max(at, to - low);
   });
   keep(old.length);
+  /** As it stands: read once, by whoever asks. */
+  const asItIs = reading ?? read(parse, now);
   const isCome = doc.length - oldDoc.length === own.newLength - own.length;
   const isAsSeen = (escapes: readonly number[]): boolean => {
     let text = '';
@@ -82,7 +85,7 @@ const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, o
       last = each;
     }
     text += now.slice(last);
-    const after = read(parse, text);
+    const after = escapes.length === 0 ? asItIs : read(parse, text);
     const places = [...after.keys()].filter((each) => after[each] !== null && text[each].trim() !== '');
     return (
       places.length === want.length &&
@@ -96,8 +99,7 @@ const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, o
   };
   if (isAsSeen([])) return [];
   const inText = (escapes: readonly number[]): number[] => escapes.map((each) => low + each);
-  const reading = read(parse, now);
-  const signs = [...reading.keys()].filter((each) => PUNCTUATION.test(now[each]));
+  const signs = [...asItIs.keys()].filter((each) => PUNCTUATION.test(now[each]));
   /** What is tried is read anew each time: fewer in a long text, or one letter would take a fifth of a second. */
   let left = Math.max(3, Math.min(48, 60000 / now.length));
   const helps = (escapes: readonly number[]): boolean => left-- > 0 && isAsSeen(escapes);
@@ -117,7 +119,7 @@ const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, o
     if (helps(both)) return inText(both);
   }
   /** All of them, but what has a `\` already. */
-  const isWritten = (each: number): boolean => now[each] === '\\' && reading[each] === null;
+  const isWritten = (each: number): boolean => now[each] === '\\' && asItIs[each] === null;
   const all = signs.filter((each) => !isWritten(each) && !isWritten(each - 1));
   return isAsSeen(all) ? inText(all) : [];
 };
@@ -223,11 +225,11 @@ const stays = (parse: Parse): Extension =>
     /** A stretch of the page's own (`./raw`) that this letter closed: nothing in it is a sign, and what was written before one while it was open goes. */
     const reading = read(parse, text);
     const isIn = (each: number): boolean => reading[each - low]?.includes('Entity') === true;
-    if (isIn(to - 1) && newDoc.sliceString(to - 1, to) !== ';') {
+    if (isIn(to - 1) && !/&#?\w+;$/.test(over + typed)) {
       const off = mine.filter((each) => isIn(each) && newDoc.sliceString(each, each + 1) === '\\');
       return off.length === 0 ? made : [made, { changes: off.map((each) => ({ from: each, to: each + 1 })), sequential: true }];
     }
-    const escapes = escapesFor(parse, state, state.doc, newDoc, own ?? changes, [from, to]);
+    const escapes = escapesFor(parse, state, state.doc, newDoc, own ?? changes, [from, to], reading);
     if (escapes.length > 0) return [made, { changes: escapes.map((at) => ({ from: at, insert: '\\' })), effects: WRITTEN.of(escapes.map((at, i) => at + i)), sequential: true }];
     /** A sign alone at a line's start is one, and is none before a letter: `#1`, `-5`, `3.14`. */
     const lone = /^\s*\d*(?=\\[#+*.)=-]+$)/.exec(over);

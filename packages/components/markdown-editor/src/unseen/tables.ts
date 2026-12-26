@@ -11,13 +11,14 @@ import type { Given } from '../live/live.js';
 
 const entry = () => import('@vera-components/markdown-editor/cells');
 
-/** A line with a bar, and dashes under it. */
-const TABLE = /\|.*\n {0,3}[|:-][ \t|:-]*$/m;
+/** The line of dashes of a table, if there is a bar in the line over it. */
+const DASHES = /^ {0,3}[|:-][ \t|:-]*$/gm;
+export const hasTable = (text: string): boolean => [...text.matchAll(DASHES)].some(({ index }) => index > 0 && text.slice(text.lastIndexOf('\n', index - 2) + 1, index).includes('|'));
 /** The most to wait for it, ms: past that the editor opens without, and the table is drawn anew when it comes. */
 const MOST = 300;
 /** Asks for the entry before the editor is drawn, where the text has a table: drawn after it, the page under the editor moved by 46 pixels. */
 export const tablesReady = async (text: string): Promise<void> => {
-  if (!TABLE.test(text.replace(/\r\n?/g, '\n'))) return;
+  if (!hasTable(text.replace(/\r\n?/g, '\n'))) return;
   /** One that does not load is told of by `tables`. */
   await Promise.race([entry().catch(() => {}), new Promise((resolve) => setTimeout(resolve, MOST))]);
 };

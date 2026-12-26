@@ -392,6 +392,7 @@ const PINS = {
   'packages/components/markdown-editor/dist/vera-markdown-editor-paste.min.js': 8, // 4 → 8 (2026-12-26), read in the bundle, not raced: the parts of one paste; new (2026-12-23): once a paste
   'packages/components/markdown-editor/dist/vera-markdown-editor-pictures.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): once a view update
   'packages/components/markdown-editor/dist/vera-markdown-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
+  'packages/components/markdown-editor/dist/vera-markdown-editor-raw.min.js': 1, // new (2026-12-26), read in the bundle, not raced: the page's reader asked where one opening's stretch ends
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggest.min.js': 14, // new (2026-12-23): an open list's draw; a typed letter runs the two that say where it is
   'packages/components/markdown-editor/dist/vera-markdown-editor-tables.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): one press of a table tool; the width of a cell once a cell in it
   'packages/components/markdown-editor/dist/vera-markdown-editor-typography.min.js': 4, // new (2026-12-23): a typed letter, in the entry a page asks for

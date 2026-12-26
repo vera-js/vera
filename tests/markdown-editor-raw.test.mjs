@@ -160,6 +160,17 @@ const openTable = (marked) => {
   parsed(view);
   return view;
 };
+test('one whose end is a `;` is closed by it, and an entity of Markdown is none', () => {
+  const kept = plugin;
+  plugin = raw({ opens: '%%', end: (text, from) => (text.includes(';', from) ? text.indexOf(';', from) + 1 : null) });
+  const view = open('|');
+  type(view, '%% 2*3*4;');
+  assert.equal(show(view), '%% 2*3*4;|');
+  type(view, ' &amp;');
+  assert.equal(show(view), '%% 2*3*4; &amp\\;|');
+  plugin = kept;
+});
+
 test('a bar typed in one in a cell gets its \\, out of sight, before it is closed and after', () => {
   const view = openTable('| a | b |\n| - | - |\n| ¦ | d |');
   type(view, '{{ a||*b* }}');

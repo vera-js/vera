@@ -249,7 +249,7 @@ What follows is written with the tag's names, and holds for both.
   - Not tried by hand: a screen reader, an input method, and a phone, where its keyboard may cover the list.
 - **Stretches of your own language** in the text, such as `{{ title }}`, are left as they are by a plugin in an entry of its own: `import { raw } from '@vera-components/markdown-editor/raw'`, then
   `editor.plugins = [raw({ opens: '{{', end: (text, from) => … })]`. `end` is asked where `{{` stands, at `from` in the text of a paragraph or a cell, and answers the place behind the stretch's last character, or `null` where it is
-  none. So a `}}` in quotes, or a stretch in a stretch, is yours to read. In one nothing is Markdown, no `\` is written, the caret goes over it in one step and Backspace takes it whole. A `\` right before `{{` belongs to it.
+  none. So a `}}` in quotes, or a stretch in a stretch, is yours to read. In one nothing is Markdown, no `\` is written, the caret goes over it in one step and Backspace takes it whole. A `\` right before `{{` belongs to it. `opens` can't begin with `&`, which is Markdown's own.
   - **In a table's cell a `|` is written `\|`,** as everywhere in a cell. `end` gets the text without that `\`, and nobody sees it; your own reader has to take `\|` for `|` too. A bare `|` that a file has there ends the cell.
   - **In a link's address** it stands in angle brackets where it has a space, `[words](<{{ a b }}>)`, and can have no `<` or `>` in it.
   - One is never longer than its line. An answer that is no such place is `null`, and a reader that throws is told of once in the console. After 200 openings of one paragraph that were none, no more are asked about.

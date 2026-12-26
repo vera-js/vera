@@ -55,6 +55,8 @@ win.IntersectionObserver = class {
 
 const { swapping } = await import(at('../packages/components/markdown-editor/src/markdown-editor/swap.ts'));
 
+const { hasTable } = await import(at('../packages/components/markdown-editor/src/unseen/tables.ts'));
+
 let host;
 let field;
 let swap;
@@ -286,6 +288,21 @@ test("a table's entry is there before the editor is drawn; one that is slow hold
   assert.deepEqual(drawn(), [true, false], 'at once');
   await opened('a | b\n\nc');
   assert.deepEqual(drawn(), [false, false], 'CONTROL: no table');
+});
+
+test('whether a text has a table is asked in the time its length takes', () => {
+  for (const [text, want] of [
+    ['a | b\n- | -', true],
+    ['x\n\n| a |\n|---|\n', true],
+    ['a | b\n\n- | -', false],
+    ['a\n---\nb | c', false],
+    ['---\n| a |', false],
+  ])
+    assert.equal(hasTable(text), want, JSON.stringify(text));
+  const from = performance.now();
+  for (const row of ['|', '-', '| ', '- |']) assert.equal(hasTable(`${row.repeat(40000)}\nx\n${row.repeat(40000)}x`), false);
+  /** It took 2,400 ms for one of these by a pattern over both lines. */
+  assert.ok(performance.now() - from < 500, `${performance.now() - from} ms`);
 });
 
 test('a composition in the textarea is waited out, and one released meanwhile brings no editor', async () => {
