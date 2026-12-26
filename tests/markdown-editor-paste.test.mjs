@@ -6,6 +6,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { extendSeeds } from './fuzz-seeds.mjs';
 
 registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context) });
 globalThis.DOMParser = new JSDOM('').window.DOMParser;
@@ -57,6 +58,87 @@ test('blocks: headings, lists in lists, tasks, quotes, code, a table, a divider'
     ['<table><tr><th>a</th><th style="text-align:right">b|c</th></tr><tr><td><p>1</p><p>2</p></td></tr></table>', '| a | b\\|c |\n| --- | ---: |\n| 1 2 |  |'],
     ['<table><tr><td><h1>One cell</h1></td></tr></table>', '# One cell'],
   ]);
+});
+
+test('no word in sight is lost, and none out of sight comes in: beside a list\'s items, in a caption, in code, in a drawn emoji', () => {
+  says([
+    ['<ul><li>One</li>loose <b>words</b> here<li>Two</li></ul>', '- One\n- loose **words** here\n- Two'],
+    ['<ol>first<li>One</li><p>a</p><div>b</div></ol>', '1. first\n2. One\n3. a\n4. b'],
+    ['<ul>\n  <li>One</li>\n  <!-- no --><script>no()</script>\n  <li>Two</li>\n</ul>', '- One\n- Two'],
+    ['<ul>a<ul><li>b</li></ul></ul>', '- a\n  - b'],
+    ['<table><caption>This <b>week</b></caption><tr><th>Day</th></tr><tr><td>Mon</td></tr></table>', 'This **week**\n\n| Day |\n| --- |\n| Mon |'],
+    ['<table><caption>One</caption><tr><td>cell</td></tr></table>', 'One\n\ncell'],
+    ['<table><caption>Alone</caption></table>', 'Alone'],
+    ['<table><tr><td><table><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></table></td><td>d</td></tr></table>', '| a b c | d |\n| --- | --- |'],
+    ['<h2>A</h2><pre>b <script>no</script><style>no</style><svg><text>no</text></svg><button>Copy</button><span style="mso-list:Ignore">no</span>c</pre>', '## A\n\n```\nb c\n```'],
+    ['<b>x</b> <button>Copy</button>', '**x**'],
+    ['<details><summary>Sum</summary>body <b>x</b></details>', 'Sum\n\nbody **x**'],
+    ['Hi <img alt="💛" src="https://a.b/e.png"><img alt=" 👩🏽‍💻 " src="data:,"> <img alt="🇫🇷1️⃣" src="/e.png">', 'Hi 💛👩🏽‍💻 🇫🇷1️⃣'],
+    ['<img alt="1" src="https://a.b/1.png"> <img alt="💛 love" src="https://a.b/2.png">', '![1](https://a.b/1.png) ![💛 love](https://a.b/2.png)'],
+  ]);
+});
+
+/** A page put together by chance, right or wrong, each word in it a number of its own; `no` is what nobody sees. */
+const pageOf = (seed) => {
+  let state = seed;
+  const next = (n) => (state = (state * 48271) % 2147483647) % n;
+  const of = (...kinds) => kinds[next(kinds.length)];
+  const times = (most, make) => Array.from({ length: 1 + next(most) }, make).join('');
+  let count = 0;
+  const word = () => `w${++count}x`;
+  const out = () => of('<script>no</script>', '<style>no</style>', '<template>no</template>', '<svg><title>no</title><text>no</text></svg>', '<button>no</button>', '<select><option>no</option></select>', '<span style="mso-list:Ignore">no</span>', '<!--no-->');
+  const looked = () => {
+    const tag = of('b', 'i', 's', 'code', 'span', 'a href="https://a.b/c"');
+    return `<${tag}>${word()}</${tag.split(' ')[0]}>`;
+  };
+  /** Words of a line stand apart; what is around the line may touch it, so two blocks run together are seen. */
+  const line = () => Array.from({ length: 1 + next(3) }, () => (next(8) === 0 ? out() + word() : next(3) === 0 ? looked() : word())).join(of(' ', ' ', '<br>'));
+  const list = (depth) => {
+    const tag = of('ul', 'ol');
+    return `<${tag}>${times(4, () => of(() => `<li>${part(depth)}${next(3) === 0 ? part(depth) : ''}</li>`, () => `<li>${line()}</li>`, () => `<li>${line()}</li>`, () => list(depth - 1), () => ` ${line()} `, () => `<div><li>${line()}</li></div>`, out)())}</${tag}>`;
+  };
+  const cell = (depth) => of(() => `<td>${part(depth)}</td>`, () => `<th>${line()}</th>`)();
+  const part = (depth) =>
+    depth <= 0
+      ? `<p>${line()}</p>`
+      : of(
+          () => `<p>${line()}</p>`,
+          () => list(depth - 1),
+          () => list(depth - 1),
+          () => `<table>${next(2) === 0 ? `<caption>${line()}</caption>` : ''}${times(3, () => `<tr>${times(3, () => cell(depth - 1))}</tr>`)}</table>`,
+          () => `<blockquote>${times(2, () => part(depth - 1))}</blockquote>`,
+          () => `<div>${line()}${part(depth - 1)}${line()}</div>`,
+          () => `<b>${part(depth - 1)}</b>`,
+          () => `<h2>${line()}</h2>`,
+          () => `<pre>${line()}</pre>`,
+          () => `<dl><dt>${line()}</dt><dd>${part(depth - 1)}</dd></dl>`,
+          () => `<details><summary>${line()}</summary>${line()}</details>`,
+          () => `<figure>${part(depth - 1)}<figcaption>${line()}</figcaption></figure>`,
+        )();
+  return times(3, () => part(3));
+};
+test('every word in sight comes out once, in its order and apart from the next (seeded)', () => {
+  const off = [];
+  let words = 0;
+  let plain = 0;
+  const seeds = extendSeeds(Array.from({ length: 600 }, (_, i) => i + 1));
+  for (const seed of seeds) {
+    const html = pageOf(seed);
+    /** The parser moves what is nested wrongly, so the order is the one it ends with. */
+    const want = new DOMParser().parseFromString(html, 'text/html').body.textContent.match(/w\d+x/g);
+    const markdown = markdownOf(html);
+    if (markdown === null) {
+      plain++;
+      continue;
+    }
+    words += want.length;
+    const got = markdown.match(/w\d+x/g) ?? [];
+    const why = got.join() !== want.join() ? `${want.length} words, ${got.length} came` : /x[*_~`)]*w\d/.test(markdown) ? 'two words touch' : /\bno\b/.test(markdown) ? 'what nobody sees' : '';
+    if (why !== '') off.push([seed, why, html, markdown]);
+  }
+  assert.ok(words > seeds.length * 8, `CONTROL: ${words} words`);
+  assert.ok(plain < seeds.length * 0.1, `CONTROL: ${plain} of ${seeds.length} say no more than their plain text`);
+  assert.deepEqual(off.sort((a, b) => a[2].length - b[2].length).slice(0, 4), [], `${off.length} of ${seeds.length}`);
 });
 
 test("Google Docs' styles and wrapper, and Word's lists of paragraphs", () => {

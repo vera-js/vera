@@ -34,7 +34,7 @@ export class TaskBox extends WidgetType {
       /** Where it stands is asked at the press: an edit above it has moved it since it was drawn. */
       const at = view.posAtDOM(box) + 1;
       const done = (): boolean => view.state.sliceDoc(at, at + 1) !== ' ';
-      view.dispatch({ changes: { from: at, to: at + 1, insert: done() ? ' ' : 'x' }, userEvent: 'input' });
+      view.dispatch({ changes: { from: at, to: at + 1, insert: done() ? ' ' : 'x' }, userEvent: 'input.task' });
       /** A plugin's filter may have refused it, and the engine has turned it already. */
       box.checked = done();
     });

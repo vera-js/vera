@@ -187,8 +187,8 @@ What follows is written with the tag's names, and holds for both.
     as a list or a heading does. A row with too few cells is filled up as far as a move needs. A cell past the header's last is of no column.
   - `aria-pressed` on an alignment's button follows the caret, and so does `aria-disabled` on any of these: write it on the button, and it is `true` where the command has nothing to do.
 - **A paste with formatting,** from a web page, Word or Google Docs, becomes Markdown with a plugin in an entry of its own: `import { richPaste } from '@vera-components/markdown-editor/paste'`,
-  then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept; colors, fonts and pictures that come as data are
-  not. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of
+  then `editor.plugins = [richPaste()]`. Headings, lists, tasks, quotes, code, tables, links, pictures by address, bold, italic and strikethrough are kept, and a table's caption stands above it; colors, fonts, buttons and pictures that come as data are
+  not. An emoji that a page draws as a picture comes in as the emoji. It is read in a document that runs and loads nothing. Words with no formatting come in as they are, as does anything pasted into a code block, out of a code editor, or with Ctrl+Shift+V. Where words of
   several looks touch with no space between, Markdown may have no signs for all of them: some looks are left out then, never a word. `markdownOf(html)`, from the same entry, is that reading alone: the
   Markdown of some HTML, or null where it has no formatting.
 - **A menu at the caret,** opened by a sign you name (`/` for blocks, `:` for emoji, `@` for people, `[[` for pages), is a plugin in an entry of its own. You give the items; it has the list, the keys,

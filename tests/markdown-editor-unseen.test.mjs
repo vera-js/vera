@@ -273,6 +273,20 @@ test('what is typed over words takes their look; what is not words yet is seen',
     assert.equal(seen(open(text)).text, want, text);
 });
 
+test("a task's box is drawn, also at the caret, and a press ticks it; half a sign is text", () => {
+  const view = open('- [ |');
+  const box = () => view.dom.querySelector('input[type="checkbox"]');
+  assert.equal(box(), null, 'CONTROL: no task yet');
+  type(view, ']');
+  type(view, ' ');
+  type(view, 'a');
+  assert.equal(show(view), '- [ ] a|');
+  assert.notEqual(box(), null, 'typed by hand');
+  box().click();
+  assert.equal(show(view), '- [x] a|');
+  assert.equal(box().checked, true);
+});
+
 /** Lines of words with looks in one another. */
 const textOf = (next) => {
   const inside = (depth) => {

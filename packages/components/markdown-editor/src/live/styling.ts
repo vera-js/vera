@@ -139,8 +139,10 @@ export const hiddenSigns = (signs: readonly Sign[], ranges: readonly SelectionRa
  */
 export const unseenSigns = ({ doc, selection }: EditorState, signs: readonly Sign[]): Sign[] => {
   const written = signs.filter(({ from, to }) => selection.ranges.some(({ head }) => head > from && head < to)).map(({ owner }) => owner.join());
-  return signs.filter(({ from, to, owner: [start, end], opens }) => {
+  return signs.filter(({ from, to, owner: [start, end], opens, box }) => {
     if (written.includes(`${start},${end}`)) return false;
+    /** A task's `[ ]` is all sign, and there is a box to see and to press in its place. */
+    if (box !== undefined) return true;
     return opens === undefined ? signs.reduce((rest, sign) => rest - Math.max(0, Math.min(end, sign.to) - Math.max(start, sign.from)), end - start) > 0 : !opens || to < end || /\s/.test(doc.sliceString(from, to));
   });
 };

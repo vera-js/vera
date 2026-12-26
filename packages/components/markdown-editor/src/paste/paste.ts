@@ -22,15 +22,19 @@ type Block = {
 type Read = { rich: boolean };
 
 const BLOCK = new Set(
-  'ADDRESS ARTICLE ASIDE BLOCKQUOTE CENTER DD DETAILS DIV DL DT FIGCAPTION FIGURE FOOTER FORM H1 H2 H3 H4 H5 H6 HEADER HR LI MAIN NAV OL P PRE SECTION TABLE UL'.split(' '),
+  'ADDRESS ARTICLE ASIDE BLOCKQUOTE CAPTION CENTER DD DETAILS DIV DL DT FIGCAPTION FIGURE FOOTER FORM H1 H2 H3 H4 H5 H6 HEADER HR LEGEND LI MAIN NAV OL P PRE SECTION SUMMARY TABLE TD TH TR UL'.split(' '),
 );
 const BLOCKS = [...BLOCK].join().toLowerCase();
-/** No words of the page's. */
-const LEFT_OUT = new Set('SCRIPT STYLE TITLE TEMPLATE NOSCRIPT IFRAME OBJECT SVG HEAD META LINK SELECT TEXTAREA INPUT AUDIO VIDEO CANVAS'.split(' '));
+/** No words of the page's: nobody sees them, or they are a control's ("Copy" on a code block). */
+const LEFT_OUT = new Set('SCRIPT STYLE TITLE TEMPLATE NOSCRIPT IFRAME OBJECT SVG HEAD META LINK SELECT TEXTAREA INPUT BUTTON AUDIO VIDEO CANVAS'.split(' '));
 /** Deeper than any text a person wrote: from here on the words alone. */
 const DEEP = 100;
 
 const styleOf = (node: Element): string => node.getAttribute('style') ?? '';
+/** Word writes a list's sign into the text, marked so. An svg's tag name is in small letters. */
+const leftOut = (node: Element): boolean => LEFT_OUT.has(node.tagName.toUpperCase()) || /mso-list:\s*ignore/i.test(styleOf(node));
+/** Mail and social sites draw an emoji as a picture named by it. */
+const EMOJI = /^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u{e0020}-\u{e007f}]|[\d#*]\ufe0f?\u20e3)+$/u;
 
 /** The marks around a node's words: its tag's and its style's, which is all that Google Docs gives. A weight taken off is taken off. */
 const marksIn = (node: Element, marks: string): string => {
@@ -177,22 +181,29 @@ const runsOf = (node: Node, marks: string, href: string, read: Read, runs: Run[]
   if (node.nodeType !== 1) return runs;
   const el = node as Element;
   const tag = el.tagName.toUpperCase();
-  if (LEFT_OUT.has(tag) || /mso-list:\s*ignore/i.test(styleOf(el))) return runs;
+  if (leftOut(el)) return runs;
   if (depth > DEEP) return runs.push({ text: el.textContent ?? '', marks, href, raw: false }), runs;
   if (tag === 'BR') return runs.push({ text: BREAK, marks, href, raw: true }), runs;
   if (tag === 'IMG') {
     const src = el.getAttribute('src') ?? '';
+    const alt = (el.getAttribute('alt') ?? '').trim();
+    if (EMOJI.test(alt)) {
+      read.rich = true;
+      return runs.push({ text: alt, marks, href, raw: false }), runs;
+    }
     if (!/^https?:/i.test(src)) return runs;
     read.rich = true;
-    return runs.push({ text: `![${escaped(onOneLine(el.getAttribute('alt') ?? ''))}](${written(src)})`, marks, href, raw: true }), runs;
+    return runs.push({ text: `![${escaped(onOneLine(alt))}](${written(src)})`, marks, href, raw: true }), runs;
   }
   const own = marksIn(el, marks);
   const address = tag === 'A' ? (el.getAttribute('href') ?? '').trim() : '';
   const to = ADDRESS.test(address) ? address : href;
   if (own !== '' || to !== '') read.rich = true;
-  const apart = BLOCK.has(tag) && runs.length > 0;
+  /** A block's words stand apart from those before it and after it; `inline` makes one space of several. */
+  const apart = BLOCK.has(tag);
   if (apart) runs.push({ text: ' ', marks: '', href: '', raw: false });
   for (const child of el.childNodes) runsOf(child, own, to, read, runs, depth + 1);
+  if (apart) runs.push({ text: ' ', marks: '', href: '', raw: false });
   return runs;
 };
 
@@ -205,6 +216,7 @@ const wordsOf = (node: Element, read: Read, depth: number, marks = ''): string =
 /** A code block's text: its line breaks may be elements. */
 const codeOf = (pre: Element): string => {
   const copy = pre.cloneNode(true) as Element;
+  for (const el of copy.querySelectorAll('*')) if (leftOut(el)) el.remove();
   for (const br of copy.querySelectorAll('br')) br.replaceWith('\n');
   const text = (copy.textContent ?? '').replace(/\r\n?/g, '\n').replace(/^\n|\n$/g, '');
   const sign = '`'.repeat(Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length)) + 1);
@@ -212,30 +224,46 @@ const codeOf = (pre: Element): string => {
   return `${sign}${named ?? ''}\n${text}\n${sign}`;
 };
 
-/** A table as GFM has it: its first row is the header, a cell one line. One of a single cell is what is in it. */
+/** A table as GFM has it: its first row is the header, a cell one line. One of a single cell is what is in it. A caption has no sign, so it stands above. */
 const tableOf = (table: HTMLTableElement, read: Read, depth: number): Block[] => {
+  const captions = [...table.children].filter(({ tagName }) => tagName === 'CAPTION').flatMap((caption) => blocksOf(caption, '', read, depth + 1));
   const rows = [...table.rows].filter((row) => row.cells.length > 0);
-  if (rows.length === 1 && rows[0]!.cells.length === 1) return blocksOf(rows[0]!.cells[0]!, '', read, depth + 1);
+  if (rows.length === 1 && rows[0]!.cells.length === 1) return [...captions, ...blocksOf(rows[0]!.cells[0]!, '', read, depth + 1)];
   const cells = rows.map((row) => [...row.cells].flatMap((cell) => [onOneLine(wordsOf(cell, read, depth)).replace(/\|/g, '\\|'), ...Array<string>(Math.min(Math.max(cell.colSpan, 1), 100) - 1).fill('')]));
   const width = Math.max(0, ...cells.map((row) => row.length));
-  if (width === 0) return [];
+  if (width === 0) return captions;
   const line = (row: string[]): string => `| ${Array.from({ length: width }, (_, i) => row[i] ?? '').join(' | ')} |`;
   const aligned = Array.from({ length: width }, (_, i) => {
     const cell = rows[0]!.cells[i];
     const way = cell === undefined ? '' : cell.style.textAlign || cell.align;
     return way === 'center' ? ':---:' : way === 'right' || way === 'end' ? '---:' : '---';
   });
-  return [{ text: [line(cells[0]!), line(aligned), ...cells.slice(1).map(line)].join('\n'), kind: 'other' }];
+  return [...captions, { text: [line(cells[0]!), line(aligned), ...cells.slice(1).map(line)].join('\n'), kind: 'other' }];
 };
 
 const joined = (blocks: Block[]): string => blocks.map(({ text, kind }, i) => (i === 0 ? '' : kind === 'list' && blocks[i - 1]!.kind === 'words' ? '\n' : '\n\n') + text).join('');
 const behind = (text: string, width: number): string => text.replace(/\n(?=[^\n])/g, `\n${' '.repeat(width)}`);
 
+/** What stands in a list, item by item. Words and looks beside its items, which a page shows as a line of the list, are an item too. */
+const itemsOf = (list: Element): Element[] => {
+  const items: Element[] = [];
+  let loose: Element | null = null;
+  for (const node of [...list.childNodes]) {
+    if (node.nodeType === 1 && BLOCK.has((node as Element).tagName)) {
+      items.push(node as Element);
+      loose = null;
+    } else {
+      if (loose === null) items.push((loose = list.ownerDocument.createElement('li')));
+      loose.append(node);
+    }
+  }
+  return items;
+};
+
 const listOf = (list: Element, read: Read, depth: number): string => {
   let number = list.tagName === 'OL' ? parseInt(list.getAttribute('start') ?? '1', 10) || 1 : 0;
   const items: string[] = [];
-  for (const item of list.children) {
-    if (LEFT_OUT.has(item.tagName)) continue;
+  for (const item of itemsOf(list)) {
     /** Google Docs and Word's web pages put a list's inner list beside its item, not in it. */
     if (/^[OU]L$/.test(item.tagName)) {
       const inner = listOf(item, read, depth + 1);
