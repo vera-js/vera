@@ -152,9 +152,14 @@ it('as a grid, Right and Down move among the files', async () => {
 it('a folder with no folders in it stops waiting (CONTROL: it waits first)', async () => {
   files.pause.ms = () => 200;
   const notes = folder('Notes/');
+  /** Heard as it is written: on a busy machine the answer to the key comes back to the row after the 200 ms are over. */
+  const heard = [];
+  const observer = new frame.contentWindow.MutationObserver((records) => heard.push(...records.map((record) => record.oldValue)));
+  observer.observe(notes, { attributes: true, attributeFilter: ['aria-busy'], attributeOldValue: true });
   await pressInto(notes, 'the Notes branch', 'ArrowRight');
-  expect(notes.getAttribute('aria-busy'), `${ON}: CONTROL`).to.equal('true');
-  await until2('it ended', () => !notes.hasAttribute('aria-busy'));
+  await until2('it ended', () => heard.length > 1 && !notes.hasAttribute('aria-busy'));
+  observer.disconnect();
+  expect(heard, `${ON}: CONTROL, it waited, and then no longer`).to.deep.equal([null, 'true']);
 });
 
 it('a drag inside the tree moves the folder itself, and the open folder keeps its place though its path changed', async () => {
