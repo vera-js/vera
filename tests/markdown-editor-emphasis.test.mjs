@@ -46,6 +46,9 @@ const TEXTS = [
   '<b>~~s~~',
   '~a **b** c~ d',
   'x~~y~~z ^**q**^',
+  /** A letter right before a ~~ that opens: a bold inside it at its edge would close it to the reader, so bold is around it all, the letter too, or nowhere. */
+  'x~~a **b**~~',
+  'x~~a b~~',
   '> quoted **one\n> two** e\u0301e\u0301 \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} \u{1F44D}\u{1F3FD}x \u{1D54F}y',
 ];
 /** Presses that do nothing: those that leave a letter not as asked, and those for which GFM's reading has a way. Each text's own count, and none in the others. They harm nothing. */
@@ -58,6 +61,7 @@ const NOTHING = {
   '~~a **b**~~word': [60, 32],
   '<b>~~s~~': [2, 0],
   'x~~y~~z ^**q**^': [0, 31],
+  'x~~a **b**~~': [15, 0],
 };
 /** Presses that are right only because a style cannot end at a subscript or its like, and so goes from more of the word than was chosen. Each text's own count, and none in the others. */
 const WIDER = { '~~a ~b~ c~~ d': 3, '**x^2^** ~~H~2~O~~': 36, ':smile: *a :tada: b* c': 42 };
