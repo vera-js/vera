@@ -80,6 +80,10 @@ What follows is written with the tag's names, and holds for both.
     keys: the caret stands behind it, and Backspace there takes it whole. What a letter would turn into something else goes beside it: a word typed at a line across is on a line of its own. The bullet is
     hidden from a screen reader, and a number is text.
   - **A bar typed in a cell** of a table, or pasted with no line break, is a letter of it, written `\|`, and does not end the cell.
+  - **What is typed stays as typed:** `2*3*4`, `2024. A year` and `<b>` are seen as they were meant. Where Markdown would read a sign, a `\` is written before it, out of sight; never in code or in an address.
+    One that is no longer needed may stay, and one that was in the text is never taken out.
+  - **What is finished turns:** `**bold**`, `*italic*`, `_italic_`, `~~struck~~` and code between two backticks, and at a line's start `- `, `* `, `1. `, `# ` to `###### ` and `---`. One undo brings the signs back, and they stay.
+    A quote, a link, a task and a table come by their commands.
   - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines; `.cm-line[data-vera-gap]`
     is a gap, whose height is its `line-height`.
   - **Still seen:** the signs of code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One

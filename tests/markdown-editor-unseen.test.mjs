@@ -29,7 +29,7 @@ win.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, 
 const { EditorState } = await import('@codemirror/state');
 const { forceParsing, indentUnit, syntaxTree } = await import('@codemirror/language');
 const { runScopeHandlers } = await import('@codemirror/view');
-const { deleteCharBackward, deleteCharForward, insertNewline, undo } = await import('@codemirror/commands');
+const { deleteCharBackward, deleteCharForward, insertNewline, redo, undo } = await import('@codemirror/commands');
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 const { unseenAt } = await import(new URL('live/styling.ts', SRC).href);
@@ -307,14 +307,11 @@ test('what is typed over words takes their look; what is not words yet is seen',
 });
 
 test("a task's box is drawn, also at the caret, and a press ticks it; half a sign is text", () => {
-  const view = open('- [ |');
+  const view = open('- [ ] |');
   const box = () => view.dom.querySelector('input[type="checkbox"]');
-  assert.equal(box(), null, 'CONTROL: no task yet');
-  type(view, ']');
-  type(view, ' ');
   type(view, 'a');
   assert.equal(show(view), '- [ ] a|');
-  assert.notEqual(box(), null, 'typed by hand');
+  assert.notEqual(box(), null);
   box().click();
   assert.equal(show(view), '- [x] a|');
   assert.equal(box().checked, true);
@@ -343,7 +340,6 @@ test('what a line begins with is one thing: Backspace takes it whole, a letter g
     ['---|', x, '---\nx|'],
     ['|---', x, 'x|\n\n---'],
     ['a\n\n|\n---', x, 'a\n\nx|\n\n---'],
-    ['--|', (view) => type(view, '-'), '---|'],
     ['---|', (view) => type(view, '-'), '----|'],
     ['ab\n===\n|c', deleteCharBackward, 'ab|c\n==='],
     ['ab|\n===\n- c', deleteCharForward, 'ab|c\n==='],
@@ -361,7 +357,7 @@ test('what a line begins with is one thing: Backspace takes it whole, a letter g
   assert.equal(show(open('|- a')), '- |a', 'nor is there a place before a bullet');
 });
 
-test('a bar typed in a cell of a table is a letter of it, and where a row is written by hand it is a bar', () => {
+test('a bar typed in a cell of a table is a letter of it, and stays one where a row is written by hand', () => {
   /** `¦` is the caret: the bars are the table's here. */
   const typed = (marked, symbols, insert = '|') => {
     const view = open('|', symbols);
@@ -380,10 +376,11 @@ test('a bar typed in a cell of a table is a letter of it, and where a row is wri
     [table('`c¦`'), table('`c\\|¦`')],
     [table('c').replace('a', 'a¦'), table('c').replace('a', 'a\\|¦')],
     [`${table('c')}\n¦`, `${table('c')}\n|¦`],
-    [`${table('c')}\n| e¦`, `${table('c')}\n| e|¦`],
+    /** In sight as it was typed: rows come by the table's own keys. */
+    [`${table('c')}\n| e¦`, `${table('c')}\n| e\\|¦`],
     ['a¦', 'a|¦'],
-    /** One who writes the \\ by hand has written it; two are a backslash. */
-    [table('c\\¦'), table('c\\|¦')],
+    /** A \\ that was typed stays in sight before it. */
+    [table('c\\¦'), table('c\\\\\\|¦')],
     [table('c\\\\¦'), table('c\\\\\\|¦')],
   ])
     assert.equal(typed(text), want, text);
@@ -465,14 +462,118 @@ test('Enter begins a paragraph, with an empty line the caret never stands in; Sh
   }
 });
 
-test('a table written by hand has its first row; Enter goes on from there under it', () => {
-  const view = open('|');
-  for (const letter of '| a | b |\n| - | - |\n| 1 | 2 |\nx') {
-    if (letter === '\n') press('Enter')(view);
-    else type(view, letter);
-    parsed(view);
+test('what an input method wrote is looked at once, when it is done: its signs stay as typed, or turn', async () => {
+  const composed = async (marked, words, isFirst = () => {}) => {
+    const view = open(marked);
+    isFirst(view);
+    const { head } = view.state.selection.main;
+    for (let i = 1; i <= words.length; i++) view.dispatch({ changes: { from: head, to: head + i - 1, insert: words.slice(0, i) }, selection: { anchor: head + i }, userEvent: 'input.type.compose' });
+    const before = view.state.doc.toString();
+    view.contentDOM.dispatchEvent(new win.Event('compositionend'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return [before, show(view)];
+  };
+  for (const [marked, words, want] of [
+    ['|', '2*3*4', '2\\*3*4|'],
+    ['|', '**bold**', '**bold**|'],
+    ['|', '<b>', '\\<b>|'],
+    ['2 |', '日本', '2 日本|'],
+    ['`a|b`', '*c*', '`a*c*|b`'],
+  ]) {
+    const [before, now] = await composed(marked, words);
+    assert.ok(before.includes(words), 'CONTROL: nothing is touched while it writes');
+    assert.equal(now, want, words);
   }
-  assert.equal(view.state.doc.toString(), '| a | b |\n| - | - |\n| 1 | 2 |\n\nx');
+  /** Bold was asked for before the word: the signs that come with it are no letters of it. */
+  const [, now] = await composed('a |', 'b', () => live.waits('bold')());
+  assert.equal(now, 'a **b|**');
+});
+
+test('a table is not written by hand here: its bars and dashes stay in sight, in lines of their own and in one paragraph', () => {
+  for (const [key, between] of [
+    [{}, '\n\n'],
+    [{ shiftKey: true }, '\n'],
+  ]) {
+    const view = open('|');
+    for (const letter of '| a | b |\n| - | - |\n| 1 | 2 |\nx') {
+      if (letter === '\n') press('Enter', key)(view);
+      else type(view, letter);
+      parsed(view);
+    }
+    assert.equal(syntaxTree(view.state).topNode.getChild('Table'), null);
+    assert.equal(seen(view).text.replace(/\n+/g, between), ['| a | b |', '| - | - |', '| 1 | 2 |', 'x'].join(between));
+  }
+});
+
+test('typed signs stay as typed, and what is finished turns, in a step of its own', () => {
+  for (const [marked, keys, want] of [
+    ['|', '2*3*4', '2*3\\*4|'],
+    ['|', 'my_file a_b_c', 'my_file a_b_c|'],
+    ['|', '5 * 3', '5 * 3|'],
+    ['|', '__init__ a', '__init\\_\\_ a|'],
+    ['|', 'C:\\*.txt', 'C:\\\\*.txt|'],
+    ['|', 'a**b**', 'a**b*\\*|'],
+    /** A number and its point are a sign where a line begins, and nowhere else. */
+    ['|', '2024. A', '2024\\. A|'],
+    ['The year is |', '2024. A', 'The year is 2024. A|'],
+    ['|', '+ 1', '\\+ 1|'],
+    ['|', '> 5', '\\> 5|'],
+    /** No sign once a letter follows: the \ goes again. */
+    ['|', '#1', '#1|'],
+    ['|', '-5 a', '-5 a|'],
+    ['|', '3.14', '3.14|'],
+    /** But never one that was in the text. */
+    ['\\#|', '1', '\\#1|'],
+    ['\\-| a', '5', '\\-5| a'],
+    ['|', 'a <b> c', 'a <b\\> c|'],
+    ['|', '&amp;', '&amp\\;|'],
+    ['|', '[a](/b) c', '[a\\](/b) c|'],
+    ['|', '![a](/b) c', '![a\\](/b) c|'],
+    ['|', '- [ ] a', '- [ \\] a|'],
+    ['ab\n|', '===', 'ab\n\\===|'],
+    ['ab\n|', '---', 'ab\n\\---|'],
+    ['|', 'a\\\nb', 'a\\\\\nb|'],
+    ['a\n\n|', '    b', 'a\n\n   b|'],
+    /** Signs pair over the end of a line, and a letter between two can pair them. */
+    ['2*3\n4|', '*5', '2*3\n4\\*5|'],
+    ['2|*4*', '*3', '2\\*3|*4*'],
+    /** Never in an address, never in code. */
+    ['|', 'https://a.b/x_y_z_', 'https://a.b/x_y_z_|'],
+    ['`a|b`', '*_*', '`a*_*|b`'],
+    ['`a|b`', '`', '``a`|b``'],
+    ['`ab|`', '`', '`ab`\\`|'],
+    ['`|ab`', '`', '\\`|`ab`'],
+    ['```\n|\n```', '2*3*4 <b>', '```\n2*3*4 <b>|\n```'],
+    /** Finished. */
+    ['|', 'a **bold** b', 'a **bold** b|'],
+    ['|', '**two words** b', '**two words** b|'],
+    ['|', '(*it*) _it_ b', '(*it*) _it_ b|'],
+    ['|', '~~st~~ b', '~~st~~ b|'],
+    ['|', 'a `x*y` b', 'a `x*y` b|'],
+    ['|', '- a', '- a|'],
+    ['|', '* a', '* a|'],
+    ['|', '1. a', '1. a|'],
+    ['|', '## a', '## a|'],
+    ['|', '---', '---|'],
+    ['> |', '- a', '> - a|'],
+    /** In a later paragraph too. */
+    ['ab\n\n|', '+ 1', 'ab\n\n\\+ 1|'],
+    ['a \\|*b*', 'x', 'a x|\\*b*'],
+    ['a*b \\|', '*', 'a\\*b \\\\*|'],
+    /** In an item it is how the words begin. */
+    ['- |', '- a', '- \\- a|'],
+  ])
+    assert.equal((type(open(marked), keys), show(live.view)), want, `${marked} + ${keys}`);
+  for (const [keys, sight] of [['**bold**', '**bold**'], ['- ', '- '], ['# ', '# '], ['1. ', '1. ']]) {
+    const view = open('|');
+    type(view, keys);
+    assert.notEqual(seen(view).text, sight, `CONTROL: ${keys} turned`);
+    assert.equal(document.querySelector('textarea').value, view.state.doc.toString(), 'the field has what was turned');
+    undo(view);
+    assert.equal(seen(view).text, sight, `one undo brings ${keys} back`);
+    type(view, 'x');
+    assert.equal(seen(view).text, `${sight}x`, 'and they stay');
+  }
 });
 
 test('a letter right before a look, inside one that three stars open, takes nothing from the outer one', () => {
@@ -918,6 +1019,58 @@ test('seeded presses with nothing chosen: the next letter has the looks the butt
     }
   }
   assert.ok(typed > nextSeeds.length * 2 && limits < typed / 8, `CONTROL: ${typed} letters, and ${limits} at Markdown's own limit`);
+});
+
+test('seeded signs: typed and taken out anywhere in a paragraph of some lines, each is seen as it was done, or something was finished, and one undo brings that back', () => {
+  let [typed, taken, turned] = [0, 0, 0];
+  /** Signs nested as nobody writes them, for which no `\` was found: 5 of 900 texts of 40 steps. */
+  const limits = [];
+  /** `¦` is the caret: `|` is typed here. An empty line may be a gap, or be none any more, and the space behind a bullet is its own. */
+  const marked = ({ state }) => `${state.sliceDoc(0, state.selection.main.head)}¦${state.sliceDoc(state.selection.main.head)}`;
+  const lines = (text) => text.replace(/\n\s*/g, '\n').replace(/([•#▌☐]) +/g, '$1');
+  const LETTERS = [...'**__~~``##--++==>>||[]()<>&;!11..\\\\ab ab ab  '];
+  for (const seed of seeds) {
+    let state = seed;
+    const next = (below) => {
+      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+      return Math.floor((state / 0x80000000) * below);
+    };
+    const view = open('|');
+    for (let step = 0; step < 40; step++) {
+      if (next(4) === 0) view.dispatch({ selection: { anchor: next(view.state.doc.length + 1) } });
+      outOfSigns(view);
+      /** Before a sign that is set in there is a place, and a letter there makes words of it, as in a text with no signs hidden. */
+      const { head } = view.state.selection.main;
+      const line = view.state.doc.lineAt(head);
+      if (/^\s*$/.test(line.text.slice(0, head - line.from)) && /^\s+(?:[-+*]|#+|\d+[.)]|>)/.test(line.text)) continue;
+      const { text, at } = seen(view);
+      const was = marked(view);
+      /** Taking out a line's end or what it begins with has rows and seeds of its own. */
+      const isTaken = next(4) === 0 && /[^\s•#▌☐―]/.test(text[at - 1] ?? '');
+      const letter = !isTaken && next(12) === 0 && !/(?:^|\n)[^\n]*$/.exec(text.slice(0, at))[0].match(/[•#▌☐―]/) ? '\n' : LETTERS[next(LETTERS.length)];
+      const isFourth = letter === ' ' && /^ {3}/.test(line.text);
+      if (isTaken) deleteCharBackward(view);
+      else type(view, letter);
+      parsed(view);
+      if (isTaken) taken++;
+      else typed++;
+      const want = isTaken ? text.slice(0, at - 1) + text.slice(at) : text.slice(0, at) + letter + text.slice(at);
+      if (lines(seen(view).text) === lines(want) || (isFourth && seen(view).text === text)) continue;
+      const made = marked(view);
+      const message = `seed ${seed}, step ${step}, ${isTaken ? 'Backspace' : JSON.stringify(letter)} in ${JSON.stringify(was)} made ${JSON.stringify(made)}`;
+      if (!isTaken) undo(view);
+      parsed(view);
+      if (lines(seen(view).text) !== lines(want)) {
+        limits.push(message);
+        break;
+      }
+      redo(view);
+      parsed(view);
+      turned++;
+    }
+  }
+  assert.ok(limits.length <= Math.max(2, seeds.length / 50), limits.join('\n'));
+  assert.ok(typed > seeds.length * 20 && taken > seeds.length && turned > seeds.length / 20, `CONTROL: ${typed} typed, ${taken} taken out, ${turned} finished`);
 });
 
 test('seeded keys: what is seen loses and gains what the key says and nothing else, and no sign comes in sight', () => {

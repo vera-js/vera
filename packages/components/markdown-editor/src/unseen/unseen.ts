@@ -22,6 +22,7 @@ import type { Given } from '../live/live.js';
 import { copied } from './copied.js';
 import { nextLooks } from './next.js';
 import { tables } from './tables.js';
+import { OWN, typedSigns } from './typed.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';
 import { isEmpty, isGap, isRaw, quoteOf } from './gaps.js';
@@ -282,10 +283,10 @@ const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
     const edits: (Range & { insert: string })[] = [];
     transaction.changes.iterChanges((from, to, _start, _end, inserted) => {
       const insert = inserted.toString();
-      /** A bar typed or pasted in a cell would end it, but for one that has its `\` already. */
+      /** A bar typed or pasted in a cell would end it, but for one that is pasted with its `\`; one that was typed before it is a letter, and stays. */
       const own = /\\*$/.exec(state.sliceDoc(state.doc.lineAt(from).from, from))![0];
       const isCell = insert.includes('|') && !insert.includes('\n') && /^input\.(?:type|paste)$/.test(event) && isInCell(state, from);
-      edits.push({ from, to, insert: isCell ? (own + insert).replace(/(\\*)\|/g, (all: string, signs: string) => (signs.length % 2 === 1 ? all : `${signs}\\|`)).slice(own.length) : insert });
+      edits.push({ from, to, insert: isCell && event === 'input.type' && insert === '|' ? `${own.length % 2 === 1 ? '\\' : ''}\\|` : isCell ? (own + insert).replace(/(\\*)\|/g, (all: string, signs: string) => (signs.length % 2 === 1 ? all : `${signs}\\|`)).slice(own.length) : insert });
     });
     const [{ from, to }] = edits;
     let [{ insert }] = edits;
@@ -311,8 +312,8 @@ const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
       effects: going === null ? effects : [...effects, goes.of(going)],
       scrollIntoView: true,
       userEvent: event,
-      /** What it said of the undo steps beside it. */
-      annotations: [isolateHistory, Transaction.addToHistory].flatMap((type: AnnotationType<unknown>) => {
+      /** What it said of the undo steps beside it, and what the person did. */
+      annotations: [isolateHistory, Transaction.addToHistory, OWN].flatMap((type: AnnotationType<unknown>) => {
         const value = transaction.annotation(type);
         return value === undefined ? [] : [type.of(value)];
       }),
@@ -384,12 +385,12 @@ const tableAt = (state: EditorState, at: number): SyntaxNode | null => {
   return node;
 };
 
-/** Enter where no list, quote or cell takes it. Behind a row of a table that is written by hand the next one is written. */
+/** Enter where no list, quote or cell takes it. */
 const paragraph: Command = (view) => {
   const { state } = view;
   const { main, ranges } = state.selection;
   const { from, text } = state.doc.lineAt(main.from);
-  if (state.readOnly || ranges.length > 1 || isRaw(state, from) || /^ {0,3}\|.*\|\s*$/.test(text)) return false;
+  if (state.readOnly || ranges.length > 1 || isRaw(state, from)) return false;
   view.dispatch(state.replaceSelection(isEmpty(text) ? '\n' : '\n\n'), { scrollIntoView: true, userEvent: 'input' });
   return true;
 };
@@ -461,6 +462,8 @@ export const unseen = (given: Given): Extension => {
   return [
     drawn,
     GOING,
+    /** Asked last of these: over what they made of a letter. */
+    typedSigns(given),
     /** Before the filter: of two, the first is asked last. */
     nextLooks(
       given,

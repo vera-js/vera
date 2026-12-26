@@ -1,29 +1,38 @@
 /** **The table that is typed in as a table**, an entry of its own: asked for the first time the text has one, so a page without pays nothing. Without it a table is its text at the caret. */
 import { syntaxTree } from '@codemirror/language';
 import { Compartment } from '@codemirror/state';
-import type { EditorState, Extension } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 import { ViewPlugin } from '@codemirror/view';
 import type { EditorView } from '@codemirror/view';
+import type { Tree } from '@lezer/common';
 import { diagnostic } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { Given } from '../live/live.js';
 
 export const tables = (given: Given): Extension => {
   const place = new Compartment();
-  const hasTable = (state: EditorState): boolean => syntaxTree(state).topNode.getChild('Table') !== null;
   const loader = ViewPlugin.define((view: EditorView) => {
     let isDone = false;
     /** The mode was left, or the editor, before the entry was there. */
     let isGone = false;
+    let last: Tree | undefined;
     const look = (): void => {
-      if (isDone || !hasTable(view.state)) return;
+      const tree = syntaxTree(view.state);
+      if (isDone || tree === last) return;
+      last = tree;
+      if (tree.topNode.getChild('Table') === null) return;
       isDone = true;
       import('@vera-components/markdown-editor/cells').then(
         ({ cells }) => {
-          if (isGone) return;
-          view.dispatch({ effects: place.reconfigure(cells(given)) });
-          /** Set again where it stands, by the rules that came: behind a row's last bar there is no place now. */
-          view.dispatch({ selection: view.state.selection });
+          const arrive = (): void => {
+            if (isGone) return;
+            /** Lines drawn anew under a word an input method is writing would end it. */
+            if (view.composing) return void view.contentDOM.addEventListener('compositionend', () => setTimeout(arrive, 100), { once: true });
+            view.dispatch({ effects: place.reconfigure(cells(given)) });
+            /** Set again where it stands, by the rules that came: behind a row's last bar there is no place now. */
+            view.dispatch({ selection: view.state.selection });
+          };
+          arrive();
         },
         (error) => {
           if (__DEV__) console.warn(diagnostic('markdown-editor', 'the table entry', 'markdown-editor-no-cells', __DEV__ && PROSE['markdown-editor-no-cells'](String(error))));

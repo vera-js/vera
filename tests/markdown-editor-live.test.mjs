@@ -167,12 +167,12 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
       [`${plain} ¦`, symbols === 'never' ? `${plain} \n\n¦` : `${plain} \n¦`],
       ['a | b\n-- | --\n1 | 2¦', symbols === 'never' ? 'a | b\n-- | --\n1 | 2\n\n¦' : 'a | b\n-- | --\n1 | 2\n¦'],
       [table('a', 'bc¦', '1', '2').replace(' |\n| -', '\n| -'), symbols === 'never' ? table('a', 'bc', '1', '2¦').replace(' |\n| -', '\n| -') : table('a', 'bc\n¦', '1', '2').replace(' |\n| -', '\n| -')],
-      ['| a | b |\n| - | - |¦', '| a | b |\n| - | - |\n¦'],
+      ['| a | b |\n| - | - |¦', '| a | b |\n| - | - |\n¦', symbols === 'never' ? '| a | b |\n| - | - |\n\n¦' : undefined],
       [`${table('a', 'bc', '¦1', '2')}\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\n\nafter`],
       [`${table('a', 'bc', '¦1', '2')}\n# b`, `${table('a', 'bc', '1', '2')}\n\n¦\n# b`],
       [`${table('a', 'bc', '¦1', '2')}\n\n\nafter`, `${table('a', 'bc', '1', '2')}\n\n¦\nafter`],
       [`${plain}\n\naf¦ter`, `${plain}\n\naf\n¦ter`, symbols === 'never' ? `${plain}\n\naf\n\n¦ter` : undefined],
-      [`¦${plain}`, `\n¦${plain}`],
+      [`¦${plain}`, `\n¦${plain}`, symbols === 'never' ? `\n\n¦${plain}` : undefined],
     ])
       for (const more of [{}, { shiftKey: true }]) {
         at(text);
@@ -183,7 +183,7 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
         if (doc() !== text.replace('¦', '')) undo(live.view);
         assert.equal(doc(), text.replace('¦', ''), 'one step back');
       }
-  /** A whole table by hand. In `never` Enter after its first row leaves it: another row is a command's there. */
+  /** A whole table by hand. In `never` it is words, as typed: a table is a command's there. */
   const written = (symbols, more) => {
     open('');
     live.showSymbols(symbols, symbols === 'never' ? unseen : null);
@@ -196,7 +196,7 @@ test('Enter in a cell goes to the cell below, and from the last row to a line un
     return doc();
   };
   for (const more of [{}, { shiftKey: true }])
-    assert.deepEqual(['caret', 'always', 'never'].map((symbols) => written(symbols, more)), ['| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', '| a | b |\n| - | - |\n| 1 | 2 |\n\n| 3 | 4 |']);
+    assert.deepEqual(['caret', 'always', 'never'].map((symbols) => written(symbols, more)), ['| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |', more.shiftKey ? '| a | b |\n| - | \\- |\n| 1 | 2 |\n| 3 | 4 |' : '| a | b |\n\n| - | - |\n\n| 1 | 2 |\n\n| 3 | 4 |']);
   const [from, to] = [plain.indexOf('a'), plain.indexOf('1')];
   open(plain);
   live.view.dispatch({ selection: { anchor: from, head: to } });
