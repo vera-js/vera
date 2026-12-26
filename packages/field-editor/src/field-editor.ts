@@ -5,7 +5,7 @@
  * **The textarea stays the form's.** It is laid out but unseen, not moved or replaced, and its value is written before the page hears of any change, so a
  * submit, a reset, `required` and the page's own listeners are as they were.
  */
-import { defaultKeymap, history, historyField, historyKeymap, isolateHistory, redoDepth, undoDepth } from '@codemirror/commands';
+import { defaultKeymap, history, historyField, historyKeymap, isolateHistory, redo, redoDepth, undoDepth } from '@codemirror/commands';
 import { Annotation, ChangeSet, Compartment, EditorSelection, EditorState, Prec, StateEffect, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
@@ -175,8 +175,8 @@ export const createFieldEditor = (options: FieldOptions): FieldEditor => {
         }),
         history(),
         kept === undefined ? [] : historyField.init(() => kept.undone),
-        /** Tab is not in it: it leaves the text. */
-        keymap.of([...historyKeymap, ...defaultKeymap]),
+        /** Tab is not in it: it leaves the text. CodeMirror redoes by Shift with Mod-Z on Apple platforms and Linux alone. */
+        keymap.of([{ key: 'Mod-Shift-z', run: redo, preventDefault: true }, ...historyKeymap, ...defaultKeymap]),
         options.language,
         look,
         rights.of(rightsOf()),

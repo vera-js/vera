@@ -65,7 +65,7 @@ What follows is written with the tag's names, and holds for both.
 - **Where it cannot load** the textarea stays as a plain one, the `data-format` buttons are hidden, and development warns (`markdown-editor-no-live`). A load that failed is tried again only by a new page.
 - **The textarea is written before the page hears of a change**, so read it, and listen to its `input` and `change`, as before. A value your script
   writes on it is taken in at the next letter, when focus comes or goes, when a command runs or the form is submitted: what was typed and what the
-  script wrote are both kept, and each is an undo step of its own. Where a script changed two places of one line at once, a
+  script wrote are both kept, and each is an undo step of its own. Until then the open editor shows the text it had: `editor.receive(text)`, in place of writing the value, shows it at once. Where a script changed two places of one line at once, a
   letter typed between the two lands after both; where it changed only capitals, in no more than 1,000 characters, the letter stays in its place.
   Line breaks come back as `\n`, whatever the text had: a textarea holds them so. What the textarea's own undo knew is gone once the editor is in its place.
 - **Commands,** by a button's `data-format` anywhere in the element: `bold`, `italic`, `strike`, `code`, `link` (with an address as its `value`, the link at
@@ -135,7 +135,7 @@ What follows is written with the tag's names, and holds for both.
   `{ taken: false, now, clashes }`: nothing is written, and `clashes` are those lines' places in `now`, the text as it is (an empty place where the person took the lines out). It waits for an input method to finish, fires
   no `input`, and is one undo step; with `undo: false` the person's undo leaves it. Where the live editor cannot load, a text made from another one is not taken.
 - **Plugins:** `editor.plugins = [{ name: 'mark', commands: { mark: (state) => change }, keys: { 'Mod-Shift-h': 'mark', 'Mod-Alt-t': 'table 3' }, paste: (data, state) => change }]`.
-  A key runs a command by its name, with a value after a space. `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
+  A key runs a command by its name, with a value after a space. It is a letter, a digit or a named key, as in `Mod-Enter`; with `Alt`, a letter or a digit. `state` is `{ text, from, to }`; a change is `{ from, to, insert, select: [from, to] }`, or null for nothing. `extensions: () => …` gives CodeMirror
   extensions, or a promise of them, so `async () => (await import('./mine.js')).mine` is loaded with the editor and not before. It is asked once, as the
   editor loads, so set it before that; one that throws leaves the textarea, as a failed load does.
   Focus mode, the line one is in and the rest pale, is such an extension and your CSS:
@@ -251,6 +251,7 @@ What follows is written with the tag's names, and holds for both.
 - **Where a person was,** for a reload or the next time: `import { placeOf, restorePlace } from '@vera-components/markdown-editor/place'`. `placeOf(editor)` is plain data with the caret and what undo knows; keep it
   where you like, as your page is left (`visibilitychange`), and call `restorePlace(editor, place)` once the text is in the textarea and before the live editor loads. The text itself is not in it, but every text that undo can bring back is:
   `placeOf(editor, { undo: false })` leaves those out. In another text than the one it was taken in, only the caret is put. The answer is false for a place that cannot be read, or once the live editor is there.
+  For another document use another editor, with these two for each: in one editor given a second document by its textarea's value, undo brings the first one back.
   It brings `@codemirror/commands`, `state` and `view` with it, so import it where you load the editor.
 - **Marks on the words,** for comments, spelling or what a checker found, are a plugin in an entry of its own:
   `editor.plugins = [{ name: 'marks', extensions: async () => (await import('@vera-components/markdown-editor/marks')).marks() }]`. From the same entry:

@@ -299,6 +299,17 @@ it('an address pasted over words is their link, pasted files are offered, and a 
   expect([paste((data) => data.setData('text/plain', 'https://a.b')), field.value], `${ON}: a plugin's paste`).to.deep.equal([true, 'P']);
 });
 
+it('a plugin\'s key may be a named one, and Shift with Mod and Z redoes on every platform (CONTROL: Mod and Z undoes)', async () => {
+  const made = await place('- [ ] One', '', '', (host) => (host.plugins = [{ name: 'own', keys: { 'Mod-Enter': 'tick' } }]));
+  select(made.view, 9);
+  await sendKeys({ press: `${MOD}+Enter` });
+  expect(made.field.value, `${ON}: the command, and no empty line`).to.equal('- [x] One');
+  await sendKeys({ press: `${MOD}+KeyZ` });
+  expect(made.field.value, `${ON}: CONTROL`).to.equal('- [ ] One');
+  await sendKeys({ press: `${MOD}+Shift+KeyZ` });
+  expect(made.field.value, `${ON}: redone`).to.equal('- [x] One');
+});
+
 it('linkCard: under the link the caret is in, in the top layer; Enter in its field changes the address, a press on its button unlinks, and focus comes back', async () => {
   const { linkCard } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-link-card.js');
   const { host, field, view } = await place('see [this](https://a.b/c "T") now', '', '', (editor) => {

@@ -109,7 +109,8 @@ const buttonOf = (host: Element, { command, around }: Way, event: Event): HTMLEl
 const keysOf = (event: KeyboardEvent, apple: boolean): string => {
   if (apple ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return '';
   const shift = event.shiftKey ? 'Shift-' : '';
-  if (!event.altKey) return `Mod-${shift}${letterOf(event)}`;
+  /** A named key has its name as it is, `Enter`; a letter is a small one. */
+  if (!event.altKey) return `Mod-${shift}${event.key.length > 1 ? event.key : letterOf(event)}`;
   const key = apple ? /^(?:Key|Digit)(.)$/.exec(event.code)?.[1] : event.getModifierState('AltGraph') ? undefined : /^[a-z\d]$/i.exec(event.key)?.[0];
   return key === undefined ? '' : `Mod-Alt-${shift}${key.toLowerCase()}`;
 };
