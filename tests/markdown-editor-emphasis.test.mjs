@@ -59,6 +59,8 @@ const NOTHING = {
   '<b>~~s~~': [2, 0],
   'x~~y~~z ^**q**^': [0, 31],
 };
+/** Presses that are right only because a style cannot end at a subscript or its like, and so goes from more of the word than was chosen. Each text's own count, and none in the others. */
+const WIDER = { '~~a ~b~ c~~ d': 3, '**x^2^** ~~H~2~O~~': 36, ':smile: *a :tada: b* c': 42 };
 const NODE = { bold: 'StrongEmphasis', italic: 'Emphasis', strike: 'Strikethrough' };
 const KINDS = Object.keys(NODE);
 const HIDDEN = new Set(['EmphasisMark', 'StrikethroughMark', 'LinkMark']);
@@ -124,7 +126,7 @@ const plainly = (text, kind, from, to, before) => {
 
 const SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 /** `reader` reads the result. What was asked, on or off, and what is one thing are the live editor's to say: by its reading the writer saw the text. */
-const judge = (text, kind, from, to, change, reader = parse) => {
+const judge = (text, kind, from, to, change, reader = parse, wider = () => {}) => {
   const before = look(text, reader);
   const seen = reader === parse ? before : look(text);
   const result = applied(text, change);
@@ -158,7 +160,10 @@ const judge = (text, kind, from, to, change, reader = parse) => {
     /** On only: the rest of a whole the selection reaches into, or of a word Markdown cannot cut there. */
     const beside = each.at < from ? text.slice(each.at, from) : text.slice(to, each.at + 1);
     if (now.chars[i][kind] && (whole(each.at) || !/\s/.test(beside))) continue;
-    if (!now.chars[i][kind] && bound && !/\s/.test(beside)) continue;
+    if (!now.chars[i][kind] && bound && !/\s/.test(beside)) {
+      wider();
+      continue;
+    }
     return `unselected "${each.char}" at ${each.at} changed: ${result}`;
   }
   if (change !== null && (change.select[0] > change.select[1] || change.select[1] > result.length)) return 'the selection is outside the text';
@@ -166,6 +171,7 @@ const judge = (text, kind, from, to, change, reader = parse) => {
 };
 
 const silent = {};
+const wide = {};
 for (const [index, text] of TEXTS.entries())
   for (const kind of KINDS)
     test(`text ${index + 1}, ${kind}: every selection`, () => {
@@ -181,10 +187,12 @@ for (const [index, text] of TEXTS.entries())
             if (emphasized(text, from, to, kind, gfm) !== null) silent[text][1]++;
             continue;
           }
+          let isWider = false;
           for (const [name, reader] of [['live', parse], ['GFM', gfm]]) {
-            const problem = judge(text, kind, from, to, change, reader);
+            const problem = judge(text, kind, from, to, change, reader, () => (isWider = true));
             if (problem !== undefined) found.push(`${name}: ${JSON.stringify(text.slice(0, from))} [${JSON.stringify(text.slice(from, to))}]: ${problem}`);
           }
+          if (isWider) wide[text] = (wide[text] ?? 0) + 1;
         }
       assert.ok(changed > text.length, `CONTROL: the command changes the text (${changed})`);
       const by = (name) => found.filter((each) => each.startsWith(name)).length;
@@ -192,6 +200,8 @@ for (const [index, text] of TEXTS.entries())
     });
 
 test('presses that do nothing, counted', () => assert.deepEqual(Object.fromEntries(Object.entries(silent).filter(([, counts]) => counts.some((count) => count > 0))), NOTHING));
+
+test('presses that take a style from more of a word than was chosen, counted', () => assert.deepEqual(wide, WIDER));
 
 test('bold stays where taking it off would strike the words: its signs are all that keeps the ~~ from closing', () => {
   for (const reader of [parse, gfm]) {
