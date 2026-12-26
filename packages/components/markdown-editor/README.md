@@ -64,6 +64,7 @@ What follows is written with the tag's names, and holds for both.
   - **What a line begins with is drawn:** a list has bullets, or its numbers, a quote a bar at its side, `---` is a line across the text, and the `===` under a heading is out of sight. Each is one thing to the
     keys: the caret stands behind it, and Backspace there takes it whole. What a letter would turn into something else goes beside it: a word typed at a line across is on a line of its own. The bullet is
     hidden from a screen reader, and a number is text.
+  - **A bar typed in a cell** of a table is a letter of it, written `\|`, and does not end the cell.
   - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines.
   - **Still seen:** the signs of code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.

@@ -353,6 +353,31 @@ test('what a line begins with is one thing: Backspace takes it whole, a letter g
   assert.equal(show(open('|- a')), '- |a', 'nor is there a place before a bullet');
 });
 
+test('a bar typed in a cell of a table is a letter of it, and where a row is written by hand it is a bar', () => {
+  /** `¦` is the caret: the bars are the table's here. */
+  const typed = (marked, symbols) => {
+    const view = open('|', symbols);
+    view.dispatch({ changes: { from: 0, insert: marked.replace('¦', '') }, selection: { anchor: marked.indexOf('¦') } });
+    parsed(view);
+    type(view, '|');
+    const { head } = view.state.selection.main;
+    return `${view.state.sliceDoc(0, head)}¦${view.state.sliceDoc(head)}`;
+  };
+  const table = (cell) => `| a | b |\n| - | - |\n| ${cell} | d |`;
+  for (const [text, want] of [
+    [table('c¦'), table('c\\|¦')],
+    [table('¦c'), table('\\|¦c')],
+    [table('**c¦**'), table('**c\\|¦**')],
+    [table('`c¦`'), table('`c\\|¦`')],
+    [table('c').replace('a', 'a¦'), table('c').replace('a', 'a\\|¦')],
+    [`${table('c')}\n¦`, `${table('c')}\n|¦`],
+    [`${table('c')}\n| e¦`, `${table('c')}\n| e|¦`],
+    ['a¦', 'a|¦'],
+  ])
+    assert.equal(typed(text), want, text);
+  assert.equal(typed(table('c¦'), 'always'), table('c|¦'), 'CONTROL: where the signs are seen, a bar is what was typed');
+});
+
 /** Lines of words with looks in one another. */
 const textOf = (next) => {
   const inside = (depth) => {

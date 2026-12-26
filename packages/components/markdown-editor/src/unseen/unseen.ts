@@ -10,10 +10,12 @@
  * It is a filter on what the editor is about to do, so a key, a touch keyboard, a cut and a drag all come by here, and each is one undo step.
  */
 import { cursorCharLeft, cursorCharRight, deleteGroupBackward, deleteGroupForward, isolateHistory, selectCharLeft, selectCharRight } from '@codemirror/commands';
+import { syntaxTree } from '@codemirror/language';
 import { Annotation, ChangeSet, EditorSelection, EditorState, findClusterBreak, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
 import type { AnnotationType, Extension, Text, TransactionSpec } from '@codemirror/state';
 import { Direction, keymap } from '@codemirror/view';
 import type { Command, EditorView } from '@codemirror/view';
+import type { SyntaxNode } from '@lezer/common';
 import type { Sign } from '../live/styling.js';
 import type { Edit } from '../types.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
@@ -225,6 +227,13 @@ const GOING = StateField.define<Going | null>({
   update: (value, { effects, docChanged, selection }) => effects.find((effect) => effect.is(goes))?.value ?? (docChanged || selection !== undefined ? null : value),
 });
 
+/** Whether a place is in a cell of a table, with the bar that ends it: a row written by hand has none yet. */
+const isInCell = (state: EditorState, at: number): boolean => {
+  let node: SyntaxNode | null = syntaxTree(state).resolveInner(at, 0);
+  while (node !== null && !/^Table(?:Row|Header)$/.test(node.name)) node = node.parent;
+  return node !== null && node.getChildren('TableDelimiter').some(({ from }) => from >= at);
+};
+
 /** What a person does with the text; a command's edit is right as it is. */
 const PERSONS = /^(?:delete|move|input$|input\.(?:type|paste|drop)$)/;
 /** Enter in a list or a quote is the element's own, and goes by the name of its commands; one that ends them begins before the words, and breaks nothing. */
@@ -245,7 +254,11 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
     if (!composes && !PERSONS.test(event) && event !== 'input.format') return transaction;
     const { main, ranges } = state.selection;
     const edits: (Range & { insert: string })[] = [];
-    transaction.changes.iterChanges((from, to, _start, _end, inserted) => void edits.push({ from, to, insert: inserted.toString() }));
+    transaction.changes.iterChanges((from, to, _start, _end, inserted) => {
+      const insert = inserted.toString();
+      /** A bar typed in a cell would end it. */
+      edits.push({ from, to, insert: insert === '|' && event.startsWith('input.type') && isInCell(state, from) ? '\\|' : insert });
+    });
     const [{ from, to, insert }] = edits;
     const isOne = edits.length === 1 && ranges.length === 1;
     const isBreak = isOne && insert.includes('\n') && (event !== 'input.format' || (NEXT_LINE.test(insert) && !signsOf(state, from).some((sign) => sign.opens === true && sign.to > from && sign.from <= from)));
