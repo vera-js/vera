@@ -216,9 +216,10 @@ const serveField = (host: MarkdownHost, field: HTMLTextAreaElement, way: Way, ea
     if (files(data, live.state.from, data.getData('text/plain'))) return event.preventDefault();
     if (asked) return;
     const { state } = live;
+    if (live.kept(data)) return event.preventDefault();
     let change: MarkdownChange | null = null;
     for (const { paste } of plugins()) change ??= paste?.(data, state) ?? null;
-    change ??= live.linked(data);
+    change ??= live.linked(data.getData('text/plain'));
     if (change !== null && live.apply(change)) event.preventDefault();
   };
   /** With `accepts-files` a file never opens in place of the page, whoever takes it: at the `dragover` nobody can be asked yet. */

@@ -8,7 +8,6 @@ import { Prec } from '@codemirror/state';
 import type { EditorState, Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
-import type { Given } from '../live/live.js';
 import { isOpenable, readAddress } from '../markdown-editor/address.js';
 import { frontAt, isRaw } from './gaps.js';
 
@@ -139,7 +138,7 @@ const markdownOf = (state: EditorState, from: number, to: number): string => {
 };
 
 /** `past`: the place on the other side of the signs beside one. `wordsOf`: where the words of a line begin. */
-export const copied = (past: (state: EditorState, at: number, forward: boolean) => number, wordsOf: (state: EditorState, at: number) => number, sumOf: Given['sumOf']): Extension => {
+export const copied = (past: (state: EditorState, at: number, forward: boolean) => number, wordsOf: (state: EditorState, at: number) => number): Extension => {
   const copy = (event: ClipboardEvent, view: EditorView): boolean => {
     const { state } = view;
     const { main, ranges } = state.selection;
@@ -156,7 +155,7 @@ export const copied = (past: (state: EditorState, at: number, forward: boolean) 
     const { html, text } = copyOf(state, from, to, isWhole);
     data.clearData();
     data.setData('text/plain', text);
-    data.setData('text/html', within(isWhole ? 'div' : 'span', { html, text }, ` data-vera-markdown="${escaped(`${sumOf(text)} ${sign}${markdownOf(state, from, to)}`)}"`).html);
+    data.setData('text/html', within(isWhole ? 'div' : 'span', { html, text }, ` data-vera-markdown="${text === '' ? '' : escaped(sign + markdownOf(state, from, to))}"`).html);
     event.preventDefault();
     if (event.type === 'cut' && !state.readOnly) view.dispatch({ changes: { from: main.from, to: main.to }, scrollIntoView: true, userEvent: 'delete.cut' });
     return true;

@@ -471,7 +471,7 @@ export const unseen = (given: Given): Extension => {
       },
     ),
     filterOf(signsOf, given.freed),
-    copied(other, (state, at) => wordsAt(signsOf(state, at), at), given.sumOf),
+    copied(other, (state, at) => wordsAt(signsOf(state, at), at)),
     Prec.high(
       keymap.of([
         { key: 'Enter', run: paragraph, shift: softBreak },

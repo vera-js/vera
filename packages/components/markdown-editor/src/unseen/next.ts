@@ -8,6 +8,7 @@ import type { Extension, TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import type { Given, NextLooks } from '../live/live.js';
+import { placeIn } from './place.js';
 import type { EmphasisKind } from '../types.js';
 
 const NODE: Record<string, EmphasisKind> = { StrongEmphasis: 'bold', Emphasis: 'italic', Strikethrough: 'strike' };
@@ -42,8 +43,10 @@ const WANTED = StateField.define<Wanted | null>({
 });
 
 /** `past`: the places on the two sides of the signs at the caret. `placeOf`: where the next letter goes. */
-export const nextLooks = ({ restyle, looks: facet }: Given, past: (state: EditorState, at: number, forward: boolean) => number, placeOf: (state: EditorState) => number): Extension => {
+export const nextLooks = (given: Given, past: (state: EditorState, at: number, forward: boolean) => number, placeOf: (state: EditorState) => number): Extension => {
+  const { restyle, looks: facet } = given;
   const own: NextLooks = {
+    place: (state, markdown) => placeIn(state, markdown, given, past),
     isBetween: (state) => {
       const { main, ranges } = state.selection;
       if (!main.empty || ranges.length > 1) return false;

@@ -6,7 +6,7 @@
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxTree } from '@codemirror/language';
 import { Compartment, Facet, Prec } from '@codemirror/state';
-import type { EditorState, Extension } from '@codemirror/state';
+import type { EditorState, Extension, TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
@@ -18,6 +18,7 @@ import { movedBlock } from '../markdown-editor/move.js';
 import { NAMES } from '../markdown-editor/names.js';
 import { adoptLook } from './look.js';
 import { styling, symbolsShown, unseenAt } from './styling.js';
+import { kept } from './kept.js';
 import { drawnTables, stepCell } from './tables.js';
 import type { unseen } from '../unseen/unseen.js';
 import type { EmphasisKind, MarkdownChange, MarkdownMarks, MarkdownState, Symbols } from '../types.js';
@@ -28,6 +29,8 @@ export type NextLooks = {
   isBetween: (state: EditorState) => boolean;
   on: (state: EditorState) => ReadonlySet<EmphasisKind>;
   toggle: (view: EditorView, kind: EmphasisKind) => void;
+  /** A copy that comes back, in its place; null where only its words may go in. */
+  place: (state: EditorState, markdown: string) => TransactionSpec | null;
 };
 const looks = Facet.define<NextLooks, NextLooks | undefined>({ combine: ([given]) => given });
 /** What `./unseen` works with and is this module's, handed in so that it is not there twice. */
@@ -36,8 +39,8 @@ export type Given = {
   freed: typeof freed;
   /** Bold, italic or strikethrough on these letters of a text and on no other, on or off. */
   restyle: (kind: EmphasisKind, state: MarkdownState) => MarkdownChange | null;
+  parse: typeof parse;
   looks: typeof looks;
-  sumOf: typeof sumOf;
 };
 /** What `./unseen` gives, for `never`: the caller has loaded it. */
 export type Rules = typeof unseen | null;
@@ -57,7 +60,9 @@ export interface Live extends FieldEditor {
   /** Enter in a list or a quote; null where it is the editor's own. */
   entered: () => MarkdownChange | null;
   /** An address pasted over words, as their link. */
-  linked: (data: DataTransfer) => MarkdownChange | null;
+  linked: (pasted: string) => MarkdownChange | null;
+  /** Takes in a copy out of an editor of ours, with its looks. */
+  kept: (data: DataTransfer) => boolean;
   showSymbols: (when: Symbols, rules: Rules) => void;
   /** Goes to the next cell of the table the caret is in, or the one before. */
   stepCell: (back: boolean) => boolean;
@@ -80,16 +85,11 @@ const MARKDOWN = [language, Prec.low([asTyped, support])];
 const isEmphasis = (name: string): name is EmphasisKind => name === 'bold' || name === 'italic' || name === 'strike';
 const isCommand = (name: string): name is MarkdownCommand => Object.hasOwn(COMMANDS, name);
 
-/** What `./unseen` writes on a copy: its Markdown, behind the sum of its letters. */
-const KEPT = 'data-vera-markdown';
-/** The words of a copy, as a number: a page may keep our element around words that were changed since, and its Markdown is not theirs. */
-const sumOf = (text: string): string => String([...text.replace(/[^\p{L}\p{N}]/gu, '')].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)!) % 1000000007, 7));
-
 const { parser } = markdownLanguage;
 const parse = (text: string) => parser.parse(text);
 const restyle: Given['restyle'] = (kind, { text, from, to }) => emphasized(text, from, to, kind, parse, undefined, true);
 
-const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules({ words: unseenAt, freed, restyle, looks, sumOf })];
+const symbolsOf = (when: Symbols, rules: Rules): Extension => [symbolsShown.of(when), rules === null ? [] : rules({ words: unseenAt, freed, restyle, parse, looks })];
 
 export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live => {
   const signs = new Compartment();
@@ -138,17 +138,17 @@ export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live =>
       return its === undefined ? marks : { ...marks, on: new Set([...[...marks.on].filter((name) => !isEmphasis(name)), ...its]) };
     },
     entered: () => entered(editor.state),
-    linked: (data: DataTransfer) => {
-      const { state } = editor;
-      const { from, to } = state;
-      const html = data.getData('text/html');
-      /** Out of an editor of ours: read in a document that runs and loads nothing. */
-      const kept = html.includes(KEPT) ? (new DOMParser().parseFromString(html, 'text/html').querySelector(`[${KEPT}]`)?.getAttribute(KEPT) ?? '') : '';
-      const plain = data.getData('text/plain');
-      const sum = `${sumOf(plain)} `;
-      const insert = kept.startsWith(sum) ? kept.slice(sum.length) : '';
-      const end = from + insert.length;
-      return pastedLink(state, plain) ?? (insert === '' || fencesOf(state.text).some(([start, last]) => from > start && from <= last) ? null : { from, to, insert, select: [end, end] });
+    linked: (pasted: string) => pastedLink(editor.state, pasted),
+    kept: (data: DataTransfer) => {
+      const { text, from, to } = editor.state;
+      const markdown = fencesOf(text).some(([start, end]) => from > start && from <= end) ? null : kept(data, parse);
+      if (markdown === null) return false;
+      const own = view.state.facet(looks);
+      const end = from + markdown.length;
+      const change = own === undefined ? { changes: { from, to, insert: markdown }, selection: { anchor: end }, userEvent: 'input.paste' } : own.place(view.state, markdown);
+      if (change === null) return false;
+      view.dispatch(change, { scrollIntoView: true });
+      return true;
     },
     showSymbols: (when: Symbols, rules: Rules) => view.dispatch({ effects: signs.reconfigure(symbolsOf(when, rules)) }),
     stepCell: (back: boolean) => stepCell(view, back),
