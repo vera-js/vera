@@ -226,6 +226,19 @@ test('Enter ends a look and begins it again, and at its edge leaves it whole', (
   const list = open('- **a|b**');
   live.apply(live.entered());
   assert.equal(show(list), '- **a**\n- **|b**', 'the next item of a list');
+  for (const [text, want] of [
+    ['- a\n- |', '- a\n\n|'],
+    ['> a\n> |', '> a\n\n|'],
+    ['> - a\n> - |', '> - a\n>\n> |'],
+    ['1. a\n2. |\n3. b', '1. a\n\n|\n\n3. b'],
+    ['> **a|b**', '> **a**\n> **|b**'],
+  ]) {
+    const view = open(text);
+    live.apply(live.entered());
+    assert.equal(show(view), want, text);
+    undo(view);
+    assert.equal(view.state.doc.toString(), text.replace('|', ''), `${text}: one step back`);
+  }
 });
 
 test('a limit counts what an edit came to: one that has no room for its signs does not happen, and no half of it', () => {

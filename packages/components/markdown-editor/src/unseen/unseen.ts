@@ -227,7 +227,7 @@ const GOING = StateField.define<Going | null>({
 
 /** What a person does with the text; a command's edit is right as it is. */
 const PERSONS = /^(?:delete|move|input$|input\.(?:type|paste|drop)$)/;
-/** Enter in a list or a quote is the element's own, and goes by the name of its commands. */
+/** Enter in a list or a quote is the element's own, and goes by the name of its commands; one that ends them begins before the words, and breaks nothing. */
 const NEXT_LINE = /^\n[\s>*+\-\d.)[\]]*$/;
 
 const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
@@ -248,7 +248,7 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
     transaction.changes.iterChanges((from, to, _start, _end, inserted) => void edits.push({ from, to, insert: inserted.toString() }));
     const [{ from, to, insert }] = edits;
     const isOne = edits.length === 1 && ranges.length === 1;
-    const isBreak = isOne && insert.includes('\n') && (event !== 'input.format' || NEXT_LINE.test(insert));
+    const isBreak = isOne && insert.includes('\n') && (event !== 'input.format' || (NEXT_LINE.test(insert) && !signsOf(state, from).some((sign) => sign.opens === true && sign.to > from && sign.from <= from)));
     if (event === 'input.format' && !isBreak) return transaction;
     const written = ({ changes, caret }: Made, going: Going | null = null): TransactionSpec => ({
       changes,
