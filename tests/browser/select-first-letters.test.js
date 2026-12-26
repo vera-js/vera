@@ -51,6 +51,8 @@ const active = () => rows().find((row) => row.hasAttribute('data-active'))?.text
 const isOpen = () => part('menu').getAttribute('data-state') === 'open';
 /** Opened by a real key with every frame held back; the list is drawn and the focus is still on the trigger. */
 const openHeld = async () => {
+  /** An opening before this one may be less than a frame ago, on a busy machine whose keys come fast: its frame would move the focus in this one (WebKit, 13 of 150 under load). */
+  await frames();
   part('trigger').focus();
   hold();
   await sendKeys({ press: 'Enter' });

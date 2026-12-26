@@ -2396,7 +2396,8 @@ from another machine, or after that is undone, has a variable changed.
   frames where the frame before it, which had held working components, was removed in the same turn; none of 408 with that frame left in the page, and none of 408 with 200 ms between them. Holding the script element changed nothing
   (6 of 408), nor did a busy machine. Without Vera: a bare page that wrote such frames lost 3 of 150 once, then none of 1,000 and none of 240; inside the test runner none of 402. So it seems to need no code of ours, and what in the
   removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
-  Consequence: a test that writes frame after frame takes them away when its last row has ended (`tests/browser/select-late-options.test.js`).
+  **2026-12-26, Linux (CI, WebKit 27 by Playwright): it comes with every frame left in the page too,** in 2 of the file's 6 such rows in one run: five modules fetched within 11 ms, 15 s later nothing had run, no error.
+  Consequence: a test that writes frame after frame takes them away when its last row has ended, and on WebKit begins a row anew whose script never ran (`tests/browser/select-late-options.test.js`).
 
 ## Competitors, as their own benchmark entries write them
 

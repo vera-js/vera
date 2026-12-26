@@ -56,7 +56,8 @@ if (ROW) {
 const row = (spec) => {
   const result = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url)], {
     encoding: 'utf8',
-    env: { ...process.env, VERA_PARSE_ROW: JSON.stringify(spec) },
+    /** No seeds of the run's: `fuzz-seeds.mjs` prints them as it loads, in front of the answer. */
+    env: { ...process.env, VERA_FUZZ_ROTATE: '', VERA_FUZZ_SEEDS: '', VERA_PARSE_ROW: JSON.stringify(spec) },
   });
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout);
@@ -450,6 +451,17 @@ test('never disagrees with parse5 — it matches or it declines', () => {
  * made with the bare-`render()` message: a literal match pins the wording and leaves the meaning
  * free to drift away from it.
  */
+test('a row in a process of its own answers alone, also where the run has seeds to print (as in CI)', () => {
+  const { VERA_FUZZ_SEEDS: before } = process.env;
+  process.env.VERA_FUZZ_SEEDS = '5';
+  try {
+    assert.deepEqual(row({ markup: '<b>x</b>' }), { said: [], children: 1 });
+  } finally {
+    if (before === undefined) delete process.env.VERA_FUZZ_SEEDS;
+    else process.env.VERA_FUZZ_SEEDS = before;
+  }
+});
+
 test('the unparsed-markup warning fires only for markup this DOM declines', () => {
   const warnsFor = (markup) => {
     const { said, children } = row({ markup });
