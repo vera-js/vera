@@ -435,6 +435,17 @@ test('never disagrees with parse5 — it matches or it declines', () => {
   assert.ok(agreed >= CORPUS.length * 0.6, `only ${agreed} of ${CORPUS.length} parsed — too many declines to be useful`);
 });
 
+test('a row in a process of its own answers alone, also where the run has seeds to print (as in CI)', () => {
+  const { VERA_FUZZ_SEEDS: before } = process.env;
+  process.env.VERA_FUZZ_SEEDS = '5';
+  try {
+    assert.deepEqual(row({ markup: '<b>x</b>' }), { said: [], children: 1 });
+  } finally {
+    if (before === undefined) delete process.env.VERA_FUZZ_SEEDS;
+    else process.env.VERA_FUZZ_SEEDS = before;
+  }
+});
+
 /**
  * **The warning for unparsed markup has to describe the parser that exists.**
  *
@@ -451,17 +462,6 @@ test('never disagrees with parse5 — it matches or it declines', () => {
  * made with the bare-`render()` message: a literal match pins the wording and leaves the meaning
  * free to drift away from it.
  */
-test('a row in a process of its own answers alone, also where the run has seeds to print (as in CI)', () => {
-  const { VERA_FUZZ_SEEDS: before } = process.env;
-  process.env.VERA_FUZZ_SEEDS = '5';
-  try {
-    assert.deepEqual(row({ markup: '<b>x</b>' }), { said: [], children: 1 });
-  } finally {
-    if (before === undefined) delete process.env.VERA_FUZZ_SEEDS;
-    else process.env.VERA_FUZZ_SEEDS = before;
-  }
-});
-
 test('the unparsed-markup warning fires only for markup this DOM declines', () => {
   const warnsFor = (markup) => {
     const { said, children } = row({ markup });

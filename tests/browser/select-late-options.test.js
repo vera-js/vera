@@ -38,19 +38,24 @@ const read = (form, name) => {
   };
 };
 
-/** A page in a frame of its own, as far as the select's script has run and the parser is in its list. */
-const begun = async (first, rest, when) => {
-  const frame = opened();
-  const page = frame.contentDocument;
-  page.open();
+/** Waits until the select's script has run in the frame. To be asked for before the script is written, so it can say what the frame met. */
+const definedIn = (frame) => {
   const says = frameSays(frame);
-  const defined = async () => {
+  return async () => {
     try {
       await until(() => frame.contentWindow.customElements.get('vera-select'), () => `the select is defined in the frame; ${says()}`, 15000 / TURNS);
     } catch (error) {
       throw new NeverRan(error.message);
     }
   };
+};
+
+/** A page in a frame of its own, as far as the select's script has run and the parser is in its list. */
+const begun = async (first, rest, when) => {
+  const frame = opened();
+  const page = frame.contentDocument;
+  page.open();
+  const defined = definedIn(frame);
   page.write('<!doctype html><title>late</title><body>');
   if (when === 'before the element') {
     page.write(SCRIPT);
@@ -105,14 +110,19 @@ for (const [name, [first, rest]] of Object.entries(LISTS))
 
 it("cleared by '', then its markup changed: a form still sends nothing for it (CONTROL: before, the one `selected`)", async function () {
   this.timeout(30000);
-  const frame = opened();
-  const page = frame.contentDocument;
-  page.open();
-  page.write(`<!doctype html><title>cleared</title><body><form><vera-select name="vera"><option value="a">Alpha</option><option value="c" selected>Gamma</option></vera-select></form>${SCRIPT}`);
-  page.close();
+  const page = await inTurns(async () => {
+    const frame = opened();
+    const its = frame.contentDocument;
+    its.open();
+    const defined = definedIn(frame);
+    its.write(`<!doctype html><title>cleared</title><body><form><vera-select name="vera"><option value="a">Alpha</option><option value="c" selected>Gamma</option></vera-select></form>${SCRIPT}`);
+    its.close();
+    await defined();
+    return its;
+  });
   const vera = page.querySelector('vera-select');
   const form = page.querySelector('form');
-  await until(() => vera.shadowRoot?.querySelector('[part="trigger"]'), 'it is drawn', 15000);
+  await until(() => vera.shadowRoot?.querySelector('[part="trigger"]'), 'it is drawn', 5000);
   expect(read(form, 'vera').sent, 'CONTROL').to.deep.equal(['c']);
   vera.value = '';
   vera.insertAdjacentHTML('beforeend', '<option value="d">Delta</option>');
