@@ -9,6 +9,7 @@ const external = [
   '@verajs/core',
   '@vera-components/markdown-editor/live',
   '@vera-components/markdown-editor/unseen',
+  '@vera-components/markdown-editor/cells',
   '@codemirror/commands',
   '@codemirror/lang-markdown',
   '@codemirror/language',
@@ -51,6 +52,8 @@ export default [
   defaultRollupConfig(`${pkg.filename}-typography`, external, mangle, { input: 'src/typography/typography.ts', alwaysExternal: external }),
   /** `./unseen`: editing beside signs that are never seen, loaded by the element for `symbols="never"`. */
   defaultRollupConfig(`${pkg.filename}-unseen`, external, mangle, { input: 'src/unseen/unseen.ts', alwaysExternal: external }),
+  /** `./cells`: a table that is typed in as a table, loaded by `./unseen` where the text has one. */
+  defaultRollupConfig(`${pkg.filename}-cells`, external, mangle, { input: 'src/cells/cells.ts', alwaysExternal: external }),
   /** `./place`: the caret and undo, kept over a reload. */
   defaultRollupConfig(`${pkg.filename}-place`, external, mangle, { input: 'src/place/place.ts', alwaysExternal: external }),
 ];

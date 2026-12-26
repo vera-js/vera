@@ -11,6 +11,10 @@ export const PROSE: Record<string, Prose> = {
     `could not load its live editor, so the textarea stays (${why}).`,
     'Install the CodeMirror packages the README lists, and see that the extensions of every plugin load; with no bundler, map @vera-components/markdown-editor/live and them.',
   ],
+  'markdown-editor-no-cells': (why) => [
+    `could not load, so a table shows its signs where the caret is in it (${why}).`,
+    'With symbols="never" a text with a table asks for it: with no bundler, map @vera-components/markdown-editor/cells beside the other entries.',
+  ],
   'markdown-editor-unknown-command': (name, attribute) => [
     `has a button with ${attribute}="${name}", which is no command, so it does nothing.`,
     'Write one of the README\'s, or add the command with a plugin before the element connects.',

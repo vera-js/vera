@@ -57,7 +57,7 @@ const gridsOf = (state: EditorState): Grid[] => {
     for (const { cells } of rows) cells.forEach(({ from, to }, i) => (widths[i] = Math.max(widths[i] ?? 3, widthOf(state.sliceDoc(from, to)))));
     const line = state.doc.lineAt(dashes.from);
     const aligned = line.text.trim().replace(/^\||\|$/g, '').split('|').map((each) => /^\s*(:)?-+(:)?\s*$/.exec(each) ?? []).map(([, left, right]) => (right === undefined ? '' : left === undefined ? 'right' : 'center'));
-    grids.push({ from: rows[0].from, to: rows[rows.length - 1].to, rows, dashes: [line.from - 1, line.to], widths, aligned });
+    grids.push({ from: rows[0].from, to: Math.max(rows[rows.length - 1].to, line.to), rows, dashes: [line.from - 1, line.to], widths, aligned });
   }
   return grids;
 };

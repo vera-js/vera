@@ -54,10 +54,13 @@ What follows is written with the tag's names, and holds for both.
   notes, the marks, a file's line) is a CodeMirror theme, in no cascade layer, as CodeMirror's own is: a rule of yours in no layer wins over it by
   specificity, and a class of a layer (a Tailwind utility) does not. Change those inner parts through the `--vera-*` tokens.
 - **`symbols="never"`** keeps the signs out of sight at the caret too, for people who don't know Markdown. The text is the same Markdown. Its rules for editing are an entry of their own,
-  `@vera-components/markdown-editor/unseen`, which the element imports with the live one; with no bundler, map it too.
+  `@vera-components/markdown-editor/unseen`, which the element imports with the live one; with no bundler, map it too, and `@vera-components/markdown-editor/cells`, which it asks for where the text has a table.
   - **Bold, italic and strikethrough before the words:** pressed with nothing chosen and the caret in no word, they are for what is typed next, over spaces and Enter too. The button is on
     from the press. A move of the caret gives it up, and in a word the press is still the word's. `beforeformat` fires at the press, with a change that changes nothing, and canceled there is no look to come. A
     look that Markdown cannot write right against the letter beside it is left off: no other letter is changed.
+  - **A table is typed in as a table.** The caret goes from cell to cell with the arrows, Home and End stay in the cell, and no key takes a bar: taking out over several cells empties them, and the
+    whole table goes only when all of it is chosen. A column is as wide as its longest cell, up to 20em, and a table wider than the box scrolls. One in a quote or a list stays text. Without the
+    entry a table shows its signs where the caret is in it, and development says so (`markdown-editor-no-cells`).
   - **A copy keeps its looks:** a mail, a page or a word processor gets headings, lists, quotes, tables, links and the rest as HTML, and a plain text the words as they are seen, with `- ` and `1. ` before
     items and tabs between cells. A choice that begins in the middle of a bold word is bold. An editor of ours gets the Markdown itself, in every mode of `symbols` and without the entry for rich pastes.
     It comes on the HTML's outer element, `data-vera-markdown`, which any page can write too, so it goes in only where a reader saw all of it: its words are those of the plain text, sign for

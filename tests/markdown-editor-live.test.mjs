@@ -12,6 +12,7 @@ const UTILS = new URL('../packages/components-utils/src/index.ts', import.meta.u
 /** The sources name each other as the build writes them, and the helpers by the name the build inlines. */
 registerHooks({
   resolve: (specifier, context, next) => {
+    if (specifier === '@vera-components/markdown-editor/cells') return next(new URL('../packages/components/markdown-editor/src/cells/cells.ts', import.meta.url).href, context);
     if (specifier === '@verajs/components-utils') return next(UTILS, context);
     if (specifier === '@verajs/field-editor') return next(new URL('../packages/field-editor/src/index.ts', import.meta.url).href, context);
     if (specifier === '@verajs/shared-utils') return next(new URL('../packages/shared-utils/src/index.ts', import.meta.url).href, context);

@@ -10,6 +10,7 @@ import { extendSeeds } from './fuzz-seeds.mjs';
 
 registerHooks({
   resolve: (specifier, context, next) => {
+    if (specifier === '@vera-components/markdown-editor/cells') return next(new URL('../packages/components/markdown-editor/src/cells/cells.ts', import.meta.url).href, context);
     const own = /^@verajs\/([\w-]+)$/.exec(specifier)?.[1];
     if (own !== undefined) return next(new URL(`../packages/${own}/src/index.ts`, import.meta.url).href, context);
     return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);

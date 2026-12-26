@@ -33,7 +33,7 @@ const read = (parse: Given['parse'], text: string, lead: string): Letter[] => {
   return looks.flatMap((its, at) => (isHidden.has(at) || text[at].trim() === '' ? [] : [{ at, letter: text[at], looks: its }]));
 };
 const lettersIn = (letters: readonly Letter[]): string => letters.map(({ letter }) => letter).join('');
-const said = (letters: readonly Letter[]): string => letters.map(({ letter, looks }) => letter + [...looks].sort().join()).join('|');
+const spelled = (letters: readonly Letter[]): string => letters.map(({ letter, looks }) => letter + [...looks].sort().join()).join('|');
 
 /** Where writing goes on behind the last letter that was pasted, which ends at `at`: in a look that ends there, behind a link and code, and after the spaces that came along. */
 const endOf = (text: string, at: number, pasted: string): number => {
@@ -79,7 +79,7 @@ const withLooks = (state: EditorState, markdown: string, { parse, restyle }: Giv
         const now = cuts.length === 0 ? next : cut.apply(newDoc).toString();
         const letters = read(parse, now, '');
         const end = letters.length - under.length;
-        if (end <= over.length || said(letters.slice(0, over.length)) !== said(over) || lettersIn(letters.slice(over.length, end)) !== own || said(letters.slice(end)) !== said(under)) continue;
+        if (end <= over.length || spelled(letters.slice(0, over.length)) !== spelled(over) || lettersIn(letters.slice(over.length, end)) !== own || spelled(letters.slice(end)) !== spelled(under)) continue;
         return { changes: changes.compose(cut), selection: { anchor: endOf(now, letters[end - 1].at + 1, words) }, userEvent: 'input.format' };
       }
     }
@@ -93,7 +93,7 @@ const withLooks = (state: EditorState, markdown: string, { parse, restyle }: Giv
   const there = lettersOf(region);
   const [over, under] = [there.filter(({ at }) => at < from - low), there.filter(({ at }) => at >= to - low)];
   const own = lettersOf(words);
-  const want = said([...over, ...own, ...under]);
+  const want = spelled([...over, ...own, ...under]);
   const places = [...new Set([from, ...(from === to ? [past(state, from, true), past(state, from, false)] : [])])].filter((at) => at >= low && at <= high).map((at) => at - low);
   /** With the letters it reads as; the place of a paste that has none. */
   const done = (next: string, letters: readonly Letter[], at: number): TransactionSpec => {
@@ -104,7 +104,7 @@ const withLooks = (state: EditorState, markdown: string, { parse, restyle }: Giv
   for (const at of places) {
     const next = region.slice(0, at) + words + region.slice(at + cut);
     const now = lettersOf(next);
-    if (said(now) === want) return done(next, now, at);
+    if (spelled(now) === want) return done(next, now, at);
   }
 
   /** The words without their looks, which they are given again one after the other. */
@@ -137,7 +137,7 @@ const withLooks = (state: EditorState, markdown: string, { parse, restyle }: Giv
     const now = lettersOf(next);
     const end = over.length + own.length;
     /** A look of its own it may lose, where Markdown has no way to write it; one of the words around it never. */
-    if (said(now.slice(0, over.length)) === said(over) && said(now.slice(end)) === said(under) && lettersIn(now.slice(over.length, end)) === lettersIn(own)) return done(next, now, at);
+    if (spelled(now.slice(0, over.length)) === spelled(over) && spelled(now.slice(end)) === spelled(under) && lettersIn(now.slice(over.length, end)) === lettersIn(own)) return done(next, now, at);
   }
   return null;
 };

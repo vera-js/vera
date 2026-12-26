@@ -21,6 +21,7 @@ import type { Sign } from '../live/styling.js';
 import type { Given } from '../live/live.js';
 import { copied } from './copied.js';
 import { nextLooks } from './next.js';
+import { tables } from './tables.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';
 import { isEmpty, isGap, isRaw, quoteOf } from './gaps.js';
@@ -471,6 +472,7 @@ export const unseen = (given: Given): Extension => {
       },
     ),
     filterOf(signsOf, given.freed),
+    tables(given),
     copied(other, (state, at) => wordsAt(signsOf(state, at), at)),
     Prec.high(
       keymap.of([

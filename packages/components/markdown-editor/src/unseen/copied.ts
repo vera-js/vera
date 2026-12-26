@@ -19,7 +19,7 @@ const LEAF = /^(?:Paragraph|Task|TableCell|(?:ATX|Setext)Heading\d)$/;
 const SIGN = /Mark$|^(?:TaskMarker|LinkTitle|LinkLabel)$/;
 
 const escaped = (text: string): string => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
-const said = (text: string): Copy => ({ html: escaped(text).replace(/\n/g, '<br>'), text });
+const plainly = (text: string): Copy => ({ html: escaped(text).replace(/\n/g, '<br>'), text });
 const joined = (copies: readonly Copy[], between = ''): Copy => ({ html: copies.map(({ html }) => html).join(''), text: copies.map(({ text }) => text).join(between) });
 const within = (tag: string, { html, text }: Copy, more = ''): Copy => ({ html: `<${tag}${more}>${html}</${tag}>`, text });
 const childrenOf = ({ firstChild }: SyntaxNode): SyntaxNode[] => {
@@ -36,11 +36,11 @@ const copyOf = (state: EditorState, from: number, to: number, isWhole: boolean):
 
   const inline = (node: SyntaxNode): Copy => {
     const { name } = node;
-    if (name === 'Escape') return said(slice(node.from + 1, node.to));
-    if (name === 'HardBreak') return said('\n');
+    if (name === 'Escape') return plainly(slice(node.from + 1, node.to));
+    if (name === 'HardBreak') return plainly('\n');
     if (name === 'URL') {
       const address = slice(node.from, node.to);
-      return link(/^[a-z][a-z\d+.-]*:/i.test(address) ? address : `${address.includes('@') ? 'mailto:' : 'http://'}${address}`, said(address));
+      return link(/^[a-z][a-z\d+.-]*:/i.test(address) ? address : `${address.includes('@') ? 'mailto:' : 'http://'}${address}`, plainly(address));
     }
     const isLink = name === 'Link' || name === 'Image';
     const parts: Copy[] = [];
@@ -49,7 +49,7 @@ const copyOf = (state: EditorState, from: number, to: number, isWhole: boolean):
     /** A line of an item or a quote begins with what is no word of it. */
     const words = (end: number): void => {
       const text = slice(at, end).replace(/\n[ \t]+/g, '\n');
-      parts.push(said(isAfterSign && LEAF.test(name) ? text.replace(/^[ \t]+/, '') : text));
+      parts.push(plainly(isAfterSign && LEAF.test(name) ? text.replace(/^[ \t]+/, '') : text));
     };
     let address = '';
     for (const child of childrenOf(node)) {
@@ -71,11 +71,11 @@ const copyOf = (state: EditorState, from: number, to: number, isWhole: boolean):
   };
 
   const row = (node: SyntaxNode): Copy => {
-    const cells: Copy[] = [said('')];
+    const cells: Copy[] = [plainly('')];
     /** An empty cell has no node: the bars tell. */
     for (const child of childrenOf(node)) {
-      if (child.name === 'TableCell') cells[cells.length - 1] = isIn(child) ? inline(child) : said('');
-      else if (child.from > node.from && child.to < node.to) cells.push(said(''));
+      if (child.name === 'TableCell') cells[cells.length - 1] = isIn(child) ? inline(child) : plainly('');
+      else if (child.from > node.from && child.to < node.to) cells.push(plainly(''));
     }
     const its = cells.map((cell) => within(node.name === 'TableHeader' ? 'th' : 'td', cell));
     return within('tr', joined(its, '\t'));
@@ -91,7 +91,7 @@ const copyOf = (state: EditorState, from: number, to: number, isWhole: boolean):
       const task = item.getChild('Task')?.getChild('TaskMarker');
       const box = task ? (/x/i.test(state.sliceDoc(task.from, task.to)) ? '☑ ' : '☐ ') : '';
       const [first, ...rest] = childrenOf(item).filter((child) => !SIGN.test(child.name) && isIn(child));
-      const words = first === undefined ? said('') : LEAF.test(first.name) ? inline(first) : block(first);
+      const words = first === undefined ? plainly('') : LEAF.test(first.name) ? inline(first) : block(first);
       const all = joined([words, ...rest.map(block)], '\n');
       return { html: `<li>${box}${all.html}</li>`, text: `${sign} ${box}${all.text}`.replace(/\n(?=.)/g, `\n${' '.repeat(sign.length + 1)}`) };
     });
@@ -110,7 +110,7 @@ const copyOf = (state: EditorState, from: number, to: number, isWhole: boolean):
     if (name === 'Table') return within('table', joined([...node.getChildren('TableHeader'), ...node.getChildren('TableRow')].filter(isIn).map(row), '\n'));
     const code = node.getChildren('CodeText');
     const text = (code.length > 0 ? code : [node]).map((each) => slice(each.from, each.to)).join('');
-    return code.length > 0 ? { html: `<pre><code>${escaped(text)}</code></pre>`, text } : within('p', said(text));
+    return code.length > 0 ? { html: `<pre><code>${escaped(text)}</code></pre>`, text } : within('p', plainly(text));
   };
   const blocks = (nodes: readonly SyntaxNode[]): Copy => joined(nodes.filter((node) => !SIGN.test(node.name) && isIn(node)).map(block), '\n\n');
 

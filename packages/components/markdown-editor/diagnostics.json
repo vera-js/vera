@@ -2,6 +2,14 @@
   "url": "https://verajs.dev/e/",
   "entries": [
     {
+      "code": "markdown-editor-no-cells",
+      "params": [
+        "why"
+      ],
+      "message": "could not load, so a table shows its signs where the caret is in it ({why}).",
+      "fix": "With symbols=\"never\" a text with a table asks for it: with no bundler, map @vera-components/markdown-editor/cells beside the other entries."
+    },
+    {
       "code": "markdown-editor-no-live",
       "params": [
         "why"

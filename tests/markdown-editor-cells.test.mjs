@@ -8,8 +8,11 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { extendSeeds } from './fuzz-seeds.mjs';
 
+let isMissing = true;
 registerHooks({
   resolve: (specifier, context, next) => {
+    if (specifier === '@vera-components/markdown-editor/cells' && isMissing) throw new Error('not there');
+    if (specifier === '@vera-components/markdown-editor/cells') return next(new URL('../packages/components/markdown-editor/src/cells/cells.ts', import.meta.url).href, context);
     const own = /^@verajs\/([\w-]+)$/.exec(specifier)?.[1];
     if (own !== undefined) return next(new URL(`../packages/${own}/src/index.ts`, import.meta.url).href, context);
     return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
@@ -31,18 +34,19 @@ const { deleteCharBackward, deleteCharForward, undo } = await import('@codemirro
 const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.url);
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
-const { cells } = await import(new URL('cells/cells.ts', SRC).href);
 
 
 let live;
-const open = (text, at) => {
+/** With its table's entry there, which is loaded where the text has one. */
+const open = async (text, at) => {
   live?.release();
   const field = document.querySelector('textarea');
   field.value = text;
   const no = () => false;
-  live = createLive({ field, label: 'Text', symbols: 'never', rules: (given) => [unseen(given), cells(given)], onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: [] });
+  live = createLive({ field, label: 'Text', symbols: 'never', rules: unseen, onKeyDown: no, onPaste: no, onDrop: no, onMove: no, extensions: [] });
   document.querySelector('div').replaceChildren(live.view.dom);
   parsed(live.view);
+  for (let i = 0; i < (text.includes('- |') ? 200 : 2) && live.view.contentDOM.querySelector('[role=table]') === null; i++) await new Promise((done) => setTimeout(done, 1));
   live.view.dispatch({ selection: { anchor: at } });
   return live.view;
 };
@@ -63,17 +67,37 @@ const show = ({ state }) => {
   const [{ from, to }, text] = [state.selection.main, state.doc.toString()];
   return from === to ? `${text.slice(0, from)}^${text.slice(from)}` : `${text.slice(0, from)}<${text.slice(from, to)}>${text.slice(to)}`;
 };
+const warned = [];
+console.warn = (...args) => warned.push(String(args[0]));
 const T = 'over\n\n| ab | c |\n| - | - |\n| de |  |\n| f | gh |\n\nend';
 
-test('its rows, cells and roles, with a look inside its cell, and none drawn by the other entry', () => {
-  const view = open('| ab | **c** d |\n| :-: | -: |\n| 日本 |  |\n\nend', 2);
+test('where the entry is not there a table shows its signs at the caret, and development says so once', async () => {
+  const view = await open(T, T.indexOf('ab') + 1);
+  type(view, 'x');
+  assert.deepEqual([view.contentDOM.querySelector('[role=table]'), view.contentDOM.textContent.includes('axb')], [null, true]);
+  assert.deepEqual(warned.map((line) => [line.startsWith('[vera]'), line.includes('markdown-editor-no-cells')]), [[true, true]]);
+  isMissing = false;
+  /** CONTROL: with no table it is not asked for, and with one it comes. */
+  assert.equal((await open('no table', 0)).contentDOM.querySelector('[role=table]'), null);
+  assert.notEqual((await open(T, 0)).contentDOM.querySelector('[role=table]'), null);
+  /** Behind the dashes of a table that was just written, when the entry came. */
+  const written = await open('| a | b |', 9);
+  written.dispatch({ changes: { from: 9, insert: '\n| - | - |' }, selection: { anchor: 19 } });
+  parsed(written);
+  for (let i = 0; i < 200 && written.contentDOM.querySelector('[role=table]') === null; i++) await new Promise((done) => setTimeout(done, 1));
+  type(written, 'x');
+  assert.equal(written.state.doc.toString(), '| a | bx |\n| - | - |');
+});
+
+test('its rows, cells and roles, with a look inside its cell, and none drawn by the other entry', async () => {
+  const view = await open('| ab | **c** d |\n| :-: | -: |\n| 日本 |  |\n\nend', 2);
   const rows = [...view.contentDOM.querySelectorAll('[role=table] [role=row]')].map((row) => [...row.querySelectorAll('[role=columnheader],[role=cell]')]);
   assert.deepEqual(rows.map((row) => row.map((cell) => cell.textContent)), [['ab', 'c d'], ['日本', '']]);
   assert.deepEqual(rows.map((row) => row.map((cell) => [cell.style.getPropertyValue('--vera-letters'), cell.style.textAlign].join())), [['4,center', '7,right'], ['4,center', '7,right']]);
   assert.equal(view.contentDOM.querySelector('table'), null);
 });
 
-test('the caret goes from cell to cell, and no key takes a bar', () => {
+test('the caret goes from cell to cell, and no key takes a bar', async () => {
   for (const [from, keys, want] of [
     ['ab', ['ArrowRight', 'ArrowRight', 'ArrowRight', 't1'], '| ab | 1c |'],
     ['gh', ['ArrowLeft', 't1'], '| f1 | gh |'],
@@ -84,7 +108,7 @@ test('the caret goes from cell to cell, and no key takes a bar', () => {
     ['de', ['End', 't|'], '| de\\| |  |'],
     ['f |', ['End', 'Backspace', 'Backspace', 't1'], '| 1 | gh |'],
   ]) {
-    const view = open(T, T.indexOf(from));
+    const view = await open(T, T.indexOf(from));
     for (const key of keys) key[0] === 't' ? type(view, key.slice(1)) : press(view, key);
     const text = view.state.doc.toString();
     assert.equal(text.split('\n').includes(want), true, JSON.stringify([from, keys, text]));
@@ -92,39 +116,39 @@ test('the caret goes from cell to cell, and no key takes a bar', () => {
   }
 });
 
-test('over several cells their words go and the bars stay; with the whole table chosen it goes', () => {
-  const over = (from, to, act) => {
-    const view = open(T, 0);
+test('over several cells their words go and the bars stay; with the whole table chosen it goes', async () => {
+  const over = async (from, to, act) => {
+    const view = await open(T, 0);
     view.dispatch({ selection: { anchor: from, head: to } });
     act(view);
     return view;
   };
   const [ab, gh] = [T.indexOf('ab') + 1, T.indexOf('gh') + 1];
-  assert.equal(show(over(ab, gh, (view) => type(view, 'Z'))), 'over\n\n| aZ^ |  |\n| - | - |\n|  |  |\n|  | h |\n\nend');
-  const view = over(ab, gh, (its) => press(its, 'Delete'));
+  assert.equal(show(await over(ab, gh, (view) => type(view, 'Z'))), 'over\n\n| aZ^ |  |\n| - | - |\n|  |  |\n|  | h |\n\nend');
+  const view = await over(ab, gh, (its) => press(its, 'Delete'));
   assert.equal(show(view), 'over\n\n| a^ |  |\n| - | - |\n|  |  |\n|  | h |\n\nend');
   undo(view);
   assert.equal(view.state.doc.toString(), T);
   const table = T.slice(6, T.indexOf('\n\nend'));
-  assert.equal(over(6, 6 + table.length, (its) => press(its, 'Delete')).state.doc.toString().includes('|'), false);
+  assert.equal((await over(6, 6 + table.length, (its) => press(its, 'Delete'))).state.doc.toString().includes('|'), false);
   /** From the words over it into it: those go, and what lies between stays. */
-  assert.equal(over(2, ab, (its) => press(its, 'Delete')).state.doc.toString(), T.replace('over', 'ov').replace('ab', 'b'));
-  assert.equal(over(gh, T.length - 1, (its) => press(its, 'Delete')).state.doc.toString(), T.replace('gh', 'g').replace('end', 'd'));
+  assert.equal((await over(2, ab, (its) => press(its, 'Delete'))).state.doc.toString(), T.replace('over', 'ov').replace('ab', 'b'));
+  assert.equal((await over(gh, T.length - 1, (its) => press(its, 'Delete'))).state.doc.toString(), T.replace('gh', 'g').replace('end', 'd'));
 });
 
-test('a place beside the words is the words, also where another rule puts the caret; pasted lines are one', () => {
+test('a place beside the words is the words, also where another rule puts the caret; pasted lines are one', async () => {
   for (const [at, want] of [[T.indexOf('| ab'), 'ab'], [T.indexOf(' |\n| -') + 2, 'c'], [T.indexOf('| - |'), 'c']]) {
-    const { head } = open(T, at).state.selection.main;
+    const { head } = (await open(T, at)).state.selection.main;
     const start = T.indexOf(want);
     assert.ok(head >= start && head <= start + want.length, `${at} is ${head}`);
   }
-  const view = open(T, T.indexOf('gh') + 1);
+  const view = await open(T, T.indexOf('gh') + 1);
   view.dispatch(view.state.replaceSelection('1\n\n2'), { userEvent: 'input.paste' });
   assert.equal(view.state.doc.toString(), T.replace('gh', 'g1 2h'));
 });
 
 const seeds = extendSeeds(Array.from({ length: 60 }, (_, i) => i + 1));
-test('seeded keys: the cells are those of a list with a caret in one of them', () => {
+test('seeded keys: the cells are those of a list with a caret in one of them', async () => {
   let keys = 0;
   for (const seed of seeds) {
     let state = seed;
@@ -138,7 +162,7 @@ test('seeded keys: the cells are those of a list with a caret in one of them', (
     if (columns === 1) words.forEach((word, i) => (words[i] = word === '' ? 'z' : word));
     const line = (i) => `|${words.slice(i * columns, (i + 1) * columns).map((word) => (next(2) === 0 ? ` ${word} ` : ` ${word}  `)).join('|')}|`;
     const table = [line(0), `|${' - |'.repeat(columns)}`, ...Array.from({ length: rows - 1 }, (_, i) => line(i + 1))].join('\n');
-    const view = open(`over\n\n${table}\n\nend`, 0);
+    const view = await open(`over\n\n${table}\n\nend`, 0);
     let [cell, at] = [next(words.length), 0];
     const placeOf = () => {
       const boxes = [...view.contentDOM.querySelectorAll('[role=columnheader],[role=cell]')];
