@@ -5,7 +5,7 @@
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
 import { EditorView } from '@codemirror/view';
-import { sendKeys } from '@web/test-runner-commands';
+import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/markdown-editor/dist/development/vera-markdown-editor.js';
 import { ON } from './engine.js';
 import { until } from './until.js';
@@ -44,7 +44,7 @@ it('real keys: words written on in bold, over a space and Enter, taken out again
   over('# Tea\n\na **b** c', 12, async ({ view, text, reads }) => {
     expect(text(), ON).to.equal('Tea\n\na b c');
     await reads({ type: ' x' }, '# Tea\n\na **b x** c', 'Tea\n\na b x c');
-    await reads({ press: 'Enter' }, '# Tea\n\na **b x**\n c', 'Tea\n\na b x\n c');
+    await reads({ press: 'Enter' }, '# Tea\n\na **b x**\n\n c', 'Tea\n\na b x\n\n c');
     await reads({ press: 'Backspace' }, '# Tea\n\na **b x** c', 'Tea\n\na b x c');
     /** The space before the letter taken out stands outside the signs. */
     for (const [want, sight] of [['a **b**  c', 'a b  c'], ['a **b** c', 'a b c'], ['a  c', 'a  c']]) await reads({ press: 'Backspace' }, `# Tea\n\n${want}`, `Tea\n\n${sight}`);
@@ -86,4 +86,23 @@ it('what lines begin with is drawn, words under words, and the keys take it whol
     view.dispatch({ selection: { anchor: view.state.doc.line(6).to } });
     await reads({ press: 'Backspace' }, `- ${long}\n- two\n\nsaid\n\n\n\nend`, `•${long}\n•two${seen}`);
     expect(part('divider').length, `${ON}: the line across is gone`).to.equal(0);
+  }));
+
+it('Enter begins a paragraph over a gap that up, down and a press pass, in the column they came from', () =>
+  over('some words', 10, async ({ view, reads }) => {
+    await reads({ press: 'Enter' }, 'some words\n\n', 'some words\n\n');
+    await reads({ type: 'more words' }, 'some words\n\nmore words', 'some words\n\nmore words');
+    const gap = view.contentDOM.querySelector('[data-vera-gap]').getBoundingClientRect();
+    const line = view.contentDOM.querySelector('.cm-line').getBoundingClientRect();
+    expect(gap.height > 0 && gap.height < line.height / 2, `${ON}: the gap is ${gap.height} under a line of ${line.height}`).to.equal(true);
+    const goes = async (act, want) => {
+      await act();
+      await until(() => view.state.selection.main.head === want, () => `${ON}: the caret at ${want}, and it is at ${view.state.selection.main.head}`, 2000);
+    };
+    view.dispatch({ selection: { anchor: 4 } });
+    await goes(() => sendKeys({ press: 'ArrowDown' }), 16);
+    await goes(() => sendKeys({ press: 'ArrowUp' }), 4);
+    await goes(() => sendMouse({ type: 'click', position: [Math.round(gap.left + 4), Math.round(gap.top + gap.height / 2)] }), 12);
+    await reads({ press: 'Backspace' }, 'some wordsmore words', 'some wordsmore words');
+    await reads({ press: 'Shift+Enter' }, 'some words\nmore words', 'some words\nmore words');
   }));

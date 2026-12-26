@@ -57,15 +57,19 @@ What follows is written with the tag's names, and holds for both.
   `@vera-components/markdown-editor/unseen`, which the element imports with the live one; with no bundler, map it too.
   - **A key takes out what is seen:** Backspace behind a bold word takes its last letter, and the signs go with the last letter of what they are about. Backspace at the start of a heading makes it plain words.
   - **At the edge of bold** the caret stays in what it came from. Written on from the last letter, words are bold; from the space after it, plain; Right at the very end of the text leads out. A space typed at the
-    end of bold stands outside the signs, and the next letter goes in with it. Enter ends bold and begins it again in the next line.
+    end of bold stands outside the signs, and the next letter goes in with it. Enter ends bold and begins it again in the next paragraph.
   - **A link's address** is not seen, so give people the link card (`./link-card`, below), which shows it, opens it and takes another one. An address one types by hand is in sight while the caret is in it.
   - **An input method** (a phone's keyboard, Japanese, an accent of two keys) writes undisturbed, since a change beside its letters would end them. So after a space it writes at the end of bold the signs are seen
     until the next letter. Not tried by hand on a phone.
+  - **Enter begins a paragraph** and writes the empty line Markdown needs for one. That line is drawn as a small gap, and no key or press puts the caret in it; Backspace at a paragraph's start joins the two. An
+    Enter counts two characters to `maxlength`. **Shift+Enter** is a single line break, which a page shows as a space unless its renderer keeps breaks. A text that comes with single breaks shows them as lines and is
+    saved as it was, and one with several empty lines shows all but the gaps.
   - **What a line begins with is drawn:** a list has bullets, or its numbers, a quote a bar at its side, `---` is a line across the text, and the `===` under a heading is out of sight. Each is one thing to the
     keys: the caret stands behind it, and Backspace there takes it whole. What a letter would turn into something else goes beside it: a word typed at a line across is on a line of its own. The bullet is
     hidden from a screen reader, and a number is text.
   - **A bar typed in a cell** of a table, or pasted with no line break, is a letter of it, written `\|`, and does not end the cell.
-  - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines.
+  - **Its look** follows the text's size and direction. The parts `bullet` and `divider` are yours to style, and `.cm-line[data-vera-drawn="item"]` and `[data-vera-drawn="quote"]` are the lines; `.cm-line[data-vera-gap]`
+    is a gap, whose height is its `line-height`.
   - **Still seen:** the signs of code blocks; a table and a picture (of `./pictures`) as text while the caret is in them; signs with no words in them yet; and signs Markdown itself takes for text. One
     case of these can come up: where the space before `**(a)**` is taken out, a letter stands against the look, and Markdown has no way to write that.
 - **Install it** with `@codemirror/state`, `view`, `commands`, `language`, `lang-markdown` and `@lezer/common`. With no bundler, map those and the

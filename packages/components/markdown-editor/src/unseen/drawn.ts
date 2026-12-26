@@ -10,6 +10,7 @@ import type { EditorState, Extension, Range } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import type { Sign } from '../live/styling.js';
+import { frontAt, isGap } from './gaps.js';
 
 /** A line's own sign. For the keys a task's is `- [ ] ` in one, though its box is drawn by itself: `ends` is where what is drawn here ends. */
 export type LineSign = Sign & {
@@ -35,6 +36,7 @@ const SPACE = /^(?:[ \t]{1,4}(?![ \t])|[ \t])/;
 export const lineSignsOf = (state: EditorState, from: number, to: number): LineSign[] => {
   const { doc } = state;
   const { head } = state.selection.main;
+  const front = frontAt(state);
   const signs: LineSign[] = [];
   const add = (start: number, end: number, drawn: string, more: Partial<LineSign> = {}): void => {
     const line = doc.lineAt(start);
@@ -48,7 +50,7 @@ export const lineSignsOf = (state: EditorState, from: number, to: number): LineS
     from,
     to,
     enter: ({ name, from: start, to: end, node }) => {
-      if (start < from || end > to) return;
+      if (start < from || end > to || start < front) return;
       const { to: last, text, from: first } = doc.lineAt(end);
       if (name === 'HorizontalRule') {
         const own = signs[signs.length - 1];
@@ -75,11 +77,12 @@ export const lineSignsOf = (state: EditorState, from: number, to: number): LineS
 const underlinesOf = (state: EditorState): Underline[] => {
   const found: Underline[] = [];
   const { head } = state.selection.main;
+  const front = frontAt(state);
   syntaxTree(state).iterate({
     enter: ({ name, from, node }) => {
       if (!name.startsWith('SetextHeading')) return !/^(?:Paragraph|Table|FencedCode|CodeBlock|HTMLBlock|ATXHeading\d)$/.test(name);
       const mark = node.getChildren('HeaderMark').at(-1);
-      if (mark === undefined) return false;
+      if (mark === undefined || from < front) return false;
       const line = state.doc.lineAt(mark.from);
       if (line.from > from && !(head >= line.from && head <= line.to)) found.push({ from: line.from - 1, to: line.to, start: from });
       return false;
@@ -144,6 +147,11 @@ const drawnIn = (view: EditorView): DecorationSet => {
       else its.lists = Math.max(its.lists + 1, levelOf(state, ends));
       lines.set(first, its);
     }
+    for (let at = from; at <= to; ) {
+      const { number, from: start, to: end } = doc.lineAt(at);
+      if (isGap(state, number)) made.push(Decoration.line({ attributes: { 'data-vera-gap': '' } }).range(start));
+      at = end + 1;
+    }
     for (const [at, { quotes, lists }] of lines) made.push(Decoration.line({ attributes: { 'data-vera-drawn': lists > 0 ? 'item' : 'quote', style: `--vera-quotes:${quotes};--vera-lists:${lists}` } }).range(at));
   }
   return Decoration.set(made, true);
@@ -155,7 +163,8 @@ const levelOf = (state: EditorState, at: number): number => {
   return level;
 };
 
-const isAtDivider = (state: EditorState): boolean => DIVIDER.test(state.doc.lineAt(state.selection.main.head).text);
+/** On a line whose look goes with the caret: one that may be a divider, and an empty one. */
+const isAtOwn = (state: EditorState): boolean => /^(?:[\s>]*|\s*([-*_])(?:[ \t]*\1)*[ \t]*)$/.test(state.doc.lineAt(state.selection.main.head).text);
 
 const plugin = ViewPlugin.fromClass(
   class {
@@ -164,7 +173,7 @@ const plugin = ViewPlugin.fromClass(
       this.set = drawnIn(view);
     }
     update({ view, docChanged, viewportChanged, selectionSet, state, startState }: ViewUpdate): void {
-      if (docChanged || (selectionSet && (isAtDivider(state) || isAtDivider(startState))) || viewportChanged || syntaxTree(state) !== syntaxTree(startState)) this.set = drawnIn(view);
+      if (docChanged || (selectionSet && (isAtOwn(state) || isAtOwn(startState))) || viewportChanged || syntaxTree(state) !== syntaxTree(startState)) this.set = drawnIn(view);
     }
   },
   { decorations: ({ set }) => set, provide: (own) => EditorView.atomicRanges.of((view) => view.plugin(own)?.set.update({ filter: (from, to) => to > from }) ?? Decoration.none) },
@@ -179,6 +188,8 @@ const LOOK = EditorView.theme({
   '.cm-line[data-vera-drawn]:dir(rtl)': {
     background: 'repeating-linear-gradient(to left,color-mix(in srgb,currentcolor 35%,transparent) 0 3px,transparent 3px 1em) calc(100% - 6px) 0/calc(var(--vera-quotes)*1em) 100% no-repeat',
   },
+  '.cm-line[data-vera-gap]': { lineHeight: '.6' },
+  '.cm-line[data-vera-gap] .cm-widgetBuffer': { blockSize: '0' },
   /** The words of a second line stand under those of the first. */
   '.cm-line[data-vera-drawn=item]': { textIndent: '-1.5em' },
   '[data-vera-part=bullet]': { display: 'inline-block', boxSizing: 'border-box', minInlineSize: '1.5em', paddingInlineEnd: '.35em', textIndent: '0' },

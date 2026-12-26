@@ -294,7 +294,11 @@ export const freed = (text: string, from: number, to: number): Edit[] => {
   const edits: Edit[] = [drop([from, to])];
   if (line.from > 0 && text.slice(line.from + quote.length, from).trim() === '') {
     const above = lineAt(text, line.from - 1);
-    if (above.heading === 0 && depthOf(text.slice(above.from, above.quoted)) >= depth && text.slice(above.quoted, above.to).trim() !== '') edits.unshift({ from: line.from, to: line.from, insert: blank });
+    const its = depthOf(text.slice(above.from, above.quoted));
+    /** One that is there already is the quote's no more. */
+    if (text.slice(above.quoted, above.to).trim() === '') {
+      if (its > depth) edits.unshift({ from: above.from, to: above.to, insert: quote.trimEnd() });
+    } else if (above.heading === 0 && its >= depth) edits.unshift({ from: line.from, to: line.from, insert: blank });
   }
   const { sign, mark: [own] } = lineAt(text.slice(from, to), 0);
   let width = sign === '' ? 0 : own + sign.length + 1;

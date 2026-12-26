@@ -33,6 +33,7 @@ const SRC = new URL('../packages/components/markdown-editor/src/', import.meta.u
 const { createLive } = await import(new URL('live/live.ts', SRC).href);
 const { unseenAt } = await import(new URL('live/styling.ts', SRC).href);
 const { unseen } = await import(new URL('unseen/unseen.ts', SRC).href);
+const { isGap } = await import(new URL('unseen/gaps.ts', SRC).href);
 const { lineSignsOf, underlineSigns } = await import(new URL('unseen/drawn.ts', SRC).href);
 
 /** Backspace takes one space at a line's start too, where a heading's sign stands before it or does not. */
@@ -57,7 +58,9 @@ const open = (marked, symbols = 'never', maxLength = -1) => {
   document.querySelector('div').replaceChildren(live.view.dom);
   const { view } = live;
   parsed(view);
-  view.dispatch({ selection: { anchor: from, head: to } });
+  /** On an empty line that is a gap to a caret elsewhere, as after its last letter was taken out. */
+  const filter = !(from === to && /(?:^|\n)[\s>]*$/.test(field.value.slice(0, from)) && field.value[from] === '\n');
+  view.dispatch({ selection: { anchor: from, head: to }, filter });
   return view;
 };
 const show = ({ state }) => {
@@ -77,11 +80,15 @@ const type = (view, text) => {
 const hiddenIn = (state) => Array.from({ length: state.doc.lines }, (_, n) => state.doc.line(n + 1).from).flatMap((from) => unseenAt(state, from));
 /** What a line begins with, one letter each: `•` a bullet, `#` a number, `▌` a quote's bar, `☐` a task's box, `―` a line across. */
 const glyphOf = (state, { from, ends, drawn, isRule, to }) => (isRule ? '―' : ends < to ? '☐' : drawn === '•' ? '•' : drawn !== '' ? '#' : state.sliceDoc(from, to).includes('>') ? '▌' : '');
+/** The gaps with their line break: from one paragraph to the next is one step. */
+const gapsIn = (state) => Array.from({ length: state.doc.lines }, (_, i) => i + 1).filter((number) => isGap(state, number)).map((number) => ({ from: state.doc.line(number).from - 1, to: state.doc.line(number).to }));
 /** The text as it is seen, and the caret's place in it. */
 const seen = ({ state }) => {
   const text = state.doc.toString();
   const { head } = state.selection.main;
-  const signs = [...hiddenIn(state), ...underlineSigns(state), ...lineSignsOf(state, 0, text.length).map((sign) => ({ ...sign, glyph: glyphOf(state, sign) }))].sort((a, b) => a.from - b.from || a.to - b.to);
+  const gaps = gapsIn(state);
+  const own = lineSignsOf(state, 0, text.length).filter((sign) => !gaps.some(({ from, to }) => sign.from >= from && sign.to <= to));
+  const signs = [...hiddenIn(state), ...underlineSigns(state), ...gaps, ...own.map((sign) => ({ ...sign, glyph: glyphOf(state, sign) }))].sort((a, b) => a.from - b.from || a.to - b.to);
   let [out, last, at] = ['', 0, -1];
   const isOpener = (glyph) => glyph !== '' && glyph !== '―';
   for (const { from, to, glyph = '' } of signs) {
@@ -231,7 +238,7 @@ test('Enter ends a look and begins it again, and at its edge leaves it whole', (
     ['> a\n> |', '> a\n\n|'],
     ['> - a\n> - |', '> - a\n>\n> |'],
     ['1. a\n2. |\n3. b', '1. a\n\n|\n\n3. b'],
-    ['> **a|b**', '> **a**\n> **|b**'],
+    ['> **a|b**', '> **a**\n>\n> **|b**'],
   ]) {
     const view = open(text);
     live.apply(live.entered());
@@ -384,6 +391,106 @@ test('a bar typed in a cell of a table is a letter of it, and where a row is wri
   assert.equal(typed(table('c¦'), 'always'), table('c|¦'), 'CONTROL: where the signs are seen, a bar is what was typed');
 });
 
+test('Enter begins a paragraph, with an empty line the caret never stands in; Shift+Enter is one line break', () => {
+  const [enter, soft, down, up] = [press('Enter'), press('Enter', { shiftKey: true }), press('ArrowRight'), press('ArrowLeft')];
+  const next = (view) => (live.entered() === null ? enter(view) : live.apply(live.entered()));
+  const x = (view) => type(view, 'x');
+  for (const [text, run, want, isStep = true] of [
+    ['one|', next, 'one\n\n|'],
+    ['on|e', next, 'on\n\n|e'],
+    ['**a|b**', next, '**a**\n\n**|b**'],
+    ['# a|', next, '# a\n\n|'],
+    ['ab|\n===\n\nc', next, 'ab\n===\n\n|\n\nc'],
+    ['one|\n\ntwo', next, 'one\n\n|\n\ntwo'],
+    ['one\n\n|two', next, 'one\n\n\n\n|two'],
+    ['one\n\n|', next, 'one\n\n\n|'],
+    ['> a|', next, '> a\n>\n> |'],
+    ['> a|b', next, '> a\n>\n> |b'],
+    ['> a\n>\n> |', next, '> a\n\n|'],
+    ['- a|', next, '- a\n- |'],
+    ['```\na|\n```', next, '```\na\n|\n```'],
+    ['---\na: b|\n---\n', next, '---\na: b\n|\n---\n'],
+    ['one|', soft, 'one\n|'],
+    ['> a|', soft, '> a\n> |'],
+    /** One press joins, and the caret is where the words met. */
+    ['one\n\n|two', deleteCharBackward, 'one|two'],
+    ['one|\n\ntwo', deleteCharForward, 'one|two'],
+    ['one\n|two', deleteCharBackward, 'one|two'],
+    ['> a\n>\n> |b', deleteCharBackward, '> a|b'],
+    ['> a|\n>\n> b', deleteCharForward, '> a|b'],
+    ['one\n\n|\n\ntwo', deleteCharBackward, 'one|\n\ntwo'],
+    ['one\n\n\n\n|two', deleteCharBackward, 'one\n\n|two'],
+    ['one\n\n\n\n\n|two', deleteCharBackward, 'one\n\n\n\n|two'],
+    ['a\n\n---\n\n|b', deleteCharBackward, 'a\n\n|b'],
+    ['a\n\n---\n\n|', deleteCharBackward, 'a\n\n---|'],
+    ['one|\n\n# two', deleteCharForward, 'one|two'],
+    ['one|\n\n- two', deleteCharForward, 'one|two'],
+    ['ab\n===\n\n|c', deleteCharBackward, 'ab|c\n==='],
+    /** Words that would come into code or a table's row do not: the caret goes there, and the table is chosen. */
+    ['```\na\n```\n\n|b', deleteCharBackward, '```\na\n```|\n\nb', false],
+    ['b|\n\n```\na\n```', deleteCharForward, 'b\n\n|```\na\n```', false],
+    /** The caret passes a gap, and stands on any other empty line. */
+    ['one|\n\ntwo', down, 'one\n\n|two', false],
+    ['one\n\n|two', up, 'one|\n\ntwo', false],
+    ['one|\n\n\n\ntwo', down, 'one\n\n|\n\ntwo', false],
+    ['one\n\n|\n\ntwo', down, 'one\n\n\n\n|two', false],
+    ['one\n\n|\n\ntwo', up, 'one|\n\n\n\ntwo', false],
+    /** Words on an empty line right over others are a paragraph of their own, where it is not one line of theirs. */
+    ['one\n\n|\ntwo', x, 'one\n\nx|\n\ntwo'],
+    ['|\ntwo', x, 'x|\n\ntwo'],
+    ['> a\n>\n> |\n> b', x, '> a\n>\n> x|\n>\n> b'],
+    ['one\n|\ntwo', x, 'one\nx|\ntwo'],
+    ['one\nt|\ntwo', deleteCharBackward, 'one\n|\ntwo'],
+  ]) {
+    const view = open(text);
+    run(view);
+    parsed(view);
+    assert.equal(show(view), want, JSON.stringify(text));
+    if (isStep) {
+      undo(view);
+      assert.equal(view.state.doc.toString(), text.replace('|', ''), `${JSON.stringify(text)}: one step back`);
+    }
+  }
+  const table = '| a |\n| - |\n| 1 |';
+  const view = open('x|');
+  for (const [text, at, run] of [[`${table}\n\nb`, table.length + 2, deleteCharBackward], [`b\n\n${table}`, 1, deleteCharForward]]) {
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: at } });
+    parsed(view);
+    run(view);
+    const { from, to } = view.state.selection.main;
+    assert.deepEqual([view.state.doc.toString(), view.state.sliceDoc(from, to)], [text, table], 'the table is chosen');
+    run(view);
+    assert.equal(view.state.doc.toString().includes('|'), false, 'and then taken');
+  }
+});
+
+test('which empty lines are gaps', () => {
+  /** `g` a gap, `.` an empty line to stand on, `w` words. */
+  const kinds = (text) => {
+    const view = open(`|${text}`);
+    return Array.from({ length: view.state.doc.lines }, (_, i) => (isGap(view.state, i + 1) ? 'g' : /^[\s>]*$/.test(view.state.doc.line(i + 1).text) ? '.' : 'w')).join('');
+  };
+  for (const [text, want] of [
+    ['a\nb', 'ww'],
+    ['a\n\nb', 'wgw'],
+    ['a\n\n\nb', 'wg.w'],
+    ['a\n\n\n\nb', 'wg.gw'],
+    ['a\n\n\n\n\nb', 'wg..gw'],
+    ['a\n', 'w.'],
+    ['a\n\n', 'wg.'],
+    ['> a\n>\n> b\n\nc', 'wgwgw'],
+    ['- a\n\n- b', 'wgw'],
+    ['```\na\n\nb\n```\n\nc', 'ww.wwgw'],
+    ['<div>\n\nb', 'wgw'],
+    ['<pre>\na\n\nb\n</pre>', 'ww.ww'],
+    ['a\n\n    b\n\n    c', 'wgw.w'],
+    ['---\na: b\n\nc: d\n---\n\ne', 'ww.wwgw'],
+  ])
+    assert.equal(kinds(text), want, JSON.stringify(text));
+  const view = open('a\n\n|\nb');
+  assert.deepEqual([...view.contentDOM.querySelectorAll('.cm-line')].map((line) => line.hasAttribute('data-vera-gap')), [false, true, false, false]);
+});
+
 /** Lines of words with looks in one another. */
 const textOf = (next) => {
   const inside = (depth) => {
@@ -409,9 +516,9 @@ const textOf = (next) => {
 };
 const GLYPHS = '•#▌☐―';
 /** The spaces behind a sign are its own, as on a page. The same key in an editor that knows no Markdown, over what was seen: what a line begins with is one letter there. */
-const plainly = (a, at, isBack) => {
+const plainly = (a, at, isBack, isApart, isUnderGap) => {
   /** Backspace at a line of a quote after its first brings the two lines together. */
-  if (isBack && a[at - 1] === '▌') {
+  if (isBack && !isApart && a[at - 1] === '▌') {
     const start = a.lastIndexOf('\n', at - 1);
     const bars = (line) => /^▌*/.exec(line)[0].length;
     if (start >= 0 && bars(a.slice(a.lastIndexOf('\n', start - 1) + 1, start)) >= at - start - 1) return a.slice(0, start) + a.slice(at);
@@ -424,8 +531,8 @@ const plainly = (a, at, isBack) => {
   const [before, after] = [out.slice(0, met), out.slice(met)];
   /** A line across goes itself where words would come to stand at it. */
   if (before.endsWith('―') && /^[^\n]/.test(after)) return before.slice(0, -1) + after;
-  if (after.startsWith('―') && /[^\n]\n?$/.test(before)) return before + after.slice(1);
-  if (after.startsWith('\n―') && /[^\n]$/.test(before)) return before + after.slice(2);
+  if (!isUnderGap && after.startsWith('―') && /[^\n]\n?$/.test(before)) return before + after.slice(1);
+  if (!isUnderGap && after.startsWith('\n―') && /[^\n―]$/.test(before)) return before + after.slice(2);
   /** What a line began with goes where the line goes on from the one before. */
   return /[^\n]$/.test(before) ? before + after.replace(new RegExp(`^[${GLYPHS}]+`), '') : out;
 };
@@ -453,6 +560,12 @@ test('seeded keys: what is seen loses and gains what the key says and nothing el
       let key = next(5);
       /** Four spaces at a line's start are a code block, whose signs are its text. */
       if (key === 3 && /(?:^|\n)[\s•#▌☐―]*$/.test(before.text.slice(0, before.at))) key = 2;
+      /** An empty line with no `>` ends a quote, and what is under it is another. */
+      const { number } = view.state.doc.lineAt(view.state.selection.main.head);
+      const isApart = number > 1 && view.state.doc.line(number - 1).text === '';
+      const wasUnderGap = isGap(view.state, number - 1);
+      /** A heading with no words yet takes those of the next line, which leave their own sign. */
+      if (key === 1 && /^#+ *$/.test(view.state.doc.line(number).text)) key = 2;
       const said = `seed ${seed}, step ${step}, ${['Backspace', 'Delete', 'x', 'space', 'ArrowRight'][key]} in ${JSON.stringify(was)} made ${'{now}'}`;
       if (key === 0) deleteCharBackward(view);
       else if (key === 1) deleteCharForward(view);
@@ -478,16 +591,19 @@ test('seeded keys: what is seen loses and gains what the key says and nothing el
       const trim = (shown) => shown.replace(key === 2 ? /([•#☐]x?) +/g : /([•#☐]) +/g, '$1');
       /** Words beside a line across are a line of their own. */
       if (key === 2 && a[at - 1] === '―') assert.equal(now.text, `${a.slice(0, at)}\nx${a.slice(at)}`, message);
-      else if (key === 2 && a[at] === '\n' && a[at + 1] === '―' && /(?:^|\n)$/.test(a.slice(0, at))) assert.equal(now.text, `${a.slice(0, at)}x\n${a.slice(at)}`, message);
-      else if (key === 2 && a[at] === '―') assert.equal(now.text, `${a.slice(0, at)}x\n\n${a.slice(at)}`, message);
+      else if (key === 2 && a[at] === '―') assert.equal(now.text, `${a.slice(0, at)}x\n${a.slice(at)}`, message);
       else if (key === 2 || key === 3) assert.equal(trim(now.text), trim(a.slice(0, at) + (key === 2 ? 'x' : ' ') + a.slice(at)), message);
-      else if (key === 4) assert.equal(now.text, a, message);
+      /** The empty line the caret goes from may be a gap now. */
+      else if (key === 4) assert.equal(now.text.replace(/\n+/g, '\n'), a.replace(/\n+/g, '\n'), message);
       else {
+        /** With a gap over it a line across stays. */
+        const { doc, selection } = view.state;
+        const isUnderGap = wasUnderGap || /^\n[ >]*\n[ >]*---/.test(doc.sliceString(selection.main.head));
         /** At the start of a heading Backspace takes the heading. */
         const isHeading = key === 0 && /(?:^|\n)[\s>]*(?:(?:-|\d+\.) )?#+ [*_~`[]*\|/.test(was);
         /** Words made of an item or a quote are a paragraph of their own: the empty lines that takes are `freed`'s, whose rows are the commands'. */
-        const lines = (shown) => (key === 0 && /[•#▌☐]/.test(a[at - 1] ?? '') ? shown.replace(/(?:\n▌*(?=\n))+/g, '') : shown);
-        assert.equal(lines(trim(now.text)), lines(trim(isHeading ? a : plainly(a, at, key === 0))), message);
+        const lines = (all) => ((shown) => (key === 0 && /[•#▌☐]/.test(a[at - 1] ?? '') ? shown.replace(/(?:\n▌*(?=\n))+/g, '') : shown))(all.replace(/\n+$/, ''));
+        assert.equal(lines(trim(now.text)), lines(trim(isHeading ? a : plainly(a, at, key === 0, isApart, isUnderGap))), message);
       }
     }
   }

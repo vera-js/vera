@@ -5,6 +5,7 @@
  *
  * - `**a **` is not bold. A space at the edge stands outside the signs, and the next letter typed goes in with it.
  * - Bold does not go on in the next paragraph. Enter in it ends it there, and begins it again.
+ * - One line break is no paragraph. Enter writes the empty line too, and that is a gap (`gaps.ts`), which every key passes.
  * - What a line begins with, a heading's sign, a bullet, a number, a quote's bar, is one thing (`drawn.ts`): the caret stands behind it, and Backspace there takes it whole.
  *
  * It is a filter on what the editor is about to do, so a key, a touch keyboard, a cut and a drag all come by here, and each is one undo step.
@@ -20,6 +21,7 @@ import type { Sign } from '../live/styling.js';
 import type { Edit } from '../types.js';
 import { DIVIDER, drawn, lineSignsOf, underlineSigns } from './drawn.js';
 import type { LineSign } from './drawn.js';
+import { isEmpty, isGap, isRaw, quoteOf } from './gaps.js';
 
 type Range = { from: number; to: number };
 /** The signs of bold, italic and strikethrough: the ones a space or a letter beside them can undo. */
@@ -47,21 +49,28 @@ const ownersOf = (signs: readonly Sign[]): [from: number, to: number][] =>
 const near = (state: EditorState, signsOf: SignsOf, from: number, to: number): ReturnType<SignsOf> => {
   const { doc } = state;
   const [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
-  const found = [...new Set([first - 1, first, last, last + 1, last + 2, last + 3])]
+  const found = [...new Set([first - 2, first - 1, first, last, last + 1, last + 2, last + 3])]
     .filter((number) => number > 0 && number <= doc.lines)
-    .flatMap((number) => signsOf(state, doc.line(number).from).filter(({ isRule }) => number <= last + 1 || isRule === true));
+    .flatMap((number) => signsOf(state, doc.line(number).from).filter(({ isRule }) => isRule === true || (number >= first - 1 && number <= last + 1) || (number > last && isGap(state, number - 1)) || (number === first - 2 && isGap(state, first - 1))));
   /** An underline is told of by the two lines it stands between. */
   return found.filter((sign, index) => sign.isUnder !== true || found.findIndex(({ from: its }) => its === sign.from) === index);
 };
 const isOf = ([from, to]: readonly [number, number]) => ({ owner }: Sign): boolean => owner[0] === from && owner[1] === to;
 
+/** The next line that way the caret can stand on. */
+const aside = (state: EditorState, number: number, way: 1 | -1): number => {
+  number += way;
+  return isGap(state, number) ? number + way : number;
+};
+
 /** What goes when a person takes out `from` to `to` with the caret at `caret`, typing over it or not. */
-const cutOf = ({ doc }: EditorState, given: ReturnType<SignsOf>, from: number, to: number, caret: number, isTyped: boolean): Range[] => {
+const cutOf = (state: EditorState, given: ReturnType<SignsOf>, from: number, to: number, caret: number, isTyped: boolean): Range[] => {
+  const { doc } = state;
   const all = given.filter(({ isRule }) => isRule !== true);
   const openers = all.filter(({ opens }) => opens === true);
   /** Backspace at the start of a heading makes it words again, and of an item too. A quote that went on is one line with the one before. */
   const own = caret >= to && to > from ? openers.find((sign) => sign.from <= from && sign.to >= to) : undefined;
-  const wholeOf = ({ from: start, to: end, goesOn }: (typeof openers)[number]): Range[] => [{ from: goesOn === true ? doc.lineAt(start).from - 1 : start, to: end }];
+  const wholeOf = ({ from: start, to: end, goesOn }: (typeof openers)[number]): Range[] => [{ from: goesOn === true ? doc.line(aside(state, doc.lineAt(start).number, -1)).to : start, to: end }];
   if (own !== undefined) return wholeOf(own);
   const signs = all.filter(({ opens }) => opens !== true);
   if (!isTyped && isOnly(all, from, to)) {
@@ -80,6 +89,18 @@ const cutOf = ({ doc }: EditorState, given: ReturnType<SignsOf>, from: number, t
   /** The line break that is all that goes, but for signs. */
   const end = doc.lineAt(to).from - 1;
   const met = end >= from && isOnly(all, from, end) && isOnly(all, end + 1, to) ? end : -1;
+  /** Two paragraphs are one step apart: the gap goes with its line break. */
+  if (met >= 0 && !isTyped) {
+    const [left, right] = [doc.lineAt(from).number, doc.lineAt(to).number];
+    const isGone = caret >= to ? isGap(state, left) : isGap(state, right);
+    if (isGone && caret >= to) {
+      const over = left - 1;
+      /** Of more than one empty line in sight the last goes, and the one before it is the gap then. */
+      if (!isEmpty(doc.line(over).text) || over === 1 || isGap(state, over - 1) || !isEmpty(doc.line(over - 1).text)) from = doc.line(over).to;
+    } else if (isGone) to = doc.line(aside(state, right - 1, 1)).from;
+    /** A line across goes itself before it stands at words. */
+    if (isGone && doc.lineAt(to).length > 0) from = given.find(({ isRule, to: end }) => isRule === true && end === from)?.from ?? from;
+  }
   for (const rule of given) {
     if (rule.isRule !== true) continue;
     /** A line across goes whole. */
@@ -247,7 +268,11 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
       const { selection } = transaction;
       if (selection === undefined || !selection.main.empty || selection.ranges.length > 1 || transaction.annotation(stepping) === true) return transaction;
       const { head } = selection.main;
-      const at = standing(signsOf(state, head), head);
+      const { number } = state.doc.lineAt(head);
+      /** Into a gap goes on out of it, the same way. */
+      const isOn = head >= state.selection.main.head;
+      const own = !isGap(state, number) ? head : isOn ? state.doc.line(number + 1).from : state.doc.line(number - 1).to;
+      const at = standing(signsOf(state, own), own);
       return at === head ? transaction : [transaction, { selection: { anchor: at }, sequential: true }];
     }
     const composes = event.startsWith('input.type.compose');
@@ -261,8 +286,21 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
       const isCell = insert.includes('|') && !insert.includes('\n') && /^input\.(?:type|paste)$/.test(event) && isInCell(state, from);
       edits.push({ from, to, insert: isCell ? (own + insert).replace(/(\\*)\|/g, (all: string, signs: string) => (signs.length % 2 === 1 ? all : `${signs}\\|`)).slice(own.length) : insert });
     });
-    const [{ from, to, insert }] = edits;
+    const [{ from, to }] = edits;
+    let [{ insert }] = edits;
+    /** The next line of a quote is its next paragraph; one of a list in it is the list's. */
+    if (event === 'input.format' && /^\n(?: {0,3}>)+ ?$/.test(insert)) insert = `${insert.trimEnd()}${insert}`;
     const isOne = edits.length === 1 && ranges.length === 1;
+    const { doc } = state;
+    if (isOne && main.empty && insert === '' && to - from === 1 && doc.sliceString(from, to) === '\n') {
+      /** Words are not brought into code, nor into a table's row: the caret goes there, and the table is chosen, which the next press takes. */
+      const isBack = main.head === to;
+      const next = doc.line(aside(state, doc.lineAt(isBack ? to : from).number, isBack ? -1 : 1));
+      const at = isBack ? next.to : next.from;
+      const table = tableAt(state, next.from);
+      if (table !== null && tableAt(state, main.head) === null) return { selection: EditorSelection.single(table.from, table.to), scrollIntoView: true, annotations: stepping.of(true) };
+      if (isRaw(state, next.from) && !isRaw(state, doc.lineAt(main.head).from)) return { selection: { anchor: at }, scrollIntoView: true, annotations: stepping.of(true) };
+    }
     const isBreak = isOne && insert.includes('\n') && (event !== 'input.format' || (NEXT_LINE.test(insert) && !signsOf(state, from).some((sign) => sign.opens === true && sign.to > from && sign.from <= from)));
     if (event === 'input.format' && !isBreak) return transaction;
     const written = ({ changes, caret }: Made, going: Going | null = null): TransactionSpec => ({
@@ -330,11 +368,54 @@ const filterOf = (signsOf: SignsOf, freed: Freed): Extension =>
       /** Delete leaves the caret where it is; after Backspace it is behind the letter before, in that one's look. */
       made = { changes, caret: isBrought ? changes.mapPos(wordsAt(end), 1) : insert === '' && main.empty && main.head === from ? changes.mapPos(from, -1) : insert === '' ? (cuts[0][0]?.from ?? from) : places[0] + insert.length };
     }
+    /** Words on an empty line right over others would be one paragraph with them, unless they are a line of it. */
+    const line = doc.lineAt(from);
+    const over = isOne && rule === undefined && to <= line.to && insert.trim() !== '' && !insert.includes('\n') && isEmpty(line.text) && line.number < doc.lines ? doc.line(line.number + 1) : null;
+    if (over !== null && !isEmpty(over.text) && (line.number === 1 || isEmpty(doc.line(line.number - 1).text)) && !isRaw(state, line.from))
+      made.changes = made.changes.compose(ChangeSet.of({ from: made.changes.mapPos(line.to, 1), insert: `\n${quoteOf(line.text).trimEnd()}` }, made.changes.newLength));
     const last = settled(made, signs, state.doc);
     /** Most edits are none of this one's: they go on as they came. */
     if (!isBrought && JSON.stringify(last.changes) === JSON.stringify(transaction.changes)) return transaction;
     return written(last, isOne ? last.going : null);
   });
+
+const tableAt = (state: EditorState, at: number): SyntaxNode | null => {
+  let node: SyntaxNode | null = syntaxTree(state).resolveInner(at, 1);
+  while (node !== null && node.name !== 'Table') node = node.parent;
+  return node;
+};
+
+/** Enter where no list or quote takes it. */
+const paragraph: Command = (view) => {
+  const { state } = view;
+  const { main, ranges } = state.selection;
+  const { from, text } = state.doc.lineAt(main.from);
+  if (state.readOnly || ranges.length > 1 || isRaw(state, from)) return false;
+  view.dispatch(state.replaceSelection(isEmpty(text) ? '\n' : '\n\n'), { scrollIntoView: true, userEvent: 'input' });
+  return true;
+};
+/** A line break in a quote stays in it. */
+const softBreak: Command = (view) => {
+  const { state } = view;
+  const { from, text } = state.doc.lineAt(state.selection.main.from);
+  const quote = quoteOf(text);
+  if (state.readOnly || state.selection.ranges.length > 1 || quote === '' || isRaw(state, from)) return false;
+  view.dispatch(state.replaceSelection(`\n${quote}`), { scrollIntoView: true, userEvent: 'input' });
+  return true;
+};
+/** Up and down pass a gap, in the column they came from. */
+const byLine =
+  (forward: boolean, extend: boolean): Command =>
+  (view) => {
+    const { state } = view;
+    const { main, ranges } = state.selection;
+    if (ranges.length > 1 || (!extend && !main.empty)) return false;
+    let next = view.moveVertically(main, forward);
+    if (!isGap(state, state.doc.lineAt(next.head).number)) return false;
+    next = view.moveVertically(next, forward);
+    view.dispatch({ selection: extend ? EditorSelection.range(main.anchor, next.head, next.goalColumn) : next, scrollIntoView: true, userEvent: 'select' });
+    return true;
+  };
 
 /** A step that a key's own command goes on from. */
 const stepping = Annotation.define<boolean>();
@@ -383,7 +464,10 @@ export const unseen = (words: SignsOf, freed: Freed): Extension => {
     filterOf(signsOf, freed),
     Prec.high(
       keymap.of([
-        { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },
+        { key: 'Enter', run: paragraph, shift: softBreak },
+      { key: 'ArrowDown', run: byLine(true, false), shift: byLine(true, true) },
+      { key: 'ArrowUp', run: byLine(false, false), shift: byLine(false, true) },
+      { key: 'ArrowLeft', run: beyond(signsOf, 'left', cursorCharLeft), shift: beyond(signsOf, 'left', selectCharLeft, true) },
         { key: 'ArrowRight', run: beyond(signsOf, 'right', cursorCharRight), shift: beyond(signsOf, 'right', selectCharRight, true) },
         { key: 'Mod-Backspace', mac: 'Alt-Backspace', run: beyond(signsOf, 'back', deleteGroupBackward) },
         { key: 'Mod-Delete', mac: 'Alt-Delete', run: beyond(signsOf, 'on', deleteGroupForward) },
