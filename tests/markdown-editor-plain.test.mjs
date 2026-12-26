@@ -62,6 +62,29 @@ test('a press on a button runs its data-vera-command, the page may refuse it, an
   assert.equal(bold.getAttribute('aria-pressed'), 'true');
 });
 
+test('bold for what is typed next tells the page at the press, which may refuse it; a plugin with a command of that name keeps it (CONTROL: with neither it waits)', async () => {
+  const host = box('data-vera-symbols="never"', 'a ');
+  await ready(host);
+  select(host, 2);
+  const isOn = () => commands(host).find(({ name }) => name === 'bold').on;
+  const heard = [];
+  const refuse = (event) => {
+    heard.push([event.detail.name, event.detail.change]);
+    event.preventDefault();
+  };
+  host.addEventListener('beforeformat', refuse);
+  assert.deepEqual([format(host, 'bold'), isOn()], [false, false], 'refused, so nothing waits');
+  assert.deepEqual(heard, [['bold', { from: 2, to: 2, insert: '', select: [2, 2] }]], 'told once, with a change that changes nothing');
+  host.removeEventListener('beforeformat', refuse);
+  assert.deepEqual([format(host, 'bold'), isOn(), sent()], [true, true, 'a '], 'CONTROL');
+  format(host, 'bold');
+  let asked = 0;
+  setPlugins(host, [{ commands: { bold: () => (asked++, null) } }]);
+  assert.deepEqual([format(host, 'bold'), asked], [false, 1]);
+  setPlugins(host, []);
+  assert.equal(isOn(), false, "the plugin's own answer stood: ours did not go in its place");
+});
+
 test('its functions: format, insert, commands and places; before the live editor is there they say so', async () => {
   const host = box();
   assert.deepEqual([selectionOf(host), select(host, 1), reveal(host, 1)], [null, false, false]);

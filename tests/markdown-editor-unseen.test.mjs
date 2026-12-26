@@ -474,6 +474,20 @@ test('a table written by hand has its first row; Enter goes on from there under 
   assert.equal(view.state.doc.toString(), '| a | b |\n| - | - |\n| 1 | 2 |\n\nx');
 });
 
+test('a letter right before a look, inside one that three stars open, takes nothing from the outer one', () => {
+  for (const [text, want] of [
+    ['a ***ek** |**ah** bi* ci', 'a ***ek** **x|ah** bi* ci'],
+    ['a ***x*fh ak |*x***', 'a ***x*fh ak *x|x***'],
+    /** CONTROL: with fewer stars the letter stays outside. */
+    ['a *ek |**ah** bi* ci', 'a *ek x|**ah** bi* ci'],
+  ]) {
+    const view = open(text);
+    type(view, 'x');
+    parsed(view);
+    assert.equal(show(view), want);
+  }
+});
+
 test('bold, italic and strikethrough for what is typed next, on and off, with the caret in no word', () => {
   /** Letters are typed; `B`, `I` and `S` press, `<` is Backspace, `>` the right arrow. */
   const KEYS = { B: 'bold', I: 'italic', S: 'strike' };
@@ -483,7 +497,7 @@ test('bold, italic and strikethrough for what is typed next, on and off, with th
       if (KEYS[key] !== undefined) {
         const change = live.format(KEYS[key]);
         if (change !== null) live.apply(change);
-        else assert.equal(live.waits(KEYS[key]), true);
+        else live.waits(KEYS[key])();
       } else if (key === '\n') press('Enter')(view);
       else if (key === '<') deleteCharBackward(view);
       else if (key === '>') right(view);
@@ -522,7 +536,7 @@ test('bold, italic and strikethrough for what is typed next, on and off, with th
   undo(view);
   assert.equal(view.state.doc.toString(), 'a ', 'the letter and its look are one step');
   open('a |', 'always');
-  assert.deepEqual([live.format('bold'), live.waits('bold')], [null, false], 'CONTROL: where the signs are seen');
+  assert.deepEqual([live.format('bold'), live.waits('bold')], [null, null], 'CONTROL: where the signs are seen');
 });
 
 test('which empty lines are gaps', () => {
@@ -640,7 +654,8 @@ test('seeded presses with nothing chosen: the next letter has the looks the butt
       const before = lookedAt(view);
       const kinds = Array.from({ length: 1 + next(2) }, () => ['bold', 'italic', 'strike'][next(3)]);
       if (live.format(kinds[0]) !== null) continue;
-      if (!kinds.every((kind) => live.waits(kind))) continue;
+      if (live.waits(kinds[0]) === null) continue;
+      for (const kind of kinds) live.waits(kind)();
       const isSpaced = next(3) === 0;
       if (isSpaced) type(view, ' ');
       parsed(view);

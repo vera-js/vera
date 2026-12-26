@@ -169,7 +169,7 @@ const broken = (state: EditorState, signs: readonly Sign[], from: number, to: nu
 
 /**
  * Where a letter typed at `at` goes. A look that begins or ends with other than a letter, or is written with `_`, is none with a letter right beside it (`x**(a)**`), so the
- * letter goes in with it.
+ * letter goes in with it. So it does before a star's sign in a look that three stars open (`***a** |**b** c*`): with a letter before it, it would be the end of that look.
  */
 const besideOf = (doc: Text, signs: readonly Sign[], at: number, insert: string): number => {
   for (const forward of [true, false]) {
@@ -181,7 +181,7 @@ const besideOf = (doc: Text, signs: readonly Sign[], at: number, insert: string)
     }
     const run = forward ? doc.sliceString(at, to) : doc.sliceString(to, at);
     const inner = forward ? doc.sliceString(to, to + 1) : doc.sliceString(to - 1, to);
-    if (run !== '' && (run.includes('_') || !LETTER.test(inner) || new Set(run).size > 1)) return to;
+    if (run !== '' && (run.includes('_') || !LETTER.test(inner) || new Set(run).size > 1 || (forward && run[0] === '*' && signs.some(({ from, owner: [start, end] }) => from === start && start < at && end > to && doc.sliceString(Math.max(0, start - 2), start + 3).includes('***'))))) return to;
   }
   return at;
 };

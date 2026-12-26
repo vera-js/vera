@@ -106,3 +106,19 @@ it('Enter begins a paragraph over a gap that up, down and a press pass, in the c
     await reads({ press: 'Backspace' }, 'some wordsmore words', 'some wordsmore words');
     await reads({ press: 'Shift+Enter' }, 'some words\nmore words', 'some words\nmore words');
   }));
+
+it('bold pressed with nothing chosen is for the words typed next, over a space and Enter; canceled at the press, they are plain', () =>
+  over('a ', 2, async ({ view, reads }) => {
+    const bold = /Mac/.test(navigator.platform) ? 'Meta+b' : 'Control+b';
+    await sendKeys({ press: bold });
+    await reads({ type: 'b c' }, 'a **b c**', 'a b c');
+    await sendKeys({ press: bold });
+    await reads({ type: ' d' }, 'a **b c** d', 'a b c d');
+    await sendKeys({ press: bold });
+    await reads({ press: 'Enter' }, 'a **b c** d\n\n', 'a b c d\n\n');
+    await reads({ type: 'e' }, 'a **b c** d\n\n**e**', 'a b c d\n\ne');
+    await reads({ press: 'Enter' }, 'a **b c** d\n\n**e**\n\n', 'a b c d\n\ne\n\n');
+    view.dom.closest('vera-markdown-editor').addEventListener('beforeformat', (event) => event.preventDefault());
+    await sendKeys({ press: bold });
+    await reads({ type: 'f' }, 'a **b c** d\n\n**e**\n\nf', 'a b c d\n\ne\n\nf');
+  }));

@@ -147,25 +147,30 @@ const serveField = (host: MarkdownHost, field: HTMLTextAreaElement, way: Way, ea
 
   const isOff = (): boolean => field.readOnly || field.matches(':disabled');
 
+  /** The first plugin with a command of that name has it, and ours is not asked. */
+  const ownerOf = (name: string): MarkdownPlugin['commands'] => plugins().find(({ commands }) => commands !== undefined && Object.hasOwn(commands, name))?.commands;
   const changeOf = (live: Live, name: string, value?: string): MarkdownChange | null => {
     /** The page may have written its textarea since. */
     live.adopt();
     const { state } = live;
-    for (const { commands } of plugins()) if (commands !== undefined && Object.hasOwn(commands, name)) return commands[name](state, value);
-    return live.format(name, value);
+    const commands = ownerOf(name);
+    return commands === undefined ? live.format(name, value) : commands[name](state, value);
   };
   const run = (name: string, value?: string): boolean => {
     const { live } = swap;
     if (live === null) void swap.load();
     if (live === null || isOff()) return false;
     const change = changeOf(live, name, value);
-    if (change === null) {
-      const isWaiting = live.waits(name);
-      if (isWaiting) later();
-      return isWaiting;
-    }
-    const detail: MarkdownFormatDetail = { name, value, change };
-    return host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true })) && live.apply(change);
+    const waits = change === null && ownerOf(name) === undefined ? live.waits(name) : null;
+    if (change === null && waits === null) return false;
+    const { from } = live.state;
+    /** A look for what is typed next changes nothing yet, and can be refused all the same. */
+    const detail: MarkdownFormatDetail = { name, value, change: change ?? { from, to: from, insert: '', select: [from, from] } };
+    if (!host.dispatchEvent(new win.CustomEvent('beforeformat', { detail, bubbles: true, cancelable: true }))) return false;
+    if (change !== null) return live.apply(change);
+    waits?.();
+    later();
+    return true;
   };
 
   const list = (): MarkdownCommandState[] => {

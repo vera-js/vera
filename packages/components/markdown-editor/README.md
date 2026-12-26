@@ -56,7 +56,7 @@ What follows is written with the tag's names, and holds for both.
 - **`symbols="never"`** keeps the signs out of sight at the caret too, for people who don't know Markdown. The text is the same Markdown. Its rules for editing are an entry of their own,
   `@vera-components/markdown-editor/unseen`, which the element imports with the live one; with no bundler, map it too.
   - **Bold, italic and strikethrough before the words:** pressed with nothing chosen and the caret in no word, they are for what is typed next, over spaces and Enter too. The button is on
-    from the press. A move of the caret gives it up, and in a word the press is still the word's. No `beforeformat` fires for it, as no text changes until a letter comes. A
+    from the press. A move of the caret gives it up, and in a word the press is still the word's. `beforeformat` fires at the press, with a change that changes nothing, and canceled there is no look to come. A
     look that Markdown cannot write right against the letter beside it is left off: no other letter is changed.
   - **A key takes out what is seen:** Backspace behind a bold word takes its last letter, and the signs go with the last letter of what they are about. Backspace at the start of a heading makes it plain words.
   - **At the edge of bold** the caret stays in what it came from. Written on from the last letter, words are bold; from the space after it, plain; Right at the very end of the text leads out. A space typed at the

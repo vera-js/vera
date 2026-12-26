@@ -49,8 +49,8 @@ export interface Live extends FieldEditor {
   readonly names: readonly string[];
   /** What a command makes of the text, or of another one, or null: also for a name that is none of ours. */
   format: (name: string, value?: string, given?: MarkdownState) => MarkdownChange | null;
-  /** A press that changes no text yet: bold, italic or strikethrough for what is typed next. False where there is none. */
-  waits: (name: string) => boolean;
+  /** For a press that changes no text yet, what it does: bold, italic or strikethrough for what is typed next. Null where there is none. */
+  waits: (name: string) => (() => void) | null;
   /** What the caret's line says of each command. */
   marks: () => MarkdownMarks;
   /** Enter in a list or a quote; null where it is the editor's own. */
@@ -122,8 +122,7 @@ export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live =>
     },
     waits: (name: string) => {
       const its = isEmphasis(name) ? next() : undefined;
-      if (its !== undefined) its.toggle(view, name as EmphasisKind);
-      return its !== undefined;
+      return its === undefined ? null : () => its.toggle(view, name as EmphasisKind);
     },
     marks: () => {
       const { state } = editor;
