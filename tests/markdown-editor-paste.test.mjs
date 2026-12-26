@@ -72,6 +72,11 @@ test('no word in sight is lost, and none out of sight comes in: beside a list\'s
     ['<table><tr><td><table><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></table></td><td>d</td></tr></table>', '| a b c | d |\n| --- | --- |'],
     ['<h2>A</h2><pre>b <script>no</script><style>no</style><svg><text>no</text></svg><button>Copy</button><span style="mso-list:Ignore">no</span>c</pre>', '## A\n\n```\nb c\n```'],
     ['<b>x</b> <button>Copy</button>', '**x**'],
+    ['<h3><button aria-expanded="false">Why?</button></h3><p>So. <button>Share</button></p>', '### Why?\n\nSo.'],
+    ['<h3>1. <button>Why?</button><style>no</style></h3><h3>Install <button>Copy link</button></h3>', '### 1. Why?\n\n### Install'],
+    ['<dl><dt><button><b>Why?</b></button></dt><dd>So.</dd></dl>', '**Why?**\n\nSo.'],
+    ['<pre><div>a</div><div><br></div><div><div>b</div></div>c<div>d\n</div><span>e</span><div>f</div></pre>', '```\na\n\nb\nc\nd\ne\nf\n```'],
+    ['<h2><fieldset>a</fieldset>b</h2>', '## a b'],
     ['<details><summary>Sum</summary>body <b>x</b></details>', 'Sum\n\nbody **x**'],
     ['Hi <img alt="💛" src="https://a.b/e.png"><img alt=" 👩🏽‍💻 " src="data:,"> <img alt="🇫🇷1️⃣" src="/e.png">', 'Hi 💛👩🏽‍💻 🇫🇷1️⃣'],
     ['<img alt="1" src="https://a.b/1.png"> <img alt="💛 love" src="https://a.b/2.png">', '![1](https://a.b/1.png) ![💛 love](https://a.b/2.png)'],
@@ -93,6 +98,8 @@ const pageOf = (seed) => {
   };
   /** Words of a line stand apart; what is around the line may touch it, so two blocks run together are seen. */
   const line = () => Array.from({ length: 1 + next(3) }, () => (next(8) === 0 ? out() + word() : next(3) === 0 ? looked() : word())).join(of(' ', ' ', '<br>'));
+  /** Where a heading has no other words, its button's are the heading. */
+  const titled = () => (next(4) === 0 ? `<button>${looked()} ${word()}</button>` : line());
   const list = (depth) => {
     const tag = of('ul', 'ol');
     return `<${tag}>${times(4, () => of(() => `<li>${part(depth)}${next(3) === 0 ? part(depth) : ''}</li>`, () => `<li>${line()}</li>`, () => `<li>${line()}</li>`, () => list(depth - 1), () => ` ${line()} `, () => `<div><li>${line()}</li></div>`, out)())}</${tag}>`;
@@ -109,9 +116,10 @@ const pageOf = (seed) => {
           () => `<blockquote>${times(2, () => part(depth - 1))}</blockquote>`,
           () => `<div>${line()}${part(depth - 1)}${line()}</div>`,
           () => `<b>${part(depth - 1)}</b>`,
-          () => `<h2>${line()}</h2>`,
+          () => `<h2>${titled()}</h2>`,
           () => `<pre>${line()}</pre>`,
-          () => `<dl><dt>${line()}</dt><dd>${part(depth - 1)}</dd></dl>`,
+          () => `<pre>${times(3, () => `<div>${line()}</div>`)}${line()}</pre>`,
+          () => `<dl><dt>${titled()}</dt><dd>${part(depth - 1)}</dd></dl>`,
           () => `<details><summary>${line()}</summary>${line()}</details>`,
           () => `<figure>${part(depth - 1)}<figcaption>${line()}</figcaption></figure>`,
         )();
@@ -133,7 +141,7 @@ test('every word in sight comes out once, in its order and apart from the next (
     }
     words += want.length;
     const got = markdown.match(/w\d+x/g) ?? [];
-    const why = got.join() !== want.join() ? `${want.length} words, ${got.length} came` : /x[*_~`)]*w\d/.test(markdown) ? 'two words touch' : /\bno\b/.test(markdown) ? 'what nobody sees' : '';
+    const why = got.join() !== want.join() ? `${want.length} words, ${got.length} came` : /x(?:[*_~`]|\]\([^)]*\))*w\d/.test(markdown) ? 'two words touch' : /\bno\b/.test(markdown) ? 'what nobody sees' : '';
     if (why !== '') off.push([seed, why, html, markdown]);
   }
   assert.ok(words > seeds.length * 8, `CONTROL: ${words} words`);

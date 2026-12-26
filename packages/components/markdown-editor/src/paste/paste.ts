@@ -22,7 +22,7 @@ type Block = {
 type Read = { rich: boolean };
 
 const BLOCK = new Set(
-  'ADDRESS ARTICLE ASIDE BLOCKQUOTE CAPTION CENTER DD DETAILS DIV DL DT FIGCAPTION FIGURE FOOTER FORM H1 H2 H3 H4 H5 H6 HEADER HR LEGEND LI MAIN NAV OL P PRE SECTION SUMMARY TABLE TD TH TR UL'.split(' '),
+  'ADDRESS ARTICLE ASIDE BLOCKQUOTE CAPTION CENTER DD DETAILS DIV DL DT FIELDSET FIGCAPTION FIGURE FOOTER FORM H1 H2 H3 H4 H5 H6 HEADER HR LEGEND LI MAIN NAV OL P PRE SECTION SUMMARY TABLE TD TH TR UL'.split(' '),
 );
 const BLOCKS = [...BLOCK].join().toLowerCase();
 /** No words of the page's: nobody sees them, or they are a control's ("Copy" on a code block). */
@@ -32,9 +32,18 @@ const DEEP = 100;
 
 const styleOf = (node: Element): string => node.getAttribute('style') ?? '';
 /** Word writes a list's sign into the text, marked so. An svg's tag name is in small letters. */
-const leftOut = (node: Element): boolean => LEFT_OUT.has(node.tagName.toUpperCase()) || /mso-list:\s*ignore/i.test(styleOf(node));
+const isNoWords = (node: Element): boolean => LEFT_OUT.has(node.tagName.toUpperCase()) || /mso-list:\s*ignore/i.test(styleOf(node));
+/** The questions of an FAQ are buttons in its headings: where a heading has no other words, its button's are the heading. */
+const isTitle = (node: Element): boolean => {
+  const title = node.tagName === 'BUTTON' ? node.closest('h1,h2,h3,h4,h5,h6,dt') : null;
+  if (title === null) return false;
+  const rest = title.cloneNode(true) as Element;
+  for (const el of rest.querySelectorAll('*')) if (isNoWords(el)) el.remove();
+  return !/\p{L}/u.test(rest.textContent ?? '');
+};
+const leftOut = (node: Element): boolean => isNoWords(node) && !isTitle(node);
 /** Mail and social sites draw an emoji as a picture named by it. */
-const EMOJI = /^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u{e0020}-\u{e007f}]|[\d#*]\ufe0f?\u20e3)+$/u;
+const EMOJI = /^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u{e0020}-\u{e007f}]|\u200d|\ufe0f|[\d#*]\ufe0f?\u20e3)+$/u;
 
 /** The marks around a node's words: its tag's and its style's, which is all that Google Docs gives. A weight taken off is taken off. */
 const marksIn = (node: Element, marks: string): string => {
@@ -218,6 +227,13 @@ const codeOf = (pre: Element): string => {
   const copy = pre.cloneNode(true) as Element;
   for (const el of copy.querySelectorAll('*')) if (leftOut(el)) el.remove();
   for (const br of copy.querySelectorAll('br')) br.replaceWith('\n');
+  /** The inner ones first, so a line in two blocks ends once. A table's cells are one line. */
+  for (const el of [...copy.querySelectorAll('*')].reverse()) {
+    if (!BLOCK.has(el.tagName) || /^T[DH]$/.test(el.tagName) || el.textContent === '') continue;
+    const before = el.previousSibling;
+    if (before !== null && !BLOCK.has(before.nodeName) && /[^\n]$/.test(before.textContent ?? '')) el.before('\n');
+    if (!el.textContent!.endsWith('\n')) el.append('\n');
+  }
   const text = (copy.textContent ?? '').replace(/\r\n?/g, '\n').replace(/^\n|\n$/g, '');
   const sign = '`'.repeat(Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length)) + 1);
   const named = [pre, pre.querySelector('code'), pre.parentElement].map((node) => /(?:^|\s)(?:lang(?:uage)?|highlight-source)-([\w+#-]+)/.exec(node?.getAttribute('class') ?? '')?.[1]).find(Boolean);
