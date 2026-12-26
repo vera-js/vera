@@ -47,7 +47,9 @@ What follows is written with the tag's names, and holds for both.
   element imports when the textarea comes into view, is pointed at or is focused, or at once with `load="eager"`. Until then nothing of the
   element's is in the page's first paint: it watches the textarea and its buttons from two frames on, and `ready()` called sooner starts it at
   once. A press on a button before the editor is there waits for it: each button once, in the order they were pressed.
-- **Its CSS.** In a document the menu of `./suggest` is in `@layer vera`, as every component's sheet is, so your own CSS changes it. The rest (the text, the
+- **The look of the words** is small: bold, italic, strikethrough, headings by size, and code in the page's `monospace` on a pale ground. Each is a `data-vera-part` to style: `bold`, `italic`, `strike`, `code`, `link`,
+  `heading-1` to `heading-6`, `code-block`, `quote`, as in `[data-vera-part="heading-1"] { font-size: 2em }`. `data-vera-look="none"` on the box leaves it out.
+- **Its CSS.** In a document that look and the menu of `./suggest` are in `@layer vera`, as every component's sheet is, so your own CSS changes it. The rest (the
   notes, the marks, a file's line) is a CodeMirror theme, in no cascade layer, as CodeMirror's own is: a rule of yours in no layer wins over it by
   specificity, and a class of a layer (a Tailwind utility) does not. Change those inner parts through the `--vera-*` tokens.
 - **`symbols="never"`** keeps the signs out of sight at the caret too, for people who don't know Markdown. The text is the same Markdown. Its rules for editing are an entry of their own,

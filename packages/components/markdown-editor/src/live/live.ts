@@ -16,6 +16,7 @@ import { emphasized } from '../markdown-editor/emphasis.js';
 import { fencesOf } from '../markdown-editor/lines.js';
 import { movedBlock } from '../markdown-editor/move.js';
 import { NAMES } from '../markdown-editor/names.js';
+import { adoptLook } from './look.js';
 import { styling, symbolsShown, unseenAt } from './styling.js';
 import { drawnTables, stepCell } from './tables.js';
 import type { unseen } from '../unseen/unseen.js';
@@ -78,6 +79,7 @@ export const createLive = ({ symbols, rules, ...options }: LiveOptions): Live =>
     ],
   });
   const { view } = editor;
+  adoptLook(options.field);
   /** Kept while the text is the same: the marks are read at each caret move. */
   let known: { text: string; fences: [number, number][] } = { text: '', fences: [] };
   const emphasis = (kind: EmphasisKind, given?: MarkdownState): MarkdownChange | null => {

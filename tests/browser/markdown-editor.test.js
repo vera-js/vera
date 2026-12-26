@@ -310,6 +310,23 @@ it('a plugin\'s key may be a named one, and Shift with Mod and Z redoes on every
   expect(made.field.value, `${ON}: redone`).to.equal('- [x] One');
 });
 
+it('the words look like what they are with no rule of the page\'s, a rule at zero weight wins, and data-vera-look="none" leaves it out (CONTROL: a plain word)', async () => {
+  const text = 'plain **bold** *it* ~~off~~ `code`\n\n# One\n\n###### Six';
+  const looks = ({ host }) => {
+    const of = (part, name) => getComputedStyle(host.querySelector(`.cm-content [data-vera-part="${part}"]`))[name];
+    return [of('bold', 'fontWeight'), of('italic', 'fontStyle'), of('strike', 'textDecorationLine'), of('code', 'backgroundColor') !== 'rgba(0, 0, 0, 0)', of('heading-1', 'fontWeight'), parseFloat(of('heading-1', 'fontSize')) > parseFloat(of('heading-6', 'fontSize'))];
+  };
+  const made = await place(text);
+  expect(getComputedStyle(made.host.querySelector('.cm-line')).fontWeight, 'CONTROL').to.equal('400');
+  expect(looks(made), ON).to.deep.equal(['700', 'italic', 'line-through', true, '700', true]);
+  const own = document.head.appendChild(document.createElement('style'));
+  own.textContent = ':where([data-vera-part="bold"]) { font-weight: 500 }';
+  const bold = looks(made)[0];
+  own.remove();
+  expect(bold, `${ON}: the page's own`).to.equal('500');
+  expect(looks(await place(text, 'data-vera-look="none"')), ON).to.deep.equal(['400', 'normal', 'none', false, '400', false]);
+});
+
 it('linkCard: under the link the caret is in, in the top layer; Enter in its field changes the address, a press on its button unlinks, and focus comes back', async () => {
   const { linkCard } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-link-card.js');
   const { host, field, view } = await place('see [this](https://a.b/c "T") now', '', '', (editor) => {
