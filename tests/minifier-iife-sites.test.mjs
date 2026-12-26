@@ -386,15 +386,16 @@ const PINS = {
    */
   'packages/styles/dist/vera-styles-css-served.min.js': 5,
   'packages/components/code-editor/dist/vera-code-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
+  'packages/components/markdown-editor/dist/vera-markdown-editor-cells.min.js': 1, // new (2026-12-26): one Up or Down in a cell
   'packages/components/markdown-editor/dist/vera-markdown-editor-link-card.min.js': 12, // 11 → 12 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): once a card shown, or at the editor's start
   'packages/components/markdown-editor/dist/vera-markdown-editor-outline.min.js': 4, // new (2026-12-23): the list, drawn when a heading changed
-  'packages/components/markdown-editor/dist/vera-markdown-editor-paste.min.js': 4, // new (2026-12-23): once a paste
+  'packages/components/markdown-editor/dist/vera-markdown-editor-paste.min.js': 8, // 4 → 8 (2026-12-26), read in the bundle, not raced: the parts of one paste; new (2026-12-23): once a paste
   'packages/components/markdown-editor/dist/vera-markdown-editor-pictures.min.js': 3, // 2 → 3 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): once a view update
   'packages/components/markdown-editor/dist/vera-markdown-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
   'packages/components/markdown-editor/dist/vera-markdown-editor-suggest.min.js': 14, // new (2026-12-23): an open list's draw; a typed letter runs the two that say where it is
   'packages/components/markdown-editor/dist/vera-markdown-editor-tables.min.js': 8, // 7 → 8 (2026-12-25), read in the bundle, not raced: one card, picture or table command; new (2026-12-23): one press of a table tool; the width of a cell once a cell in it
   'packages/components/markdown-editor/dist/vera-markdown-editor-typography.min.js': 4, // new (2026-12-23): a typed letter, in the entry a page asks for
-  'packages/components/markdown-editor/dist/vera-markdown-editor-unseen.min.js': 5, // new (2026-12-23): one deletion or one typed letter with symbols="never"
+  'packages/components/markdown-editor/dist/vera-markdown-editor-unseen.min.js': 15, // 5 → 15 (2026-12-26), read in the bundle, not raced: the parts of one edit, one letter typed after a look was asked for, and one copy, none of them in a loop over the text; new (2026-12-23): one deletion or one typed letter with symbols="never"
   'packages/components/markdown-editor/dist/vera-markdown-editor-uploads.min.js': 6, // new (2026-12-23): one file, or a press on its button
   'packages/field-editor/dist/vera-field-editor-marks.min.js': 5, // new (2026-12-23): its state field, and the difference of two texts and a place's bounds: a script's write of marks, never a key
   'packages/field-editor/dist/vera-field-editor-place.min.js': 1, // new (2026-12-23): the reading of a kept undo, once per editor
