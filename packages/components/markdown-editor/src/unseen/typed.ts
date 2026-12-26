@@ -17,8 +17,6 @@ type Parse = Given['parse'];
 /** What could be read as a sign in the paragraph: one can pair over the end of a line. */
 const SIGNS = /[*_~`[\]<>&#+=|\\-]|^[ \t]*\d+[.)]|^ {3}/m;
 const PUNCTUATION = /[!-/:-@[-`{-~]/;
-/** An address is typed as it is. */
-const ADDRESS = /(?:[a-z][a-z\d+.-]*:\/\/|www\.)\S*$/i;
 const HIDDEN = /Mark$|^(?:TableDelimiter|TaskMarker|LinkTitle|LinkLabel|HorizontalRule|HardBreak|CodeInfo)$/;
 const LOOKS = /^(?:StrongEmphasis|Emphasis|Strikethrough|InlineCode|CodeBlock|FencedCode|Link|Image|LinkReference|HTMLTag|HTMLBlock|Comment|CommentBlock|ProcessingInstruction|Entity|(?:ATX|Setext)Heading\d|Table|Blockquote|ListItem)$/;
 
@@ -35,12 +33,19 @@ const read = (parse: Parse, text: string): (string | null)[] => {
   return found;
 };
 
-/** The lines that are read together with those from `from` to `to`: to an empty line on both sides, and over it from a line that is set in, which a list may own. */
-const linesAround = (doc: Text, from: number, to: number): [number, number] => {
-  let [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
+/** The lines of `doc`, which `state` is about to have, that are read together with those from `from` to `to`: to an empty line or an item on both sides, and over it from a line that is set in, which a list may own. */
+const linesAround = (state: EditorState, doc: Text, from: number, to: number): [number, number] => {
+  const [top, bottom] = [doc.lineAt(from).number, doc.lineAt(to).number];
+  let [first, last] = [top, bottom];
   const isEnd = (number: number): boolean => doc.line(number).text.trim() === '';
-  while (first > 1 && (!isEnd(first - 1) || /^\s/.test(doc.line(first).text) || isEnd(first))) first--;
-  while (last < doc.lines && !isEnd(last + 1)) last++;
+  /** An item that is not set in begins anew: long lists have no empty line. A number in a paragraph's line may begin nothing. */
+  const isItem = (number: number): boolean => {
+    const { from: at, text } = doc.line(number);
+    if (/^[-*+]\s+\S/.test(text)) return true;
+    return /^\d+[.)]\s+\S/.test(text) && syntaxTree(state).resolveInner(number > top ? at - doc.length + state.doc.length : at, 1).name === 'ListMark';
+  };
+  while (first > 1 && !(first < top && isItem(first)) && (!isEnd(first - 1) || /^\s/.test(doc.line(first).text) || isEnd(first))) first--;
+  while (last < doc.lines && !isEnd(last + 1) && !isItem(last + 1)) last++;
   return [doc.line(first).from, doc.line(last).to];
 };
 
@@ -48,8 +53,8 @@ const linesAround = (doc: Text, from: number, to: number): [number, number] => {
  * The places a `\` goes to, so that nothing but the edit is seen; none where nothing has to, or nothing helps. `own` is what the person did, `place` where the text changed: a
  * letter may have come with the signs of its look, or been brought into one.
  */
-const escapesFor = (parse: Parse, oldDoc: Text, doc: Text, own: ChangeSet, place: readonly [from: number, to: number]): number[] => {
-  const [low, high] = linesAround(doc, ...place);
+const escapesFor = (parse: Parse, state: EditorState, oldDoc: Text, doc: Text, own: ChangeSet, place: readonly [from: number, to: number]): number[] => {
+  const [low, high] = linesAround(state, doc, ...place);
   const [now, old] = [doc.sliceString(low, high), oldDoc.sliceString(low, high - doc.length + oldDoc.length)];
   const before = read(parse, old);
   /** What is to be seen, but for the spaces: each letter with its look, and for a typed one those beside it. */
@@ -93,6 +98,9 @@ const escapesFor = (parse: Parse, oldDoc: Text, doc: Text, own: ChangeSet, place
   const inText = (escapes: readonly number[]): number[] => escapes.map((each) => low + each);
   const reading = read(parse, now);
   const signs = [...reading.keys()].filter((each) => PUNCTUATION.test(now[each]));
+  /** What is tried is read anew each time: fewer in a long text, or one letter would take a fifth of a second. */
+  let left = Math.max(3, Math.min(48, 60000 / now.length));
+  const helps = (escapes: readonly number[]): boolean => left-- > 0 && isAsSeen(escapes);
   /** The typed ones first, then what the line begins with, then the nearest, on the other lines too. */
   const [start, end] = [place[0] - low, place[1] - low];
   const line = now.lastIndexOf('\n', start - 1) + 1;
@@ -102,11 +110,11 @@ const escapesFor = (parse: Parse, oldDoc: Text, doc: Text, own: ChangeSet, place
   const isOther = (each: number): number => (now[each] === now[typed[0]] ? 0 : now.length);
   const rest = [...signs].sort((a, b) => isOther(a) + Math.abs(start - a) - isOther(b) - Math.abs(start - b)).slice(0, 24);
   const tried = [...new Set([...typed, ...first, ...rest])];
-  for (const each of tried) if (isAsSeen([each])) return inText([each]);
+  for (const each of tried) if (helps([each])) return inText([each]);
   /** As `\` and a star typed behind it. */
   for (const each of tried.slice(1)) {
     const both = [tried[0], each].sort((a, b) => a - b);
-    if (isAsSeen(both)) return inText(both);
+    if (helps(both)) return inText(both);
   }
   /** All of them, but what has a `\` already. */
   const isWritten = (each: number): boolean => now[each] === '\\' && reading[each] === null;
@@ -201,9 +209,9 @@ const stays = (parse: Parse): Extension =>
     const line = newDoc.lineAt(from);
     const over = newDoc.sliceString(line.from, from);
     const typed = newDoc.sliceString(from, to);
-    const [low, high] = linesAround(newDoc, from, to);
+    const [low, high] = linesAround(state, newDoc, from, to);
     const text = newDoc.sliceString(low, high);
-    if (!SIGNS.test(text) || ADDRESS.test(over + typed)) return made;
+    if (!SIGNS.test(text)) return made;
     /** No `\` helps against the fourth space, which makes code of what comes behind it. */
     const [lead] = /^ */.exec(line.text)!;
     if (typed === ' ' && over.trim() === '' && lead.length > 3) return read(parse, `${newDoc.sliceString(low, line.from) + lead}x`).at(-1)?.includes('CodeBlock') === true ? [] : transaction;
@@ -217,7 +225,7 @@ const stays = (parse: Parse): Extension =>
       const was = read(parse, text);
       if (was[at - low] === null && reading.every((each, index) => each === was[index < at - low ? index : index + 1])) return [transaction, { changes: without, sequential: true }];
     }
-    const escapes = escapesFor(parse, state.doc, newDoc, own ?? changes, [from, to]);
+    const escapes = escapesFor(parse, state, state.doc, newDoc, own ?? changes, [from, to]);
     return escapes.length === 0 ? made : [made, { changes: escapes.map((at) => ({ from: at, insert: '\\' })), effects: WRITTEN.of(escapes[0]), sequential: true }];
   });
 
@@ -230,7 +238,7 @@ const turnAt = (state: EditorState, parse: Parse): TransactionSpec | null => {
   if (!empty || isCode(state, head)) return null;
   const { from, to } = state.doc.lineAt(head);
   if (!/[*_~`\s-]/.test(state.sliceDoc(head - 1, head)) || !PUNCTUATION.test(state.sliceDoc(from, head))) return null;
-  const [low, high] = linesAround(state.doc, head, head);
+  const [low, high] = linesAround(state, state.doc, head, head);
   const text = state.sliceDoc(low, high);
   const reading = read(parse, text);
   const [line, caret] = [from - low, head - low];
@@ -275,8 +283,8 @@ const composed = (parse: Parse): Extension =>
         const { doc } = view.state;
         let [from, to] = [doc.length, 0];
         pending.changes.iterChangedRanges((_a, _b, start, end) => ([from, to] = [Math.min(from, start), Math.max(to, end)]));
-        const isLeft = from > to || ADDRESS.test(doc.sliceString(doc.lineAt(to).from, to));
-        const escapes = isLeft ? [] : escapesFor(parse, pending.doc, doc, pending.changes, [from, to]);
+        const isLeft = from > to;
+        const escapes = isLeft ? [] : escapesFor(parse, view.state, pending.doc, doc, pending.changes, [from, to]);
         view.dispatch({ changes: escapes.map((at) => ({ from: at, insert: '\\' })), effects: LOOKED.of(null), userEvent: 'input.type.signs' });
         turn(view, parse);
       }, 100);

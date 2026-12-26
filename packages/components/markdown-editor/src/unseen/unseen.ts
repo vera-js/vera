@@ -262,6 +262,13 @@ const PERSONS = /^(?:delete|move|input$|input\.(?:type|paste|drop)$)/;
 /** Enter in a list or a quote is the element's own, and goes by the name of its commands; one that ends them begins before the words, and breaks nothing. */
 const NEXT_LINE = /^\n[\s>*+\-\d.)[\]]*$/;
 
+/** A bar typed or pasted in a cell would end it, so it gets a `\`, but for one that is pasted with its own. A `\` that was typed before it is a letter, and stays. */
+const barred = (over: string, insert: string, isTyped: boolean): string => {
+  const own = /\\*$/.exec(over)![0];
+  if (isTyped && insert === '|') return own.length % 2 === 1 ? '\\\\|' : '\\|';
+  return (own + insert).replace(/(\\*)\|/g, (all: string, signs: string) => (signs.length % 2 === 1 ? all : `${signs}\\|`)).slice(own.length);
+};
+
 const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
   EditorState.transactionFilter.of((transaction): TransactionSpec | readonly TransactionSpec[] => {
     const { startState: state, docChanged, effects } = transaction;
@@ -283,10 +290,8 @@ const filterOf = (signsOf: SignsOf, freed: Given['freed']): Extension =>
     const edits: (Range & { insert: string })[] = [];
     transaction.changes.iterChanges((from, to, _start, _end, inserted) => {
       const insert = inserted.toString();
-      /** A bar typed or pasted in a cell would end it, but for one that is pasted with its `\`; one that was typed before it is a letter, and stays. */
-      const own = /\\*$/.exec(state.sliceDoc(state.doc.lineAt(from).from, from))![0];
       const isCell = insert.includes('|') && !insert.includes('\n') && /^input\.(?:type|paste)$/.test(event) && isInCell(state, from);
-      edits.push({ from, to, insert: isCell && event === 'input.type' && insert === '|' ? `${own.length % 2 === 1 ? '\\' : ''}\\|` : isCell ? (own + insert).replace(/(\\*)\|/g, (all: string, signs: string) => (signs.length % 2 === 1 ? all : `${signs}\\|`)).slice(own.length) : insert });
+      edits.push({ from, to, insert: isCell ? barred(state.sliceDoc(state.doc.lineAt(from).from, from), insert, event === 'input.type') : insert });
     });
     const [{ from, to }] = edits;
     let [{ insert }] = edits;

@@ -539,6 +539,14 @@ test('typed signs stay as typed, and what is finished turns, in a step of its ow
     ['2|*4*', '*3', '2\\*3|*4*'],
     /** Never in an address, never in code. */
     ['|', 'https://a.b/x_y_z_', 'https://a.b/x_y_z_|'],
+    ['|', 'https://a.b/*x* b', 'https://a.b/*x* b|'],
+    ['|', 'www.a.b/_x_ b', 'www.a.b/_x_ b|'],
+    /** What Markdown takes for no address is words. */
+    ['|', 'ftp://h/*x* b', 'ftp://h/*x\\* b|'],
+    /** Each item by itself, and a number that begins none is in its paragraph. */
+    ['- a*b\n- c|', '*d', '- a*b\n- c*d|'],
+    ['1. a*b\n2. c|', '*d', '1. a*b\n2. c*d|'],
+    ['w*a\n2. c|', '*d', 'w*a\n2. c\\*d|'],
     ['`a|b`', '*_*', '`a*_*|b`'],
     ['`a|b`', '`', '``a`|b``'],
     ['`ab|`', '`', '`ab`\\`|'],
