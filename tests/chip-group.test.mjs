@@ -149,6 +149,12 @@ test('several chips go in one turn: focus to the next that is still there, which
     assert.equal(focused(), next, gone);
     drop(el);
   }
+  const el = await mount();
+  doc.getElementById('b').focus();
+  el.querySelector('ul').innerHTML = `${chip('x')}${chip('y')}${chip('z')}`;
+  await settle();
+  assert.equal(focused(), 'y', 'every chip another: the one at its place');
+  drop(el);
 });
 
 test('focus that left the row for elsewhere is not brought back when a chip goes later', async () => {

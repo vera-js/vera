@@ -28,16 +28,15 @@ export const serve = (host: HTMLElement, subject: string): (() => void) => {
       }, 0)
     : 0;
 
-  /** The item that has focus, and where it stood: what takes its place when it goes. */
+  /** The item that has focus, and the order it stood in: what takes its place when it goes. */
   let held: Element | null = null;
-  let at = -1;
+  let order: Element[] = [];
   let letting = 0;
   const onFocusin = (event: FocusEvent): void => {
     const list = items();
-    const index = list.indexOf(event.target as Element);
-    if (index < 0) return;
+    if (!list.includes(event.target as Element)) return;
     held = event.target as Element;
-    at = index;
+    order = list;
   };
   /**
    * Focus that left for another node is gone from the group. Left for none it may be the held chip going (no engine says so on
@@ -68,9 +67,8 @@ export const serve = (host: HTMLElement, subject: string): (() => void) => {
     roving.refresh();
     if (held === null) return;
     const list = items();
-    const index = list.indexOf(held);
-    if (index >= 0) {
-      at = index;
+    if (list.includes(held)) {
+      order = list;
       return;
     }
     const gone = held;
@@ -78,12 +76,10 @@ export const serve = (host: HTMLElement, subject: string): (() => void) => {
     /** Focus the page moved itself is the page's. A hidden one may hold it until the engine's next check. */
     const active = doc.activeElement;
     if (active !== null && active !== doc.body && active !== gone) return;
-    /** The one now at its place, else the nearest after it that is enabled, else before. */
-    const enabled = (i: number): boolean => i >= 0 && i < list.length && !(list[i] as HTMLButtonElement).disabled;
-    let to = Math.min(at, list.length - 1);
-    while (to < list.length && !enabled(to)) to++;
-    if (to === list.length) for (to = Math.min(at, list.length) - 1; to >= 0 && !enabled(to); to--);
-    if (enabled(to)) roving.focus(list[to] as Element);
+    /** The nearest after it that is still there and enabled, else before; where every chip is another, the one at its place. */
+    const at = order.indexOf(gone);
+    const next = [...order.slice(at + 1), ...order.slice(0, at).reverse(), ...list.slice(at), ...[...list].reverse()].find((item) => list.includes(item) && !(item as HTMLButtonElement).disabled);
+    if (next !== undefined) roving.focus(next);
   };
   const observer = new win.MutationObserver(watch);
   observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
