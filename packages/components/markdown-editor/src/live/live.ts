@@ -6,7 +6,7 @@
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxTree } from '@codemirror/language';
 import { Compartment, Facet, Prec } from '@codemirror/state';
-import type { EditorState, Extension, TransactionSpec } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { createFieldEditor } from '@verajs/field-editor';
 import type { FieldEditor, FieldOptions } from '@verajs/field-editor';
@@ -22,17 +22,8 @@ import { kept } from './kept.js';
 import { drawnTables, stepCell, typedIn } from './tables.js';
 import type { unseen } from '../unseen/unseen.js';
 import type { Tree } from '@lezer/common';
-import type { EmphasisKind, MarkdownChange, MarkdownMarks, MarkdownState, MarkdownSyntax, Symbols } from '../types.js';
+import type { EmphasisKind, MarkdownChange, MarkdownMarks, MarkdownState, MarkdownSyntax, NextLooks, Symbols } from '../types.js';
 
-/** The looks of what is typed next, where a press can change them with nothing chosen. */
-export type NextLooks = {
-  /** Whether the caret stands in no word: in one, the word is meant. */
-  isBetween: (state: EditorState) => boolean;
-  on: (state: EditorState) => ReadonlySet<EmphasisKind>;
-  toggle: (view: EditorView, kind: EmphasisKind) => void;
-  /** A copy that comes back, in its place: its words alone where its looks cannot go in. */
-  place: (state: EditorState, markdown: string, plain: string) => TransactionSpec;
-};
 const looks = Facet.define<NextLooks, NextLooks | undefined>({ combine: ([given]) => given });
 /** What `./unseen` works with and is this module's, handed in so that it is not there twice. */
 export type Given = {

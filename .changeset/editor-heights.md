@@ -1,5 +1,4 @@
 ---
-'@verajs/field-editor': patch
 '@vera-components/code-editor': patch
 '@vera-components/markdown-editor': patch
 ---

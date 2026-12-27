@@ -1,5 +1,6 @@
 import type { markdown } from '@codemirror/lang-markdown';
-import type { Extension } from '@codemirror/state';
+import type { EditorState, Extension, TransactionSpec } from '@codemirror/state';
+import type { EditorView } from '@codemirror/view';
 import type { Received, ReceiveOptions } from '@verajs/components-utils';
 import type { Tree } from '@lezer/common';
 
@@ -88,6 +89,16 @@ export type MarkdownMarks = {
 
 /** The emphases a command puts on or takes off. */
 export type EmphasisKind = 'bold' | 'italic' | 'strike';
+
+/** The looks of what is typed next, where a press can change them with nothing chosen. */
+export type NextLooks = {
+  /** Whether the caret stands in no word: in one, the word is meant. */
+  isBetween: (state: EditorState) => boolean;
+  on: (state: EditorState) => ReadonlySet<EmphasisKind>;
+  toggle: (view: EditorView, kind: EmphasisKind) => void;
+  /** A copy that comes back, in its place: its words alone where its looks cannot go in. */
+  place: (state: EditorState, markdown: string, plain: string) => TransactionSpec;
+};
 
 /** What a span is. */
 export type InlineKind = 'bold' | 'italic' | 'strike' | 'code' | 'link';

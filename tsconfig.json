@@ -131,6 +131,12 @@
       "@vera-components/*/unseen": [
         "./packages/components/*/src/unseen/unseen.ts"
       ],
+      "@vera-components/*/cells": [
+        "./packages/components/*/src/cells/cells.ts"
+      ],
+      "@vera-components/*/raw": [
+        "./packages/components/*/src/raw/raw.ts"
+      ],
       "@vera-components/*/marks": [
         "./packages/components/*/src/marks/marks.ts"
       ],

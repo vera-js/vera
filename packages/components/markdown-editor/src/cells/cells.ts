@@ -79,7 +79,7 @@ const draw = (state: EditorState, grids: Grid[]): Drawing => {
     rows.forEach((row, i) => {
       set.push(Decoration.line({ attributes: { 'data-vera-part': 'row', role: 'row' } }).range(row.from));
       row.cells.forEach((cell, column) => {
-        const style = `--vera-letters:${widths[column]}${aligned[column] ? `;text-align:${aligned[column]}` : ''}`;
+        const style = `--_vera-letters:${widths[column]}${aligned[column] ? `;text-align:${aligned[column]}` : ''}`;
         if (cell.end > cell.start) set.push(Decoration.mark({ inclusive: true, attributes: { 'data-vera-part': 'cell', role: i === 0 ? 'columnheader' : 'cell', style } }).range(cell.start, cell.end));
         /** A space that was just typed is seen while the caret is behind it. */
         const isHere = head >= cell.start && head <= cell.end;
@@ -272,9 +272,9 @@ const LOOK = EditorView.baseTheme({
     border: '1px solid color-mix(in srgb, currentColor 30%, transparent)',
     padding: '4px 8px',
     boxSizing: 'content-box',
-    width: 'min(20em, var(--vera-letters) * 1ch)',
-    minWidth: 'min(20em, var(--vera-letters) * 1ch)',
-    maxWidth: 'min(20em, var(--vera-letters) * 1ch)',
+    width: 'min(20em, var(--_vera-letters) * 1ch)',
+    minWidth: 'min(20em, var(--_vera-letters) * 1ch)',
+    maxWidth: 'min(20em, var(--_vera-letters) * 1ch)',
     overflowWrap: 'anywhere',
   },
   '[role=columnheader]': { fontWeight: 'bold' },

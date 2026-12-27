@@ -47,6 +47,9 @@ export const markdownEditorSurface = {
     { name: 'task', description: 'The box of a task, a checkbox drawn over its [ ] while the caret is not on it.' },
     { name: 'bullet', description: 'With symbols="never": the bullet of a list, or its number.' },
     { name: 'divider', description: 'With symbols="never": the line that --- draws, an hr.' },
+    { name: 'cells', description: 'With symbols="never": a table that is typed in as a table.' },
+    { name: 'row', description: 'A row of it.' },
+    { name: 'cell', description: 'A cell of it.' },
     { name: 'picture', description: 'A picture of the text, with the ./pictures plugin: an img in it, or, with data-state="failed", its text.' },
     { name: 'upload', description: 'A file on its way, with the ./uploads plugin: its data-state is waiting or failed.' },
     { name: 'mark', description: 'Words marked with the ./marks plugin, such as a comment\'s; its data-kind is the kind the mark was given.' },
@@ -60,6 +63,8 @@ export const markdownEditorSurface = {
     { on: 'mark', attribute: 'data-kind', values: ['spelling', '(or the kind the mark was given)'] },
     { on: 'upload', attribute: 'data-state', values: ['waiting', 'failed'] },
     { on: 'picture', attribute: 'data-state', values: ['failed'] },
+    { on: 'a line of the editor', attribute: 'data-vera-drawn', values: ['item', 'quote'] },
+    { on: 'the empty line between two paragraphs', attribute: 'data-vera-gap', values: [''] },
   ],
   markup: [
     { on: 'a button', name: 'data-format', description: 'The command its press runs, by name.' },

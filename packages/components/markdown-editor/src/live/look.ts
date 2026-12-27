@@ -9,7 +9,7 @@ const part = (name: string): string => `:where([data-vera-part="editor"] [data-v
 /** By level; the last two are the size of the text. */
 const HEADINGS = [1.6, 1.4, 1.2, 1.1, 1, 1].map((size, at) => `${part(`heading-${at + 1}`)}{font-weight:bold;font-size:${size}em}`).join('');
 
-const LOOK =
+export const LOOK =
   `${part('bold')}{font-weight:bold}` +
   `${part('italic')}{font-style:italic}` +
   `${part('strike')}{text-decoration:line-through}` +

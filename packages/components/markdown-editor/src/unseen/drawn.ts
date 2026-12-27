@@ -13,7 +13,7 @@ import type { Sign } from '../live/styling.js';
 import { front as frontField, frontAt, isGap } from './gaps.js';
 
 /** A line's own sign. For the keys a task's is `- [ ] ` in one, though its box is drawn by itself: `ends` is where what is drawn here ends. */
-export type LineSign = Sign & {
+export interface LineSign extends Sign {
   ends: number;
   /** What stands in its place; '' is nothing. */
   drawn: string;
@@ -23,7 +23,7 @@ export type LineSign = Sign & {
   goesOn?: boolean;
   /** The underline of a heading, with the line break before it. */
   isUnder?: boolean;
-};
+}
 /** The words of a heading that is underlined, and its underline with the line break before it. */
 type Underline = { from: number; to: number; start: number };
 
@@ -152,7 +152,7 @@ const drawnIn = (view: EditorView): DecorationSet => {
       if (isGap(state, number)) made.push(Decoration.line({ attributes: { 'data-vera-gap': '' } }).range(start));
       at = end + 1;
     }
-    for (const [at, { quotes, lists }] of lines) made.push(Decoration.line({ attributes: { 'data-vera-drawn': lists > 0 ? 'item' : 'quote', style: `--vera-quotes:${quotes};--vera-lists:${lists}` } }).range(at));
+    for (const [at, { quotes, lists }] of lines) made.push(Decoration.line({ attributes: { 'data-vera-drawn': lists > 0 ? 'item' : 'quote', style: `--_vera-quotes:${quotes};--_vera-lists:${lists}` } }).range(at));
   }
   return Decoration.set(made, true);
 };
@@ -179,14 +179,14 @@ const plugin = ViewPlugin.fromClass(
   { decorations: ({ set }) => set, provide: (own) => EditorView.atomicRanges.of((view) => view.plugin(own)?.set.update({ filter: (from, to) => to > from }) ?? Decoration.none) },
 );
 
-/** By numbers a page can change through the parts and the line's own two. */
+/** By two numbers of the line's own: how many quotes and lists it is in. */
 const LOOK = EditorView.theme({
   '.cm-line[data-vera-drawn]': {
-    paddingInlineStart: 'calc(6px + var(--vera-quotes)*1em + var(--vera-lists)*1.5em)',
-    background: 'repeating-linear-gradient(to right,color-mix(in srgb,currentcolor 35%,transparent) 0 3px,transparent 3px 1em) 6px 0/calc(var(--vera-quotes)*1em) 100% no-repeat',
+    paddingInlineStart: 'calc(6px + var(--_vera-quotes)*1em + var(--_vera-lists)*1.5em)',
+    background: 'repeating-linear-gradient(to right,color-mix(in srgb,currentcolor 35%,transparent) 0 3px,transparent 3px 1em) 6px 0/calc(var(--_vera-quotes)*1em) 100% no-repeat',
   },
   '.cm-line[data-vera-drawn]:dir(rtl)': {
-    background: 'repeating-linear-gradient(to left,color-mix(in srgb,currentcolor 35%,transparent) 0 3px,transparent 3px 1em) calc(100% - 6px) 0/calc(var(--vera-quotes)*1em) 100% no-repeat',
+    background: 'repeating-linear-gradient(to left,color-mix(in srgb,currentcolor 35%,transparent) 0 3px,transparent 3px 1em) calc(100% - 6px) 0/calc(var(--_vera-quotes)*1em) 100% no-repeat',
   },
   '.cm-line[data-vera-gap]': { lineHeight: '.6' },
   '.cm-line[data-vera-gap] .cm-widgetBuffer': { blockSize: '0' },

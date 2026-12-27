@@ -222,7 +222,8 @@ test('an answer that is none ends nothing, a reader that throws is told of once,
     const view = open('{{ *a* }} b|');
     type(view, 'c');
     assert.equal(show(view), '{{ *a* }} bc|');
-    assert.deepEqual(told, ['[vera] raw: Error: mine']);
+    assert.equal(told.length, 1);
+    assert.match(told[0], /^%s \[vera\] markdown-editor: raw\(\) — .*markdown-editor-raw-end\)? Error: mine$/);
   } finally {
     console.error = error;
     plugin = kept;

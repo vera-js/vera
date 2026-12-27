@@ -24,6 +24,12 @@
       "fix": "Write one in it, with its label: it is the editor, and the form's."
     },
     {
+      "code": "markdown-editor-raw-end",
+      "params": [],
+      "message": "was given an `end` that threw, so that stretch is read as Markdown.",
+      "fix": "Answer null where the text at `from` is no whole stretch. It is said once; the error is beside this line."
+    },
+    {
       "code": "markdown-editor-tag-goes",
       "params": [],
       "message": "does nothing that a mark on your own <div> around the textarea and the buttons does not, and goes away in the next minor version.",

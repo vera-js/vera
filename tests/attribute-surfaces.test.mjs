@@ -107,7 +107,7 @@ const plainSourceOf = async (name) => {
 
 /** Names in a plain form's code that no page writes or styles by, each with what it is. Refused when none has it any more. */
 const OURS = {
-  'data-vera-drawn': "a line of the editor's that begins with a sign we draw", 'data-vera-gap': "the empty line between two paragraphs of the editor's", 'data-vera-markdown': "on a copy's HTML, never on the page: the Markdown of the words in it",
+  'data-vera-markdown': "on a copy's HTML, never on the page: the Markdown of the words in it",
   'data-date': "the day a cell of the calendar is", 'data-range': "the calendar's own", 'data-vera-calendar': "the calendar's mark",
   'data-format': "the tag's own name for data-vera-command", 'data-keep-open': "the tag's own name for data-vera-keep-open", 'data-index': "which one an option of the editor's / list is", 'data-language': "CodeMirror's", 'data-pm-slice': "ProseMirror's", 'data-vd-untrusted': "the directives' own mark",
   'data-vera-alert-entering': 'an alert on its way in', 'data-vera-alert-in': 'an alert that was here', 'data-vera-alert-leaving': 'an alert on its way out', 'data-vera-alert-measure': 'an alert being measured', 'data-vera-alert-word': 'the word we write of its severity',

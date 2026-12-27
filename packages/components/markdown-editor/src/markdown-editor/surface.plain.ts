@@ -44,9 +44,14 @@ export const markdownEditorPlainSurface = {
     { name: 'task', description: 'The box of a task, a checkbox drawn over its [ ] while the caret is not on it.' },
     { name: 'bullet', description: 'With data-vera-symbols="never": the bullet of a list, or its number.' },
     { name: 'divider', description: 'With data-vera-symbols="never": the line that --- draws, an hr.' },
+    { name: 'cells', description: 'With data-vera-symbols="never": a table that is typed in as a table.' },
+    { name: 'row', description: 'A row of it.' },
+    { name: 'cell', description: 'A cell of it.' },
   ],
   states: [
     { on: 'a button with aria-pressed', attribute: 'aria-pressed', values: ['true', 'false'] },
+    { on: 'a line of the editor', attribute: 'data-vera-drawn', values: ['item', 'quote'] },
+    { on: 'the empty line between two paragraphs', attribute: 'data-vera-gap', values: [''] },
   ],
   tokens: ['--vera-accent', '--vera-border', '--vera-border-control', '--vera-danger', '--vera-fg', '--vera-fg-muted', '--vera-focus', '--vera-hover', '--vera-radius', '--vera-shadow', '--vera-surface'],
 } as const satisfies AttributeSurface;

@@ -7,9 +7,9 @@ import { ChangeSet, EditorState, StateEffect, StateField } from '@codemirror/sta
 import type { Extension, TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
-import type { Given, NextLooks } from '../live/live.js';
+import type { Given } from '../live/live.js';
 import { placeIn } from './place.js';
-import type { EmphasisKind } from '../types.js';
+import type { EmphasisKind, NextLooks } from '../types.js';
 
 const NODE: Record<string, EmphasisKind> = { StrongEmphasis: 'bold', Emphasis: 'italic', Strikethrough: 'strike' };
 const LETTER = /[\p{L}\p{N}\p{M}]/u;

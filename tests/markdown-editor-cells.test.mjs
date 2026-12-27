@@ -93,7 +93,7 @@ test('its rows, cells and roles, with a look inside its cell, and none drawn by 
   const view = await open('| ab | **c** d |\n| :-: | -: |\n| 日本 |  |\n\nend', 2);
   const rows = [...view.contentDOM.querySelectorAll('[role=table] [role=row]')].map((row) => [...row.querySelectorAll('[role=columnheader],[role=cell]')]);
   assert.deepEqual(rows.map((row) => row.map((cell) => cell.textContent)), [['ab', 'c d'], ['日本', '']]);
-  assert.deepEqual(rows.map((row) => row.map((cell) => [cell.style.getPropertyValue('--vera-letters'), cell.style.textAlign].join())), [['4,center', '7,right'], ['4,center', '7,right']]);
+  assert.deepEqual(rows.map((row) => row.map((cell) => [cell.style.getPropertyValue('--_vera-letters'), cell.style.textAlign].join())), [['4,center', '7,right'], ['4,center', '7,right']]);
   assert.equal(view.contentDOM.querySelector('table'), null);
 });
 

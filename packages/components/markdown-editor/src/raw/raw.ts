@@ -7,8 +7,11 @@
 import { syntaxTree } from '@codemirror/language';
 import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
+import { diagnostic } from '@verajs/shared-utils';
+import { PROSE } from '../diagnostics.js';
 import type { MarkdownPlugin } from '../types.js';
 
+/** What `raw` is told of a page's own language. */
 export type RawOptions = {
   /** What a stretch begins with, such as `{{`. */
   opens: string;
@@ -63,7 +66,7 @@ export const raw = ({ opens, end }: RawOptions): MarkdownPlugin => {
       answer = end(read, start);
     } catch (error) {
       /** The editor goes on, and the text is Markdown. */
-      if (!isTold) console.error('[vera] raw:', error);
+      if (!isTold) console.error('%s', diagnostic('markdown-editor', 'raw()', 'markdown-editor-raw-end', __DEV__ && PROSE['markdown-editor-raw-end']()), error);
       isTold = true;
     }
     if (!Number.isInteger(answer) || answer! < start + opens.length || answer! > read.length || read.slice(start, answer!).includes('\n')) {

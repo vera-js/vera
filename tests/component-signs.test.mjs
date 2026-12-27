@@ -17,6 +17,7 @@ const PLAIN = /[ -\u00ff\s\p{Cc}\u200b\u2010-\u2026\u202f\u2039\u203a\ufffd]/u;
 /** What is written all the same, and why. */
 const LISTED = {
   'packages/components/kbd/src/kbd/spell.ts': "the keys' own signs, which are text a reader copies; Apple's fonts have them",
+  'packages/components/markdown-editor/src/unseen/copied.ts': "a task's box in a copy, text for another program: nothing of it is drawn here",
   'packages/components/rich-text-editor/src/shortcuts/shortcuts.ts': "the keys' own signs, as kbd's",
   'packages/field-editor/src/suggestions.ts': 'a line break in a suggestion, drawn only where there is one',
 };

@@ -55,6 +55,7 @@ What follows is written with the tag's names, and holds for both.
   specificity, and a class of a layer (a Tailwind utility) does not. Change those inner parts through the `--vera-*` tokens.
 - **`symbols="never"`** keeps the signs out of sight at the caret too, for people who don't know Markdown. The text is the same Markdown. Its rules for editing are an entry of their own,
   `@vera-components/markdown-editor/unseen`, which the element imports with the live one; with no bundler, map it too, and `@vera-components/markdown-editor/cells`, which it asks for where the text has a table.
+  `unseen` and `tablesReady`, which that entry exports, are for the element: `tablesReady(text)` waits for the table's entry before the editor is drawn.
   - **Bold, italic and strikethrough before the words:** pressed with nothing chosen and the caret in no word, they are for what is typed next, over spaces and Enter too. The button is on
     from the press. A move of the caret gives it up, and in a word the press is still the word's. `beforeformat` fires at the press, with a change that changes nothing, and canceled there is no look to come. A
     look that Markdown cannot write right against the letter beside it is left off: no other letter is changed.
@@ -252,7 +253,7 @@ What follows is written with the tag's names, and holds for both.
   none. So a `}}` in quotes, or a stretch in a stretch, is yours to read. In one nothing is Markdown, no `\` is written, the caret goes over it in one step and Backspace takes it whole. A `\` right before `{{` belongs to it. `opens` can't begin with `&`, which is Markdown's own.
   - **In a table's cell a `|` is written `\|`,** as everywhere in a cell. `end` gets the text without that `\`, and nobody sees it; your own reader has to take `\|` for `|` too. A bare `|` that a file has there ends the cell.
   - **In a link's address** it stands in angle brackets where it has a space, `[words](<{{ a b }}>)`, and can have no `<` or `>` in it.
-  - One is never longer than its line. An answer that is no such place is `null`, and a reader that throws is told of once in the console. After 200 openings of one paragraph that were none, no more are asked about.
+  - One is never longer than its line. An answer that is no such place is `null`, and a reader that throws is told of once in the console (`markdown-editor-raw-end`). After 200 openings of one paragraph that were none, no more are asked about.
 - **Typographic signs** as one types, `“` for `"` and `—` for `---`, are a plugin in an entry of its own: `import { typography } from '@vera-components/markdown-editor/typography'`, then `editor.plugins = [typography()]`.
   It brings CodeMirror with it: `extensions: async () => (await import('@vera-components/markdown-editor/typography')).typography().extensions()` loads it with the editor.
   - **What is typed becomes** `--` an en dash, `---` an em dash, `...` an ellipsis, `"` a quote and `'` a quote in a quote or an apostrophe. A quote opens at the start, and after a space, an opening bracket, a dash or

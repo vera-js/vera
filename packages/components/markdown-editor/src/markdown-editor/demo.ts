@@ -28,8 +28,13 @@ export const markdownEditorDemo = {
     },
     {
       title: 'The signs are never seen',
-      note: 'Write on in the bold word, take its letters out one by one, press Enter in the middle of it. No sign comes in sight.',
-      markup: `<label for="md-unseen">Text</label> <vera-markdown-editor symbols="never" load="eager">${BAR}<textarea id="md-unseen" rows="6" cols="50">## A heading\n\nSome **bold words** and *others*.</textarea></vera-markdown-editor>`,
+      note: 'Write on in the bold word, take its letters out one by one, press Enter in the middle of it. No sign comes in sight. In the table, go from cell to cell by the arrows.',
+      markup: `<label for="md-unseen">Text</label> <vera-markdown-editor symbols="never" load="eager">${BAR}<textarea id="md-unseen" rows="6" cols="50">## A heading\n\nSome **bold words** and *others*.\n\n- One\n- Two\n\n---\n\n| Tea | Cups |\n| --- | --: |\n| Green | 12 |</textarea></vera-markdown-editor>`,
+    },
+    {
+      title: 'Our look dropped',
+      note: 'Bold and the heading look as the other words, until the page has rules of its own.',
+      markup: `<label for="md-plain-look">Text</label> <vera-markdown-editor data-vera-look="none"><textarea id="md-plain-look" rows="4" cols="50">## A heading\n\nSome **bold** words.</textarea></vera-markdown-editor>`,
     },
     {
       title: 'A card for the link the caret is in',

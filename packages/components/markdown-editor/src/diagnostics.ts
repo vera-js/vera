@@ -15,6 +15,10 @@ export const PROSE: Record<string, Prose> = {
     `could not load, so a table shows its signs where the caret is in it (${why}).`,
     'With symbols="never" a text with a table asks for it: with no bundler, map @vera-components/markdown-editor/cells beside the other entries.',
   ],
+  'markdown-editor-raw-end': () => [
+    'was given an `end` that threw, so that stretch is read as Markdown.',
+    'Answer null where the text at `from` is no whole stretch. It is said once; the error is beside this line.',
+  ],
   'markdown-editor-unknown-command': (name, attribute) => [
     `has a button with ${attribute}="${name}", which is no command, so it does nothing.`,
     'Write one of the README\'s, or add the command with a plugin before the element connects.',
