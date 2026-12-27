@@ -32,9 +32,11 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
     place = held === null ? -1 : controlsOf(held).indexOf(was);
     isDropped = false;
   };
-  /** To an element that is in the list, `focusin` says which. To none: a person's, only while a press is what moves it. */
-  const onFocusout = ({ relatedTarget: to }: FocusEvent): void => {
-    if (to === null ? isPressing : !host.contains(to as Node)) held = null;
+  /** Any element's focus lets the row go, heard before the list's own `focusin` holds one: also where the engine had dropped it, so that the list hears of no leaving. */
+  const letGo = (): void => void (held = null);
+  /** To none: a person's, only while a press is what moves it. */
+  const onFocusout = ({ relatedTarget }: FocusEvent): void => {
+    if (relatedTarget === null && isPressing) held = null;
   };
   /** The engine moves the focus right after `mousedown` has been heard, a finger's too, which comes after its `pointerup`. */
   const onPressed = (): void => {
@@ -50,18 +52,17 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
     win.setTimeout(onPressed, 0);
   };
 
-  /** A held key goes on to press whatever has the focus, one row after another. So its repeats do nothing until it is let go. */
-  const onHeldKey = (event: KeyboardEvent): void => {
-    if (event.type === 'keydown' && !event.repeat) return mute(false);
+  let isKeyDown = false;
+  let isMuted = false;
+  /** A held key goes on to press whatever has the focus, one row after another. So nothing of it is heard until it has been let go. */
+  const onKey = (event: KeyboardEvent): void => {
+    isKeyDown = event.type === 'keydown';
+    if (isKeyDown && !event.repeat) isMuted = false;
+    if (!isMuted) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.type === 'keyup') mute(false);
+    isMuted = isKeyDown;
   };
-  let isKeyDown = false;
-  const mute = (on: boolean): void => {
-    for (const type of ['keydown', 'keyup'] as const) doc[on ? 'addEventListener' : 'removeEventListener'](type, onHeldKey as EventListener, true);
-  };
-  const onKey = ({ type }: Event): void => void (isKeyDown = type === 'keydown');
 
   /** Whether `at` took the focus: a hidden or disabled one does not, by the engine's own rule. */
   const focus = (at: HTMLElement | null | undefined): boolean => {
@@ -88,7 +89,7 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
       const isIn = its !== null && from.contains(its);
       /** An engine may leave the focus on a disabled control. */
       isDropped = was!.matches(':disabled') || ((isDropped || records.some(({ removedNodes }) => [...removedNodes].some((node) => node.contains(was)))) && !isIn);
-      /** The page's own move of the focus counts, and one into a frame, which no `focusout` names. A hidden row may have it until the engine's next check. */
+      /** Focus that went into a frame is elsewhere, and no `focusin` here told of it. A hidden row may have it until the engine's next check. */
       if (!hasNone() && !isIn) held = null;
       else if (now === from) {
         if (isDropped && !isIn && focus(was)) isDropped = false;
@@ -98,7 +99,7 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
         /** Every row is another: the one at its place. */
         if (next.length === 0 && rows.length > 0) next.push(...rows.slice(Math.min(Math.max(at, 0), rows.length - 1)), ...rows);
         held = null;
-        if (next.some(focusRow) || (rows.length === 0 && focus(empty?.()))) mute(isKeyDown);
+        if (next.some(focusRow) || (rows.length === 0 && focus(empty?.()))) isMuted = isKeyDown;
       }
     }
     const fewer = before.length - rows.length;
@@ -109,23 +110,20 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
   };
   const observer = new win.MutationObserver(onChange);
   observer.observe(host, { childList: true, subtree: true, attributes: true });
-  host.addEventListener('focusin', onFocusin);
-  host.addEventListener('focusout', onFocusout);
-  win.addEventListener('mousedown', onMousedown, true);
-  win.addEventListener('mouseup', onPressed, true);
-  win.addEventListener('keydown', onKey, true);
-  win.addEventListener('keyup', onKey, true);
+  const listening = new win.AbortController();
+  const { signal } = listening;
+  const early = { capture: true, signal };
+  win.addEventListener('focusin', letGo, early);
+  host.addEventListener('focusin', onFocusin, { signal });
+  host.addEventListener('focusout', onFocusout, { signal });
+  win.addEventListener('mousedown', onMousedown, early);
+  win.addEventListener('mouseup', onPressed, early);
+  win.addEventListener('keydown', onKey, early);
+  win.addEventListener('keyup', onKey, early);
   return {
     release: () => {
       observer.disconnect();
-      mute(false);
-      held = null;
-      host.removeEventListener('focusin', onFocusin);
-      host.removeEventListener('focusout', onFocusout);
-      win.removeEventListener('mousedown', onMousedown, true);
-      win.removeEventListener('mouseup', onPressed, true);
-      win.removeEventListener('keydown', onKey, true);
-      win.removeEventListener('keyup', onKey, true);
+      listening.abort();
     },
   };
 };

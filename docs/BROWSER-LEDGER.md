@@ -2411,6 +2411,11 @@ from another machine, or after that is undone, has a variable changed.
   the move nor the release came within 1.5 s, on the bar or on the window: seven of ten such rows in one run among 41 other files, two and three in others, none in others again and none with the file alone; 360 releases inside the
   window all came (Firefox 159 by Playwright, headless, Windows 11, 2026-12-27; Chromium and WebKit never lost one here; a hand's own mouse was not read). Consequence: a row drags to points in the window only
   (`tests/browser/resizer.test.js`, whose helper refuses any other).
+- **What drops the focus, and what tells of it.** A focused button that is disabled is still `document.activeElement` in the same turn, and a moment later the focus is on the body, with a `focusout` whose
+  `relatedTarget` is null; enabled again, it does not get the focus back. A focused button that is taken out leaves the focus on the body at once: Chromium fires that `focusout` there, Firefox and WebKit fire none. A press on
+  nothing fires it between `mousedown` and `mouseup`, and fires none where the focus had been dropped before. A press on a button gives it the focus in Chromium and Firefox, and in WebKit none. A held Enter goes on as
+  repeats to whatever has the focus next. Chromium 159, Firefox 159, WebKit 27.2 (Playwright, headless, Windows 11, 2026-12-27). Consequence: `focusHandoff` tells a person's press on nothing from the engine's drop by the
+  press and not by where the focus is (`tests/browser/focus-handoff.test.js`).
 - **A form gives a field of the name in place of its own property, and a document a form or an image of the name.** With `<input name="children">` in it, `form.children` is the input; two fields of one name are a
   list; a field outside the form joins it by `form="id"`. `form.closest`, `isConnected`, `getRootNode` and `nodeType` the same, and `document.documentElement`, `document.contains` and `document.host` with a form of that
   name. The prototype's own getter or method, called on the node, answers for the node (`Element.prototype.closest.call(form, …)`). Two `<img id>` in a form are its fields in Chromium 159 and Firefox 159 and not in WebKit

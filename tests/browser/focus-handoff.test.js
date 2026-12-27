@@ -88,13 +88,17 @@ describe('focusHandoff', () => {
   });
 
   it('a held Space neither, where the row leaves at its keydown', async () => {
-    const list = place();
-    list.addEventListener('keydown', (event) => event.key === ' ' && !event.repeat && event.target.closest('li').remove());
-    button('b').focus();
-    for (let i = 0; i < 3; i++) await sendKeys({ down: 'Space' });
-    await sendKeys({ up: 'Space' });
-    await settle();
-    expect([left, focused()], ON).to.deep.equal([[[4, 'b']], 'Approve c']);
+    for (const downs of [1, 3]) {
+      const list = place();
+      list.addEventListener('keydown', (event) => event.key === ' ' && !event.repeat && event.target.closest('li').remove());
+      button('b').focus();
+      for (let i = 0; i < downs; i++) await sendKeys({ down: 'Space' });
+      await settle();
+      await sendKeys({ up: 'Space' });
+      await settle();
+      expect([left, focused()], `${ON}: ${downs}`).to.deep.equal([[[4, 'b']], 'Approve c']);
+      handoff.release();
+    }
   });
 
   it('a row that leaves after a wait, its button disabled meanwhile, hands on; one that stays has its button\'s focus again', async () => {
@@ -123,6 +127,7 @@ describe('focusHandoff', () => {
       ['another element', () => press(box.querySelector('#other'))],
       ['Tab out', () => box.querySelector('#other').focus()],
       ['a press on nothing', () => press(box.querySelector('#nothing'))],
+      ['an element that has it no more', () => (box.querySelector('#other').focus(), box.querySelector('#other').blur())],
     ])
       for (const waits of [false, true]) {
         place();
@@ -137,6 +142,19 @@ describe('focusHandoff', () => {
         expect([focused(), left], `${ON}: ${name}, ${waits ? 'dropped before' : 'not dropped'}`).to.deep.equal([was, [[4, 'b']]]);
         handoff.release();
       }
+  });
+
+  it('focus in a frame is elsewhere: it stays there', async () => {
+    place();
+    const frame = box.appendChild(document.createElement('iframe'));
+    frame.contentDocument.body.innerHTML = '<input>';
+    button('b').focus();
+    frame.contentDocument.querySelector('input').focus();
+    await settle();
+    expect(document.activeElement, `${ON}: CONTROL`).to.equal(frame);
+    row('b').remove();
+    await settle();
+    expect([document.activeElement === frame, left], ON).to.deep.equal([true, [[4, 'b']]]);
   });
 
   it('a press on a row\'s button that is not taken elsewhere still hands on (WebKit gives a pressed button no focus, so there is none to hand on)', async () => {
