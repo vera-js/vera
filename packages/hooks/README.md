@@ -18,6 +18,7 @@ too (`npm i @verajs/hooks @verajs/core`), and the other hooks need nothing.
 | --- | --- |
 | `@verajs/hooks/anchor` | a layer placed on its target while open |
 | `@verajs/hooks/announce` | what a screen reader hears, through one live region per document |
+| `@verajs/hooks/focus-handoff` | the focus goes on to the next row when its own leaves the list |
 | `@verajs/hooks/labeled` | a control wired to its label, hint, count and errors |
 | `@verajs/hooks/light-dismiss` | outside-press and Escape dismissal |
 | `@verajs/hooks/roving-focus` | one tab stop for a group, moved by the arrow keys |
@@ -119,6 +120,35 @@ loading.release();                                         //   unless released 
 - **Writes text only** (`textContent`): a string is never markup.
 - **The shared record:** the region and the settle window live on the document under `Symbol.for('vera.announce')`, a
   shape declared for life that only grows, so every copy of this hook reads every version of it.
+
+## `@verajs/hooks/focus-handoff`
+
+`focusHandoff`: a list that someone works through (approve, dismiss, archive). When the row with the focus leaves, the focus goes on to the next one. Without it the
+focus falls to the start of the page, and whoever uses keys or a screen reader begins again after every row.
+
+```js
+import { focusHandoff } from '@verajs/hooks/focus-handoff';
+import { announce } from '@verajs/hooks/announce';
+
+const handoff = focusHandoff(list, {
+  items: () => list.querySelectorAll('li'),
+  empty: () => heading, // <h2 tabindex="-1">: where the focus goes when no row is left
+  onLeave: (left) => announce(list, left === 0 ? 'Nothing left to review' : `${left} left`),
+});
+handoff.release();
+```
+
+- **Where the focus goes.** To the next row that is still there, else to the last one before it, else to `empty`. In that row it goes to the control at the same place among
+  the row's own, so Approve goes on to the next Approve; where that cannot take it, to the first that can. `target(row, was)` answers another.
+- **One press acts on one row.** Whoever holds Enter would go on to press the next row's button, and the next. The key that is down when the focus moves does nothing more until it is let go.
+- **Focus a person took elsewhere stays there**: on another element, or on nothing after a press beside the list. `onLeave` is still called.
+- **A row that leaves after a wait** hands on too. Your button may be `disabled` meanwhile, which drops its focus: the row keeps its place, and the button has its focus again if it is enabled and the row stays.
+- **`onLeave(left, gone)` is called where there are fewer rows than before**, however many left at once, and not where a list was only drawn anew. Rows that are taken out and put in again in one turn have
+  not left. **An `id` on each row makes it exact** where your framework makes new elements: a row with the `id` of an old one is that row. Without ids, a list drawn anew has the focus on the row at the old place.
+- **Rows added as one leaves**, as in a queue that fills: the order before the change decides, so the focus goes to the old next row and not to a new one in between.
+- **A row that leaves by an animation** has left when `items` leaves it out: `list.querySelectorAll('li:not([data-leaving])')`.
+- **`list` is the element the rows are in**, there from before the first one to after the last. Changes in it are seen by a `MutationObserver`, attributes too, and `items` is read after each turn with one.
+- **Where a press gives no focus** (Safari's buttons), there is none to hand on, and the hook takes none.
 
 ## `@verajs/hooks/labeled`
 

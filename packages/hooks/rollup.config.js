@@ -20,6 +20,7 @@ const hook = (name, external = []) =>
 export default [
   hook('anchor'),
   hook('announce'),
+  hook('focus-handoff'),
   hook('labeled'),
   hook('light-dismiss'),
   hook('roving-focus'),

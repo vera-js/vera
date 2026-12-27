@@ -40,6 +40,7 @@ If you want a finished control, look in [Components](/docs/components) first. Th
 
 - **`anchor`** places a layer next to its target.
 - **`announce`** tells a screen reader that something changed.
+- **`focus-handoff`** moves the focus to the next row when the one that had it leaves the list.
 - **`labeled`** connects a field to its label, hint and errors. See [forms](/docs/guides/forms).
 - **`light-dismiss`** closes on a press outside or on Escape.
 - **`roving-focus`** moves through a group with the arrow keys.

@@ -89,6 +89,7 @@ const SAFE = [
   '@verajs/hooks/anchor',
   '@verajs/hooks/announce',
   '@verajs/hooks/labeled',
+  '@verajs/hooks/focus-handoff',
   '@verajs/hooks/light-dismiss',
   '@verajs/hooks/selectable',
   '@verajs/hooks/roving-focus',

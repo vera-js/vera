@@ -91,6 +91,7 @@ export const MODULES = [
   /** `@verajs/hooks`, per entry as directives is: one file per hook, and a page loads only the hooks it uses. */
   { pkg: 'hooks-anchor', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-anchor.min.js', what: 'a layer placed on its target while open, headless' },
   { pkg: 'hooks-announce', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-announce.min.js', what: 'what a screen reader hears, through one live region per document' },
+  { pkg: 'hooks-focus-handoff', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-focus-handoff.min.js', what: 'the focus goes on to the next row when its own leaves the list' },
   { pkg: 'hooks-labeled', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-labeled.min.js', what: 'a control wired to its label, hint, count and errors by id references' },
   { pkg: 'hooks-light-dismiss', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-light-dismiss.min.js', what: 'outside-press and Escape dismissal, headless' },
   { pkg: 'hooks-selectable', dir: 'hooks', dist: 'packages/hooks/dist/vera-hooks-selectable.min.js', what: 'the select behavior, headless and with no trigger; its own file, which imports core and @verajs/hooks/light-dismiss' },

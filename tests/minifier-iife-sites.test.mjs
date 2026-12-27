@@ -310,6 +310,7 @@ const PINS = {
   'packages/components/separator/dist/vera-separator.min.js': 0,
   'packages/components/skeleton/dist/vera-skeleton.min.js': 0,
   'packages/components/stat/dist/vera-stat.min.js': 0,
+  'packages/hooks/dist/vera-hooks-focus-handoff.min.js': 0,
   'packages/hooks/dist/vera-hooks-light-dismiss.min.js': 0,
   'packages/hooks/dist/vera-hooks-typeahead.min.js': 0,
   'packages/hooks/dist/vera-hooks-anchor.min.js': 3,

@@ -317,6 +317,7 @@ export const ENTRY = {
   'vera-components/select/fonts': ['components/select', 'vera-select-fonts'],
   'vera-components/select/window': ['components/select', 'vera-select-window'],
   'hooks/selectable': ['hooks', 'vera-hooks-selectable'],
+  'hooks/focus-handoff': ['hooks', 'vera-hooks-focus-handoff'],
   'hooks/light-dismiss': ['hooks', 'vera-hooks-light-dismiss'],
   core: ['core', 'vera'],
   lite: ['lite', 'vera-lite'],

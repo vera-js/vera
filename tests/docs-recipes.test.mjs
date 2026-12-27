@@ -37,6 +37,7 @@ const PACKAGES = {
   '@vera-components/select/fonts': 'vera-components/select/fonts',
   '@vera-components/select/window': 'vera-components/select/window',
   '@vera-components/select/elements': 'vera-components/select/elements',
+  '@verajs/hooks/focus-handoff': 'hooks/focus-handoff',
   '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
   '@verajs/hooks/selectable': 'hooks/selectable',
   '@verajs/hooks/labeled': 'hooks/labeled',

@@ -28,6 +28,11 @@
       "development": "./dist/development/vera-hooks-announce.js",
       "default": "./dist/vera-hooks-announce.min.js"
     },
+    "./focus-handoff": {
+      "types": "./dist/development/vera-hooks-focus-handoff.d.ts",
+      "development": "./dist/development/vera-hooks-focus-handoff.js",
+      "default": "./dist/vera-hooks-focus-handoff.min.js"
+    },
     "./labeled": {
       "types": "./dist/development/vera-hooks-labeled.d.ts",
       "development": "./dist/development/vera-hooks-labeled.js",

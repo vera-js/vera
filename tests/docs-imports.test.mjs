@@ -54,6 +54,7 @@ for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CSSSt
 /** Bare specifier -> the bundle name `tests/dist.mjs` resolves. The components' come from their manifests. */
 const PACKAGES = {
   ...Object.fromEntries(COMPONENT_MODULES.map((specifier) => [specifier, specifier.slice(1)])),
+  '@verajs/hooks/focus-handoff': 'hooks/focus-handoff',
   '@verajs/hooks/light-dismiss': 'hooks/light-dismiss',
   '@verajs/hooks/selectable': 'hooks/selectable',
   '@verajs/hooks/labeled': 'hooks/labeled',
