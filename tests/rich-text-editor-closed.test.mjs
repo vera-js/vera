@@ -74,7 +74,7 @@ const partOf = (text, name) => {
   return text.slice(from, text.indexOf('\n};', from + 1));
 };
 const PLAIN = /\b(\w+)\??\.(attributes|childNodes|children|cloneNode|closest|contains|firstChild|firstElementChild|getAttribute(?:Names)?|getRootNode|hasAttributes?|matches|nextSibling|nodeName|nodeType|ownerDocument|parentElement|parentNode|removeAttribute)\b/g;
-const plain = (text) => [...new Set([...text.replace(/\((\w+) as [^()]+\)/g, '$1').matchAll(PLAIN)].map(([, of, name]) => `${of}.${name}`))].sort();
+const plain = (text) => [...new Set([...text.replace(/\((\w+) as [^()]+\)/g, '$1').matchAll(PLAIN)].filter(([, of]) => of !== 'prototype').map(([, of, name]) => `${of}.${name}`))].sort();
 
 test('what decides asks by the platform\'s own methods, and every page is parsed by `bodyOf`', () => {
   assert.deepEqual(plain(partOf(live('directives'), 'isUntrusted')), [], 'the marker is looked for above any element of a page');
@@ -83,7 +83,7 @@ test('what decides asks by the platform\'s own methods, and every page is parsed
   assert.deepEqual(plain(partOf(live('own'), 'refusedIn')), ['gone.contains']);
   /** Of a field or a picture, never of a form. */
   assert.deepEqual(plain(partOf(live('closed'), 'closedIn')), ['field.getAttribute']);
-  assert.deepEqual(plain('x.closest(a); (node as Element).parentNode; y?.attributes'), ['node.parentNode', 'x.closest', 'y.attributes'], 'CONTROL');
+  assert.deepEqual(plain('x.closest(a); (node as Element).parentNode; y?.attributes; Element.prototype.closest.call(z)'), ['node.parentNode', 'x.closest', 'y.attributes'], 'CONTROL');
   const parsing = [];
   let read = 0;
   for (const component of ['rich-text-editor', 'markdown-editor'])

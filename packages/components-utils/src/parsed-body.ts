@@ -16,7 +16,7 @@ export const bodyOf = (html: string, win: Window & typeof globalThis): HTMLEleme
  * fields until those are done. What is in a `<template>` is left as it is: no reader of a paste looks in one.
  */
 export const nameless = (body: HTMLElement): HTMLElement => {
-  for (const named of [':is([id],[name]):not(form)', 'form:is([id],[name])'])
+  for (const named of ['[id]:not(form),[name]:not(form)', 'form[id],form[name]'])
     for (const element of body.querySelectorAll(named)) {
       element.removeAttribute('id');
       element.removeAttribute('name');

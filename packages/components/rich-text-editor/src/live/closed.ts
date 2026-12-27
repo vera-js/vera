@@ -22,7 +22,7 @@ export const closedIn = (body: Element): ReadonlyMap<Node, string> => {
   const closed = new Map<Node, string>();
   const forms = body.querySelectorAll('form');
   if (forms.length === 0) return closed;
-  const name = [...body.querySelectorAll(':is([id],[name]):not(form)')].flatMap((field) => [field.getAttribute('id') ?? '', field.getAttribute('name') ?? '']).find((each) => ASKED.has(each));
+  const name = [...body.querySelectorAll('[id]:not(form),[name]:not(form)')].flatMap((field) => [field.getAttribute('id') ?? '', field.getAttribute('name') ?? '']).find((each) => ASKED.has(each));
   if (name === undefined) return closed;
   for (const form of forms) {
     let at: Node = form;
