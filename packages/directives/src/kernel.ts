@@ -22,6 +22,8 @@
  */
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
+import { own, ownOfDocument } from './own-reads.js';
+import type { Own } from './own-reads.js';
 import type { KernelConnector, KernelDirective, KernelInstance, KernelRoot, KernelSeams, KernelWirable } from './types.js';
 
 
@@ -50,6 +52,7 @@ let PREFIX = 'data-vd-';
  * content also switches off a namespaced widget's directives inside it, and the other way round.
  */
 const UNTRUSTED = 'data-vd-untrusted';
+const MARKED = `[${UNTRUSTED}]`;
 
 /**
  * **Strict mode is a deliberate switch, not a side effect of calling `trust()`.** Ruled: calling
@@ -65,31 +68,11 @@ let hardened = false;
 /** Trusted subtree roots — elements AND shadow roots. Weak: trusting a node never keeps it alive. */
 const trusted = new WeakSet<Node>();
 
-/**
- * One step up — through a shadow boundary, and VISITING the root itself.
- *
- * `parentElement` is null at the top of a shadow root, so a walk using it alone stops at the
- * boundary and never reaches the host's ancestors. The root is visited rather than jumped over
- * because `trust(this.shadowRoot)` is the documented correct call: skipping straight to the host
- * would make the trusted thing invisible to the check that reads it.
- *
- * A `Node`, not an `Element`, for the same reason — and the Document at the top answers no
- * `hasAttribute`, which `status`'s optional call tolerates.
- *
- * **Used by `status`, which is reached from FOUR places**, not only late activation: the initial
- * scan, the added-node record, the directive-attribute record, and `sweep`. This block used to say
- * "only `activateLate` needs this walk, every other path descends through `scan`" — true when the
- * walk was written, false the moment content injected into an already-marked region had to be
- * checked, since a record arrives straight at an element with nothing above it consulted.
- */
-const up = (node: Node): Node | null =>
-  /**
-   * A shadow root steps to its host, and anything else to its parent node. Decided by `nodeType`, never by `host`
-   * being present: an `<a>` or `<area>` has a `host` of its own, its URL's host name as a string, so a climb that read
-   * `.host` first stopped at that string for a link at the top of a shadow root and never reached a marked host.
-   * `parentElement` first: one getter per step on the common path (two per step read +13.6% act in Firefox 159).
-   */
-  (node as Element).parentElement ?? (node.nodeType === 11 ? (node as ShadowRoot).host ?? null : node.parentNode);
+/** Called on the node, never asked of it: a form's field can stand in for any of them (`own-reads.ts`). */
+const [parentOf, rootOf, typeOf, isOnPage, childrenOf, firstOf, lastOf, closest, has, hasAny, namesOf, valueOf] = own(
+  'parentNode getRootNode nodeType isConnected children firstElementChild lastElementChild closest hasAttribute hasAttributes getAttributeNames getAttribute',
+) as [Own<Node | null>, Own<Node>, Own<number>, Own<boolean>, Own<HTMLCollection>, Own<Element | null>, Own<Element | null>, Own<Element | null>, Own<boolean>, Own<boolean>, Own<string[]>, Own<string | null>];
+const [topOf, allOf] = ownOfDocument('documentElement querySelectorAll') as [Own<Element>, Own<NodeListOf<Element>>];
 
 /**
  * **May this element activate? One walk, and THREE answers — because two of them are not the same
@@ -120,9 +103,13 @@ const WAITING = 2;
 
 const status = (element: Element): 0 | 1 | 2 => {
   let permitted = !hardened;
-  for (let node: Node | null = element; node; node = up(node)) {
-    if ((node as Element).hasAttribute?.(UNTRUSTED)) return REFUSED;
-    if (hardened && !permitted && trusted.has(node)) permitted = true;
+  /** A tree at a time: one native `closest` in each, then from its root to the host. A trusted root is met as the last parent. */
+  for (let node: Node | undefined = element; node; ) {
+    if (closest.call(node, MARKED)) return REFUSED;
+    for (let at: Node | null = permitted ? null : node; at; at = parentOf.call(at)) if (trusted.has(at)) permitted = true;
+    const root: Node = rootOf.call(node);
+    /** Decided by the type, never by `host` being there: a link has one of its own, a string. */
+    node = typeOf.call(root) === 11 ? (root as ShadowRoot).host : undefined;
   }
   return permitted ? ALLOWED : WAITING;
 };
@@ -161,7 +148,7 @@ const roots = new Set<KernelRoot>();
 
 /** Attach (or re-attach) the observer for one root with the CURRENT filter. */
 const attach = (root: KernelRoot, observer: MutationObserver): void => {
-  const host = root.nodeType === 9 ? (root as Document).documentElement : (root as ShadowRoot);
+  const host = typeOf.call(root) === 9 ? topOf.call(root) : root;
   observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: attrsFor() });
 };
 
@@ -391,7 +378,8 @@ const walk = (
     for (const name of names) {
       const directive = wired.get(name);
       if (!directive) continue;
-      for (const element of root.querySelectorAll(`[${PREFIX}${name}]`)) {
+      const sought = `[${PREFIX}${name}]`;
+      for (const element of typeOf.call(root) === 9 ? allOf.call(root, sought) : root.querySelectorAll(sought)) {
         act(element, name, directive);
       }
     }
@@ -477,7 +465,7 @@ const start = (element: Element, name: string, directive: KernelDirective, rebui
   if (!rebuild && byName.has(name)) return;
   /** A throwing destroy on REBUILD must not abort the batch either — the same reason as `init`. */
   destroy(byName.get(name), name);
-  const value = element.getAttribute(PREFIX + name) ?? '';
+  const value = valueOf.call(element, PREFIX + name) ?? '';
   /**
    * **One directive's throw must not stop the others**, on this element or on the rest of the tree.
    * Without this a single bad `init` leaves the remainder of a page unactivated, and the symptom —
@@ -532,7 +520,9 @@ const stop = (element: Element, name?: string): void => {
  *
  * Every walk below runs a directive callback, so every walk takes a copy first.
  */
-const kids = (node: ParentNode): readonly Element[] => [...node.children];
+const kids = (node: Element): readonly Element[] => [...childrenOf.call(node)];
+/** The same of a root: a document's one child, or a shadow root's own, which nothing named in it can stand in for. */
+const tops = (root: KernelRoot): readonly Element[] => (typeOf.call(root) === 9 ? [topOf.call(root)] : [...root.children]);
 
 /**
  * A component's own tree, open or closed.
@@ -541,8 +531,11 @@ const kids = (node: ParentNode): readonly Element[] => [...node.children];
  * sigiled render root, `_$r$`, the same read the engine makes. A sigiled name is outside this
  * package's mangle pattern (`/^_[a-z]/`), and it is read quoted, as the engine reads it.
  */
-const nestedRoot = (node: Element): ShadowRoot | undefined =>
-  node.shadowRoot ?? (node as unknown as Record<string, ShadowRoot | undefined>)['_$r$'];
+const nestedRoot = (node: Element): ShadowRoot | undefined => {
+  const root = node.shadowRoot ?? (node as unknown as Record<string, ShadowRoot | undefined>)['_$r$'];
+  /** A form's field of either name is no root (`own-reads.ts`). */
+  return root?.nodeType === 11 ? root : undefined;
+};
 
 /**
  * **A child's state from its parent's: exactly what `status()` reads, without walking the ancestors again.**
@@ -553,7 +546,7 @@ const nestedRoot = (node: Element): ShadowRoot | undefined =>
  * change the answer: its `data-vd-untrusted` refuses it, and in strict mode being trusted lets a waiting subtree run.
  */
 const inherit = (node: Element, parent: 0 | 1 | 2): 0 | 1 | 2 =>
-  node.hasAttribute(UNTRUSTED) ? REFUSED : parent === WAITING && trusted.has(node) ? ALLOWED : parent;
+  has.call(node, UNTRUSTED) ? REFUSED : parent === WAITING && trusted.has(node) ? ALLOWED : parent;
 
 /**
  * Activate a subtree whose top is in `state` (an entry point passes `status(node)`; the walk passes `inherit`).
@@ -593,7 +586,7 @@ const scan = (node: Element, state: 0 | 1 | 2): void => {
    * loop over wired names cannot see. It needs both loops. This one is flat against the baseline at
    * every breadth measured (2, 8, 24 wired names, 5000 nodes / 50 roots).
    */
-  if (node.hasAttributes()) activateOwn(node);
+  if (hasAny.call(node)) activateOwn(node);
   descend(node, ALLOWED);
 };
 
@@ -605,7 +598,7 @@ const scan = (node: Element, state: 0 | 1 | 2): void => {
  */
 const activateOwn = (node: Element): void => {
   const found: Array<{ name: string; directive: KernelDirective }> = [];
-  for (const attribute of node.getAttributeNames()) {
+  for (const attribute of namesOf.call(node)) {
     const name = nameOf(attribute);
     if (name === null || name === 'untrusted') continue;
     const directive = wired.get(name);
@@ -635,7 +628,7 @@ const descend = (node: Element, state: 0 | 1 | 2): void => {
   if (root) {
     watch(root);
     const inner = state === WAITING && trusted.has(root) ? ALLOWED : state;
-    for (const child of kids(root)) scan(child, inherit(child, inner));
+    for (const child of tops(root)) scan(child, inherit(child, inner));
   }
   /**
    * **One child needs no copy.** The copy exists because a directive's callback can remove the NEXT child, and a live
@@ -643,8 +636,8 @@ const descend = (node: Element, state: 0 | 1 | 2): void => {
    * a sibling a callback inserts arrives through the observer like any insertion. Most wrappers have exactly one child
    * (measured, Chromium: the same deep page activated 15% faster without the copy, against an A/A spread of 3.7%).
    */
-  const only = node.firstElementChild;
-  if (only === node.lastElementChild) {
+  const only = firstOf.call(node);
+  if (only === lastOf.call(node)) {
     if (only) scan(only, inherit(only, state));
   } else for (const child of kids(node)) scan(child, inherit(child, state));
 };
@@ -684,7 +677,7 @@ const enter = (node: Element): void => {
 };
 
 /** Whether a tree some observer watches holds the node. */
-const served = (node: Element): boolean => watched.has(node.getRootNode() as KernelRoot);
+const served = (node: Element): boolean => watched.has(rootOf.call(node) as KernelRoot);
 
 /**
  * **Every root's records, through ONE function.** Hoisted out of `observeRoot` so a shadow root costs an observer
@@ -708,8 +701,8 @@ const onRecords = (records: MutationRecord[]): void => {
        */
       if (record.attributeName === UNTRUSTED) {
         const marked = record.target as Element;
-        if (!marked.isConnected) continue;
-        if (marked.hasAttribute(UNTRUSTED)) teardown(marked);
+        if (!isOnPage.call(marked)) continue;
+        if (has.call(marked, UNTRUSTED)) teardown(marked);
         else if (!astray || served(marked)) scan(marked, status(marked));
         continue;
       }
@@ -722,22 +715,22 @@ const onRecords = (records: MutationRecord[]): void => {
        * was merely relocated, so tearing down on the record alone destroys a directive that is
        * still on the page. `isConnected` is the question actually being asked.
        */
-      if (!target.isConnected) continue;
+      if (!isOnPage.call(target)) continue;
       /**
        * **The ancestor walk belongs here too, not only in `activateLate`.** `scan`'s early return
        * prunes when DESCENDING, but this record arrives straight at an element — so a
        * `setAttribute` on static content already inside a marked region would activate it with
        * nothing above having been consulted.
        */
-      if (!target.hasAttribute(record.attributeName!) || (astray && !served(target)) || status(target) !== ALLOWED) stop(target, name!);
+      if (!has.call(target, record.attributeName!) || (astray && !served(target)) || status(target) !== ALLOWED) stop(target, name!);
       /** The ATTRIBUTE path, and the only caller that rebuilds: the value may have changed and a
        *  directive's state is its own, so the kernel cannot know which part of it is now stale. */
       else start(target, name!, directive, true);
       continue;
     }
     for (const node of record.removedNodes) {
-      if (node.nodeType !== 1) continue;
-      if (!(node as Element).isConnected) teardown(node as Element);
+      if (typeOf.call(node) !== 1) continue;
+      if (!isOnPage.call(node)) teardown(node as Element);
       /**
        * **A removal of a node that is still connected is a MOVE, and its destination may be watched by nobody.** A
        * shadow root under a marked host is never observed, so a live element moved into one produces this record and
@@ -748,7 +741,7 @@ const onRecords = (records: MutationRecord[]): void => {
        * moved node's OWN mark does not decide it: that refuses the node, not the root it arrived in.
        */
       else {
-        const arrived = (node as Element).getRootNode() as ShadowRoot;
+        const arrived = rootOf.call(node) as ShadowRoot;
         const from = record.target as Node;
         /**
          * **Moved to ANOTHER tree (a shadow root, another document): torn down, and set up again where it arrived.**
@@ -759,7 +752,7 @@ const onRecords = (records: MutationRecord[]): void => {
          * detached in the same batch names no tree, and the node is left as before. A tree nobody watches is placed by
          * the rule below; one in another document the kernel does not observe gets nothing set up.
          */
-        if (from.isConnected && from.getRootNode() !== arrived) {
+        if (isOnPage.call(from) && rootOf.call(from) !== arrived) {
           teardown(node as Element);
           if (watched.has(arrived)) {
             enter(node as Element);
@@ -776,7 +769,7 @@ const onRecords = (records: MutationRecord[]): void => {
       }
     }
     for (const node of record.addedNodes) {
-      if (node.nodeType !== 1 || !(node as Element).isConnected) continue;
+      if (typeOf.call(node) !== 1 || !isOnPage.call(node)) continue;
       /**
        * **Content injected into an ALREADY-MARKED region is the feature's primary threat case** —
        * fetched comments, a third-party widget — and `scan`'s early return cannot see it, because
@@ -838,7 +831,9 @@ const observeRoot = (root: KernelRoot): void => {
    * production — and every suite runs against both builds, so a test of this path would have had to
    * disagree with itself.
    */
-  if ((root as Node | null)?.nodeType !== 9 && (root as Node | null)?.nodeType !== 11) {
+  /** The page's own document needs no question, and something named in it could answer (`own-reads.ts`). */
+  const type = root === document ? 9 : (root as Node | null)?.nodeType;
+  if (type !== 9 && type !== 11) {
     if (__DEV__) {
       console.error(diagnostic('directives', 'kernel', 'kernel-observe-not-root', PROSE['kernel-observe-not-root']!(describe(root))));
     }
@@ -850,7 +845,7 @@ const observeRoot = (root: KernelRoot): void => {
    * walked there, while the CONTENT — the thing this root exists for — would be skipped entirely.
    * Measured in the probe: every automatic shadow case missed, and only an explicit observe worked.
    */
-  for (const child of kids(root)) scan(child, status(child));
+  for (const child of tops(root)) scan(child, status(child));
 };
 
 /**
@@ -871,7 +866,7 @@ const deactivateRoot = (root: KernelRoot): void => {
   if (!roots.delete(root)) return;
   watched.get(root)?.disconnect();
   watched.delete(root);
-  for (const child of kids(root)) teardown(child);
+  for (const child of tops(root)) teardown(child);
 };
 
 /* ── boot ─────────────────────────────────────────────────────────────────────────────────── */
@@ -1038,10 +1033,10 @@ const enterStrict = (): void => {
 const trustNodes = (target: Element | ShadowRoot | ReadonlyArray<Element | ShadowRoot>): void => {
   for (const node of (Array.isArray(target) ? target : [target]) as ReadonlyArray<Element | ShadowRoot>) {
     trusted.add(node);
-    if (!booted || !node.isConnected) continue;
+    if (!booted || !isOnPage.call(node)) continue;
     /** A shadow root has no attributes of its own, so its CHILDREN are where scanning starts. */
-    if ((node as Element).getAttributeNames) scan(node as Element, status(node as Element));
-    else for (const child of kids(node as ShadowRoot)) scan(child, status(child));
+    if (typeOf.call(node) === 1) scan(node as Element, status(node as Element));
+    else for (const child of tops(node as ShadowRoot)) scan(child, status(child));
   }
 };
 
