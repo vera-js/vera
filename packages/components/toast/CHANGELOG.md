@@ -1,5 +1,13 @@
 # @vera-components/toast
 
+## 0.2.3
+
+### Patch Changes
+
+- e608d61: The README has the radius for a toast that is round as a pill and may be long.
+- Updated dependencies [2317a7f]
+  - @verajs/hooks@0.2.6
+
 ## 0.2.2
 
 ### Patch Changes

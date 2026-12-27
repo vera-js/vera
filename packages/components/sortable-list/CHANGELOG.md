@@ -1,5 +1,13 @@
 # @vera-components/sortable-list
 
+## 0.2.4
+
+### Patch Changes
+
+- a874c94: The README has you write the role on your own element (`role="radiogroup"` on the fieldset, `toolbar` around chips, `list` on a sortable `<ul>`), so a screen reader has it before the script has run. Nothing changes where you leave it out: the import writes it, a frame after the element is added.
+- Updated dependencies [2317a7f]
+  - @verajs/hooks@0.2.6
+
 ## 0.2.3
 
 ### Patch Changes
