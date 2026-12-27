@@ -454,6 +454,39 @@ describe('toast: look', () => {
         node.remove();
       }
   });
+
+  it("the README's round toast keeps its words inside its corners at 1, 2 and 5 lines (CONTROL: 9999px loses them at 5)", async () => {
+    /** How far the farthest corner of a line's box is outside the toast's rounded edge, in px: 0 or less is inside. */
+    const outside = (node, text) => {
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = [...range.getClientRects()].filter((line) => line.width > 0);
+      /** The radius that is drawn: one too large for the box is cut to half of its shorter side. */
+      const radius = Math.min(parseFloat(getComputedStyle(node).borderTopLeftRadius), box.width / 2, box.height / 2);
+      const past = lines.flatMap(({ left, right, top, bottom }) =>
+        [left - box.left, box.right - right].flatMap((x) =>
+          [top - box.top, box.bottom - bottom].map((y) => (x < radius && y < radius ? Math.hypot(radius - x, radius - y) - radius : -Math.min(x, y))),
+        ),
+      );
+      return { lines: new Set(lines.map(({ top }) => Math.round(top))).size, past: Math.max(...past) };
+    };
+    const style = box.appendChild(document.createElement('style'));
+    const read = async (radius, count) => {
+      style.textContent = `[data-vera-toast] > * { border-radius: ${radius} }`;
+      /** As wide as its words, so each line reaches both of its ends. */
+      const words = Array(count).fill('Every line is as long').join('<br>');
+      holder.innerHTML = `<vera-toast><div data-duration="none" style="inline-size:max-content"><span data-vera-part="message">${words}</span></div></vera-toast>`;
+      const node = holder.querySelector('vera-toast').firstElementChild;
+      await is(node, 'shown');
+      const found = outside(node, node.firstElementChild);
+      expect(found.lines, `CONTROL: ${count} lines`).to.equal(count);
+      return found.past;
+    };
+    const holder = box.appendChild(document.createElement('div'));
+    for (const count of [1, 2, 5]) expect(await read('calc(1lh + .625em)', count), `${count} lines`).to.be.at.most(0);
+    expect(await read('9999px', 5), 'CONTROL: a pill of 5 lines').to.be.greaterThan(1);
+  });
 });
 
 describe("toast: what is the page's own", () => {
