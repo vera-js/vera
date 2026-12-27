@@ -1,7 +1,7 @@
 /** tests/browser/late-runner.js on planted times: a browser row shows a late runner only when a machine makes one. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LateRunner, heard, readTwice } from './browser/late-runner.js';
+import { LateRunner, VoidReading, heard, readTwice } from './browser/late-runner.js';
 
 /** Inputs at the times given, each a `keydown` that says it came then; `now` is the last of them unless said. */
 const at = (times, { limit = 500, count = times.length, now = times.at(-1), mark = null } = {}) => {
@@ -60,11 +60,12 @@ const run = async (ends) => {
   }
   return { did, error };
 };
-const SAID = 'LATE RUNNER, read once more: the row: late';
+const SAID = 'VOID READING, read once more: the row: late';
 
 test('a void reading is said, cleared away and taken once more, with a whole time; a second one fails by name', async () => {
   assert.deepEqual(await run([null]), { did: ['read'], error: null });
   assert.deepEqual(await run([new LateRunner('late'), null]), { did: ['read', SAID, 'clear', 'time 5000', 'read'], error: null });
+  assert.deepEqual(await run([new VoidReading('late'), null]), { did: ['read', SAID, 'clear', 'time 5000', 'read'], error: null }, 'a cause of its own');
   const again = new LateRunner('late again');
   assert.deepEqual(await run([new LateRunner('late'), again]), { did: ['read', SAID, 'clear', 'time 5000', 'read'], error: again });
 });

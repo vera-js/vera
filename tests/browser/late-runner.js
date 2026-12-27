@@ -5,12 +5,17 @@
  *
  * `heard` keeps when each input came to the page, by its event's own `timeStamp`, and `check` throws a `LateRunner` where two that follow each other
  * lie as far apart as the component's limit. A row calls it before its first assertion that the lateness could turn, or could make empty.
- * `readTwice` wraps the row: at a `LateRunner` it says so, clears the page as the file does, and reads once more, with a whole time of its own. A
+ * `readTwice` wraps the row: at a `VoidReading`, which a `LateRunner` is, it says so, clears the page as the file does, and reads once more, with a whole time of its own. A
  * second one fails the row, by name. Nothing else is tried twice: a failed assertion of the component's fails at once.
  *
- * Its limits: it measures the inputs and not the page. A handler that a busy page runs late can pass a component's timer with its keys in time.
+ * A late runner is one cause. A row that finds another (the machine's clipboard written by a page tested beside it) throws a `VoidReading` with its own words.
+ *
+ * Its limits: `heard` measures the inputs and not the page. A handler that a busy page runs late can pass a component's timer with its keys in time.
  */
-export class LateRunner extends Error {
+export class VoidReading extends Error {
+  name = 'VoidReading';
+}
+export class LateRunner extends VoidReading {
   name = 'LateRunner';
 }
 
@@ -40,7 +45,7 @@ export const heard = (what, limit, sources, now = () => performance.now()) => {
 };
 
 /**
- * @param {(this: Mocha.Context) => Promise<unknown>} body the row; it mounts what it reads
+ * @param {(this: Mocha.Context) => Promise<unknown>} body the row; it mounts what it reads, and throws a `VoidReading` where that says nothing of the component
  * @param {() => unknown} clear takes away what the first reading left, as the file does between two rows
  */
 export const readTwice = (body, clear) =>
@@ -48,8 +53,8 @@ export const readTwice = (body, clear) =>
     try {
       await body.call(this);
     } catch (error) {
-      if (!(error instanceof LateRunner)) throw error;
-      console.log(`LATE RUNNER, read once more: ${this.test.title}: ${error.message}`);
+      if (!(error instanceof VoidReading)) throw error;
+      console.log(`VOID READING, read once more: ${this.test.title}: ${error.message}`);
       await clear();
       /** Set again, a running test's time begins anew. */
       this.timeout(this.timeout());

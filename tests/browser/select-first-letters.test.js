@@ -12,7 +12,7 @@ import '@vera-components/select';
 import '@vera-components/input';
 import { ON } from './engine.js';
 import { trackKeys } from './keys.js';
-import { heard, readTwice } from './late-runner.js';
+import { VoidReading, heard, readTwice } from './late-runner.js';
 import { until } from './until.js';
 
 const { sendKeys, drain } = trackKeys(send);
@@ -170,9 +170,10 @@ it('opened, closed and opened again before the first frame: every letter is in t
 
 /**
  * The clipboard is the machine's, one for every page and program: a page tested beside this one can write to it between the copy and the paste (WebKit on Windows
- * does at every drag: the search once held the address of a link dragged in another file). So the copy is the last thing before the list opens, and a paste that did not land says what the clipboard holds.
+ * does at every drag: the search once held the address of a link dragged in another file). So the copy is the last thing before the list opens, and a clipboard that no longer holds
+ * the copied text makes the reading void: it is taken once more from a new copy. A paste that did not land while the clipboard still held it is the select's failure, at once.
  */
-it('a paste before the frame lands in the search, and takes no value away', async () => {
+it('a paste before the frame lands in the search, and takes no value away', readTwice(async () => {
   await mount('searchable multi clearable');
   element.value = ['oslo', 'paris'];
   await frames();
@@ -187,20 +188,21 @@ it('a paste before the frame lands in the search, and takes no value away', asyn
     from.focus();
     await sendKeys({ press: 'ControlOrMeta+a' });
     await sendKeys({ press: 'ControlOrMeta+c' });
-    expect(await pasted(), `${ON}: CONTROL, the engine copies and pastes here`).to.equal('lis');
+    const copied = await pasted();
+    if (copied !== 'lis') throw new VoidReading(`${ON}: CONTROL, the engine copies and pastes here: right after the copy the clipboard gave "${copied}"`);
     await openHeld();
     await sendKeys({ press: 'ControlOrMeta+v' });
     try {
       await until(() => part('search').value === 'lis', () => `${ON}: the paste, "${part('search').value}"`, 2000);
     } catch (error) {
       const holds = await pasted();
-      throw holds === 'lis' ? error : new Error(`${error.message}; the clipboard was changed after the copy: it holds "${holds}"`, { cause: error });
+      throw holds === 'lis' ? error : new VoidReading(`${error.message}; the clipboard was changed after the copy: it holds "${holds}"`, { cause: error });
     }
     expect(element.value, ON).to.deep.equal(['oslo', 'paris']);
   } finally {
     from.remove();
   }
-});
+}, takeAway));
 
 it('Space before the frame is a character of the search, and chooses nothing', async () => {
   await mount('searchable');

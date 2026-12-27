@@ -10,11 +10,12 @@ import { renderer } from '../../packages/renderer/dist/development/vera-renderer
 import '../../packages/components/input/dist/development/vera-input.js';
 import { stepper } from '../../packages/components/input/dist/development/vera-input-stepper.js';
 import { ON } from './engine.js';
+import { LateRunner, readTwice } from './late-runner.js';
 import { until } from './until.js';
 
 wire([renderer]);
 
-let made = [];
+const made = [];
 const mount = async (inner) => {
   const wrap = document.createElement('div');
   made.push(wrap);
@@ -26,25 +27,14 @@ const mount = async (inner) => {
   return wrap;
 };
 
-/** A short press that the runner held past the stepper's repeat delay: what it read says nothing of the stepper. */
-class VoidReading extends Error {}
 /**
- * A row with a short `press` in it. A void reading, and nothing else, is read once more from new markup, and the console says
- * so (2026-12-27: Firefox in two full gates held a press 553 and 603 ms, and each turned the gate red). Void a second time,
- * the row fails with it; every other failure is one at the first reading.
+ * A row with a short `press` in it: one the runner held past the stepper's repeat delay says nothing of the stepper, and is
+ * read once more (2026-12-27: Firefox in two full gates held a press 553 and 603 ms, and each turned the gate red).
  */
 const pressRow = (name, body) =>
-  it(name, async () => {
-    made = [];
-    try {
-      await body();
-    } catch (error) {
-      if (!(error instanceof VoidReading)) throw error;
-      console.log(`VOID READING, read once more: ${name}: ${error.message}`);
-      for (const wrap of made) wrap.remove();
-      await body();
-    }
-  });
+  it(name, readTwice(body, () => {
+    for (const wrap of made.splice(0)) wrap.remove();
+  }));
 
 describe('vera-input: the stepper is wired before the inputs it serves', () => {
   it('an input served before wire([stepper]) keeps the native spinner; one served after gets the stepper', async () => {
@@ -88,7 +78,7 @@ describe('vera-input: the stepper, wired', () => {
       node.removeEventListener('pointerup', onUp);
       await sendMouse({ type: 'move', position: [0, 0] });
       expect(held, `${ON}: CONTROL: the press reached the part, down and up`).to.be.at.least(0);
-      if (held >= 400) throw new VoidReading(`${ON}: the runner held a short press ${held.toFixed(0)} ms, past the stepper's 400 ms repeat delay; this reading is void, not the stepper's`);
+      if (held >= 400) throw new LateRunner(`${ON}: the runner held a short press ${held.toFixed(0)} ms, past the stepper's 400 ms repeat delay; this reading is void, not the stepper's`);
       return;
     }
     await sendMouse({ type: 'move', position: center(node) });
