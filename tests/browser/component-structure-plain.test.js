@@ -61,7 +61,8 @@ it('a file dropped and taken out, a field saved, a link current and a bar done: 
     const field = await place('<vera-inline-edit><input aria-label="Title" value="One"></vera-inline-edit>', { whole });
     hear(field, 'inlineeditsave');
     field.querySelector('input').focus();
-    await sendKeys({ press: 'End' });
+    /** Not by the End key, which moves no caret in a field on a Mac. */
+    field.querySelector('input').setSelectionRange(3, 3);
     await sendKeys({ type: ' two' });
     await sendKeys({ press: 'Enter' });
     await until(() => heard.includes('inlineeditsave One two'), () => `${ON}: saved, heard ${heard}`, 3000);
