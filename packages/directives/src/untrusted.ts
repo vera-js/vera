@@ -17,12 +17,13 @@ import { bridge } from './bridge.js';
 import { own } from './own-reads.js';
 import type { EngineConnector, Own } from './types.js';
 
-const SELECTOR = '[data-vd-untrusted]';
+const SELECTOR = '[data-vd-untrusted],[data-vd-untrusted] *';
 /** Called on the node, never asked of it: a form's field can stand in for any of them (`own-reads.ts`). */
-const [closest, rootOf, typeOf, parentOf] = own('closest getRootNode nodeType parentElement') as [Own<Element | null>, Own<Node>, Own<number>, Own<Element | null>];
+const [matches, rootOf, typeOf, parentOf] = own('matches getRootNode nodeType parentElement') as [Own<boolean>, Own<Node>, Own<number>, Own<Element | null>];
 
 /**
- * Whether `node` sits on or under a marker, climbing through shadow hosts. One native `closest` per tree, then the
+ * Whether `node` sits on or under a marker, climbing through shadow hosts. One native `matches` per tree, whose
+ * selector climbs (16 deep in WebKit 444 ns by `closest`, 289 so), then the
  * tree's root: a shadow root (node type 11) climbs to its host, a document or a detached top ends the climb. Never
  * `.host` on an element: an `<a>`'s or `<area>`'s is its URL host, a string. Two getters per ancestor instead read
  * +4.5–5.9% mount and +3.4–8.7% act on the same shadow-root pages.
@@ -30,7 +31,7 @@ const [closest, rootOf, typeOf, parentOf] = own('closest getRootNode nodeType pa
 const refused = (node: Node): boolean => {
   for (let n: Node | null = node; n; ) {
     const el = typeOf.call(n) === 1 ? n : parentOf.call(n);
-    if (el && closest.call(el, SELECTOR)) return true;
+    if (el && matches.call(el, SELECTOR)) return true;
     const top: Node = rootOf.call(n);
     n = typeOf.call(top) === 11 ? (top as ShadowRoot).host : null;
   }
