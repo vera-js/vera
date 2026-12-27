@@ -6,6 +6,7 @@
  * form can be sent without any editor.
  */
 
+import { bodyOf, nameless } from '@verajs/components-utils';
 import { misuse } from '@verajs/shared-utils';
 import { PROSE } from '../diagnostics.js';
 import type { MarkupCheck, MarkupElement, MarkupKind } from '../types.js';
@@ -85,7 +86,7 @@ export const parsedBy = (html: string, doc: Document): HTMLElement => {
   /** Never the global parser instead: that is another realm's in a frame, the very thing parsing by `doc` is for. */
   const win = doc.defaultView as (Window & typeof globalThis) | null;
   if (win === null) throw new Error(misuse('clean', 'rich-text-editor-no-window', __DEV__ && PROSE['rich-text-editor-no-window']()));
-  return new win.DOMParser().parseFromString(html, 'text/html').body;
+  return bodyOf(html, win);
 };
 
 /** Throws where `elements` names what can never be. */
@@ -143,7 +144,8 @@ export const markupCheck = (elements: readonly MarkupElement[] = []): MarkupChec
   return {
     refused,
     clean: (html, doc) => {
-      const body = parsedBy(html, doc);
+      /** No `id` and no `name` comes in, so they go first: a form is asked for what a field of it could stand in for. */
+      const body = nameless(parsedBy(html, doc));
       for (const { name } of [...body.attributes]) body.removeAttribute(name);
       for (const node of [...body.querySelectorAll('*')]) {
         const tag = node.localName;

@@ -72,7 +72,8 @@ What follows is written with the tag's names, and holds for both.
   - **What the editor has no place for is held** as your HTML, where it stands: a `<table>`, `<details>`, `<video>`, `<form>` or an element of your own as a block; a picture,
     a button, an empty anchor or a comment among words. It is shown as its tag and its first words (`<table> Name Price`) in a `data-vera-part="held"`, never as a live
     element. It can be moved, taken out and brought back, and not edited; copied to another place, it is its words. Only the block it is in is held, not the text around it. Development names
-    what for, and a plugin that reads the element makes a block of it.
+    what for, and a plugin that reads the element makes a block of it. A form with a field named as something a reader asks an element for (`nextSibling`, `childNodes`,
+    `style`) is held whatever plugin reads forms: such a field stands in for the form's own property.
   - **Elements of yours no command makes** are edited as themselves: a `<span>` and `<small>`, `<sub>`, `<sup>`, `<u>`, `<mark>`, `<abbr>`, `<cite>`, `<kbd>`, `<q>`, `<time>`,
     `<var>`, `<samp>`, `<dfn>`, `<ins>` and an `<a>` with no address, around words; and a `<div>`, `<section>`, `<article>`, `<aside>`, `<header>`, `<footer>`,
     `<main>`, `<nav>` or `<address>` around blocks, which is moved as one and stays whole when a block in it is turned into another. A plugin that reads one of these has it first.

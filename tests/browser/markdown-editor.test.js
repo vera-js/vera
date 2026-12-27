@@ -447,6 +447,25 @@ it('richPaste: formatting becomes Markdown, in one undo step, and runs nothing; 
   delete window.pastedRan;
 });
 
+it('richPaste keeps every word, whatever the fields and pictures of the page are called: a field stands in for the form\'s own property', async () => {
+  const { richPaste } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-paste.js');
+  const { view, field } = await place('', '', '', (host) => (host.plugins = [richPaste()]));
+  const paste = (html) => {
+    write(view, field, '');
+    const data = new DataTransfer();
+    data.setData('text/html', html);
+    data.setData('text/plain', 'plain');
+    const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    /** Firefox makes the event with no data of ours. */
+    if (event.clipboardData?.types.length !== data.types.length) Object.defineProperty(event, 'clipboardData', { value: data });
+    view.contentDOM.dispatchEvent(event);
+    return field.value;
+  };
+  for (const names of [['given'], ['childNodes', 'childNodes'], ['childNodes'], ['tagName'], ['getAttribute'], ['closest']])
+    expect(paste(`<p>a <b>b</b></p><form>${names.map((name) => `<input name="${name}">`).join('')}<p>inside</p></form><p>after</p>`), `${ON}: ${names}`).to.equal('a **b**\n\ninside\n\nafter');
+  expect(paste('<p>a <b>b</b></p><img name="body"><p>after</p>'), `${ON}: a picture named body`).to.equal('a **b**\n\nafter');
+});
+
 it('a dropped file is kept from opening only with accepts-files, taken or not (CONTROL: without it the drag is not refused)', async () => {
   for (const accepts of [false, true]) {
     const { host, view } = await place('one', accepts ? 'accepts-files' : '');

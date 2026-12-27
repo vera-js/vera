@@ -11,6 +11,8 @@ import { isBetween } from './own.js';
 import type { Places } from '../types.js';
 
 const NONE: Places = new Map();
+/** Its own: a form's may be a field. */
+const tagOf = (node: Node): string => (Reflect.get(Node.prototype, 'nodeName', node) as string).toLowerCase();
 /** A tag as the parser reads one, with quotes where a value may have them. A value with none is taken to its end: at each `/` in it there would be a second way to read on, and twenty of them would hang the page. */
 const TAG = /<(\/?)([a-z][^\t\n\f\r />]*)(?:[\t\n\f\r /]+[^\t\n\f\r />=]+(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r "'=<>`]+(?=[\t\n\f\r >])))?)*[\t\n\f\r /]*>/iy;
 const VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
@@ -78,9 +80,12 @@ export const placesOf = (html: string, body: Element): Places => {
   const begun = new Map<string, number>();
   const spans = spansOf(html, begun);
   const nodes = [...body.childNodes];
-  if (spans === null || spans.length !== nodes.length || spans.some(({ name }, index) => name !== nodes[index].nodeName.toLowerCase())) return NONE;
+  if (spans === null || spans.length !== nodes.length || spans.some(({ name }, index) => name !== tagOf(nodes[index]))) return NONE;
   /** The parser may make more of a name than the text has, and never fewer but by dropping one. */
-  for (const { nodeName } of body.querySelectorAll('*')) begun.set(nodeName.toLowerCase(), (begun.get(nodeName.toLowerCase()) ?? 0) - 1);
+  for (const element of body.querySelectorAll('*')) {
+    const name = tagOf(element);
+    begun.set(name, (begun.get(name) ?? 0) - 1);
+  }
   for (const left of begun.values()) if (left > 0) return NONE;
   return new Map(spans.map(({ from, to }, index) => [nodes[index], [from, to]]));
 };

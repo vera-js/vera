@@ -4,6 +4,7 @@
  * mail or a call; and what is not seen (an address, a title, a code block's language) holds no tag, which another place in the text could bring out.
  */
 import type { Tree } from '@lezer/common';
+import { bodyOf } from '@verajs/components-utils';
 import { isOpenable, readAddress } from '../markdown-editor/address.js';
 
 const KEPT = 'data-vera-markdown';
@@ -22,7 +23,7 @@ const opens = (written: string): boolean => {
 export const kept = (data: DataTransfer, parse: (text: string) => Tree): string | null => {
   const html = data.getData('text/html');
   /** Read in a document that runs and loads nothing. */
-  const markdown = html.includes(KEPT) ? new DOMParser().parseFromString(html, 'text/html').querySelector(`[${KEPT}]`)?.getAttribute(KEPT) : null;
+  const markdown = html.includes(KEPT) ? bodyOf(html, window).querySelector(`[${KEPT}]`)?.getAttribute(KEPT) : null;
   if (!markdown) return null;
   let isSeen = true;
   let words = '';

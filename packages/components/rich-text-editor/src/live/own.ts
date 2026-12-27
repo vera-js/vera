@@ -141,10 +141,11 @@ export const refusedIn = (root: Element | DocumentFragment, goes: (tag: string) 
       if (drop || goes(localName)) element.remove();
       continue;
     }
-    for (const { name, value } of [...element.attributes])
+    /** A form's own: two fields named `attributes` stood in for them, and its handlers were not named. */
+    for (const { name, value } of [...(Reflect.get(Element.prototype, 'attributes', element) as NamedNodeMap)])
       if (!isKeepable(localName, name, value) || (!isTrusted && isDirective(name))) {
         refused.add(name);
-        if (drop) element.removeAttribute(name);
+        if (drop) Element.prototype.removeAttribute.call(element, name);
       }
   }
   return [...refused];

@@ -17,8 +17,8 @@ export const wordsOn = (item: HTMLElement, name: 'cut' | 'picked', text: string 
   item.append(node);
 };
 
-/** Whether a node is one of these words. */
-export const isWords = (node: Node): boolean => node.nodeType === 1 && (node as Element).matches('span[data-vera-part="cut"],span[data-vera-part="picked"]');
+/** Whether a node is one of these words. By its tag first: a form of the page's may have a field that stands in for `matches`. */
+export const isWords = (node: Node): boolean => (node as Element).localName === 'span' && (node as Element).matches('span[data-vera-part="cut"],span[data-vera-part="picked"]');
 
 /** An event's name without them. Read in a document that runs nothing, where one has some: a copy in the page's own would make its elements anew. */
 export const ownName = (item: HTMLElement): string => {

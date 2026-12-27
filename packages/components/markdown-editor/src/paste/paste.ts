@@ -5,6 +5,7 @@
  *
  * What the signs would be read as is escaped, and only that: `snake_case` and `2 * 3` stay as they look.
  */
+import { bodyOf, nameless } from '@verajs/components-utils';
 import { written } from '../markdown-editor/address.js';
 import { fencesOf } from '../markdown-editor/lines.js';
 import { placed } from '../markdown-editor/placed.js';
@@ -385,7 +386,7 @@ const blocksOf = (parent: Element, marks: string, read: Read, depth: number): Bl
 /** What `html` says, as Markdown; null where plain text says the same. */
 export const markdownOf = (html: string): string | null => {
   const read = { rich: false };
-  const text = joined(blocksOf(new DOMParser().parseFromString(html, 'text/html').body, '', read, 0));
+  const text = joined(blocksOf(nameless(bodyOf(html, window)), '', read, 0));
   return read.rich && text !== '' ? text : null;
 };
 

@@ -72,7 +72,7 @@ export const valueOf = (made: Made, lossy: () => boolean, doc: Document, known: 
       if (whole !== null) refused.push(`<${whole[1].toLowerCase()}>`);
       if (refused.length > 0 && !drop) throw Object.assign(new Error(`[vera] the editor would lose ${refused.join(', ')}`), { kept: refused });
       if (__DEV__) askFor(raw, doc);
-      const { parts, after } = reader.read(raw.childNodes);
+      const { parts, after } = reader.read(raw);
       const blocks: ProseNode[] = [];
       /** The page's, and the editor's HTML with its tags, for each block that is one element or one run of words. */
       const found: [index: number, ours: string, piece: Piece][] = [];

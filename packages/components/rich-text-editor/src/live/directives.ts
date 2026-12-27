@@ -13,9 +13,17 @@ const UNTRUSTED = 'data-vd-untrusted';
 /** The marker itself is none: it starts nothing. */
 export const isDirective = (name: string): boolean => name !== UNTRUSTED && /^data-(?:.+-)?vd-./.test(name);
 
-/** Whether the marker is on `node` or above it, through shadow roots, as the kernel looks for it. */
-export const isUntrusted = (node: Node | null): boolean => {
-  for (let at = node; at !== null; at = at.parentNode ?? (at as Partial<ShadowRoot>).host ?? null) if ((at as Partial<Element>).hasAttribute?.(UNTRUSTED)) return true;
+/**
+ * Whether the marker is on `element` or above it, through shadow roots, as the kernel looks for it. By the platform's own methods, called and not asked for: a form around the
+ * editor gives its named fields in place of its own properties, so one with a field `parentNode` had no end, or no marker above it.
+ */
+export const isUntrusted = (element: Element): boolean => {
+  for (let at: Element | undefined = element; at !== undefined; ) {
+    if (Element.prototype.closest.call(at, `[${UNTRUSTED}]`) !== null) return true;
+    const root: Node = Node.prototype.getRootNode.call(at);
+    /** A document is asked for nothing: a picture may have the name. */
+    at = Reflect.get(Node.prototype, 'nodeType', root) === 11 ? (root as Partial<ShadowRoot>).host : undefined;
+  }
   return false;
 };
 
@@ -23,7 +31,7 @@ export const isUntrusted = (node: Node | null): boolean => {
 export const askFor = (root: Element, doc: Document): void => {
   const win = doc.defaultView as (Window & typeof globalThis) | null;
   /** Another kernel's, with a name of its own, never answers. */
-  const names = new Set([...root.querySelectorAll('*')].flatMap((element) => element.getAttributeNames().filter((name) => isDirective(name) && name.startsWith('data-vd-'))));
+  const names = new Set([...root.querySelectorAll('*')].flatMap((element) => Element.prototype.getAttributeNames.call(element).filter((name) => isDirective(name) && name.startsWith('data-vd-'))));
   if (win === null || names.size === 0) return;
   /** An option of a directive (`data-vd-motion-delay`) is held with it. */
   const isHeld = (name: string): boolean => name !== '' && (!doc.dispatchEvent(new win.CustomEvent('vera-holds', { detail: name, cancelable: true })) || isHeld(name.slice(0, Math.max(0, name.lastIndexOf('-')))));
