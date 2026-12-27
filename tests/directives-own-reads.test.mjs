@@ -6,9 +6,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { withoutComments } from './source-comments.mjs';
 
-const src = (name) => readFileSync(new URL(`../packages/directives/src/${name}.ts`, import.meta.url), 'utf8');
-const bare = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+/** A source without its comments, which may name what the code may not read. */
+const src = (name) => withoutComments(readFileSync(new URL(`../packages/directives/src/${name}.ts`, import.meta.url), 'utf8'), `${name}.ts`);
 const PLAIN = /\b(\w+)\.(parentElement|parentNode|getRootNode|closest|matches|contains|isConnected|nodeType|children|childNodes|firstElementChild|lastElementChild|nextElementSibling|attributes|hasAttributes?|getAttribute(?:Names)?|removeAttribute|documentElement)\b/g;
 
 /** Of a whole file, or of the named functions of one: `const name = … ;` at the margin. */
@@ -24,14 +25,14 @@ const partOf = (text, name) => {
   assert.ok(from >= 0, `CONTROL: ${name} is in engine.ts (renamed? update the list)`);
   return text.slice(from, text.indexOf('\n};', from + 1));
 };
-const plain = (file, text) => [...bare(text).replace(/\((\w+) as [\w ]+\)/g, '$1').matchAll(PLAIN)].map((m) => `${file} ${m[1]}.${m[2]}`);
+const plain = (file, text) => [...text.replace(/\((\w+) as [\w ]+\)/g, '$1').matchAll(PLAIN)].map((m) => `${file} ${m[1]}.${m[2]}`);
 
 test('the kernel, the marker and the engine\'s walk ask no element for what a field can stand in for', () => {
-  const engine = bare(src('engine'));
+  const engine = src('engine');
   const found = [...plain('kernel', src('kernel')), ...plain('untrusted', src('untrusted')), ...ENGINE.flatMap((name) => plain('engine', partOf(engine, name)))];
   assert.deepEqual([...new Set(found)].sort(), Object.keys(SAFE).sort(), 'read by `own-reads.ts`, or say in SAFE why no field can answer');
 });
 
 test('CONTROL: a plain read put back is found, through a cast too', () => {
-  assert.deepEqual(plain('x', 'const a = el.closest(MARKED); /** el.children */ (node as Element).parentElement;'), ['x el.closest', 'x node.parentElement']);
+  assert.deepEqual(plain('x', withoutComments('const a = el.closest(MARKED); /** el.children */ (node as Element).parentElement;', 'x.ts')), ['x el.closest', 'x node.parentElement']);
 });

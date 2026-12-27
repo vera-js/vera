@@ -836,8 +836,9 @@ const observeRoot = (root: KernelRoot): void => {
    * thing behind `__DEV__` would make a page inert in development and working-but-wrong in
    * production — and every suite runs against both builds, so a test of this path would have had to
    * disagree with itself.
+   *
+   * The page's own document needs no question, and something named in it could answer (`own-reads.ts`).
    */
-  /** The page's own document needs no question, and something named in it could answer (`own-reads.ts`). */
   const type = root === document ? 9 : (root as Node | null)?.nodeType;
   if (type !== 9 && type !== 11) {
     if (__DEV__) {
