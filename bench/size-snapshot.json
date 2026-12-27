@@ -123,12 +123,12 @@
       "gzip": 14195
     },
     "directives-core": {
-      "raw": 5276,
-      "gzip": 2359
+      "raw": 5285,
+      "gzip": 2364
     },
     "directives-untrusted": {
-      "raw": 613,
-      "gzip": 410
+      "raw": 635,
+      "gzip": 418
     },
     "directives-allow-refresh": {
       "raw": 1131,
@@ -227,12 +227,12 @@
       "gzip": 389
     },
     "motion-starter": {
-      "raw": 25196,
-      "gzip": 9748
+      "raw": 25205,
+      "gzip": 9751
     },
     "motion-starter-lite": {
-      "raw": 17247,
-      "gzip": 7069
+      "raw": 17256,
+      "gzip": 7073
     },
     "motion-stagger": {
       "raw": 1596,
