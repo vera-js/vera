@@ -140,6 +140,17 @@ test('a disabled chip earlier in the row does not shift where focus goes; a disa
   drop(el);
 });
 
+test('several chips go in one turn: focus to the next that is still there, whichever went before it', async () => {
+  for (const [gone, next] of [['ac', 'd'], ['abc', 'd'], ['cd', 'e'], ['ce', 'd'], ['cde', 'b']]) {
+    const el = await mount(`<ul role="list">${[...'abcde'].map((name) => chip(name)).join('')}</ul>`);
+    doc.getElementById('c').focus();
+    for (const name of gone) doc.getElementById(name).closest('li').remove();
+    await settle();
+    assert.equal(focused(), next, gone);
+    drop(el);
+  }
+});
+
 test('focus that left the row for elsewhere is not brought back when a chip goes later', async () => {
   const el = await mount();
   const outside = doc.body.appendChild(doc.createElement('button'));
