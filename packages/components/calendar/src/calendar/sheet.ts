@@ -21,7 +21,8 @@ export const RULES =
   `${HOST}{display:block;inline-size:fit-content;color:${FG}}` +
   `${part('header')}{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block-end:4px}` +
   `${part('heading')}{font-weight:600;text-align:center}` +
-  `${buttons()}{${SIDE};border:0;background:none;color:inherit;font:inherit;border-radius:${RADIUS};cursor:pointer;touch-action:manipulation}` +
+  /** A grid: in a line of text an icon would stand on the letters' line, about a pixel over the middle. */
+  `${buttons()}{${SIDE};display:grid;place-items:center;border:0;background:none;color:inherit;font:inherit;border-radius:${RADIUS};cursor:pointer;touch-action:manipulation}` +
   `${buttons(':hover')}{background:${HOVER}}` +
   `${buttons(':is([aria-disabled="true"],:disabled)')}{opacity:.4;background:none;cursor:default}` +
   /** Several months: each has its name over it, and the two buttons stand on that line, at its ends. The one title is for the ear. */

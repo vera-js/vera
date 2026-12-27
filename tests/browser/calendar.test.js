@@ -333,6 +333,7 @@ it("a page's icon is turned right to left, and a rule of the page's undoes it (C
       expect(whole.width, `${ON}: CONTROL, it has a size`).to.equal(12);
       expect(mark.left + mark.width / 2 < whole.left + whole.width / 2 ? 'left' : 'right', `${ON}, ${dir}, ${part}, ${rule}`).to.equal(expected);
       expect(Math.abs(whole.left + whole.width / 2 - button.left - button.width / 2) <= 1, `${ON}: in the middle of its button`).to.equal(true);
+      expect(Math.abs(whole.top + whole.height / 2 - button.top - button.height / 2), `${ON}: and not over it, on the line of the letters`).to.be.at.most(0.5);
     }
     fixture.remove();
   }
