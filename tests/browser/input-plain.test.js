@@ -10,7 +10,8 @@ import '../../packages/components/input/dist/development/vera-input.js';
 import '../../packages/components/input/dist/development/vera-input-plain.js';
 import { stepper } from '../../packages/components/input/dist/development/vera-input-stepper.js';
 import '../../packages/components/input/dist/development/vera-input-plain-stepper.js';
-import { ENGINE, ON } from './engine.js';
+import { ON } from './engine.js';
+import { expectUndoneAsOwnDeletion, pinOwnDeletionUndo } from './undo.js';
 import { until } from './until.js';
 
 wire([renderer, stepper]);
@@ -71,8 +72,9 @@ describe('the plain input', () => {
     await sendKeys({ type: 'abc' });
     button.click();
     expect([input.value, shows(button), document.activeElement === input], ON).to.deep.equal(['', false, true]);
-    await sendKeys({ press: ENGINE.name === 'WebKit' && navigator.platform.startsWith('Mac') ? 'Meta+Z' : 'Control+Z' });
-    await until(() => input.value !== '', () => `${ON}: undone, of "${input.value}"`, 2000);
+    await sendKeys({ press: 'ControlOrMeta+z' });
+    expectUndoneAsOwnDeletion(input.value, 'abc', ON);
+    await pinOwnDeletionUndo('abc');
   });
 
   it('a busy input has a turning mark in its box, and an input alone is its own box (CONTROL: idle, and with no look, neither)', async () => {
