@@ -3,7 +3,7 @@
 /** What `focusHandoff` needs from its caller: `items` is required. */
 export type FocusHandoffOptions = {
   /** The rows, in order. Read when the focus comes to one and after each change in the list, so rows need no announcing. A row that is leaving by an animation is left out by you. */
-  items: () => readonly Element[];
+  items: () => Iterable<Element>;
   /**
    * What takes the focus in `row`. `was` is the control that had it in the row before. Null for none, and the next row is asked. Default: the control at the same place among the
    * row's own, else its first that takes the focus.
