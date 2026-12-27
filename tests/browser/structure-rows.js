@@ -22,9 +22,9 @@ export const clear = () => {
 };
 /**
  * The markup in a shadow root, as the structure or as the whole one (its tag `whole-…`), with `css` linked in the root first: `names` are the
- * components that are both, and `links` the sheets of one whose demos hold another.
+ * components that are both, and `links` the sheets of one whose demos hold another. With `fades` false no transition starts in the root.
  */
-export const placer = (names, links = {}) => async (markup, { whole = false, off = false, css = null } = {}) => {
+export const placer = (names, links = {}) => async (markup, { whole = false, off = false, css = null, fades = true } = {}) => {
   const holder = document.body.appendChild(document.createElement('div'));
   made.push(holder);
   const root = holder.attachShadow({ mode: 'open' });
@@ -34,6 +34,7 @@ export const placer = (names, links = {}) => async (markup, { whole = false, off
     root.append(link);
     await loaded;
   }
+  if (!fades) root.append(Object.assign(document.createElement('style'), { textContent: '*,::before,::after,::backdrop{transition:none!important}' }));
   const box = root.appendChild(document.createElement('div'));
   /** A date picker makes its calendar by the registered tag, whichever kind it is itself: one that is written in it stays that one too. */
   const own = names.filter((name) => name !== 'calendar' || !markup.includes('<vera-date-picker')).join('|');
@@ -127,7 +128,11 @@ export const compareDemos = (names, place) => {
           const readings = [];
           let last;
           for (const each of [options, ours]) {
-            const box = await place(state, each);
+            /**
+             * With no transition, which is left out of what is read: Firefox can go on computing an opacity from the middle of a fade on an anchored popover
+             * after the fade has ended, and no wait and no finish takes that back (the browser ledger, 2026-12-06).
+             */
+            const box = await place(state, { ...each, fades: false });
             still(box);
             const closed = read(box);
             const words = told(box);
@@ -145,6 +150,8 @@ export const compareDemos = (names, place) => {
             /** Where nothing was opened nothing moves late, and a file has 120 s. */
             if (said.length > 0 || link !== null) await settled(box);
             else still(box);
+            const fading = box.getAnimations({ subtree: true }).filter((move) => move instanceof CSSTransition);
+            expect(fading.map((move) => `${move.effect.target.localName} ${move.transitionProperty}`), `${ON}: state ${at}, a transition began`).to.deep.equal([]);
             readings.push([closed, read(box), words]);
             last = box;
             made.pop().remove();
