@@ -12,7 +12,7 @@ const bare = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*
 const PLAIN = /\b(\w+)\.(parentElement|parentNode|getRootNode|closest|matches|contains|isConnected|nodeType|children|childNodes|firstElementChild|lastElementChild|nextElementSibling|attributes|hasAttributes?|getAttribute(?:Names)?|removeAttribute|documentElement)\b/g;
 
 /** Of a whole file, or of the named functions of one: `const name = … ;` at the margin. */
-const ENGINE = ['flatParent', 'live', 'walk', 'unwalk', 'rehome', 'active', 'leave', 'onMutations', 'activateElement', 'dispatch', 'isDocument', 'activate', 'deactivate'];
+const ENGINE = ['flatParent', 'live', 'walk', 'unwalk', 'rehome', 'active', 'leave', 'onMutations', 'activateElement', 'dispatch', 'isDocument', 'activate', 'deactivate', 'reactivity'];
 /** A plain read that no field can stand in for, and why. */
 const SAFE = {
   'kernel root.children': 'a shadow root, which nothing named in it changes',

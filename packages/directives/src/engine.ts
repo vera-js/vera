@@ -1912,7 +1912,7 @@ export const reactivity = (seamsIn: KernelSeams): void => {
    * `data-vd-cloak` comes off once the element's own directives have started, as the engine's walker took it off:
    * a kernel directive ordered after every other (the highest priority any pack uses is 70).
    */
-  seamsIn.directive({ name: 'cloak', priority: 1e9, init: (el) => void el.removeAttribute(CLOAK) });
+  seamsIn.directive({ name: 'cloak', priority: 1e9, init: (el) => void drop.call(el, CLOAK) });
   const waiting = seamsIn.seam('reactivity');
   /**
    * Only an unclaimed list is taken: one with no `push` of its own yet. Nothing there, a registrar there, or a list an
