@@ -3,13 +3,19 @@
  * methods, and a document its named forms and images: with a field named `children`, `form.children` is the field. An ordinary form
  * stopped the walk so, and the fields of a marked part inside a page's form could stand in for the form's own children.
  *
- * Each bundle takes the few it calls. Undefined without a DOM, where nothing is walked.
+ * Each bundle takes the few it calls. Where the platform has none, on a server, the node is asked: its forms give no field in place of
+ * a property.
  */
 export type Own<T> = (this: Node, given?: string) => T;
-type Proto = Record<string, unknown> & { __lookupGetter__(name: string): unknown };
+type Read = (this: Node, given?: string) => unknown;
+type Proto = Record<string, Read | undefined> & { __lookupGetter__(name: string): Read | undefined };
 
 /** The getter first, through the prototype's own chain: a property read on a prototype throws. */
-const from = (proto: Proto | undefined, names: string): unknown[] => names.split(' ').map((name) => proto?.__lookupGetter__(name) ?? proto?.[name]);
+const from = (proto: Proto | undefined, names: string): Read[] =>
+  names.split(' ').map((name) => proto?.__lookupGetter__(name) ?? proto?.[name] ?? function (given) {
+    const read = (this as unknown as Record<string, unknown>)[name];
+    return typeof read === 'function' ? (read as Read).call(this, given) : read;
+  });
 
 /** Of an element, by name, those of `Node` among them. */
 export const own = (names: string): unknown[] => from((globalThis as { Element?: { prototype: unknown } }).Element?.prototype as Proto | undefined, names);

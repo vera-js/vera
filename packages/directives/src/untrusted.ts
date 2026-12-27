@@ -14,9 +14,13 @@
  * (`@verajs/directives/core`) has the marker built in and needs no pack.
  */
 import { bridge } from './bridge.js';
+import { own } from './own-reads.js';
+import type { Own } from './own-reads.js';
 import type { EngineConnector } from './types.js';
 
 const SELECTOR = '[data-vd-untrusted]';
+/** Called on the node, never asked of it: a form's field can stand in for any of them (`own-reads.ts`). */
+const [closest, rootOf, typeOf, parentOf] = own('closest getRootNode nodeType parentElement') as [Own<Element | null>, Own<Node>, Own<number>, Own<Element | null>];
 
 /**
  * Whether `node` sits on or under a marker, climbing through shadow hosts. One native `closest` per tree, then the
@@ -26,10 +30,10 @@ const SELECTOR = '[data-vd-untrusted]';
  */
 const refused = (node: Node): boolean => {
   for (let n: Node | null = node; n; ) {
-    const el = n.nodeType === 1 ? (n as Element) : n.parentElement;
-    if (el && el.closest(SELECTOR)) return true;
-    const top = n.getRootNode();
-    n = top.nodeType === 11 ? (top as ShadowRoot).host : null;
+    const el = typeOf.call(n) === 1 ? n : parentOf.call(n);
+    if (el && closest.call(el, SELECTOR)) return true;
+    const top: Node = rootOf.call(n);
+    n = typeOf.call(top) === 11 ? (top as ShadowRoot).host : null;
   }
   return false;
 };

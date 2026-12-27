@@ -29,6 +29,8 @@ import { thrownRefusal } from './thrown.js';
 import { diagnostic, misuse } from '@verajs/shared-utils';
 import { DEFAULT_PAYLOADS, TYPE } from './payload-defaults.js';
 import type { Payload } from './payload-defaults.js';
+import { own, ownOfDocument } from './own-reads.js';
+import type { Own } from './own-reads.js';
 
 /** What has been printed: once per code in production, per code × directive in development (a warning that ships to production keeps its memory at its site: the shared memory costs +80–145 B gz per bundle, measured 2026-11-12). */
 const printedCodes = new Set<string>();
@@ -514,12 +516,18 @@ const page = (): readonly [store: Record<string, unknown>, raw: Record<string, u
   return pageStore;
 };
 
+/** Called on the node, never asked of it: a form's field can stand in for any of them (`own-reads.ts`). */
+const [parentOf, nodeOver, rootOf, typeOf, isOnPage, firstOf, nextOf, has, hasAny, attributesOf] = own(
+  'parentElement parentNode getRootNode nodeType isConnected firstElementChild nextElementSibling hasAttribute hasAttributes attributes',
+) as [Own<Element | null>, Own<Node | null>, Own<Node>, Own<number>, Own<boolean>, Own<Element | null>, Own<Element | null>, Own<boolean>, Own<boolean>, Own<NamedNodeMap>];
+const [topOf] = ownOfDocument('documentElement') as [Own<Element>];
+
 /**
  * PER-KEY OWNER RESOLUTION (design §4): a read of `open` walks to the nearest carrier that OWNS
  * `open`. The flat-tree walk crosses shadow boundaries host-ward, like composed events.
  */
 const flatParent = (el: Element): Element | null => {
-  const p = el.parentElement;
+  const p = parentOf.call(el);
   if (p) return p;
   const root = el.getRootNode() as ShadowRoot | Document;
   return (root as ShadowRoot).host ?? null;
@@ -1339,7 +1347,7 @@ const attributeFilter = (): string[] => {
     attrsDirty = false;
     for (const root of roots) {
       const observer = observers.get(root);
-      if (observer) observe(observer, isDocument(root as Node) ? (root as Document).documentElement : (root as Node));
+      if (observer) observe(observer, isDocument(root as Node) ? topOf.call(root as Document) : (root as Node));
     }
   }
   return knownAttrs;
@@ -1387,11 +1395,11 @@ const activateElement = (el: Element, root: Node, home: Node) => {
    * must exist before reflections read it. A local list, never a reused module one: `applyHit` runs a directive's setup,
    * which can insert and activate elements synchronously, re-entering this function mid-walk.
    */
-  if (!el.hasAttributes()) return;
+  if (!hasAny.call(el)) return;
   let firstAttr = '';
   let first: { directive: AnyDirective; selection: unknown } | null = null;
   let more: Array<{ attr: string; hit: { directive: AnyDirective; selection: unknown } }> | null = null;
-  for (const { name } of el.attributes) {
+  for (const { name } of attributesOf.call(el)) {
     if (!name.startsWith(PREFIX)) continue;
     const suffix = name.slice(PREFIX.length);
     if (suffix === 'cloak' || suffix === 'untrusted') {
@@ -1414,7 +1422,7 @@ const activateElement = (el: Element, root: Node, home: Node) => {
     more.sort(byPriority);
     for (const f of more) applyHit(el, f.attr, f.hit, root, home);
   } else if (first) applyHit(el, firstAttr, first, root, home);
-  if (el.hasAttribute(CLOAK)) el.removeAttribute(CLOAK);
+  if (has.call(el, CLOAK)) el.removeAttribute(CLOAK);
 };
 /** An element's matches in priority order (`activateElement`); 50 when a directive names none. */
 const byPriority = (
@@ -1429,22 +1437,22 @@ const deactivateElement = (el: Element) => {
 };
 
 /** `home` is read once per walk: every element one walk visits shares its root (an element root's is its tree's). */
-const walk = (node: Node, root: Node, home: Node = node.getRootNode()) => {
-  if (node.nodeType !== 1) return;
+const walk = (node: Node, root: Node, home: Node = rootOf.call(node)) => {
+  if (typeOf.call(node) !== 1) return;
   const el = node as Element;
   /**
    * `<template>` content is inert by platform rule, and only one that holds a list's pattern starts at all; a marked
    * subtree is refused (`UNTRUSTED`).
    */
-  if ((el.localName === 'template' && !el.hasAttribute(EACH)) || (refused !== null && el.hasAttribute(UNTRUSTED))) return;
+  if ((el.localName === 'template' && !el.hasAttribute(EACH)) || (refused !== null && has.call(el, UNTRUSTED))) return;
   activateElement(el, root, home);
-  for (let child = el.firstElementChild; child; child = child.nextElementSibling) walk(child, root, home);
+  for (let child = firstOf.call(el); child; child = nextOf.call(child)) walk(child, root, home);
 };
 
 const unwalk = (node: Node) => {
-  if (node.nodeType !== 1) return;
+  if (typeOf.call(node) !== 1) return;
   deactivateElement(node as Element);
-  for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) unwalk(child);
+  for (let child = firstOf.call(node); child; child = nextOf.call(child)) unwalk(child);
 };
 
 /**
@@ -1460,15 +1468,15 @@ const unwalk = (node: Node) => {
  * observe gets nothing set up until `activate` reaches it. Same-tree moves never get here (`leave` has the one that ends).
  */
 const rehome = (node: Node, home: Node) => {
-  if (node.nodeType !== 1) return;
+  if (typeOf.call(node) !== 1) return;
   const map = instances.get(node as Element);
   if (map !== undefined) for (const [attr, instance] of [...map]) if (instance._home !== home) deactivateDirective(node as Element, attr);
-  for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) rehome(child, home);
+  for (let child = firstOf.call(node); child; child = nextOf.call(child)) rehome(child, home);
 };
 
 /** Whether the node, or something it sits in within its tree, is activated. */
 const active = (node: Node): boolean => {
-  for (let n: Node | null = node; n !== null; n = n.parentNode) if (roots.has(n)) return true;
+  for (let n: Node | null = node; n !== null; n = nodeOver.call(n)) if (roots.has(n)) return true;
   return false;
 };
 
@@ -1479,9 +1487,9 @@ const active = (node: Node): boolean => {
  * or shadow root, all of the tree is served.
  */
 const leave = (node: Node) => {
-  if (node.nodeType !== 1 || roots.has(node)) return;
+  if (typeOf.call(node) !== 1 || roots.has(node)) return;
   deactivateElement(node as Element);
-  for (let child = (node as Element).firstElementChild; child; child = child.nextElementSibling) leave(child);
+  for (let child = firstOf.call(node); child; child = nextOf.call(child)) leave(child);
 };
 
 /**
@@ -1500,9 +1508,9 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
       const attr = record.attributeName!;
       /** The marker arriving tears its subtree down; leaving, it lets the subtree activate unless another refuses it. */
       if (attr === UNTRUSTED) {
-        if (el.hasAttribute(UNTRUSTED)) unwalk(el);
+        if (has.call(el, UNTRUSTED)) unwalk(el);
         else if (!refused!(el)) {
-          const home = el.getRootNode();
+          const home = rootOf.call(el);
           if (home === top && (!part || active(el))) walk(el, root, home);
         }
         continue;
@@ -1523,12 +1531,12 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
          * (`rehome`). The root is read only when they differ, as they do for good in a container activated while detached
          * and then inserted, whose writes are this observer's.
          */
-        if (own._home !== top && el.getRootNode() !== top) continue;
+        if (own._home !== top && rootOf.call(el) !== top) continue;
         /** Value change = rebuild: teardown the old parse's instance, activate the new. */
         deactivateInstance(el, attr, map!, own);
       }
-      if (el.hasAttribute(attr) && !(refused !== null && refused(el))) {
-        const home = el.getRootNode();
+      if (has.call(el, attr) && !(refused !== null && refused(el))) {
+        const home = rootOf.call(el);
         if (home !== top || (part && !active(el))) continue;
         const hit = directiveFor(attr.slice(PREFIX.length));
         const sel = hit?.selection as { type?: string; special?: boolean } | null;
@@ -1551,14 +1559,14 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
      * idempotent per element and attribute.
      */
     for (const node of record.removedNodes)
-      if (!node.isConnected) unwalk(node);
-      else if (node.getRootNode() !== top) rehome(node, node.getRootNode());
+      if (!isOnPage.call(node)) unwalk(node);
+      else if (rootOf.call(node) !== top) rehome(node, rootOf.call(node));
       else if (part && !active(node)) leave(node);
     /** A node added under a marker is refused, and a live subtree moved under one is torn down. */
     for (const node of record.addedNodes)
       if (refused !== null && refused(node)) unwalk(node);
       else {
-        const home = node.getRootNode();
+        const home = rootOf.call(node);
         if (home !== top) rehome(node, home);
         else if (!part || active(node)) walk(node, root, home);
       }
@@ -1569,7 +1577,7 @@ const BASE_CSS = `[hidden]{display:none!important}[${CLOAK}]{display:none!import
 
 /** Realm-safe: a Document is nodeType 9 — `instanceof Document` binds to ONE realm's global and
  *  is undefined in a bare harness, the exact trap the slots module documents for `Event`. */
-const isDocument = (root: Node): root is Document => root.nodeType === 9;
+const isDocument = (root: Node): root is Document => root === globalThis.document || root.nodeType === 9;
 
 const adopt = (root: Document | ShadowRoot) => {
   try {
@@ -1598,7 +1606,7 @@ export const activate = (root: Document | ShadowRoot | Element) => {
   if (roots.has(root)) return;
   roots.add(root);
   adopt(root.nodeType === 1 ? ((root as Element).getRootNode() as Document | ShadowRoot) : (root as Document | ShadowRoot));
-  const target: Node = isDocument(root as Node) ? (root as Document).documentElement : (root as Node);
+  const target: Node = isDocument(root as Node) ? topOf.call(root as Document) : (root as Node);
   const observer = new MutationObserver((records) => onMutations(root, records));
   observe(observer, target);
   observers.set(root, observer);
@@ -1621,7 +1629,7 @@ export const deactivate = (root: Document | ShadowRoot | Element) => {
   if (!roots.delete(root)) return;
   observers.get(root)?.disconnect();
   observers.delete(root);
-  const target: Node = isDocument(root as Node) ? (root as Document).documentElement : (root as Node);
+  const target: Node = isDocument(root as Node) ? topOf.call(root as Document) : (root as Node);
   if (target.nodeType === 1) unwalk(target);
   else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) unwalk(c);
 };
