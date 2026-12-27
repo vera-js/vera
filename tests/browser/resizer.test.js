@@ -437,9 +437,12 @@ describe('no larger than its flex row has room for', () => {
     await frame();
     await frame();
     expect(widths, `${ON}: CONTROL: the observer hears`).to.deep.equal([200]);
+    /** The mouse's own number: Firefox gives it 1 in a file run alone and 10 or 11 among others, and a drag hears only the pointer that pressed. */
+    let pointerId;
+    bar.addEventListener('pointerdown', (event) => (pointerId = event.pointerId), { once: true });
     await grab(bar, 0, 0);
     const box = bar.getBoundingClientRect();
-    bar.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, composed: true, pointerId: 1, buttons: 1, clientX: box.left + 600, clientY: box.top + 5 }));
+    bar.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, composed: true, pointerId, buttons: 1, clientX: box.left + 600, clientY: box.top + 5 }));
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const now = [aside.offsetWidth, aside.getAnimations().length];
     await frame();
