@@ -8,7 +8,7 @@ rating looks. The tag, `<vera-radio-group>`, does the same around it. **It goes 
 import '@vera-components/radio-group/plain';
 
 document.body.innerHTML = `
-  <fieldset data-vera-radio-group data-vera-appearance="segmented">
+  <fieldset data-vera-radio-group role="radiogroup" data-vera-appearance="segmented">
     <legend>View</legend>
     <label><input type="radio" name="view" value="list" checked> List</label>
     <label><input type="radio" name="view" value="grid"> Grid</label>
@@ -19,6 +19,7 @@ document.body.innerHTML = `
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/radio-group/dist/vera-radio-group.css" />`, or import `@vera-components/radio-group/radio-group.css` with a
 bundler. It needs no script. The import adds the rest, with no core, a frame after the group is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds a plain group until then: call `adopt(document)`, from the same import, after you add one.
+Write `role="radiogroup"` on the fieldset yourself, as above, and it is a radio group to a screen reader from the start. Where there is none the import writes it.
 
 | `<vera-radio-group>` | On your own `<fieldset>` |
 | --- | --- |

@@ -9,7 +9,7 @@ import '@vera-components/sortable-list/plain';
 
 document.body.innerHTML = `
   <form>
-    <ul data-vera-sortable-list>
+    <ul data-vera-sortable-list role="list">
       <li><button type="button" data-vera-part="handle" aria-label="Move Milk"></button> Milk <input type="hidden" name="order" value="milk"></li>
       <li><button type="button" data-vera-part="handle" aria-label="Move Bread"></button> Bread <input type="hidden" name="order" value="bread"></li>
     </ul>
@@ -21,6 +21,7 @@ document.querySelector('ul').addEventListener('sortablechange', (event) => conso
 
 The look is a file: `<link rel="stylesheet" href="/node_modules/@vera-components/sortable-list/dist/vera-sortable-list.css" />`, or import `@vera-components/sortable-list/sortable-list.css` with a
 bundler. The import adds the rest, with no core, a frame after the list is added. Where a rule of the page turns animations off (`animation: none !important`, as a strict one for reduced motion does), it is served only as the focus or a press comes to it, and a screen reader finds a plain list until then: call `adopt(document)`, from the same import, after you add one.
+Write `role="list"` on a `<ul>` yourself, as above: Safari drops the role of a list whose bullets a sheet takes away. Where there is none the import writes it.
 
 | `<vera-sortable-list>` | On your own `<ul>` or `<ol>` |
 | --- | --- |
