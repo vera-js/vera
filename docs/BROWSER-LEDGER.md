@@ -2250,6 +2250,12 @@ from another machine, or after that is undone, has a variable changed.
   1. Consequence: axe, which computes contrast through the reported opacity, finds a false contrast fault on text in such
   a popover changed during its fade; a browser row waits for no running animation, not for the opacity, before changing
   or auditing an open popover. (Playwright 1.65.1, headless, Windows 11, 2026-12-06.)
+  **Wider, 2026-12-27 (Playwright Firefox 159, macOS): an untouched popup's value sticks too, with no size change.** The same
+  popup, its fade finished by script 0 to 60 ms after opening, had no animation left and read 0 at once in 32 of 32 openings,
+  and still 0 half a second later in 31; with no script touching the fade, 63 of 64 still read 0 half a second after it had
+  ended by itself. Under `transition: none` all 32 read 1. No screenshot was taken this time: that it is painted whole is the
+  reading above. On Linux a CI run read 0.154 and 0.164. Consequence: waiting for no running animation is not enough where the
+  opacity itself is read; a row that compares computed values lets no fade start (`tests/browser/structure-rows.js`).
 - **Playwright's role query reads a checkbox with the platform's `switch` attribute as a checkbox, not a switch, on
   WebKit where the engine has the attribute.** Headed and headless (Playwright 1.65.1, macOS, WebKit 27.2; Chromium 159
   the same mapping, where the attribute does nothing and the checkbox is a checkbox): on a page where `'switch' in
