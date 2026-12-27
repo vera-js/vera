@@ -8,8 +8,15 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { extendSeeds } from './fuzz-seeds.mjs';
 
-registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context) });
-globalThis.DOMParser = new JSDOM('').window.DOMParser;
+registerHooks({
+  resolve: (specifier, context, next) => {
+    const own = /^@verajs\/(components-utils|shared-utils)$/.exec(specifier);
+    if (own !== null) return next(new URL(`../packages/${own[1]}/src/index.ts`, import.meta.url).href, context);
+    return next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context);
+  },
+});
+globalThis.__DEV__ = true;
+globalThis.window = new JSDOM('').window;
 const { markdownOf, richPaste } = await import('../packages/components/markdown-editor/src/paste/paste.ts');
 const { spansOf } = await import('../packages/components/markdown-editor/src/markdown-editor/inline.ts');
 
@@ -138,7 +145,7 @@ test('every word in sight comes out once, in its order and apart from the next (
   for (const seed of seeds) {
     const html = pageOf(seed);
     /** The parser moves what is nested wrongly, so the order is the one it ends with. */
-    const want = new DOMParser().parseFromString(html, 'text/html').body.textContent.match(/w\d+x/g);
+    const want = new window.DOMParser().parseFromString(html, 'text/html').body.textContent.match(/w\d+x/g);
     const markdown = markdownOf(html);
     if (markdown === null) {
       plain++;

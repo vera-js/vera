@@ -2416,6 +2416,10 @@ from another machine, or after that is undone, has a variable changed.
   name. The prototype's own getter or method, called on the node, answers for the node (`Element.prototype.closest.call(form, …)`). Two `<img id>` in a form are its fields in Chromium 159 and Firefox 159 and not in WebKit
   27.2 (Playwright, headless, macOS 27, 2026-12-27). jsdom gives no field in place of a form's own property, so no node test sees any of it. Consequence: the directives' walk, state lookup and event handling read by the
   prototypes (`packages/directives/src/own-reads.ts`, `tests/browser/directives-named-fields.test.js`).
+  **Of a page parsed by `DOMParser`, `body` is an `<img name="body">` in it in Firefox 159 and WebKit 27.2, and the body in Chromium 159;** asked for by `Document.prototype`'s own getter it is the body in all three. A walk by
+  `nextSibling` from a form with a field of that name goes into the form's fields, and two fields named `childNodes` are what a loop over them finds, so the words beside them were left out with no error, in all three
+  (Playwright, headless, Windows 11, 2026-12-27). Consequence: the editors take a parsed body by that getter, take a paste's names off before they read it, and hold a form with a field of such a name whole
+  (`tests/browser/rich-text-editor-named-fields.test.js`).
 - **What it costs to ask whether an ancestor has an attribute, 16 elements deep.** Nanoseconds a question, by a page's own climb (`hasAttribute` and `parentElement`), by `closest('[x]')`, and by `matches('[x],[x] *')`, whose
   selector climbs: WebKit 27.2 about 230, 444 and 289; Chromium 159 449, 233 and 176; Firefox 159 733, 200 and 222 (Playwright, headed, macOS 27 on an M1, 2026-12-27; middle of seven, one page). In WebKit `closest` costs about
   115 to call and 18 a level. Consequence: the directives' kernel and its `untrusted` pack ask `matches` once a tree (`packages/directives/src/kernel.ts`, `status`).
