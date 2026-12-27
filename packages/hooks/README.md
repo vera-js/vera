@@ -148,6 +148,7 @@ handoff.release();
 - **Rows added as one leaves**, as in a queue that fills: the order before the change decides, so the focus goes to the old next row and not to a new one in between.
 - **A row that leaves by an animation** has left when `items` leaves it out: `list.querySelectorAll('li:not([data-leaving])')`.
 - **`list` is the element the rows are in**, there from before the first one to after the last. Changes in it are seen by a `MutationObserver`, attributes too, and `items` is read after each turn with one.
+- **Only a focus that was in a row is handed on.** A button beside the rows ("Approve all") that goes with the last one is yours: `onLeave` is called for the rows whoever has the focus, so move it there where `left` is 0.
 - **Where a press gives no focus** (Safari's buttons), there is none to hand on, and the hook takes none.
 
 ## `@verajs/hooks/labeled`
