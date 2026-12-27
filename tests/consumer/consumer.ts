@@ -396,6 +396,7 @@ lightDismiss(region);
  */
 import { anchor, type Anchored, type AnchorOptions } from '@verajs/hooks/anchor';
 import { announce, want, type Wanted } from '@verajs/hooks/announce';
+import { focusHandoff, type FocusHandoff, type FocusHandoffOptions } from '@verajs/hooks/focus-handoff';
 import { labeled, type LabeledWiring } from '@verajs/hooks/labeled';
 import { rovingFocus, type RovingFocus } from '@verajs/hooks/roving-focus';
 import { sortable, type SortableChange } from '@verajs/hooks/sortable';
@@ -409,6 +410,16 @@ anchored.release();
 announce(region, 'Saved', { politeness: 'assertive' });
 const loading: Wanted = want(region, 'Loading', { done: 'Loaded' });
 loading.release();
+const handing: FocusHandoffOptions = {
+  items: () => region.querySelectorAll('li'),
+  target: (row, was) => row.querySelector<HTMLElement>(was.localName),
+  empty: () => region,
+  onLeave: (left, gone) => void [left.toFixed(), gone.length],
+};
+const handoff: FocusHandoff = focusHandoff(region, handing);
+handoff.release();
+// @ts-expect-error items is required
+focusHandoff(region, {});
 const wiring: LabeledWiring = labeled(selectElement, { host: region, label: region });
 wiring.show(null);
 wiring.release();

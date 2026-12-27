@@ -25,7 +25,8 @@ const place = ({ names = 'abcde', leave = (row) => row.remove(), ...options } = 
 const button = (name, what = 'Approve') => [...box.querySelectorAll('button')].find((each) => each.textContent === `${what} ${name}`);
 const row = (name) => button(name).closest('li');
 const focused = () => (document.activeElement === document.body ? 'none' : document.activeElement.textContent);
-const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+/** The hook answers in the turn's own observer, and an engine drops a disabled button's focus by the next frame. */
+const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 const press = async (node) => {
   const { left: x, top, width, height } = node.getBoundingClientRect();
   await sendMouse({ type: 'click', position: [Math.round(x + width / 2), Math.round(top + height / 2)] });
