@@ -26,6 +26,8 @@ const OWN = [
   ['calendar', '[data-vera-part="icon"]', "element.ts writes the box around a page's own icon; the icon in it is the page's and hides as it likes"],
   ['calendar', '[data-vera-part="menus"]', 'element.ts writes the two menus'],
   ['calendar', '[data-vera-part="months"]', 'element.ts writes the months side by side'],
+  ['calendar', '[data-vera-part="previous"]', 'element.ts writes the button to the month before'],
+  ['calendar', '[data-vera-part="next"]', 'element.ts writes the button to the month after'],
   ['carousel', '[data-vera-part="page"]', 'element.ts writes a dot a page'],
   ['error-summary', 'ul>li>a', 'index.ts writes a link an error'],
   ['error-summary', 'ol>li>a', 'index.ts writes a link an error'],
