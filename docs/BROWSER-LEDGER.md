@@ -2407,6 +2407,11 @@ from another machine, or after that is undone, has a variable changed.
   paste gave the link's address, after a dragged `<span>` nothing, and `lis` with no drag between, twice each. Chromium and Firefox gave `lis` each time (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-26; not tried on
   macOS). The clipboard is the machine's, so a drag in one test page changes what another pastes. Consequence: a row that pastes by keys copies right before, and says what the clipboard holds when the paste is another
   (`tests/browser/select-first-letters.test.js`).
+- **A form gives a field of the name in place of its own property, and a document a form or an image of the name.** With `<input name="children">` in it, `form.children` is the input; two fields of one name are a
+  list; a field outside the form joins it by `form="id"`. `form.closest`, `isConnected`, `getRootNode` and `nodeType` the same, and `document.documentElement`, `document.contains` and `document.host` with a form of that
+  name. The prototype's own getter or method, called on the node, answers for the node (`Element.prototype.closest.call(form, …)`). Two `<img id>` in a form are its fields in Chromium 159 and Firefox 159 and not in WebKit
+  27.2 (Playwright, headless, macOS 27, 2026-12-27). jsdom gives no field in place of a form's own property, so no node test sees any of it. Consequence: the directives' walk, state lookup and event handling read by the
+  prototypes (`packages/directives/src/own-reads.ts`, `tests/browser/directives-named-fields.test.js`).
 
 ## Competitors, as their own benchmark entries write them
 

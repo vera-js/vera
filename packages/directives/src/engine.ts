@@ -175,8 +175,8 @@ const discover = (el: Element, attr: string, suffix: string): void => {
          * It may have left the page, or the element that was activated, while its module loaded. An active root, the
          * ordinary case, answers in one lookup; only under one that is not does anything climb.
          */
-        const home = entry.el.getRootNode();
-        if (!entry.el.isConnected || !(roots.has(home) || active(entry.el))) continue;
+        const home = rootOf.call(entry.el);
+        if (!isOnPage.call(entry.el) || !(roots.has(home) || active(entry.el))) continue;
         applyHit(entry.el, entry.attr, hit, home);
       }
     },
@@ -517,9 +517,9 @@ const page = (): readonly [store: Record<string, unknown>, raw: Record<string, u
 };
 
 /** Called on the node, never asked of it: a form's field can stand in for any of them (`own-reads.ts`). */
-const [parentOf, nodeOver, rootOf, typeOf, isOnPage, firstOf, nextOf, has, hasAny, attributesOf] = own(
-  'parentElement parentNode getRootNode nodeType isConnected firstElementChild nextElementSibling hasAttribute hasAttributes attributes',
-) as [Own<Element | null>, Own<Node | null>, Own<Node>, Own<number>, Own<boolean>, Own<Element | null>, Own<Element | null>, Own<boolean>, Own<boolean>, Own<NamedNodeMap>];
+const [parentOf, nodeOver, rootOf, typeOf, isOnPage, firstOf, nextOf, has, hasAny, attributesOf, valueOf, contains] = own(
+  'parentElement parentNode getRootNode nodeType isConnected firstElementChild nextElementSibling hasAttribute hasAttributes attributes getAttribute contains',
+) as [Own<Element | null>, Own<Node | null>, Own<Node>, Own<number>, Own<boolean>, Own<Element | null>, Own<Element | null>, Own<boolean>, Own<boolean>, Own<NamedNodeMap>, Own<string | null>, (this: Node, given: Node) => boolean];
 const [topOf] = ownOfDocument('documentElement') as [Own<Element>];
 
 /**
@@ -529,8 +529,9 @@ const [topOf] = ownOfDocument('documentElement') as [Own<Element>];
 const flatParent = (el: Element): Element | null => {
   const p = parentOf.call(el);
   if (p) return p;
-  const root = el.getRootNode() as ShadowRoot | Document;
-  return (root as ShadowRoot).host ?? null;
+  const root = rootOf.call(el);
+  /** Decided by the type, never by `host` being there: a document gives a form of that name. */
+  return typeOf.call(root) === 11 ? (root as ShadowRoot).host : null;
 };
 
 const ownerOf = (el: Element, key: string): Record<string, unknown> | null => {
@@ -591,7 +592,7 @@ const readPath = (el: Element, path: Path): unknown => {
 /** Whether anything started on the element or in it. */
 const live = (el: Element): boolean => {
   if (instances.get(el)?.size) return true;
-  for (let child = el.firstElementChild; child; child = child.nextElementSibling) if (live(child)) return true;
+  for (let child = firstOf.call(el); child; child = nextOf.call(child)) if (live(child)) return true;
   return false;
 };
 
@@ -1005,7 +1006,7 @@ const readKey = (el: Element, key: string): unknown =>
 
 /** For the pack's SPECIAL event members: parse an attribute's object and run it as assignments. */
 const runAttrAssignments = (el: Element, attr: string): void => {
-  const raw = el.getAttribute(attr);
+  const raw = valueOf.call(el, attr);
   if (raw === null) return;
   try {
     const parsed = parseAttr(raw);
@@ -1057,7 +1058,7 @@ const ctxFor = (el: Element, attr: string, selection: unknown): Ctx => ({
  */
 const REFUSED = Symbol('refused');
 
-const parseFor = (el: Element, attr: string, directive: AnyDirective, raw = el.getAttribute(attr)): Parsed | typeof REFUSED => {
+const parseFor = (el: Element, attr: string, directive: AnyDirective, raw = valueOf.call(el, attr)): Parsed | typeof REFUSED => {
   if (directive.value === 'literal') {
     /**
      * LITERAL means literal, in BOTH tiers: it never goes through `parseAttr` at all, so a bare
@@ -1077,7 +1078,7 @@ const parseFor = (el: Element, attr: string, directive: AnyDirective, raw = el.g
   }
 };
 
-const activateDirective = (el: Element, attr: string, directive: AnyDirective, selection: unknown, home: Node = el.getRootNode()) => {
+const activateDirective = (el: Element, attr: string, directive: AnyDirective, selection: unknown, home: Node = rootOf.call(el)) => {
   const map = instances.get(el) ?? new Map<string, Instance>();
   instances.set(el, map);
   /**
@@ -1092,7 +1093,7 @@ const activateDirective = (el: Element, attr: string, directive: AnyDirective, s
      *  attribute falls through to its one setup below, and the element's other attributes find nothing live. */
     rehome(el, home);
   }
-  const raw = el.getAttribute(attr);
+  const raw = valueOf.call(el, attr);
   const parsed = parseFor(el, attr, directive, raw);
   if (parsed === REFUSED) return;
   const instance: Instance = { _directive: directive, _attr: attr, _owner: {}, _home: home, _raw: raw, _seen: null };
@@ -1119,7 +1120,7 @@ const activateDirective = (el: Element, attr: string, directive: AnyDirective, s
             instance._cleanup?.();
             const out = apply(el, directive.value === 'none' ? undefined : evaluate(el, parsed), ctx);
             instance._cleanup = typeof out === 'function' ? out : undefined;
-            instance._seen = el.getAttribute(attr);
+            instance._seen = valueOf.call(el, attr);
           } catch (error) {
             /** QUARANTINE: this instance only — sibling directives on the element keep working. */
             rejectThrown(el, attr, error);
@@ -1164,7 +1165,7 @@ const stateDirective: AnyDirective = {
   priority: 10,
   docs: { summary: 'Declares a state store for this subtree.', example: 'data-vd-state="{ open: false }"' },
   setup(el, ctx) {
-    const raw = el.getAttribute(PREFIX + 'state') ?? '';
+    const raw = valueOf.call(el, PREFIX + 'state') ?? '';
     let parsed: Parsed;
     try {
       parsed = parseAttr(raw);
@@ -1287,14 +1288,14 @@ const dispatch = (root: Node, event: Event) => {
     /** Not a module-level Set: one more module variable moves a later one past slot 255, where V8 reads it by a longer instruction. */
     if (type === 'keydown' || type === 'keyup') {
       attr = `${PREFIX}on-${type}-${keySuffix((event as KeyboardEvent).key ?? '')}`;
-      raw = el.getAttribute(attr);
+      raw = valueOf.call(el, attr);
     }
     if (raw === null) {
       attr = `${PREFIX}on-${type}`;
-      raw = el.getAttribute(attr);
+      raw = valueOf.call(el, attr);
     }
     if (raw === null) continue;
-    if (node !== root && (root as ParentNode).contains && !(root as ParentNode).contains(el)) continue;
+    if (node !== root && !contains.call(root, el)) continue;
     if (refused !== null && refused(el)) continue;
     try {
       const parsed = parseAttr(raw);
@@ -1499,7 +1500,7 @@ const leave = (node: Node) => {
  * some engine serves is set up by that root's own addition record.
  */
 const onMutations = (root: Node, records: MutationRecord[]) => {
-  const top = root.getRootNode();
+  const top = rootOf.call(root);
   /** An activated element serves part of its tree: what is still in the tree may have left the element. */
   const part = root.nodeType === 1;
   for (const record of records) {
@@ -1522,7 +1523,7 @@ const onMutations = (root: Node, records: MutationRecord[]) => {
       const map = instances.get(el);
       const own = map?.get(attr);
       if (own !== undefined) {
-        if (own._seen !== own._raw && own._seen !== null && el.getAttribute(attr) === own._seen) {
+        if (own._seen !== own._raw && own._seen !== null && valueOf.call(el, attr) === own._seen) {
           own._raw = own._seen;
           continue;
         }
@@ -1857,7 +1858,7 @@ const toKernel = (d: AnyDirective, name: string, selection?: unknown): KernelDir
     name,
     priority: d.priority ?? 50,
     init(el: Element) {
-      const root = el.getRootNode();
+      const root = rootOf.call(el);
       /**
        * The base sheet (`[hidden]` and the cloak rule), once per root this layer serves: the engine's walker adopted
        * it on every root it observed. `listening` already holds one entry per served root (for delegation), so it

@@ -761,7 +761,7 @@ const onRecords = (records: MutationRecord[]): void => {
         }
         if (watched.has(arrived)) continue;
         /** A document nobody watches (an iframe's) never gets an observer: torn down, even when the old parent left too. */
-        if (!arrived.host) {
+        if (typeOf.call(arrived) !== 11) {
           astray = true;
           teardown(node as Element);
         } else if (status(arrived.host) === REFUSED) teardown(node as Element);
