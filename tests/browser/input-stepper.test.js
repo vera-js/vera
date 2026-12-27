@@ -14,8 +14,10 @@ import { until } from './until.js';
 
 wire([renderer]);
 
+let made = [];
 const mount = async (inner) => {
   const wrap = document.createElement('div');
+  made.push(wrap);
   wrap.innerHTML = inner;
   document.body.append(wrap);
   flush();
@@ -23,6 +25,26 @@ const mount = async (inner) => {
   flush();
   return wrap;
 };
+
+/** A short press that the runner held past the stepper's repeat delay: what it read says nothing of the stepper. */
+class VoidReading extends Error {}
+/**
+ * A row with a short `press` in it. A void reading, and nothing else, is read once more from new markup, and the console says
+ * so (2026-12-27: Firefox in two full gates held a press 553 and 603 ms, and each turned the gate red). Void a second time,
+ * the row fails with it; every other failure is one at the first reading.
+ */
+const pressRow = (name, body) =>
+  it(name, async () => {
+    made = [];
+    try {
+      await body();
+    } catch (error) {
+      if (!(error instanceof VoidReading)) throw error;
+      console.log(`VOID READING, read once more: ${name}: ${error.message}`);
+      for (const wrap of made) wrap.remove();
+      await body();
+    }
+  });
 
 describe('vera-input: the stepper is wired before the inputs it serves', () => {
   it('an input served before wire([stepper]) keeps the native spinner; one served after gets the stepper', async () => {
@@ -50,7 +72,8 @@ describe('vera-input: the stepper, wired', () => {
    * A real pointer press on `node`, held `ms` before release. A short one (ms 0) is one click, down and up in a single
    * Playwright call: as separate down and up commands, each a round trip through the runner, a loaded machine once held
    * a short press past the 400 ms repeat delay (WebKit, a full gate: one press stepped twice). Its hold is read in the
-   * page, so a press the runner held too long says so instead of reading as a stepper that steps twice.
+   * page, so a press the runner held too long says so instead of reading as a stepper that steps twice (`pressRow` reads it
+   * once more).
    */
   const press = async (node, ms = 0) => {
     if (ms === 0) {
@@ -65,7 +88,7 @@ describe('vera-input: the stepper, wired', () => {
       node.removeEventListener('pointerup', onUp);
       await sendMouse({ type: 'move', position: [0, 0] });
       expect(held, `${ON}: CONTROL: the press reached the part, down and up`).to.be.at.least(0);
-      expect(held, `${ON}: the runner held a short press ${held.toFixed(0)} ms, past the stepper's 400 ms repeat delay; this reading is void, not the stepper's`).to.be.below(400);
+      if (held >= 400) throw new VoidReading(`${ON}: the runner held a short press ${held.toFixed(0)} ms, past the stepper's 400 ms repeat delay; this reading is void, not the stepper's`);
       return;
     }
     await sendMouse({ type: 'move', position: center(node) });
@@ -81,7 +104,7 @@ describe('vera-input: the stepper, wired', () => {
     return seen;
   };
 
-  it('a press on step-up steps by the step, fires input once and change once, keeps focus in the input, and stops at max', async () => {
+  pressRow('a press on step-up steps by the step, fires input once and change once, keeps focus in the input, and stops at max', async () => {
     const wrap = await mount('<label>n <vera-input><input type="number" value="10" step="5" max="20"></vera-input></label>');
     const input = wrap.querySelector('input');
     const up = wrap.querySelector('[data-vera-part="step-up"]');
@@ -101,7 +124,7 @@ describe('vera-input: the stepper, wired', () => {
     wrap.remove();
   });
 
-  it('held, it repeats after a pause; change fires once, at release (CONTROL: a short press steps once)', async () => {
+  pressRow('held, it repeats after a pause; change fires once, at release (CONTROL: a short press steps once)', async () => {
     const wrap = await mount('<label>n <vera-input><input type="number" value="0"></vera-input></label>');
     const input = wrap.querySelector('input');
     const up = wrap.querySelector('[data-vera-part="step-up"]');
@@ -143,7 +166,7 @@ describe('vera-input: the stepper, wired', () => {
       wrap.remove();
     });
 
-  it('a step is refused where min or max stops it: the part says so and the hold ends (CONTROL: below max it does not)', async () => {
+  pressRow('a step is refused where min or max stops it: the part says so and the hold ends (CONTROL: below max it does not)', async () => {
     const wrap = await mount('<label>n <vera-input><input type="number" value="1" max="3"></vera-input></label>');
     const input = wrap.querySelector('input');
     const up = wrap.querySelector('[data-vera-part="step-up"]');
@@ -160,7 +183,7 @@ describe('vera-input: the stepper, wired', () => {
     wrap.remove();
   });
 
-  it('an input in a disabled fieldset steps nothing (CONTROL: once it is enabled, it steps)', async () => {
+  pressRow('an input in a disabled fieldset steps nothing (CONTROL: once it is enabled, it steps)', async () => {
     const wrap = await mount('<fieldset disabled><label>n <vera-input><input type="number" value="1"></vera-input></label></fieldset>');
     const input = wrap.querySelector('input');
     const up = wrap.querySelector('[data-vera-part="step-up"]');
@@ -191,7 +214,7 @@ describe('vera-input: the stepper, wired', () => {
     wrap.remove();
   });
 
-  it('a disabled or read-only input steps nothing (CONTROL: an enabled one steps)', async () => {
+  pressRow('a disabled or read-only input steps nothing (CONTROL: an enabled one steps)', async () => {
     const wrap = await mount('<label>a <vera-input><input type="number" value="1" disabled></vera-input></label><label>b <vera-input><input type="number" value="1" readonly></vera-input></label><label>c <vera-input><input type="number" value="1"></vera-input></label>');
     const [disabled, readonly, enabled] = wrap.querySelectorAll('vera-input');
     for (const host of [disabled, readonly, enabled]) await press(host.querySelector('[data-vera-part="step-up"]'));
