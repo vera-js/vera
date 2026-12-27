@@ -75,8 +75,8 @@ for the lean host's elements).
 | `./keyframes` | <!--size:motion-keyframes.gzip.bytes-->6 637 B<!--/size:motion-keyframes.gzip.bytes--> | opt-in: played lists of three stops or more (`'0, -20, 0'`), and `loop`, as a CSS animation |
 | `./tween` | <!--size:motion-tween.gzip.bytes-->1 082 B<!--/size:motion-tween.gzip.bytes--> | a number over time, for a counter, a canvas or a chart: no element, no kernel (see [A number over time](#a-number-over-time)) |
 | `./playback` | <!--size:motion-playback.gzip.bytes-->909 B<!--/size:motion-playback.gzip.bytes--> | play, pause, reverse and seek an element's motion from script (see [Playing from script](#playing-from-script)) |
-| `./starter` | <!--size:motion-starter.gzip.bytes-->9 463 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
-| `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->6 798 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
+| `./starter` | <!--size:motion-starter.gzip.bytes-->9 748 B<!--/size:motion-starter.gzip.bytes--> | the reveal page in one file: the directives kernel and the whole motion bundle (`@verajs/motion`); the other packs wire into its kernel (see [One file for a reveal page](#one-file-for-a-reveal-page)) |
+| `./starter-lite` | <!--size:motion-starter-lite.gzip.bytes-->7 069 B<!--/size:motion-starter-lite.gzip.bytes--> | the reveal page at its smallest: the directives kernel and `motionLite` (`./host`, `./intersection` and `./presets`), for a page that only reveals |
 
 `./internal` also exists: the first-party seam Vera's own tools and tests read. It carries no stability promise — a
 third-party embedder uses `./ssr` on the server and the lean host on the page.

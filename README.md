@@ -36,10 +36,10 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/renderer/hydration` | 8.71 KB | 3.65 KB |
 | `@verajs/renderer/hydrate-slots` | 3.53 KB | 1.64 KB |
 | `@verajs/inserts` | 496 B | 363 B |
-| `@verajs/directives/reactivity` | 20.29 KB | 7.78 KB |
-| `@verajs/directives/standalone` | 37.13 KB | 13.66 KB |
-| `@verajs/directives/core` | 4.54 KB | 2.05 KB |
-| `@verajs/directives/untrusted` | 370 B | 274 B |
+| `@verajs/directives/reactivity` | 20.55 KB | 7.99 KB |
+| `@verajs/directives/standalone` | 37.41 KB | 13.86 KB |
+| `@verajs/directives/core` | 5.15 KB | 2.30 KB |
+| `@verajs/directives/untrusted` | 613 B | 410 B |
 | `@verajs/directives/allow-refresh` | 1.10 KB | 672 B |
 | `@verajs/directives/expressions` | 6.04 KB | 2.53 KB |
 | `@verajs/directives/interactions` | 14.09 KB | 5.36 KB |
@@ -64,8 +64,8 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/host-ssr` | 16.82 KB | 6.28 KB |
 | `@verajs/motion/presets` | 1.32 KB | 490 B |
 | `@verajs/motion/springs` | 523 B | 389 B |
-| `@verajs/motion/starter` | 23.97 KB | 9.24 KB |
-| `@verajs/motion/starter-lite` | 16.21 KB | 6.64 KB |
+| `@verajs/motion/starter` | 24.61 KB | 9.52 KB |
+| `@verajs/motion/starter-lite` | 16.84 KB | 6.90 KB |
 | `@verajs/motion/stagger` | 1.56 KB | 785 B |
 | `@verajs/motion/keyframes` | 15.54 KB | 6.48 KB |
 | `@verajs/motion/tween` | 1.88 KB | 1.06 KB |

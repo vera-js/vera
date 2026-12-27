@@ -150,10 +150,10 @@ describing the bytes honestly.)*
 | `@verajs/renderer/hydration` | 3 740 B | adopting server-rendered markup — wired BESIDE the renderer (`wire([renderer, hydration])`) |
 | `@verajs/renderer/hydrate-slots` | 1 675 B | hydrating light-DOM slots — the server's light-slot format, read only where both are used (`wire([renderer, hydration, slots, hydrateSlots])`) |
 | `@verajs/inserts` | 363 B | the extension point |
-| `@verajs/directives/reactivity` | 7 962 B | the engine — registry, activation, context, delegation (core external) |
-| `@verajs/directives/standalone` | 13 986 B | the engine with its own store, for a page running no vera |
-| `@verajs/directives/core` | 2 100 B | the kernel alone: find, wire, watch, rebuild, tear down |
-| `@verajs/directives/untrusted` | 274 B | data-vd-untrusted refuses (opt-in) |
+| `@verajs/directives/reactivity` | 8 184 B | the engine — registry, activation, context, delegation (core external) |
+| `@verajs/directives/standalone` | 14 195 B | the engine with its own store, for a page running no vera |
+| `@verajs/directives/core` | 2 359 B | the kernel alone: find, wire, watch, rebuild, tear down |
+| `@verajs/directives/untrusted` | 410 B | data-vd-untrusted refuses (opt-in) |
 | `@verajs/directives/allow-refresh` | 672 B | `allowRefresh(rule)` for `interactions({ allowRefresh })` |
 | `@verajs/directives/expressions` | 2 594 B | the expression tier — arithmetic, comparisons, calls |
 | `@verajs/directives/interactions` | 5 486 B | the interaction pack — events, reflections, state |
@@ -178,8 +178,8 @@ describing the bytes honestly.)*
 | `@verajs/motion/host-ssr` | 6 427 B | the lean host on a server — play elements served, scroll elements handed to renderMotion |
 | `@verajs/motion/presets` | 490 B | named motions for the lean host |
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
-| `@verajs/motion/starter` | 9 463 B | the reveal page in one file: the kernel and the whole motion bundle |
-| `@verajs/motion/starter-lite` | 6 798 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
+| `@verajs/motion/starter` | 9 748 B | the reveal page in one file: the kernel and the whole motion bundle |
+| `@verajs/motion/starter-lite` | 7 069 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
 | `@verajs/motion/stagger` | 785 B | staggered children for the lean host |
 | `@verajs/motion/keyframes` | 6 637 B | multi-step plays and loops for the lean host |
 | `@verajs/motion/tween` | 1 082 B | a number over time |
