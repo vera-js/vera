@@ -69,8 +69,16 @@ describe('vera-input: the stepper, wired', () => {
     if (ms === 0) {
       let down = 0;
       let held = -1;
-      const onDown = () => (down = performance.now());
-      const onUp = () => (held = performance.now() - down);
+      /** The same hold by the events' own stamps: a page too busy to hear the release in time shows as the difference. */
+      let stamped = 0;
+      const onDown = (event) => {
+        down = performance.now();
+        stamped = event.timeStamp;
+      };
+      const onUp = (event) => {
+        held = performance.now() - down;
+        stamped = event.timeStamp - stamped;
+      };
       node.addEventListener('pointerdown', onDown);
       node.addEventListener('pointerup', onUp);
       await sendMouse({ type: 'click', position: center(node) });
@@ -78,7 +86,7 @@ describe('vera-input: the stepper, wired', () => {
       node.removeEventListener('pointerup', onUp);
       await sendMouse({ type: 'move', position: [0, 0] });
       expect(held, `${ON}: CONTROL: the press reached the part, down and up`).to.be.at.least(0);
-      if (held >= 400) throw new LateRunner(`${ON}: the runner held a short press ${held.toFixed(0)} ms, past the stepper's 400 ms repeat delay; this reading is void, not the stepper's`);
+      if (held >= 400) throw new LateRunner(`${ON}: the runner held a short press ${held.toFixed(0)} ms as handled, ${stamped.toFixed(0)} ms by the events' own stamps, past the stepper's 400 ms repeat delay; this reading is void, not the stepper's`);
       return;
     }
     await sendMouse({ type: 'move', position: center(node) });
