@@ -72,7 +72,7 @@ const trusted = new WeakSet<Node>();
 const [parentOf, rootOf, typeOf, isOnPage, childrenOf, firstOf, lastOf, closest, has, hasAny, namesOf, valueOf] = own(
   'parentNode getRootNode nodeType isConnected children firstElementChild lastElementChild closest hasAttribute hasAttributes getAttributeNames getAttribute',
 ) as [Own<Node | null>, Own<Node>, Own<number>, Own<boolean>, Own<HTMLCollection>, Own<Element | null>, Own<Element | null>, Own<Element | null>, Own<boolean>, Own<boolean>, Own<string[]>, Own<string | null>];
-const [topOf, allOf] = ownOfDocument('documentElement querySelectorAll') as [Own<Element>, Own<NodeListOf<Element>>];
+const [topOf, allOf] = ownOfDocument('documentElement querySelectorAll') as [Own<Element | null>, Own<NodeListOf<Element>>];
 
 /**
  * **May this element activate? One walk, and THREE answers — because two of them are not the same
@@ -148,7 +148,7 @@ const roots = new Set<KernelRoot>();
 
 /** Attach (or re-attach) the observer for one root with the CURRENT filter. */
 const attach = (root: KernelRoot, observer: MutationObserver): void => {
-  const host = typeOf.call(root) === 9 ? topOf.call(root) : root;
+  const host = typeOf.call(root) === 9 ? topOf.call(root)! : root;
   observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: attrsFor() });
 };
 
@@ -522,7 +522,11 @@ const stop = (element: Element, name?: string): void => {
  */
 const kids = (node: Element): readonly Element[] => [...childrenOf.call(node)];
 /** The same of a root: a document's one child, or a shadow root's own, which nothing named in it can stand in for. */
-const tops = (root: KernelRoot): readonly Element[] => (typeOf.call(root) === 9 ? [topOf.call(root)] : [...root.children]);
+const tops = (root: KernelRoot): readonly Element[] => {
+  if (typeOf.call(root) !== 9) return [...root.children];
+  const top = topOf.call(root);
+  return top === null ? [] : [top];
+};
 
 /**
  * A component's own tree, open or closed.

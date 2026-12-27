@@ -517,9 +517,9 @@ const page = (): readonly [store: Record<string, unknown>, raw: Record<string, u
 };
 
 /** Called on the node, never asked of it: a form's field can stand in for any of them (`own-reads.ts`). */
-const [parentOf, nodeOver, rootOf, typeOf, isOnPage, firstOf, nextOf, has, hasAny, attributesOf, valueOf, contains] = own(
-  'parentElement parentNode getRootNode nodeType isConnected firstElementChild nextElementSibling hasAttribute hasAttributes attributes getAttribute contains',
-) as [Own<Element | null>, Own<Node | null>, Own<Node>, Own<number>, Own<boolean>, Own<Element | null>, Own<Element | null>, Own<boolean>, Own<boolean>, Own<NamedNodeMap>, Own<string | null>, (this: Node, given: Node) => boolean];
+const [parentOf, nodeOver, rootOf, typeOf, isOnPage, firstOf, nextOf, has, hasAny, attributesOf, valueOf, contains, drop] = own(
+  'parentElement parentNode getRootNode nodeType isConnected firstElementChild nextElementSibling hasAttribute hasAttributes attributes getAttribute contains removeAttribute',
+) as [Own<Element | null>, Own<Node | null>, Own<Node>, Own<number>, Own<boolean>, Own<Element | null>, Own<Element | null>, Own<boolean>, Own<boolean>, Own<NamedNodeMap>, Own<string | null>, (this: Node, given: Node) => boolean, Own<void>];
 const [topOf] = ownOfDocument('documentElement') as [Own<Element>];
 
 /**
@@ -531,7 +531,7 @@ const flatParent = (el: Element): Element | null => {
   if (p) return p;
   const root = rootOf.call(el);
   /** Decided by the type, never by `host` being there: a document gives a form of that name. */
-  return typeOf.call(root) === 11 ? (root as ShadowRoot).host : null;
+  return typeOf.call(root) === 11 ? ((root as ShadowRoot).host ?? null) : null;
 };
 
 const ownerOf = (el: Element, key: string): Record<string, unknown> | null => {
@@ -1272,15 +1272,16 @@ const keySuffix = (key: string) =>
 const dispatch = (root: Node, event: Event) => {
   const type = event.type;
   const path = event.composedPath();
+  const last = path.indexOf(root);
   let from = 0;
-  for (let i = path.indexOf(root) - 1; i >= 0; i--)
+  for (let i = last - 1; i >= 0; i--)
     if (listening.get(path[i] as Node)?.has(type)) {
       from = i + 1;
       break;
     }
-  for (let i = from; i < path.length; i++) {
+  for (let i = from; i <= last; i++) {
     const node = path[i];
-    if (!(node as Element).getAttribute) continue;
+    if (typeOf.call(node as Node) !== 1) continue;
     const el = node as Element;
     /** Guarded operand first — `on-keydown-enter` beats a bare `on-keydown` (design §6). */
     let raw: string | null = null;
@@ -1423,7 +1424,7 @@ const activateElement = (el: Element, root: Node, home: Node) => {
     more.sort(byPriority);
     for (const f of more) applyHit(el, f.attr, f.hit, root, home);
   } else if (first) applyHit(el, firstAttr, first, root, home);
-  if (has.call(el, CLOAK)) el.removeAttribute(CLOAK);
+  if (has.call(el, CLOAK)) drop.call(el, CLOAK);
 };
 /** An element's matches in priority order (`activateElement`); 50 when a directive names none. */
 const byPriority = (
@@ -1502,7 +1503,7 @@ const leave = (node: Node) => {
 const onMutations = (root: Node, records: MutationRecord[]) => {
   const top = rootOf.call(root);
   /** An activated element serves part of its tree: what is still in the tree may have left the element. */
-  const part = root.nodeType === 1;
+  const part = typeOf.call(root) === 1;
   for (const record of records) {
     if (record.type === 'attributes') {
       const el = record.target as Element;
@@ -1578,7 +1579,7 @@ const BASE_CSS = `[hidden]{display:none!important}[${CLOAK}]{display:none!import
 
 /** Realm-safe: a Document is nodeType 9 — `instanceof Document` binds to ONE realm's global and
  *  is undefined in a bare harness, the exact trap the slots module documents for `Event`. */
-const isDocument = (root: Node): root is Document => root === globalThis.document || root.nodeType === 9;
+const isDocument = (root: Node): root is Document => root === globalThis.document || typeOf.call(root) === 9;
 
 const adopt = (root: Document | ShadowRoot) => {
   try {
@@ -1606,14 +1607,14 @@ export const activate = (root: Document | ShadowRoot | Element) => {
   }
   if (roots.has(root)) return;
   roots.add(root);
-  adopt(root.nodeType === 1 ? ((root as Element).getRootNode() as Document | ShadowRoot) : (root as Document | ShadowRoot));
+  adopt(typeOf.call(root) === 1 ? (rootOf.call(root) as Document | ShadowRoot) : (root as Document | ShadowRoot));
   const target: Node = isDocument(root as Node) ? topOf.call(root as Document) : (root as Node);
   const observer = new MutationObserver((records) => onMutations(root, records));
   observe(observer, target);
   observers.set(root, observer);
   if (refused !== null && refused(target)) return;
-  if (target.nodeType === 1) walk(target, root);
-  else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) walk(c, root);
+  if (typeOf.call(target) === 1) walk(target, root);
+  else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = nextOf.call(c)) walk(c, root);
 };
 
 /**
@@ -1631,8 +1632,8 @@ export const deactivate = (root: Document | ShadowRoot | Element) => {
   observers.get(root)?.disconnect();
   observers.delete(root);
   const target: Node = isDocument(root as Node) ? topOf.call(root as Document) : (root as Node);
-  if (target.nodeType === 1) unwalk(target);
-  else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = c.nextElementSibling) unwalk(c);
+  if (typeOf.call(target) === 1) unwalk(target);
+  else for (let c = (target as unknown as ParentNode).firstElementChild; c; c = nextOf.call(c)) unwalk(c);
 };
 
 /* ── server rendering (design §9) ─────────────────────────────────────────────────────────── */

@@ -6,7 +6,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { wireDirectives as wireKernel } from '../../packages/directives/dist/development/vera-directives-core.js';
-import { wireDirectives, activate, untrusted, expressions, interactions } from '../../packages/directives/dist/development/vera-directives.js';
+import { wireDirectives, activate, deactivate, untrusted, expressions, interactions } from '../../packages/directives/dist/development/vera-directives.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Started by the kernel, by element. */
@@ -108,4 +108,32 @@ describe('a field or a form named as a property of the platform', () => {
       await wait(30);
       expect(count.textContent).to.equal('1');
     });
+
+  /** A page can activate a form itself: a marked part in it still names the form's fields. The host is outside what the page watches. */
+  for (const [what, field] of [['nodeType and firstElementChild', 'id="nodeType" name="firstElementChild"'], ['getRootNode', 'name="getRootNode"']])
+    it(`an activated form whose marked part names ${what} starts nothing there, and stops whole`, async () => {
+      const root = place.attachShadow({ mode: 'open' });
+      root.innerHTML = `<form data-vd-state="{ n: 1 }"><u data-vd-text="n">x</u><div data-vd-untrusted>${button(field)}</div><i data-vd-text="n">x</i></form>`;
+      const [own] = root.children;
+      activate(own);
+      expect(read(root.querySelector('.run')), 'the marked one').to.equal(false);
+      expect([root.querySelector('u').textContent, root.querySelector('i').textContent]).to.deep.equal(['1', '1']);
+      deactivate(own);
+    });
+
+  it('a form in a shadow root is no end to it, whatever its field is called', async () => {
+    const root = place.attachShadow({ mode: 'open' });
+    root.innerHTML = `<form><input name="nextElementSibling"></form><p ${GO}>old</p>`;
+    activate(root);
+    expect(read(root.querySelector('.run'))).to.equal(true);
+    deactivate(root);
+  });
+
+  it('a cloak comes off a form with a field named removeAttribute, and what follows it starts', async () => {
+    place.innerHTML = `<form data-vd-cloak data-vd-state="{ x: 'ran' }"><input name="removeAttribute">${P}</form>`;
+    const after = last();
+    await wait(30);
+    expect(place.firstElementChild.matches('[data-vd-cloak]')).to.equal(false);
+    expect(read(after)).to.equal(true);
+  });
 });

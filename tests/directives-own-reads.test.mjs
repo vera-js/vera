@@ -9,21 +9,20 @@ import { readFileSync } from 'node:fs';
 
 const src = (name) => readFileSync(new URL(`../packages/directives/src/${name}.ts`, import.meta.url), 'utf8');
 const bare = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const PLAIN = /\b(\w+)\.(parentElement|parentNode|getRootNode|closest|matches|contains|isConnected|nodeType|children|childNodes|firstElementChild|lastElementChild|nextElementSibling|attributes|hasAttributes?|getAttribute(?:Names)?|documentElement)\b/g;
+const PLAIN = /\b(\w+)\.(parentElement|parentNode|getRootNode|closest|matches|contains|isConnected|nodeType|children|childNodes|firstElementChild|lastElementChild|nextElementSibling|attributes|hasAttributes?|getAttribute(?:Names)?|removeAttribute|documentElement)\b/g;
 
 /** Of a whole file, or of the named functions of one: `const name = … ;` at the margin. */
-const ENGINE = ['flatParent', 'live', 'walk', 'unwalk', 'rehome', 'active', 'leave', 'onMutations', 'activateElement', 'dispatch'];
+const ENGINE = ['flatParent', 'live', 'walk', 'unwalk', 'rehome', 'active', 'leave', 'onMutations', 'activateElement', 'dispatch', 'isDocument', 'activate', 'deactivate'];
 /** A plain read that no field can stand in for, and why. */
 const SAFE = {
   'kernel root.children': 'a shadow root, which nothing named in it changes',
   'engine el.hasAttribute': 'asked of a template',
-  'engine node.getAttribute': 'whether it is an element at all: the value is read by the own method',
-  'engine root.nodeType': 'the activated root, given by the page',
+  'engine target.firstElementChild': 'a shadow root, as the kernel\'s',
 };
 const partOf = (text, name) => {
-  const from = text.indexOf(`\nconst ${name} = `);
+  const from = text.search(new RegExp(`\\n(?:export )?const ${name} = `));
   assert.ok(from >= 0, `CONTROL: ${name} is in engine.ts (renamed? update the list)`);
-  return text.slice(from, text.indexOf('\n};', from));
+  return text.slice(from, text.indexOf('\n};', from + 1));
 };
 const plain = (file, text) => [...bare(text).replace(/\((\w+) as [\w ]+\)/g, '$1').matchAll(PLAIN)].map((m) => `${file} ${m[1]}.${m[2]}`);
 
