@@ -390,15 +390,22 @@ it('context mode from the keyboard: Shift+F10 and the ContextMenu key open the m
   for (const press of ['Shift+F10', 'ContextMenu']) {
     const el = await mount(`<div slot="target" tabindex="0" style="block-size:80px;inline-size:200px;background:#eee">Area</div><div slot="menu" aria-label="Area actions">${ITEMS}</div>`, 'opener="context"');
     const target = el.querySelector('[slot="target"]');
-    let opens = 0;
-    menuOf(el).addEventListener('toggle', (event) => (opens += event.newState === 'open' ? 1 : 0));
+    /** `beforetoggle` is heard at each opening; the `toggle`s of two in a row may come as one, in a task of its own. */
+    const opens = { beforetoggle: 0, toggle: 0 };
+    for (const type of Object.keys(opens)) menuOf(el).addEventListener(type, (event) => (opens[type] += event.newState === 'open' ? 1 : 0));
     target.focus();
     await sendKeys({ press });
     await until(() => isOpen(el) && focused() === 'rename', () => `${ON}: ${press} opened it with the first item focused (focus: ${focused()})`, 2000);
-    /** Past the key's release task and the platform's own contextmenu: two frames. */
-    await frame();
-    await frame();
-    expect(opens, `${ON}: ${press} opened it once, never twice (the platform's contextmenu and ours)`).to.equal(1);
+    await until(() => opens.toggle > 0, `${ON}: ${press}: its toggle`, 2000);
+    /**
+     * A sentinel: another key, and a task from its release. Input comes in order, so the platform's own contextmenu for the first
+     * key is before it, and so is the task that the menu sets at that key's release: a second opening would be counted by now.
+     */
+    let passed = false;
+    document.addEventListener('keyup', () => setTimeout(() => (passed = true), 0), { once: true });
+    await sendKeys({ press: 'Shift' });
+    await until(() => passed, `${ON}: ${press}: the sentinel key`, 2000);
+    expect(opens, `${ON}: ${press} opened it once, never twice (the platform's contextmenu and ours)`).to.deep.equal({ beforetoggle: 1, toggle: 1 });
     if (ANCHORS) {
       const [t, m] = [target.getBoundingClientRect(), menuOf(el).getBoundingClientRect()];
       expect(Math.abs(m.left - t.left) < 2 && m.top >= t.bottom && m.top - t.bottom < 12, `${ON}: ${press} placed it at the target's block end ${m.left},${m.top} vs ${t.left},${t.bottom}`).to.equal(true);
