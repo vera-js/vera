@@ -4,7 +4,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
-import { ON } from './engine.js';
+import { ENGINE, ON } from './engine.js';
 import { until } from './until.js';
 import { focusHandoff } from '../../packages/hooks/dist/development/vera-hooks-focus-handoff.js';
 
@@ -158,12 +158,18 @@ describe('focusHandoff', () => {
     expect([document.activeElement === frame, left], ON).to.deep.equal([true, [[4, 'b']]]);
   });
 
-  it('a press on a row\'s button that is not taken elsewhere still hands on (WebKit gives a pressed button no focus, so there is none to hand on)', async () => {
+  it('a press on a row\'s button that is not taken elsewhere still hands on, where the engine gives a pressed button the focus', async () => {
+    place();
+    /** Where a press leaves the focus is the engine's, and the system's: WebKit on macOS and Windows gives a pressed button none, on Linux it does. The page's own button says which. */
+    await press(box.querySelector('#other'));
+    await settle();
+    const gives = document.activeElement === box.querySelector('#other');
+    if (ENGINE?.name !== 'WebKit') expect(gives, `${ON}: CONTROL: a pressed button has the focus`).to.equal(true);
+    handoff.release();
     place();
     await press(button('b'));
-    const had = navigator.vendor.startsWith('Apple') && !navigator.userAgent.includes('Chrome');
     await settle();
-    expect([focused(), left], ON).to.deep.equal([had ? 'none' : 'Approve c', [[4, 'b']]]);
+    expect([focused(), left], ON).to.deep.equal([gives ? 'Approve c' : 'none', [[4, 'b']]]);
   });
 
   it('several at once: the next that is still there, whichever left before or after it', async () => {

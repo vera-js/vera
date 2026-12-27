@@ -20,9 +20,9 @@ const LISTS = {
  * Every frame stays until the last row has ended. With a row's frame removed right before the next was opened, WebKit (27.2, Windows) now
  * and then fetched the next one's module and never ran it, with no error: 9 of 408 rows. With the frame left in the page none of 408, nor with
  * 200 ms between the two. On a busy machine it came with every frame left too (Linux, CI: 2 of 6 rows), so on WebKit a row whose script never ran
- * begins anew in another frame, twice at most.
+ * begins anew in another frame. Three frames in a row were lost to it there once (2026-12-27, one row of six), so it may begin anew five times.
  */
-const TURNS = ENGINE?.name === 'WebKit' ? 3 : 1;
+const TURNS = ENGINE?.name === 'WebKit' ? 6 : 1;
 class NeverRan extends Error {}
 const opened = () => document.body.appendChild(document.createElement('iframe'));
 after(() => {
@@ -43,7 +43,7 @@ const definedIn = (frame) => {
   const says = frameSays(frame);
   return async () => {
     try {
-      await until(() => frame.contentWindow.customElements.get('vera-select'), () => `the select is defined in the frame; ${says()}`, 15000 / TURNS);
+      await until(() => frame.contentWindow.customElements.get('vera-select'), () => `the select is defined in the frame; ${says()}`, TURNS === 1 ? 15000 : 5000);
     } catch (error) {
       throw new NeverRan(error.message);
     }
@@ -83,7 +83,7 @@ const inTurns = async (begin) => {
 for (const [name, [first, rest]] of Object.entries(LISTS))
   for (const when of ['before the element', 'half way in its list'])
     it(`${name}, the script landing ${when}: listed, chosen, sent and reset as a native select's`, async function () {
-      this.timeout(30000);
+      this.timeout(45000);
       const { page, vera } = await inTurns(() => begun(first, rest, when));
       await until(() => vera.shadowRoot?.querySelector('[part="trigger"]'), 'it is drawn with what there is', 5000);
       const all = page.querySelectorAll('select option').length;
@@ -109,7 +109,7 @@ for (const [name, [first, rest]] of Object.entries(LISTS))
     });
 
 it("cleared by '', then its markup changed: a form still sends nothing for it (CONTROL: before, the one `selected`)", async function () {
-  this.timeout(30000);
+  this.timeout(45000);
   const page = await inTurns(async () => {
     const frame = opened();
     const its = frame.contentDocument;

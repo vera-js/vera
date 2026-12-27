@@ -2410,7 +2410,8 @@ from another machine, or after that is undone, has a variable changed.
   frames where the frame before it, which had held working components, was removed in the same turn; none of 408 with that frame left in the page, and none of 408 with 200 ms between them. Holding the script element changed nothing
   (6 of 408), nor did a busy machine. Without Vera: a bare page that wrote such frames lost 3 of 150 once, then none of 1,000 and none of 240; inside the test runner none of 402. So it seems to need no code of ours, and what in the
   removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
-  **2026-12-26, Linux (CI, WebKit 27 by Playwright): it comes with every frame left in the page too,** in 2 of the file's 6 such rows in one run: five modules fetched within 11 ms, 15 s later nothing had run, no error.
+  **2026-12-26, Linux (CI, WebKit 27 by Playwright): it comes with every frame left in the page too,** in 2 of the file's 6 such rows in one run: five modules fetched within 11 ms, 15 s later nothing had run, no error. **2026-12-27, Linux again: three such frames, opened one after another, were
+  lost to one row,** each given 5 s, while the file's other rows ran; so a second and a third frame are no sure way out.
   Consequence: a test that writes frame after frame takes them away when its last row has ended, and on WebKit begins a row anew whose script never ran (`tests/browser/select-late-options.test.js`).
 - **On Windows, a drag in Playwright's WebKit replaces what is on the clipboard.** A plain page: `lis` copied by keys, a `draggable` element dragged with the mouse and dropped, then a paste by keys. After a dragged link the
   paste gave the link's address, after a dragged `<span>` nothing, and `lis` with no drag between, twice each. Chromium and Firefox gave `lis` each time (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-26; not tried on
@@ -2422,9 +2423,9 @@ from another machine, or after that is undone, has a variable changed.
   (`tests/browser/resizer.test.js`, whose helper refuses any other).
 - **What drops the focus, and what tells of it.** A focused button that is disabled is still `document.activeElement` in the same turn, and a moment later the focus is on the body, with a `focusout` whose
   `relatedTarget` is null; enabled again, it does not get the focus back. A focused button that is taken out leaves the focus on the body at once: Chromium fires that `focusout` there, Firefox and WebKit fire none. A press on
-  nothing fires it between `mousedown` and `mouseup`, and fires none where the focus had been dropped before. A press on a button gives it the focus in Chromium and Firefox, and in WebKit none. A held Enter goes on as
+  nothing fires it between `mousedown` and `mouseup`, and fires none where the focus had been dropped before. A press on a button gives it the focus in Chromium and Firefox, and in WebKit none (on Linux WebKit does give it, so there the row's focus is handed on: Playwright's WebKit 27.2, Ubuntu, CI, 2026-12-27). A held Enter goes on as
   repeats to whatever has the focus next. Chromium 159, Firefox 159, WebKit 27.2 (Playwright, headless, Windows 11, 2026-12-27). Consequence: `focusHandoff` tells a person's press on nothing from the engine's drop by the
-  press and not by where the focus is (`tests/browser/focus-handoff.test.js`).
+  press and not by where the focus is (`tests/browser/focus-handoff.test.js`), and a row asks a button of the page's own what the engine does with a press, never the engine's name.
 - **A form gives a field of the name in place of its own property, and a document a form or an image of the name.** With `<input name="children">` in it, `form.children` is the input; two fields of one name are a
   list; a field outside the form joins it by `form="id"`. `form.closest`, `isConnected`, `getRootNode` and `nodeType` the same, and `document.documentElement`, `document.contains` and `document.host` with a form of that
   name. The prototype's own getter or method, called on the node, answers for the node (`Element.prototype.closest.call(form, …)`). Two `<img id>` in a form are its fields in Chromium 159 and Firefox 159 and not in WebKit
