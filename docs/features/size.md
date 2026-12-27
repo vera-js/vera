@@ -190,6 +190,7 @@ describing the bytes honestly.)*
 | `@vera-components/select/window` | 2 837 B | a long select's rows, only those in view: select loads it itself once its options pass 200; its own file, which imports core and the keyed renderer module |
 | `@verajs/hooks/anchor` | 2 944 B | a layer placed on its target while open, headless |
 | `@verajs/hooks/announce` | 1 794 B | what a screen reader hears, through one live region per document |
+| `@verajs/hooks/focus-handoff` | 1 136 B | the focus goes on to the next row when its own leaves the list |
 | `@verajs/hooks/labeled` | 1 284 B | a control wired to its label, hint, count and errors by id references |
 | `@verajs/hooks/light-dismiss` | 514 B | outside-press and Escape dismissal, headless |
 | `@verajs/hooks/selectable` | 1 712 B | the select behavior, headless and with no trigger; its own file, which imports core and @verajs/hooks/light-dismiss |

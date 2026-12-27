@@ -76,6 +76,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@vera-components/select/window` | 6.34 KB | 2.77 KB |
 | `@verajs/hooks/anchor` | 7.16 KB | 2.88 KB |
 | `@verajs/hooks/announce` | 3.94 KB | 1.75 KB |
+| `@verajs/hooks/focus-handoff` | 2.10 KB | 1.11 KB |
 | `@verajs/hooks/labeled` | 2.61 KB | 1.25 KB |
 | `@verajs/hooks/light-dismiss` | 991 B | 514 B |
 | `@verajs/hooks/selectable` | 3.67 KB | 1.67 KB |
