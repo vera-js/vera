@@ -152,7 +152,7 @@ describe('focusHandoff', () => {
     button('b').focus();
     frame.contentDocument.querySelector('input').focus();
     await settle();
-    expect(document.activeElement, `${ON}: CONTROL`).to.equal(frame);
+    expect(document.activeElement === frame, `${ON}: CONTROL`).to.equal(true);
     row('b').remove();
     await settle();
     expect([document.activeElement === frame, left], ON).to.deep.equal([true, [[4, 'b']]]);
@@ -243,6 +243,27 @@ describe('focusHandoff', () => {
     button('b').focus();
     row('b').remove();
     await until(() => focused() === 'Open d', () => `${ON}: ${focused()}`, 2000);
+  });
+
+  it('focus that went to a button beside the list, and was dropped there, stays nowhere: in the page and in a shadow root', async () => {
+    for (const isShadow of [false, true]) {
+      const inside = document.createElement('div');
+      box.replaceChildren(inside);
+      const root = isShadow ? inside.attachShadow({ mode: 'open' }) : inside;
+      root.innerHTML = `<ul>${rowOf('a')}${rowOf('b')}</ul><button id="beside">beside</button>`;
+      const list = root.querySelector('ul');
+      handoff = focusHandoff(list, { items: () => list.children });
+      list.querySelector('button').focus();
+      const beside = root.querySelector('#beside');
+      beside.focus();
+      expect((isShadow ? root : document).activeElement === beside, `${ON}: CONTROL`).to.equal(true);
+      beside.disabled = true;
+      await settle();
+      list.firstElementChild.remove();
+      await settle();
+      expect(document.activeElement.localName, `${ON}: ${isShadow ? 'a shadow root' : 'the page'}`).to.equal('body');
+      handoff.release();
+    }
   });
 
   it('in a shadow root', async () => {

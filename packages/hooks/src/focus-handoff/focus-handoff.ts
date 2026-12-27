@@ -34,9 +34,9 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
   };
   /** Any element's focus lets the row go, heard before the list's own `focusin` holds one: also where the engine had dropped it, so that the list hears of no leaving. */
   const letGo = (): void => void (held = null);
-  /** To none: a person's, only while a press is what moves it. */
+  /** To another element, which in a shadow root the window is not told of: the list's own `focusin` comes after. To none: a person's, only while a press is what moves it. */
   const onFocusout = ({ relatedTarget }: FocusEvent): void => {
-    if (relatedTarget === null && isPressing) held = null;
+    if (relatedTarget !== null || isPressing) held = null;
   };
   /** The engine moves the focus right after `mousedown` has been heard, a finger's too, which comes after its `pointerup`. */
   const onPressed = (): void => {
@@ -81,7 +81,13 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
     rows = [...items()];
     const here = new Set(rows);
     /** The same row: itself, or one drawn anew with its `id`. */
-    const nowOf = (row: Element): Element | undefined => (here.has(row) ? row : idOf(row) === '' ? undefined : rows.find((each) => idOf(each) === idOf(row)));
+    let byId: Map<string, Element> | undefined;
+    const nowOf = (row: Element): Element | undefined => {
+      if (here.has(row)) return row;
+      /** Made where a row is not there, and once: a long list drawn anew asks for each of its rows. */
+      byId ??= new Map(rows.map((each) => [idOf(each), each]));
+      return idOf(row) === '' ? undefined : byId.get(idOf(row));
+    };
     const from = held;
     if (from !== null) {
       const now = nowOf(from);
