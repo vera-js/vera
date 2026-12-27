@@ -191,6 +191,50 @@ it('a table is typed in as one: rows and cells to a screen reader, an arrow goes
     await until(() => view.state.doc.toString().endsWith('| d | f\\|e |'), () => `${ON}: ${view.state.doc}`, 2000);
   }));
 
+/** Presses at each height of a box, `x` from its left edge: the editor finds a place by the line heights it holds, and those can differ from the page's. */
+const pressed = async (view, box, x, want, name) => {
+  for (const y of [0.1, 0.5, 0.9]) {
+    view.dispatch({ selection: { anchor: 0 } });
+    const { left, top, height } = box.getBoundingClientRect();
+    await sendMouse({ type: 'click', position: [Math.round(left + x), Math.round(top + height * y)] });
+    await until(() => view.state.selection.main.empty && view.state.selection.main.head === want, () => `${ON}: before ${name}, pressed at ${y} of its height, and it is ${view.state.selection.main.head}`, 2000);
+  }
+};
+const lineOf = (view, words) => [...view.contentDOM.querySelectorAll('.cm-line')].find((line) => line.textContent === words);
+
+it('a press anywhere in a cell puts the caret in that cell, and one in a line under the table in that line; a double click takes a word, a drag goes from cell to cell', async () => {
+  /** There before the first draw: @codemirror/view 6.44.2 held the rows at a wrong height then, and not where it came later. */
+  await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-cells.js');
+  await over('a\n\n| bb | cc |\n| - | - |\n| dd | ee |\n| ff | gg |\n\nhh\nii', 0, async ({ view }) => {
+    const { contentDOM: box } = view;
+    await until(() => box.querySelector('[role="table"]') !== null, `${ON}: ./cells is there`, 5000);
+    const doc = view.state.doc.toString();
+    /** Each line ends where the editor holds that it ends: a row is higher than its text, and there is room over the table and under it, held as part of the line after it. */
+    const off = () => [...box.querySelectorAll('.cm-line')].map((line) => Math.round(view.lineBlockAt(view.posAtDOM(line)).bottom + view.documentTop - line.getBoundingClientRect().bottom));
+    /** Measured in a frame after the first draw: before it they are guesses. */
+    await until(() => off().every((each) => each === 0), () => `${ON}: how far each line is from its place: ${off().join(' ')}`, 2000);
+    const cellOf = (word) => [...box.querySelectorAll('[role="columnheader"], [role="cell"]')].find((each) => each.textContent.trim() === word);
+    for (const word of ['bb', 'cc', 'dd', 'ee', 'ff', 'gg']) await pressed(view, cellOf(word), 4, doc.indexOf(word), word);
+    for (const word of ['hh', 'ii']) await pressed(view, lineOf(view, word), 1, doc.indexOf(word), word);
+    const chosen = () => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
+    const inside = (word) => {
+      const { left, top, height } = cellOf(word).getBoundingClientRect();
+      return [Math.round(left + 12), Math.round(top + height / 2)];
+    };
+    /** The runner's mouse counts each press as a first one, so the second press is an event of ours. */
+    const [clientX, clientY] = inside('dd');
+    for (const type of ['mousedown', 'mouseup']) cellOf('dd').dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 2, clientX, clientY }));
+    await until(() => chosen() === 'dd', () => `${ON}: the word, and it is ${JSON.stringify(chosen())}`, 2000);
+    view.dispatch({ selection: { anchor: 0 } });
+    await sendMouse({ type: 'move', position: inside('ee') });
+    await sendMouse({ type: 'down' });
+    await sendMouse({ type: 'move', position: inside('gg') });
+    await sendMouse({ type: 'up' });
+    const rowsOf = () => [view.state.selection.main.anchor, view.state.selection.main.head].map((at) => view.state.doc.lineAt(at).text);
+    await until(() => rowsOf().join() === '| dd | ee |,| ff | gg |', () => `${ON}: from ee to gg, and it is ${JSON.stringify(rowsOf())}`, 2000);
+  });
+});
+
 it('a stretch of the page\'s own is typed as it is, the caret goes over it in a step, and Backspace takes it whole', () =>
   over(
     '',

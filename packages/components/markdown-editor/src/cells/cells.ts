@@ -264,7 +264,8 @@ const press = EditorView.domEventHandlers({
 });
 
 const LOOK = EditorView.baseTheme({
-  '[data-vera-part=cells]': { overflowX: 'auto', contain: 'inline-size', margin: '4px 0' },
+  /** The room over and under it is padding: the editor measures boxes, and a margin would put every place under the table off by it. */
+  '[data-vera-part=cells]': { overflowX: 'auto', contain: 'inline-size', padding: '4px 0' },
   '.cm-line[data-vera-part=row]': { display: 'table-row', padding: '0' },
   '[data-vera-part=cell]': {
     display: 'table-cell',
