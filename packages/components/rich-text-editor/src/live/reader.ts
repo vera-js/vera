@@ -45,7 +45,7 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
   const { paragraph, held } = schema.nodes;
 
   /** Of the text that is read now: what is held whole and asked for nothing. */
-  let closed: ReadonlySet<Node> = new Set();
+  let closed: ReadonlyMap<Node, string> = new Map();
 
   const partsOf = (nodes: Iterable<Node>): { parts: Part[]; after: string } => {
     const parts: Part[] = [];
@@ -174,7 +174,7 @@ export const readerOf = ({ schema, harmless, ignored, tags, parserOf }: Made, wr
         return its;
       };
       /** With the loss in it, it would be found again. */
-      let found = isKnown || isClosed ? { what: __DEV__ && isClosed ? 'a form with a field named as a property of an element' : '', at: isClosed ? null : (known as Element) } : attempt(part, plain, loose, false);
+      let found = isKnown || isClosed ? { what: __DEV__ && isClosed ? `a form with a field named "${closed.get(part.nodes[0])!}", which stands in for the form's own (with another name a plugin can read it)` : '', at: isClosed ? null : (known as Element) } : attempt(part, plain, loose, false);
       if ('what' in found && mayCare) {
         found = withCare(found.at, isInner || isHolder);
         if (isHolder && !isInner) {

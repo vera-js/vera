@@ -718,6 +718,13 @@ test('what was copied comes back with its looks in every mode, and as words wher
     const changed = { getData: (type) => held.page.getData(type).replace(/(^|>)ld/, '$1lt') };
     open('x|', symbols);
     assert.equal(live.kept(changed), false, 'the Markdown is of other words');
+    /** A clipboard may write the copy anew, its outermost element among it. */
+    const [mark] = / data-vera-markdown="[^"]*"/.exec(held.page.getData('text/html'));
+    const onBody = { getData: (type) => (type === 'text/html' ? `<html><body${mark}>${held.page.getData(type).replace(mark, '')}</body></html>` : held.page.getData(type)) };
+    const again = open('x |y', symbols);
+    assert.equal(live.kept(onBody), true, 'the mark on the body');
+    assert.equal(show(again), 'x **ld** c|y', symbols);
+    open('x|', symbols);
     assert.equal(live.kept({ getData: (type) => (type === 'text/plain' ? 'ld c' : '<span><b>ld</b> c</span>') }), false, 'CONTROL: with no Markdown beside them');
   }
 });

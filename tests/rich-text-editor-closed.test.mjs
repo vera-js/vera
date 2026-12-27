@@ -55,6 +55,7 @@ test('the node a form with such a field stands in is held, at the top of the tex
   const field = (name) => `<p>a</p><div><form><p>b<input name="${name}"></p></form></div><p>c</p>`;
   assert.deepEqual(['nextSibling', 'childNodes', 'getAttribute'].map((name) => closed(field(name))), [[1], [1], [1]]);
   assert.deepEqual(['name', 'title', 'x', ''].map((name) => closed(field(name))), [[], [], [], []]);
+  assert.deepEqual([...closedIn(bodyOf('<form><input name="x"><input name="style"><input name="matches"></form>', window)).values()], ['style'], 'said by its name');
   assert.deepEqual(closed('<form><output id="nodeType"></output></form><p>c</p>'), [0], 'by its id');
   assert.deepEqual(closed('<form><img name="matches"></form>'), [0], 'a picture');
   assert.deepEqual(closed('<form id="f"></form><p><input form="f" name="nextSibling"></p><p>c</p>'), [0], 'a field that stands elsewhere');
@@ -92,5 +93,7 @@ test('what decides asks by the platform\'s own methods, and every page is parsed
       if (bare(readFileSync(new URL(`${component}/src/${file.replaceAll('\\', '/')}`, COMPONENTS), 'utf8')).includes('parseFromString')) parsing.push(`${component}/${file}`);
     }
   assert.ok(read > 60, `CONTROL: the sources are read (${read})`);
-  assert.deepEqual(parsing, [], 'a parsed page\'s `body` may be a picture of that name');
+  /** The one that asks the whole document, by the platform's own method. */
+  assert.deepEqual(parsing.map((file) => file.replaceAll('\\', '/')), ['markdown-editor/live/kept.ts'], 'a parsed page\'s `body` may be a picture of that name');
+  assert.ok(bare(readFileSync(new URL('markdown-editor/src/live/kept.ts', COMPONENTS), 'utf8')).includes('window.Document.prototype.querySelector.call(new DOMParser().parseFromString('));
 });

@@ -15,17 +15,19 @@ export const ASKED: ReadonlySet<string> = new Set(
 const parentOf = (node: Node): Node => Reflect.get(Node.prototype, 'parentNode', node) as Node;
 
 /**
- * The nodes at the top of `body` that have such a form in them. Every form of the text is taken for one where any field or picture has such a name: a field can be of a form it does
- * not stand in, and no page's text has these names by chance.
+ * The nodes at the top of `body` that have such a form in them, each with the first such name. Every form of the text is taken for one where any field or picture has such a name: a
+ * field can be of a form it does not stand in.
  */
-export const closedIn = (body: Element): ReadonlySet<Node> => {
-  const closed = new Set<Node>();
+export const closedIn = (body: Element): ReadonlyMap<Node, string> => {
+  const closed = new Map<Node, string>();
   const forms = body.querySelectorAll('form');
-  if (forms.length === 0 || ![...body.querySelectorAll(':is([id],[name]):not(form)')].some((field) => ['id', 'name'].some((name) => ASKED.has(field.getAttribute(name) ?? '')))) return closed;
+  if (forms.length === 0) return closed;
+  const name = [...body.querySelectorAll(':is([id],[name]):not(form)')].flatMap((field) => [field.getAttribute('id') ?? '', field.getAttribute('name') ?? '']).find((each) => ASKED.has(each));
+  if (name === undefined) return closed;
   for (const form of forms) {
     let at: Node = form;
     for (let up = parentOf(at); up !== body; up = parentOf(at)) at = up;
-    closed.add(at);
+    closed.set(at, name);
   }
   return closed;
 };

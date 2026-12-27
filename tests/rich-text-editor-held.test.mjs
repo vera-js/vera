@@ -365,10 +365,11 @@ test('development names what a part is held for, once a name', () => {
   console.warn = (line) => heard.push(String(line));
   try {
     make('<meter value="1">a</meter><p>b</p><meter value="2">a</meter>').done();
+    make('<form><p>a</p><input name="x"><input name="style"></form><p>b</p>').done();
   } finally {
     console.warn = was;
   }
-  assert.deepEqual(heard.filter((line) => line.includes('rich-text-editor-held')).map((line) => /for (.*?)\./.exec(line)?.[1]), ['<meter>']);
+  assert.deepEqual(heard.filter((line) => line.includes('rich-text-editor-held')).map((line) => /for (.*?)[.,]/.exec(line)?.[1]), ['<meter>', 'a form with a field named "style"']);
 });
 
 /** A text of any shape, from a seed: tags left open and closed out of their order, in capitals, one in another where none may be. */
