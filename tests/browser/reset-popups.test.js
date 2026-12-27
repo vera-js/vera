@@ -82,6 +82,12 @@ it('every dialog and popover of the components page, open, is as it was before a
 
   const changes = [];
   const seen = new Set();
+  /** Of the plates left, only the popup's own is shown while it is read: what is hidden has no look to work out again. In WebKit 19 seconds became 7, and a slower machine had run into the minute. */
+  const plates = [...doc.querySelectorAll('section.plate')];
+  const alone = (popup) => {
+    const own = popup.closest('section.plate');
+    for (const plate of plates) plate.style.display = plate === own ? '' : 'none';
+  };
   const nameOf = (el) => el.getAttribute('data-vera-part') ?? el.getAttribute('role') ?? el.getAttribute('slot') ?? el.localName;
   for (const popup of doc.querySelectorAll('dialog, [popover]')) {
     const host = hostOf(popup) ?? popup;
@@ -90,6 +96,7 @@ it('every dialog and popover of the components page, open, is as it was before a
     const open = () => (popup.localName === 'dialog' ? popup.open : popup.matches(':popover-open'));
     /** A manual one is opened by its component, which writes its place on it. Opened from here it would be a state that nobody sees. */
     if (open() || popup.getAttribute('popover') === 'manual') continue;
+    alone(popup);
     try {
       if (popup.localName === 'dialog') popup.showModal();
       else popup.showPopover();
