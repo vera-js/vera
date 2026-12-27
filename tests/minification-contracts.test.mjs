@@ -46,6 +46,7 @@ const PROD = {
   'light-dismiss': 'packages/hooks/dist/vera-hooks-light-dismiss.min.js',
   'hooks-anchor': 'packages/hooks/dist/vera-hooks-anchor.min.js',
   'hooks-announce': 'packages/hooks/dist/vera-hooks-announce.min.js',
+  'hooks-focus-handoff': 'packages/hooks/dist/vera-hooks-focus-handoff.min.js',
   'hooks-labeled': 'packages/hooks/dist/vera-hooks-labeled.min.js',
   'hooks-roving-focus': 'packages/hooks/dist/vera-hooks-roving-focus.min.js',
   'hooks-sortable': 'packages/hooks/dist/vera-hooks-sortable.min.js',
