@@ -202,11 +202,17 @@ describe('multi-step plays and loops in a real engine', () => {
     const all = [first, ...[0, 1].map(() => first.parentElement.appendChild(first.cloneNode(true)))];
     into(first);
     await until(() => all.every((el) => across(el) > 40 && across(el) < 90), 'each to be part of the way', 4000);
+    /** Read as each is marked, before a frame passes: a look some frames later finds them at their start where one was long. */
+    const turns = new Map();
+    const watch = new MutationObserver((records) => {
+      for (const { target } of records) if (target.hasAttribute('data-vm-back') && !turns.has(target)) turns.set(target, [target.getAnimations()[0]?.playbackRate, across(target)]);
+    });
+    for (const el of all) watch.observe(el, { attributes: true, attributeFilter: ['data-vm-back'] });
     window.scrollTo(0, 0);
-    await until(() => all.every((el) => !el.hasAttribute('data-vm-on')), 'them to leave', 3000);
-    await frames(2);
-    expect(all.map((el) => el.getAnimations()[0]?.playbackRate), 'on their way back').to.deep.equal([-1, -1, -1]);
-    for (const el of all) expect(across(el), 'part of the way').to.be.above(5);
+    await until(() => turns.size === 3, () => `all three to turn back, and it is ${turns.size}`, 3000);
+    watch.disconnect();
+    expect(all.map((el) => turns.get(el)[0]), 'on their way back').to.deep.equal([-1, -1, -1]);
+    for (const el of all) expect(turns.get(el)[1], 'part of the way').to.be.above(5);
     await until(() => all.every((el) => across(el) === 0 && !el.hasAttribute('data-vm-back')), 'their start', 3000);
   });
 

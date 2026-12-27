@@ -94,6 +94,19 @@ for (const [name, part] of Object.entries(PARTS))
 const FADE = '#p{transition:opacity .3s linear,display .3s allow-discrete,overlay .3s allow-discrete}#p:not(:popover-open){opacity:0}';
 const KEEPS = CSS.supports('transition-behavior', 'allow-discrete') && CSS.supports('overlay', 'auto');
 
+/**
+ * Slows a fade that has just begun a hundredfold, so that a long frame cannot end it before it is looked at; answers what lets it go on. Not paused:
+ * the mark stays for what runs, and a paused one does not.
+ */
+const slowFade = (popup) => {
+  const fades = popup.getAnimations();
+  expect(fades.length, `${ON}: CONTROL, it fades`).to.be.above(0);
+  for (const fade of fades) fade.playbackRate = 0.01;
+  return () => {
+    for (const fade of fades) fade.playbackRate = 1;
+  };
+};
+
 it('one that a page fades out stays where it is until it is gone; opened again meanwhile, its mark goes once, at the end', async () => {
   page(FADE);
   const root = await mount(PARTS.popover.html);
@@ -107,6 +120,7 @@ it('one that a page fades out stays where it is until it is gone; opened again m
   const seen = new MutationObserver((records) => { for (const record of records) if (record.oldValue !== null && !popup.hasAttribute('data-vera-placed')) gone++; });
   seen.observe(popup, { attributes: true, attributeFilter: ['data-vera-placed'], attributeOldValue: true });
   popup.hidePopover();
+  if (KEEPS) slowFade(popup);
   await frames();
   if (KEEPS) {
     const now = popup.getBoundingClientRect();
@@ -116,8 +130,10 @@ it('one that a page fades out stays where it is until it is gone; opened again m
     await frames();
     expect([popup.matches(':popover-open'), gone], `${ON}: open again, its mark never off`).to.deep.equal([true, 0]);
     popup.hidePopover();
+    const goOn = slowFade(popup);
     await frames();
     expect(Math.round(popup.getBoundingClientRect().top - top), `${ON}: as it fades again`).to.equal(0);
+    goOn();
   }
   await until(() => gone > 0, `${ON}: its mark came off`, 3000);
   await frames();
@@ -182,9 +198,11 @@ it('one opened before our script heard it stays where it is too as a page fades 
   expect(marks(popup), `${ON}: CONTROL, not marked`).to.deep.equal([]);
   const { left, top } = popup.getBoundingClientRect();
   popup.hidePopover();
+  const goOn = slowFade(popup);
   await frames();
   const now = popup.getBoundingClientRect();
   expect([now.width > 0, Math.round(now.left - left), Math.round(now.top - top)], ON).to.deep.equal([true, 0, 0]);
+  goOn();
   await until(() => marks(popup).length === 0, `${ON}: off`, 3000);
 });
 

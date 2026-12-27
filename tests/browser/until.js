@@ -81,6 +81,28 @@ export const frames = (count = 1) =>
   });
 
 /**
+ * **Which elements began to move**, heard from before the act: the engine says `transitionrun` or `animationstart` however long the next frame takes.
+ * A look for a running animation some frames after the act finds none where one long frame outlasted it, and a slow machine draws those. A
+ * pseudo-element's own motion is not its element's.
+ *
+ * @param {EventTarget} root what the elements are in; `stop()` lets it go
+ */
+export const startsIn = (root) => {
+  const nodes = [];
+  const hear = (event) => {
+    if (event.pseudoElement === '') nodes.push(event.target);
+  };
+  for (const type of ['transitionrun', 'animationstart']) root.addEventListener(type, hear, true);
+  return {
+    has: (node) => nodes.includes(node),
+    clear: () => void nodes.splice(0),
+    stop: () => {
+      for (const type of ['transitionrun', 'animationstart']) root.removeEventListener(type, hear, true);
+    },
+  };
+};
+
+/**
  * **The barrier for "no handler ran"**: resolves once a LIVE `<img src=x onerror>` in `doc` has run its attribute
  * handler, the same kind of handler a refused value would carry, its error coming from the same failed fetch of `x`. By
  * then a live planted handler fetching the same `src` would have run too, so a count of zero read after it means

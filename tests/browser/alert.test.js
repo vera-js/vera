@@ -7,7 +7,7 @@ import { expect } from '@esm-bundle/chai';
 import { emulateMedia, sendKeys } from '@web/test-runner-commands';
 import '../../packages/components/alert/dist/development/vera-alert.js';
 import { defineAs } from '../../packages/components/alert/dist/development/vera-alert-element.js';
-import { frames, until } from './until.js';
+import { frames, startsIn, until } from './until.js';
 
 const said = () => [...document.querySelectorAll('[data-vera-announce] > div')].map((node) => node.textContent);
 /** A sentinel for an absence: what is said after it is in the live region after it. */
@@ -425,20 +425,25 @@ describe('alert: motion', () => {
   it('with data-vera-motion="none" on it or around it, it keeps its look and nothing animates as it comes in or closes (CONTROL: without it both animate)', async () => {
     for (const [label, around, own, moves] of [['CONTROL: default', '', false, true], ['on it', '', true, false], ['around it', ' data-vera-motion="none"', false, false]]) {
       place(`<div${around}><div id="host"></div></div><p id="after">After</p>`);
+      const starts = startsIn(box.querySelector('#host'));
       const alert = document.createElement('vera-alert');
       if (own) alert.setAttribute('data-vera-motion', 'none');
       alert.innerHTML = `<p>Going</p>${CLOSE}`;
       box.querySelector('#host').append(alert);
       await until(() => alert.hasAttribute('data-vera-alert'), 'connected', 3000);
       expect(getComputedStyle(alert).borderInlineStartWidth, `${label}: the look`).to.equal('4px');
-      expect(alert.getAnimations().length > 0, `${label}: animates coming in`).to.equal(moves);
+      /** What moves is waited for; three frames are for what must not: a start is told a frame after it. */
+      if (moves) await until(() => starts.has(alert), `${label}: it animates coming in`, 3000);
       await frames(3);
+      expect(starts.has(alert), `${label}: animates coming in`).to.equal(moves);
+      starts.clear();
       let closed = false;
       alert.addEventListener('alertclose', () => (closed = true));
       alert.querySelector('button').click();
-      await frames(1);
-      expect(alert.getAnimations().length > 0, `${label}: animates closing`).to.equal(moves);
       await until(() => closed, 'alertclose', 3000);
+      await frames(3);
+      expect(starts.has(alert), `${label}: animates closing`).to.equal(moves);
+      starts.stop();
     }
   });
 

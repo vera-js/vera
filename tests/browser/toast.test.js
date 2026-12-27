@@ -6,7 +6,7 @@ import { expect } from '@esm-bundle/chai';
 import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { toast } from '../../packages/components/toast/dist/development/vera-toast.js';
 import '../../packages/components/menu/dist/development/vera-menu.js';
-import { frames, until } from './until.js';
+import { frames, startsIn, until } from './until.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const state = (node) => node.getAttribute('data-vera-toast-state');
@@ -564,19 +564,23 @@ describe('toast: motion', () => {
         ['around it', '<div data-vera-motion="none"><vera-toast></vera-toast></div>', false],
       ]) {
         place(markup);
+        const starts = startsIn(region);
         const handle = toast('Going', { duration: Infinity, in: region });
         const node = last();
-        /** The entry starts at the first style update after the toast is shown, so count after a frame. */
-        await frames(1);
-        expect(node.getAnimations().length > 0, `${label}: animates coming in`).to.equal(moves);
         await is(node, 'shown');
+        /** What moves is waited for; three frames are for what must not: a start is told a frame after it. */
+        if (moves) await until(() => starts.has(node), `${label}: it animates coming in`, 3000);
+        await frames(3);
+        expect(starts.has(node), `${label}: animates coming in`).to.equal(moves);
+        starts.clear();
         expect(getComputedStyle(node).display, `${label}: the look`).to.equal('flex');
         reads.count = 0;
         handle.close();
         expect(reads.count, `${label}: the height read at close`).to.equal(moves ? 1 : 0);
-        await frames(1);
-        expect(node.getAnimations().length > 0, `${label}: animates closing`).to.equal(moves);
         await is(node, 'closed');
+        await frames(3);
+        expect(starts.has(node), `${label}: animates closing`).to.equal(moves);
+        starts.stop();
       }
     } finally {
       Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height);
