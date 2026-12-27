@@ -77,6 +77,16 @@ export const TIER_REFUSALS = new Set(['static-hole', 'tier-hole-position', 'stat
 export const codeOf = (error) => /(?:\(|\/e\/)([a-z][a-z0-9-]*)\)?$/.exec(String(error?.message ?? ''))?.[1];
 
 /**
+ * **An attribute name jsdom refuses and every engine takes is the environment's, not the renderer's** (2026-12-20, a rotated-seed
+ * find): tag soup makes names like `"` or `1a`, which a value's attribute meets when written back by name. Chromium 159,
+ * Firefox 159 and WebKit 27.2 refuse only names starting with `=` (a tier refuses those, coded); jsdom 25.0.1 applies
+ * XML's Name rule and throws on far more. A fuzz counts such a case apart and holds the count under 1%; the placement
+ * fuzz's control says when jsdom no longer does it, and then this goes.
+ */
+export const JSDOM_NAME = /^"([^]*)" did not match the Name production$/;
+export const jsdomOnlyName = (error) => error?.name === 'InvalidCharacterError' && (JSDOM_NAME.exec(String(error.message))?.[1] ?? '=')[0] !== '=';
+
+/**
  * A jsdom virtual console that drops ONLY jsdom's CSS-parse noise (the soup puts junk in `<style>` on purpose) and
  * collects every other jsdom error in `unexpected`, for a fuzz to assert empty: dropping them all would silence an error
  * the fuzz exists to see.

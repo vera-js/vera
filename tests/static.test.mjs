@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { isProduction, load } from './dist.mjs';
 import { FORGED_CASES, readCase } from './fixtures/forged-cases.mjs';
+import { JSDOM_NAME } from './lite-soup.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'Node', 'Element', 'DocumentFragment', 'ShadowRoot', 'Text', 'Comment', 'Event', 'CustomEvent', 'CSSStyleSheet', 'requestAnimationFrame', 'cancelAnimationFrame'])
@@ -189,7 +190,6 @@ for (const [name, draw, good] of CONTROLS)
  * far more (XML's Name rule: a quote, `<`, a leading digit, `-` or `.`), names every engine takes; those are jsdom's
  * gap, pinned below and counted apart by the placement fuzz. The browser rows hold both on all three engines.
  */
-const JSDOM_NAME = /^"([^]*)" did not match the Name production$/;
 test('static: a value in an attribute whose name starts with `=` (tag soup) is refused, coded', () => {
   for (const draw of [(h) => h`<p =x=${'zq'}>y</p>`, (h) => h`<p ="${'zq'}">y</p>`]) {
     const { error } = renderStatic(draw);

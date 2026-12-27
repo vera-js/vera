@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { load } from './dist.mjs';
 import { extendSeeds } from './fuzz-seeds.mjs';
-import { CASE_LIMIT_MS, CONTEXTS, TIER_REFUSALS, codeOf, quietConsole, random, soup, tagged, tidy, within } from './lite-soup.mjs';
+import { CASE_LIMIT_MS, CONTEXTS, TIER_REFUSALS, codeOf, jsdomOnlyName, quietConsole, random, soup, tagged, tidy, within } from './lite-soup.mjs';
 
 const { virtualConsole, unexpected } = quietConsole(VirtualConsole);
 /** The forged values warn in development (`forged-template`, by design) thousands of times: counted, not printed. */
@@ -32,7 +32,12 @@ const { renderer } = await load('renderer');
 core.wire([renderer]);
 const lite = await load('lite');
 
-const SEEDS = extendSeeds([11, 12, 13, 14, 15, 16]);
+/**
+ * 255040761 (2026-12-27, a rotated seed): its composed #35 puts a value in an attribute named `"`, which jsdom refuses in lite
+ * and in core alike and every engine takes (`jsdomOnlyName`). Kept, so that the allowance is met on every run.
+ */
+const NAME_SEED = 255040761;
+const SEEDS = extendSeeds([11, 12, 13, 14, 15, 16, NAME_SEED]);
 const PER_SEED = 300;
 /**
  * The least share compared: today's (2026-11-17, development: plain 33%, composed 12%; the set-asides sampled by hand, all
@@ -113,6 +118,7 @@ const parity = (tier, name, { anyErrorRefuses = false, spoil = false, seeds = SE
   let coreLeak = 0;
   let coreLost = 0;
   let coreTextNodes = 0;
+  let envName = 0;
   for (const seed of seeds) {
     const pick = random(seed);
     for (let n = 0; n < PER_SEED; n++) {
@@ -135,11 +141,19 @@ const parity = (tier, name, { anyErrorRefuses = false, spoil = false, seeds = SE
       if (run.timedOut) return { problem: `${where}: ${name} TIMED OUT after ${CASE_LIMIT_MS} ms (a hang)` };
       const ours = run.value;
       if (ours.error !== undefined) {
+        if (!anyErrorRefuses && jsdomOnlyName(ours.error)) {
+          envName++;
+          continue;
+        }
         if (!anyErrorRefuses && !TIER_REFUSALS.has(codeOf(ours.error))) return { problem: `${where}: ${name} threw no coded refusal (${String(ours.error.message).slice(0, 120)})` };
         continue;
       }
       const theirs = render(core, strings, values);
       if (theirs.error !== undefined) {
+        if (jsdomOnlyName(theirs.error)) {
+          envName++;
+          continue;
+        }
         if (codeOf(theirs.error) === undefined) return { problem: `${where}: core threw an uncoded error (${String(theirs.error.message).slice(0, 120)})` };
         return { problem: `${where}: ${name} renders what core refuses (${codeOf(theirs.error)})` };
       }
@@ -176,7 +190,7 @@ const parity = (tier, name, { anyErrorRefuses = false, spoil = false, seeds = SE
       return { problem: `${where}: ${name} ${ours.result} ≠ core ${theirs.result}` };
     }
   }
-  return { compared, coreLeak, coreLost, coreTextNodes };
+  return { compared, coreLeak, coreLost, coreTextNodes, envName };
 };
 
 /** A tier whose every seventh render throws a plain, UNCODED error: a crash the fuzz must report, never count as refused. */
@@ -211,21 +225,29 @@ test('CONTROL: a tier that misplaces values is reported, never set aside by the 
 });
 
 /** The share compared: of the templates where core's output is a reference (the oracle set none of them aside). */
-const shareOf = ({ compared, coreLeak, coreLost, coreTextNodes }, seeds) =>
-  Math.round((100 * compared) / (seeds.length * PER_SEED - coreLeak - coreLost - coreTextNodes));
+const shareOf = ({ compared, coreLeak, coreLost, coreTextNodes, envName }, seeds) =>
+  Math.round((100 * compared) / (seeds.length * PER_SEED - coreLeak - coreLost - coreTextNodes - envName));
 
 for (const compose of [false, true]) {
   const kind = compose ? 'composed' : 'plain';
   test(`lite renders what core renders, or refuses with its code — ${kind} (${SEEDS.length} seeds × ${PER_SEED} templates)`, () => {
     unexpected.length = 0;
     const counts = parity(lite, 'lite', { compose });
-    const { problem, compared, coreLeak, coreLost, coreTextNodes } = counts;
-    console.log(`lite ${kind}: ${compared} compared with core (${shareOf(counts, SEEDS)}%); core no reference: ${coreLeak} leaked its marker, ${coreLost} lost a value, ${coreTextNodes} nodes in a text-only element`);
+    const { problem, compared, coreLeak, coreLost, coreTextNodes, envName } = counts;
+    console.log(`lite ${kind}: ${compared} compared with core (${shareOf(counts, SEEDS)}%); core no reference: ${coreLeak} leaked its marker, ${coreLost} lost a value, ${coreTextNodes} nodes in a text-only element; ${envName} set aside for a name only jsdom refuses`);
     assert.equal(problem, undefined, problem);
+    assert.ok(envName * 100 < SEEDS.length * PER_SEED, `${envName} cases met an attribute name only jsdom refuses — 1% or more of the corpus: the allowance is hiding something`);
     assert.deepEqual(unexpected, [], 'jsdom reported an error the fuzz did not expect');
     assert.ok(shareOf(counts, SEEDS) >= FLOOR[kind], `CONTROL: ${shareOf(counts, SEEDS)}% compared (${compared}), under the ${FLOOR[kind]}% floor: the corpus no longer reaches rendered output`);
   });
 }
+
+test('CONTROL: a name only jsdom refuses is set aside, met by the seed that found it; another uncoded error on the same seed is still reported', () => {
+  const { problem, envName } = parity(lite, 'lite', { seeds: [NAME_SEED], compose: true });
+  assert.equal(problem, undefined, problem);
+  assert.ok(envName > 0, 'the seed no longer meets such a name: the allowance is held by nothing here');
+  assert.match(parity(crashing, 'crashing', { seeds: [NAME_SEED], compose: true }).problem ?? '', /threw no coded refusal \(planted crash\)/);
+});
 
 test("CONTROL: a spoiled corpus (every template ending in an unfinished tag) falls under lite's floors, so the floors can fire", () => {
   const seeds = SEEDS.slice(0, 2);

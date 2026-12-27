@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { load } from './dist.mjs';
 import { extendSeeds } from './fuzz-seeds.mjs';
-import { CASE_LIMIT_MS, CONTEXTS, TIER_REFUSALS, codeOf, quietConsole, random, soup, tagged, tidy, within } from './lite-soup.mjs';
+import { CASE_LIMIT_MS, CONTEXTS, TIER_REFUSALS, codeOf, jsdomOnlyName, quietConsole, random, soup, tagged, tidy, within } from './lite-soup.mjs';
 import { isScriptUrl, SCRIPT_URL_CASES } from './script-url.mjs';
 
 const { virtualConsole, unexpected } = quietConsole(VirtualConsole);
@@ -139,15 +139,6 @@ const render = ({ define, html }, strings, child) => {
 };
 
 /**
- * **An attribute name jsdom refuses and every engine takes is the environment's, not the tier's** (2026-12-20, a rotated-seed find):
- * tag soup makes names like `"` or `1a`, which a value's attribute meets when written back by name. Chromium 159,
- * Firefox 159 and WebKit 27.2 refuse only names starting with `=` (a tier refuses those, coded); jsdom 25.0.1 applies
- * XML's Name rule and throws on far more. Counted apart (`envName`), held under 1%, pinned by a control.
- */
-const JSDOM_NAME = /^"([^]*)" did not match the Name production$/;
-const jsdomOnlyName = (error) => error?.name === 'InvalidCharacterError' && (JSDOM_NAME.exec(String(error.message))?.[1] ?? '=')[0] !== '=';
-
-/**
  * One tier over the corpus: its counts, or the FIRST problem — a value written as markup, or an error that is not a coded
  * refusal (a tier that crashed is not a tier that refused). `anyErrorRefuses` is the old rule, kept only for the control.
  */
@@ -256,7 +247,7 @@ for (const [name, tier] of [['lite', lite], ['static', staticTier]])
       const { problem, rendered, refused, envName } = fuzz(tier, { compose });
       assert.equal(problem, undefined, problem);
       assert.ok(envName * 100 < rendered + refused + envName, `${envName} cases met an attribute name only jsdom refuses — 1% or more of the corpus: the allowance is hiding something`);
-      if (envName > 0) console.log(`${name} ${kind}: ${envName} case(s) set aside — an attribute name only jsdom refuses (see JSDOM_NAME)`);
+      if (envName > 0) console.log(`${name} ${kind}: ${envName} case(s) set aside — an attribute name only jsdom refuses (see jsdomOnlyName in lite-soup.mjs)`);
       assert.deepEqual(unexpected, [], 'jsdom reported an error the fuzz did not expect');
       console.log(`${name} ${kind}: ${rendered} rendered, ${refused} refused (${share(rendered, refused)}%)`);
       const floor = FLOOR[name][kind];
