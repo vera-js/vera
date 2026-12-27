@@ -1,5 +1,11 @@
 # @verajs/jsx
 
+## 0.4.6
+
+### Patch Changes
+
+- c56edc6: The compiler warns of `value={x}` with `onChange` alone on a field one types in (`jsx-late-change`): `onChange` comes as the field is left, so any render before that replaces what is being typed. Use `onInput`, or `.value={x}` to read the field when it is left.
+
 ## 0.4.5
 
 ### Patch Changes

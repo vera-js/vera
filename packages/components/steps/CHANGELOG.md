@@ -1,5 +1,13 @@
 # @vera-components/steps
 
+## 0.2.1
+
+### Patch Changes
+
+- bea8bd5: The options are `data-vera-orientation` on the list and `data-vera-status` on an item (before: `data-orientation`, `data-status`). The name before is still read, until the next minor version, and development names the new one.
+- 228154f: The check, the sort triangles and the reveal button's dot are shapes, no longer characters. The select's buttons say `×` and the table's open row has a dash, which every font has. A page font that lacks a sign makes the browser look through the computer's fonts for it, which held up the first drawing. A page that gives its own check with `content` also takes the shape away: `border: 0; rotate: none; inline-size: auto; block-size: auto` (for the table's triangles, `clip-path: none; background: none`).
+- 6b27252: A part for a word that a screen reader reads and nobody sees: `<span data-vera-part="said">done</span>` in a complete step. The README's example used a class of the page's own for it.
+
 ## 0.2.0
 
 ### Minor Changes

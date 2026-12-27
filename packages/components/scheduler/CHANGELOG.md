@@ -1,5 +1,13 @@
 # @vera-components/scheduler
 
+## 0.2.3
+
+### Patch Changes
+
+- 327f274: In the month view of `<vera-scheduler>`, a button straight in the element (`previous`, `next`, `today` or one of the page's own) keeps its own size; it was stretched to the calendar's width. Put them in one element, as the README's example now does, to have them side by side.
+- Updated dependencies [882e35f]
+  - @verajs/hooks@0.2.5
+
 ## 0.2.2
 
 ### Patch Changes

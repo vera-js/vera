@@ -1,5 +1,13 @@
 # @vera-components/resizer
 
+## 0.2.3
+
+### Patch Changes
+
+- 6b27252: README examples: the panels are `<div>`s and not a second `<main>`, and the icon's sprite example has its sprite.
+- bea8bd5: The texts on the bar are `data-vera-value-text` and `data-vera-collapsed-text` (before: `data-value-text`, `data-collapsed-text`). The name before is still read, until the next minor version, and development names the new one.
+- 7c47977: In a flex row, or a flex column with a height, a part grows no further than the row has room for: it stops where the others are at their own minimum. End goes to that limit, and `aria-valuemax` says it once it was met. A row that scrolls along, wraps or grows with its content has no such limit, as before.
+
 ## 0.2.2
 
 ### Patch Changes

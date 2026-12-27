@@ -1,5 +1,11 @@
 # @vera-components/avatar-group
 
+## 0.2.1
+
+### Patch Changes
+
+- bea8bd5: The option on the list is `data-vera-shape` (before: `data-shape`). The name before is still read, until the next minor version, and development names the new one.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @vera-components/icon
 
+## 0.1.3
+
+### Patch Changes
+
+- 6b27252: README examples: the panels are `<div>`s and not a second `<main>`, and the icon's sprite example has its sprite.
+
 ## 0.1.2
 
 ### Patch Changes

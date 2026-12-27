@@ -1,5 +1,11 @@
 # @vera-components/calendar
 
+## 0.2.4
+
+### Patch Changes
+
+- 797a979: A page's own `previousIcon` and `nextIcon` stand in the middle of their buttons. They stood on the line of the text, about a pixel too high.
+
 ## 0.2.3
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @verajs/styles
 
+## 0.2.3
+
+### Patch Changes
+
+- c4ba8fa: `scopedCss` and `servedCss` (`@verajs/styles/css`, `@verajs/styles/css-served`) can be wired in `@verajs/directives/core` as well as in `@verajs/directives`, so a page may have `data-vd-css` beside `data-vd-motion`.
+
 ## 0.2.2
 
 ### Patch Changes

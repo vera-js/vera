@@ -1,5 +1,13 @@
 # @vera-components/notification-center
 
+## 0.2.3
+
+### Patch Changes
+
+- b5e889d: Built again with the popup placement rule it shares with the menu, popover, hover card and tooltip, which can now name their side by another attribute. Nothing changes for a page.
+- Updated dependencies [882e35f]
+  - @verajs/hooks@0.2.5
+
 ## 0.2.2
 
 ### Patch Changes

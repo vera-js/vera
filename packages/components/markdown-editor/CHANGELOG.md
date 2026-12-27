@@ -1,5 +1,29 @@
 # @vera-components/markdown-editor
 
+## 0.2.3
+
+### Patch Changes
+
+- ae7d615: `@codemirror/view` is 6.44.5 or newer. With an older one the editor could keep a wrong height for a line with something hidden in it, such as a row of a table that is typed in as one, and a press then put the caret in the row beside it.
+- 517e4ef: Ctrl+Shift+Z redoes on Windows too, as it does elsewhere. In the Markdown editor a plugin's key may be a named one, such as `Mod-Enter`, which was never heard. A key is written by its own name, `Enter` and not `enter`.
+- c39c1f6: The types `MarkdownEditor`, `Live` and `SuggestionsChangeDetail` are interfaces now. A `Live` or a `SuggestionsChangeDetail` no longer passes for a `Record<string, unknown>`: hand over a copy, `{ ...it }`, where one is asked for. The members of all three are the same.
+- 2a21ec0: Enter on an empty item or quote line, which ends the list or the quote, now leaves an empty line before what you write next, so a page shows it as a paragraph of its own and not as more of the item. What hung under the item stays a list. With `symbols="never"`, Backspace at the start of an item or a quote does the same.
+- 300ad08: `linkCard({ opens: (address) => boolean })` says which addresses the link card opens, such as only the web and mail. One it refuses is still shown. Left out, all open that did before, and one that would run something never does.
+- 6c7d807: The Markdown editor has a small look for bold, italic, strikethrough, headings and code, which had none until a page styled them. It is in `@layer vera`, so your own rules win, and `data-vera-look="none"` leaves it out.
+- c4c54cf: With `symbols="never"`, a `|` typed in a cell of a table, or pasted there with no line break, is a letter there, written `\|`. It ended the cell, and the last one of the row was lost to a page.
+- 2f0e902: With `symbols="never"` a table is typed in as a table, by a new entry that is loaded where the text has one: `@vera-components/markdown-editor/cells`. With no bundler, map it beside `./unseen`; without it a table shows its signs where the caret is in it, as before. Where the text has a table the editor waits for that entry before it opens, 300 ms at most, so the page under it does not move. With `tab-indents`, Tab in the last cell writes a new row.
+- e690390: With `symbols="never"`, a copy or a cut keeps its looks: HTML for a mail, a page or a word processor, the words as they are seen for a plain text, and the Markdown for an editor of ours. A paste of such a copy keeps the looks in every mode, without the entry for rich pastes. Before, the signs nobody had seen came along.
+- bd9d565: `symbols="never"` draws what a line begins with: bullets and numbers for a list, a bar for a quote, a line for `---`, and no `===` under a heading. Backspace takes each whole, and the caret stands behind it. New parts to style: `bullet` and `divider`.
+- 85eb56e: With `symbols="never"`, bold, italic and strikethrough pressed with nothing chosen are for what is typed next, as in a word processor, and the button says so at once. Pressed again they end there. Before, the word beside the caret was styled, or nothing happened.
+- 7854463: With `symbols="never"`, Enter begins a paragraph: it writes the empty line Markdown needs, drawn as a small gap that the caret passes. One line break was one paragraph on a page, though two were seen. Shift+Enter is the single line break. Backspace at a paragraph's start and Delete at its end join the two in one press.
+- 88c54a9: With `symbols="never"`, signs that are typed stay as typed: `2*3*4` lost its stars, and `2024. A year` became a list. Where Markdown would read a sign, a `\` is written before it, out of sight. `**bold**`, `*italic*`, `~~struck~~`, code, `- `, `1. `, `# ` and `---` turn when they are finished, and one undo brings the signs back.
+- 8c2e126: `./paste` keeps the words that stand in a list beside its items, and a table's caption, which it lost. A code block with an element or a table's row for each line keeps its lines. It leaves out what a code block has that nobody sees (a script, a style, a drawing) and buttons, except one that is all a heading has, keeps the words of a nested table's cells apart, and takes an emoji that a page draws as a picture as the emoji.
+  
+  With `symbols="never"` a task has its checkbox, as it has without.
+- 5cec97b: With `./pictures` and `symbols="never"`, Backspace right behind a picture and Delete right before it take the whole picture, as one step to undo. They took the last or the first sign of its address, and left the rest as text.
+- 8a5c772: New: `raw`, from `@vera-components/markdown-editor/raw`, a plugin that leaves stretches of your own language, such as `{{ title }}`, as they are: no star in one is read as Markdown. Your function says where each ends. A plugin may bring rules for the parser of Markdown, as `syntax`.
+- 59d4462: Enter in a cell of a table goes to the cell below, and from the last row to a line of its own under the table. It cut the row in two. At the end of a row's line it is still a line break, for the next row, except with `symbols="never"`. Undo takes the new line back in one step.
+
 ## 0.2.2
 
 ### Patch Changes

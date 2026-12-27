@@ -1,5 +1,11 @@
 # @vera-components/badge
 
+## 0.2.2
+
+### Patch Changes
+
+- bea8bd5: The option on the badge is `data-vera-appearance`, `filled` or `outlined`, the words a button has (before: `data-vera-badge-variant`, `solid` or `outline`). The name before is still read, until the next minor version, and development names the new one.
+
 ## 0.2.1
 
 ### Patch Changes

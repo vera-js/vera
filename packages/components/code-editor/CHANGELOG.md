@@ -1,5 +1,13 @@
 # @vera-components/code-editor
 
+## 0.1.4
+
+### Patch Changes
+
+- c39c1f6: The types `CodeEditor`, `Live` and `SuggestionsChangeDetail` are interfaces now. A `Live` or a `SuggestionsChangeDetail` no longer passes for a `Record<string, unknown>`: hand over a copy, `{ ...it }`, where one is asked for. The members of all three are the same.
+- ae7d615: `@codemirror/view` is 6.44.5 or newer. With an older one the editor could keep a wrong height for a line with something hidden in it, such as a row of a table that is typed in as one, and a press then put the caret in the row beside it.
+- 517e4ef: Ctrl+Shift+Z redoes on Windows too, as it does elsewhere. In the Markdown editor a plugin's key may be a named one, such as `Mod-Enter`, which was never heard. A key is written by its own name, `Enter` and not `enter`.
+
 ## 0.1.3
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @vera-components/toast
 
+## 0.2.2
+
+### Patch Changes
+
+- c39c1f6: The type `ToastOptions` is an interface now, and no longer passes for a `Record<string, unknown>`: hand over a copy, `{ ...it }`, where one is asked for. Its members are the same.
+- Updated dependencies [882e35f]
+  - @verajs/hooks@0.2.5
+
 ## 0.2.1
 
 ### Patch Changes

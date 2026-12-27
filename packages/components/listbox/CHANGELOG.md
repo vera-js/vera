@@ -1,5 +1,13 @@
 # @vera-components/listbox
 
+## 0.2.3
+
+### Patch Changes
+
+- 228154f: The check, the sort triangles and the reveal button's dot are shapes, no longer characters. The select's buttons say `×` and the table's open row has a dash, which every font has. A page font that lacks a sign makes the browser look through the computer's fonts for it, which held up the first drawing. A page that gives its own check with `content` also takes the shape away: `border: 0; rotate: none; inline-size: auto; block-size: auto` (for the table's triangles, `clip-path: none; background: none`).
+- Updated dependencies [882e35f]
+  - @verajs/hooks@0.2.5
+
 ## 0.2.2
 
 ### Patch Changes

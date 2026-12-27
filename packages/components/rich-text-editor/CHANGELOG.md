@@ -1,5 +1,11 @@
 # @vera-components/rich-text-editor
 
+## 0.2.2
+
+### Patch Changes
+
+- c39c1f6: The types `RichTextEditor` and `Live` are interfaces now. A `Live` no longer passes for a `Record<string, unknown>`: hand over a copy, `{ ...it }`, where one is asked for. The members of both are the same.
+
 ## 0.2.1
 
 ### Patch Changes

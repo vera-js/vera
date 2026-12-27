@@ -1,5 +1,12 @@
 # @vera-components/file-browser
 
+## 0.2.1
+
+### Patch Changes
+
+- c39c1f6: The type `FileBrowserHost` is an interface now, with the same members.
+- 228154f: `<vera-file-browser>` draws a folder and a file as pale shapes in the text color, in place of two emoji, which looked different on each system. Each is a part, `folder` or `file`, for a page that wants its own picture there; an item's `thumbnail` stands in it as before. The README says how to give them a color, a size or a picture of your own.
+
 ## 0.2.0
 
 ### Minor Changes

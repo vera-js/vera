@@ -1,5 +1,14 @@
 # @vera-components/table
 
+## 0.1.4
+
+### Patch Changes
+
+- bea8bd5: The options have `data-vera-` before their name: `data-vera-zebra`, `-density`, `-borders`, `-sticky`, `-stacked`, `-sort` and `-moved-message` on the table, `-numeric` and `-movable` on a header, `-numeric` and `-sort-value` on a cell, `-value-text` on a resize handle. A stacked cell's column name is `data-vera-cell-label` (before: `data-label`). The name before is still read, until the next minor version, and development names the new one.
+- 228154f: The check, the sort triangles and the reveal button's dot are shapes, no longer characters. The select's buttons say `×` and the table's open row has a dash, which every font has. A page font that lacks a sign makes the browser look through the computer's fonts for it, which held up the first drawing. A page that gives its own check with `content` also takes the shape away: `border: 0; rotate: none; inline-size: auto; block-size: auto` (for the table's triangles, `clip-path: none; background: none`).
+- Updated dependencies [882e35f]
+  - @verajs/hooks@0.2.5
+
 ## 0.1.3
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @verajs/motion
 
+## 0.2.4
+
+### Patch Changes
+
+- 683d564: `@verajs/motion/starter` and `@verajs/motion/starter-lite` carry the directives' new walk: a form with a field named `children`, or a form named `host`, no longer stops the page's directives.
+
 ## 0.2.3
 
 ### Patch Changes

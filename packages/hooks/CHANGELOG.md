@@ -1,5 +1,11 @@
 # @verajs/hooks
 
+## 0.2.5
+
+### Patch Changes
+
+- 882e35f: The README of `light-dismiss` says that it holds one region at a time: in a browser without `CloseWatcher` one Escape closes two that are open at once.
+
 ## 0.2.4
 
 ### Patch Changes

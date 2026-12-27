@@ -1,5 +1,14 @@
 # @vera-components/menu
 
+## 0.2.3
+
+### Patch Changes
+
+- ac76d33: A menu that the component opens (the context menu's press or key, an arrow on the trigger, `show()`) takes the focus at once. It took it a moment later, at the popover's `toggle`, so a key pressed in between went to what had the focus before. The press that opened the menu chooses nothing in it: an Enter that a page's own handler opens it with is not heard as one on its first item, and neither is a held Enter or Space. `show('none')` after another `show()` leaves the focus where that one put it.
+- 228154f: The check, the sort triangles and the reveal button's dot are shapes, no longer characters. The select's buttons say `×` and the table's open row has a dash, which every font has. A page font that lacks a sign makes the browser look through the computer's fonts for it, which held up the first drawing. A page that gives its own check with `content` also takes the shape away: `border: 0; rotate: none; inline-size: auto; block-size: auto` (for the table's triangles, `clip-path: none; background: none`).
+- Updated dependencies [882e35f]
+  - @verajs/hooks@0.2.5
+
 ## 0.2.2
 
 ### Patch Changes
