@@ -6,7 +6,6 @@
  * Each bundle takes the few it calls. On a server the node is asked: its forms give no field in place of a property, and its classes
  * share no prototype to ask (its `Element` answers 1 for a shadow root's `nodeType`).
  */
-export type Own<T> = (this: Node, given?: string) => T;
 type Read = (this: Node, given?: string) => unknown;
 type Proto = Record<string, Read | undefined> & { __lookupGetter__(name: string): Read | undefined };
 

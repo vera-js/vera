@@ -23,8 +23,7 @@
 import { diagnostic, quoted } from '@verajs/shared-utils';
 import { PROSE } from './diagnostics.js';
 import { own, ownOfDocument } from './own-reads.js';
-import type { Own } from './own-reads.js';
-import type { KernelConnector, KernelDirective, KernelInstance, KernelRoot, KernelSeams, KernelWirable } from './types.js';
+import type { KernelConnector, KernelDirective, KernelInstance, KernelRoot, KernelSeams, KernelWirable, Own } from './types.js';
 
 
 /**

@@ -17,7 +17,7 @@ import type { Hook, HookCallback } from '@verajs/core';
 import { parseValue, parseLiteral, isPath, isObject, sameValue } from './parse.js';
 import type { ValueError } from './parse.js';
 import type { Parsed, ParsedObject, Path } from './parse.js';
-import type { AnyDirective, BridgeItem, BridgeRegistrar, Ctx, Directive, EngineConnector, EngineSeams, KernelDirective, KernelSeams, ProvidedWrite, Rejection } from './types.js';
+import type { AnyDirective, BridgeItem, BridgeRegistrar, Ctx, Directive, EngineConnector, EngineSeams, KernelDirective, KernelSeams, Own, ProvidedWrite, Rejection } from './types.js';
 import type { Prose } from '@verajs/shared-utils';
 /**
  * Referenced ONLY inside `__DEV__` branches, which is what lets the whole module leave the
@@ -30,7 +30,6 @@ import { diagnostic, misuse } from '@verajs/shared-utils';
 import { DEFAULT_PAYLOADS, TYPE } from './payload-defaults.js';
 import type { Payload } from './payload-defaults.js';
 import { own, ownOfDocument } from './own-reads.js';
-import type { Own } from './own-reads.js';
 
 /** What has been printed: once per code in production, per code × directive in development (a warning that ships to production keeps its memory at its site: the shared memory costs +80–145 B gz per bundle, measured 2026-11-12). */
 const printedCodes = new Set<string>();

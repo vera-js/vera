@@ -431,3 +431,6 @@ export type Polling = {
 
 /** `poll`: called once per element, then once per apply; what outlives an apply (the step, the last body) is kept between. */
 export type Poll = () => (request: PolledFetch) => Polling | undefined;
+
+/** A read of the platform's own, taken off its prototype and called on the node (`own-reads.ts`): what a getter answers, or a method given its one word. */
+export type Own<T> = (this: Node, given?: string) => T;

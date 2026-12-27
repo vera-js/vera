@@ -41,6 +41,7 @@ const NOT_EXTENDED = [
   'packages/components/rich-text-editor/src/rich-text-editor/swap.ts Given',
   'packages/core/src/modules/init.ts Moving',
   'packages/core/src/types.ts DefineOptions',
+  'packages/directives/src/own-reads.ts Proto',
   'packages/directives/src/types.ts AnyDirective',
   'packages/field-editor/src/suggestions.ts Held',
   'packages/shared-utils/src/after-move.ts Prototype',

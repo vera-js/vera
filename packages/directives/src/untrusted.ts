@@ -15,8 +15,7 @@
  */
 import { bridge } from './bridge.js';
 import { own } from './own-reads.js';
-import type { Own } from './own-reads.js';
-import type { EngineConnector } from './types.js';
+import type { EngineConnector, Own } from './types.js';
 
 const SELECTOR = '[data-vd-untrusted]';
 /** Called on the node, never asked of it: a form's field can stand in for any of them (`own-reads.ts`). */
