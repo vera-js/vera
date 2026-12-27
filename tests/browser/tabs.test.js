@@ -5,12 +5,13 @@
  */
 import './production-skips.js';
 import { expect } from '@esm-bundle/chai';
-import { emulateMedia, executeServerCommand, sendKeys, sendMouse } from '@web/test-runner-commands';
+import { emulateMedia, executeServerCommand, sendKeys as send, sendMouse } from '@web/test-runner-commands';
 import { wire } from '@verajs/core';
 import { renderer } from '@verajs/renderer';
 import { styles } from '@verajs/styles';
 import '@vera-components/tabs';
 import { until } from './until.js';
+import { trackKeys } from './keys.js';
 import { ON } from './engine.js';
 
 wire([renderer, styles]);
@@ -22,6 +23,10 @@ const MARKUP =
 const UNTIL_FOUND = 'onbeforematch' in HTMLElement.prototype && CSS.supports('content-visibility', 'hidden');
 /** The sheet's gate for the sliding indicator: anchor positioning and anchor-scope both. */
 const ANCHORED = CSS.supports('anchor-scope: --a') && CSS.supports('top: anchor(bottom)');
+
+/** A key the runner is slow with is named as the runner's, and lands before the next row's tabs are there. */
+const { sendKeys, drain } = trackKeys(send);
+afterEach(drain);
 
 let made = [];
 afterEach(() => {

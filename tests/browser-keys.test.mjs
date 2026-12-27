@@ -59,6 +59,17 @@ test('drain fails, naming it, when a key never lands', async () => {
   await assert.rejects(drain(), /1 key press\(es\) still on their way after another 60 ms/);
 });
 
+/** The runner's time is a planted clock: each press says how long it took, and the one that never lands is out of time at once. */
+test("a test's presses share one limit, and drain ends the count", async () => {
+  let time = 0;
+  const target = new EventTarget();
+  const { sendKeys, drain } = trackKeys((took) => (took === null ? new Promise(() => {}) : ((time += took), Promise.resolve(true))), { target, limit: 60, now: () => time });
+  for (const took of [20, 20, 20]) assert.equal(await sendKeys(took), true);
+  await assert.rejects(sendKeys(null), /sendKeys\(null\) stalled for 0 ms: no keydown reached the page \(the 3 before it took 60 ms, and a test's keys have 60 ms in all\)/);
+  await assert.rejects(drain(), /1 key press\(es\) still on their way after another 60 ms/);
+  await assert.rejects(sendKeys(null), /sendKeys\(null\) stalled for 60 ms: no keydown reached the page$/, 'the next test has the whole limit');
+});
+
 test("the runner's own error is the test's error", async () => {
   const { sendKeys, drain } = trackKeys(async () => { throw new Error('Unknown command'); }, { target: new EventTarget(), limit: 60 });
   await assert.rejects(sendKeys({ press: ' ' }), /^Error: Unknown command$/);
