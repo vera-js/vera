@@ -6,6 +6,7 @@ import { expect } from '@esm-bundle/chai';
 import { emulateMedia, sendKeys, sendMouse } from '@web/test-runner-commands';
 import { toast } from '../../packages/components/toast/dist/development/vera-toast.js';
 import '../../packages/components/menu/dist/development/vera-menu.js';
+import { heard, readTwice } from './late-runner.js';
 import { frames, startsIn, until } from './until.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -39,15 +40,21 @@ before(() => {
 after(() => {
   console.warn = warn;
 });
-beforeEach(async () => {
+const setUp = async () => {
   await away();
   box = document.body.appendChild(document.createElement('div'));
-});
-afterEach(() => {
+};
+const takeAway = () => {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   box.remove();
   for (const live of document.querySelectorAll('[data-vera-announce]')) live.replaceChildren();
-});
+};
+const anew = async () => {
+  takeAway();
+  await setUp();
+};
+beforeEach(setUp);
+afterEach(takeAway);
 
 describe('toast: who puts it there', () => {
   it('a served child shows by itself, above the page, and the region is a landmark only while it does', async () => {
@@ -155,12 +162,15 @@ describe('toast: time', () => {
     expect(seen(asks)).to.equal(true);
   });
 
-  it('stops under a mouse and starts again when it leaves; a touch does not stop it', async () => {
+  it('stops under a mouse and starts again when it leaves; a touch does not stop it', readTwice(async () => {
     place('<vera-toast></vera-toast>');
     toast('Read me', { duration: 600 });
     const node = last();
+    const inputs = heard('the mouse onto a toast of 600 ms', 600, [[node, 'pointerover']]);
+    inputs.mark();
     await is(node, 'shown');
     await sendMouse({ type: 'move', position: center(node) });
+    inputs.check(2);
     await wait(900);
     expect(seen(node), 'under the mouse').to.equal(true);
     await away();
@@ -171,21 +181,24 @@ describe('toast: time', () => {
     await is(tapped, 'shown');
     region.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));
     await gone(tapped);
-  });
+  }, anew));
 
-  it('stops while focus is inside', async () => {
+  it('stops while focus is inside', readTwice(async () => {
     place('<button>Before</button><vera-toast></vera-toast>');
     box.querySelector('button').focus();
     toast('Read me', { duration: 500 });
     const node = last();
+    const inputs = heard('F8 into a toast of 500 ms', 500, [[document, 'keydown']]);
+    inputs.mark();
     await is(node, 'shown');
     await sendKeys({ press: 'F8' });
+    inputs.check(2);
     expect(node.contains(document.activeElement)).to.equal(true);
     await wait(800);
     expect(seen(node)).to.equal(true);
     box.querySelector('button').focus();
     await gone(node);
-  });
+  }, anew));
 
   it('only max timed toasts show, and the next comes when one goes', async () => {
     place('<vera-toast max="1"></vera-toast>');

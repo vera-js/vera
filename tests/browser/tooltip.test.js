@@ -6,6 +6,7 @@
 import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import { adopt } from '../../packages/components/tooltip/dist/development/vera-tooltip.js';
+import { heard, readTwice } from './late-runner.js';
 import { frames, until } from './until.js';
 import { readCrossedPlaces } from './crossed-places.js';
 
@@ -29,16 +30,22 @@ const place = (markup) => {
   return (id) => box.querySelector(`#${id}`);
 };
 
-beforeEach(() => {
+const setUp = () => {
   box = document.body.appendChild(document.createElement('div'));
   box.style.cssText = 'padding:120px';
-});
-afterEach(async () => {
+};
+const takeAway = async () => {
   await away();
   box.remove();
   /** Past the close and the warmup, so no row inherits another's timing. */
   await wait(450);
-});
+};
+const anew = async () => {
+  await takeAway();
+  setUp();
+};
+beforeEach(setUp);
+afterEach(takeAway);
 
 const TWO = `<button id="a" aria-describedby="ta">Save</button> <button id="b" aria-labelledby="tb">+</button>
   <span id="ta" data-vera-tooltip popover="manual">Saves a draft</span><span id="tb" data-vera-tooltip popover="manual">Add</span>`;
@@ -56,11 +63,14 @@ describe('tooltip: hover', () => {
     expect(isOpen($('ta')), 'one open').to.equal(false);
   });
 
-  it('a press cancels the wait and closes the open one, and it stays closed until the pointer has left (CONTROL: no press, it opens)', async () => {
+  it('a press cancels the wait and closes the open one, and it stays closed until the pointer has left (CONTROL: no press, it opens)', readTwice(async () => {
     const $ = place(TWO);
+    /** Later than the delay the press closes an open one, and the row would pass having pressed in no wait. */
+    const inputs = heard('a press after the pointer came', 500, [[$('a'), 'pointerover'], [$('a'), 'pointerdown']]);
     await move($('a'));
     await wait(200);
     await sendMouse({ type: 'click', position: center($('a')) });
+    inputs.check(2);
     await wait(600);
     expect(isOpen($('ta')), 'a press in the wait').to.equal(false);
     await away();
@@ -75,7 +85,7 @@ describe('tooltip: hover', () => {
     await wait(450);
     await move($('a'));
     await shown($('ta'));
-  });
+  }, anew));
 
   it('a press on another trigger does not keep open one that is about to close (CONTROL: it is open at the press)', async () => {
     const $ = place(TWO);

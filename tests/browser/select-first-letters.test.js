@@ -12,6 +12,7 @@ import '@vera-components/select';
 import '@vera-components/input';
 import { ON } from './engine.js';
 import { trackKeys } from './keys.js';
+import { heard, readTwice } from './late-runner.js';
 import { until } from './until.js';
 
 const { sendKeys, drain } = trackKeys(send);
@@ -29,11 +30,18 @@ const release = async () => {
   for (const call of held.splice(0)) call(performance.now());
   await frames();
 };
-afterEach(async () => {
+const takeAway = async () => {
   await release();
   await drain();
   element?.remove();
-});
+};
+afterEach(takeAway);
+/** Letters half a second apart are two words. */
+const wordTyped = async (word) => {
+  const inputs = heard(`"${word}" typed`, 500, [[part('trigger'), 'keydown']]);
+  await sendKeys({ type: word });
+  inputs.check(word.length);
+};
 
 const mount = async (attributes = '', inside = '') => {
   const box = document.createElement('div');
@@ -243,13 +251,13 @@ it('Tab before the frame goes to the next control after the select, and Shift+Ta
   }
 });
 
-it('CONTROL: with no search a word moves the highlight, before the frame and after it', async () => {
+it('CONTROL: with no search a word moves the highlight, before the frame and after it', readTwice(async () => {
   await mount();
   await openHeld();
-  await sendKeys({ type: 'lis' });
+  await wordTyped('lis');
   await until(() => active() === 'Lisbon', () => `${ON}: on ${active()}`, 2000);
   expect([labels().length, focused(part('trigger'))], ON).to.deep.equal([OPTIONS.length, true]);
-});
+}, takeAway));
 
 it('closed: Space, Enter and the arrows open it and type nothing, and a key with Ctrl, Alt or Meta opens nothing', async () => {
   await mount('searchable');
@@ -291,13 +299,13 @@ it('disabled, or with its opening refused by the page: a letter opens nothing an
   await until(() => isOpen() && part('search').value === 'l', `${ON}: CONTROL, the same key once nothing is in its way`, 2000);
 });
 
-it('CONTROL: with no search a word typed on the closed trigger opens it and moves the highlight', async () => {
+it('CONTROL: with no search a word typed on the closed trigger opens it and moves the highlight', readTwice(async () => {
   await mount();
   part('trigger').focus();
-  await sendKeys({ type: 'lis' });
+  await wordTyped('lis');
   await until(() => isOpen() && active() === 'Lisbon', () => `${ON}: on ${active()}`, 2000);
   expect([labels().length, focused(part('trigger'))], ON).to.deep.equal([OPTIONS.length, true]);
-});
+}, takeAway));
 
 it('after the frame the trigger, focused again while the list is open, keeps its own keys: Backspace takes the last pill', async () => {
   await mount('searchable multi');

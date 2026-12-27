@@ -10,6 +10,7 @@ import { EditorView } from '@codemirror/view';
 import { sendKeys, sendMouse } from '@web/test-runner-commands';
 import '../../packages/components/markdown-editor/dist/development/vera-markdown-editor.js';
 import { ON } from './engine.js';
+import { heard, readTwice } from './late-runner.js';
 import { ODD } from './odd-texts.js';
 import { until } from './until.js';
 
@@ -766,11 +767,14 @@ const elsewhere = async (host) => {
   expect(host.ownerDocument === frame.contentDocument, 'CONTROL: it moved').to.equal(true);
 };
 
-it('moved to another window, undo goes on there', async () => {
+it('moved to another window, undo goes on there', readTwice(async () => {
   const { host, field, view } = await place('one');
   view.focus();
   view.dispatch({ selection: { anchor: 3 } });
+  /** Letters half a second apart are two steps of CodeMirror's undo. */
+  const inputs = heard('" two" typed', 500, [[view.contentDOM, 'keydown']]);
   await sendKeys({ type: ' two' });
+  inputs.check(4);
   expect(field.value, `${ON}: CONTROL`).to.equal('one two');
   await elsewhere(host);
   let there;
@@ -785,7 +789,7 @@ it('moved to another window, undo goes on there', async () => {
   expect(field.value, ON).to.equal('one');
   /** Before its frame goes: Chromium tells of a ResizeObserver loop at each frame while CodeMirror's observes an element in one that is gone. */
   host.remove();
-});
+}, () => box.replaceChildren()));
 
 it('find: Ctrl or Cmd with F opens the panel, typing there is told to nobody, Enter goes to a match, and Escape gives the focus back', async () => {
   const { search } = await import('../../packages/components/markdown-editor/dist/development/vera-markdown-editor-search.js');

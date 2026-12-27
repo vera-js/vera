@@ -6,6 +6,7 @@ import { expect } from '@esm-bundle/chai';
 import { sendKeys, sendMouse, resetMouse } from '@web/test-runner-commands';
 import '../../packages/components/hover-card/dist/development/vera-hover-card.js';
 import { ON } from './engine.js';
+import { heard, readTwice } from './late-runner.js';
 import { until } from './until.js';
 import { readCrossedPlaces } from './crossed-places.js';
 
@@ -28,14 +29,19 @@ const entered = (node) => new Promise((resolve) => node.addEventListener('pointe
 /** Past the linger, and the look after it. */
 const LINGERED = 900;
 
-beforeEach(away);
-afterEach(async () => {
+const takeAway = async () => {
   getSelection().removeAllRanges();
   box?.remove();
   await resetMouse();
   /** The next one must not open warm. */
   await wait(350);
-});
+};
+const anew = async () => {
+  await takeAway();
+  await away();
+};
+beforeEach(away);
+afterEach(takeAway);
 
 it('hover opens it after the delay, the pointer can cross into it, and leaving both closes it', async () => {
   const [, link, , card] = place();
@@ -51,15 +57,18 @@ it('hover opens it after the delay, the pointer can cross into it, and leaving b
   await until(() => !isOpen(card), 'closed', 3000);
 });
 
-it('a pointer that only passes over opens nothing (CONTROL: one that stays does)', async () => {
+it('a pointer that only passes over opens nothing (CONTROL: one that stays does)', readTwice(async () => {
   const [, link, , card] = place();
+  /** Later than the delay the card opens and closes again before it is looked at, and the row would pass with none passed over. */
+  const inputs = heard('a pointer that passes over', 600, [[link, 'pointerover'], [link, 'pointerout']]);
   await move(link);
   await away();
+  inputs.check(2);
   await wait(900);
   expect(isOpen(card), `${ON}: passed over`).to.equal(false);
   await move(link);
   await until(() => isOpen(card), 'CONTROL: stayed', 3000);
-});
+}, anew));
 
 it('a touch opens nothing (CONTROL: the same event as a mouse does)', async () => {
   const [, link, , card] = place();
