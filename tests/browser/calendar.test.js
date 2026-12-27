@@ -5,7 +5,7 @@
  */
 import { expect } from '@esm-bundle/chai';
 import { emulateMedia } from '@web/test-runner-commands';
-import { flush, wire } from '../../packages/core/dist/development/vera.js';
+import { flush, html, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import { hydration } from '../../packages/renderer/dist/development/vera-renderer-hydration.js';
 import '../../packages/components/calendar/dist/development/vera-calendar.js';
@@ -337,6 +337,20 @@ it("a page's icon is turned right to left, and a rule of the page's undoes it (C
     }
     fixture.remove();
   }
+});
+
+it("a page's icon of a drawing and a word has them side by side, on one line (CONTROL: in a grid they stack)", async () => {
+  const host = await mount('<vera-calendar month="2026-12"></vera-calendar>');
+  const svg = icon();
+  const word = document.createElement('b');
+  word.textContent = 'x';
+  host.previousIcon = html`${svg}${word}`;
+  await until(() => svg.isConnected && word.isConnected, 'the icon is drawn', 3000);
+  const stacked = () => word.getBoundingClientRect().left < svg.getBoundingClientRect().right;
+  expect(stacked(), ON).to.equal(false);
+  expect(word.getBoundingClientRect().bottom >= svg.getBoundingClientRect().bottom, `${ON}: the drawing stands on the word's line`).to.equal(true);
+  $('[data-vera-part="icon"]').style.display = 'inline-grid';
+  expect(stacked(), `${ON}: CONTROL`).to.equal(true);
 });
 
 it("a page's icon in currentColor has the color of a button's text in forced colors", async () => {
