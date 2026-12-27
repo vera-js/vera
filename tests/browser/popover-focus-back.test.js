@@ -49,6 +49,11 @@ const open = async (box) => {
   expect(popup.contains(focused()), `${ON}: CONTROL, the focus is inside`).to.equal(true);
   return popup;
 };
+/** The focus reaches its place in a task of its own after the close. The two frames are for what would take it away again. */
+const comesTo = async (id, what) => {
+  await until(() => focused()?.id === id, () => `${ON}: ${what}: the focus on #${id}, and it is on ${focused()?.id || focused()?.localName}`, 2000);
+  await frames(2);
+};
 const closed = (box) => until(() => box.querySelector(':popover-open') === null, `${ON}: closed`, 2000);
 
 for (const [name, markup] of Object.entries(KINDS))
@@ -61,7 +66,7 @@ for (const [name, markup] of Object.entries(KINDS))
         if (by === 'Escape') await sendKeys({ press: 'Escape' });
         else popup.hidePopover();
         await closed(box);
-        await frames(2);
+        await comesTo('opener', by);
         expect(focused()?.id, `${ON}: ${by}`).to.equal('opener');
       }
     });
@@ -72,7 +77,7 @@ for (const [name, markup] of Object.entries(KINDS))
       const { left, top, width, height } = box.querySelector('#field').getBoundingClientRect();
       await sendMouse({ type: 'click', position: [Math.round(left + width / 2), Math.round(top + height / 2)] });
       await closed(box);
-      await frames(2);
+      await comesTo('field', 'a press on it');
       expect(focused()?.id, ON).to.equal('field');
     });
   }
@@ -124,7 +129,7 @@ it('what the page slots into a popover of a shadow root is inside it too', async
   expect(focused()?.id, `${ON}: CONTROL`).to.equal('slotted');
   await sendKeys({ press: 'Escape' });
   await until(() => root.querySelector(':popover-open') === null, `${ON}: closed`, 2000);
-  await frames(2);
+  await comesTo('opener', 'Escape');
   expect(focused()?.id, ON).to.equal('opener');
 });
 
@@ -134,8 +139,9 @@ it('CONTROL: a plain popover, which nobody helps: in a document the focus goes b
     await open(box);
     await sendKeys({ press: 'Escape' });
     await closed(box);
-    await frames(2);
     const lost = shadow && ENGINE.name === 'Chromium';
+    if (lost) await frames(2);
+    else await comesTo('opener', 'a plain one');
     expect(focused()?.id === 'opener', `${ON}: ${shadow ? 'in a shadow root' : 'in a document'}. Where this changes, the ledger entry and focusBack's note change with it`).to.equal(!lost);
     holder.remove();
   }

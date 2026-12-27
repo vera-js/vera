@@ -126,6 +126,7 @@ it('a server-rendered scrub rests at its rule\'s declared rest, with no client a
   host.querySelector('#el').replaceWith(el);
   try {
     await emulateMedia({ reducedMotion: 'reduce' });
+    await until(() => matchMedia('(prefers-reduced-motion: reduce)').matches, 'CONTROL: the setting to reach the page', 2000);
     await frames(2);
     expect(el.hasAttribute('data-vm-motion'), 'CONTROL: marked by the server').to.equal(true);
     expect(el.style.getPropertyValue('--vm-rest'), 'CONTROL: no client wrote a rest').to.equal('');

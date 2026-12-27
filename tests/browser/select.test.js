@@ -593,6 +593,8 @@ it('AUDIT — a real Tab from an open menu lands on the next control, never insi
   await frame();
   expect(element.shadowRoot.querySelector('[part="menu"]').getAttribute('data-state')).to.equal('open');
   await sendKeys({ press: 'Tab' });
+  const menuState = () => element.shadowRoot.querySelector('[part="menu"]').getAttribute('data-state');
+  await until(() => document.activeElement === after && menuState() === 'closed', () => `the focus on the next control and the menu closed: ${document.activeElement?.localName}, ${menuState()}`, 2000);
   await frame();
   await frame();
   expect(document.activeElement).to.equal(after, 'Tab leaves the widget for the next control');
@@ -684,6 +686,8 @@ it('AUDIT — Escape dismisses through CloseWatcher: a real keypress closes and 
   await frame();
   expect(element.shadowRoot.querySelector('[part="menu"]').getAttribute('data-state')).to.equal('open');
   await sendKeys({ press: 'Escape' });
+  const menuState = () => element.shadowRoot.querySelector('[part="menu"]').getAttribute('data-state');
+  await until(() => menuState() === 'closed' && element.shadowRoot.activeElement === trigger, () => `the menu closed and the focus on the trigger: ${menuState()}, ${element.shadowRoot.activeElement?.getAttribute('part')}`, 2000);
   await frame();
   await frame();
   expect(element.shadowRoot.querySelector('[part="menu"]').getAttribute('data-state')).to.equal('closed', 'the UA close request dismissed the menu');

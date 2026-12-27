@@ -13,7 +13,7 @@ import '@vera-components/command-palette';
 import '@vera-components/dialog';
 import '@vera-components/popover';
 import { ENGINE, ON } from './engine.js';
-import { frames, until } from './until.js';
+import { ever, frames, until } from './until.js';
 
 wire([renderer]);
 
@@ -433,8 +433,9 @@ describe('vera-command-palette', () => {
     const c = await mount(PALETTE());
     c.host.show();
     await emulateMedia({ forcedColors: 'active' });
+    /** The setting comes from the runner's process: waited for, longer where it must come. */
+    const emulated = await ever(() => matchMedia('(forced-colors: active)').matches, ENGINE?.name === 'Chromium' ? 2000 : 500);
     await frames(2);
-    const emulated = matchMedia('(forced-colors: active)').matches;
     /** Firefox and WebKit may emulate none, and then there is nothing to read; Chromium does, or this row reads nothing anywhere. */
     if (ENGINE?.name === 'Chromium') expect(emulated, `${ON}: CONTROL`).to.equal(true);
     if (!emulated) return;

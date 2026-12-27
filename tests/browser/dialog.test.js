@@ -362,7 +362,7 @@ it('a dialog the page shows with show() stays as it is and locks nothing, and on
   expect(dialogOf(el).open, `${ON}: canceled`).to.equal(false);
   await until(() => !locked(), `${ON}: canceled, no lock`, 2000);
   dialogOf(el).showModal();
-  await frame();
+  await until(() => modal(el) && locked(), `${ON}: CONTROL, a modal locks`, 2000);
   expect([modal(el), locked()], `${ON}: CONTROL`).to.deep.equal([true, true]);
 });
 
@@ -666,6 +666,8 @@ for (const attrs of ['nonmodal', 'nonmodal placement="end"'])
     await Promise.resolve();
     expect([dialogOf(el).open, el.hasAttribute('open')], `${ON}: CONTROL, open, and the host followed`).to.deep.equal([true, true]);
     dialogOf(el).querySelector('form button').click();
+    /** The host hears of it in a task of its own; the two frames are for an effect that would open it again. */
+    await until(() => !dialogOf(el).open && !el.hasAttribute('open'), `${ON}: closed, and the host too`, 2000);
     await frame();
     await frame();
     expect([dialogOf(el).open, el.hasAttribute('open')], `${ON}: closed, and the host says so`).to.deep.equal([false, false]);

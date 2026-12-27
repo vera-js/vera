@@ -336,6 +336,7 @@ describe('vera-combobox', () => {
       const c = await mount(COMBOBOX('', own, rooms));
       await press(c.input);
       await until(c.isOpen, `${ON}: open`, 2000);
+      if (own !== '') await until(() => c.list().scrollTop > 0, `${ON}: scrolled to its row`, 2000);
       await frame();
       expect([c.list().scrollTop > 0, c.active(), c.input.value], `${ON}: "${own}"`).to.deep.equal([own !== '', null, '']);
       await sendKeys({ press: 'ArrowDown' });
