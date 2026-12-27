@@ -1927,6 +1927,9 @@ from another machine, or after that is undone, has a variable changed.
   (2026-10-01)
 - **jsdom answered a NESTED host's child for `querySelector(':scope > …')`** on a page custom elements built.
   Consequence: probes read direct children with `[...el.children]`. (2026-10-02)
+- **jsdom cannot read `:is(…, …):not(…)`: it throws where the three engines answer.** `querySelectorAll(':is([id],[name]):not(form)')` is "not a valid selector" there, while `form:is([id],[name])` is read. The
+  browser rows were green and every node test of a paste red. (jsdom 25.0.1, Node, 2026-12-27) Consequence: such a selector is written as a plain list, `[id]:not(form),[name]:not(form)`
+  (`packages/components-utils/src/parsed-body.ts`).
 - **jsdom matches `:dir(ltr)` on every element, inside a `dir="rtl"` subtree too**, so there an element matches both
   `:dir(ltr)` and `:dir(rtl)`; `:dir(rtl)` itself is right (false under `dir="ltr"` and with no `dir` at all, the
   controls). Consequence: code reads direction as `matches(':dir(rtl)')` only, never as `!matches(':dir(ltr)')`, and a
