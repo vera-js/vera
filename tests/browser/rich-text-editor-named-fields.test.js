@@ -77,8 +77,8 @@ describe('rich-text-editor, a field named as a property of the platform', () => 
       const text = formOf(...names);
       const { field, state, editor } = await place(text);
       expect(state, ON).to.equal('live');
-      expect([editor.querySelectorAll('[data-vera-part="held"]').length, editor.querySelectorAll('form').length], `${ON}: held, not drawn`).to.deep.equal([1, 0]);
       expect(['before', 'inside', 'after'].map((word) => timesIn(editor.textContent, word)), `${ON}: ${editor.textContent}`).to.deep.equal([1, 1, 1]);
+      expect([editor.querySelectorAll('[data-vera-part="held"]').length, editor.querySelectorAll('form').length], `${ON}: held, not drawn`).to.deep.equal([1, 0]);
       await typeAfter(editor, 'after');
       await until(() => field.value === text.replace('after', 'afterx'), () => `the letter, in ${field.value}`, 2000);
     });
@@ -132,7 +132,10 @@ describe('rich-text-editor, a field named as a property of the platform', () => 
       await until(() => field.value !== '<p>one</p>', () => `the paste of ${html}`, 2000);
       return ['before', 'inside', 'after'].map((word) => timesIn(field.value, word)).join();
     };
-    for (const names of [['given'], ['nextSibling'], ['childNodes', 'childNodes'], ['nodeType'], ['nodeName'], ['removeAttribute']]) expect(await paste(formOf(...names), [FORMS]), `${ON}: ${names}`).to.equal('1,1,1');
+    for (const names of [['given'], ['nextSibling'], ['childNodes', 'childNodes'], ['nodeType'], ['nodeName'], ['removeAttribute']]) {
+      /** The form is asked to give its handler up, before any field of it has been read. */
+      expect(await paste(formOf(...names).replace('<form>', '<form onsubmit="go()">'), [FORMS]), `${ON}: ${names}`).to.equal('1,1,1');
+    }
     expect(await paste('<p>before</p><img name="body" src="data:,"><p>inside</p><p>after</p>', []), `${ON}: a picture named body`).to.equal('1,1,1');
   });
 });
