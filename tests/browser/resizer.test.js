@@ -32,12 +32,18 @@ const center = (node) => {
   const { left, top, width, height } = node.getBoundingClientRect();
   return [Math.round(left + width / 2), Math.round(top + height / 2)];
 };
+/** A driven Firefox may lose a move and a release that are outside the window (the browser ledger), so no row sends one there. */
+const inWindow = ([x, y]) => {
+  if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) throw new Error(`${x},${y} is outside the window of ${innerWidth} by ${innerHeight}: drag less far`);
+  return [x, y];
+};
 const grab = async (bar, dx, dy) => {
   const [x, y] = center(bar);
+  const end = inWindow([x + dx, y + dy]);
   await sendMouse({ type: 'move', position: [x, y] });
   await sendMouse({ type: 'down' });
   await sendMouse({ type: 'move', position: [x + Math.round(dx / 2), y + Math.round(dy / 2)] });
-  await sendMouse({ type: 'move', position: [x + dx, y + dy] });
+  await sendMouse({ type: 'move', position: end });
 };
 const drag = async (bar, dx, dy) => {
   await grab(bar, dx, dy);
@@ -285,17 +291,17 @@ describe('no larger than its flex row has room for', () => {
   };
   const BAR = 7;
   for (const [name, style, more, dx, dy, side, want] of [
-    ['a neighbor with a minimum', ROW, {}, 700, 0, 'width', 800 - BAR - 320],
-    ['right to left', ROW, { dir: 'rtl' }, -700, 0, 'width', 800 - BAR - 320],
-    ['a pane after the bar', ROW, { first: false }, -700, 0, 'width', 800 - BAR - 320],
-    ['a gap, padding and a border', `${ROW};box-sizing:border-box;gap:10px;padding:0 20px;border:1px solid`, {}, 700, 0, 'width', 800 - BAR - 320 - 20 - 42],
-    ['centered', `${ROW};justify-content:center`, {}, 700, 0, 'width', 800 - BAR - 320],
-    ['a margin of its own', ROW, { pane: 'width:200px;margin:0 12px' }, 700, 0, 'width', 800 - BAR - 320 - 24],
+    ['a neighbor with a minimum', ROW, {}, 520, 0, 'width', 800 - BAR - 320],
+    ['right to left', ROW, { dir: 'rtl' }, -520, 0, 'width', 800 - BAR - 320],
+    ['a pane after the bar', ROW, { first: false }, -520, 0, 'width', 800 - BAR - 320],
+    ['a gap, padding and a border', `${ROW};box-sizing:border-box;gap:10px;padding:0 20px;border:1px solid`, {}, 520, 0, 'width', 800 - BAR - 320 - 20 - 42],
+    ['centered', `${ROW};justify-content:center`, {}, 520, 0, 'width', 800 - BAR - 320],
+    ['a margin of its own', ROW, { pane: 'width:200px;margin:0 12px' }, 520, 0, 'width', 800 - BAR - 320 - 24],
     ['a neighbor with a basis, which can go down to its minimum', ROW, { rest: '<div style="flex:0 1 400px;min-width:100px">Rest</div>' }, 560, 0, 'width', 800 - BAR - 100],
-    ['a neighbor as wide as its word', ROW, { rest: '<div style="flex:1"><div style="width:250px">Rest</div></div>' }, 700, 0, 'width', 800 - BAR - 250],
-    ['a neighbor in a display: contents', ROW, { rest: '<div style="display:contents"><div style="flex:1;min-width:320px">Rest</div></div>' }, 700, 0, 'width', 800 - BAR - 320],
-    ['one laid over it, which takes no room', `${ROW};position:relative`, { rest: '<div style="flex:1;min-width:320px">Rest</div><div style="position:absolute;left:0;width:3000px;height:1px"></div>' }, 700, 0, 'width', 800 - BAR - 320],
-    ['a transition on everything', ROW, { pane: 'width:200px;transition:all .05s' }, 700, 0, 'width', 800 - BAR - 320],
+    ['a neighbor as wide as its word', ROW, { rest: '<div style="flex:1"><div style="width:250px">Rest</div></div>' }, 520, 0, 'width', 800 - BAR - 250],
+    ['a neighbor in a display: contents', ROW, { rest: '<div style="display:contents"><div style="flex:1;min-width:320px">Rest</div></div>' }, 520, 0, 'width', 800 - BAR - 320],
+    ['one laid over it, which takes no room', `${ROW};position:relative`, { rest: '<div style="flex:1;min-width:320px">Rest</div><div style="position:absolute;left:0;width:3000px;height:1px"></div>' }, 520, 0, 'width', 800 - BAR - 320],
+    ['a transition on everything', ROW, { pane: 'width:200px;transition:all .05s' }, 520, 0, 'width', 800 - BAR - 320],
     ['a column with a height', 'display:flex;flex-direction:column;width:300px;height:400px', { pane: 'height:100px', rest: '<div style="flex:1;min-height:150px">Rest</div>', way: 'horizontal' }, 0, 380, 'height', 400 - BAR - 150],
   ])
     it(`${name}: a drag past the room stops at it, the row does not run over, and the bar and the event say so`, async () => {
@@ -365,7 +371,6 @@ describe('no larger than its flex row has room for', () => {
     await frame();
     await frame();
     expect([list.scrollTop, aside.offsetWidth, heard.filter((at) => at !== 400)], `${ON}: the list`).to.deep.equal([400, 300, []]);
-    /** Not past the window: a move out there is not heard in Firefox. */
     await drag(bar, 420, 0);
     await frame();
     expect([list.scrollTop, aside.offsetWidth], `${ON}: CONTROL`).to.deep.equal([0, 800 - BAR - 200]);
@@ -405,7 +410,7 @@ describe('no larger than its flex row has room for', () => {
     const { around, aside, bar } = row(ROW);
     const [x, y] = center(bar);
     const to = async (by) => {
-      await sendMouse({ type: 'move', position: [x + by, y] });
+      await sendMouse({ type: 'move', position: inWindow([x + by, y]) });
       await frame();
       return Math.round(aside.getBoundingClientRect().width);
     };

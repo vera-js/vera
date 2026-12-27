@@ -2407,6 +2407,10 @@ from another machine, or after that is undone, has a variable changed.
   paste gave the link's address, after a dragged `<span>` nothing, and `lis` with no drag between, twice each. Chromium and Firefox gave `lis` each time (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-26; not tried on
   macOS). The clipboard is the machine's, so a drag in one test page changes what another pastes. Consequence: a row that pastes by keys copies right before, and says what the clipboard holds when the paste is another
   (`tests/browser/select-first-letters.test.js`).
+- **A driven Firefox can lose a move and a release that are sent outside the window, with the pointer captured.** In a window 800 wide, a drag from x = 212 to 912 (or to -95) was heard up to its last point inside, and then neither
+  the move nor the release came within 1.5 s, on the bar or on the window: seven of ten such rows in one run among 41 other files, two and three in others, none in others again and none with the file alone; 360 releases inside the
+  window all came (Firefox 159 by Playwright, headless, Windows 11, 2026-12-27; Chromium and WebKit never lost one here; a hand's own mouse was not read). Consequence: a row drags to points in the window only
+  (`tests/browser/resizer.test.js`, whose helper refuses any other).
 - **A form gives a field of the name in place of its own property, and a document a form or an image of the name.** With `<input name="children">` in it, `form.children` is the input; two fields of one name are a
   list; a field outside the form joins it by `form="id"`. `form.closest`, `isConnected`, `getRootNode` and `nodeType` the same, and `document.documentElement`, `document.contains` and `document.host` with a form of that
   name. The prototype's own getter or method, called on the node, answers for the node (`Element.prototype.closest.call(form, …)`). Two `<img id>` in a form are its fields in Chromium 159 and Firefox 159 and not in WebKit
