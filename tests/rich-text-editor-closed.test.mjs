@@ -9,6 +9,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { posix } from '../scripts/fs-path.mjs';
+import { withoutComments as bare } from './source-comments.mjs';
 
 registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('.') && context.parentURL?.endsWith('.ts') ? specifier.replace(/\.js$/, '.ts') : specifier, context) });
 const { window } = new JSDOM('<form></form>');
@@ -17,7 +19,6 @@ const COMPONENTS = new URL('../packages/components/', import.meta.url);
 const { ASKED, closedIn } = await import(new URL('rich-text-editor/src/live/closed.ts', COMPONENTS).href);
 const { bodyOf, nameless } = await import('../packages/components-utils/src/parsed-body.ts');
 
-const bare = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '');
 const live = (name) => bare(readFileSync(new URL(`rich-text-editor/src/live/${name}.ts`, COMPONENTS), 'utf8'));
 const form = window.document.querySelector('form');
 /** Every name in `text` that a form has of its own: written `.name`, or taken out by `const { name } =`. */
@@ -43,7 +44,7 @@ test('every name our own readers ask a node of the page for does too', () => {
 });
 
 test('CONTROL: a name that is not in the list is found, written or taken out', () => {
-  assert.deepEqual(missing(namesIn('dom.scrollTop; const { offsetWidth: w, localName } = dom; /** dom.offsetTop */'.replace(/\/\*[\s\S]*?\*\//g, ''))), ['offsetWidth', 'scrollTop']);
+  assert.deepEqual(missing(namesIn(bare('dom.scrollTop; const { offsetWidth: w, localName } = dom; /** dom.offsetTop */'))), ['offsetWidth', 'scrollTop']);
 });
 
 test('the node a form with such a field stands in is held, at the top of the text; `name` and `title` close nothing', () => {
@@ -90,10 +91,10 @@ test('what decides asks by the platform\'s own methods, and every page is parsed
     for (const file of readdirSync(new URL(`${component}/src/`, COMPONENTS), { recursive: true })) {
       if (!file.endsWith('.ts')) continue;
       read++;
-      if (bare(readFileSync(new URL(`${component}/src/${file.replaceAll('\\', '/')}`, COMPONENTS), 'utf8')).includes('parseFromString')) parsing.push(`${component}/${file}`);
+      if (bare(readFileSync(new URL(`${component}/src/${posix(file)}`, COMPONENTS), 'utf8')).includes('parseFromString')) parsing.push(`${component}/${posix(file)}`);
     }
   assert.ok(read > 60, `CONTROL: the sources are read (${read})`);
   /** The one that asks the whole document, by the platform's own method. */
-  assert.deepEqual(parsing.map((file) => file.replaceAll('\\', '/')), ['markdown-editor/live/kept.ts'], 'a parsed page\'s `body` may be a picture of that name');
+  assert.deepEqual(parsing, ['markdown-editor/live/kept.ts'], 'a parsed page\'s `body` may be a picture of that name');
   assert.ok(bare(readFileSync(new URL('markdown-editor/src/live/kept.ts', COMPONENTS), 'utf8')).includes('window.Document.prototype.querySelector.call(new DOMParser().parseFromString('));
 });
