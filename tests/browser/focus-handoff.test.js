@@ -181,6 +181,21 @@ describe('focusHandoff', () => {
     expect([focused(), left], `${ON}: by id, gone`).to.deep.equal(['Approve e', [[3, 'xcd']]]);
   });
 
+  it('rows that are forms with a field named id: drawn anew with one fewer, that one alone has left by their ids, and none is named without', async () => {
+    const formOf = (name, id) => `<li><form ${id ? `id="form-${name}"` : ''}><input type="hidden" name="id" value="${name}"><b>${name}</b> <button type="button">Approve ${name}</button></form></li>`;
+    for (const [hasIds, next, gone] of [[true, 'c', 'b'], [false, 'c', '']]) {
+      const list = place({ items: () => box.querySelectorAll('form') });
+      const drawn = (names) => (list.innerHTML = [...names].map((name) => formOf(name, hasIds)).join(''));
+      drawn('abcde');
+      await settle();
+      button('b').focus();
+      drawn('acde');
+      await settle();
+      expect([focused(), left], `${ON}: ${hasIds ? 'ids' : 'no ids'}`).to.deep.equal([`Approve ${next}`, [[4, gone]]]);
+      handoff.release();
+    }
+  });
+
   it('a row added as one leaves: the old next row has the focus, and nothing is said of a list that is as long', async () => {
     const list = place();
     button('b').focus();

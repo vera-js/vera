@@ -1,6 +1,8 @@
 import type { FocusHandoff, FocusHandoffOptions } from './types.js';
 
 const CONTROLS = 'a[href],button,input,select,textarea,summary,[contenteditable],[tabindex]';
+/** The attribute: a row may be a form with a field named `id`. */
+const idOf = (row: Element): string => row.getAttribute('id') ?? '';
 const controlsOf = (row: Element): HTMLElement[] => [...row.querySelectorAll<HTMLElement>(CONTROLS)];
 
 /**
@@ -78,7 +80,7 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
     rows = [...items()];
     const here = new Set(rows);
     /** The same row: itself, or one drawn anew with its `id`. */
-    const nowOf = (row: Element): Element | undefined => (here.has(row) ? row : row.id === '' ? undefined : rows.find(({ id }) => id === row.id));
+    const nowOf = (row: Element): Element | undefined => (here.has(row) ? row : idOf(row) === '' ? undefined : rows.find((each) => idOf(each) === idOf(row)));
     const from = held;
     if (from !== null) {
       const now = nowOf(from);
@@ -103,7 +105,7 @@ export const focusHandoff = (host: HTMLElement, { items, target, empty, onLeave 
     if (fewer <= 0) return;
     const gone = before.filter((row) => nowOf(row) === undefined);
     /** More gone than fewer: some were drawn anew, and only an `id` tells which. */
-    onLeave?.(rows.length, gone.length === fewer ? gone : gone.filter(({ id }) => id !== ''));
+    onLeave?.(rows.length, gone.length === fewer ? gone : gone.filter((row) => idOf(row) !== ''));
   };
   const observer = new win.MutationObserver(onChange);
   observer.observe(host, { childList: true, subtree: true, attributes: true });
