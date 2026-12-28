@@ -257,7 +257,10 @@ from another machine, or after that is undone, has a variable changed.
   `tests/browser/input.test.js` asserts a served value comes back on every engine (the WebKit check), and typed text
   comes back "hello" on Chromium and Firefox (pinned: their own deletion does) and either answer on macOS WebKit, with
   the setter as its control. Safari itself was not measured (Playwright's build and synthetic keys only): whether a
-  native keystroke closes the undo step there is open. (Headless, 2026-11-22.)
+  native keystroke closes the undo step there is open. (Headless, 2026-11-22.) The same for a value typed over: "one"
+  typed over a served "old", then "old" over it, by keys, by `execCommand('insertText')` or by the inline edit's
+  Escape; one undo gave "one" on Chromium and Firefox, and "old" on WebKit in 5 of 5 each. (Headless, macOS 27.2,
+  2026-12-28.)
 - **In an input, `1ch` plus the `letter-spacing` is the digits' pitch, and `execCommand('insertText')` is cut by
   `maxlength` and undone.** Six digits in Consolas at 16 and 32px with `letter-spacing: 1.5em` sat within about 0.5px
   of `1ch + 1.5em` on all three engines, by their painted ink, and `scrollLeft` stayed 0 at the sixth. `insertText` of
@@ -2154,6 +2157,15 @@ from another machine, or after that is undone, has a variable changed.
   browser's own copy and cut come back whole. A page with nothing of ours, WebKit 27.2, headless and headed; Chromium 159 and Firefox 159 give both back (Windows 11,
   2026-12-23). WebKit on macOS was not read for this. Consequence: an editor that writes the clipboard itself, as ProseMirror does, cannot be pasted from there, and the
   row that cuts and pastes with real keys asks the engine first (`tests/browser/rich-text-editor.test.js`).
+- **On a Mac, Playwright's Chromium and WebKit bring no `paste` for Meta+Shift+V.** A plain `contenteditable` with nothing of ours: Meta+V one `paste` in all three
+  engines, Meta+Shift+V one in Firefox and none in the other two. Whether a person's own keys bring one there was not read. Consequence: a row that pastes as words asks
+  a plain box first and leaves that step out where nothing comes (`tests/browser/markdown-editor-unseen.test.js`); Windows and Linux hold it. (Chromium 159, Firefox 159,
+  WebKit 27.2, headless, macOS 27.2, 2026-12-27.)
+- **A "/" that a page leaves alone is Firefox's quick find, which takes the focus some milliseconds later.** With the focus on a button and "/" in a `<kbd>` of the page,
+  the button, or the field focused since, was blurred with no call of the page's and the sign in the `<kbd>` was selected. Seen now and then only, early in a page's life
+  and with many pages open: 12 times in three runs of 60 pages, none in the same three runs with the default of an untaken key prevented; never in Chromium or WebKit; and
+  not in 60 tries on one plain page alone. Consequence: a row that presses "/" where nothing takes it prevents the default once it has read the answer
+  (`tests/browser/input-shortcut.test.js`). (Firefox 159, headless, macOS 27.2, 2026-12-28.)
 - **A page-made `ClipboardEvent` has a copy of its `DataTransfer` in Firefox.** `new ClipboardEvent('copy', { clipboardData: data })`: what a listener set was
   in `event.clipboardData` on all three engines, and in `data` on Chromium and WebKit only. Consequence: a row reads the event's. (The same runs.)
 - **Playwright's WebKit on Windows has no color input.** `input.type = 'color'` read back as `text` there, and as `color` on Chromium and Firefox

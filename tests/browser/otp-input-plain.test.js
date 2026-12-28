@@ -8,7 +8,7 @@ import { flush, wire } from '../../packages/core/dist/development/vera.js';
 import { renderer } from '../../packages/renderer/dist/development/vera-renderer.js';
 import '../../packages/components/otp-input/dist/development/vera-otp-input.js';
 import '../../packages/components/otp-input/dist/development/vera-otp-input-plain.js';
-import { ENGINE, ON } from './engine.js';
+import { ON } from './engine.js';
 import { until } from './until.js';
 
 wire([renderer]);
@@ -80,7 +80,7 @@ describe('the plain code input', () => {
     const event = new InputEvent('beforeinput', { inputType: 'insertFromPaste', data: '123-456', bubbles: true, cancelable: true, composed: true });
     input.dispatchEvent(event);
     expect([event.defaultPrevented, input.value, log], ON).to.deep.equal([true, '123456', ['123456']]);
-    await sendKeys({ press: ENGINE.name === 'WebKit' && navigator.platform.startsWith('Mac') ? 'Meta+Z' : 'Control+Z' });
+    await sendKeys({ press: 'ControlOrMeta+z' });
     await until(() => input.value !== '123456', () => `${ON}: undone, of "${input.value}"`, 2000);
   });
 

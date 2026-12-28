@@ -16,7 +16,14 @@ const FIELD = '<vera-input shortcut="/"><input aria-label="Search"><kbd data-ver
 let box;
 /** The keys the document heard, each with whether it was taken: read after the element's own listener. */
 let keys;
-const onKey = (event) => keys.push([event.key, event.defaultPrevented]);
+/**
+ * A "/" nobody takes is Firefox's quick find: it looks the sign up in the page, finds the hint, and takes the focus away some milliseconds later, now and then in the middle of a row. So one
+ * that is typed nowhere is kept from the engine, once it is noted that the component left it alone.
+ */
+const onKey = (event) => {
+  keys.push([event.key, event.defaultPrevented]);
+  if (!event.composedPath()[0].closest?.('input,textarea,[contenteditable]')) event.preventDefault();
+};
 beforeEach(() => {
   keys = [];
   box = document.body.appendChild(document.createElement('div'));

@@ -126,8 +126,8 @@ it('bold pressed with nothing chosen is for the words typed next, over a space a
   }));
 
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
-/** Whether what a page itself puts on the clipboard comes back: not in Playwright's WebKit on Windows, with no editor in the page (docs/BROWSER-LEDGER.md). */
-const isClipboardKept = async () => {
+/** What a plain box, with no editor in the page, hears by `keys` once a page has put "of the page" on the clipboard itself; null where no paste comes. */
+const plainPaste = async (keys) => {
   const box = Object.assign(document.createElement('div'), { contentEditable: 'true', textContent: 'word' });
   document.body.append(box);
   let came = null;
@@ -139,29 +139,37 @@ const isClipboardKept = async () => {
     came = event.clipboardData.getData('text/plain');
     event.preventDefault();
   });
+  /** Heard after a paste would be. */
+  let up = false;
+  box.addEventListener('keyup', (event) => (up ||= event.key.toLowerCase() === 'v'));
   try {
     box.focus();
     getSelection().selectAllChildren(box);
     await sendKeys({ press: `${MOD}+c` });
-    await sendKeys({ press: `${MOD}+v` });
-    await until(() => came !== null, `${ON}: the control's paste is heard`, 2000);
-    return came === 'of the page';
+    await sendKeys({ press: keys });
+    await until(() => up || came !== null, `${ON}: CONTROL, ${keys} is heard`, 2000);
+    return came;
   } finally {
     box.remove();
   }
 };
 it('a copy goes out with its looks and comes back with them, and as words where words are asked for', async function () {
-  if (!(await isClipboardKept())) {
+  const PASTE = `${MOD}+v`;
+  const PASTE_WORDS = `${MOD}+Shift+v`;
+  /** Playwright's WebKit on Windows gives back nothing a page put there itself (docs/BROWSER-LEDGER.md). */
+  if ((await plainPaste(PASTE)) !== 'of the page') {
     expect(ENGINE?.name, 'the one engine known to lose it').to.equal('WebKit');
     this.skip();
   }
+  /** On a Mac, Playwright's Chromium and WebKit bring no paste for the second key, to any page (the same document). */
+  const isWordsKeyHeard = (await plainPaste(PASTE_WORDS)) !== null;
+  expect(isWordsKeyHeard || (MOD === 'Meta' && ENGINE?.name !== 'Firefox'), `${ON}: CONTROL, ${PASTE_WORDS} pastes`).to.equal(true);
   await over('a **bold** c', 4, async ({ view, reads }) => {
-    const mod = MOD;
     view.dispatch({ selection: { anchor: 6, head: 11 } });
-    await sendKeys({ press: `${mod}+c` });
+    await sendKeys({ press: `${MOD}+c` });
     view.dispatch({ selection: { anchor: 12 } });
-    await reads({ press: `${mod}+v` }, 'a **bold** c**ld** ', 'a bold cld ');
-    await reads({ press: `${mod}+Shift+v` }, 'a **bold** c**ld** ld ', 'a bold cld ld ');
+    await reads({ press: PASTE }, 'a **bold** c**ld** ', 'a bold cld ');
+    if (isWordsKeyHeard) await reads({ press: PASTE_WORDS }, 'a **bold** c**ld** ld ', 'a bold cld ld ');
   });
 });
 
