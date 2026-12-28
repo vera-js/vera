@@ -1925,6 +1925,10 @@ from another machine, or after that is undone, has a variable changed.
   2026-11-20, `tests/ssr-dom-surface.test.mjs` red there until the runtime's own globals were told apart from the
   shim's. Consequence: `typeof sessionStorage` does not mean "in a browser" on a server; `@verajs/ssr` warns once per
   process that has storage, and components test `isServer` from `@verajs/core` instead.
+- **V8 holds an object for as long as it compiles a hot function in the background, through every forced gc.** 30 elements removed and collected with `--expose-gc`, six times: one more than without a framework stayed alive once in CI
+  (Node 26.15), in none of some 1,100 runs on two machines, and in 60 of 60 with V8's own `--concurrent-recompilation-delay=400` (Node 24.24 the same, 20 of 20). 900 ms and another gc later it was gone (20 of 20), and with
+  `--no-concurrent-recompilation` it never stayed (40 of 40). (macOS and Linux, 2026-12-28.) Consequence: a count of what is still alive that must be exact runs its child with `--no-concurrent-recompilation`
+  (`tests/renderer-native-elements.test.mjs`); one element more, once, on a busy machine is first looked at so.
 - **Inspecting a cross-realm DOM object (an iframe's `ShadowRoot`) in a chai failure message never finishes**, so a
   failing browser assertion reads as a suite TIMEOUT. Consequence: assert booleans for values from another document.
   (2026-10-01)

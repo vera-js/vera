@@ -126,8 +126,12 @@ test('a DIRECT child with a slot attribute is said in development (it renders no
   assert.equal(said.filter((m) => m.includes('native-host-slot-attribute')).length, 1, `said once, by its code (${said.join(' | ')})`);
 });
 
-/** The child: one mode per process; gc as the instrument; the built-in hosts' elements counted through WeakRefs. */
-const child = (mode, fw = true) => JSON.parse(execFileSync(process.execPath, [...(isProduction ? [] : ['--conditions', 'development']), '--expose-gc', '--no-warnings', '--input-type=module', '-e', `
+/**
+ * The child: one mode per process; gc as the instrument; the built-in hosts' elements counted through WeakRefs. V8 compiles a hot function in the background, and until that has ended it holds
+ * what the function was given: one host of 30 stayed alive through every gc on a busy machine (CI, Node 26), and in 60 runs of 60 with `--concurrent-recompilation-delay=400`, until the compile was
+ * over. So here it is not done in the background.
+ */
+const child = (mode, fw = true) => JSON.parse(execFileSync(process.execPath, [...(isProduction ? [] : ['--conditions', 'development']), '--expose-gc', '--no-concurrent-recompilation', '--no-warnings', '--input-type=module', '-e', `
   ${mode === 'with-ssr' ? "await import('@verajs/ssr');" : ''}
   import { JSDOM } from 'jsdom';
   const dom = new JSDOM('<!doctype html><body></body>');
