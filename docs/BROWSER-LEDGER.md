@@ -2424,7 +2424,10 @@ from another machine, or after that is undone, has a variable changed.
   removed frame matters is not known (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-25; not tried on macOS).
   **2026-12-26, Linux (CI, WebKit 27 by Playwright): it comes with every frame left in the page too,** in 2 of the file's 6 such rows in one run: five modules fetched within 11 ms, 15 s later nothing had run, no error. **2026-12-27, Linux again: three such frames, opened one after another, were
   lost to one row,** each given 5 s, while the file's other rows ran; so a second and a third frame are no sure way out.
-  Consequence: a test that writes frame after frame takes them away when its last row has ended, and on WebKit begins a row anew whose script never ran (`tests/browser/select-late-options.test.js`).
+  **2026-12-28, Linux, the cause of those: while a page of `document.open` is still open, a `<script type="module" async>` that was WRITTEN into it does not run.** 107 of 120 such frames had run nothing after 1.5 to 4 s, 24 of 24
+  with a module of nothing but an import, no code of ours in it; the same script put in by hand (`head.append`) was lost in none of 144, and written with the page closed right after in none of 24. So beginning anew was no way out: six
+  frames were lost in a row in CI. (Playwright's WebKit 27.2, headless, Ubuntu 26.04 arm64, and CI's x64 by its reds.) On Windows and macOS such a script does run.
+  Consequence: a test that writes a page in pieces puts its script in by hand, and one that writes frame after frame takes them away when its last row has ended (`tests/browser/select-late-options.test.js`).
 - **On Windows, a drag in Playwright's WebKit replaces what is on the clipboard.** A plain page: `lis` copied by keys, a `draggable` element dragged with the mouse and dropped, then a paste by keys. After a dragged link the
   paste gave the link's address, after a dragged `<span>` nothing, and `lis` with no drag between, twice each. Chromium and Firefox gave `lis` each time (WebKit 27.2 by Playwright, headless, Windows 11, 2026-12-26; not tried on
   macOS). The clipboard is the machine's, so a drag in one test page changes what another pastes. Consequence: a row that pastes by keys copies right before, and says what the clipboard holds when the paste is another
