@@ -128,3 +128,18 @@ it("a list is drawn while the focus is in a form that has a field named parentNo
     }
   }
 });
+
+it('a row that is a form with a button named remove leaves with its item, and with the template (CONTROL: another name)', async () => {
+  for (const name of ['q', 'remove']) {
+    const host = await mount(`<div data-vd-state="{ todos: ${items(1, 2, 3)} }"><template data-vd-each="todos as todo" data-vd-each-key="todo.id"><form><button type="button" name="${name}" data-vd-text="todo.id"></button></form></template></div>`);
+    const state = stateOf(host.firstElementChild);
+    const shown = () => [...host.querySelectorAll('form')].map((form) => form.textContent).join('');
+    expect(shown(), name).to.equal('123');
+    state.todos = [state.todos[2], state.todos[0]];
+    await settled();
+    expect(shown(), name).to.equal('31');
+    host.querySelector('template').removeAttribute('data-vd-each');
+    await settled();
+    expect(shown(), `${name}, the template no list any more`).to.equal('');
+  }
+});

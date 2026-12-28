@@ -33,8 +33,8 @@ const NAME = /^[A-Za-z_][\w-]*$/;
 const ATTRIBUTE = 'data-vd-each';
 /** A row's key, on the row, and how many rows there are, on the template: how a served page's rows are found again. No directive's name, so nothing asks who claims it. */
 const ROW = 'data-vera-each';
-/** Called on the node, never asked of it: a form's field can stand in for it (`own-reads.ts`), and a climb that asks the form then never ends. */
-const [parentOf] = own('parentNode') as [(this: Node) => Node | null];
+/** Called on the node, never asked of it: a form's field can stand in for either (`own-reads.ts`). A climb that asks the form never ends, and a row that is a form with a button named `remove` would stay. */
+const [parentOf, drop] = own('parentNode remove') as [(this: Node) => Node | null, (this: Node) => void];
 
 type Row = { readonly _el: Element; readonly _write: ProvidedWrite; _at: number; _item: unknown };
 
@@ -192,7 +192,7 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
       next.set(key, one);
     }
     rows = next;
-    for (const gone of old.values()) gone._el.remove();
+    for (const gone of old.values()) drop.call(gone._el);
     /** On the page at every length, for a server, a start after this one and a copy of the page alike. */
     if (el.getAttribute(ROW) !== String(next.size)) el.setAttribute(ROW, String(next.size));
     /** The child of the list's parent that has the focus in it: a row, or something else. */
@@ -232,7 +232,7 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     /** The rows stay beside a template that is only leaving with its parent, or starting again: the next start takes them over. */
     end: () => {
       if (rows === null || (el.hasAttribute(ATTRIBUTE) && el.nextElementSibling?.hasAttribute(ROW))) return;
-      for (const gone of rows.values()) gone._el.remove();
+      for (const gone of rows.values()) drop.call(gone._el);
       el.removeAttribute(ROW);
     },
   };
