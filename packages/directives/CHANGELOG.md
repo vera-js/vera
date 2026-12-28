@@ -1,5 +1,11 @@
 # @verajs/directives
 
+## 0.3.6
+
+### Patch Changes
+
+- 2d3ec78: `data-vd-each`: a list is drawn while the focus is in a form with a field named `parentNode`, where the page had stopped answering, and a row that is a form with a button named `remove` leaves with its item.
+
 ## 0.3.5
 
 ### Patch Changes
