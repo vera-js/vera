@@ -64,7 +64,8 @@ it('held down it types nothing in the field it went to (CONTROL: another key doe
   await sendKeys({ up: '/' });
   await sendKeys({ press: 'a' });
   await until(() => input.value.includes('a'), `${ON}: CONTROL`, 2000);
-  expect([input.value, keys.filter(([key]) => key === '/').length], ON).to.deep.equal(['a', 3]);
+  expect(input.value, ON).to.equal('a');
+  expect(keys, `${ON}: each is taken, the repeated ones too, and the other key isn't`).to.deep.equal([['/', true], ['/', true], ['/', true], ['a', false]]);
 });
 
 it('typed in a textarea, in editable text or in a field inside a shadow root it stays there (CONTROL: from a button it goes)', async () => {

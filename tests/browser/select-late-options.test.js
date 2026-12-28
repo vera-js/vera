@@ -8,7 +8,7 @@ import { frames, until } from './until.js';
 
 /**
  * Put in by hand and not written: Playwright's WebKit on Linux runs no `<script type="module" async>` that was written into a page before that page is closed, one of nothing but an import
- * included (24 of 24; put in by hand none of 24 was lost), and these pages are open for as long as the row wants them to be (docs/BROWSER-LEDGER.md).
+ * included (24 of 24; put in by hand none of 144 was lost), and these pages are open for as long as the row wants them to be (docs/BROWSER-LEDGER.md).
  */
 const land = (page) => page.head.append(Object.assign(page.createElement('script'), { type: 'module', src: new URL('./fixtures/select-late.js', import.meta.url).href }));
 const LISTS = {
@@ -37,7 +37,7 @@ const read = (form, name) => {
   };
 };
 
-/** Waits until the select's script has run in the frame. To be asked for before the script is written, so it can say what the frame met. */
+/** Waits until the select's script has run in the frame. To be asked for before the script is put in, so it can say what the frame met. */
 const definedIn = (frame) => {
   const says = frameSays(frame);
   return () => until(() => frame.contentWindow.customElements.get('vera-select'), () => `the select is defined in the frame; ${says()}`, 15000);

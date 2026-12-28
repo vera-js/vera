@@ -96,7 +96,7 @@ describe('the plain inline edit', () => {
     expect(log, ON).to.deep.equal(['two']);
   });
 
-  it('a value typed over by hand in a field of the page is undone to the one typed before it, but in WebKit on a Mac (the PIN of the row below)', async () => {
+  it('a value typed over by hand in a field of the page is undone to another; WebKit on a Mac may undo nothing that shows (the PIN of the row below)', async () => {
     const field = (await mount('<input aria-label="T" value="old">')).firstChild;
     field.focus();
     field.select();
@@ -118,8 +118,14 @@ describe('the plain inline edit', () => {
     field.focus();
     field.select();
     await sendKeys({ type: 'one' });
+    const put = [];
+    const heard = (event) => put.push([event.inputType, event.isTrusted]);
+    field.addEventListener('input', heard);
     await sendKeys({ press: 'Escape' });
+    field.removeEventListener('input', heard);
     expect(field.value, ON).to.equal('old');
+    /** By the engine's own hand, which is what makes it one to undo. In WebKit on a Mac nothing else here can tell. */
+    expect(put, ON).to.deep.equal([['insertText', true]]);
     await sendKeys({ press: 'ControlOrMeta+z' });
     /** On a Mac, Playwright's WebKit takes the typing back with it, as it does for a value typed over by hand: the pin. */
     if (!MAC_WEBKIT) await until(() => field.value !== 'old', () => `${ON}: undone, of "${field.value}"`, 2000);
