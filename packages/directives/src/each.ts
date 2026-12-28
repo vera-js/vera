@@ -24,6 +24,7 @@
  *   other reader of the list sees the change, and saving it does.
  */
 import { bridge } from './bridge.js';
+import { own } from './own-reads.js';
 import type { Ctx, Directive, EngineConnector, EngineSeams, ProvidedWrite } from './types.js';
 
 /** `todos`, `group.todos as todo`, `@todos as todo`: where the list is read, and an item's name in a row. */
@@ -32,6 +33,8 @@ const NAME = /^[A-Za-z_][\w-]*$/;
 const ATTRIBUTE = 'data-vd-each';
 /** A row's key, on the row, and how many rows there are, on the template: how a served page's rows are found again. No directive's name, so nothing asks who claims it. */
 const ROW = 'data-vera-each';
+/** Called on the node, never asked of it: a form's field can stand in for it (`own-reads.ts`), and a climb that asks the form then never ends. */
+const [parentOf] = own('parentNode') as [(this: Node) => Node | null];
 
 type Row = { readonly _el: Element; readonly _write: ProvidedWrite; _at: number; _item: unknown };
 
@@ -194,14 +197,14 @@ const listOf = (el: Element, ctx: Ctx, provide: EngineSeams['provide']): { draw:
     if (el.getAttribute(ROW) !== String(next.size)) el.setAttribute(ROW, String(next.size));
     /** The child of the list's parent that has the focus in it: a row, or something else. */
     let focused: Node | null = (el.getRootNode() as Partial<DocumentOrShadowRoot>).activeElement ?? null;
-    while (focused !== null && focused.parentNode !== parent) focused = focused.parentNode;
+    for (let over; focused !== null && (over = parentOf.call(focused)) !== parent; ) focused = over;
     const order = [...next.values()];
     const held = focused === null ? -1 : order.findIndex(({ _el }) => _el === focused);
     const stay = settledPlaces(was, held >= 0 && was[held]! >= 0 ? held : -1);
     let last: Element = el;
     order.forEach(({ _el }, at) => {
       /** A row that stays by our reckoning may have been moved or taken out by someone else: 4 is a sibling further on. */
-      if (!stay.has(at) || (last.nextSibling !== _el && (_el.parentNode !== parent || last.compareDocumentPosition(_el) !== 4))) /*@__NOINLINE__*/ place(parent, _el, last.nextSibling);
+      if (!stay.has(at) || (last.nextSibling !== _el && (parentOf.call(_el) !== parent || last.compareDocumentPosition(_el) !== 4))) /*@__NOINLINE__*/ place(parent, _el, last.nextSibling);
       last = _el;
     });
   };

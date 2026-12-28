@@ -104,3 +104,27 @@ it('nothing in the pattern loads or runs before there is an item', async () => {
   await until(() => window.eachRan.includes('img'), "the row's picture", 5000);
   delete window.eachRan;
 });
+
+it("a list is drawn while the focus is in a form that has a field named parentNode, in or beside the list (CONTROL: another name)", async () => {
+  for (const name of ['q', 'parentNode']) {
+    const host = await mount(`<form><input id="in"><div data-vd-untrusted><input type="hidden" name="${name}"></div></form>
+      <ul data-vd-state="{ todos: ${items(1, 2)} }"><template data-vd-each="todos as todo" data-vd-each-key="todo.id"><li><form><input class="own"><input type="hidden" name="${name}"></form></li></template></ul>`);
+    /** A climb that asks the forms goes round for good: here it ends in an error, so that the row fails and the page lives. */
+    let asked = 0;
+    for (const field of host.querySelectorAll('[type="hidden"]'))
+      Object.defineProperty(field, 'parentNode', {
+        get() {
+          if (++asked > 50) throw new Error('the climb goes round');
+          return this.parentElement;
+        },
+      });
+    const state = stateOf(host.querySelector('ul'));
+    for (const [input, count] of [[host.querySelector('#in'), 3], [host.querySelector('.own'), 4]]) {
+      input.focus();
+      state.todos = [...state.todos, { id: 10 + count, title: 'new' }];
+      await settled();
+      expect(host.querySelectorAll('li').length, `${name}, ${count}`).to.equal(count);
+      expect(document.activeElement === input, `${name}, the focus`).to.equal(true);
+    }
+  }
+});
