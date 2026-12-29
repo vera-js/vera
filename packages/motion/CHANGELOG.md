@@ -1,5 +1,11 @@
 # @verajs/motion
 
+## 0.2.5
+
+### Patch Changes
+
+- 0174eaa: `stagger` gives its children their places, and their order on the way back, whatever the fields of a form around them are called. It no longer writes `--vm-sn` on the parent.
+
 ## 0.2.4
 
 ### Patch Changes
