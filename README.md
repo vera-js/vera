@@ -66,7 +66,7 @@ No virtual DOM. No framework runtime shipped to the client. No third-party runti
 | `@verajs/motion/springs` | 523 B | 389 B |
 | `@verajs/motion/starter` | 24.61 KB | 9.52 KB |
 | `@verajs/motion/starter-lite` | 16.85 KB | 6.91 KB |
-| `@verajs/motion/stagger` | 1.56 KB | 785 B |
+| `@verajs/motion/stagger` | 1.59 KB | 846 B |
 | `@verajs/motion/keyframes` | 15.54 KB | 6.48 KB |
 | `@verajs/motion/tween` | 1.88 KB | 1.06 KB |
 | `@verajs/motion/playback` | 1.81 KB | 909 B |

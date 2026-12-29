@@ -180,7 +180,7 @@ describing the bytes honestly.)*
 | `@verajs/motion/springs` | 389 B | spring easings for the lean host |
 | `@verajs/motion/starter` | 9 751 B | the reveal page in one file: the kernel and the whole motion bundle |
 | `@verajs/motion/starter-lite` | 7 073 B | the reveal page at its smallest: the kernel, the lean host, play-once and presets |
-| `@verajs/motion/stagger` | 785 B | staggered children for the lean host |
+| `@verajs/motion/stagger` | 846 B | staggered children for the lean host |
 | `@verajs/motion/keyframes` | 6 637 B | multi-step plays and loops for the lean host |
 | `@verajs/motion/tween` | 1 082 B | a number over time |
 | `@verajs/motion/playback` | 909 B | an element's motion from script |

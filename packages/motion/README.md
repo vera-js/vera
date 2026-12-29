@@ -71,7 +71,7 @@ for the lean host's elements).
 | `./host-ssr` | <!--size:motion-host-ssr.gzip.bytes-->6 427 B<!--/size:motion-host-ssr.gzip.bytes--> | the lean host on a server: `renderHostMotion(document, { wire })` serves every element the lean client plays; a page that wires `./kinetics` imports it from `./ssr` |
 | `./presets` | <!--size:motion-presets.gzip.bytes-->490 B<!--/size:motion-presets.gzip.bytes--> | opt-in: named motions (`fade-up`, `zoom-in`, …) |
 | `./springs` | <!--size:motion-springs.gzip.bytes-->389 B<!--/size:motion-springs.gzip.bytes--> | opt-in: `ease: 'spring(0.3)'`, sampled into a `linear()` curve |
-| `./stagger` | <!--size:motion-stagger.gzip.bytes-->785 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
+| `./stagger` | <!--size:motion-stagger.gzip.bytes-->846 B<!--/size:motion-stagger.gzip.bytes--> | opt-in: a parent's `stagger: 10` delays each motion child by that percent of its `play`, in mirrored order on the way back (the last in leaves first) |
 | `./keyframes` | <!--size:motion-keyframes.gzip.bytes-->6 637 B<!--/size:motion-keyframes.gzip.bytes--> | opt-in: played lists of three stops or more (`'0, -20, 0'`), and `loop`, as a CSS animation |
 | `./tween` | <!--size:motion-tween.gzip.bytes-->1 082 B<!--/size:motion-tween.gzip.bytes--> | a number over time, for a counter, a canvas or a chart: no element, no kernel (see [A number over time](#a-number-over-time)) |
 | `./playback` | <!--size:motion-playback.gzip.bytes-->909 B<!--/size:motion-playback.gzip.bytes--> | play, pause, reverse and seek an element's motion from script (see [Playing from script](#playing-from-script)) |

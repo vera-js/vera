@@ -128,13 +128,15 @@ const allowedFor = (p) => {
   return allowed;
 };
 /**
- * **One bundle inlines another package by design**, named here with the one package it may carry, by bundle file (both
- * builds): `vera-motion-starter` and `vera-motion-starter-lite` are the reveal page in one file, the directives kernel
+ * **Three bundles inline another package's source by design**, named here with what each may carry, by bundle file (both
+ * builds): a package, or one file of it. `vera-motion-starter` and `vera-motion-starter-lite` are the reveal page in one file, the directives kernel
  * built in beside the motion host, so a page loads it alone (`packages/motion/src/starter-entry.ts`, `starter-lite-entry.ts`). Declaring `@verajs/directives` instead would keep
- * the kernel external in the development build, which would then be two files. Every other motion bundle is held to the
- * rule above, and an allowance no bundle uses fails, so it cannot outlive the bundle.
+ * the kernel external in the development build, which would then be two files. `vera-motion-stagger` carries one file, the
+ * platform's own getters and methods called on a node (`own-reads.ts`): it holds no state and no kernel, so a page runs no
+ * second one by it. Any other file of directives in it fails, every other motion bundle is held to the rule above, and an
+ * allowance no bundle uses fails, so it cannot outlive its use.
  */
-const INLINES = { 'vera-motion-starter': 'directives', 'vera-motion-starter-lite': 'directives' };
+const INLINES = { 'vera-motion-starter': 'directives', 'vera-motion-starter-lite': 'directives', 'vera-motion-stagger': 'directives/src/own-reads.ts' };
 /** Split on either separator: `join` writes `\` on Windows, where splitting on `/` alone returned the whole path, so no
  *  allowance matched and the starter's kernel read as another package's source there (green on macOS and Linux). */
 const bundleName = (file) => file.split(/[\\/]/).pop().replace(/(?:\.min)?\.js$/, '');
@@ -152,7 +154,8 @@ for (const p of packages)
         /** `../src/x.ts` is the package's own; `../../<dir>/src/x.ts` another package's. */
         const dir = /^(?:\.\.\/)+([a-z-]+)\/src\//.exec(source)?.[1];
         if (dir === undefined || source.startsWith('../src/') || allowed.has(dir)) continue;
-        if (INLINES[bundleName(file)] === dir) used.add(bundleName(file));
+        const inlined = INLINES[bundleName(file)];
+        if (inlined === dir || inlined === source.replace(/^(?:\.\.\/)+/, '')) used.add(bundleName(file));
         else foreign.add(`${dir} (${source})`);
       }
     assert.deepEqual([...foreign], [], `${p.name}'s bundles were built from another package's source`);

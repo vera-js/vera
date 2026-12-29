@@ -298,19 +298,26 @@ test('STAGGER: each motion child of a staggered parent is offset by its place, a
   assert.notEqual(lone.getAttribute('data-vm-motion'), items[0].getAttribute('data-vm-motion'), 'CONTROL: an unstaggered element has its own rules, with no delay');
 });
 
-test('STAGGER, the way back: the group\'s last offset is written once on the parent, and each child\'s offset back as it leaves (the last in leaves first)', async () => {
+/** A group's last offset, as its way back shows it: what a child that leaves is told to wait, and its own offset. */
+const spanOf = (p, child) => {
+  p.enter(child, false, 900);
+  const [back, own] = ['--vm-sb', '--vm-so'].map((name) => child.style.getPropertyValue(name));
+  return back && String(+(+back + +own).toFixed(6));
+};
+
+test('STAGGER, the way back: starting a group writes nothing on the parent, and each child\'s offset back is written as it leaves (the last in leaves first)', async () => {
   const child = `{ keyframes: { opacity: '0, 1' }, play: 0.6 }`;
   const p = await page(`<ul id="u" data-vd-motion="{ stagger: 10 }"><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li><li data-vd-motion="${child}"></li></ul>`);
   await warnings(() => p.kernel.wireDirectives([p.motionHost, p.intersection, p.stagger]));
   await new Promise((r) => setTimeout(r, 0));
   const items = [...p.doc.querySelectorAll('li')];
-  assert.equal(p.doc.getElementById('u').style.getPropertyValue('--vm-sn'), '0.2', 'the span, once, on the parent');
+  assert.equal(p.doc.getElementById('u').hasAttribute('style'), false, 'nothing written on the parent');
   assert.deepEqual(items.map((li) => li.style.getPropertyValue('--vm-sb')), ['', '', ''], 'nothing written per child as the group starts');
   for (const li of items) p.enter(li, true);
   assert.deepEqual(items.map((li) => li.hasAttribute('data-vm-on')), [true, true, true], 'CONTROL: all three played');
   for (const li of items) p.enter(li, false, 900);
   assert.deepEqual(items.map((li) => li.hasAttribute('data-vm-on')), [false, false, false], 'CONTROL: all three left through the bottom');
-  assert.deepEqual(items.map((li) => Number(li.style.getPropertyValue('--vm-sb'))), [0.2, 0.1, 0], 'the offset back: the span minus each child\'s own');
+  assert.deepEqual(items.map((li) => Number(li.style.getPropertyValue('--vm-sb'))), [0.2, 0.1, 0], 'the offset back: the group\'s last minus each child\'s own');
   assert.match(p.rules().join('\n'), /transition-delay: calc\(var\(--vm-sb, 0\) \* 0\.6s\)/, 'resting delays by the offset back');
 });
 
@@ -597,7 +604,7 @@ test('a nested list with a stagger of its own takes no place in the outer group'
   const read = (selector, property) => [...p.doc.querySelectorAll(selector)].map((el) => el.style.getPropertyValue(property));
   assert.deepEqual(read('ol > li', '--vm-so'), ['0', '0.3'], 'CONTROL: the nested group runs its own');
   assert.deepEqual(read('#u > li[data-vd-motion]', '--vm-so'), ['0', '0.1'], 'the outer list starts with its first item');
-  assert.deepEqual(read('#u, ol', '--vm-sn'), ['0.1', '0.3'], 'and ends with its last');
+  assert.deepEqual(['#u > li[data-vd-motion]', 'ol > li'].map((one) => spanOf(p, p.doc.querySelector(one))), ['0.1', '0.3'], 'and ends with its last');
   assert.deepEqual(read('ol', '--vm-so'), [''], 'the nested list itself is offset by nothing');
 });
 
@@ -621,7 +628,7 @@ const staggered = async (body = '') => {
       return li;
     },
     offsets: (parent = u) => [...parent.children].map((el) => el.style.getPropertyValue('--vm-so')),
-    span: (parent = u) => parent.style.getPropertyValue('--vm-sn'),
+    span: (parent = u) => spanOf(p, parent.lastElementChild),
   };
 };
 const PLAYED = "{ keyframes: { opacity: '0, 1' }, play: 1 }";
@@ -727,8 +734,8 @@ test('editing a stagger parent gives its children the new offsets, and taking th
   const names = () => [...p.doc.querySelectorAll('#u > li[data-vd-motion]')].map((el) => el.getAttribute('data-vm-motion'));
   const before = names();
   assert.deepEqual(await edit('{ stagger: 40 }'), [['0', '0.4'], ['0', '0.3']]);
-  assert.equal(u.style.getPropertyValue('--vm-sn'), '0.4', 'the group\'s span is the new one');
+  assert.equal(spanOf(p, u.firstElementChild), '0.4', 'the group\'s last offset is the new one');
   assert.deepEqual(await edit(null), [['', ''], ['0', '0.3']]);
   assert.ok(names().every((name, i) => name && name !== before[i]), 'and each runs the motion with no delay in it');
-  assert.equal(u.style.getPropertyValue('--vm-sn'), '');
+  assert.equal(spanOf(p, u.firstElementChild), '', 'and leaves with no wait');
 });

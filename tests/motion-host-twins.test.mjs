@@ -78,13 +78,11 @@ test('the lean stagger property, in the intersection driver and the stagger modu
   }
 });
 
-test('the lean stagger-back property, in the intersection driver, is the full engine\'s STAGGER_BACK_PROPERTY (the stagger module writes the group\'s span instead)', async () => {
+test('the lean stagger-back property, in the intersection driver, is the full engine\'s STAGGER_BACK_PROPERTY and the stagger module, which writes it', async () => {
   const { STAGGER_BACK_PROPERTY, STAGGER_PROPERTY } = (await load('motion/internal')).keyframeRegistry;
   assert.match(STAGGER_BACK_PROPERTY, /^--vm-/, 'CONTROL: the full engine must export its stagger-back property');
   assert.notEqual(STAGGER_BACK_PROPERTY, STAGGER_PROPERTY, 'CONTROL: the way back has its own property');
-  const staggerText = readFileSync(fileURLToPath(distUrl('motion/stagger')), 'utf8');
-  assert.ok(staggerText.includes('--vm-sn'), 'CONTROL: the stagger module writes the group span the driver reads');
-  for (const bundle of ['motion/intersection']) {
+  for (const bundle of ['motion/intersection', 'motion/stagger']) {
     const text = readFileSync(fileURLToPath(distUrl(bundle)), 'utf8');
     assert.ok(text.includes(STAGGER_BACK_PROPERTY), `the lean ${bundle} bundle must name ${STAGGER_BACK_PROPERTY}; it names ${[...new Set(text.match(/--vm-[a-z0-9]+/g) ?? [])].join(', ') || 'no --vm- property'}`);
   }
