@@ -341,7 +341,8 @@ describe('multi-step plays and loops in a real engine', () => {
       const el = mount(`{ play: 0.3, ease: 'linear', loop: ${count}, keyframes: { translate-x: '0, 100' } }`);
       await until(() => el.getAnimations()[0]?.playState === 'finished', 'its count', 4000);
       const rest = count === '2' ? 100 : 0;
-      expect(across(el), 'CONTROL: where its last pass ended').to.equal(rest);
+      /** WebKit says `finished` between two frames, with the last frame's style still on the element (3 of 100, once in a full run). */
+      await until(() => across(el) === rest, 'CONTROL: where its last pass ended', 1000);
       const events = [];
       el.addEventListener('animationstart', () => events.push('start'));
       await turned('reduce');
