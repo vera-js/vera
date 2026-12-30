@@ -326,14 +326,16 @@ const seeded = (seed) => () => {
 /**
  * The same rules over strings nobody chose: start and end tags of one family, in any order. Every tree given is parse5's.
  * The floors hold that trees are given at all: a parser that declined everything would pass the rest. Every table is given one.
+ * CI adds a seed no run has had, so each floor stands six standard deviations under the mean of 271 seeds (761, 745, 279, 600 and 666
+ * trees of 2,000, in the order below). A parser that declines every end tag left out gives at most 57 in any of them (61 seeds).
  */
 test('start and end tags of one family in any order: a tree is the one parse5 builds, or none', () => {
   const FAMILIES = [
-    { names: ['option', 'optgroup'], around: '', floor: 700 },
-    { names: ['option', 'optgroup'], around: 'select', floor: 700 },
-    { names: ['li', 'ul', 'p'], around: 'ul', floor: 250 },
-    { names: ['dt', 'dd', 'p'], around: 'dl', floor: 550 },
-    { names: ['rt', 'rp'], around: 'ruby', floor: 600 },
+    { names: ['option', 'optgroup'], around: '', floor: 620 },
+    { names: ['option', 'optgroup'], around: 'select', floor: 620 },
+    { names: ['li', 'ul', 'p'], around: 'ul', floor: 190 },
+    { names: ['dt', 'dd', 'p'], around: 'dl', floor: 470 },
+    { names: ['rt', 'rp'], around: 'ruby', floor: 530 },
   ];
   /** A table by its grammar, for in any order nearly every string breaks it: each end tag a page may leave out is, or isn't. */
   const table = (random) => {
