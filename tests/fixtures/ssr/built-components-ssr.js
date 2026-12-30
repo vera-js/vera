@@ -34,6 +34,39 @@ customElements.define('built-host-ssr', class extends HTMLElement {
   }
 });
 
+/** Two shapes whose elements' `constructor` is not the class that was registered. */
+class Wrapped extends HTMLElement {
+  connectedCallback() {
+    this.innerHTML = `<i>${this.given ?? 'nothing given'}</i>`;
+  }
+}
+customElements.define('built-proxied-ssr', new Proxy(Wrapped, {}));
+function Old() {
+  return Reflect.construct(HTMLElement, [], Old);
+}
+Old.prototype = Object.create(HTMLElement.prototype);
+Old.prototype.connectedCallback = Wrapped.prototype.connectedCallback;
+customElements.define('built-old-ssr', Old);
+customElements.define('built-shapes-ssr', class extends HTMLElement {
+  connectedCallback() {
+    this.innerHTML = '<u></u>';
+    const mark = this.firstElementChild;
+    for (const tag of ['built-proxied-ssr', 'built-old-ssr'])
+      for (const way of ['appendChild', 'insertBefore']) {
+        const kid = document.createElement(tag);
+        kid.given = `${tag} ${way}`;
+        PLACE[way](this, kid, mark);
+      }
+  }
+});
+
+/** A shadow host: with light-DOM slots wired, its children are held out for the render and put back after it. */
+customElements.define('built-shadow-ssr', class extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>';
+  }
+});
+
 /** The child is PARSED from the host's markup and moved: the tag is all it has, and its own code runs once, where it ends. */
 customElements.define('built-mover-ssr', class extends HTMLElement {
   connectedCallback() {

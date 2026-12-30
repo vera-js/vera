@@ -1053,10 +1053,14 @@ export class ContainerShim extends NodeBaseShim {
        * markup renders THIS instance, with what it was given, and not a new one built from the tag it writes (see
        * `pendingInstances`). Only `appendChild` marked, so `insertBefore`, `before`, `after`, `replaceWith` and
        * `replaceChild` served the component without it. An element PARSED from a component's tag is no instance (a
-       * parse constructs none) and is never marked: moved, it was rendered as the component and ran none of its code.
+       * parse constructs none) and is never marked: moved, or put back under its shadow host, it was served empty, as
+       * the component with none of its code run. Asked by `instanceof`, which a class registered through a Proxy and a
+       * function-style one answer too; `constructor` names neither.
        */
-      if (node.nodeType === 1 && !(node as ElementShim)._rendered && registry.get((node as ElementShim).localName) === (node.constructor as unknown))
-        markPending(node as ElementShim);
+      if (node.nodeType === 1 && !(node as ElementShim)._rendered) {
+        const Class = registry.get((node as ElementShim).localName);
+        if (Class !== undefined && (node as unknown) instanceof Class) markPending(node as ElementShim);
+      }
       incoming = [node];
     } else incoming = [(node as unknown as DuckNode)?.innerHTML ?? ''];
     for (const entry of incoming)
@@ -2467,8 +2471,9 @@ export class ElementShim extends ContainerShim {
   }
   getElementsByTagNameNS(namespace: string | null, name: string): ElementShim[] {
     parseChunks(this);
-    const ns = namespace === '' ? null : namespace;
-    return select.descendantsOf(this).filter((element) => (name === '*' || element.localName === name) && (ns === '*' || element.namespaceURI === ns));
+    const ns = namespace === undefined || namespace === '' ? null : namespace;
+    const exact = `${name}`;
+    return select.descendantsOf(this).filter((element) => (exact === '*' || element.localName === exact) && (ns === '*' || element.namespaceURI === ns));
   }
   getElementsByClassName(names: string): ElementShim[] {
     parseChunks(this);

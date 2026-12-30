@@ -34,6 +34,27 @@ test('a component parsed from markup and moved is rendered from its tag, once, w
   }
 });
 
+test('a class registered through a Proxy, and a function-style one, keep what they were given', async () => {
+  const html = await render('built-shapes-ssr');
+  const kid = (tag, way) => `<${tag}><i>${tag} ${way}</i></${tag}>`;
+  assert.equal(
+    html,
+    `<built-shapes-ssr>${kid('built-proxied-ssr', 'insertBefore')}${kid('built-old-ssr', 'insertBefore')}<u></u>${kid('built-proxied-ssr', 'appendChild')}${kid('built-old-ssr', 'appendChild')}</built-shapes-ssr>`,
+  );
+});
+
+/** Last of the rendering rows: wiring is for the whole process. Without slots the children are never held out, which is the CONTROL. */
+test('a component among the children of a shadow component is rendered with light-DOM slots wired too', async () => {
+  const children = '<built-kid-ssr label="from its tag"></built-kid-ssr>text';
+  const served = async () => (await renderToString(PAGE, { tag: 'built-shadow-ssr', children })).html;
+  const expected = '<built-shadow-ssr><template shadowrootmode="open"><slot></slot></template><built-kid-ssr label="from its tag"><i>from its tag</i></built-kid-ssr>text</built-shadow-ssr>';
+  assert.equal(await served(), expected, 'CONTROL: not wired');
+  const { wire } = await import('@verajs/core');
+  const { slots } = await import('@verajs/renderer/slots');
+  wire([slots]);
+  assert.equal(await served(), expected, 'wired');
+});
+
 test('a form control takes its internals in its constructor, where it already has its name', async () => {
   const html = await render('built-control-ssr');
   assert.equal(html, '<built-control-ssr><template shadowrootmode="closed"><i>built-control-ssr|BUILT-CONTROL-SSR true true</i></template></built-control-ssr>');
