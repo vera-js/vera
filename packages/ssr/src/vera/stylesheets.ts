@@ -124,6 +124,7 @@ export class StyleSheetShim {
  * **A light component's block names its own component**, in the words `@verajs/styles` writes it with (a deliberate twin, as `LAYER_ORDER` is), and it is
  * filed under that name. Under the component rendering now, one that adopts its styles after it waited for its data was filed under a sibling that had begun
  * meanwhile; a class gives its styles once in a process, so every later page of its own was served without them.
+ * A `<style>` a component appends to the head itself has no such block, and is still filed under the component rendering now.
  */
 const OWN_BLOCK = /^@layer vera \{\n@scope \(((?:\\.|[^\\)])+)\) \{/;
 

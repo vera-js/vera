@@ -1,7 +1,8 @@
 /**
  * **A component's styles are its own, whenever it began.** On a server `renderToStringAsync` waits for each component, and siblings wait side by side: what one
  * adopts after its wait is still filed under it, not under the sibling that began last. A class gives its styles once in a process, so one filed wrongly is
- * missing from every later page that holds only it.
+ * missing from every later page that holds only it. The server reads the name from the two lines `@verajs/styles` opens a component's block with (`OWN_BLOCK`, a twin):
+ * this is red too when either of the two is written another way.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
